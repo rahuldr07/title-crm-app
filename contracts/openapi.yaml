@@ -1,0 +1,106 @@
+openapi: 3.1.0
+info:
+  title: Title CRM
+  version: '1'
+paths:
+  /health/live:
+    get:
+      tags:
+      - health
+      summary: Live
+      operationId: health_live
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Live
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+components:
+  schemas:
+    ProblemOut:
+      properties:
+        type:
+          title: Type
+          type: string
+        title:
+          title: Title
+          type: string
+        status:
+          title: Status
+          type: integer
+        detail:
+          title: Detail
+          type: string
+        instance:
+          title: Instance
+          type: string
+        code:
+          title: Code
+          type: string
+        request_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Request Id
+        fields:
+          additionalProperties:
+            type: string
+          title: Fields
+          type: object
+        confirm:
+          items:
+            type: string
+          title: Confirm
+          type: array
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+      - request_id
+      - fields
+      - confirm
+      title: ProblemOut
+      type: object

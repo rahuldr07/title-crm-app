@@ -3,9 +3,9 @@ name: Backend
 on:
   push:
     branches: [main]
-    paths: ['backend/**', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'contracts/**', '.github/workflows/backend.yml']
   pull_request:
-    paths: ['backend/**', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'contracts/**', '.github/workflows/backend.yml']
   workflow_dispatch:
 
 defaults:
@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7
         with:
@@ -53,6 +54,17 @@ jobs:
 
       - name: Test
         run: uv run pytest
+
+      - name: No breaking change to the contract
+        working-directory: .
+        run: |
+          if git cat-file -e HEAD^:contracts/openapi.yaml 2>/dev/null; then
+            mkdir -p /tmp/contract
+            git show HEAD^:contracts/openapi.yaml > /tmp/contract/base.yaml
+            docker run --rm -v /tmp/contract:/base -v "$PWD/contracts:/head" \
+              tufin/oasdiff@sha256:3b14fe0112e5d1bf862f91ab234a4bcd161a3f399e98f8b0b665ce70857694ac \
+              breaking /base/base.yaml /head/openapi.yaml --fail-on ERR
+          fi
 
       - name: Build the image
         run: docker build --tag titlecrm-backend .

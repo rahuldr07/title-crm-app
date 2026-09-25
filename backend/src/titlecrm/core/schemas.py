@@ -6,6 +6,7 @@ from typing import Annotated
 from pydantic import (
     AfterValidator,
     AwareDatetime,
+    BaseModel,
     PlainSerializer,
     PlainValidator,
     Strict,
@@ -41,3 +42,15 @@ Money = Annotated[
 Instant = Annotated[AwareDatetime, Strict(), AfterValidator(lambda value: value.astimezone(UTC))]
 Day = Annotated[date, Strict()]
 MonthKey = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$")]
+
+
+class ProblemOut(BaseModel):
+    type: str
+    title: str
+    status: int
+    detail: str
+    instance: str
+    code: str
+    request_id: str | None
+    fields: dict[str, str]
+    confirm: list[str]

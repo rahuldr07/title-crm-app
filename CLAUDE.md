@@ -16,13 +16,13 @@ touching anything under `web/`.
 
 - Each folder owns its toolchain, lockfile and CI job. CI (`.github/workflows/ci.yml`)
   runs `web/` jobs only when `web/**` changes, and `.github/workflows/backend.yml` runs
-  the `backend/` gate and image build only when `backend/**` changes. Nothing at the
-  root installs or builds.
+  the `backend/` gate and image build only when `backend/**` or `contracts/**`
+  changes. Nothing at the root installs or builds.
 - The API contract between `web/` and `backend/` lives in one place, not in either
-  codebase: when the backend starts, add `contracts/openapi.yaml` as the source of
-  truth, generate the front end's client from it, and have the backend validate
-  against it. Until then the contract is `web/server/routes` plus the row shapes
-  in `web/server/db/schema.ts`.
+  codebase: `contracts/openapi.yaml`, written by the backend
+  (`uv run python scripts/contract.py` in `backend/`). The backend's tests fail when
+  it is stale and CI's oasdiff fails a breaking change; the front end generates its
+  client from it. Screens not yet migrated still use `web/server/routes`.
 - Postgres keeps row-level security: tenant isolation stays in the database, not
   in whichever language queries it (`web/server/db/rls.sql` is the reference).
   The backend takes over migrations and the RLS script; `web/server` is deleted

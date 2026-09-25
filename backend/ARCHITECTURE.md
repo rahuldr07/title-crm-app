@@ -884,10 +884,17 @@ in responses and logs; it is replaced.
 
 ### The contract
 
-FastAPI generates OpenAPI 3.1 with operation ids from `generate_unique_id_function` and every error
-response declared. CI exports it to `contracts/openapi.yaml` and fails if the committed file is
-stale. oasdiff fails a breaking change. The front end generates its client and types from the
-committed file (`web` task A1). Schemathesis runs against the app in-process.
+FastAPI generates OpenAPI 3.1. Operation ids are `<tag>_<function>` (`orders_finish_stage`), so
+every route carries its module's name as its tag, and every operation declares the six problem
+responses (401, 403, 404, 409, 422, 500) with the `ProblemOut` schema as
+`application/problem+json`. Every path begins `/api/`, `/public/v1/`, `/hooks/v1/` or `/health/`.
+Tests check all three.
+
+`uv run python scripts/contract.py` writes `contracts/openapi.yaml` at the repository root, and the
+test gate fails when the committed file differs from the app. CI runs oasdiff (pinned by digest)
+against the previous commit's contract and fails on a breaking change. Schemathesis generates
+requests for every operation in-process, against the test database. The front end generates its
+client and types from the committed file (`web` task A1).
 
 ## 12. Time and money in rules
 

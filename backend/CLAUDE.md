@@ -59,6 +59,7 @@ Run everything from `backend/` with uv 0.12.18 or newer (`uv self update`).
 | `docker build -t titlecrm-backend .` | the one image; its default command is the API |
 | `uv run prek install` | the pre-commit hook for `backend/` (ruff, Pyrefly, import-linter) |
 | `uv lock --upgrade` | moves every pin forward, within the 7-day cooldown |
+| `uv run python scripts/contract.py` | rewrites `contracts/openapi.yaml` after an API change |
 | `uv run alembic upgrade head` | migrates the database `TITLECRM_OWNER_DATABASE_URL` names; the release step |
 | `uv run alembic revision --rev-id 0002 -m "add x"` | a new revision, written by hand |
 

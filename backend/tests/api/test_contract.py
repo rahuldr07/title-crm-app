@@ -1,0 +1,54 @@
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+import schemathesis
+from fastapi.routing import APIRoute
+from schemathesis import Case
+from schemathesis.specs.openapi.schemas import OpenApiSchema
+
+from scripts.contract import CONTRACT, render
+from titlecrm.core.config import settings
+from titlecrm.main import create_app
+
+PREFIXES = ("/api/", "/public/v1/", "/hooks/v1/", "/health/")
+
+
+@pytest.fixture(scope="session")
+def contract(app_url: str) -> Iterator[OpenApiSchema]:
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("TITLECRM_ENVIRONMENT", "test")
+        patch.setenv("TITLECRM_DATABASE_URL", app_url)
+        settings.cache_clear()
+        yield schemathesis.openapi.from_asgi("/openapi.json", create_app())
+    settings.cache_clear()
+
+
+schema = schemathesis.pytest.from_fixture("contract")
+
+
+def test_the_committed_contract_is_current() -> None:
+    assert CONTRACT.read_text() == render()
+
+
+def test_every_route_lives_under_a_known_prefix_with_a_unique_operation_id() -> None:
+    routes = [route for route in create_app().routes if isinstance(route, APIRoute)]
+    assert [route.path for route in routes if not route.path.startswith(PREFIXES)] == []
+    ids = [route.unique_id for route in routes]
+    assert len(ids) == len(set(ids))
+
+
+def test_every_operation_declares_the_problem_responses() -> None:
+    document = create_app().openapi()
+    missing = [
+        f"{method} {path}"
+        for path, operations in document["paths"].items()
+        for method, operation in operations.items()
+        if not {"401", "403", "404", "409", "422", "500"} <= operation["responses"].keys()
+    ]
+    assert missing == []
+
+
+@schema.parametrize()
+def test_every_operation_honours_its_contract(case: Case[Any]) -> None:
+    case.call_and_validate()

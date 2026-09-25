@@ -28,6 +28,8 @@ dev = [
   "pytest-alembic>=0.12.1",
   "squawk-cli>=2.65.0",
   "pytest-asyncio>=1.4.0",
+  "pyyaml>=6.0.3",
+  "schemathesis>=4.27",
 ]
 prod = [
   "psycopg[c]>=3.3.5",
@@ -116,15 +118,17 @@ forbidden_modules = [
 
 [tool.pyrefly]
 preset = "strict"
-project-includes = ["src", "tests", "migrations"]
+project-includes = ["src", "tests", "migrations", "scripts"]
 search-path = ["src", "."]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = ["--strict-markers", "--strict-config", "--import-mode=importlib"]
 filterwarnings = [
   "error",
   "ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning",
+  "ignore:Exception ignored while calling deallocator <function MemoryObject(Send|Receive)Stream.__del__:pytest.PytestUnraisableExceptionWarning",
 ]
 xfail_strict = true
 markers = ["concurrency: races run with asyncio.gather against the real database"]

@@ -87,6 +87,24 @@ def _response(
 
 
 BUSY = {"55P03", "40P01"}
+PROBLEM_RESPONSES: dict[int | str, dict[str, object]] = {
+    status.value: {
+        "description": status.phrase,
+        "content": {
+            "application/problem+json": {
+                "schema": {"$ref": "#/components/schemas/ProblemOut"},
+            }
+        },
+    }
+    for status in (
+        HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.CONFLICT,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.INTERNAL_SERVER_ERROR,
+    )
+}
 
 
 def install_problem_handlers(app: FastAPI) -> None:
