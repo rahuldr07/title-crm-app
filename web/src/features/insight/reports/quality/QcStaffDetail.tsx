@@ -19,6 +19,7 @@ import { useStaff } from '@/domain/people/roster'
 import { criteriaLost, ratersOf } from './qcStats'
 import { QcStaffBudget } from './QcStaffBudget'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { ratioText } from '@/shared/lib/format'
 
 export function QcStaffDetail({
   name,
@@ -130,7 +131,7 @@ export function QcStaffDetail({
               <b>{sd[2]}</b>
               <div className="sd">
                 Quality {me.o.toFixed(2)} against a team {averageText(teamAvg)}, and inside budget on{' '}
-                {t.onBudget}% of {t.c} stages — a median {t.ratio.toFixed(2)}× the time allowed.
+                {t.onBudget}% of {t.c} stages — a median {ratioText(t.ratio)} the time allowed.
               </div>
             </span>
             <span />

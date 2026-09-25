@@ -13,6 +13,8 @@ export const pad = (n: number | string) => String(n).padStart(2, '0')
 
 export const r2 = (n: number) => Math.round(n * 100) / 100
 
+export const ratioText = (r: number, digits = 2): string => `${r.toFixed(digits)}×`
+
 export type DateFormat = 'MM/DD/YYYY' | 'DD/MM/YYYY'
 const dateFormat = createStore<DateFormat>('MM/DD/YYYY')
 

@@ -48,7 +48,7 @@ export function PersonQualityTab({
       <Kpis style={{ marginTop: 16 }}>
         <Kpi
           title="Quality"
-          value={loading ? <SkeletonValue width={64} /> : qavg !== null ? qavg.toFixed(2) : '—'}
+          value={loading ? <SkeletonValue width={64} /> : averageText(qavg)}
           detail={`${rated.length} ratings`}
           hint="Every rating on their work"
           onClick={() => onChecks('all')}

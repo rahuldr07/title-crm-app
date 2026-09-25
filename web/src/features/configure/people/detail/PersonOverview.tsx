@@ -94,7 +94,7 @@ export function PersonOverview({
         />
         <Kpi
           title="Quality"
-          value={withheld ? '—' : loading ? <SkeletonValue width={64} /> : qavg !== null ? qavg.toFixed(2) : '—'}
+          value={withheld ? '—' : loading ? <SkeletonValue width={64} /> : averageText(qavg)}
           detail={withheld ? 'a personal record — why it is not shown' : `${ratedCount} rating${ratedCount === 1 ? '' : 's'} · ${rangeLabel}`}
           hint={withheld ? 'Who can see it' : 'Every rating and why marks came off'}
           onClick={() => onTab('Quality')}

@@ -9,7 +9,7 @@ import type { QcEntry } from '@/data/quality'
 import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
 import { ShowAll } from '@/shared/ui/ShowAll'
 import { useCappedList } from '@/shared/hooks/useCappedList'
-import { fmtDate } from '@/shared/lib/format'
+import { fmtDate, ratioText } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 
 const scaleWord = (v: number) => QC_SCALE.find((q) => q[0] === v)?.[1] ?? ''
@@ -175,7 +175,7 @@ export function QcOverBudget({ work, lateOnly }: { work: StageWork; lateOnly: bo
             </Cell>
             <Cell>
               <div className={`v mono ${x.ratio > 2 ? 'bad' : 'warn'}`}>
-                {x.ratio.toFixed(2)}× · +{hh(x.h - x.budget)}
+                {ratioText(x.ratio)} · +{hh(x.h - x.budget)}
               </div>
             </Cell>
           </FlexRow>

@@ -7,7 +7,7 @@ import { ASSIGN_STAGES } from '@/data/org'
 import { median } from '@/shared/lib/stats'
 import { hh } from '@/domain/assignment/sla'
 import type { StageWork } from '@/domain/quality/quality'
-import { fmtDate } from '@/shared/lib/format'
+import { fmtDate, ratioText } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
 
 const LATE_COLS = '40px 120px 140px 130px 130px 1fr'
@@ -39,7 +39,7 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
               color={m > 1 ? 'var(--warn)' : 'var(--brand2)'}
               right={
                 <>
-                  {m.toFixed(2)}× budget
+                  {ratioText(m)} budget
                   <span className={ov / list.length > 0.3 ? 'warn' : 'gr'}>
                     {' '}
                     · over on {ov} of {list.length}
@@ -52,9 +52,9 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
         <Note top={12}>
           The pale bar is the budget, the solid bar is their median.{' '}
           {t.erratic
-            ? `Their typical order is fine — a median of ${t.ratio.toFixed(2)}× — but they only land inside budget ${t.onBudget}% of the time against ${t.expected}% for their peers. That is a spread problem, not a speed problem: most orders are quick and a few run long. Worth finding out what the long ones have in common before treating it as pace.`
+            ? `Their typical order is fine — a median of ${ratioText(t.ratio)} — but they only land inside budget ${t.onBudget}% of the time against ${t.expected}% for their peers. That is a spread problem, not a speed problem: most orders are quick and a few run long. Worth finding out what the long ones have in common before treating it as pace.`
             : t.ratio > 1.05
-              ? `They run at ${t.ratio.toFixed(2)}× the time allowed, and land inside budget ${t.onBudget}% of the time against ${t.expected}% for peers doing the same stages — so this is not explained by the work they happen to get.`
+              ? `They run at ${ratioText(t.ratio)} the time allowed, and land inside budget ${t.onBudget}% of the time against ${t.expected}% for peers doing the same stages — so this is not explained by the work they happen to get.`
               : t.vsPeers >= 5
                 ? `They beat their peers by ${t.vsPeers} points on the same stages. Worth checking the defect count before calling that a good thing — speed bought with skipped checks is not speed.`
                 : `They track the budget closely, and sit within ${Math.abs(t.vsPeers)} point${Math.abs(t.vsPeers) === 1 ? '' : 's'} of what peers on the same stages manage.`}
@@ -82,7 +82,7 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
                   <Cell>
                     <div className="v mono" style={{ fontSize: 'var(--t-small)' }}>
                       {hh(x.budget)}{' '}
-                      <span className={x.ratio > 2 ? 'bad' : 'warn'}>· {x.ratio.toFixed(1)}×</span>
+                      <span className={x.ratio > 2 ? 'bad' : 'warn'}>· {ratioText(x.ratio, 1)}</span>
                     </div>
                   </Cell>
                 </FlexRow>

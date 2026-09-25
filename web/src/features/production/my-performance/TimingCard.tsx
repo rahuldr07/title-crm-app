@@ -1,6 +1,7 @@
 import { Card, Label } from '@/shared/ui/Card'
 import type { StageWork } from '@/domain/quality/quality'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { ratioText } from '@/shared/lib/format'
 
 export function TimingCard({ t }: { t: StageWork | null }) {
   return (
@@ -10,7 +11,7 @@ export function TimingCard({ t }: { t: StageWork | null }) {
         <>
           <Inline gap={9} align="baseline" style={{ margin: '8px 0 10px' }}>
             <b className="mono" style={{ fontSize: 'var(--t-display)' }}>
-              {t.ratio.toFixed(2)}×
+              {ratioText(t.ratio)}
             </b>
             <span className="gr">of the time allowed for your stage, typically</span>
           </Inline>

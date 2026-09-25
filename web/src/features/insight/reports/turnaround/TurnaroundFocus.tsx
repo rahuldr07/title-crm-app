@@ -12,7 +12,7 @@ import { hh } from '@/domain/assignment/sla'
 import type { Delivery } from '@/data/deliveries'
 import { FocusHead } from '@/features/insight/reports/FocusKpis'
 import { DeliveryRows } from './DeliveryRows'
-import { fmtDate } from '@/shared/lib/format'
+import { fmtDate, ratioText } from '@/shared/lib/format'
 import {
   outcomeList,
   overranBy,
@@ -124,7 +124,7 @@ export function TurnaroundWorstFocus({
             <Cell v={i.x.cl} />
             <Cell v={hh(i.h)} mono tone="warn" />
             <Cell v={hh(i.c)} mono tone="gr" />
-            <Cell v={`${i.ratio.toFixed(2)}×`} mono tone={i.ratio > 2 ? 'bad' : 'warn'} />
+            <Cell v={ratioText(i.ratio)} mono tone={i.ratio > 2 ? 'bad' : 'warn'} />
             <Cell>{i.x.late ? <Chip kind="d">Delivered late</Chip> : <Chip kind="v">Absorbed</Chip>}</Cell>
           </FlexRow>
         ))}

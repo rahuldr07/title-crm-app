@@ -23,6 +23,7 @@ import { pressable } from '@/shared/ui/pressable'
 import { QcScoringConfig } from './QcScoringConfig'
 import { teamSummary, weakDepartments } from './qcStats'
 import { Note } from '@/shared/ui/Layout'
+import { ratioText } from '@/shared/lib/format'
 
 export function Quality({ deliveries, log }: { deliveries: Delivery[]; log: QcEntry[] }) {
   const [sub, setSub] = useState<'The scores' | 'How scoring works'>('The scores')
@@ -257,7 +258,7 @@ function Scores({
                           {t ? <div className="s gr">peers {t.expected}%</div> : null}
                         </td>
                         <td className={`n ${t ? (t.ratio <= 1 ? 'ok' : 'warn') : 'gr'}`}>
-                          {t ? `${t.ratio.toFixed(2)}×` : '—'}
+                          {t ? ratioText(t.ratio) : '—'}
                         </td>
                         <td>
                           {sd ? <Chip kind={sd[1]}>{sd[0]}</Chip> : <span className="gr">—</span>}{' '}
@@ -277,7 +278,7 @@ function Scores({
                         ? `${Math.round(((stageTotal - twp.reduce((a, x) => a + x.over, 0)) / stageTotal) * 100)}%`
                         : '—'}
                     </td>
-                    <td className="tot">{median(twp.map((x) => x.ratio)).toFixed(2)}×</td>
+                    <td className="tot">{ratioText(median(twp.map((x) => x.ratio)))}</td>
                     <td />
                   </tr>
                 </tbody>

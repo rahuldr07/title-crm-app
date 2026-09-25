@@ -1,7 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import type { ReactNode } from 'react'
 import { Row, Rows } from '@/shared/ui/DetailList'
-import { fmtDate, fmtHour } from '@/shared/lib/format'
+import { fmtDate, fmtHour, ratioText } from '@/shared/lib/format'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import type { StageWork } from '@/domain/quality/quality'
 import type { QcEntry } from '@/data/quality'
@@ -57,7 +57,7 @@ export function LateModal({ over }: { over: StageWork['items'] }) {
               icon={<span className="bad">⚑</span>}
               title={`${x.d.id} · ${stageName(x.st)}`}
               detail={`${x.d.cl} · ${x.d.pr} · took ${x.h.toFixed(1)}h against a ${x.budget.toFixed(1)}h budget`}
-              right={<span className="mono bad">{x.ratio.toFixed(2)}×</span>}
+              right={<span className="mono bad">{ratioText(x.ratio)}</span>}
             />
           ))}
         </Rows>

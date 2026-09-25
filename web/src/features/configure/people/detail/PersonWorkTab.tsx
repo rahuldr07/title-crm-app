@@ -12,7 +12,7 @@ import type { Person } from '@/data/types'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import { median } from '@/shared/lib/stats'
 import type { StageWork } from '@/domain/quality/quality'
-import { fmtHour, labelOf } from '@/shared/lib/format'
+import { fmtHour, labelOf, ratioText } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
 
 export function PersonWorkTab({
@@ -64,7 +64,7 @@ export function PersonWorkTab({
         />
         <Kpi
           title="Median time used"
-          value={loading ? <SkeletonValue width={64} /> : t ? `${t.ratio.toFixed(2)}×` : '—'}
+          value={loading ? <SkeletonValue width={64} /> : t ? ratioText(t.ratio) : '—'}
           detail="of the budget allowed"
           hint="What this is measured against"
           onClick={onBudgetHelp}
@@ -118,7 +118,7 @@ export function PersonWorkTab({
                 color={md > 1 ? 'var(--warn)' : 'var(--brand2)'}
                 right={
                   <>
-                    {md.toFixed(2)}×{' '}
+                    {ratioText(md)}{' '}
                     <span className={ov / l.length > 0.3 ? 'warn' : 'gr'}>
                       · over on {ov} of {l.length}
                     </span>
