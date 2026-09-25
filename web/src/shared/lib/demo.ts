@@ -1,8 +1,12 @@
-const flag = import.meta.env.VITE_DEMO_IDENTITY
+import { z } from 'zod/mini'
 
-export const DEMO_IDENTITY: boolean = import.meta.env.DEV || flag === 'true'
+const env = z
+  .object({ DEV: z.boolean(), VITE_DEMO_IDENTITY: z.optional(z.enum(['true', 'false'])) })
+  .parse(import.meta.env)
 
-if (!import.meta.env.DEV && DEMO_IDENTITY) {
+export const DEMO_IDENTITY: boolean = env.DEV || env.VITE_DEMO_IDENTITY === 'true'
+
+if (!env.DEV && DEMO_IDENTITY) {
   console.warn(
     '[titlecrm] VITE_DEMO_IDENTITY is on in a production build: sign-in accepts ' +
       'any password for any address on the roster. Remove it from .env.production ' +
