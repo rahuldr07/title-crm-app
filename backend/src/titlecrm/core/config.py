@@ -1,0 +1,23 @@
+from functools import cache
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _postgres(url: SecretStr) -> SecretStr:
+    if not url.get_secret_value().startswith("postgresql://"):
+        raise ValueError("must start with postgresql://")
+    return url
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="TITLECRM_", frozen=True)
+
+    environment: Literal["development", "test", "staging", "production"]
+    database_url: Annotated[SecretStr, AfterValidator(_postgres)]
+
+
+@cache
+def settings() -> Settings:
+    return Settings()

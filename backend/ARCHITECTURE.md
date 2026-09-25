@@ -691,8 +691,10 @@ and tests (logs and alerts in production).
 | Process | Command | Runs |
 | --- | --- | --- |
 | API | `uvicorn titlecrm.main:app` | HTTP |
-| default worker | `python -m titlecrm.worker --queue default` | email, webhooks, notifications, intake extraction, re-placement, schedules, link checks |
-| PDF worker | `python -m titlecrm.worker --queue pdf` | payslips, invoices, order reports; concurrency 1 per process, rendering in a child process |
+| default worker | `procrastinate --app=titlecrm.worker.app worker --queues=default` | email, webhooks, notifications, intake extraction, re-placement, schedules, link checks |
+| PDF worker | `procrastinate --app=titlecrm.worker.app worker --queues=pdf --concurrency=1` | payslips, invoices, order reports; concurrency 1 per process, rendering in a child process |
+
+The workers start through Procrastinate's CLI, which also serves `schema`, `healthchecks` and `defer`. A `python -m titlecrm.worker` entry point would load `worker.py` twice, as `__main__` and as `titlecrm.worker`, with two apps.
 
 The PDF worker is separate because rendering is heavy on CPU and memory; a run of 28 payslips must
 not delay a password-reset email. It is the same image and the same code.
