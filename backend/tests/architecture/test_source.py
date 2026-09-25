@@ -1,0 +1,218 @@
+import ast
+import io
+import subprocess
+import sys
+import tokenize
+from pathlib import Path
+
+import pytest
+
+BACKEND = Path(__file__).parents[2]
+SCANNED = {".py", ".toml", ".yml", ".yaml", ".cfg", ".ini"}
+HASH_FILES = {"Dockerfile", ".dockerignore", ".gitignore", ".python-version"}
+PACKAGE = "titlecrm.modules"
+
+
+def missing_require(source: str) -> list[str]:
+    found: list[str] = []
+    for node in ast.parse(source).body:
+        if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) or node.name.startswith(
+            "_"
+        ):
+            continue
+        first = node.body[0]
+        call = first.value if isinstance(first, ast.Expr) else None
+        if not (
+            isinstance(call, ast.Call)
+            and isinstance(call.func, ast.Attribute)
+            and isinstance(call.func.value, ast.Name)
+            and call.func.value.id == "ctx"
+            and call.func.attr == "require"
+        ):
+            found.append(node.name)
+    return found
+
+
+def exports(init_source: str) -> dict[str, str]:
+    return {
+        alias.asname or alias.name: node.module
+        for node in ast.parse(init_source).body
+        if isinstance(node, ast.ImportFrom) and node.module
+        for alias in node.names
+    }
+
+
+def imported_names(source: str, module: str) -> set[str]:
+    return {
+        alias.name
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.ImportFrom) and node.module == module
+        for alias in node.names
+    }
+
+
+def returned_names(source: str, function: str) -> set[str]:
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name == function:
+            return {
+                name.id
+                for name in ast.walk(node.returns or ast.Constant(None))
+                if isinstance(name, ast.Name)
+            }
+    return set()
+
+
+def classes(source: str) -> set[str]:
+    return {node.name for node in ast.parse(source).body if isinstance(node, ast.ClassDef)}
+
+
+def export_problems(src: Path) -> list[str]:
+    modules = src / "titlecrm/modules"
+    sources = {path: path.read_text() for path in src.rglob("*.py")}
+    orm = {
+        name for path, text in sources.items() if path.name == "models.py" for name in classes(text)
+    }
+    found: list[str] = []
+    for init in modules.glob("*/__init__.py"):
+        module = f"{PACKAGE}.{init.parent.name}"
+        outside = [text for path, text in sources.items() if init.parent not in path.parents]
+        callers = set().union(*(imported_names(text, module) for text in outside))
+        for name, origin in exports(init.read_text()).items():
+            if name not in callers:
+                found.append(f"{module}.{name}: exported but no other module calls it")
+            defined = src / (origin.replace(".", "/") + ".py")
+            leaked = returned_names(sources.get(defined, ""), name) & orm
+            if leaked:
+                found.append(f"{module}.{name}: returns ORM class {', '.join(sorted(leaked))}")
+    return found
+
+
+def comments(path: Path) -> list[str]:
+    text = path.read_text()
+    if path.suffix != ".py":
+        return [line for line in text.splitlines() if line.lstrip().startswith("#")]
+    tokens = tokenize.generate_tokens(io.StringIO(text).readline)
+    found = [token.string for token in tokens if token.type == tokenize.COMMENT]
+    return found + [
+        repr(node.value.value)[:60]
+        for node in ast.walk(ast.parse(text))
+        if isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Constant)
+        and isinstance(node.value.value, str)
+    ]
+
+
+def backend_files() -> list[Path]:
+    listed = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+        cwd=BACKEND,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    return [BACKEND / name for name in listed if (BACKEND / name).exists()]
+
+
+def test_every_public_service_function_calls_ctx_require_first() -> None:
+    offenders = {
+        str(path.relative_to(BACKEND)): missing
+        for path in (BACKEND / "src/titlecrm/modules").glob("*/service.py")
+        if (missing := missing_require(path.read_text()))
+    }
+    assert offenders == {}
+
+
+def test_exports_have_outside_callers_and_return_no_orm_objects() -> None:
+    assert export_problems(BACKEND / "src") == []
+
+
+def test_no_comments_or_docstrings() -> None:
+    scanned = [
+        path for path in backend_files() if path.suffix in SCANNED or path.name in HASH_FILES
+    ]
+    assert len(scanned) > 10
+    offenders = {
+        str(path.relative_to(BACKEND)): found for path in scanned if (found := comments(path))
+    }
+    assert offenders == {}
+
+
+def test_the_require_check_catches_a_late_or_missing_require() -> None:
+    source = (
+        "async def good(ctx):\n    ctx.require('orders.work')\n"
+        "async def late(ctx):\n    x = 1\n    ctx.require('orders.work')\n"
+        "def missing(ctx):\n    return 1\n"
+        "def _private(ctx):\n    return 1\n"
+    )
+    assert missing_require(source) == ["late", "missing"]
+
+
+def test_the_export_check_catches_unused_exports_and_orm_returns(tmp_path: Path) -> None:
+    staff = tmp_path / "titlecrm/modules/staff"
+    orders = tmp_path / "titlecrm/modules/orders"
+    staff.mkdir(parents=True)
+    orders.mkdir(parents=True)
+    (staff / "__init__.py").write_text(
+        "from titlecrm.modules.staff.service import create_staff, find_staff\n"
+    )
+    (staff / "service.py").write_text(
+        "def create_staff(ctx) -> UUID: ...\ndef find_staff(ctx) -> Staff | None: ...\n"
+    )
+    (staff / "models.py").write_text("class Staff: ...\n")
+    (orders / "service.py").write_text("from titlecrm.modules.staff import find_staff\n")
+    assert export_problems(tmp_path) == [
+        "titlecrm.modules.staff.create_staff: exported but no other module calls it",
+        "titlecrm.modules.staff.find_staff: returns ORM class Staff",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("x = 1  # why\n", ["# why"]),
+        ('def f():\n    """Doc."""\n', ["'Doc.'"]),
+        ("x = '# not a comment'\n", []),
+    ],
+)
+def test_the_comment_check_reads_tokens_not_text(
+    tmp_path: Path, source: str, expected: list[str]
+) -> None:
+    path = tmp_path / "sample.py"
+    path.write_text(source)
+    assert comments(path) == expected
+
+
+@pytest.mark.parametrize(
+    ("path", "banned"),
+    [
+        ("src/titlecrm/modules/leave/rules.py", True),
+        ("src/titlecrm/modules/payroll/rules/tax.py", True),
+        ("src/titlecrm/modules/leave/service.py", False),
+    ],
+)
+def test_rules_may_not_read_the_clock_or_random(path: str, banned: bool) -> None:
+    source = (
+        "import random\nfrom datetime import datetime\nfrom uuid import uuid7\n"
+        "now = datetime.now()\n"
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "ruff",
+            "check",
+            "--select",
+            "TID251",
+            "--stdin-filename",
+            path,
+            "-",
+        ],
+        cwd=BACKEND,
+        input=source,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (result.returncode == 1) is banned
+    if banned:
+        assert result.stdout.count("TID251") == 3

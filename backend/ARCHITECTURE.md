@@ -184,8 +184,8 @@ under `modules/`.
 | `reports` | any module's `models.py` and `__init__.py`, `core` |
 
 Business modules declare their business dependencies in one place,
-`tests/architecture/dependencies.py`, and a test compares the declaration with the real import
-graph in both directions: an undeclared import fails, and so does a declared one nothing uses. The
+`tests/architecture/dependencies.py`, which also assigns every module its group, and a test
+compares the declaration with the real import graph in both directions: an undeclared import fails, and so does a declared one nothing uses. The
 starting declaration:
 
 | Module | Uses |
@@ -1010,17 +1010,17 @@ A rule that only lives in this file will be broken. Each rule below has a check 
 
 | Rule | Check |
 | --- | --- |
-| Group directions; other modules reached only through `__init__.py`; `infrastructure` only from `jobs.py` and outbound modules; rules import no ORM, Pydantic or I/O | import-linter contracts in `pyproject.toml` |
-| No cycles; business modules import exactly what they declare | `tests/architecture/`, reading the import graph with grimp against `dependencies.py` |
+| `core` imports no module; `infrastructure` imports only `core`; rules import no ORM, Pydantic, web framework or outside client | import-linter contracts in `pyproject.toml` |
+| Group directions; other modules reached only through `__init__.py` (`reports` may also read `models.py`); `infrastructure` only from `jobs.py` and outbound modules; business modules import exactly what they declare; no cycles | `tests/architecture/test_modules.py`, reading the import graph with grimp against `dependencies.py` |
 | No clock, random or id generation in rules | ruff banned-API settings scoped to `**/rules.py` and `**/rules/` |
 | Every public service function calls `ctx.require()` first; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` |
-| Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` and a runtime check in `defer` |
+| Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` (from BE-05, which writes `defer`) and a runtime check in `defer` |
 | Row-level security enabled and forced with `USING` and `WITH CHECK` on every company table; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/`, reading the PostgreSQL catalog |
 | `reports` never writes | its transactions are read-only; PostgreSQL refuses the write |
 | No outside call inside a transaction | the check in every `infrastructure/` client |
 | No stale or broken API contract | the export check and oasdiff in CI |
 | Safe migrations | Squawk and pytest-alembic in CI |
-| No code comments | ruff and the repository hygiene check (root `CLAUDE.md`) |
+| No code comments or docstrings | `tests/architecture/test_source.py`, reading tokens and the syntax tree of every file in `backend/`; the web hygiene test covers `web/` |
 
 ## 17. Not doing, and why
 

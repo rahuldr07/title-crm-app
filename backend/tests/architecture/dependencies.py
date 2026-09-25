@@ -1,0 +1,42 @@
+GROUPS = {
+    "tenants": "foundation",
+    "auth": "foundation",
+    "permissions": "foundation",
+    "audit": "foundation",
+    "company": "master",
+    "staff": "master",
+    "clients": "master",
+    "counties": "master",
+    "attendance": "business",
+    "leave": "business",
+    "loans": "business",
+    "petty_cash": "business",
+    "recruitment": "business",
+    "payroll": "business",
+    "sla": "business",
+    "assignment": "business",
+    "orders": "business",
+    "intake": "business",
+    "leads": "business",
+    "invoices": "business",
+    "notifications": "outbound",
+    "integrations": "outbound",
+    "reports": "reports",
+}
+
+MAY_IMPORT = {
+    "foundation": set(),
+    "master": {"foundation"},
+    "business": {"master", "foundation"},
+    "outbound": {"foundation", "master", "business", "outbound"},
+    "reports": {"foundation", "master", "business", "outbound"},
+}
+
+USES = {
+    "leave": {"attendance"},
+    "payroll": {"attendance", "leave", "loans"},
+    "assignment": {"attendance", "leave", "sla"},
+    "orders": {"sla", "assignment"},
+    "intake": {"orders"},
+    "invoices": {"orders"},
+}
