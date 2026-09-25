@@ -11,6 +11,7 @@ import { useDrawer } from './useDrawer'
 import { IconButton } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
+import { Toaster } from '@/shared/ui/primitives/sonner'
 
 const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?? 'dash'
 
@@ -74,15 +75,6 @@ function Modal() {
           {modal.footer ? <div className="mf">{modal.footer}</div> : null}
         </div>
       ) : null}
-    </div>
-  )
-}
-
-function Toast() {
-  const { toastText } = useUi()
-  return (
-    <div id="toast" className={toastText ? 'on' : ''} role="status" aria-live="polite">
-      {toastText}
     </div>
   )
 }
@@ -154,7 +146,7 @@ export function AppShell() {
         </div>
       )}
       <Modal />
-      <Toast />
+      <Toaster />
     </RequireAuth>
   )
 }

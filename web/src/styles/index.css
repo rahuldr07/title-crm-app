@@ -8,6 +8,7 @@
 
 @theme inline {
   --color-brand: var(--brand);
+  --color-nav: var(--nav);
   --color-brandsoft: var(--brandsoft);
   --color-ink: var(--ink);
   --color-bg: var(--bg);
@@ -185,7 +186,6 @@ p.sub,
 .rw,
 .kv,
 .skip,
-#toast,
 .tl-who,
 .tl-what {
   font-size: var(--t-body);
@@ -1320,8 +1320,7 @@ body.dark .skip {
   .top,
   .skip,
   .hd .r,
-  .eyebrow,
-  #toast {
+  .eyebrow {
     display: none !important;
   }
   .card {

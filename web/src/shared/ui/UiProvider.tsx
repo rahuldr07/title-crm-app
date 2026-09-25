@@ -4,10 +4,10 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from 'react'
+import { toast } from 'sonner'
 
 export interface ModalSpec {
   title: string
@@ -19,7 +19,6 @@ interface UiValue {
   modal: ModalSpec | null
   openModal: (spec: ModalSpec) => void
   closeModal: () => void
-  toastText: string | null
   toast: (message: string) => void
 }
 
@@ -27,18 +26,7 @@ const UiContext = createContext<UiValue | null>(null)
 
 export function UiProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<ModalSpec | null>(null)
-  const [toastText, setToastText] = useState<string | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-
-  const toast = useCallback((message: string) => {
-    setToastText(message)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setToastText(null), 2600)
-  }, [])
-
   const closeModal = useCallback(() => setModal(null), [])
-
-  useEffect(() => () => clearTimeout(timer.current), [])
 
   useEffect(() => {
     document.body.classList.toggle('modalopen', modal !== null)
@@ -50,10 +38,9 @@ export function UiProvider({ children }: { children: ReactNode }) {
       modal,
       openModal: setModal,
       closeModal,
-      toastText,
       toast,
     }),
-    [modal, toastText, toast, closeModal],
+    [modal, closeModal],
   )
 
   return <UiContext value={value}>{children}</UiContext>
