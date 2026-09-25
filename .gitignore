@@ -5,3 +5,7 @@ Thumbs.db
 .vite
 .vercel
 .env*
+.agents/
+.claude/skills/
+skills-lock.json
+.playwright-mcp/
