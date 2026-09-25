@@ -15,10 +15,12 @@
   --color-bg: var(--bg);
   --color-card: var(--card);
   --color-tint: var(--tint);
+  --color-tint2: var(--tint2);
   --color-bad: var(--bad);
   --color-badsoft: var(--badsoft);
   --font-sans: var(--sans);
   --font-mono: var(--mono);
+  --text-mini: var(--t-mini);
   --text-eyebrow: var(--t-eyebrow);
   --text-label: var(--t-label);
   --text-small: var(--t-small);

@@ -1,6 +1,7 @@
-import { createContext, use, useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, use, type CSSProperties, type ReactNode } from 'react'
 import { FieldContext } from './fieldContext'
-import { tabAfterKey } from './tabKeys'
+import { Tabs as Root, TabsContent, TabsList, TabsTrigger } from './primitives/tabs'
+import { ToggleGroup, ToggleGroupItem } from './primitives/toggle-group'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 
 const InsideTabs = createContext(false)
@@ -18,22 +19,23 @@ export function Seg<T extends string>({
   label?: string
   style?: CSSProperties
 }) {
-  const labelledBy = use(FieldContext)?.labelId
-  const group = label || labelledBy ? { role: 'group', 'aria-label': label, 'aria-labelledby': labelledBy } : {}
   return (
-    <div className="seg" style={style} {...group}>
+    <ToggleGroup
+      type="single"
+      value={value}
+      onValueChange={(v) => {
+        if (v) onChange(v as T)
+      }}
+      aria-label={label}
+      aria-labelledby={use(FieldContext)?.labelId}
+      style={style}
+    >
       {options.map(([v, text]) => (
-        <button
-          key={v}
-          type="button"
-          className={v === value ? 'on' : ''}
-          aria-pressed={v === value}
-          onClick={() => onChange(v)}
-        >
+        <ToggleGroupItem key={v} value={v}>
           {text}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   )
 }
 
@@ -48,53 +50,39 @@ export function Tabs<T extends string>({
   onChange: (v: T) => void
   children?: ReactNode
 }) {
-  const base = useId()
-  const list = useRef<HTMLDivElement>(null)
   const nested = use(InsideTabs)
   useTitlePart('tab', value, !nested)
   const names = tabs.map((t) => (Array.isArray(t) ? t[0] : t))
-  const current = names.indexOf(value)
-  const stop = current < 0 ? 0 : current
-  const panel = children === undefined ? undefined : `${base}-panel`
-  const tabId = (i: number) => `${base}-tab-${i}`
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const next = tabAfterKey(e.key, current, names.length)
-    const name = next === null ? undefined : names[next]
-    if (next === null || name === undefined) return
-    e.preventDefault()
-    list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus()
-    onChange(name)
-  }
+  const current = String(names.indexOf(value))
 
   return (
-    <>
-      <div className="tabs" role="tablist" ref={list} onKeyDown={onKeyDown}>
+    <Root
+      value={current}
+      onValueChange={(i) => {
+        const name = names[Number(i)]
+        if (name !== undefined) onChange(name)
+      }}
+    >
+      <TabsList>
         {tabs.map((t, i) => {
           const [name, badge] = Array.isArray(t) ? t : [t, null]
           return (
-            <button
-              key={name}
-              id={tabId(i)}
-              type="button"
-              role="tab"
-              aria-selected={name === value}
-              aria-controls={panel}
-              tabIndex={i === stop ? 0 : -1}
-              className={name === value ? 'on' : ''}
-              onClick={() => onChange(name)}
-            >
+            <TabsTrigger key={name} value={String(i)}>
               {name}
-              {badge ? <span className="bdg">{badge}</span> : null}
-            </button>
+              {badge ? (
+                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-mini font-bold text-white dark:text-bg">
+                  {badge}
+                </span>
+              ) : null}
+            </TabsTrigger>
           )
         })}
-      </div>
-      {panel ? (
-        <div role="tabpanel" id={panel} aria-labelledby={current < 0 ? undefined : tabId(current)}>
+      </TabsList>
+      {children === undefined ? null : (
+        <TabsContent value={current}>
           <InsideTabs value>{children}</InsideTabs>
-        </div>
-      ) : null}
-    </>
+        </TabsContent>
+      )}
+    </Root>
   )
 }
