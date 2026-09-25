@@ -3,7 +3,8 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
-import { Input, Select } from '@/shared/ui/Controls'
+import { Combobox } from '@/shared/ui/Combobox'
+import { Input } from '@/shared/ui/Controls'
 import { shiftOf } from '@/domain/attendance/workingDay'
 import { fmtDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
@@ -46,7 +47,7 @@ export function SwapForm({
           />
         </Field>
         <Field label="Who">
-          <Select
+          <Combobox
             field
             value={to}
             onChange={setTo}

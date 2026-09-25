@@ -5,6 +5,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { Combobox } from '@/shared/ui/Combobox'
 import { Checkbox, Input, Select, Textarea } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -283,7 +284,7 @@ function NewLead() {
         <aside>
           <Card padded style={{ position: 'sticky', top: 76 }}>
             <Label>Owner</Label>
-            <Select
+            <Combobox
               label="Lead owner"
               id="nl-own"
               value={f.own}

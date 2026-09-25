@@ -19,7 +19,7 @@ export type InputProps = Own<ComponentProps<'input'>> &
     className?: string
   }
 
-function useName(
+export function useName(
   named: { label?: string | undefined; field?: boolean | undefined },
   id?: string,
   describedBy?: string,
@@ -28,7 +28,7 @@ function useName(
   return nameOf(named, use(FieldContext), { id, describedBy, invalid })
 }
 
-const monoFace = 'font-mono tabular-nums'
+export const monoFace = 'font-mono tabular-nums'
 
 export function Input({ label, field, mono, bare, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: InputProps) {
   const name = useName({ label, field }, id, describedBy, invalid)

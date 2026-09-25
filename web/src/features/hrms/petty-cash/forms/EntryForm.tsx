@@ -7,6 +7,7 @@ import type { PettyConfig, PettyEntry } from '@/data/types'
 import { inr } from '@/domain/company/money'
 import { now } from '@/shared/lib/clock'
 import { useStaff } from '@/domain/people/roster'
+import { Combobox } from '@/shared/ui/Combobox'
 import { Input, Select } from '@/shared/ui/Controls'
 
 export function EntryForm({
@@ -102,7 +103,7 @@ export function EntryForm({
 
       <Fields>
         <Field label="Who took it">
-          <Select field id="pe-b" value={by} onChange={setBy} options={people.map((p) => [p.n, p.n] as const)} />
+          <Combobox field id="pe-b" value={by} onChange={setBy} options={people.map((p) => [p.n, p.n] as const)} />
         </Field>
         <Field label="Receipt or voucher number" error={alert.on('ref')}>
           <Input

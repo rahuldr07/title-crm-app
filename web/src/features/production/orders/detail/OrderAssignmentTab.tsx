@@ -2,7 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
-import { Select } from '@/shared/ui/Controls'
+import { Combobox } from '@/shared/ui/Combobox'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Rows } from '@/shared/ui/DetailList'
 import type { Go } from '@/shared/hooks/useGo'
@@ -78,7 +78,7 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                   </div>
                 </span>
                 <span>
-                  <Select<string>
+                  <Combobox<string>
                     style={{ minWidth: 170 }}
                     label={`Assign ${stageName(s)}`}
                     disabled={!!locked}

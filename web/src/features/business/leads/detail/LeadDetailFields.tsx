@@ -3,6 +3,7 @@ import { LSTATUS } from '@/data/budget'
 import type { Lead } from '@/data/types'
 import { useStaff } from '@/domain/people/roster'
 import { Field, Fields } from '@/shared/ui/Form'
+import { Combobox } from '@/shared/ui/Combobox'
 import { Input, Select } from '@/shared/ui/Controls'
 
 export interface LeadFields {
@@ -43,7 +44,7 @@ export function LeadDetailFields({
         />
       </Field>
       <Field label="Owner" wide>
-        <Select
+        <Combobox
           field
           id="ld-o"
           value={d.own}

@@ -1,5 +1,6 @@
 import { Card, Label } from '@/shared/ui/Card'
 import { Field, Fields } from '@/shared/ui/Form'
+import { Combobox } from '@/shared/ui/Combobox'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
 import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
@@ -32,20 +33,13 @@ export function NewOrderForm({ f, set, clients, pricing, errorOn }: Props) {
             <Input field id="n-ad" value={f.addr} placeholder="Street, city" onChange={(e) => set('addr', e.target.value)} />
           </Field>
           <Field label="County" id="n-co" error={errorOn('county')}>
-            <Input
+            <Combobox
               field
-              list="n-colist"
               value={f.county}
               placeholder="e.g. Cambria"
-              onChange={(e) => set('county', e.target.value)}
+              onChange={(v) => set('county', v)}
+              options={counties.map((c) => [c.n, `${c.n}, ${c.st}`] as const)}
             />
-            <datalist id="n-colist">
-              {counties.map((c) => (
-                <option key={`${c.n}-${c.st}`} value={c.n}>
-                  {c.n}, {c.st}
-                </option>
-              ))}
-            </datalist>
           </Field>
           <Field label="State">
             <Select field id="n-st" value={f.st} onChange={(v) => set('st', v)} options={STATES.map((s) => [s, s] as const)} />
@@ -60,7 +54,7 @@ export function NewOrderForm({ f, set, clients, pricing, errorOn }: Props) {
         <Label>Order</Label>
         <Fields>
           <Field label="Client" error={errorOn('client')}>
-            <Select
+            <Combobox
               field
               id="n-cl"
               value={f.client}

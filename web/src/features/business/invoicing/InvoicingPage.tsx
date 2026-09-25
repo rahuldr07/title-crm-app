@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/Form'
+import { Combobox } from '@/shared/ui/Combobox'
 import { Input, Select } from '@/shared/ui/Controls'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -140,7 +141,7 @@ function Invoicing() {
         sub="Raised when an order is delivered. Every figure below follows the filters."
         actions={
           <>
-            <Select
+            <Combobox
               label="Filter by client"
               style={{ minWidth: 160 }}
               value={client}

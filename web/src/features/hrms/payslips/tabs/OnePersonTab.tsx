@@ -4,7 +4,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Field } from '@/shared/ui/Form'
-import { Select } from '@/shared/ui/Controls'
+import { Combobox } from '@/shared/ui/Combobox'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Row, Rows } from '@/shared/ui/DetailList'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -83,7 +83,7 @@ export function OnePersonTab({
   return (
     <>
       <Field label="Whose payslips" style={{ maxWidth: 340, marginBottom: 16 }}>
-        <Select
+        <Combobox
           field
           id="pspSel"
           value={who?.id ?? ''}
