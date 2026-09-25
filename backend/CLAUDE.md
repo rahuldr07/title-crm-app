@@ -28,6 +28,7 @@ there in the same change.
   migration applies the same with `migrations/helpers.py` (`company_table()` for the common case).
 - Code goes in the module that owns the table it writes. Another module is reached through its
   `__init__.py`; an upward or undeclared call is a queued job (`core.jobs.defer`).
+- A request text field is `core.schemas.Text`, never a bare `str`.
 - A route takes `Command` (a write) or `Query` (a read-only transaction) from
   `core/dependencies.py`, and passes the context to one service or query function.
 - A service function starts with `ctx.require(...)`, never commits, and returns a schema built
@@ -68,6 +69,8 @@ The gate, which CI (`.github/workflows/backend.yml`) runs on every change under 
     uv run ruff format --check . && uv run ruff check . && uv run pyrefly check && uv run lint-imports && uv run pytest
 
 Settings come from `TITLECRM_*` environment variables (`core/config.py`); a missing or malformed one stops startup.
+`TITLECRM_SESSION_SECRET` and `TITLECRM_PASSWORD_PEPPER` (secrets) sign the cross-site token and
+pepper passwords; `TITLECRM_ALLOWED_ORIGINS` (a JSON list) names the front end's origins.
 `TITLECRM_MASTER_KEYSET` (a Tink JSON keyset, a secret) opens the companies' encryption keys until
 BE-11 binds the host's key service. `TITLECRM_SENTRY_DSN` is optional and turns on Sentry and tracing; `FORWARDED_ALLOW_IPS` (read by uvicorn) names the load balancer.
 

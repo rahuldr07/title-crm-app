@@ -27,6 +27,8 @@ from titlecrm.main import create_app
 def served(app_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("TITLECRM_ENVIRONMENT", "test")
     monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
+    monkeypatch.setenv("TITLECRM_PASSWORD_PEPPER", "test pepper")
+    monkeypatch.setenv("TITLECRM_SESSION_SECRET", "test session secret")
     settings.cache_clear()
     app = create_app()
 
@@ -134,6 +136,8 @@ def test_a_crash_still_carries_the_security_headers(
 ) -> None:
     monkeypatch.setenv("TITLECRM_ENVIRONMENT", "test")
     monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
+    monkeypatch.setenv("TITLECRM_PASSWORD_PEPPER", "test pepper")
+    monkeypatch.setenv("TITLECRM_SESSION_SECRET", "test session secret")
     settings.cache_clear()
     app = create_app()
 

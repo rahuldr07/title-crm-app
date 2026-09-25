@@ -15,6 +15,10 @@ DEFINERS = {
     "claim_due_schedules",
     "advance_schedule",
     "count_unhandled_events",
+    "find_accounts",
+    "session_by_token",
+    "touch_session",
+    "record_security_event",
 }
 PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")

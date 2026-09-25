@@ -17,10 +17,14 @@ class Identity:
     tenant_id: UUID
     actor: UserActor
     capabilities: frozenset[str]
+    session_id: UUID | None = None
 
 
-async def identity() -> Identity:
-    raise Unauthorized("auth.signed_out", "Sign in to continue.")
+async def identity(request: Request) -> Identity:
+    identify = getattr(request.app.state, "identify", None)
+    if identify is None:
+        raise Unauthorized("auth.signed_out", "Sign in to continue.")
+    return await identify(request)
 
 
 def _context(request: Request, who: Identity) -> RequestContext:
@@ -32,6 +36,7 @@ def _context(request: Request, who: Identity) -> RequestContext:
         actor=who.actor,
         tenant_id=who.tenant_id,
         capabilities=who.capabilities,
+        session_id=who.session_id,
         request_id=request_id(request) or f"req_{uuid7().hex}",
     )
 

@@ -88,7 +88,7 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `database.py` | `create_engine()` (UTC sessions, `lock_timeout` 5 s, `statement_timeout` 30 s), `transaction(engine, ctx, read_only=)` which opens a `CompanySession` whose `after_begin` listener sets the scope, `lock_assignment()`, `refuse_privileged_role()`, `outside_transaction(system)`; every connection's `search_path` is `public, procrastinate` |
 | `context.py` | `RequestContext`: scope, tenant, actor (`UserActor` or `SystemActor`), capabilities, `now`, request id, `db`, `require()`, `await set_command()` |
 | `dependencies.py` | `identity` (BE-08 fills it from the session), and the `Command` and `Query` request dependencies, which open the write and the read-only transaction with `scope="function"` |
-| `middleware.py` | pure-ASGI middleware: the request id and the security headers, the body limit (1 MiB, 413) and the flood limit (600 a minute per client, 429); the cross-site request check arrives with BE-08 |
+| `middleware.py` | pure-ASGI middleware: the request id and the security headers, the body limit (1 MiB, 413) and the flood limit (600 a minute per client, 429); the cross-site check on unsafe `/api/` requests (`Sec-Fetch-Site` and the `Origin` allowlist) |
 | `observability.py` | `configure_logging(json=)` (structlog over the standard library, with redaction), `configure_sentry(dsn, environment)`, `scrub()` |
 | `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers; mapping of PostgreSQL error codes |
 | `refusal.py` | `Refusal(kind, code, detail)` and `RefusalKind`: what a rule returns instead of raising; standard library only, so rules can import it |
@@ -96,7 +96,7 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `schedules.py` | `dispatch_due(engine, now)` and the one-minute periodic task that runs it |
 | `inbound.py` | `receive()`, `handled()` and the check for events unhandled after 10 minutes |
 | `money.py` | the named rounding rules (`Rounding`, `USD_CENTS`, `INR_RUPEE`, `INR_UP`, `INR_TEN`); standard library only, because rules import it |
-| `schemas.py` | the shared wire types: `Money` (a fixed-point string), `Instant` (UTC with `Z`), `Day`, `MonthKey`; `core`'s only Pydantic file, which rules may not import |
+| `schemas.py` | the shared wire types: `Money` (a fixed-point string), `Instant` (UTC with `Z`), `Day`, `MonthKey`, and `Text`, which every request text field uses (it refuses a NUL, which PostgreSQL cannot store); `core`'s only Pydantic file, which rules may not import |
 | `dates.py` | `ZoneInfo` handling, date-only helpers, month keys, business-day arithmetic used by more than one module |
 | `models.py` | the infrastructure tables: `tenant_counters`, `schedules`, `inbound_events`, `company_keysets` |
 | `crypto.py` | `seal()`, `unseal()` and `fingerprint()` over each company's Tink keysets, opened with the master key |
@@ -502,6 +502,8 @@ inbound address for intake, tenant lookup by endpoint secret for webhooks, the u
 and the suspend and plan changes for the owner console, provisioning a new company, and the
 three that let the platform-scope jobs cross companies: `claim_due_schedules()`,
 `advance_schedule()` and `count_unhandled_events()`. Each refuses to run outside the platform scope.
+Sign-in adds `find_accounts()`, `session_by_token()` and `touch_session()` (anonymous scope only)
+and `record_security_event()` (any scope).
 
 ### What is stored and what is computed
 
@@ -834,10 +836,33 @@ under `__Host-Http-tcrm_sid`, step-up for payroll approval, PII reveal and permi
 per-account failure counters, invites and resets with single-use hashed tokens after `#`. That
 section is the specification; this file adds only where it sits:
 
-- all of it lives in `auth`; its tables are in the tenant scope except the account lookup, which is
-  an allowlisted anonymous-scope function because the company is unknown before sign-in;
-- the session check runs in its own short transaction before the command's (section 4);
-- the security log is `auth`'s and uses its own transaction.
+- all of it lives in `auth`; its tables (`accounts`, `account_sessions`, `login_challenges`,
+  `security_events`) are company tables, reached before sign-in only through the anonymous-scope
+  functions `find_accounts()` and `session_by_token()`;
+- an account is a company row, unique on (company, email). One email may sign in to several
+  companies: the password is checked against each, and only when it matches more than one does the
+  answer (409 `auth.choose_company`) name them, so nothing reveals whether an email exists;
+- the flows that run before anyone is signed in (password sign-in, the login challenge, issuing and
+  revoking sessions) live in `auth/flows.py`, outside `service.py` and its `ctx.require()` rule,
+  because no identity or capability exists yet;
+- `auth.dependencies.identify` is what `core.dependencies.identity` calls (through
+  `app.state.identify`): it reads `__Host-Http-tcrm_sid`, looks the token's SHA-256 up in its own
+  short anonymous transaction, refuses a session idle for 15 minutes or older than 12 hours,
+  touches it at most once a minute and never for a request sent with `X-Poll: 1`, and on an unsafe
+  method requires `X-CSRF-Token` equal to the HMAC of the session id under
+  `TITLECRM_SESSION_SECRET` (`GET /api/auth/csrf` returns it);
+- passwords are Argon2id (64 MiB, 3 passes, parallelism 4) over an HMAC-SHA-256 of the NFC password
+  under `TITLECRM_PASSWORD_PEPPER`, stored as `p1$<argon2 hash>` so the pepper can be rotated;
+  hashing runs on at most four worker threads, a hash with outdated parameters is replaced at
+  sign-in, and an unknown email still costs one hash. `weakness()` refuses fewer than 15 or more
+  than 128 characters, the company's, the person's or the product's name, and a zxcvbn score below
+  3 (scored on the first 72 characters, under a lock); the Have I Been Pwned check arrives with
+  BE-08c;
+- the security log is written through `record_security_event()`, in its own transaction where a
+  failure must survive the rollback; an attempt for an unknown email has no company, and the app
+  role reads only its own company's rows;
+- staging and production refuse to start without `TITLECRM_SESSION_SECRET` and
+  `TITLECRM_PASSWORD_PEPPER`.
 
 Permissions:
 

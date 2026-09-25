@@ -19,6 +19,8 @@ def contract(app_url: str) -> Iterator[OpenApiSchema]:
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("TITLECRM_ENVIRONMENT", "test")
         patch.setenv("TITLECRM_DATABASE_URL", app_url)
+        patch.setenv("TITLECRM_PASSWORD_PEPPER", "test pepper")
+        patch.setenv("TITLECRM_SESSION_SECRET", "test session secret")
         settings.cache_clear()
         yield schemathesis.openapi.from_asgi("/openapi.json", create_app())
     settings.cache_clear()

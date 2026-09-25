@@ -41,6 +41,7 @@ class RequestContext:
     now: datetime = field(default_factory=lambda: datetime.now(UTC))
     request_id: str = field(default_factory=lambda: f"req_{uuid7().hex}")
     session: AsyncSession | None = None
+    session_id: UUID | None = None
 
     def __post_init__(self) -> None:
         if (self.scope is Scope.TENANT) != (self.tenant_id is not None):

@@ -10,7 +10,8 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from titlecrm.core.errors import TooLarge, TooMany, problem_response
+from titlecrm.core.config import settings
+from titlecrm.core.errors import Forbidden, TooLarge, TooMany, problem_response
 from titlecrm.core.headers import CONTENT_SECURITY_POLICY, INTERACTIVE_DOCS, SECURITY_HEADERS
 
 
@@ -102,3 +103,24 @@ def client_key(scope: Scope) -> str:
     if isinstance(address, ipaddress.IPv6Address):
         return str(ipaddress.ip_network(f"{address}/64", strict=False))
     return str(address)
+
+
+class CrossSiteMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["method"] not in {"GET", "HEAD", "OPTIONS"}:
+            headers = Headers(scope=scope)
+            fetched = headers.get("sec-fetch-site")
+            origin = headers.get("origin")
+            foreign = (fetched is not None and fetched not in {"same-origin", "none"}) or (
+                origin is not None and origin not in settings().allowed_origins
+            )
+            if foreign and scope["path"].startswith("/api/"):
+                refusal = Forbidden("auth.cross_site", "Requests from other sites are refused.")
+                await problem_response(Request(scope), refusal.status, refusal)(
+                    scope, receive, send
+                )
+                return
+        await self.app(scope, receive, send)

@@ -17,10 +17,17 @@ from titlecrm.core.database import (
     revision,
 )
 from titlecrm.core.errors import PROBLEM_RESPONSES, NotReady, install_problem_handlers
-from titlecrm.core.middleware import BodyLimitMiddleware, FloodLimitMiddleware, RequestIdMiddleware
+from titlecrm.core.middleware import (
+    BodyLimitMiddleware,
+    CrossSiteMiddleware,
+    FloodLimitMiddleware,
+    RequestIdMiddleware,
+)
 from titlecrm.core.observability import configure_logging, configure_sentry
 from titlecrm.core.schemas import ProblemOut
 from titlecrm.metadata import load
+from titlecrm.modules.auth import dependencies as auth_dependencies
+from titlecrm.modules.auth.router import router as auth_router
 
 
 @asynccontextmanager
@@ -28,6 +35,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configured = settings()
     if configured.environment in {"staging", "production"}:
         crypto.master()
+        missing = [
+            name
+            for name, value in (
+                ("TITLECRM_SESSION_SECRET", configured.session_secret),
+                ("TITLECRM_PASSWORD_PEPPER", configured.password_pepper),
+            )
+            if value is None
+        ]
+        if missing:
+            raise RuntimeError(f"{', '.join(missing)} must be set outside development")
     configure_logging(json=configured.environment in {"staging", "production"})
     dsn = configured.sentry_dsn
     traced = configure_sentry(dsn.get_secret_value() if dsn else None, configured.environment)
@@ -59,6 +76,9 @@ def create_app() -> FastAPI:
         separate_input_output_schemas=False,
     )
     install_problem_handlers(app)
+    app.state.identify = auth_dependencies.identify
+    app.include_router(auth_router)
+    app.add_middleware(CrossSiteMiddleware)
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(FloodLimitMiddleware)
     app.add_middleware(RequestIdMiddleware)

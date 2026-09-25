@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     database_url: Annotated[SecretStr, AfterValidator(_postgres)]
     sentry_dsn: SecretStr | None = None
     master_keyset: SecretStr | None = None
+    session_secret: SecretStr | None = None
+    password_pepper: SecretStr | None = None
+    allowed_origins: list[str] = []
 
 
 class MigrationSettings(BaseSettings):

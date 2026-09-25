@@ -60,6 +60,8 @@ def probe_app() -> FastAPI:
 def serve(app: FastAPI, url: str, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("TITLECRM_ENVIRONMENT", "test")
     monkeypatch.setenv("TITLECRM_DATABASE_URL", url)
+    monkeypatch.setenv("TITLECRM_PASSWORD_PEPPER", "test pepper")
+    monkeypatch.setenv("TITLECRM_SESSION_SECRET", "test session secret")
     settings.cache_clear()
     return TestClient(app, raise_server_exceptions=False)
 
@@ -124,6 +126,8 @@ def test_a_database_failure_reaches_the_server_log(
     app.dependency_overrides[identity] = lambda: who
     monkeypatch.setenv("TITLECRM_ENVIRONMENT", "test")
     monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
+    monkeypatch.setenv("TITLECRM_PASSWORD_PEPPER", "test pepper")
+    monkeypatch.setenv("TITLECRM_SESSION_SECRET", "test session secret")
     settings.cache_clear()
     with TestClient(app) as client, pytest.raises(IntegrityError):
         client.post("/api/probe/duplicate")
