@@ -1,20 +1,4 @@
-export class ApiError extends Error {
-  readonly status: number
-
-  constructor(status: number, message: string) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-  }
-
-  get isForbidden() {
-    return this.status === 403
-  }
-
-  get isUnauthenticated() {
-    return this.status === 401
-  }
-}
+import { AppError, errorFor } from './errors'
 
 const REQUEST_TIMEOUT_MS = 8_000
 
@@ -23,9 +7,9 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS)
   try {
     return await fetch(url, { ...init, signal: abort.signal })
-  } catch (e) {
-    if (abort.signal.aborted) throw new ApiError(0, 'The server did not answer in time.')
-    throw e
+  } catch {
+    if (abort.signal.aborted) throw new AppError('timeout')
+    throw new AppError('network')
   } finally {
     clearTimeout(timer)
   }
@@ -47,7 +31,7 @@ async function request<T>(path: string, tenantId: string | null, init?: RequestI
       .json()
       .then((b: { error?: string }) => b.error)
       .catch(() => null)
-    throw new ApiError(res.status, detail ?? `${res.status} ${res.statusText}`)
+    throw errorFor(res.status, detail)
   }
 
   if (res.status === 204) return undefined as T
@@ -102,8 +86,8 @@ export async function startSession(email: string, password: string, rememberMe =
       .json()
       .then((b: { message?: string; error?: string }) => b.message ?? b.error)
       .catch(() => null)
-    if (res.status === 404) throw new ApiError(404, 'The sign-in service is not reachable.')
-    throw new ApiError(res.status, detail ?? 'That email and password did not match.')
+    if (res.status === 404) throw new AppError('notFound', 'The sign-in service is not reachable.', 404)
+    throw errorFor(res.status, detail ?? 'That email and password did not match.')
   }
 }
 

@@ -16,7 +16,8 @@ import { can as capabilityOf, mayVisit, roleName } from '@/domain/auth/permissio
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { ADMIN_EMAIL } from '@/domain/auth/credentials'
 import { signInOnSeed } from '@/domain/auth/seedSession'
-import { ApiError, startSession } from '@/shared/lib/api'
+import { startSession } from '@/shared/lib/api'
+import { AppError } from '@/shared/lib/errors'
 import {
   ArrowIcon,
   BoltIcon,
@@ -104,7 +105,7 @@ export default function SignIn() {
   }
 
   const noServiceBehind = (e: unknown) =>
-    !(e instanceof ApiError) || e.status === 404 || e.status === 0 || e.status >= 500
+    !(e instanceof AppError) || ['network', 'timeout', 'notFound', 'server'].includes(e.kind)
 
   const submit = async () => {
     if (!email.trim()) return alert.fail('Enter your work email.', 'email')
@@ -118,7 +119,7 @@ export default function SignIn() {
       navigate({ to: next ?? '/dash', replace: true })
     } catch (err) {
       if (!noServiceBehind(err)) {
-        alert.fail(err instanceof ApiError ? err.message : 'That email and password did not match.')
+        alert.fail(err instanceof AppError ? err.message : 'That email and password did not match.')
         setBusy(false)
         return
       }

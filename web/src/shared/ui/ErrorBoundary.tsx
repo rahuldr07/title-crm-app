@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Btn } from './Button'
 import { Card } from './Card'
 import { Empty } from './Banner'
+import { AppError } from '@/shared/lib/errors'
 
 export function LoadFailed({
   what,
@@ -12,7 +13,7 @@ export function LoadFailed({
   error?: unknown
   onRetry?: (() => void) | undefined
 }) {
-  const detail = import.meta.env.DEV && error instanceof Error ? error.message : null
+  const detail = error instanceof AppError ? error.message : import.meta.env.DEV && error instanceof Error ? error.message : null
   return (
     <Card>
       <Empty
