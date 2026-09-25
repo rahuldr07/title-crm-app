@@ -10,6 +10,7 @@ from starlette.types import Receive, Scope, Send
 
 from titlecrm import main
 from titlecrm.core.config import settings
+from titlecrm.core.database import SCHEMA_REVISION
 from titlecrm.core.middleware import (
     SECURITY_HEADERS,
     BodyLimitMiddleware,
@@ -94,7 +95,7 @@ def test_the_body_limit_is_configurable() -> None:
 
 
 def test_ready_answers_with_the_schema_revision(served: TestClient) -> None:
-    assert served.get("/health/ready").json() == {"status": "ok", "revision": "0005"}
+    assert served.get("/health/ready").json() == {"status": "ok", "revision": SCHEMA_REVISION}
 
 
 def test_ready_refuses_while_a_migration_is_pending(

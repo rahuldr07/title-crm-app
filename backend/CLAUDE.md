@@ -68,6 +68,7 @@ The gate, which CI (`.github/workflows/backend.yml`) runs on every change under 
     uv run ruff format --check . && uv run ruff check . && uv run pyrefly check && uv run lint-imports && uv run pytest
 
 Settings come from `TITLECRM_*` environment variables (`core/config.py`); a missing or malformed one stops startup.
-`TITLECRM_SENTRY_DSN` is optional and turns on Sentry and tracing; `FORWARDED_ALLOW_IPS` (read by uvicorn) names the load balancer.
+`TITLECRM_MASTER_KEYSET` (a Tink JSON keyset, a secret) opens the companies' encryption keys until
+BE-11 binds the host's key service. `TITLECRM_SENTRY_DSN` is optional and turns on Sentry and tracing; `FORWARDED_ALLOW_IPS` (read by uvicorn) names the load balancer.
 
 The database tests start PostgreSQL 16 in Docker through testcontainers, so Docker must be running.

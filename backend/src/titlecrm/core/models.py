@@ -53,3 +53,18 @@ class InboundEvent(CompanyRecord):
     event_id: Mapped[str]
     payload: Mapped[dict[str, Any]]
     handled_at: Mapped[datetime | None]
+
+
+class KeyPurpose(StrEnum):
+    AEAD = "aead"
+    MAC = "mac"
+
+
+class CompanyKeyset(CompanyRecord):
+    __tablename__ = "company_keysets"
+    __table_args__ = company_table_args(
+        UniqueConstraint("tenant_id", "purpose"), one_of("purpose", KeyPurpose)
+    )
+
+    purpose: Mapped[KeyPurpose] = mapped_column(Choice(KeyPurpose))
+    keyset: Mapped[str]

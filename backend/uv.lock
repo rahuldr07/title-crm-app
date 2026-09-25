@@ -14,6 +14,15 @@ constraints = [
 ]
 
 [[package]]
+name = "absl-py"
+version = "2.5.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d0/4f/d79676ab82f2e42fc3611618139f13a9c4c31d0cff4b486982047679a802/absl_py-2.5.0.tar.gz", hash = "sha256:0c996f25c0490700fadabe6351630f6111534fa0ae252cc6d2014ea3b141135f", size = 118119, upload-time = "2026-07-03T10:57:48.157Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/58/0a/a10b45aab35b175aded078a462dc8d0c698f5b13946e7cb0869097b78bb6/absl_py-2.5.0-py3-none-any.whl", hash = "sha256:0f17b89f2a4eaaedc4f28c622998aa690564b3012a396a4ffad0821007fe03ba", size = 137410, upload-time = "2026-07-03T10:57:46.735Z" },
+]
+
+[[package]]
 name = "alembic"
 version = "1.20.0"
 source = { registry = "https://pypi.org/simple" }
@@ -74,6 +83,14 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/9a/8e/82a0fe20a541c03148528be8cac2408564a6c9a0cc7e9171802bc1d26985/attrs-26.1.0.tar.gz", hash = "sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32", size = 952055, upload-time = "2026-03-19T14:22:25.026Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl", hash = "sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309", size = 67548, upload-time = "2026-03-19T14:22:23.645Z" },
+]
+
+[[package]]
+name = "bazel-runfiles"
+version = "2.3.3"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e1/cb/d60d8ec28cac9e897b02ea9032b9d32fc67326d402058a1428f9d40d2a12/bazel_runfiles-2.3.3-py3-none-any.whl", hash = "sha256:9173d8e336099634ba0f195857000f582f53ca983b170e8e02c157032a8121aa", size = 10359, upload-time = "2026-09-04T17:19:16.738Z" },
 ]
 
 [[package]]
@@ -1332,6 +1349,23 @@ wheels = [
 ]
 
 [[package]]
+name = "tink"
+version = "1.16.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "absl-py" },
+    { name = "bazel-runfiles" },
+    { name = "protobuf" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d3/e2/06a2836b499abddff5127ac4a849667b721f1e1b38742572e0cf9a53f327/tink-1.16.1.tar.gz", hash = "sha256:8d82f934f31d1ba8fa6014c37edddc0b3f61cfdbbd9317eb6269cfe7eeb1fa86", size = 280107, upload-time = "2026-08-13T02:13:07.172Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/86/63/9e6febbdbbefef621b2c2fd44361464e5835b29e36978a446585d15a98fb/tink-1.16.1-cp314-cp314-macosx_11_0_universal2.whl", hash = "sha256:a97a79378bfaa7653a882397851c58d317dd49ed78d5452e671d15f06735417b", size = 5158512, upload-time = "2026-08-13T02:12:59.71Z" },
+    { url = "https://files.pythonhosted.org/packages/86/d1/c3ea8c6fc2ed957a4fc517aa5da9947b5cbe4eb9ae8d4ec83163e39e56d3/tink-1.16.1-cp314-cp314-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:3fb1727c002ec27c3ea988d0e7d4220536d979ed7148f71456fed6c438497820", size = 4088999, upload-time = "2026-08-13T02:13:01.183Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/de/df187ce387bc35dd9a8634c9899d4fbcfea49eabdb9979e576f2b2f1b05b/tink-1.16.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:645f8764f0fd68ccaf891c4c0047095930c9499d26850eabfba4e43d4d5fb222", size = 4281282, upload-time = "2026-08-13T02:13:02.87Z" },
+    { url = "https://files.pythonhosted.org/packages/30/e7/3bab019d3e6bd8d1e4ca1b3b1c4f99fd34c144fbe3086110d601cce54bf7/tink-1.16.1-cp314-cp314-win_amd64.whl", hash = "sha256:b34150c97f0f25468262911810a0b8fc53b11c31af685b2b1531aee2539d5677", size = 2349041, upload-time = "2026-08-13T02:13:04.612Z" },
+]
+
+[[package]]
 name = "titlecrm"
 version = "0.1.0"
 source = { editable = "." }
@@ -1349,6 +1383,7 @@ dependencies = [
     { name = "sqlalchemy" },
     { name = "starlette" },
     { name = "structlog" },
+    { name = "tink" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -1388,6 +1423,7 @@ requires-dist = [
     { name = "sqlalchemy", specifier = ">=2.0.54,<2.1" },
     { name = "starlette", specifier = ">=1.6.0" },
     { name = "structlog", specifier = ">=26.1.0" },
+    { name = "tink", specifier = ">=1.16.1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.53" },
 ]
 

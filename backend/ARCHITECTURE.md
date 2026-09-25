@@ -98,7 +98,8 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `money.py` | the named rounding rules (`Rounding`, `USD_CENTS`, `INR_RUPEE`, `INR_UP`, `INR_TEN`); standard library only, because rules import it |
 | `schemas.py` | the shared wire types: `Money` (a fixed-point string), `Instant` (UTC with `Z`), `Day`, `MonthKey`; `core`'s only Pydantic file, which rules may not import |
 | `dates.py` | `ZoneInfo` handling, date-only helpers, month keys, business-day arithmetic used by more than one module |
-| `models.py` | the three infrastructure tables: `tenant_counters`, `schedules`, `inbound_events` |
+| `models.py` | the infrastructure tables: `tenant_counters`, `schedules`, `inbound_events`, `company_keysets` |
+| `crypto.py` | `seal()`, `unseal()` and `fingerprint()` over each company's Tink keysets, opened with the master key |
 | `orm.py` | `Base` with the constraint naming convention and type map (`str` is `text`, `datetime` is `timestamptz`, `Decimal` is `numeric(14,2)`); `Record` and `CompanyRecord` (UUIDv7 `id`, `tenant_id`, `created_at`, `updated_at`); `table_args()` and `company_table_args()`, which declare a table's access and audit; `Choice` and `one_of()` for enumerations; `APP_ROLE` |
 | `counters.py` | `next_number(ctx, kind)` |
 
@@ -572,10 +573,17 @@ when the email arrives.
 
 ### Personal data
 
-PAN, Aadhaar, bank account numbers and TOTP seeds are encrypted per company with Tink keysets
-wrapped by the host's key service. A searchable field has a second column holding an HMAC of the
-value, for lookups and uniqueness. Revealing one needs step-up re-authentication and writes a
-security-log row. Personal data never appears in job arguments, logs, Sentry events, error bodies
+PAN, Aadhaar, bank account numbers and TOTP seeds are encrypted per company. Each company has two
+Tink keysets in `company_keysets`, an AES-256-GCM one and an HMAC-SHA-256 one, created on first
+use and stored only encrypted under the master key, with the company and purpose as associated
+data. The master key is one AEAD behind `crypto.master()`: a local keyset from
+`TITLECRM_MASTER_KEYSET` in development, tests and staging, and the host's key service from BE-11.
+`seal(ctx, value, where)` binds the ciphertext to `where`, written `"<table>.<column>:<row id>"`, so
+a ciphertext copied to another row or column does not open. A searchable field has a second
+column holding `fingerprint(ctx, value)`, a MAC of the value after NFKC, trimming and case folding,
+for lookups and uniqueness; the same value has different fingerprints in different companies. The
+audit trigger leaves `company_keysets.keyset` out and records only that it changed. Revealing a
+value needs step-up re-authentication and writes a security-log row, both from BE-08. Personal data never appears in job arguments, logs, Sentry events, error bodies
 or URLs.
 
 ### Audit

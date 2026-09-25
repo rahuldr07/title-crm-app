@@ -17,6 +17,7 @@ dependencies = [
   "limits>=5.8.0",
   "opentelemetry-instrumentation-fastapi>=0.65b0",
   "opentelemetry-instrumentation-sqlalchemy>=0.65b0",
+  "tink>=1.16.1",
 ]
 
 [dependency-groups]
