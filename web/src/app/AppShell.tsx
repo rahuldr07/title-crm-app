@@ -2,81 +2,65 @@ import { useEffect, useRef } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
-import { useUi } from '@/shared/ui/UiProvider'
+import { useUi, type ModalSpec } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { RequireAuth } from './RequireAuth'
 import { TenantScope } from './TenantScope'
-import { focusablesIn, nextFocus } from '@/shared/ui/focusTrap'
+import { focusablesIn } from '@/shared/ui/focusTrap'
 import { useDrawer } from './useDrawer'
 import { IconButton } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { Toaster } from '@/shared/ui/primitives/sonner'
+import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/primitives/dialog'
 
 const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?? 'dash'
 
-function Modal() {
-  const { modal, closeModal } = useUi()
-  const open = modal !== null
-  const dialog = useRef<HTMLDivElement>(null)
-  const returnFocus = useRef<HTMLElement | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    return () => {
-      returnFocus.current?.focus()
-    }
-  }, [open])
-
-  useEffect(() => {
-    const box = dialog.current
-    if (!modal || !box || box.contains(document.activeElement)) return
-    const body = box.querySelector<HTMLElement>('.mb')
-    const first = (body && focusablesIn(body)[0]) ?? box
-    first.focus()
-  }, [modal])
-
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeModal()
-        return
-      }
-      const box = dialog.current
-      if (e.key !== 'Tab' || !box) return
-      const list = focusablesIn(box)
-      const at = nextFocus(list.length, list.indexOf(document.activeElement as HTMLElement), e.shiftKey)
-      const target = list[at] ?? box
-      e.preventDefault()
-      target.focus()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open, closeModal])
-
+function Modal({ spec, onClose }: { spec: ModalSpec; onClose: () => void }) {
+  const body = useRef<HTMLDivElement>(null)
+  const opener = useRef<HTMLElement | null>(null)
   return (
-    <div
-      className={`mask${modal ? ' on' : ''}`}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) closeModal()
-      }}
-    >
-      {modal ? (
-        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="mdt" tabIndex={-1} ref={dialog}>
-          <div className="mh">
-            <h3 id="mdt">{modal.title}</h3>
-            <IconButton className="x" onClick={closeModal} label="Close">
-              ×
-            </IconButton>
-          </div>
-          <div className="mb">{modal.body}</div>
-          {modal.footer ? <div className="mf">{modal.footer}</div> : null}
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent
+        aria-describedby={undefined}
+        onOpenAutoFocus={(e) => {
+          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+          const first = body.current && focusablesIn(body.current)[0]
+          if (!first) return
+          e.preventDefault()
+          first.focus()
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault()
+          opener.current?.focus()
+        }}
+      >
+        <div className="flex items-center border-b border-hair px-[22px] py-[19px]">
+          <DialogTitle>{spec.title}</DialogTitle>
+          <IconButton
+            className="ml-auto grid size-[30px] place-items-center rounded-[9px] text-h2 text-ink hover:bg-bg"
+            onClick={onClose}
+            label="Close"
+          >
+            ×
+          </IconButton>
         </div>
-      ) : null}
-    </div>
+        <div className="px-[22px] py-[21px]" ref={body}>
+          {spec.body}
+        </div>
+        {spec.footer ? (
+          <div className="flex justify-end gap-[9px] rounded-b-[15px] border-t border-hair bg-tint px-[22px] py-[15px]">
+            {spec.footer}
+          </div>
+        ) : null}
+      </DialogContent>
+    </Dialog>
   )
+}
+
+function Modals() {
+  const { modal, closeModal } = useUi()
+  return modal ? <Modal spec={modal} onClose={closeModal} /> : null
 }
 
 export function AppShell() {
@@ -145,7 +129,7 @@ export function AppShell() {
           </main>
         </div>
       )}
-      <Modal />
+      <Modals />
       <Toaster />
     </RequireAuth>
   )

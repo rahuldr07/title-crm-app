@@ -11,6 +11,7 @@
   --color-nav: var(--nav);
   --color-brandsoft: var(--brandsoft);
   --color-ink: var(--ink);
+  --color-hair: var(--hair);
   --color-bg: var(--bg);
   --color-card: var(--card);
   --color-tint: var(--tint);
@@ -22,6 +23,8 @@
   --text-label: var(--t-label);
   --text-small: var(--t-small);
   --text-body: var(--t-body);
+  --text-h3: var(--t-h3);
+  --text-h2: var(--t-h2);
 }
 
 @layer design {
@@ -198,14 +201,8 @@ p.sub,
   font-size: var(--t-lead);
 }
 
-#mdt,
-.bnr .bi,
-.modal .mh h3 {
+.bnr .bi {
   font-size: var(--t-h3);
-}
-
-.modal .mh .x {
-  font-size: var(--t-h2);
 }
 
 h1.pg {
@@ -758,14 +755,6 @@ body.dark .si-hero-in .si-logo-crop {
   .backbtn .lbl {
     display: none;
   }
-}
-
-body.modalopen {
-  overflow: hidden;
-}
-
-.modal:focus {
-  outline: none;
 }
 
 .kpi {

@@ -2,7 +2,6 @@ import {
   createContext,
   use,
   useCallback,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -27,11 +26,6 @@ const UiContext = createContext<UiValue | null>(null)
 export function UiProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<ModalSpec | null>(null)
   const closeModal = useCallback(() => setModal(null), [])
-
-  useEffect(() => {
-    document.body.classList.toggle('modalopen', modal !== null)
-    return () => document.body.classList.remove('modalopen')
-  }, [modal])
 
   const value = useMemo<UiValue>(
     () => ({
