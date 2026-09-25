@@ -11,6 +11,7 @@ TABLES = metadata().tables
 SELF_SCOPED = {"tenants": "id"}
 GLOBAL: set[str] = set()
 DEFINERS: set[str] = set()
+PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")
 ACCESS = {
     "crud": {"SELECT", "INSERT", "UPDATE", "DELETE"},
@@ -109,39 +110,79 @@ def test_no_timestamp_without_time_zone(db: Connection) -> None:
     assert list(rows) == []
 
 
-def test_row_level_security_is_forced_with_one_tenant_policy(db: Connection) -> None:
-    security = dict(
-        db.execute(
-            text(
-                "SELECT c.relname, c.relrowsecurity AND c.relforcerowsecurity FROM pg_class c"
-                " JOIN pg_namespace n ON n.oid = c.relnamespace"
-                " WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relispartition"
-            )
-        )
-        .tuples()
-        .all()
+def policy(column: str) -> str:
+    return (
+        f"({column} = ( SELECT (NULLIF(current_setting('app.tenant_id'::text, true),"
+        " ''::text))::uuid AS \"nullif\"))"
     )
-    policies: dict[str, list[tuple[str, str, str, str, str]]] = {}
+
+
+def test_every_company_table_has_exactly_the_tenant_policy(db: Connection) -> None:
+    policies: dict[str, list[tuple[str, str, str, str | None, str | None]]] = {}
     for row in db.execute(
         text("SELECT tablename, policyname, permissive, cmd, qual, with_check FROM pg_policies")
     ).tuples():
         policies.setdefault(row[0], []).append(row[1:])
-    wrong = []
-    for name, table in TABLES.items():
-        column = tenant_column(table)
-        if column is None:
-            continue
-        found = policies.get(name, [])
-        expected = (
-            len(found) == 1
-            and found[0][:3] == ("tenant_isolation", "PERMISSIVE", "ALL")
-            and found[0][3] == found[0][4]
-            and f"({column} = " in found[0][3]
-            and "current_setting('app.tenant_id'::text, true)" in found[0][3]
+    enabled = {
+        name: (on, forced)
+        for name, on, forced in db.execute(
+            text(
+                "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity FROM pg_class c"
+                " JOIN pg_namespace n ON n.oid = c.relnamespace"
+                " WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relispartition"
+            )
+        ).tuples()
+    }
+    wrong = {
+        name: (enabled.get(name), policies.get(name))
+        for name, table in TABLES.items()
+        if (column := tenant_column(table))
+        and (
+            enabled.get(name) != (True, False)
+            or policies.get(name)
+            != [("tenant_isolation", "PERMISSIVE", "ALL", policy(column), policy(column))]
         )
-        if not (security.get(name) and expected):
-            wrong.append(name)
-    assert wrong == []
+    }
+    assert wrong == {}
+
+
+def test_every_function_pins_its_search_path_with_pg_temp_last(db: Connection) -> None:
+    rows = db.execute(
+        text(
+            "SELECT p.proname, p.proconfig FROM pg_proc p"
+            " JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'"
+        )
+    ).tuples()
+    assert {name: config for name, config in rows if config != [PINNED]} == {}
+
+
+def test_views_run_with_the_callers_rights(db: Connection) -> None:
+    rows = db.execute(
+        text(
+            "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " WHERE n.nspname = 'public' AND c.relkind = 'v'"
+            " AND NOT coalesce(c.reloptions, '{}') @> ARRAY['security_invoker=true']"
+        )
+    ).scalars()
+    assert list(rows) == []
+
+
+def test_the_owner_reaches_every_company_for_migrations_and_allowlisted_functions(
+    owner: Engine,
+) -> None:
+    with owner.begin() as db:
+        for tenant in (uuid7(), uuid7()):
+            scoped(db, tenant)
+            db.execute(
+                text(
+                    "INSERT INTO tenants (id, slug, name, status)"
+                    " VALUES (:id, :slug, 'Co', 'active')"
+                ),
+                {"id": tenant, "slug": f"reach-{tenant.hex}"},
+            )
+    with owner.begin() as db:
+        count = db.execute(text("SELECT count(*) FROM tenants WHERE slug LIKE 'reach-%'"))
+        assert count.scalar_one() == 2
 
 
 def test_the_app_role_owns_nothing_and_bypasses_nothing(db: Connection) -> None:
@@ -244,27 +285,50 @@ def test_the_audit_trigger_records_who_changed_what(db: Connection) -> None:
         ]
 
 
-def test_the_audit_trigger_leaves_out_excluded_columns(db: Connection) -> None:
-    tenant = uuid7()
+def test_the_audit_trigger_leaves_out_excluded_columns_but_notes_their_change(
+    db: Connection,
+) -> None:
+    tenant, row = uuid7(), uuid7()
     with db.begin():
         scoped(db, tenant)
         db.execute(text("CREATE TEMP TABLE secrets (id uuid, tenant_id uuid, pan text, note text)"))
         db.execute(
             text(
-                "CREATE TRIGGER audit AFTER INSERT ON secrets"
+                "CREATE TRIGGER audit AFTER INSERT OR UPDATE ON secrets"
                 " FOR EACH ROW EXECUTE FUNCTION audit_row('tenant_id', 'pan')"
             )
         )
-        row = uuid7()
         db.execute(
             text("INSERT INTO secrets VALUES (:id, :tenant, 'ABCDE1234F', 'kept')"),
             {"id": row, "tenant": tenant},
         )
+        db.execute(text("UPDATE secrets SET pan = 'ZZZZZ9999Z' WHERE id = :id"), {"id": row})
         logged = db.execute(
-            text("SELECT new_values FROM audit_log WHERE row_id = :id"), {"id": row}
-        ).scalar_one()
-        assert logged == {"id": str(row), "tenant_id": str(tenant), "note": "kept"}
+            text(
+                "SELECT operation, old_values, new_values, redacted_changes FROM audit_log"
+                " WHERE row_id = :id ORDER BY operation"
+            ),
+            {"id": row},
+        ).tuples()
+        kept = {"id": str(row), "tenant_id": str(tenant), "note": "kept"}
+        assert list(logged) == [("INSERT", None, kept, ["pan"]), ("UPDATE", kept, kept, ["pan"])]
         db.rollback()
+
+
+def test_a_temp_table_cannot_divert_the_audit_log(owner: Engine) -> None:
+    tenant = uuid7()
+    with owner.begin() as db:
+        db.execute(text("CREATE TEMP TABLE audit_log (LIKE public.audit_log INCLUDING DEFAULTS)"))
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:id, :id, 'Co', 'active')"),
+            {"id": tenant},
+        )
+        diverted = db.execute(text("SELECT count(*) FROM pg_temp.audit_log")).scalar_one()
+        kept = db.execute(
+            text("SELECT count(*) FROM public.audit_log WHERE row_id = :id"), {"id": tenant}
+        ).scalar_one()
+        assert (diverted, kept) == (0, 1)
 
 
 def test_the_app_role_sees_only_its_own_company(owner: Engine, app: Engine) -> None:

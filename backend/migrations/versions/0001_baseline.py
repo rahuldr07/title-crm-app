@@ -13,27 +13,32 @@ depends_on = None
 AUDIT_ROW = """
 CREATE FUNCTION audit_row() RETURNS trigger
 LANGUAGE plpgsql
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   skip text[] := coalesce(tg_argv[1:], '{}');
-  before jsonb := CASE WHEN tg_op <> 'INSERT' THEN to_jsonb(old) - skip END;
-  after jsonb := CASE WHEN tg_op <> 'DELETE' THEN to_jsonb(new) - skip END;
+  before jsonb := CASE WHEN tg_op <> 'INSERT' THEN to_jsonb(old) END;
+  after jsonb := CASE WHEN tg_op <> 'DELETE' THEN to_jsonb(new) END;
   subject jsonb := coalesce(after, before);
+  hidden text[];
 BEGIN
   IF tg_op = 'UPDATE' AND before = after THEN
     RETURN NULL;
   END IF;
-  INSERT INTO audit_log (
-    tenant_id, table_name, row_id, operation, old_values, new_values,
+  SELECT array_agg(name ORDER BY name) INTO hidden
+  FROM unnest(skip) AS name
+  WHERE coalesce(before -> name, 'null') IS DISTINCT FROM coalesce(after -> name, 'null');
+  INSERT INTO public.audit_log (
+    tenant_id, table_name, row_id, operation, old_values, new_values, redacted_changes,
     actor_id, request_id, command, reason
   ) VALUES (
     (subject ->> tg_argv[0])::uuid,
     tg_table_name,
     (subject ->> 'id')::uuid,
     tg_op,
-    before,
-    after,
+    before - skip,
+    after - skip,
+    hidden,
     nullif(current_setting('app.user_id', true), '')::uuid,
     nullif(current_setting('app.request_id', true), ''),
     nullif(current_setting('app.command', true), ''),
@@ -90,6 +95,7 @@ def upgrade() -> None:
         sa.Column("operation", sa.Text(), nullable=False),
         sa.Column("old_values", postgresql.JSONB(), nullable=True),
         sa.Column("new_values", postgresql.JSONB(), nullable=True),
+        sa.Column("redacted_changes", postgresql.ARRAY(sa.Text()), nullable=True),
         sa.Column("actor_id", sa.Uuid(), nullable=True),
         sa.Column("request_id", sa.Text(), nullable=True),
         sa.Column("command", sa.Text(), nullable=True),

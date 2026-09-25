@@ -438,13 +438,16 @@ Every table with a `tenant_id`:
 
 ```sql
 alter table orders enable row level security;
-alter table orders force row level security;
 create policy tenant_isolation on orders
   using (tenant_id = (select nullif(current_setting('app.tenant_id', true), '')::uuid))
   with check (tenant_id = (select nullif(current_setting('app.tenant_id', true), '')::uuid));
 ```
 
-- `FORCE` makes the policy apply to the table owner too.
+- The policy is not `FORCE`d. The owner serves no request (the API refuses to start as a role that
+  owns a table or bypasses the policies), and both of its jobs cross companies: migrations and
+  their backfills, and the allowlisted `SECURITY DEFINER` functions below. `FORCE` would hide every
+  row from both. What `FORCE` would still guard against, a view that runs with its owner's rights,
+  is ruled out instead: every view is `security_invoker`, which the catalog tests check.
 - `NULLIF(..., '')` because a transaction-local setting that has expired reads as `''`, not NULL,
   on a reused connection. Without it the cast fails only on pooled connections, which is the
   hardest kind of bug to reproduce; with it, a missing tenant matches no rows.
@@ -480,7 +483,9 @@ Every transaction has one scope, set by the `after_begin` listener:
 | `platform` | the owner console | only the allowlisted functions |
 | `anonymous` | sign-in, invite and reset links, inbound webhooks | only the allowlisted functions |
 
-The allowlisted functions are `SECURITY DEFINER`, set `search_path = pg_catalog, public`, return
+The allowlisted functions are `SECURITY DEFINER`, set `search_path = pg_catalog, public, pg_temp`
+(`pg_temp` last, so a temporary table cannot stand in for a real one; every function, the audit
+trigger included, pins the same path), are not executable by `PUBLIC`, return
 only what their caller needs, and are listed in `tests/architecture/`. A test reads every
 `SECURITY DEFINER` function from `pg_proc` and fails on one that is not on the list. The expected
 members: account lookup by email for sign-in, token lookup for invites and resets, tenant lookup by
@@ -572,7 +577,8 @@ Two layers, because they answer different questions.
   puts the command and reason there. The trigger catches every write, including jobs and changes
   made in SQL during an incident. `audit_log` is partitioned by month; the app role may insert
   into it and read it (the audit screen), never update or delete. Months exist through December
-  2027 beside a default partition, so an audited write never fails for want of one; BE-05's
+  2027 beside a default partition, so an audited write never fails for want of one. A change to an
+  excluded column still writes a row: its value stays out, and its name goes in `redacted_changes`; BE-05's
   partition job keeps months ahead and alerts when the default partition holds rows. A column
   the trigger must not copy (a ciphertext) is named in `audit(table, exclude=...)`.
 - **What happened, in business terms.** Each module keeps the history its screens show in its own
@@ -1036,7 +1042,7 @@ A rule that only lives in this file will be broken. Each rule below has a check 
 | No clock, random or id generation in rules | ruff banned-API settings scoped to `**/rules.py` and `**/rules/` |
 | Every public service function calls `ctx.require()` first, except those other modules call through `__init__.py`; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` |
 | Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` (from BE-05, which writes `defer`) and a runtime check in `defer` |
-| Row-level security enabled and forced with `USING` and `WITH CHECK` on every company table; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/test_catalog.py`, reading the models and the PostgreSQL catalog |
+| Row-level security enabled (not forced) on every company table with exactly the tenant policy, `USING` and `WITH CHECK` alike; views run with the caller's rights; every function pins its `search_path` with `pg_temp` last; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/test_catalog.py`, reading the models and the PostgreSQL catalog |
 | `reports` never writes | its transactions are read-only; PostgreSQL refuses the write |
 | No outside call inside a transaction | the check in every `infrastructure/` client |
 | No stale or broken API contract | the export check and oasdiff in CI |

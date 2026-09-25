@@ -2,7 +2,8 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import Text, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Base, table_args
@@ -22,6 +23,7 @@ class AuditEntry(Base):
     operation: Mapped[str]
     old_values: Mapped[dict[str, Any] | None]
     new_values: Mapped[dict[str, Any] | None]
+    redacted_changes: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     actor_id: Mapped[UUID | None]
     request_id: Mapped[str | None]
     command: Mapped[str | None]

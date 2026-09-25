@@ -18,7 +18,6 @@ def grant_app(table: str, access: Access) -> None:
 
 def enable_tenant_rls(table: str, column: str = "tenant_id") -> None:
     op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
-    op.execute(f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY")
     op.execute(
         f"CREATE POLICY tenant_isolation ON {table}"
         f" USING ({column} = {CURRENT_TENANT})"
