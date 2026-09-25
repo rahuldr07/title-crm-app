@@ -144,8 +144,14 @@ the port got wrong:
 - `.chip` never wraps, so a long role name ran past its table cell and under the
   next column. `.cell .chip` wraps inside its cell.
 
-Import order is load-bearing: Tailwind first, `design.css` second, so the
-design's unlayered component rules beat Tailwind's `utilities` layer.
+`design.css` and every rule in `index.css` sit in the `design` cascade layer,
+declared between Tailwind's `base` and `utilities`: the port still beats
+Tailwind's preflight, and a utility on a shadcn primitive
+(`src/shared/ui/primitives/`) beats the port's resets (`* { padding: 0 }`,
+`button { background: none }`) without `!important`. The `@theme inline` map in
+`index.css` names the tokens the utilities use; a `--t-*` step added to it
+also goes in `cn()`'s `text` list (`src/shared/lib/cn.ts`), or tailwind-merge
+takes `text-small` for a colour and drops the button's `text-white`.
 
 ## 3. Two data paths, and the screens are on the seed one
 
@@ -319,6 +325,8 @@ coverage is edited (`src/domain/assignment/day.ts`). A value that gains an edit 
 **No screen writes into `src/data/`.** Anything a screen changes goes in a
 `createStore` store (`src/shared/lib/store.ts`), and nothing under `src/` writes
 into the seed any more.
+`createStore` stays over Zustand (decided September 2026): it serves 23
+modules, and Zustand would add a dependency for no gain.
 `tests/repo/seed.test.ts` parses every non-test module under `src/` and fails on
 an assignment, `delete`, `++`, mutating method or `Object.assign` into anything
 imported from `@/data/` — including through a `const x = SEED.find(...)` alias.

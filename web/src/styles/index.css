@@ -1,8 +1,29 @@
+@layer theme, base, design, components, utilities;
+
 @import 'tailwindcss';
 
-@import './design.css';
+@import './design.css' layer(design);
 
 @custom-variant dark (&:where(body.dark, body.dark *));
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brandsoft: var(--brandsoft);
+  --color-ink: var(--ink);
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-tint: var(--tint);
+  --color-bad: var(--bad);
+  --color-badsoft: var(--badsoft);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --text-eyebrow: var(--t-eyebrow);
+  --text-label: var(--t-label);
+  --text-small: var(--t-small);
+  --text-body: var(--t-body);
+}
+
+@layer design {
 
 @font-face {
   font-family: 'Geist';
@@ -1328,41 +1349,6 @@ body.dark .skip {
   to { opacity: 1; }
 }
 
-@theme {
-  --color-nav: #131a2b;
-  --color-nav2: #1b2438;
-
-  --color-navtx: var(--navon);
-  --color-bg: #f6f7f9;
-  --color-card: #ffffff;
-  --color-ink: #0f172a;
-  --color-gr: var(--ink);
-  --color-hair: #e6e9ef;
-  --color-brand: #4f46e5;
-  --color-brand2: #6366f1;
-  --color-brandsoft: #eef0fe;
-  --color-ok: #0f7b4f;
-  --color-oksoft: #e7f5ee;
-  --color-warn: #b45309;
-  --color-warnsoft: #fef3e2;
-  --color-bad: #be2a2a;
-  --color-badsoft: #fdecec;
-  --color-tint: #f8f9fc;
-  --color-tint2: #f1f3f7;
-  --color-rail: #e6e9ef;
-  --color-flag: #fef9ee;
-  --color-flagline: #f0d9ae;
-
-  --font-sans: 'Geist', 'Geist Fallback', system-ui, sans-serif;
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
-
-  --radius-card: 13px;
-  --radius-ctl: 9px;
-
-  --shadow-sh1: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.05);
-  --shadow-sh2: 0 4px 10px rgba(15, 23, 42, 0.07), 0 18px 44px rgba(15, 23, 42, 0.1);
-}
-
 .asm b {
   display: inline;
   margin-bottom: 0;
@@ -1601,4 +1587,5 @@ body.dark .stepn .sn.now {
   .lcal-wd {
     padding: 7px 5px;
   }
+}
 }
