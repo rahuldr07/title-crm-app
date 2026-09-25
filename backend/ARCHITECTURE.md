@@ -867,7 +867,8 @@ section is the specification; this file adds only where it sits:
   reads only its own company's rows;
 - a session is issued only after a second factor. A matching password opens a login challenge
   (`__Host-Http-tcrm_login`, 10 minutes) and answers with the methods the account has; an account
-  with none must enrol an authenticator or a passkey through the challenge, and only then. Every
+  with none must enrol an authenticator or a passkey through the challenge, and only then (the
+  check locks the account row, so two enrolments cannot both succeed). Every
   step finds the challenge through `challenge_by_token()`, five wrong answers end it, and a right
   one claims it with one conditional UPDATE before the session is issued. The flows live in
   `auth/challenges.py` beside `flows.py`; `auth/factors.py` wraps the libraries;
@@ -876,7 +877,9 @@ section is the specification; this file adds only where it sits:
   UPDATE stores, so a code works once;
 - passkeys use py_webauthn against `TITLECRM_PASSKEY_RP_ID` and the allowed origins, require user
   verification, must belong to the account, answer the challenge stored for this sign-in (single
-  use), and refuse a sign count that does not move forward;
+  use), and refuse a sign count that does not move forward (read under a row lock, so two answers
+  carrying one count cannot both pass); a credential already registered in the company, or any
+  malformed answer, is a failed attempt;
 - enrolling returns ten recovery codes, 80 bits each, shown once and stored as Argon2id hashes;
   each works once, in any case and spacing;
 - staging and production refuse to start without `TITLECRM_ALLOWED_ORIGINS` or

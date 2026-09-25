@@ -63,6 +63,7 @@ async def methods_of(ctx: RequestContext, account: UUID) -> list[str]:
 
 
 async def refuse_if_enrolled(ctx: RequestContext, account: UUID) -> None:
+    await ctx.db.execute(select(Account.id).where(Account.id == account).with_for_update())
     if await methods_of(ctx, account):
         raise Conflict(
             "auth.already_enrolled", "This account has a second factor already; sign in with it."
@@ -241,6 +242,8 @@ async def add_passkey(
     if verified is None:
         return None
     key, public_key, sign_count = verified
+    if await ctx.db.scalar(select(Passkey.id).where(Passkey.credential_id == key)):
+        return None
     ctx.db.add(
         Passkey(
             tenant_id=ctx.tenant_id,
@@ -277,9 +280,9 @@ async def use_passkey(
         None
         if challenge is None or raw is None
         else await ctx.db.scalar(
-            select(Passkey).where(
-                Passkey.account_id == found.account_id, Passkey.credential_id == raw
-            )
+            select(Passkey)
+            .where(Passkey.account_id == found.account_id, Passkey.credential_id == raw)
+            .with_for_update()
         )
     )
     if key is None or challenge is None:

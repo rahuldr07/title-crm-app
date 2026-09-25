@@ -92,7 +92,7 @@ def registered(credential: dict[str, Any], challenge: bytes) -> tuple[bytes, byt
             expected_origin=settings().allowed_origins,
             require_user_verification=True,
         )
-    except WebAuthnException:
+    except WebAuthnException, ValueError:
         return None
     return found.credential_id, found.credential_public_key, found.sign_count
 
@@ -109,7 +109,7 @@ def authentication(credentials: list[bytes]) -> tuple[dict[str, Any], bytes]:
 def credential_id(credential: dict[str, Any]) -> bytes | None:
     try:
         return parse_authentication_credential_json(credential).raw_id
-    except WebAuthnException:
+    except WebAuthnException, ValueError:
         return None
 
 
@@ -126,6 +126,6 @@ def authenticated(
             credential_current_sign_count=sign_count,
             require_user_verification=True,
         )
-    except WebAuthnException:
+    except WebAuthnException, ValueError:
         return None
     return found.new_sign_count

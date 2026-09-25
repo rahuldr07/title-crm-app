@@ -1,16 +1,24 @@
+import asyncio
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 import pyotp
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.auth.authenticator import Authenticator, b64
 from tests.auth.conftest import PASSWORD, account, events
+from titlecrm.core.database import transaction
+from titlecrm.core.errors import Conflict
+from titlecrm.modules.auth import challenges
+from titlecrm.modules.auth.challenges import Pending
 from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE
+from titlecrm.modules.auth.flows import digest
+from titlecrm.modules.auth.router import company_of
 
 CODE_SHAPE = r"^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$"
 
@@ -259,3 +267,87 @@ def test_without_a_challenge_every_step_is_refused(client: TestClient) -> None:
     ):
         response = client.post(path, json=body)
         assert (response.status_code, response.json()["code"]) == (401, "auth.challenge_expired")
+
+
+def pending_of(owner: Engine, raw: str) -> Pending:
+    with owner.connect() as db:
+        row = db.execute(
+            text("SELECT id, tenant_id, account_id FROM login_challenges WHERE token_hash = :h"),
+            {"h": digest(raw)},
+        ).one()
+    return Pending(row.id, row.tenant_id, row.account_id)
+
+
+@pytest.mark.concurrency
+async def test_two_enrolments_at_once_leave_one_factor(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email = await challenged(client, company_engine, tenant, "race")
+    first = pending_of(owner, client.cookies[CHALLENGE_COOKIE])
+    secret = client.post("/api/auth/enrol/totp").json()["secret"]
+    password(client, email)
+    second = pending_of(owner, client.cookies[CHALLENGE_COOKIE])
+    options = client.post("/api/auth/enrol/passkey/options").json()["options"]
+    answer = Authenticator().register(options)
+
+    async def confirm() -> list[str] | None:
+        async with transaction(company_engine, company_of(tenant, first.account_id)) as other:
+            return await challenges.confirm_totp(other, first, pyotp.TOTP(secret).now())
+
+    async with transaction(company_engine, company_of(tenant, second.account_id)) as ctx:
+        assert await challenges.add_passkey(ctx, second, answer, "Laptop") is not None
+        racing = asyncio.create_task(confirm())
+        await asyncio.sleep(0.3)
+        assert not racing.done()
+    with pytest.raises(Conflict):
+        await racing
+
+
+async def test_a_malformed_user_handle_is_a_failed_attempt_not_a_crash(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    email = await challenged(client, company_engine, tenant, "handle")
+    key = enrol_passkey(client)
+    password(client, email)
+    options = client.post("/api/auth/sign-in/passkey/options").json()["options"]
+    answer = key.sign(options)
+    answer["response"]["userHandle"] = "a"
+    response = client.post("/api/auth/sign-in/passkey", json={"credential": answer})
+    assert (response.status_code, response.json()["code"]) == (401, "auth.second_factor_failed")
+
+
+async def test_a_passkey_registered_twice_is_a_failed_attempt_not_a_crash(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    await challenged(client, company_engine, tenant, "first")
+    key = enrol_passkey(client)
+    await challenged(client, company_engine, tenant, "second")
+    options = client.post("/api/auth/enrol/passkey/options").json()["options"]
+    response = client.post("/api/auth/enrol/passkey", json={"credential": key.register(options)})
+    assert (response.status_code, response.json()["code"]) == (401, "auth.second_factor_failed")
+
+
+@pytest.mark.concurrency
+async def test_two_answers_with_one_count_let_only_one_in(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email = await challenged(client, company_engine, tenant, "twin")
+    key = enrol_passkey(client)
+    answers = []
+    for _ in range(2):
+        password(client, email)
+        options = client.post("/api/auth/sign-in/passkey/options").json()["options"]
+        key.count = 1
+        answers.append((pending_of(owner, client.cookies[CHALLENGE_COOKIE]), key.sign(options)))
+
+    async def twin() -> list[str] | None:
+        found, answer = answers[1]
+        async with transaction(company_engine, company_of(tenant, found.account_id)) as other:
+            return await challenges.use_passkey(other, found, answer)
+
+    found, answer = answers[0]
+    async with transaction(company_engine, company_of(tenant, found.account_id)) as ctx:
+        assert await challenges.use_passkey(ctx, found, answer) == []
+        racing = asyncio.create_task(twin())
+        await asyncio.sleep(0.3)
+    assert await racing is None
