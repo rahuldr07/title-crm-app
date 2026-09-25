@@ -1,0 +1,1053 @@
+# Title CRM backend architecture
+
+How the backend is built: where code goes, how a request becomes a committed change, how
+companies are kept apart, how work leaves the request, and which check enforces each rule.
+Nothing is built yet. `TASKS.md` in this folder holds the task list, the settled decisions and
+the library pins; this file holds the design those tasks implement. When the two disagree, fix
+the one that is wrong in the same change; neither overrides the other silently.
+
+The design was settled on 25 Sep 2026 after three passes: a map of the TypeScript rules in
+`web/src/domain`, a scenario review that walked real workflows through a first draft, and research
+into how Polar, PostHog, Tracecat, Saleor and Kraken structure the same problems. Where this file
+rejects an approach, the reason is given next to the rule, so the question does not need to be
+reopened.
+
+## 1. The system in one picture
+
+```
+ browser (web/) ──HTTPS──▶  api            FastAPI, Uvicorn
+                             │
+ Resend, Zapier ──hooks───▶  │   one PostgreSQL 16+ database, row-level security per company
+ QuickBooks                  ▼
+                        ┌──────────┐
+                        │ Postgres │◀── worker --queue default   email, webhooks, notifications,
+                        └──────────┘                              intake, schedules, re-placement
+                             ▲
+                             └───── worker --queue pdf       payslips, invoices, order reports
+
+ workers ──▶ Resend, Claude, S3-compatible storage, Slack, QuickBooks
+```
+
+One codebase, one Docker image, one database. The image runs as three kinds of process: the API,
+the default worker and the PDF worker. They differ only in the command they start with, and each
+scales on its own. Migrations run once per release as a separate step, never at startup.
+
+The scale decides a lot of what follows: about 90 orders a day per company, 5 stages each, up to
+about 100 companies and 28 staff per company. That is roughly 9,000 orders a day in total and
+0.1 writes a second from orders. The heaviest load is the badge poll (28 people × 100 companies
+every 30 seconds, about 93 requests a second), not the business writes. Nothing here needs a
+cache, a message broker, a read replica or a second service. Adding them would buy nothing and
+cost correctness: each one is a place where row-level security does not reach.
+
+## 2. Repository layout
+
+```
+backend/
+├── ARCHITECTURE.md            this file
+├── CLAUDE.md                  what an agent must know before touching backend/
+├── TASKS.md                   tasks, settled decisions, library pins
+├── pyproject.toml             dependencies and every tool's settings (ruff, pyrefly, pytest,
+│                              import-linter)
+├── uv.lock
+├── Dockerfile                 one image for the API and both workers
+├── alembic.ini
+├── migrations/
+│   ├── env.py                 runs as the owner role, sync psycopg
+│   ├── helpers.py             enable_tenant_rls(), the audit trigger, insert-only grants
+│   └── versions/
+├── scripts/
+│   ├── seed.py                demo companies, people and orders for local and staging
+│   └── export_goldens.ts      runs the old TypeScript rules and writes tests/golden/
+├── src/titlecrm/
+│   ├── main.py                builds the FastAPI app: routers, middleware, error handlers
+│   ├── worker.py              builds the Procrastinate app, imports every jobs.py
+│   ├── core/
+│   ├── infrastructure/
+│   └── modules/
+└── tests/
+    ├── conftest.py
+    ├── factories.py
+    ├── architecture/
+    ├── migrations/
+    ├── golden/
+    └── <module>/
+```
+
+`src/` layout, package name `titlecrm`, matching the repository name. The contract the
+front end is generated from is not in this folder: it lives at `contracts/openapi.yaml` at the
+repository root (root `CLAUDE.md`), exported from FastAPI and committed.
+
+### `core/`
+
+Plumbing every module uses. It holds no business rule and imports no module.
+
+| File | Holds |
+| --- | --- |
+| `config.py` | `Settings` (pydantic-settings), read once at startup; secrets come from the secret store through the environment |
+| `database.py` | the engine, session factory (`expire_on_commit=False`), the `after_begin` listener that sets the scope on every transaction, `lock_assignment()`, the lock and statement timeouts |
+| `context.py` | `RequestContext`: scope, tenant, actor, capabilities, `now`, request id, `require()`, `set_command()`; `SystemActor` for jobs and webhooks |
+| `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers; mapping of PostgreSQL error codes |
+| `refusal.py` | `Refusal(kind, code, detail)` and `RefusalKind`: what a rule returns instead of raising; standard library only, so rules can import it |
+| `jobs.py` | `defer()`, the task decorator that opens a job's context, the retry policy, the argument-type check |
+| `money.py` | `Decimal` helpers, the named rounding rules, the wire types for USD and INR |
+| `dates.py` | `ZoneInfo` handling, date-only helpers, month keys, business-day arithmetic used by more than one module |
+| `models.py` | the three infrastructure tables: `tenant_counters`, `schedules`, `inbound_events` |
+| `counters.py` | `next_number(ctx, kind)` |
+
+### `infrastructure/`
+
+One thin client per outside system. Each refuses to run while a database transaction is open
+(section 7).
+
+| File | Talks to |
+| --- | --- |
+| `http_client.py` | any HTTP API, through httpx2 with stamina retries and timeouts |
+| `email.py` | Resend (send), with its idempotency key |
+| `storage.py` | the S3-compatible bucket; pre-signed upload and download URLs |
+| `ai.py` | Claude through the anthropic SDK: structured outputs, US inference, cached prompt |
+| `pdf.py` | WeasyPrint in a child process with time and memory limits; pikepdf encryption |
+
+### `modules/`
+
+Twenty-three packages, one per business concept. Section 3 lists them.
+
+### `tests/`
+
+| Folder | Holds |
+| --- | --- |
+| `conftest.py` | the Postgres container, the template database, the app-role engine, `tenant`, `ctx`, `run_jobs`, the clock |
+| `factories.py` | builders for rows, one per table that tests create |
+| `architecture/` | the import rules, the module dependency list, the database-catalog checks, the job registry check |
+| `migrations/` | upgrade from the previous release, data preservation, old and new code against the same schema, interrupted-migration restart |
+| `golden/` | JSON cases exported from the TypeScript rules, one file per ported function |
+| `<module>/` | `test_rules.py`, `test_service.py`, `test_router.py`, plus any `test_<topic>.py` the module needs |
+
+Tests mirror the modules instead of being split into `unit/`, `integration/` and `api/`. A change
+to leave then touches one test folder, the same way it touches one source folder. The kinds of
+test that cut across modules are pytest markers (section 13).
+
+## 3. Modules
+
+### The list
+
+Every table has exactly one owning module. Only the owner writes it; other modules reach it
+through the owner's `__init__.py`.
+
+| Module | Group | Owns | Built in |
+| --- | --- | --- | --- |
+| `tenants` | foundation | companies (workspaces), plans, seats, suspension, the owner console, usage functions | BE-12, BE-32 |
+| `auth` | foundation | accounts, identities, sessions, credentials (passwords, TOTP seeds, passkeys, recovery codes), login challenges, one-time tokens, failure counters, device cookies, the security log | BE-08 |
+| `permissions` | foundation | capabilities, roles, grants by role, department and person, the resolver view, permission-change events | BE-09 |
+| `audit` | foundation | the audit trigger, the partitioned `audit_log`, the audit screen's reads | BE-09 |
+| `company` | master data | company profile and settings (`staff_tz`, `client_tz`, date format), departments and QC pairing, statuses and stage names, holiday calendars | BE-12, BE-14 |
+| `staff` | master data | staff records, department membership, pay identity (PAN, UAN, ESIC number, bank account, IFSC, encrypted), CTC, joining date, tax regime | BE-13 |
+| `clients` | master data | clients, contacts, products, effective-dated rate cards and tier surcharges | BE-14 |
+| `counties` | master data | counties, links, link types, link checks and their schedule | BE-29 |
+| `attendance` | business | sites, shifts, roster, punches, corrections, swaps, overtime claims, late marks, time rules | BE-25 |
+| `leave` | business | leave types, policy, requests and decisions, the accrual ledger, comp-offs, absence patterns | BE-26 |
+| `loans` | business | loans and advances, schedules, recoveries | BE-28 |
+| `petty_cash` | business | boxes, the ledger, blind counts | BE-28 |
+| `recruitment` | business | openings, candidates, the hiring pipeline | BE-28 |
+| `payroll` | business | effective-dated statutory tables, salary structures, pay runs, payslip and run snapshots, statutory file data, full-and-final settlements | BE-27 |
+| `sla` | business | SLA rules, client promise rules, stage budgets, clock settings and pause statuses; due dates and checkpoints | BE-14, BE-16 |
+| `assignment` | business | assignment rules, levels, coverage and qualification; the placement engine | BE-17 |
+| `orders` | business | orders, stages (assignee, `planned_on`, `checkpoint_at`), order events, notes, costs, documents, QC ratings and QC rules, commitment reports | BE-15, BE-18, BE-19 |
+| `intake` | business | inbound addresses, raw messages, extraction runs, drafts, accuracy figures | BE-24 |
+| `leads` | business | leads, contacts, notes | BE-23 |
+| `invoices` | business | issued invoices and their lines (frozen), payments, credit notes | BE-22 |
+| `notifications` | outbound | in-app notifications, preferences, outgoing email messages (frozen) | BE-31, frontend C10 |
+| `integrations` | outbound | connections (Slack, QuickBooks, Zapier subscriptions, mailboxes), webhook endpoints, webhook deliveries (frozen) | BE-31 |
+| `reports` | read-only | no tables: the dashboard, alerts, badge counts, reports and exports | BE-21, BE-30 |
+
+`sla` stays a module of its own rather than a file inside `orders`. It has its own tables, its own
+settings screen and the largest calendar logic in the system (business hours, two holiday
+calendars, two time zones, pauses), and `orders` is already the largest module. Moving it later is
+cheap if that judgement proves wrong.
+
+`reports` owns the dashboard and the alerts because both read across modules (orders, counties,
+leads, staff), and `reports` is the one module allowed to.
+
+### The groups and who may import whom
+
+The groups describe dependency direction, not folders: all twenty-three packages sit side by side
+under `modules/`.
+
+| From | May import |
+| --- | --- |
+| `infrastructure` | `core` |
+| foundation | `core` |
+| master data | foundation, `core` |
+| business | master data, foundation, `core`, and the business modules it declares |
+| outbound | any module's `__init__.py`, `infrastructure`, `core` |
+| `reports` | any module's `models.py` and `__init__.py`, `core` |
+
+Business modules declare their business dependencies in one place,
+`tests/architecture/dependencies.py`, and a test compares the declaration with the real import
+graph in both directions: an undeclared import fails, and so does a declared one nothing uses. The
+starting declaration:
+
+| Module | Uses |
+| --- | --- |
+| `attendance`, `loans`, `petty_cash`, `recruitment`, `sla`, `leads` | no business module |
+| `leave` | `attendance` |
+| `payroll` | `attendance`, `leave`, `loans` |
+| `assignment` | `attendance`, `leave`, `sla` |
+| `orders` | `sla`, `assignment` |
+| `intake` | `orders` |
+| `invoices` | `orders` |
+
+Three placements look arbitrary and are not:
+
+- Absence patterns live in `leave`, not `attendance`. They need leave and attendance both, and
+  comp-off credit already makes `leave` read attendance; putting patterns in `attendance` would
+  close a cycle.
+- A loan's cap reads the monthly salary from `staff` (the CTC is a staff fact), not from
+  `payroll`, because `payroll` reads `loans` for recoveries.
+- `orders` owns the stage rows and writes the assignee; `assignment` is the planner and its
+  settings. `orders` passes the current load into the planner, so `assignment` never reads
+  `orders` and the pair has no cycle. The TypeScript had exactly this cycle (engine ↔ orders).
+
+Why declared edges and not a numbered order of all packages: an order of twenty-three packages
+makes every new package a question of where to insert it, and moving one changes the validity of
+the others. Why not "any business module may import any other": that is acyclic but lets the
+modules grow into a mesh nobody chose. Declared edges are local, reviewed when they change, and
+checked.
+
+### Files inside a module
+
+A module has only the files it needs. No file is required.
+
+| File | Holds | Rules |
+| --- | --- | --- |
+| `__init__.py` | the functions other modules may call | re-exports only; every exported name has a caller outside the module |
+| `router.py` | HTTP endpoints | parses input, calls one service or query function, returns a schema; no SQL, no rules |
+| `schemas.py` | Pydantic request and response models | the only place Pydantic appears; names end in `Create`, `Update`, `Out`, `Preview`, `Filter` |
+| `models.py` | SQLAlchemy tables | relationships only to this module's tables, always `lazy="raise"` |
+| `service.py` | commands: permission, load, rules, write, queue | never commits; never calls an outside system |
+| `queries.py` | reads, including the visibility filter (`visible_orders(ctx)`) | returns rows or schemas; writes nothing |
+| `rules.py` | pure logic and its frozen input and output dataclasses | standard library, `core.money`, `core.dates` and `core.refusal` only; becomes a `rules/` folder past about 400 lines |
+| `jobs.py` | background jobs | the only file in a business module that may use `infrastructure` |
+| `dependencies.py` | FastAPI dependencies such as `order_or_404` | |
+| `templates/` | Jinja templates for PDFs and email | |
+
+A typical module with screens has `router.py`, `schemas.py`, `models.py` and `service.py`.
+`reports` has `router.py`, `schemas.py` and `queries.py`. `integrations` is mostly `jobs.py`.
+There is no `utils.py`, `helpers.py`, `constants.py` or per-module `exceptions.py`: a helper
+belongs to the file that uses it or to `core`, and errors are the five in `core/errors.py`,
+each carrying a code (section 11).
+
+### What `__init__.py` exports
+
+```python
+from titlecrm.modules.staff.service import create_staff, deactivate_staff
+from titlecrm.modules.staff.queries import staff_for_placement, monthly_ctc
+```
+
+An exported function takes the caller's `RequestContext` and returns ids, plain values or frozen
+dataclasses. It never returns an ORM object: an ORM object crossing a boundary carries lazy-load
+and session state with it, and lets the caller write another module's table without its owner
+knowing.
+
+Exported functions do not check the actor's capabilities. The caller's command already checked its
+own. A Lead approving leave has `assign` for leave but not for placement; when the approval
+triggers re-placement, re-placement must not refuse. The check belongs where the actor's intent
+is: the command the route called.
+
+### When one module needs another
+
+| The other module is | Do this | Example |
+| --- | --- | --- |
+| allowed by the table above, and both changes must succeed or fail together | call its exported function in the same transaction | a recruit marked Joined calls `staff.create_staff`; a won lead calls `clients.create_client`; confirming a draft calls `orders.create_order`; approving a pay run calls `loans.record_recoveries` |
+| not allowed (it would import upward or sideways without a declared edge) | queue a job by name through `core.jobs` | approving or cancelling leave queues `orders.replace_unavailable_staff` |
+| outbound | queue a job by name | finishing a stage queues `notifications.stage_finished` |
+| able to answer by reading at the time it is asked | compute it, write nothing | "delivered, not yet invoiced" is a query, not an invoice row created on delivery |
+
+A job is queued in the same transaction as the change that caused it (section 7), so the change
+and the job commit or roll back together. Calling upward through a job costs a few seconds of
+delay and nothing in correctness.
+
+There is no in-process event bus. An event bus hides who runs after a change, runs handlers inside
+the command's transaction where their failures fail the command, and adds nothing the two paths
+above do not already give. Kraken, Polar and PostHog, at far larger scale, do not use one either.
+
+### The cross-module flows, decided
+
+| Flow | Mechanism |
+| --- | --- |
+| Leave approved, cancelled or changed | `leave` queues `orders.replace_unavailable_staff(staff_id, from, to)`; the job re-checks availability, so it is safe to run twice or after a cancellation |
+| Staff deactivated or removed | `staff` queues `orders.replace_unavailable_staff`, plus the clean-up jobs BE-13 specifies for future leave, open loans and assignment levels |
+| Level, coverage or assignment rule changed | `assignment` queues `orders.replace_unavailable_staff` for the stages the change affects |
+| Order delivered | nothing is written; `invoices` finds delivered, uninvoiced orders by query |
+| Invoice issued | `invoices` locks, takes the next number, writes the frozen invoice and its lines (unique per order) |
+| Lead won | `leads` calls `clients.create_client` in the same transaction; the client stores the lead id under a unique constraint |
+| Recruit joined | `recruitment` calls `staff.create_staff` in the same transaction; the staff record stores the candidate id under a unique constraint |
+| Leave over balance | `payroll` reads unpaid leave from `leave` when it computes a run |
+| Pay run approved | `payroll` writes the snapshots, calls `loans.record_recoveries`, and queues one `payroll.render_payslip` per payslip on the `pdf` queue |
+| Draft order confirmed | `intake` calls `orders.create_order` in the same transaction |
+
+## 4. A request, start to finish
+
+### The order things happen in
+
+1. Middleware: request id, security headers, the cross-site request check (`Sec-Fetch-Site`
+   same-origin or an allowed `Origin`, plus the header carrying an HMAC of the session id), the
+   request-flood limit.
+2. The session dependency validates the cookie in its own short transaction and touches the session
+   at most once a minute. A request marked as a poll never touches it, so polling does not keep an
+   idle session alive.
+3. The context dependency builds `RequestContext`: scope, tenant, actor, the resolved capability
+   set, `now` (read once, so every rule in the request sees the same instant) and the request id.
+4. The command-session dependency (`Depends(..., scope="function")`) opens the tenant transaction.
+   Its exit commits before FastAPI sends the response. Without `scope="function"` FastAPI runs the
+   exit after the response is sent, and a failed commit would follow a 200.
+5. The route calls one service function or one query function and returns its result.
+
+### A command
+
+```python
+async def finish_stage(
+    ctx: RequestContext,
+    order_id: UUID,
+    stage: Stage,
+    expected_status: Status,
+    reason: str | None = None,
+) -> OrderOut:
+    ctx.require("orders.work")
+    ctx.set_command("orders.finish_stage", reason)
+    order = await lock_order(ctx, order_id)
+    state = await load_order_state(ctx, order)
+    change = rules.finish_stage(state, stage, expected_status, ctx.now)
+    await apply_change(ctx, order, change)
+    await jobs.defer(
+        ctx,
+        "notifications.stage_finished",
+        order_id=order_id,
+        stage=stage,
+        actor_id=ctx.user_id,
+        at=ctx.now,
+    )
+    return OrderOut.from_state(change.state)
+```
+
+In words:
+
+1. `require` checks the capability and raises `Forbidden` naming it.
+2. `set_command` records the command name and the user's reason in the transaction, where the
+   audit trigger reads them (section 6).
+3. `lock_order` selects the row `FOR NO KEY UPDATE`. A row the actor cannot see is `NotFound`,
+   never `Forbidden`, so the response does not reveal that it exists.
+4. `load_order_state` turns ORM rows into a frozen dataclass. The rule never sees an ORM object,
+   so it cannot trigger a query, and its golden tests need no database.
+5. The rule returns a change or a `Refusal(kind, code, detail)`. The service raises
+   `refused(refusal)`, the matching error from `core/errors.py`. `expected_status` is how the rule notices that someone else moved the order first: the
+   client sends the state it saw, and a mismatch is a `Conflict`.
+6. `apply_change` writes the rows and the order's event row.
+7. `defer` inserts the job row in the same transaction.
+8. The response schema is built before the commit. After the commit a lazy load would run in a
+   new transaction with no tenant set.
+
+### Transactions
+
+- One session per request or job. One transaction per command.
+- Services call `flush()` when they need database-generated values; they never call `commit()`.
+- Reads also run in a transaction, because the tenant setting lives only as long as one. A read
+  endpoint uses a read-only transaction.
+- A long export does not hold a transaction while it streams. It runs as a job that writes a file
+  to storage, and the user downloads the file.
+- The session check (step 2) and the security log use their own short transactions, because their
+  writes must survive the command's rollback: a failed login still counts.
+
+### Previews
+
+The browser never computes a business rule. A preview endpoint (new-order due date and price,
+payroll settings, leave "days would remain", loan limits) calls the same plan function and the same
+loader the command uses:
+
+```python
+async def preview_new_order(ctx, draft: OrderCreate) -> OrderPreview:
+    ctx.require("orders.create")
+    inputs = await load_new_order_inputs(ctx, draft)
+    return OrderPreview.from_plan(rules.plan_new_order(inputs, ctx.now))
+
+async def create_order(ctx, draft: OrderCreate) -> OrderOut:
+    ctx.require("orders.create")
+    async with lock_assignment(ctx):
+        inputs = await load_new_order_inputs(ctx, draft)
+        plan = rules.plan_new_order(inputs, ctx.now)
+        ...
+```
+
+A preview requires the same capability as its command, like every public service function
+(section 10). A parity test per preview runs both on the same data and compares the results. The TypeScript
+drifted exactly here: the preview checked availability at the current moment and the day run at
+the order's received time.
+
+A savepoint that runs the real command and rolls it back is used only for rules that live in SQL,
+such as the permission-change impact preview. For Python rules it would take the assignment lock on
+every keystroke, consume counter numbers, fire the audit trigger and require write permission.
+
+## 5. The database
+
+### Roles
+
+| Role | Used by | Can |
+| --- | --- | --- |
+| owner | migrations, the release step | owns every table, function and policy |
+| `app` | the API and the workers | the grants each table needs; owns nothing; `NOBYPASSRLS` |
+
+There is no third role that bypasses row-level security. Reads across companies go through a short
+list of `SECURITY DEFINER` functions (below), and a bypass role would make every query that used
+it able to see every company.
+
+The API refuses to start if its role owns a table or can bypass row-level security.
+
+### Setting the company on every transaction
+
+```python
+@event.listens_for(Session, "after_begin")
+def set_scope(session, transaction, connection):
+    ctx = session.info["ctx"]
+    connection.execute(
+        text(
+            "select set_config('app.scope', :scope, true),"
+            " set_config('app.tenant_id', :tenant, true),"
+            " set_config('app.user_id', :user, true),"
+            " set_config('app.request_id', :request, true)"
+        ),
+        ctx.settings(),
+    )
+```
+
+The listener refuses to run a tenant-scope transaction without a tenant. The setting is
+transaction-local (`true`) and parameterised; nothing ever sets a session-level value, because a
+pooled connection would carry it into the next request. `set_config` is used rather than
+`SET LOCAL` because psycopg 3 sends parameters separately and `SET` cannot take one.
+
+### Policies
+
+Every table with a `tenant_id`:
+
+```sql
+alter table orders enable row level security;
+alter table orders force row level security;
+create policy tenant_isolation on orders
+  using (tenant_id = (select nullif(current_setting('app.tenant_id', true), '')::uuid))
+  with check (tenant_id = (select nullif(current_setting('app.tenant_id', true), '')::uuid));
+```
+
+- `FORCE` makes the policy apply to the table owner too.
+- `NULLIF(..., '')` because a transaction-local setting that has expired reads as `''`, not NULL,
+  on a reused connection. Without it the cast fails only on pooled connections, which is the
+  hardest kind of bug to reproduce; with it, a missing tenant matches no rows.
+- The `(select ...)` wrapper makes PostgreSQL evaluate the setting once per query instead of once
+  per row.
+- `WITH CHECK` stops a write from moving a row into another company. A failing `USING` silently
+  filters; a failing `WITH CHECK` raises.
+- `migrations/helpers.py` has `enable_tenant_rls(table)`, which writes all of the above. No
+  migration writes a policy by hand.
+
+### Keys
+
+- Primary keys are `id uuid`, generated in the service with Python 3.14's `uuid.uuid7()`
+  (time-ordered, so inserts stay at the end of the index). Rules never generate ids.
+- Every foreign key to a company's table is composite: `(tenant_id, x_id)` referencing
+  `(tenant_id, id)`. Foreign-key checks bypass row-level security, so without the tenant in the
+  key a row could reference another company's row.
+- Every unique constraint on a company's table begins with `tenant_id`. A unique index is checked
+  across all companies, so a constraint without the tenant would tell one company, through a
+  violation, that a value exists in another.
+- Global reference tables (capabilities, the statutory rate tables' shared rows, time zones) have
+  no `tenant_id` and are read-only to the app role. `tests/architecture/` names them.
+- SQLAlchemy's `MetaData(naming_convention=...)` names every constraint and index, so Alembic
+  generates stable names.
+
+### Three scopes
+
+Every transaction has one scope, set by the `after_begin` listener:
+
+| Scope | Used for | Reaches |
+| --- | --- | --- |
+| `tenant` | everything a company does | that company's rows through the policies |
+| `platform` | the owner console | only the allowlisted functions |
+| `anonymous` | sign-in, invite and reset links, inbound webhooks | only the allowlisted functions |
+
+The allowlisted functions are `SECURITY DEFINER`, set `search_path = pg_catalog, public`, return
+only what their caller needs, and are listed in `tests/architecture/`. A test reads every
+`SECURITY DEFINER` function from `pg_proc` and fails on one that is not on the list. The expected
+members: account lookup by email for sign-in, token lookup for invites and resets, tenant lookup by
+inbound address for intake, tenant lookup by endpoint secret for webhooks, the usage aggregates
+and the suspend and plan changes for the owner console, and provisioning a new company.
+
+### What is stored and what is computed
+
+Store facts, identifiers from outside systems, decisions, and any value that must not change when a
+rule changes later. Compute values that exist only for display.
+
+Stored:
+
+- source facts: an order as received, a punch, a leave request, a payment;
+- outside identifiers: Resend message ids, QuickBooks ids, Claude request ids;
+- decisions and when they were made: status changes and their times, approvals, ratings;
+- values a later rule change must not rewrite: an order's `fee` and its price build-up (what the
+  preview showed at creation), the rates, taxes and settings used by a closed pay run or an issued
+  invoice;
+- values the badge counts and lists filter on, written in the same transaction as the change that
+  moves them: `orders.due_at`, `order_stages.checkpoint_at`, `order_stages.planned_on`.
+
+Computed at read time: invoice status (paid, overdue, part-paid, open), staleness of a lead, a
+leave balance, "at risk", "delivered 3h late", every percentage and total on a report.
+
+### Frozen records
+
+Issued invoices, approved pay runs and payslips are frozen. Each lives in a table the app role may
+`INSERT` into and `SELECT` from, and nothing else; the grant is the enforcement, not a convention.
+A row holds `{schema_version, inputs, outputs}` as JSONB beside plain columns for what screens
+search and filter on (number, client or person, period, total). A correction is a new row: a
+credit note, a supplementary payslip. The TypeScript lost exactly this property: a closed pay run
+read today's overtime rate, so editing the rate rewrote months already paid.
+
+### Counters
+
+`next_number(ctx, kind)` increments one `tenant_counters` row with `UPDATE ... RETURNING` and gives
+each company its own gap-free sequence for order numbers and invoice numbers. PostgreSQL sequences
+are shared across companies and leave gaps. The row lock serialises numbering within a company,
+which at 90 orders a day costs nothing. A draft order gets its number when it is confirmed, not
+when the email arrives.
+
+### Money and time columns
+
+- Money: `numeric(14,2)`, `Decimal` in Python, a fixed-point string on the wire (`"13945.90"`).
+  Never a float anywhere.
+- Moments: `timestamptz`, UTC on the wire with `Z`.
+- Dates: `date`, `YYYY-MM-DD` on the wire. A date-only value is never converted to midnight UTC.
+- Month keys: `YYYY-MM`.
+- `created_at` and `updated_at` on every table, `created_by` where the author matters.
+- `tests/architecture/` fails on a `timestamp without time zone` column. The prototype had 34.
+
+### ORM conventions
+
+- One `models.py` per module; `titlecrm/modules/__init__.py` imports all of them so Alembic sees
+  the whole metadata.
+- Relationships only between a module's own tables, always `lazy="raise"`; load them with
+  `selectinload`. Across modules, write the query.
+- Lists and loaders order by a stable key (`ORDER BY created_at, id`). The assignment engine's
+  tie-break depends on the order people are listed in, as the TypeScript's stable sort did.
+- JSONB only for custom fields, provider payloads and frozen snapshots.
+- `deleted_at` only where recovering a deleted row is a requirement. Staff leave with `left_on`,
+  not a delete.
+- Partial indexes on the rows screens actually filter: open orders, pending requests, unhandled
+  inbound events.
+
+### Personal data
+
+PAN, Aadhaar, bank account numbers and TOTP seeds are encrypted per company with Tink keysets
+wrapped by the host's key service. A searchable field has a second column holding an HMAC of the
+value, for lookups and uniqueness. Revealing one needs step-up re-authentication and writes a
+security-log row. Personal data never appears in job arguments, logs, Sentry events, error bodies
+or URLs.
+
+### Audit
+
+Two layers, because they answer different questions.
+
+- **What changed.** A generic PL/pgSQL trigger on every audited table writes the table, row id,
+  operation and old and new values (encrypted columns excluded) to `audit_log`, with the actor,
+  request id, command and reason read from the transaction's settings. `ctx.set_command()` is what
+  puts the command and reason there. The trigger catches every write, including jobs and changes
+  made in SQL during an incident. `audit_log` is partitioned by month; the app role may insert
+  into it and read it (the audit screen), never update or delete.
+- **What happened, in business terms.** Each module keeps the history its screens show in its own
+  event table: `order_events` (status changes, reassignments, product changes with the old and new
+  values and the SLA they re-read), leave decisions with their reasons. These are written by the
+  service in the same transaction and are part of the product, not a log.
+
+The security log (`auth`) is separate again: sign-in attempts, step-up, reveals, permission changes,
+impersonation. It is written in its own transaction and kept at least 13 months. Like `audit_log`,
+the app role may insert into it and read it (the device list, the anomaly check), never update or
+delete.
+
+### Migrations
+
+Changes that affect running code go through expand and contract:
+
+1. add the new column or table, compatible with the running code;
+2. deploy code that reads and writes both;
+3. backfill;
+4. switch reads and writes to the new shape;
+5. drop the old shape in a later release.
+
+Migrations run once per release as a separate step with the owner's credentials, before the new
+code rolls out. The API's readiness check fails while the database is behind the revision the code
+expects. A downgrade is written for simple reversible changes and not required for destructive
+ones: fixing forward is safer than rolling back a production schema. Squawk lints every migration
+in CI.
+
+## 6. Concurrency
+
+### Locks, and the order they are taken in
+
+| Case | Mechanism |
+| --- | --- |
+| Changing an order | `lock_order()`: `SELECT ... FOR NO KEY UPDATE` on the order, first thing in every order command |
+| Moving an order through the pipeline | the client sends the state it expects to move from; a mismatch is a 409 |
+| Placing or re-placing work | `lock_assignment(ctx)`: `pg_advisory_xact_lock` keyed on the company, taken before any other lock in the transaction |
+| Settings saved as a whole (rate cards, salary structures, leave policy, SLA settings) | a `version` column; the client sends the version it loaded |
+| Leave coverage in "block" mode | the department row locked `FOR NO KEY UPDATE` while filing and approving, so two requests cannot both pass the minimum-cover check |
+| Seat limit | the company's plan row locked while adding staff |
+| Numbers | the `tenant_counters` row |
+
+`FOR NO KEY UPDATE`, not `FOR UPDATE`: a plain `FOR UPDATE` on a parent row blocks every insert into
+its child tables, because foreign-key checks take `KEY SHARE` locks. `NO KEY UPDATE` still
+serialises the commands that matter.
+
+The assignment lock is transaction-scoped, never session-scoped: a session-level advisory lock
+survives a rollback and leaks into the next request that gets the pooled connection. It must be the
+first lock in its transaction. `lock_assignment()` checks that the transaction has written or
+locked nothing yet and raises if it has, and a trigger on `order_stages.assignee_id` refuses a
+change made without the lock held. Taking it after an order lock would deadlock against a
+placement run that holds it and then locks orders.
+
+Why the `version` column is not the default for everything: on a row several people edit field by
+field it raises conflicts between edits that do not collide, and under row-level security a
+version mismatch looks the same as a row the user cannot see. State changes carry the expected
+state instead; whole-object saves carry the version.
+
+### Timeouts
+
+Every transaction sets `lock_timeout` to 5 seconds and a `statement_timeout`. A lock timeout
+(`55P03`) or a deadlock (`40P01`) becomes a 409 with `code: busy` that the client may retry. A
+request never waits behind the nightly re-placement for longer than that.
+
+### The races this design is tested against
+
+- Two QC staff finish the same stage within 200 ms. The first commits; the second's
+  `expected_status` no longer matches and gets 409. Without the expected state, the second click
+  would finish the next stage.
+- Leave is approved while the nightly re-placement runs. The re-placement job and the command
+  queue behind the same company lock; whichever runs second sees the other's result.
+- Two people in one department file leave at the same moment in "block" mode. The department lock
+  makes one of them see the other's request.
+
+## 7. Jobs
+
+### Queueing
+
+Jobs are Procrastinate rows. `core.jobs.defer()` inserts the row on the same database connection as
+the business change, so the job and the change commit or roll back together: the job table is the
+outbox. Polar, Saleor and PostHog dispatch after commit and can lose a job if the process dies in
+between; this design cannot.
+
+```python
+await jobs.defer(ctx, "orders.replace_unavailable_staff",
+                 staff_id=staff_id, from_date=start, to_date=end)
+```
+
+- The name must be a registered task; a test checks every name passed to `defer` in the codebase.
+- Arguments are typed facts: `UUID`, `int`, `date`, `datetime` or a `StrEnum`. `defer` rejects
+  anything else at runtime, which keeps personal data out of the job table. The facts are the
+  ones true when the job was queued (`stage`, `actor_id`, `at`), so a job does not re-read a value
+  that may have changed since.
+- A job for a company carries `tenant_id` implicitly from `ctx`; the task wrapper opens the job's
+  own tenant context with a `SystemActor` named after the job.
+- `queueing_lock` (one pending job per key, for example one re-placement per person) raises inside
+  the business transaction when a job is already pending. `defer` wraps it in a savepoint and
+  treats that case as done.
+
+### Running
+
+A job that talks to an outside system runs in three steps:
+
+```python
+@task(queue="default")
+async def parse_message(ctx, message_id: UUID):
+    async with ctx.read() as db:
+        message = await load_message(db, message_id)
+    extraction = await ai.extract_order(message.raw_text, message.attachments)
+    async with ctx.write() as db:
+        await save_draft(db, message_id, extraction)
+```
+
+No transaction is open while Claude, Resend, the PDF renderer or a webhook endpoint is working:
+a 30-second call inside a transaction holds a pooled connection and every lock the transaction
+took. Every client in `infrastructure/` checks for an open transaction and raises in development
+and tests (logs and alerts in production).
+
+### Retries and failure
+
+- Retries back off exponentially up to a per-task maximum. After the last attempt the job is
+  marked failed, which is the dead-letter state; a failed job raises a Sentry alert and appears on
+  the owner console's jobs page.
+- Every job is safe to run twice: it checks state before acting and relies on unique constraints
+  (`loan_recoveries` unique per loan and period, one document row per payslip, one draft per
+  message). Procrastinate delivers at least once.
+- A job whose worker died mid-run is found by its missing heartbeat and retried by a periodic task.
+
+### Queues and processes
+
+| Process | Command | Runs |
+| --- | --- | --- |
+| API | `uvicorn titlecrm.main:app` | HTTP |
+| default worker | `python -m titlecrm.worker --queue default` | email, webhooks, notifications, intake extraction, re-placement, schedules, link checks |
+| PDF worker | `python -m titlecrm.worker --queue pdf` | payslips, invoices, order reports; concurrency 1 per process, rendering in a child process |
+
+The PDF worker is separate because rendering is heavy on CPU and memory; a run of 28 payslips must
+not delay a password-reset email. It is the same image and the same code.
+
+### Scheduled work
+
+Procrastinate's periodic tasks, which run from the workers without duplicating, handle schedules in
+UTC: the stalled-job check, the security-log anomaly check (every minute), the dispatcher below,
+the audit partition job.
+
+Work that runs at a company's local time (the nightly re-placement, the daily link check, reminders)
+comes from the `schedules` table: company, job, local time, days, time zone, `next_run_at`. A
+periodic dispatcher runs every minute, takes due rows with `FOR UPDATE SKIP LOCKED`, queues one job
+per company and advances `next_run_at` with `zoneinfo` in the same transaction. Each occurrence runs
+exactly once; after downtime it catches up once rather than once per missed minute. Tests pin the
+behaviour around 8 Mar and 1 Nov 2026, when New York changes clocks. One job per company means one
+company's bad data cannot stop the others.
+
+## 8. Inbound: webhooks and email intake
+
+### Webhooks
+
+Resend, Zapier and QuickBooks (and Titleflow, once it documents an API) call `/hooks/v1/<provider>`:
+
+1. Verify the signature over the raw body (Standard Webhooks for Resend through Svix; each
+   provider's own scheme otherwise) and the timestamp tolerance. Reject a body that is not
+   `application/json` with 422.
+2. In the anonymous scope, find the company through the allowlisted lookup (the recipient address
+   for email, the endpoint secret for the others).
+3. In that company's scope, insert into `inbound_events` (unique on company, provider and event
+   id) with `ON CONFLICT DO NOTHING`, and queue the handling job only if the row was new.
+4. Return 200 at once. Providers retry for up to a day; the insert makes every retry a no-op.
+
+The handling job marks the event handled in the same transaction as its effect. A periodic check
+alerts on any event still unhandled after 10 minutes.
+
+### Email intake
+
+1. The Resend inbound webhook stores the raw MIME in object storage and a message row unique on
+   (company, Message-ID), which also catches the same email forwarded to two addresses.
+2. `intake.parse_message` reads the message, parses MIME and attachments in an isolated child
+   process with time and memory limits, and calls Claude with structured outputs. Evidence quotes
+   in the extraction are checked against the source text on the server.
+3. The draft is unique per message, so a retried job after a crash cannot create a second one. A
+   repeated Claude call after a crash is an accepted cost.
+4. Duplicate detection against existing orders uses the client order number and a content hash.
+5. A person confirms the draft; confirmation calls `orders.create_order` and records every field the
+   person corrected, which feeds the accuracy figures.
+
+Onboarding note for companies on Microsoft 365: external auto-forwarding is blocked by default and
+has to be allowed for the intake address.
+
+## 9. Outbound: notifications, email, integrations
+
+- An in-app notification is a row written by the `notifications.*` job the business command
+  queued. It appears within seconds of the change, and the business module never imports
+  `notifications`.
+- An email is a frozen row in `notifications` (recipient, subject, template and template version,
+  the rendered body) written by the job, then sent with Resend's idempotency key derived from the
+  row id. A retry sends exactly the same content.
+- An outgoing webhook is a frozen row in `integrations` (endpoint, event type, payload, signature
+  per Standard Webhooks), delivered by a job with backoff. A retry sends the same payload.
+- Slack messages, QuickBooks syncs and Zapier REST hooks are jobs in `integrations`. QuickBooks is
+  driven by its webhooks and change-data-capture, never by polling, because its reads are metered.
+
+## 10. Sign-in and permissions
+
+Sign-in follows "Sign-in design" in `TASKS.md` exactly: admin-created accounts, email-first login,
+Argon2id with a pepper, mandatory 2FA with passkeys at launch, server-side sessions in PostgreSQL
+under `__Host-Http-tcrm_sid`, step-up for payroll approval, PII reveal and permission changes,
+per-account failure counters, invites and resets with single-use hashed tokens after `#`. That
+section is the specification; this file adds only where it sits:
+
+- all of it lives in `auth`; its tables are in the tenant scope except the account lookup, which is
+  an allowlisted anonymous-scope function because the company is unknown before sign-in;
+- the session check runs in its own short transaction before the command's (section 4);
+- the security log is `auth`'s and uses its own transaction.
+
+Permissions:
+
+- A capability is a string such as `orders.work` or `payroll.approve`. The resolver view in
+  `permissions` combines grants by role, department and person, and any deny beats any allow.
+- `RequestContext` loads the caller's resolved set once per request. `ctx.require(cap)` is the
+  check; there is no second place permissions are decided in Python.
+- Every public function in a `service.py` calls `ctx.require()` before anything else, checked by a
+  test. Exported cross-module functions and jobs do not (section 3).
+- Visibility inside a company ("which orders may this person open") is a query filter in
+  `queries.py` (`visible_orders(ctx)`), used by the list, the detail, the badge count and every
+  write's `lock_order`. Row-level security keeps companies apart; it does not encode roles.
+- The hard floors no grant can lift (overriding a hard block, approving your own request, a
+  petty-cash custodian counting their own box) are checks in the rules, with tests, not grants.
+- Money figures are hidden from callers without `pricing` by the response schema itself: the same
+  `OrderOut` omits `fee` for them, on the list, the detail and the preview alike.
+
+## 11. The API
+
+### Paths
+
+| Prefix | For | Versioned |
+| --- | --- | --- |
+| `/api/...` | the front end in `web/`, deployed together with the backend | no |
+| `/public/v1/...` | external callers, when there are any | yes |
+| `/hooks/v1/...` | providers calling in | yes |
+
+The internal API is not versioned because it has one client, released together with it, and the
+breaking-change check in CI stops an incompatible change before it merges. External paths are
+versioned from their first release because their callers cannot be released with us.
+
+### Shape
+
+- Resources are plural nouns: `/api/orders`, `/api/orders/{id}`, `/api/leave/requests`.
+- Business actions are POSTs on the resource: `/api/orders/{id}/stages/{stage}/finish`,
+  `/api/leave/requests/{id}/approve`, `/api/payroll/runs/{id}/approve`. A generic `PATCH` of a
+  status field is not offered; every state change is an action with its own rule.
+- Lists use cursor pagination with a stable sort.
+- `POST /public/v1/...` requires an `Idempotency-Key`, stored with the response in the same
+  transaction. The internal API does not: the front end retries only GETs, and the natural keys in
+  section 7 make the retried writes that matter safe.
+
+### Errors
+
+Every error is `application/problem+json` (RFC 9457), with the standard members and four
+extensions:
+
+```json
+{
+  "type": "/problems/conflict",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "The order moved to Typing QC after you opened it.",
+  "instance": "/api/orders/0192.../stages/typing/finish",
+  "code": "orders.status_changed",
+  "request_id": "req_01J...",
+  "fields": {},
+  "confirm": []
+}
+```
+
+| Status | When | Front end (`web` task A5) |
+| --- | --- | --- |
+| 401 | not signed in (`Unauthorized`); `code: auth.step_up_required` when a fresh sign-in is needed | unauthorized |
+| 403 | missing capability, a hard floor, an action blocked during impersonation | forbidden |
+| 404 | not found, or not visible to the caller (never distinguished) | notFound |
+| 409 | wrong state, stale version, a unique conflict, busy, or a soft block the user may confirm | conflict |
+| 422 | invalid fields, keyed by path; the submitted values are never echoed | validation |
+| 500 | anything else | server |
+
+`code` is stable, namespaced by module and written in snake case; the few codes `core` raises itself (`invalid`, `not_found`, `method_not_allowed`, `busy`, `server_error`) have no namespace. A soft block (a hand assignment
+past someone's daily target) is a 409 with `confirm: ["orders.over_target"]`; the client resends
+the request with that code in its `confirm` list. `detail` names the cause and the fix, as the
+product rule "explain, don't hide" requires.
+
+FastAPI's default 422 handler echoes the submitted input, which would put passwords and PAN numbers
+in responses and logs; it is replaced.
+
+### The contract
+
+FastAPI generates OpenAPI 3.1 with operation ids from `generate_unique_id_function` and every error
+response declared. CI exports it to `contracts/openapi.yaml` and fails if the committed file is
+stale. oasdiff fails a breaking change. The front end generates its client and types from the
+committed file (`web` task A1). Schemathesis runs against the app in-process.
+
+## 12. Time and money in rules
+
+### Time zones
+
+Every company has two zones, stored in `company` settings as IANA names:
+
+- `staff_tz`, `Asia/Kolkata`: shifts, punches, late marks, attendance days, leave days, payroll
+  periods, daily targets, `planned_on`.
+- `client_tz`, `America/New_York`: order receipt days, SLA due dates and checkpoints, business
+  hours for the SLA clock.
+
+The offset between them is 9.5 hours in summer and 10.5 in winter; it is never written as a
+number. Rules receive `now` and any `on` date as arguments; `datetime.now()`, `date.today()`,
+`time.time()`, `uuid4`, `uuid7` and `random` are banned in `rules.py` by lint. A shift is a start
+and a duration, so a 15:30–00:30 shift works across midnight. A duration in days is calendar
+arithmetic in a zone, never multiples of 86,400 seconds.
+
+### Rounding
+
+Every rounding in a rule names its rule from `core.money`:
+
+| Rule | Does | Used for |
+| --- | --- | --- |
+| `USD_CENTS` | half up to 0.01 | invoice amounts, fees, costs |
+| `INR_RUPEE` | half up to 1 | salary components, EPF, tax |
+| `INR_UP` | up to the next rupee | ESI contributions |
+| `INR_TEN` | half up to 10 | taxable income |
+
+Components are rounded and then summed, in the order the rules state. Every rate, ceiling and slab
+comes from the effective-dated statutory tables in `payroll`, never from code, and each is confirmed
+with the payroll provider or CA before go-live (`TASKS.md`, "Payroll and statutory facts").
+
+## 13. Porting the TypeScript rules
+
+The rules in `web/src/domain` (6,118 lines in 61 files) are not pure: nearly every function reads a
+module-level store, the seed arrays or the pinned clock. Only `people/celebrations.ts`,
+`people/people.ts`, `payroll/amountInWords.ts`, `payroll/fiscalYear.ts` and most of
+`loans/loans.ts` take everything as arguments. The port therefore turns every hidden input into an
+argument, and splits the work in three:
+
+| Tier | Modules | Approach |
+| --- | --- | --- |
+| Port | people validation and celebrations, amount in words, fiscal year, loans, invoice date ranges, lead staleness, quality statistics, qualification, rule text, permission checks | golden files must match exactly |
+| Port with explicit inputs | payroll (structure, payslip, settlement), leave (check, balance), attendance, SLA plans and checkpoints, status moves, ratings, company settings | golden files, with the defects below fixed on purpose |
+| Redesign from a specification | the assignment engine, the order pipeline, the flows that do not exist yet (section 3) | written to a spec agreed in BE-15 and BE-17, with its own tests; no parity |
+
+### Golden files
+
+The tests that covered these rules (57 files, 7,167 lines) were removed in `d941705`; the last
+commit that has them is `d941705^`. They are imperative, not tables, so they are not converted by
+hand. `scripts/export_goldens.ts` runs the TypeScript functions at `d941705^` in Node over fixed
+inputs (a pinned `now`, a fixture company) and writes `tests/golden/<module>/<function>.json`, a
+list of `{input, output}` cases. The seed-wide checks become per-record cases: a payslip for every
+person and month, a pool for every order and stage. Pytest parametrises over the files.
+
+Normalisation: dates and instants as ISO strings, money as strings, ids as strings. A case whose
+Python result is meant to differ carries `python` (the expected value) and `why` (the defect it
+fixes) beside `output`, so every divergence is written down where it is tested.
+
+### Defects fixed on purpose
+
+- `toIst()` adds a fixed 9.5 hours, wrong in winter; zones come from `zoneinfo`.
+- `worked()`, `lateBy()` and `restCheck()` use same-day arithmetic, so the overnight US shift works
+  0 hours; shifts become start plus duration.
+- JavaScript's `Math.round` rounds halves towards +∞ (−2.5 → −2) and `Math.round(n*100)/100` turns
+  1.005 into 1.00; `Decimal` with the named rules replaces both.
+- Leave accrues over the calendar year while the fiscal year starts in April; the leave year
+  becomes a policy setting.
+- A closed pay run reads the live overtime rate, attendance, claims and arrears; all of them are
+  frozen in the run.
+- `compOffEarned` reads the seed instead of the live requests.
+- A cancelled order is not "done" and counts as late; cancellation becomes terminal.
+- The SLA pause for exception statuses is configured and never applied; it is applied.
+- `previewAssign` checks availability now while `runDay` checks it at receipt; one rule takes
+  `on: date`.
+- Two definitions of a person's load disagree; there is one, per person per staff-zone day.
+- A daily target of 0 makes the engine's sort key NaN; it is guarded.
+- `wouldSelfReview` reads the global QC pairs and ignores the context it is given.
+- `setRunState` does not check the state it moves from.
+- New ids are "highest + 1" or list length, which collide under concurrent writes; ids are UUIDv7
+  and numbers come from counters.
+- User-defined "block", "prefer" and "cover" assignment rules are stored and never executed;
+  BE-17's specification decides what they do.
+
+## 14. Tests
+
+### How the database is set up
+
+- One PostgreSQL container per test run (testcontainers).
+- The owner role migrates a template database once. Each parallel worker (pytest-xdist) gets its
+  own database created from the template.
+- Every test connects as the app role, creates a fresh company through the provisioning function,
+  and commits for real. Row-level security keeps the tests apart, so there is no truncation and no
+  rollback trick; a rollback per test would hide a missing tenant setting, the bug these tests
+  exist to catch.
+- One event loop for the session (pytest-asyncio with session loop scope).
+- The clock is controlled with time-machine; rules take `now` directly.
+- `run_jobs(tenant)` runs the company's queued jobs in order, so a test can follow a command
+  through its side effects.
+
+### What each module tests
+
+- `test_rules.py`: golden cases and Hypothesis properties (rounding never drifts, a transition
+  table has no dead ends, a due date never falls in a pause).
+- `test_service.py`: commands against the real database: permissions, refusals, the rows written,
+  the jobs queued.
+- `test_router.py`: status codes, the error body, fields hidden without `pricing`.
+
+### Across modules, by marker
+
+- `concurrency`: the races in section 6, run with `asyncio.gather` behind a barrier.
+- `security`: for every company table, a read and a write from another company fail; the
+  sign-in suite from `TASKS.md` (pytest, Playwright, OWASP ZAP).
+- `jobs`: every job run twice, and a job failing between its steps.
+- Preview parity: one test per preview endpoint.
+- Schemathesis against the whole API.
+- `tests/migrations/`: pytest-alembic, upgrade from the previous release's schema with data,
+  old code against the new schema.
+
+Nothing mocks PostgreSQL. The things that go wrong here (policies, locks, constraints,
+transactions) are PostgreSQL's behaviour.
+
+## 15. Operations
+
+- **Logs.** structlog, JSON in production, with `request_id`, `job_id`, `tenant_id` and `user_id`
+  on every line; PII scrubbed, including `new_password`, `current_password`, `otp` and
+  `recovery_code`.
+- **Traces.** OpenTelemetry from the request through the job to the outside call, sent to Sentry
+  through its OTLP integration (`TASKS.md`, stack table).
+- **Errors.** Sentry with `include_local_variables=False`. Expected conflicts are 409s and never
+  reach Sentry as errors.
+- **Metrics.** Request latency by route, queue delay and failed jobs by task, database connections,
+  slow queries from `pg_stat_statements`.
+- **Health.** `/health/live` answers while the process runs. `/health/ready` checks the database
+  and the migration revision.
+- **Uvicorn.** uvloop, keep-alive longer than the load balancer's idle timeout,
+  `forwarded_allow_ips` set to the load balancer's range.
+- **Uploads.** Size limits at the proxy and in each endpoint, since FastAPI does not enforce one.
+  Files go from the browser to storage through pre-signed URLs; the API records the key.
+- **Backups.** Point-in-time recovery on the managed database, and a restore rehearsed every
+  quarter onto a scratch instance, with the time it took written down.
+- **Alerts.** Stuck or failed jobs, webhooks unhandled after 10 minutes, security-log anomalies,
+  readiness failures, slow queries past a threshold.
+- **Secrets and supply chain.** Secrets from the secret store, rotated; uv's cooldown on new
+  releases, a hashed lockfile, osv-scanner, gitleaks, zizmor, SBOMs, actions pinned by SHA
+  (`TASKS.md`, stack table).
+
+## 16. What enforces what
+
+A rule that only lives in this file will be broken. Each rule below has a check that fails CI.
+
+| Rule | Check |
+| --- | --- |
+| Group directions; other modules reached only through `__init__.py`; `infrastructure` only from `jobs.py` and outbound modules; rules import no ORM, Pydantic or I/O | import-linter contracts in `pyproject.toml` |
+| No cycles; business modules import exactly what they declare | `tests/architecture/`, reading the import graph with grimp against `dependencies.py` |
+| No clock, random or id generation in rules | ruff banned-API settings scoped to `**/rules.py` and `**/rules/` |
+| Every public service function calls `ctx.require()` first; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` |
+| Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` and a runtime check in `defer` |
+| Row-level security enabled and forced with `USING` and `WITH CHECK` on every company table; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/`, reading the PostgreSQL catalog |
+| `reports` never writes | its transactions are read-only; PostgreSQL refuses the write |
+| No outside call inside a transaction | the check in every `infrastructure/` client |
+| No stale or broken API contract | the export check and oasdiff in CI |
+| Safe migrations | Squawk and pytest-alembic in CI |
+| No code comments | ruff and the repository hygiene check (root `CLAUDE.md`) |
+
+## 17. Not doing, and why
+
+| Not doing | Because |
+| --- | --- |
+| Repository classes | SQLAlchemy's session already is the data-access layer; a repository per table adds a file and an indirection per query |
+| A unit-of-work wrapper | the session is the unit of work; the request dependency owns the commit |
+| A dependency-injection container | FastAPI's `Depends` covers the request; the job wrapper covers jobs |
+| An event bus | section 3: it hides control flow and adds nothing to direct calls and queued jobs |
+| Microservices | one team, one database, 9,000 orders a day; every split adds a network hop row-level security cannot follow |
+| Redis, Kafka or another broker | Procrastinate on PostgreSQL gives transactional queueing, which a broker cannot |
+| A cache or read replica | the reads are small indexed queries; a cache is another copy that row-level security does not govern |
+| Materialized views | PostgreSQL cannot put a row-level policy on one, so it would leak across companies |
+| `SERIALIZABLE` isolation | retry loops around every command for races that locks and expected states already handle |
+| A state-machine library | the order pipeline is a transition table in `orders/rules.py`: plain data, easy to read and test |
+| tach | import-linter already enforces the boundaries; revisit if CI time becomes a problem |
+| A role that bypasses row-level security | the allowlisted functions do the few cross-company reads without exposing everything |
+| A separate scheduler process | Procrastinate's periodic tasks run in the workers without duplicates |
+| Architecture decision records in `docs/adr/` | the decisions are in `TASKS.md` and the reasons are in this file; a third place would drift |
+
+## 18. Left to product decisions
+
+The architecture does not decide these; the tasks that depend on them wait for the owner.
+
+- Hard versus soft blocks in assignment, and what "Assign anyway" may override (BE-17).
+- Who approves leave, overtime, corrections, swaps, loans, payroll and publishing (BE-09, BE-25 to
+  BE-28).
+- The conflict rule for a person in several departments (BE-09).
+- Seats versus headcount (BE-12, BE-13).
+- One invoice per delivered order or one per client per month, and how invoices reach clients
+  (BE-22).
+- Business hours and whose holidays drive the SLA clock (BE-16).
+- The custom assignment-rule grammar, the salary-file banks, where the on-time target is set,
+  client document formats (BE-17, BE-27, BE-21, BE-19).
+- Hosting (BE-11), which decides the key service, the secret store, object storage and the write-
+  once log storage.
