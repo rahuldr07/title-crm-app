@@ -86,6 +86,7 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `config.py` | `Settings` (pydantic-settings), read once at startup; secrets come from the secret store through the environment |
 | `database.py` | the engine, session factory (`expire_on_commit=False`), the `after_begin` listener that sets the scope on every transaction, `lock_assignment()`, the lock and statement timeouts |
 | `context.py` | `RequestContext`: scope, tenant, actor, capabilities, `now`, request id, `require()`, `set_command()`; `SystemActor` for jobs and webhooks |
+| `middleware.py` | pure-ASGI middleware: the request id now; security headers, the cross-site request check and the flood limit arrive with BE-06 and BE-08 |
 | `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers; mapping of PostgreSQL error codes |
 | `refusal.py` | `Refusal(kind, code, detail)` and `RefusalKind`: what a rule returns instead of raising; standard library only, so rules can import it |
 | `jobs.py` | `defer()`, the task decorator that opens a job's context, the retry policy, the argument-type check |
@@ -292,7 +293,9 @@ above do not already give. Kraken, Polar and PostHog, at far larger scale, do no
 
 1. Middleware: request id, security headers, the cross-site request check (`Sec-Fetch-Site`
    same-origin or an allowed `Origin`, plus the header carrying an HMAC of the session id), the
-   request-flood limit.
+   request-flood limit. The request id is the server's (`req_` and a UUIDv7), returned in
+   `X-Request-ID` on every response, errors included; an id the client sends is ignored, because the
+   audit log records it.
 2. The session dependency validates the cookie in its own short transaction and touches the session
    at most once a minute. A request marked as a poll never touches it, so polling does not keep an
    idle session alive.
