@@ -1,0 +1,28 @@
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from titlecrm.core.orm import Base, table_args
+
+
+class AuditEntry(Base):
+    __tablename__ = "audit_log"
+    __table_args__ = table_args(
+        access="append", audited=False, postgresql_partition_by="RANGE (at)"
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=text("gen_random_uuid()"))
+    at: Mapped[datetime] = mapped_column(primary_key=True, server_default=text("now()"))
+    tenant_id: Mapped[UUID]
+    table_name: Mapped[str]
+    row_id: Mapped[UUID]
+    operation: Mapped[str]
+    old_values: Mapped[dict[str, Any] | None]
+    new_values: Mapped[dict[str, Any] | None]
+    actor_id: Mapped[UUID | None]
+    request_id: Mapped[str | None]
+    command: Mapped[str | None]
+    reason: Mapped[str | None]

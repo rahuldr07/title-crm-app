@@ -20,6 +20,14 @@ class Settings(BaseSettings):
     database_url: Annotated[SecretStr, AfterValidator(_postgres)]
 
 
+class MigrationSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="TITLECRM_", frozen=True, hide_input_in_errors=True
+    )
+
+    owner_database_url: Annotated[SecretStr, AfterValidator(_postgres)]
+
+
 @cache
 def settings() -> Settings:
     return Settings()

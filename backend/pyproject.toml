@@ -10,6 +10,8 @@ dependencies = [
   "pydantic-settings>=2.15.0",
   "procrastinate>=3.9,<3.11",
   "psycopg>=3.3.5",
+  "sqlalchemy>=2.0.54,<2.1",
+  "alembic>=1.20.0",
 ]
 
 [dependency-groups]
@@ -22,6 +24,9 @@ dev = [
   "import-linter>=2.15",
   "grimp>=3.17",
   "prek>=0.5.3",
+  "testcontainers[postgres]>=4.15.0",
+  "pytest-alembic>=0.12.1",
+  "squawk-cli>=2.65.0",
 ]
 prod = [
   "psycopg[c]>=3.3.5",
@@ -68,7 +73,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "DTZ", "TID", "RUF", "PT"
 
 [tool.ruff.lint.per-file-ignores]
 "!**/{rules.py,rules/**}" = ["TID251"]
-"tests/**" = ["S101", "S603", "S607", "PLR2004"]
+"tests/**" = ["S101", "S105", "S106", "S603", "S607", "PLR2004"]
 
 [tool.importlinter]
 root_package = "titlecrm"
@@ -78,13 +83,19 @@ include_external_packages = true
 name = "core imports no module, outside client or entry point"
 type = "forbidden"
 source_modules = ["titlecrm.core"]
-forbidden_modules = ["titlecrm.modules", "titlecrm.infrastructure", "titlecrm.main", "titlecrm.worker"]
+forbidden_modules = [
+  "titlecrm.modules",
+  "titlecrm.infrastructure",
+  "titlecrm.main",
+  "titlecrm.worker",
+  "titlecrm.metadata",
+]
 
 [[tool.importlinter.contracts]]
 name = "infrastructure imports only core"
 type = "forbidden"
 source_modules = ["titlecrm.infrastructure"]
-forbidden_modules = ["titlecrm.modules", "titlecrm.main", "titlecrm.worker"]
+forbidden_modules = ["titlecrm.modules", "titlecrm.main", "titlecrm.worker", "titlecrm.metadata"]
 
 [[tool.importlinter.contracts]]
 name = "rules import no ORM, Pydantic, web framework or outside client"
@@ -104,7 +115,7 @@ forbidden_modules = [
 
 [tool.pyrefly]
 preset = "strict"
-project-includes = ["src", "tests"]
+project-includes = ["src", "tests", "migrations"]
 search-path = ["src", "."]
 
 [tool.pytest.ini_options]
@@ -115,3 +126,8 @@ filterwarnings = [
   "ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning",
 ]
 xfail_strict = true
+
+[tool.alembic]
+script_location = "migrations"
+prepend_sys_path = ["."]
+file_template = "%%(rev)s_%%(slug)s"
