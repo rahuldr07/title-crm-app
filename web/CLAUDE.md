@@ -121,7 +121,12 @@ do with this one.
 stylesheet, ported verbatim — 1,037 lines in which every colour, radius, shadow,
 size and breakpoint is the design's own number, as its header says. Do not tidy
 those numbers, consolidate them, reformat the file, or convert it to tokens. It
-is the visual contract, and it has to stay diffable against the export.
+stays diffable against the export, but it is no longer the visual source for
+the building blocks: those are the shadcn primitives in
+`src/shared/ui/primitives/` (Radix + Tailwind utilities on the design's tokens,
+through the `@theme inline` map in `index.css`), each reproducing the design's
+pixels. A `design.css` rule nothing selects any more is retired in B9, not
+before.
 
 Additions and corrections go in [`src/styles/index.css`](src/styles/index.css),
 after the `@import './design.css'`. CSS may not carry a comment either (the
@@ -529,6 +534,13 @@ gate on any of the seven in `src/features`, `src/app` and
 `src/shared/{editors,hooks}`, naming the component to use. Recurring spacing
 goes through `Note`, `Inline` and the `top`/`bottom`/`margin` props of `Card` and
 `Banner` rather than a fresh inline style.
+
+Those components are wrappers over the shadcn primitives in
+`src/shared/ui/primitives/`: a screen uses the wrapper, never a primitive, so
+the wrapper's API is the only thing a screen depends on. The one exception is
+the app shell, which renders the `Toaster` and the navigation `Sheet` itself.
+A primitive is added the first time a wrapper needs it, and exports only what
+is used (knip).
 
 ## No comments, no docs
 
