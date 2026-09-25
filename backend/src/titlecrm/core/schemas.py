@@ -40,4 +40,4 @@ Money = Annotated[
 ]
 Instant = Annotated[AwareDatetime, Strict(), AfterValidator(lambda value: value.astimezone(UTC))]
 Day = Annotated[date, Strict()]
-MonthKey = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+MonthKey = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$")]

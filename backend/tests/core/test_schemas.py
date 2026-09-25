@@ -80,6 +80,7 @@ def test_negative_zero_money_prints_as_zero(fee: str) -> None:
         {"on": 20356},
         {"month": "2026-4"},
         {"month": "2026-13"},
+        {"month": "\u0662\u0660\u0662\u0666-04"},
     ],
 )
 def test_times_and_dates_accept_only_their_iso_form(change: dict[str, object]) -> None:

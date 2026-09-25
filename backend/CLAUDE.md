@@ -6,7 +6,7 @@ production API (the root `CLAUDE.md` maps the rest of the repository).
 # Title CRM backend
 
 Python 3.14, FastAPI, SQLAlchemy 2.1 async on psycopg 3, PostgreSQL row-level security,
-Procrastinate jobs. Nothing is built yet. `TASKS.md` holds the task list, the settled decisions and
+Procrastinate jobs. The skeleton (BE-01) is built; the database, jobs and modules are not. `TASKS.md` holds the task list, the settled decisions and
 the library pins; start a task only when asked, and do the tasks it depends on first.
 
 ## Read `ARCHITECTURE.md` first when you
@@ -27,7 +27,8 @@ there in the same change.
 - Code goes in the module that owns the table it writes. Another module is reached through its
   `__init__.py`; an upward or undeclared call is a queued job (`core.jobs.defer`).
 - A service function starts with `ctx.require(...)`, never commits, and returns a schema built
-  before the commit.
+  before the commit. A function another module calls through `__init__.py` skips the `require`:
+  the caller's command already checked (`ARCHITECTURE.md` section 3).
 - Rules in `rules.py` take frozen dataclasses and `now`, and return a change or a `Refusal`. They
   import only the standard library, `core.money`, `core.dates` and `core.refusal`.
 - Outside systems are called only from `jobs.py` and the outbound modules, with no transaction

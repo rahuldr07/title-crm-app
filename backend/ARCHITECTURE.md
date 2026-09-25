@@ -2,7 +2,7 @@
 
 How the backend is built: where code goes, how a request becomes a committed change, how
 companies are kept apart, how work leaves the request, and which check enforces each rule.
-Nothing is built yet. `TASKS.md` in this folder holds the task list, the settled decisions and
+The skeleton (BE-01) is built: `core`, the checks, the image and CI. `TASKS.md` in this folder holds the task list, the settled decisions and
 the library pins; this file holds the design those tasks implement. When the two disagree, fix
 the one that is wrong in the same change; neither overrides the other silently.
 
@@ -53,7 +53,7 @@ backend/
 ├── alembic.ini
 ├── migrations/
 │   ├── env.py                 runs as the owner role, sync psycopg
-│   ├── helpers.py             enable_tenant_rls(), the audit trigger, insert-only grants
+│   ├── helpers.py             enable_tenant_rls(), the audit trigger, INSERT-and-SELECT grants
 │   └── versions/
 ├── scripts/
 │   ├── seed.py                demo companies, people and orders for local and staging
@@ -780,7 +780,8 @@ Permissions:
 - `RequestContext` loads the caller's resolved set once per request. `ctx.require(cap)` is the
   check; there is no second place permissions are decided in Python.
 - Every public function in a `service.py` calls `ctx.require()` before anything else, checked by a
-  test. Exported cross-module functions and jobs do not (section 3).
+  test. Exported cross-module functions and jobs do not (section 3); the test skips every name the
+  module's `__init__.py` re-exports.
 - Visibility inside a company ("which orders may this person open") is a query filter in
   `queries.py` (`visible_orders(ctx)`), used by the list, the detail, the badge count and every
   write's `lock_order`. Row-level security keeps companies apart; it does not encode roles.
@@ -1013,7 +1014,7 @@ A rule that only lives in this file will be broken. Each rule below has a check 
 | `core` imports no module; `infrastructure` imports only `core`; rules import no ORM, Pydantic, web framework or outside client | import-linter contracts in `pyproject.toml` |
 | Group directions; other modules reached only through `__init__.py` (`reports` may also read `models.py`); `infrastructure` only from `jobs.py` and outbound modules; business modules import exactly what they declare; no cycles | `tests/architecture/test_modules.py`, reading the import graph with grimp against `dependencies.py` |
 | No clock, random or id generation in rules | ruff banned-API settings scoped to `**/rules.py` and `**/rules/` |
-| Every public service function calls `ctx.require()` first; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` |
+| Every public service function calls `ctx.require()` first, except those other modules call through `__init__.py`; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` |
 | Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` (from BE-05, which writes `defer`) and a runtime check in `defer` |
 | Row-level security enabled and forced with `USING` and `WITH CHECK` on every company table; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/`, reading the PostgreSQL catalog |
 | `reports` never writes | its transactions are read-only; PostgreSQL refuses the write |

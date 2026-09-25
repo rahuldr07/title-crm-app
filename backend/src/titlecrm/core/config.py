@@ -12,7 +12,9 @@ def _postgres(url: SecretStr) -> SecretStr:
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="TITLECRM_", frozen=True)
+    model_config = SettingsConfigDict(
+        env_prefix="TITLECRM_", frozen=True, hide_input_in_errors=True
+    )
 
     environment: Literal["development", "test", "staging", "production"]
     database_url: Annotated[SecretStr, AfterValidator(_postgres)]

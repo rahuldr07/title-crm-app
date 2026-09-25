@@ -13,12 +13,14 @@ HASH_FILES = {"Dockerfile", ".dockerignore", ".gitignore", ".python-version"}
 PACKAGE = "titlecrm.modules"
 
 
-def missing_require(source: str) -> list[str]:
+def missing_require(source: str, exported: set[str] | None = None) -> list[str]:
     found: list[str] = []
     for node in ast.parse(source).body:
         if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) or node.name.startswith(
             "_"
         ):
+            continue
+        if node.name in (exported or set()):
             continue
         first = node.body[0]
         call = first.value if isinstance(first, ast.Expr) else None
@@ -117,7 +119,11 @@ def test_every_public_service_function_calls_ctx_require_first() -> None:
     offenders = {
         str(path.relative_to(BACKEND)): missing
         for path in (BACKEND / "src/titlecrm/modules").glob("*/service.py")
-        if (missing := missing_require(path.read_text()))
+        if (
+            missing := missing_require(
+                path.read_text(), set(exports((path.parent / "__init__.py").read_text()))
+            )
+        )
     }
     assert offenders == {}
 
@@ -145,6 +151,11 @@ def test_the_require_check_catches_a_late_or_missing_require() -> None:
         "def _private(ctx):\n    return 1\n"
     )
     assert missing_require(source) == ["late", "missing"]
+
+
+def test_the_require_check_skips_functions_other_modules_call() -> None:
+    source = "def create_staff(ctx):\n    return 1\ndef hire(ctx):\n    return 1\n"
+    assert missing_require(source, exported={"create_staff"}) == ["hire"]
 
 
 def test_the_export_check_catches_unused_exports_and_orm_returns(tmp_path: Path) -> None:
@@ -182,19 +193,7 @@ def test_the_comment_check_reads_tokens_not_text(
     assert comments(path) == expected
 
 
-@pytest.mark.parametrize(
-    ("path", "banned"),
-    [
-        ("src/titlecrm/modules/leave/rules.py", True),
-        ("src/titlecrm/modules/payroll/rules/tax.py", True),
-        ("src/titlecrm/modules/leave/service.py", False),
-    ],
-)
-def test_rules_may_not_read_the_clock_or_random(path: str, banned: bool) -> None:
-    source = (
-        "import random\nfrom datetime import datetime\nfrom uuid import uuid7\n"
-        "now = datetime.now()\n"
-    )
+def banned_in(path: str, source: str) -> int:
     result = subprocess.run(
         [
             sys.executable,
@@ -213,6 +212,29 @@ def test_rules_may_not_read_the_clock_or_random(path: str, banned: bool) -> None
         text=True,
         check=False,
     )
-    assert (result.returncode == 1) is banned
-    if banned:
-        assert result.stdout.count("TID251") == 3
+    return result.stdout.count("TID251")
+
+
+def test_rules_may_not_use_any_other_clock_or_entropy() -> None:
+    source = (
+        "import os, secrets, time, uuid\nfrom datetime import datetime\n"
+        "a = datetime.today()\nb = time.time_ns()\nc = time.monotonic()\n"
+        "d = time.perf_counter()\ne = uuid.uuid1()\nf = os.urandom(8)\n"
+    )
+    assert banned_in("src/titlecrm/modules/leave/rules.py", source) == 7
+
+
+@pytest.mark.parametrize(
+    ("path", "banned"),
+    [
+        ("src/titlecrm/modules/leave/rules.py", 3),
+        ("src/titlecrm/modules/payroll/rules/tax.py", 3),
+        ("src/titlecrm/modules/leave/service.py", 0),
+    ],
+)
+def test_rules_may_not_read_the_clock_or_random(path: str, banned: int) -> None:
+    source = (
+        "import random\nfrom datetime import datetime\nfrom uuid import uuid7\n"
+        "now = datetime.now()\n"
+    )
+    assert banned_in(path, source) == banned
