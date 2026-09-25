@@ -6,6 +6,7 @@ on:
     types: [completed]
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -41,3 +42,4 @@ jobs:
             exit 0
           fi
           gh pr merge "$number" -R "$REPO" --squash --delete-branch
+          gh workflow run CI -R "$REPO" --ref main
