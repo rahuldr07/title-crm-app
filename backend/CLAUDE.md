@@ -55,7 +55,7 @@ Run everything from `backend/` with uv 0.12.18 or newer (`uv self update`).
 | `uv run prek install` | the pre-commit hook for `backend/` (ruff, Pyrefly, import-linter) |
 | `uv lock --upgrade` | moves every pin forward, within the 7-day cooldown |
 
-The gate:
+The gate, which CI (`.github/workflows/backend.yml`) runs on every change under `backend/`, then builds the image:
 
     uv run ruff format --check . && uv run ruff check . && uv run pyrefly check && uv run lint-imports && uv run pytest
 

@@ -15,8 +15,9 @@ touching anything under `web/`.
 ## Rules across folders
 
 - Each folder owns its toolchain, lockfile and CI job. CI (`.github/workflows/ci.yml`)
-  runs `web/` jobs only when `web/**` changes; a `backend/` job gets its own path
-  filter. Nothing at the root installs or builds.
+  runs `web/` jobs only when `web/**` changes, and `.github/workflows/backend.yml` runs
+  the `backend/` gate and image build only when `backend/**` changes. Nothing at the
+  root installs or builds.
 - The API contract between `web/` and `backend/` lives in one place, not in either
   codebase: when the backend starts, add `contracts/openapi.yaml` as the source of
   truth, generate the front end's client from it, and have the backend validate
