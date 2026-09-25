@@ -26,7 +26,7 @@
     "smoke": "node scripts/smoke.mjs",
     "check:pricing": "node scripts/pricing.mjs",
     "profile": "node scripts/profile.mjs",
-    "check:interactions": "node scripts/interactions.mjs",
+    "journeys": "node scripts/journeys.mjs",
     "shots": "node scripts/shots.mjs"
   },
   "dependencies": {

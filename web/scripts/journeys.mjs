@@ -1,0 +1,239 @@
+import { chromium } from 'playwright'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+const BASE = process.env.JOURNEYS_URL ?? 'http://localhost:4173'
+const PASSWORD = 'titlecrm-dev'
+const STAFF = 'uma.sankar@keystoneabstract.com'
+const LEAD = 'ashok.s@keystoneabstract.com'
+const ADMIN = 'hari@gmail.com'
+
+const launchOptions = {
+  args: [
+    '--no-sandbox',
+    '--disable-dev-shm-usage',
+    '--disable-gpu',
+    ...(process.env.SMOKE_SINGLE_PROCESS === 'true' ? ['--single-process'] : []),
+  ],
+  timeout: 30_000,
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+}
+
+const failures = []
+const report = (passed, what) => {
+  console.log((passed ? '  ok    ' : '  FAIL  ') + what)
+  if (!passed) failures.push(what)
+}
+const expect = async (what, test, timeout = 5_000) => {
+  const until = Date.now() + timeout
+  let passed = await test().catch(() => false)
+  while (!passed && Date.now() < until) {
+    await sleep(100)
+    passed = await test().catch(() => false)
+  }
+  report(!!passed, what)
+}
+
+const browser = await chromium.launch(launchOptions)
+
+const signIn = async (email) => {
+  const context = await browser.newContext()
+  await context.route((url) => url.pathname.startsWith('/api/'), (route) => route.abort())
+  const page = await context.newPage()
+  page.on('pageerror', (e) => failures.push(`${email} threw: ${e.message}`))
+  await page.goto(BASE + '/signin', { waitUntil: 'domcontentloaded', timeout: 15_000 })
+  await page.getByRole('textbox', { name: 'Work Email' }).fill(email)
+  await page.getByRole('textbox', { name: 'Password' }).fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.waitForURL((u) => !u.pathname.startsWith('/signin'), { timeout: 15_000 })
+  console.log(`signed in as ${email}`)
+  return page
+}
+
+const open = async (page, path) => {
+  await page.goto(BASE + path, { waitUntil: 'domcontentloaded', timeout: 15_000 })
+  await page.getByRole('main').waitFor({ timeout: 10_000 })
+}
+const text = async (page) => (await page.getByRole('main').innerText()).toLowerCase()
+const says = (page, pattern) => async () => pattern.test(await text(page))
+const tab = async (page, name) => {
+  const it = page.getByRole('main').getByRole('tab', { name })
+  await it.click()
+  await expect(`the ${name} tab opens`, async () => (await it.getAttribute('aria-selected')) === 'true')
+}
+const noDollar = (page, where) =>
+  expect(`${where} shows no $`, async () => !(await page.locator('body').innerText()).includes('$'), 0)
+
+const staff = async () => {
+  const page = await signIn(STAFF)
+  await expect('staff land on their queue', async () => new URL(page.url()).pathname === '/mywork')
+  await page.getByRole('heading', { name: /^Your queue/ }).waitFor({ timeout: 10_000 })
+  await noDollar(page, 'my work')
+
+  await page.getByRole('button', { name: 'Open', exact: true }).first().click()
+  await expect('a queued order opens', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
+  const tabs = page.getByRole('main').getByRole('tab')
+  await tabs.first().waitFor({ timeout: 10_000 })
+  const n = await tabs.count()
+  report(n > 1, `the order shows its tabs (${n})`)
+  for (let i = 0; i < n; i++) {
+    const name = (await tabs.nth(i).innerText()).trim()
+    await tabs.nth(i).click()
+    await expect(
+      `the ${name} tab renders`,
+      async () =>
+        (await tabs.nth(i).getAttribute('aria-selected')) === 'true' &&
+        (await page.getByRole('tabpanel').innerText()).trim().length > 0,
+    )
+    await noDollar(page, `the order's ${name} tab`)
+  }
+  await page.context().close()
+}
+
+const lead = async () => {
+  const page = await signIn(LEAD)
+  await open(page, '/assign')
+  const exceptions = page.getByRole('main').getByRole('tab', { name: /^Exceptions \d+$/ })
+  const count = async () => Number((await exceptions.innerText()).match(/\d+/)?.[0])
+  await exceptions.click()
+  const before = await count()
+  report(before > 0, `there are exceptions to place (${before})`)
+
+  const stage = page.getByRole('combobox', { name: /^Assign .+ manually$/ }).first()
+  const name = await stage.getAttribute('aria-label')
+  await stage.click()
+  await page.getByRole('option', { name: /^[^—]+$/ }).first().click()
+  await expect('reassigning one stage takes one off the exception count', async () => (await count()) === before - 1)
+  await expect(
+    'and that stage leaves the queue',
+    async () => (await page.getByRole('combobox', { name, exact: true }).count()) === 0,
+  )
+  await page.context().close()
+}
+
+const admin = async () => {
+  const page = await signIn(ADMIN)
+
+  console.log('\nregister rows reach their detail screen')
+  await open(page, '/company')
+  await tab(page, 'Staff')
+  await page.getByRole('button', { name: /^Uma Sankar / }).click()
+  await expect('a roster row opens the person', async () => /\/staff\//.test(page.url()))
+
+  console.log('\nperson detail')
+  await open(page, '/staff/pd')
+  await expect('names the person', says(page, /prasad/))
+  await tab(page, 'Work')
+  await expect('the work tab renders', says(page, /stages today|inside budget/))
+  await tab(page, 'Quality')
+  await expect('the quality tab renders', says(page, /ratings|defects/))
+  await tab(page, 'Access')
+  await expect('the access tab spells out the role', says(page, /works the orders|see orders/))
+
+  console.log('\nclient detail')
+  await open(page, '/clients/MGR')
+  await expect('shows the outstanding balance', says(page, /outstanding/))
+  await expect('shows what has been invoiced against it', says(page, /invoiced/))
+  await expect('and the terms it is billed on', says(page, /payment terms/))
+  await tab(page, 'Turnaround')
+  await expect('turnaround is stated per product', says(page, /incl\. weekends|24h/))
+  await tab(page, 'Invoices')
+  await expect('the invoice register renders', says(page, /inv-\d{4}|part paid/))
+  await tab(page, 'Order prefixes')
+  await expect('prefixes say what they route', says(page, /incoming mail/))
+
+  console.log('\nlead detail: the status moves, and winning it drops the flag')
+  await open(page, '/leads/l1')
+  const status = page.getByRole('main').getByRole('combobox', { name: 'Status' })
+  const clearFlag = page.getByRole('button', { name: 'Clear flag' })
+  const setStatus = async (option) => {
+    await status.click()
+    await page.getByRole('option', { name: option, exact: true }).click()
+  }
+  await expect('this one starts flagged', async () => (await clearFlag.count()) === 1)
+  await setStatus('Interested')
+  await expect('the status sticks', async () => (await status.innerText()).trim() === 'Interested')
+  await expect('an ordinary move leaves the flag alone', async () => (await clearFlag.count()) === 1)
+  await setStatus('Won')
+  await expect('winning it drops the flag', async () => (await clearFlag.count()) === 0)
+
+  console.log('\nnew lead')
+  await open(page, '/leads/new')
+  const add = page.getByRole('button', { name: 'Add lead' })
+  const names = page.getByRole('textbox', { name: 'Name', exact: true })
+  await add.click()
+  await expect('an empty save is refused, with a reason', says(page, /a company name is required/))
+  report(page.url().includes('/leads/new'), 'and stays on the form')
+
+  await names.nth(0).fill('Testworth Title Co')
+  await names.nth(1).fill('Jo Tester')
+  await page.getByRole('textbox', { name: 'Email', exact: true }).fill('not-an-email')
+  await add.click()
+  await expect('a malformed email is caught', says(page, /does not look right/))
+
+  await page.getByRole('textbox', { name: 'Email', exact: true }).fill('jo@testworth.com')
+  await add.click()
+  await expect('a lead cannot be saved without a first note', says(page, /write a first note/))
+
+  await page.getByRole('textbox', { name: 'What you know so far' }).fill('Spoke to Jo, quoted standard turnaround.')
+  await add.click()
+  await expect('a valid lead saves and opens', async () => /\/leads\/l\d+$/.test(page.url()))
+  await expect('and the new lead shows', says(page, /testworth/))
+  await expect('carrying the note it was created with', says(page, /notes\s+1\b/))
+
+  console.log('\nnew order')
+  await open(page, '/orders/new')
+  const create = page.getByRole('button', { name: 'Create order' })
+  await create.click()
+  await expect(
+    'an order without an address is refused, with a reason',
+    async () => /property address is required/i.test(await page.getByRole('alert').innerText()),
+  )
+  report(page.url().includes('/orders/new'), 'and stays on the form')
+
+  await page.getByRole('textbox', { name: 'Address' }).fill('12 Journey St, Johnstown')
+  await page.getByRole('combobox', { name: 'County' }).fill('Cambria')
+  await page.getByRole('textbox', { name: 'Buyer / borrower' }).fill('Jo Tester')
+  await create.click()
+  await expect('a valid order saves and opens', async () => /^\/orders\/\d+-\d+$/.test(new URL(page.url()).pathname))
+  const number = new URL(page.url()).pathname.split('/').pop()
+  await expect(
+    'under the address it was given',
+    async () => (await page.getByRole('heading', { level: 1 }).innerText()) === '12 Journey St, Johnstown',
+  )
+  await page.getByRole('button', { name: '← Orders' }).click()
+  await expect(
+    'and it heads the order register',
+    async () =>
+      (await page
+        .getByRole('main')
+        .getByRole('button', { name: new RegExp(`^1 ${number} .*12 Journey St, Johnstown Cambria, PA`) })
+        .count()) === 1,
+  )
+
+  console.log('\nmissing records')
+  for (const [path, what] of [
+    ['/staff/nobody', 'person'],
+    ['/clients/NOPE', 'client'],
+    ['/leads/nope', 'lead'],
+  ]) {
+    await open(page, path)
+    await expect(`a missing ${what} says so rather than blanking`, says(page, /not here/))
+  }
+  await page.context().close()
+}
+
+try {
+  for (const [role, journey] of [
+    ['staff', staff],
+    ['lead', lead],
+    ['admin', admin],
+  ]) {
+    console.log(`\n${role} journey`)
+    await journey().catch((e) => report(false, `the ${role} journey stopped: ${e.message.split('\n')[0]}`))
+  }
+} finally {
+  await browser.close().catch(() => {})
+}
+
+console.log(failures.length ? `\n${failures.length} failed:\n  ` + failures.join('\n  ') : '\nall journeys passed')
+process.exit(failures.length ? 1 : 0)

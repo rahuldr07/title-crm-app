@@ -143,6 +143,10 @@ jobs:
         shell: bash
         run: PRICING_URL=http://localhost:4173 npm run check:pricing
 
+      - name: A journey per role
+        shell: bash
+        run: JOURNEYS_URL=http://localhost:4173 npm run journeys
+
       - name: Save the smoke output
         if: failure()
         uses: actions/upload-artifact@v4
