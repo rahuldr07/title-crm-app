@@ -18,6 +18,11 @@
   --color-tint2: var(--tint2);
   --color-bad: var(--bad);
   --color-badsoft: var(--badsoft);
+  --color-ok: var(--ok);
+  --color-oksoft: var(--oksoft);
+  --color-warn: var(--warn);
+  --color-warnsoft: var(--warnsoft);
+  --shadow-sh1: var(--sh1);
   --font-sans: var(--sans);
   --font-mono: var(--mono);
   --text-mini: var(--t-mini);
@@ -27,6 +32,17 @@
   --text-body: var(--t-body);
   --text-h3: var(--t-h3);
   --text-h2: var(--t-h2);
+  --text-lead: var(--t-lead);
+  --animate-skel: skel 1.4s ease infinite;
+
+  @keyframes skel {
+    0% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0 50%;
+    }
+  }
 }
 
 @layer design {

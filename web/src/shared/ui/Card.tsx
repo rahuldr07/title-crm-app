@@ -1,10 +1,19 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { cn } from '@/shared/lib/cn'
 import { spaced, type Space } from './style'
+import {
+  Card as Root,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from './primitives/card'
 
 export function Card({
   children,
   padded,
-  className = '',
+  className,
   style,
   id,
   ...s
@@ -16,29 +25,25 @@ export function Card({
   id?: string
 }) {
   return (
-    <div id={id} className={`card${padded ? ' p' : ''}${className ? ' ' + className : ''}`} style={spaced(s, style)}>
+    <Root id={id} className={cn('card', padded && 'px-[21px] py-[19px]', className)} style={spaced(s, style)}>
       {children}
-    </div>
+    </Root>
   )
 }
 
 export function CardHead({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="ch">
-      {typeof title === 'string' ? <h2>{title}</h2> : title}
-      {actions ? <div className="r">{actions}</div> : null}
-    </div>
+    <CardHeader className="ch">
+      {typeof title === 'string' ? <CardTitle>{title}</CardTitle> : title}
+      {actions ? <CardAction>{actions}</CardAction> : null}
+    </CardHeader>
   )
 }
 
 export function CardBody({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return (
-    <div className="cb" style={style}>
-      {children}
-    </div>
-  )
+  return <CardContent style={style}>{children}</CardContent>
 }
 
 export function Label({ children }: { children: ReactNode }) {
-  return <div className="lb">{children}</div>
+  return <CardDescription>{children}</CardDescription>
 }
