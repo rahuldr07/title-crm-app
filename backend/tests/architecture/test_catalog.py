@@ -10,7 +10,7 @@ from titlecrm.metadata import metadata
 TABLES = metadata().tables
 SELF_SCOPED = {"tenants": "id"}
 GLOBAL: set[str] = set()
-DEFINERS: set[str] = set()
+DEFINERS = {"provision_tenant"}
 PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")
 ACCESS = {
@@ -73,10 +73,10 @@ def test_foreign_keys_between_company_tables_carry_the_tenant() -> None:
             target = key.referred_table
             if target.name == "tenants":
                 ok = local == ["tenant_id"] and remote == ["id"]
+            elif "tenant_id" in target.c:
+                ok = local[0] == "tenant_id" and remote[0] == "tenant_id"
             else:
-                ok = (
-                    "tenant_id" in target.c and local[0] == "tenant_id" and remote[0] == "tenant_id"
-                )
+                ok = target.name in GLOBAL
             if not ok:
                 wrong.append(f"{table.name}{local} -> {target.name}{remote}")
     assert wrong == []
@@ -200,8 +200,22 @@ def test_the_app_role_owns_nothing_and_bypasses_nothing(db: Connection) -> None:
         ),
         {"role": APP_ROLE},
     ).scalar_one()
+    memberships = db.execute(
+        text(
+            "SELECT count(*) FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member"
+            " WHERE r.rolname = :role"
+        ),
+        {"role": APP_ROLE},
+    ).scalar_one()
+    creates = db.execute(
+        text(
+            "SELECT has_schema_privilege(:role, 'public', 'CREATE'),"
+            " has_database_privilege(:role, current_database(), 'CREATE')"
+        ),
+        {"role": APP_ROLE},
+    ).one()
     assert tuple(role) == (False, False, False, False)
-    assert owned == 0
+    assert (owned, memberships, tuple(creates)) == (0, 0, (False, False))
 
 
 def test_the_app_role_has_exactly_the_declared_access(db: Connection) -> None:
@@ -221,14 +235,15 @@ def test_the_app_role_has_exactly_the_declared_access(db: Connection) -> None:
     assert granted == expected
 
 
-def test_security_definer_functions_are_allowlisted(db: Connection) -> None:
+def test_security_definer_functions_are_allowlisted_and_not_public(db: Connection) -> None:
     rows = db.execute(
         text(
-            "SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace"
+            "SELECT p.proname, has_function_privilege('public', p.oid, 'EXECUTE')"
+            " FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace"
             " WHERE n.nspname = 'public' AND p.prosecdef"
         )
-    ).scalars()
-    assert set(rows) == DEFINERS
+    ).tuples()
+    assert dict(rows.all()) == dict.fromkeys(DEFINERS, False)
 
 
 def test_every_audited_table_has_the_audit_trigger(db: Connection) -> None:
@@ -238,6 +253,7 @@ def test_every_audited_table_has_the_audit_trigger(db: Connection) -> None:
                 "SELECT c.relname, encode(t.tgargs, 'escape') FROM pg_trigger t"
                 " JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_proc p ON p.oid = t.tgfoid"
                 " WHERE t.tgname = 'audit' AND p.proname = 'audit_row' AND NOT t.tgisinternal"
+                " AND t.tgtype = 29"
             )
         )
         .tuples()
@@ -249,7 +265,9 @@ def test_every_audited_table_has_the_audit_trigger(db: Connection) -> None:
         if table.info["audited"]
         and not triggers.get(name, "").startswith(f"{tenant_column(table)}\\000")
     ]
-    unexpected = [name for name in triggers if not TABLES[name].info["audited"]]
+    unexpected = [
+        name for name in triggers if name not in TABLES or not TABLES[name].info["audited"]
+    ]
     assert (wrong, unexpected) == ([], [])
 
 
@@ -318,7 +336,12 @@ def test_the_audit_trigger_leaves_out_excluded_columns_but_notes_their_change(
 def test_a_temp_table_cannot_divert_the_audit_log(owner: Engine) -> None:
     tenant = uuid7()
     with owner.begin() as db:
-        db.execute(text("CREATE TEMP TABLE audit_log (LIKE public.audit_log INCLUDING DEFAULTS)"))
+        db.execute(
+            text(
+                "CREATE TEMP TABLE audit_log (LIKE public.audit_log INCLUDING DEFAULTS)"
+                " ON COMMIT DROP"
+            )
+        )
         scoped(db, tenant)
         db.execute(
             text("INSERT INTO tenants (id, slug, name, status) VALUES (:id, :id, 'Co', 'active')"),
@@ -350,3 +373,15 @@ def test_the_app_role_sees_only_its_own_company(owner: Engine, app: Engine) -> N
     with app.begin() as db:
         unscoped = db.execute(text("SELECT count(*) FROM tenants")).scalar_one()
     assert (seen, logged, unscoped) == ([mine], [mine], 0)
+
+
+def test_this_months_audit_partition_exists(db: Connection) -> None:
+    found = db.execute(
+        text(
+            "SELECT count(*) FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid"
+            " WHERE i.inhparent = 'public.audit_log'::regclass"
+            " AND c.relname IN ('audit_log_' || to_char(now(), 'YYYY_MM'),"
+            " 'audit_log_' || to_char(now() + interval '15 months', 'YYYY_MM'))"
+        )
+    ).scalar_one()
+    assert found == 2

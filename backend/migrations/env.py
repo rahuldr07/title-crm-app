@@ -1,3 +1,4 @@
+import logging
 import re
 
 from alembic import context
@@ -7,6 +8,8 @@ from sqlalchemy.engine import URL
 
 from titlecrm.core.config import MigrationSettings
 from titlecrm.metadata import metadata
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 
 PARTITION = re.compile(r"^audit_log_(default|\d{4}_\d{2})$")
 

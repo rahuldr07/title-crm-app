@@ -55,7 +55,10 @@ DECLARE
   month date;
 BEGIN
   FOR month IN
-    SELECT generate_series(date '2026-09-01', date '2027-12-01', interval '1 month')::date
+    SELECT generate_series(
+      date_trunc('month', now()), date_trunc('month', now()) + interval '15 months',
+      interval '1 month'
+    )::date
   LOOP
     EXECUTE format(
       'CREATE TABLE %I PARTITION OF audit_log FOR VALUES FROM (%L) TO (%L)',

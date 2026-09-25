@@ -27,6 +27,7 @@ dev = [
   "testcontainers[postgres]>=4.15.0",
   "pytest-alembic>=0.12.1",
   "squawk-cli>=2.65.0",
+  "pytest-asyncio>=1.4.0",
 ]
 prod = [
   "psycopg[c]>=3.3.5",
@@ -126,6 +127,10 @@ filterwarnings = [
   "ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning",
 ]
 xfail_strict = true
+markers = ["concurrency: races run with asyncio.gather against the real database"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
 
 [tool.alembic]
 script_location = "migrations"

@@ -1,8 +1,9 @@
-import importlib
+import importlib.util
 import pkgutil
 
 from sqlalchemy import MetaData
 
+import titlecrm.core.models
 import titlecrm.modules
 from titlecrm.core.orm import Base
 

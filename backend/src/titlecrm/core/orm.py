@@ -5,6 +5,7 @@ from typing import Any, ClassVar, Literal, override
 from uuid import UUID, uuid7
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     Dialect,
@@ -71,6 +72,7 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING)
     type_annotation_map: ClassVar[dict[Any, Any]] = {
         str: Text(),
+        int: BigInteger(),
         datetime: DateTime(timezone=True),
         Decimal: Numeric(14, 2),
         dict[str, Any]: JSONB,

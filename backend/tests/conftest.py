@@ -1,15 +1,20 @@
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from uuid import UUID, uuid7
 
 import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
 from psycopg import sql
-from sqlalchemy import Engine, create_engine, make_url
+from sqlalchemy import Engine, create_engine, make_url, select, text
+from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.community.postgres import PostgresContainer
 
+from titlecrm.core import database
+from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
+from titlecrm.core.database import transaction
 from titlecrm.core.orm import APP_ROLE
 
 IMAGE = "postgres:16@sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54"
@@ -78,3 +83,46 @@ def owner(cluster: Cluster) -> Iterator[Engine]:
         )
     yield migrated
     migrated.dispose()
+
+
+@pytest.fixture(scope="session")
+def owner_url(cluster: Cluster, owner: Engine) -> str:
+    return cluster.url(OWNER, "titlecrm")
+
+
+@pytest.fixture(scope="session")
+def app_url(cluster: Cluster, owner: Engine) -> str:
+    return cluster.url(APP_ROLE, "titlecrm")
+
+
+@pytest.fixture(scope="session")
+async def company_engine(app_url: str) -> AsyncIterator[AsyncEngine]:
+    connected = database.create_engine(app_url)
+    yield connected
+    await connected.dispose()
+
+
+async def provision(engine: AsyncEngine) -> UUID:
+    tenant = uuid7()
+    platform = RequestContext(scope=Scope.PLATFORM, actor=SystemActor("tests.provision"))
+    async with transaction(engine, platform) as ctx:
+        await ctx.db.execute(
+            select(text("provision_tenant(:id, :slug, :name)")),
+            {"id": tenant, "slug": f"co-{tenant.hex}", "name": "Test company"},
+        )
+    return tenant
+
+
+@pytest.fixture
+async def tenant(company_engine: AsyncEngine) -> UUID:
+    return await provision(company_engine)
+
+
+@pytest.fixture
+def ctx(tenant: UUID) -> RequestContext:
+    return RequestContext(
+        scope=Scope.TENANT,
+        actor=UserActor(uuid7()),
+        tenant_id=tenant,
+        capabilities=frozenset({"orders.create"}),
+    )
