@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -23,3 +23,39 @@ class MeOut(BaseModel):
 
 class CsrfOut(BaseModel):
     token: str
+
+
+class ChallengeOut(BaseModel):
+    next: str
+    methods: list[str]
+
+
+class AuthenticatorCodeCreate(BaseModel):
+    code: Annotated[Text, Field(pattern=r"^[0-9]{6}$")]
+
+
+class RecoveryCodeCreate(BaseModel):
+    code: Annotated[Text, Field(max_length=32)]
+
+
+class PasskeyCreate(BaseModel):
+    credential: dict[str, Any]
+    name: Annotated[Text, Field(min_length=1, max_length=100)] = "Passkey"
+
+
+class PasskeyAssertionCreate(BaseModel):
+    credential: dict[str, Any]
+
+
+class AuthenticatorSetupOut(BaseModel):
+    secret: str
+    uri: str
+    qr_svg: str
+
+
+class PasskeyOptionsOut(BaseModel):
+    options: dict[str, Any]
+
+
+class SignedInOut(BaseModel):
+    recovery_codes: list[str]

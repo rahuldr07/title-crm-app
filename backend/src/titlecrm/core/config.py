@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     session_secret: SecretStr | None = None
     password_pepper: SecretStr | None = None
     allowed_origins: list[str] = []
+    passkey_rp_id: str | None = None
 
 
 class MigrationSettings(BaseSettings):

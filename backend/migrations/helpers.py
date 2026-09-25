@@ -1,5 +1,7 @@
 from collections.abc import Sequence
+from datetime import datetime
 
+import sqlalchemy as sa
 from alembic import op
 
 from titlecrm.core.orm import APP_ROLE, Access
@@ -37,3 +39,46 @@ def company_table(table: str, access: Access = "crud", exclude: Sequence[str] = 
     enable_tenant_rls(table)
     grant_app(table, access)
     audit(table, exclude=exclude)
+
+
+ANONYMOUS_ONLY = """
+  IF current_setting('app.scope', true) IS DISTINCT FROM 'anonymous' THEN
+    RAISE EXCEPTION '% runs only in the anonymous scope', '{name}' USING ERRCODE = '42501';
+  END IF;
+"""
+DEFINER = "LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp"
+
+
+def create_definer(signature: str, body: str, *, anonymous_only: bool = True) -> None:
+    guard = (
+        ANONYMOUS_ONLY.format(name=signature.split("(", maxsplit=1)[0]) if anonymous_only else ""
+    )
+    op.execute(body.replace("{header}", DEFINER).replace("{guard}", guard))
+    op.execute(f"REVOKE ALL ON FUNCTION {signature} FROM PUBLIC")
+    op.execute(f"GRANT EXECUTE ON FUNCTION {signature} TO {APP_ROLE}")
+
+
+def stamps() -> list[sa.Column[datetime]]:
+    return [
+        sa.Column(name, sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False)
+        for name in ("created_at", "updated_at")
+    ]
+
+
+def company_keys(table: str, *, account: bool = True) -> list[sa.Constraint]:
+    found: list[sa.Constraint] = [
+        sa.ForeignKeyConstraint(
+            ["tenant_id"], ["tenants.id"], name=op.f(f"fk_{table}_tenant_id_tenants")
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f(f"pk_{table}")),
+        sa.UniqueConstraint("tenant_id", "id", name=op.f(f"uq_{table}_tenant_id_id")),
+    ]
+    if account:
+        found.append(
+            sa.ForeignKeyConstraint(
+                ["tenant_id", "account_id"],
+                ["accounts.tenant_id", "accounts.id"],
+                name=op.f(f"fk_{table}_tenant_id_account_id_accounts"),
+            )
+        )
+    return found

@@ -58,6 +58,49 @@ class LoginChallenge(CompanyRecord):
     token_hash: Mapped[bytes] = mapped_column(LargeBinary())
     expires_at: Mapped[datetime]
     used_at: Mapped[datetime | None]
+    failures: Mapped[int] = mapped_column(default=0, server_default="0")
+    passkey_challenge: Mapped[bytes | None] = mapped_column(LargeBinary())
+
+
+def owned_by_account() -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(["tenant_id", "account_id"], ["accounts.tenant_id", "accounts.id"])
+
+
+class TotpCredential(CompanyRecord):
+    __tablename__ = "totp_credentials"
+    __table_args__ = company_table_args(
+        owned_by_account(), UniqueConstraint("tenant_id", "account_id"), audited=False
+    )
+
+    account_id: Mapped[UUID]
+    seed: Mapped[bytes] = mapped_column(LargeBinary())
+    last_step: Mapped[int | None]
+    confirmed_at: Mapped[datetime | None]
+
+
+class RecoveryCode(CompanyRecord):
+    __tablename__ = "recovery_codes"
+    __table_args__ = company_table_args(
+        owned_by_account(), Index("ix_recovery_codes_account_id", "account_id"), audited=False
+    )
+
+    account_id: Mapped[UUID]
+    code_hash: Mapped[str]
+    used_at: Mapped[datetime | None]
+
+
+class Passkey(CompanyRecord):
+    __tablename__ = "passkeys"
+    __table_args__ = company_table_args(
+        owned_by_account(), UniqueConstraint("tenant_id", "credential_id"), audited=False
+    )
+
+    account_id: Mapped[UUID]
+    credential_id: Mapped[bytes] = mapped_column(LargeBinary())
+    public_key: Mapped[bytes] = mapped_column(LargeBinary())
+    sign_count: Mapped[int]
+    name: Mapped[str]
+    last_used_at: Mapped[datetime | None]
 
 
 class SecurityEvent(Record):

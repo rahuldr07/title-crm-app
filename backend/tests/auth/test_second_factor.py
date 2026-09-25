@@ -1,0 +1,261 @@
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+import pyotp
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from tests.auth.authenticator import Authenticator, b64
+from tests.auth.conftest import PASSWORD, account, events
+from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE
+
+CODE_SHAPE = r"^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$"
+
+
+async def challenged(client: TestClient, engine: AsyncEngine, tenant: UUID, name: str) -> str:
+    email = f"{name}-{tenant.hex}@acme.example"
+    await account(engine, tenant, email)
+    password(client, email)
+    return email
+
+
+def password(client: TestClient, email: str) -> dict[str, Any]:
+    client.cookies.clear()
+    response = client.post(
+        "/api/auth/sign-in/password", json={"email": email, "password": PASSWORD}
+    )
+    assert response.status_code == 200
+    return response.json()
+
+
+def enrol_authenticator(client: TestClient) -> tuple[pyotp.TOTP, datetime, list[str]]:
+    totp = pyotp.TOTP(client.post("/api/auth/enrol/totp").json()["secret"])
+    at = datetime.now(UTC)
+    done = client.post("/api/auth/enrol/totp/confirm", json={"code": totp.at(at)})
+    assert done.status_code == 200
+    return totp, at, done.json()["recovery_codes"]
+
+
+def enrol_passkey(client: TestClient) -> Authenticator:
+    key = Authenticator()
+    options = client.post("/api/auth/enrol/passkey/options").json()["options"]
+    done = client.post("/api/auth/enrol/passkey", json={"credential": key.register(options)})
+    assert done.status_code == 200
+    return key
+
+
+def passkey_answer(client: TestClient, key: Authenticator) -> Any:
+    options = client.post("/api/auth/sign-in/passkey/options").json()["options"]
+    return client.post("/api/auth/sign-in/passkey", json={"credential": key.sign(options)})
+
+
+def code(client: TestClient, value: str) -> Any:
+    return client.post("/api/auth/sign-in/totp", json={"code": value})
+
+
+def not_the_code(totp: pyotp.TOTP) -> str:
+    now = datetime.now(UTC)
+    near = {totp.at(now + timedelta(seconds=30 * step)) for step in range(-2, 3)}
+    return next(f"{guess:06d}" for guess in range(10**6) if f"{guess:06d}" not in near)
+
+
+async def test_an_account_without_a_second_factor_enrols_an_authenticator(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email = f"new-{tenant.hex}@acme.example"
+    await account(company_engine, tenant, email)
+    assert password(client, email) == {"next": "enrol_second_factor", "methods": []}
+    assert client.get("/api/auth/me").status_code == 401
+    setup = client.post("/api/auth/enrol/totp").json()
+    assert setup["uri"].startswith("otpauth://totp/Title%20CRM:")
+    assert setup["qr_svg"].startswith("<svg")
+    before = events(owner, "totp.enrolled")
+    done = client.post(
+        "/api/auth/enrol/totp/confirm", json={"code": pyotp.TOTP(setup["secret"]).now()}
+    )
+    codes = done.json()["recovery_codes"]
+    assert len(set(codes)) == 10
+    assert all(re.fullmatch(CODE_SHAPE, found) for found in codes)
+    assert COOKIE in done.cookies
+    assert CHALLENGE_COOKIE not in client.cookies
+    assert client.get("/api/auth/me").status_code == 200
+    assert events(owner, "totp.enrolled") == before + 1
+
+
+async def test_the_authenticator_seed_is_stored_sealed(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    await challenged(client, company_engine, tenant, "sealed")
+    secret = client.post("/api/auth/enrol/totp").json()["secret"]
+    with owner.connect() as db:
+        stored = db.execute(
+            text("SELECT seed FROM totp_credentials WHERE tenant_id = :t"), {"t": tenant}
+        ).scalar_one()
+    assert secret.encode() not in stored
+
+
+async def test_an_authenticator_code_signs_in_once(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    email = await challenged(client, company_engine, tenant, "once")
+    totp, at, _ = enrol_authenticator(client)
+    assert password(client, email) == {
+        "next": "second_factor",
+        "methods": ["totp", "recovery_code"],
+    }
+    replayed = code(client, totp.at(at))
+    assert (replayed.status_code, replayed.json()["code"]) == (401, "auth.second_factor_failed")
+    assert code(client, totp.at(at + timedelta(seconds=30))).status_code == 200
+    assert client.get("/api/auth/me").status_code == 200
+    password(client, email)
+    assert code(client, totp.at(at + timedelta(seconds=30))).status_code == 401
+
+
+async def test_five_wrong_answers_end_the_challenge(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email = await challenged(client, company_engine, tenant, "five")
+    totp, at, _ = enrol_authenticator(client)
+    password(client, email)
+    before = events(owner, "sign_in.second_factor_failed")
+    wrong = not_the_code(totp)
+    for _ in range(5):
+        assert code(client, wrong).json()["code"] == "auth.second_factor_failed"
+    right = code(client, totp.at(at + timedelta(seconds=30)))
+    assert (right.status_code, right.json()["code"]) == (401, "auth.challenge_expired")
+    assert events(owner, "sign_in.second_factor_failed") == before + 5
+
+
+async def test_a_used_challenge_cannot_open_another_session(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    email = await challenged(client, company_engine, tenant, "reuse")
+    totp, at, _ = enrol_authenticator(client)
+    password(client, email)
+    used = client.cookies[CHALLENGE_COOKIE]
+    assert code(client, totp.at(at + timedelta(seconds=30))).status_code == 200
+    client.cookies.clear()
+    client.cookies.set(CHALLENGE_COOKIE, used)
+    again = code(client, totp.at(at + timedelta(seconds=60)))
+    assert (again.status_code, again.json()["code"]) == (401, "auth.challenge_expired")
+
+
+async def test_a_recovery_code_signs_in_once_in_any_case_and_spacing(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    email = await challenged(client, company_engine, tenant, "recover")
+    _, _, codes = enrol_authenticator(client)
+    typed = codes[3].replace("-", " ").lower()
+    password(client, email)
+    used = client.post("/api/auth/sign-in/recovery-code", json={"code": typed})
+    assert used.json() == {"recovery_codes": []}
+    assert client.get("/api/auth/me").status_code == 200
+    password(client, email)
+    again = client.post("/api/auth/sign-in/recovery-code", json={"code": codes[3]})
+    assert again.status_code == 401
+
+
+async def test_a_passkey_enrols_and_signs_in(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    email = await challenged(client, company_engine, tenant, "passkey")
+    options = client.post("/api/auth/enrol/passkey/options").json()["options"]
+    assert options["authenticatorSelection"]["userVerification"] == "required"
+    assert options["rp"]["id"] == "app.titlecrm.example"
+    key = Authenticator()
+    done = client.post(
+        "/api/auth/enrol/passkey", json={"credential": key.register(options), "name": "Laptop"}
+    )
+    assert len(done.json()["recovery_codes"]) == 10
+    assert password(client, email) == {
+        "next": "second_factor",
+        "methods": ["passkey", "recovery_code"],
+    }
+    offered = client.post("/api/auth/sign-in/passkey/options").json()["options"]
+    assert [found["id"] for found in offered["allowCredentials"]] == [b64(key.credential_id)]
+    assert offered["userVerification"] == "required"
+    signed = client.post("/api/auth/sign-in/passkey", json={"credential": key.sign(offered)})
+    assert signed.status_code == 200
+    assert client.get("/api/auth/me").status_code == 200
+
+
+async def test_a_cloned_passkey_is_refused(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    email = await challenged(client, company_engine, tenant, "clone")
+    key = enrol_passkey(client)
+    password(client, email)
+    assert passkey_answer(client, key).status_code == 200
+    key.count = 0
+    password(client, email)
+    assert passkey_answer(client, key).status_code == 401
+
+
+async def test_a_passkey_answer_to_an_older_challenge_is_refused(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    email = await challenged(client, company_engine, tenant, "stale")
+    key = enrol_passkey(client)
+    password(client, email)
+    first = client.post("/api/auth/sign-in/passkey/options").json()["options"]
+    client.post("/api/auth/sign-in/passkey/options")
+    stale = client.post("/api/auth/sign-in/passkey", json={"credential": key.sign(first)})
+    assert (stale.status_code, stale.json()["code"]) == (401, "auth.second_factor_failed")
+
+
+async def test_another_accounts_passkey_is_refused(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    await challenged(client, company_engine, tenant, "owner")
+    theirs = enrol_passkey(client)
+    email = await challenged(client, company_engine, tenant, "intruder")
+    enrol_passkey(client)
+    password(client, email)
+    assert passkey_answer(client, theirs).status_code == 401
+
+
+async def test_a_malformed_passkey_answer_is_a_failed_attempt_not_a_crash(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    await challenged(client, company_engine, tenant, "junk")
+    client.post("/api/auth/enrol/passkey/options")
+    junks: list[dict[str, Any]] = [
+        {},
+        {"id": 1},
+        {"id": "x", "rawId": "x", "type": "public-key", "response": {}},
+    ]
+    for junk in junks:
+        response = client.post("/api/auth/enrol/passkey", json={"credential": junk})
+        assert (response.status_code, response.json()["code"]) == (
+            401,
+            "auth.second_factor_failed",
+        )
+
+
+async def test_an_enrolled_account_cannot_enrol_again(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    email = await challenged(client, company_engine, tenant, "twice")
+    enrol_authenticator(client)
+    password(client, email)
+    for path in ("/api/auth/enrol/totp", "/api/auth/enrol/passkey/options"):
+        response = client.post(path)
+        assert (response.status_code, response.json()["code"]) == (409, "auth.already_enrolled")
+
+
+def test_without_a_challenge_every_step_is_refused(client: TestClient) -> None:
+    for path, body in (
+        ("/api/auth/enrol/totp", None),
+        ("/api/auth/enrol/totp/confirm", {"code": "123456"}),
+        ("/api/auth/enrol/passkey/options", None),
+        ("/api/auth/enrol/passkey", {"credential": {"id": "x"}}),
+        ("/api/auth/sign-in/totp", {"code": "123456"}),
+        ("/api/auth/sign-in/passkey/options", None),
+        ("/api/auth/sign-in/passkey", {"credential": {"id": "x"}}),
+        ("/api/auth/sign-in/recovery-code", {"code": "AAAA-AAAA-AAAA-AAAA"}),
+    ):
+        response = client.post(path, json=body)
+        assert (response.status_code, response.json()["code"]) == (401, "auth.challenge_expired")

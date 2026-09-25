@@ -47,6 +47,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ]
         if not configured.allowed_origins:
             missing.append("TITLECRM_ALLOWED_ORIGINS")
+        if configured.passkey_rp_id is None:
+            missing.append("TITLECRM_PASSKEY_RP_ID")
         if missing:
             detail = "must be set outside development, secrets at least 32 characters long"
             raise RuntimeError(f"{', '.join(missing)} {detail}")

@@ -502,8 +502,8 @@ inbound address for intake, tenant lookup by endpoint secret for webhooks, the u
 and the suspend and plan changes for the owner console, provisioning a new company, and the
 three that let the platform-scope jobs cross companies: `claim_due_schedules()`,
 `advance_schedule()` and `count_unhandled_events()`. Each refuses to run outside the platform scope.
-Sign-in adds `find_accounts()`, `session_by_token()` and `touch_session()` (anonymous scope only)
-and `record_security_event()` (any scope).
+Sign-in adds `find_accounts()`, `session_by_token()`, `touch_session()` and `challenge_by_token()`
+(anonymous scope only) and `record_security_event()` (any scope).
 
 ### What is stored and what is computed
 
@@ -865,7 +865,22 @@ section is the specification; this file adds only where it sits:
   to, with the client's address, and one for an unknown email has no company. The function writes
   no company only from the anonymous scope and otherwise only the caller's own, and the app role
   reads only its own company's rows;
-- staging and production refuse to start without `TITLECRM_ALLOWED_ORIGINS`, or with
+- a session is issued only after a second factor. A matching password opens a login challenge
+  (`__Host-Http-tcrm_login`, 10 minutes) and answers with the methods the account has; an account
+  with none must enrol an authenticator or a passkey through the challenge, and only then. Every
+  step finds the challenge through `challenge_by_token()`, five wrong answers end it, and a right
+  one claims it with one conditional UPDATE before the session is issued. The flows live in
+  `auth/challenges.py` beside `flows.py`; `auth/factors.py` wraps the libraries;
+- authenticator seeds are sealed with `crypto.seal()`; a code is accepted within one 30-second
+  step either side, and only for a step later than the last accepted one, which a conditional
+  UPDATE stores, so a code works once;
+- passkeys use py_webauthn against `TITLECRM_PASSKEY_RP_ID` and the allowed origins, require user
+  verification, must belong to the account, answer the challenge stored for this sign-in (single
+  use), and refuse a sign count that does not move forward;
+- enrolling returns ten recovery codes, 80 bits each, shown once and stored as Argon2id hashes;
+  each works once, in any case and spacing;
+- staging and production refuse to start without `TITLECRM_ALLOWED_ORIGINS` or
+  `TITLECRM_PASSKEY_RP_ID`, or with
   `TITLECRM_SESSION_SECRET` or `TITLECRM_PASSWORD_PEPPER` missing or shorter than 32 characters.
 
 Permissions:

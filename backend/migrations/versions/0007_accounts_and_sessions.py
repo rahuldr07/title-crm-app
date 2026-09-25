@@ -1,23 +1,20 @@
-from datetime import datetime
-
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-from migrations.helpers import company_table, enable_tenant_rls, grant_app
-from titlecrm.core.orm import APP_ROLE
+from migrations.helpers import (
+    company_keys,
+    company_table,
+    create_definer,
+    enable_tenant_rls,
+    grant_app,
+    stamps,
+)
 
 revision = "0007"
 down_revision = "0006"
 branch_labels = None
 depends_on = None
-
-ANONYMOUS_ONLY = """
-  IF current_setting('app.scope', true) IS DISTINCT FROM 'anonymous' THEN
-    RAISE EXCEPTION '% runs only in the anonymous scope', '{name}' USING ERRCODE = '42501';
-  END IF;
-"""
-HEADER = "LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp"
 
 FUNCTIONS = {
     "find_accounts(text)": """
@@ -66,6 +63,7 @@ $$
 """,
 }
 
+RECORD_SIGNATURE = "record_security_event(uuid, uuid, text, jsonb)"
 RECORD = """
 CREATE FUNCTION record_security_event(
   p_tenant uuid, p_account uuid, p_kind text, p_detail jsonb
@@ -88,42 +86,6 @@ $$
 """
 
 
-def stamps() -> list[sa.Column[datetime]]:
-    return [
-        sa.Column(
-            "created_at",
-            sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
-            nullable=False,
-        ),
-        sa.Column(
-            "updated_at",
-            sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
-            nullable=False,
-        ),
-    ]
-
-
-def keys(table: str, *, account: bool = True) -> list[sa.Constraint]:
-    found: list[sa.Constraint] = [
-        sa.ForeignKeyConstraint(
-            ["tenant_id"], ["tenants.id"], name=op.f(f"fk_{table}_tenant_id_tenants")
-        ),
-        sa.PrimaryKeyConstraint("id", name=op.f(f"pk_{table}")),
-        sa.UniqueConstraint("tenant_id", "id", name=op.f(f"uq_{table}_tenant_id_id")),
-    ]
-    if account:
-        found.append(
-            sa.ForeignKeyConstraint(
-                ["tenant_id", "account_id"],
-                ["accounts.tenant_id", "accounts.id"],
-                name=op.f(f"fk_{table}_tenant_id_account_id_accounts"),
-            )
-        )
-    return found
-
-
 def upgrade() -> None:
     op.create_table(
         "accounts",
@@ -136,7 +98,7 @@ def upgrade() -> None:
         *stamps(),
         sa.CheckConstraint("status IN ('active', 'disabled')", name=op.f("ck_accounts_status")),
         sa.UniqueConstraint("tenant_id", "email", name=op.f("uq_accounts_tenant_id_email")),
-        *keys("accounts", account=False),
+        *company_keys("accounts", account=False),
     )
     company_table("accounts", exclude=("password_hash",))
     for table, extra in (
@@ -167,7 +129,7 @@ def upgrade() -> None:
             sa.Column("token_hash", sa.LargeBinary(), nullable=False),
             *extra,
             *stamps(),
-            *keys(table),
+            *company_keys(table),
         )
         op.create_index(f"ix_{table}_token_hash", table, ["token_hash"])
         enable_tenant_rls(table)
@@ -180,25 +142,17 @@ def upgrade() -> None:
         sa.Column("kind", sa.Text(), nullable=False),
         sa.Column("detail", postgresql.JSONB(), nullable=False),
         *stamps(),
-        *keys("security_events", account=False),
+        *company_keys("security_events", account=False),
     )
     enable_tenant_rls("security_events")
     grant_app("security_events", "read")
     for signature, body in FUNCTIONS.items():
-        name = signature.split("(")[0]
-        guard = ANONYMOUS_ONLY.format(name=name)
-        op.execute(body.replace("{header}", HEADER).replace("{guard}", guard))
-        op.execute(f"REVOKE ALL ON FUNCTION {signature} FROM PUBLIC")
-        op.execute(f"GRANT EXECUTE ON FUNCTION {signature} TO {APP_ROLE}")
-    op.execute(RECORD.replace("{header}", HEADER))
-    op.execute("REVOKE ALL ON FUNCTION record_security_event(uuid, uuid, text, jsonb) FROM PUBLIC")
-    op.execute(
-        f"GRANT EXECUTE ON FUNCTION record_security_event(uuid, uuid, text, jsonb) TO {APP_ROLE}"
-    )
+        create_definer(signature, body)
+    create_definer(RECORD_SIGNATURE, RECORD, anonymous_only=False)
 
 
 def downgrade() -> None:
-    op.execute("DROP FUNCTION record_security_event(uuid, uuid, text, jsonb)")
+    op.execute(f"DROP FUNCTION {RECORD_SIGNATURE}")
     for signature in FUNCTIONS:
         op.execute(f"DROP FUNCTION {signature}")
     for table in ("security_events", "login_challenges", "account_sessions", "accounts"):

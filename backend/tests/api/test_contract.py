@@ -6,9 +6,11 @@ import schemathesis
 from fastapi.routing import APIRoute
 from schemathesis import Case
 from schemathesis.specs.openapi.schemas import OpenApiSchema
+from starlette.middleware import Middleware
 
 from scripts.contract import CONTRACT, render
 from titlecrm.core.config import settings
+from titlecrm.core.middleware import FloodLimitMiddleware
 from titlecrm.main import create_app
 
 PREFIXES = ("/api/", "/public/v1/", "/hooks/v1/", "/health/")
@@ -22,7 +24,14 @@ def contract(app_url: str) -> Iterator[OpenApiSchema]:
         patch.setenv("TITLECRM_PASSWORD_PEPPER", "test pepper")
         patch.setenv("TITLECRM_SESSION_SECRET", "test session secret")
         settings.cache_clear()
-        yield schemathesis.openapi.from_asgi("/openapi.json", create_app())
+        app = create_app()
+        app.user_middleware = [
+            Middleware(FloodLimitMiddleware, limit="100000/minute")
+            if found.cls is FloodLimitMiddleware
+            else found
+            for found in app.user_middleware
+        ]
+        yield schemathesis.openapi.from_asgi("/openapi.json", app)
     settings.cache_clear()
 
 

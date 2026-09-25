@@ -1,0 +1,291 @@
+import asyncio
+from dataclasses import dataclass
+from typing import Any
+from uuid import UUID, uuid7
+
+from sqlalchemy import delete, func, select, update
+
+from titlecrm.core.context import RequestContext
+from titlecrm.core.crypto import seal, unseal
+from titlecrm.core.errors import Conflict, Unauthorized
+from titlecrm.modules.auth.factors import (
+    authenticated,
+    authentication,
+    credential_id,
+    matching_step,
+    new_recovery_codes,
+    new_seed,
+    normal_recovery_code,
+    provisioning,
+    registered,
+    registration,
+    shown,
+)
+from titlecrm.modules.auth.flows import issue_session, record
+from titlecrm.modules.auth.models import (
+    Account,
+    LoginChallenge,
+    Passkey,
+    RecoveryCode,
+    TotpCredential,
+)
+from titlecrm.modules.auth.passwords import hash_password, verify_password
+from titlecrm.modules.auth.rules import FACTOR_FAILURES
+
+EXPIRED = "This sign-in has expired; enter your password again."
+
+
+@dataclass(frozen=True, slots=True)
+class Pending:
+    challenge_id: UUID
+    tenant_id: UUID
+    account_id: UUID
+
+
+@dataclass(frozen=True, slots=True)
+class AuthenticatorSetup:
+    secret: str
+    uri: str
+    qr_svg: str
+
+
+async def methods_of(ctx: RequestContext, account: UUID) -> list[str]:
+    counts = {
+        "passkey": select(func.count()).where(Passkey.account_id == account),
+        "totp": select(func.count()).where(
+            TotpCredential.account_id == account, TotpCredential.confirmed_at.is_not(None)
+        ),
+        "recovery_code": select(func.count()).where(
+            RecoveryCode.account_id == account, RecoveryCode.used_at.is_(None)
+        ),
+    }
+    return [method for method, count in counts.items() if await ctx.db.scalar(count)]
+
+
+async def refuse_if_enrolled(ctx: RequestContext, account: UUID) -> None:
+    if await methods_of(ctx, account):
+        raise Conflict(
+            "auth.already_enrolled", "This account has a second factor already; sign in with it."
+        )
+
+
+async def finish(ctx: RequestContext, found: Pending, method: str, user_agent: str | None) -> str:
+    claimed = await ctx.db.scalar(
+        update(LoginChallenge)
+        .where(
+            LoginChallenge.id == found.challenge_id,
+            LoginChallenge.used_at.is_(None),
+            LoginChallenge.failures < FACTOR_FAILURES,
+            LoginChallenge.expires_at > ctx.now,
+        )
+        .values(used_at=ctx.now)
+        .returning(LoginChallenge.id)
+    )
+    if claimed is None:
+        raise Unauthorized("auth.challenge_expired", EXPIRED)
+    await record(ctx, "sign_in.second_factor_ok", found.account_id, {"method": method})
+    return await issue_session(ctx, found.account_id, f"password+{method}", user_agent)
+
+
+async def fail(ctx: RequestContext, found: Pending, method: str, client: str) -> None:
+    await ctx.db.execute(
+        update(LoginChallenge)
+        .where(LoginChallenge.id == found.challenge_id)
+        .values(failures=LoginChallenge.failures + 1)
+    )
+    await record(
+        ctx, "sign_in.second_factor_failed", found.account_id, {"method": method, "client": client}
+    )
+
+
+async def issue_recovery_codes(ctx: RequestContext, account: UUID) -> list[str]:
+    codes = new_recovery_codes()
+    hashes = await asyncio.gather(*(hash_password(code) for code in codes))
+    await ctx.db.execute(delete(RecoveryCode).where(RecoveryCode.account_id == account))
+    ctx.db.add_all(
+        RecoveryCode(tenant_id=ctx.tenant_id, account_id=account, code_hash=hashed)
+        for hashed in hashes
+    )
+    await record(ctx, "recovery_codes.issued", account)
+    return [shown(code) for code in codes]
+
+
+async def start_totp(ctx: RequestContext, found: Pending) -> AuthenticatorSetup:
+    await refuse_if_enrolled(ctx, found.account_id)
+    email = await ctx.db.scalar(select(Account.email).where(Account.id == found.account_id))
+    seed, row = new_seed(), uuid7()
+    await ctx.db.execute(
+        delete(TotpCredential).where(TotpCredential.account_id == found.account_id)
+    )
+    ctx.db.add(
+        TotpCredential(
+            id=row,
+            tenant_id=ctx.tenant_id,
+            account_id=found.account_id,
+            seed=await seal(ctx, seed, "totp_credentials", "seed", row),
+        )
+    )
+    await ctx.db.flush()
+    uri, svg = provisioning(seed, email or "")
+    return AuthenticatorSetup(secret=seed, uri=uri, qr_svg=svg)
+
+
+async def _totp_step(
+    ctx: RequestContext, found: Pending, code: str, *, confirmed: bool
+) -> tuple[TotpCredential, int] | None:
+    state = (
+        TotpCredential.confirmed_at.is_not(None)
+        if confirmed
+        else TotpCredential.confirmed_at.is_(None)
+    )
+    row = await ctx.db.scalar(
+        select(TotpCredential).where(TotpCredential.account_id == found.account_id, state)
+    )
+    if row is None:
+        return None
+    seed = await unseal(ctx, row.seed, "totp_credentials", "seed", row.id)
+    step = matching_step(seed, code, ctx.now, row.last_step)
+    return None if step is None else (row, step)
+
+
+async def confirm_totp(ctx: RequestContext, found: Pending, code: str) -> list[str] | None:
+    await refuse_if_enrolled(ctx, found.account_id)
+    matched = await _totp_step(ctx, found, code, confirmed=False)
+    if matched is None:
+        return None
+    row, step = matched
+    row.last_step, row.confirmed_at = step, ctx.now
+    await record(ctx, "totp.enrolled", found.account_id)
+    return await issue_recovery_codes(ctx, found.account_id)
+
+
+async def use_totp(ctx: RequestContext, found: Pending, code: str) -> list[str] | None:
+    matched = await _totp_step(ctx, found, code, confirmed=True)
+    if matched is None:
+        return None
+    row, step = matched
+    claimed = await ctx.db.scalar(
+        update(TotpCredential)
+        .where(
+            TotpCredential.id == row.id,
+            (TotpCredential.last_step.is_(None)) | (TotpCredential.last_step < step),
+        )
+        .values(last_step=step)
+        .returning(TotpCredential.id)
+    )
+    return None if claimed is None else []
+
+
+async def use_recovery_code(ctx: RequestContext, found: Pending, code: str) -> list[str] | None:
+    normal = normal_recovery_code(code)
+    if normal is None:
+        return None
+    rows = (
+        await ctx.db.execute(
+            select(RecoveryCode.id, RecoveryCode.code_hash).where(
+                RecoveryCode.account_id == found.account_id, RecoveryCode.used_at.is_(None)
+            )
+        )
+    ).all()
+    for row in rows:
+        if (await verify_password(normal, row.code_hash))[0]:
+            claimed = await ctx.db.scalar(
+                update(RecoveryCode)
+                .where(RecoveryCode.id == row.id, RecoveryCode.used_at.is_(None))
+                .values(used_at=ctx.now)
+                .returning(RecoveryCode.id)
+            )
+            if claimed is None:
+                return None
+            await record(ctx, "recovery_code.used", found.account_id, {"left": len(rows) - 1})
+            return []
+    return None
+
+
+async def _set_passkey_challenge(ctx: RequestContext, found: Pending, value: bytes | None) -> None:
+    await ctx.db.execute(
+        update(LoginChallenge)
+        .where(LoginChallenge.id == found.challenge_id)
+        .values(passkey_challenge=value)
+    )
+
+
+async def _take_passkey_challenge(ctx: RequestContext, found: Pending) -> bytes | None:
+    challenge = await ctx.db.scalar(
+        select(LoginChallenge.passkey_challenge)
+        .where(LoginChallenge.id == found.challenge_id)
+        .with_for_update()
+    )
+    await _set_passkey_challenge(ctx, found, None)
+    return challenge
+
+
+async def start_passkey(ctx: RequestContext, found: Pending) -> dict[str, Any]:
+    await refuse_if_enrolled(ctx, found.account_id)
+    who = (
+        await ctx.db.execute(
+            select(Account.email, Account.name).where(Account.id == found.account_id)
+        )
+    ).one()
+    options, challenge = registration(found.account_id, who.email, who.name)
+    await _set_passkey_challenge(ctx, found, challenge)
+    return options
+
+
+async def add_passkey(
+    ctx: RequestContext, found: Pending, credential: dict[str, Any], name: str
+) -> list[str] | None:
+    await refuse_if_enrolled(ctx, found.account_id)
+    challenge = await _take_passkey_challenge(ctx, found)
+    verified = None if challenge is None else registered(credential, challenge)
+    if verified is None:
+        return None
+    key, public_key, sign_count = verified
+    ctx.db.add(
+        Passkey(
+            tenant_id=ctx.tenant_id,
+            account_id=found.account_id,
+            credential_id=key,
+            public_key=public_key,
+            sign_count=sign_count,
+            name=name,
+        )
+    )
+    await record(ctx, "passkey.added", found.account_id)
+    return await issue_recovery_codes(ctx, found.account_id)
+
+
+async def passkey_options(ctx: RequestContext, found: Pending) -> dict[str, Any]:
+    known = (
+        await ctx.db.scalars(
+            select(Passkey.credential_id).where(Passkey.account_id == found.account_id)
+        )
+    ).all()
+    if not known:
+        raise Conflict("auth.no_passkey", "This account has no passkey; use another method.")
+    options, challenge = authentication(list(known))
+    await _set_passkey_challenge(ctx, found, challenge)
+    return options
+
+
+async def use_passkey(
+    ctx: RequestContext, found: Pending, credential: dict[str, Any]
+) -> list[str] | None:
+    challenge = await _take_passkey_challenge(ctx, found)
+    raw = credential_id(credential)
+    key = (
+        None
+        if challenge is None or raw is None
+        else await ctx.db.scalar(
+            select(Passkey).where(
+                Passkey.account_id == found.account_id, Passkey.credential_id == raw
+            )
+        )
+    )
+    if key is None or challenge is None:
+        return None
+    count = authenticated(credential, challenge, key.public_key, key.sign_count)
+    if count is None:
+        return None
+    key.sign_count, key.last_used_at = count, ctx.now
+    return []

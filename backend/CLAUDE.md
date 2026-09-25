@@ -70,7 +70,8 @@ The gate, which CI (`.github/workflows/backend.yml`) runs on every change under 
 
 Settings come from `TITLECRM_*` environment variables (`core/config.py`); a missing or malformed one stops startup.
 `TITLECRM_SESSION_SECRET` and `TITLECRM_PASSWORD_PEPPER` (secrets) sign the cross-site token and
-pepper passwords; `TITLECRM_ALLOWED_ORIGINS` (a JSON list) names the front end's origins.
+pepper passwords; `TITLECRM_ALLOWED_ORIGINS` (a JSON list) names the front end's origins, and
+`TITLECRM_PASSKEY_RP_ID` the passkey domain, which must not change once passkeys exist.
 `TITLECRM_MASTER_KEYSET` (a Tink JSON keyset, a secret) opens the companies' encryption keys until
 BE-11 binds the host's key service. `TITLECRM_SENTRY_DSN` is optional and turns on Sentry and tracing; `FORWARDED_ALLOW_IPS` (read by uvicorn) names the load balancer.
 

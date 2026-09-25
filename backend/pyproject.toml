@@ -20,6 +20,9 @@ dependencies = [
   "tink>=1.16.1",
   "pwdlib[argon2]>=0.3.1",
   "zxcvbn>=4.5.0",
+  "pyotp>=2.10.0",
+  "webauthn>=3.0.0",
+  "segno>=1.6.6",
 ]
 
 [dependency-groups]

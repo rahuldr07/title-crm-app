@@ -1,15 +1,12 @@
-from collections.abc import Iterator
 from datetime import timedelta
 from uuid import UUID, uuid7
 
 import pytest
-import tink
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tink import aead, secret_key_access
-from tink import json_proto_keyset_format as keysets
 
+from tests.auth.conftest import PASSWORD, account, events, master_keyset, signed_in
 from tests.conftest import provision
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
@@ -19,52 +16,9 @@ from titlecrm.main import create_app
 from titlecrm.modules.auth import passwords
 from titlecrm.modules.auth import router as sign_in_router
 from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE
-from titlecrm.modules.auth.flows import issue_session
 from titlecrm.modules.auth.models import Account, AccountSession
-from titlecrm.modules.auth.passwords import hash_password
 
-PASSWORD = "lantern orbit mangrove quietly"
 PEPPER = "p" * 32
-
-
-@pytest.fixture
-def client(app_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    monkeypatch.setenv("TITLECRM_ENVIRONMENT", "test")
-    monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
-    monkeypatch.setenv("TITLECRM_PASSWORD_PEPPER", "test pepper")
-    monkeypatch.setenv("TITLECRM_SESSION_SECRET", "test session secret")
-    monkeypatch.setenv("TITLECRM_ALLOWED_ORIGINS", '["https://app.titlecrm.example"]')
-    settings.cache_clear()
-    with TestClient(create_app(), base_url="https://testserver") as served:
-        yield served
-    settings.cache_clear()
-
-
-async def account(engine: AsyncEngine, tenant: UUID, email: str) -> UUID:
-    ctx = RequestContext(scope=Scope.TENANT, actor=UserActor(uuid7()), tenant_id=tenant)
-    async with transaction(engine, ctx) as scoped:
-        made = Account(
-            id=uuid7(),
-            tenant_id=tenant,
-            email=email,
-            name="Asha Rao",
-            password_hash=await hash_password(PASSWORD),
-        )
-        scoped.db.add(made)
-    return made.id
-
-
-async def signed_in(engine: AsyncEngine, tenant: UUID, who: UUID) -> str:
-    ctx = RequestContext(scope=Scope.TENANT, actor=UserActor(who), tenant_id=tenant)
-    async with transaction(engine, ctx) as scoped:
-        return await issue_session(scoped, who, "password+totp", "pytest")
-
-
-def events(owner: Engine, kind: str) -> int:
-    with owner.connect() as db:
-        return db.execute(
-            text("SELECT count(*) FROM security_events WHERE kind = :kind"), {"kind": kind}
-        ).scalar_one()
 
 
 async def test_a_right_password_opens_a_second_factor_challenge(
@@ -76,7 +30,7 @@ async def test_a_right_password_opens_a_second_factor_challenge(
     response = client.post(
         "/api/auth/sign-in/password", json={"email": email.upper(), "password": PASSWORD}
     )
-    assert response.json() == {"next": "second_factor"}
+    assert response.json() == {"next": "enrol_second_factor", "methods": []}
     assert CHALLENGE_COOKIE in response.cookies
     assert COOKIE not in response.cookies
     assert events(owner, "sign_in.password_ok") == before + 1
@@ -115,7 +69,7 @@ async def test_an_email_in_two_companies_asks_which_only_after_the_password(
     )
     assert wrong.status_code == 401
     assert (both.status_code, both.json()["code"]) == (409, "auth.choose_company")
-    assert chosen.json() == {"next": "second_factor"}
+    assert chosen.json()["next"] == "enrol_second_factor"
 
 
 async def test_a_session_cookie_identifies_its_account_and_company(
@@ -220,10 +174,9 @@ def test_a_nul_byte_in_any_field_is_invalid_input_not_a_crash(client: TestClient
 def test_production_will_not_start_without_its_sign_in_secrets(
     app_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    master = tink.new_keyset_handle(aead.aead_key_templates.AES256_GCM)
     monkeypatch.setenv("TITLECRM_ENVIRONMENT", "production")
     monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
-    monkeypatch.setenv("TITLECRM_MASTER_KEYSET", keysets.serialize(master, secret_key_access.TOKEN))
+    monkeypatch.setenv("TITLECRM_MASTER_KEYSET", master_keyset())
     monkeypatch.delenv("TITLECRM_PASSWORD_PEPPER", raising=False)
     monkeypatch.delenv("TITLECRM_SESSION_SECRET", raising=False)
     settings.cache_clear()
@@ -326,16 +279,24 @@ async def test_a_company_cannot_write_security_events_into_another(
             {"TITLECRM_SESSION_SECRET": "s" * 32, "TITLECRM_PASSWORD_PEPPER": "p" * 32},
             "ALLOWED_ORIGINS",
         ),
+        (
+            {
+                "TITLECRM_SESSION_SECRET": "s" * 32,
+                "TITLECRM_PASSWORD_PEPPER": "p" * 32,
+                "TITLECRM_ALLOWED_ORIGINS": '["https://app.titlecrm.example"]',
+            },
+            "PASSKEY_RP_ID",
+        ),
     ],
 )
-def test_production_needs_long_secrets_and_its_origins(
+def test_production_needs_long_secrets_origins_and_a_passkey_domain(
     app_url: str, monkeypatch: pytest.MonkeyPatch, extra: dict[str, str], missing: str
 ) -> None:
-    master = tink.new_keyset_handle(aead.aead_key_templates.AES256_GCM)
     monkeypatch.setenv("TITLECRM_ENVIRONMENT", "production")
     monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
-    monkeypatch.setenv("TITLECRM_MASTER_KEYSET", keysets.serialize(master, secret_key_access.TOKEN))
+    monkeypatch.setenv("TITLECRM_MASTER_KEYSET", master_keyset())
     monkeypatch.delenv("TITLECRM_ALLOWED_ORIGINS", raising=False)
+    monkeypatch.delenv("TITLECRM_PASSKEY_RP_ID", raising=False)
     for name, value in extra.items():
         monkeypatch.setenv(name, value)
     settings.cache_clear()
