@@ -89,7 +89,7 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers; mapping of PostgreSQL error codes |
 | `refusal.py` | `Refusal(kind, code, detail)` and `RefusalKind`: what a rule returns instead of raising; standard library only, so rules can import it |
 | `jobs.py` | `defer()`, the task decorator that opens a job's context, the retry policy, the argument-type check |
-| `money.py` | `Decimal` helpers, the named rounding rules, the wire types for USD and INR |
+| `money.py` | the named rounding rules (`Rounding`, `USD_CENTS`, `INR_RUPEE`, `INR_UP`, `INR_TEN`); standard library only, because rules import it |
 | `dates.py` | `ZoneInfo` handling, date-only helpers, month keys, business-day arithmetic used by more than one module |
 | `models.py` | the three infrastructure tables: `tenant_counters`, `schedules`, `inbound_events` |
 | `counters.py` | `next_number(ctx, kind)` |
