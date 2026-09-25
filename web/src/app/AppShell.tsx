@@ -13,6 +13,7 @@ import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { Toaster } from '@/shared/ui/primitives/sonner'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/primitives/dialog'
+import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
 
 const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?? 'dash'
 
@@ -68,7 +69,7 @@ export function AppShell() {
   const current = routeIdOf(pathname)
   const { authState, setNavOpen, tenant } = useSession()
   const main = useRef<HTMLElement>(null)
-  const { drawer, side, burger, close, toggle } = useDrawer()
+  const { drawer, burger, setOpen } = useDrawer()
 
   const shown = useRef(pathname)
   const arrived = useRef(false)
@@ -89,13 +90,14 @@ export function AppShell() {
 
   useEffect(() => {
     const el = main.current
-    if (!arrived.current || drawer.mainInert || !el) return
+    if (!arrived.current || drawer.open || !el) return
     arrived.current = false
     if (!el.contains(document.activeElement)) el.focus({ preventScroll: true })
-  }, [pathname, drawer.mainInert])
+  }, [pathname, drawer.open])
 
   const signedIn = authState === 'authenticated' || authState === 'demo'
   useTitlePart('workspace', signedIn ? tenant.name : undefined)
+  const side = <Sidebar current={current} drawer={drawer} onClose={() => setOpen(false)} />
 
   return (
     <RequireAuth>
@@ -111,10 +113,23 @@ export function AppShell() {
           >
             Skip to content
           </Anchor>
-          <Sidebar current={current} drawer={drawer} ref={side} onClose={close} />
-          {drawer.open ? <div className="scrim" aria-hidden="true" onClick={close} /> : null}
-          <div className="main" inert={drawer.mainInert}>
-            <TopBar current={current} drawer={drawer} burger={burger} onToggle={toggle} />
+          {drawer.offCanvas ? (
+            <Sheet open={drawer.open} onOpenChange={setOpen}>
+              <SheetContent
+                title="Navigation"
+                onCloseAutoFocus={(e) => {
+                  e.preventDefault()
+                  if (document.activeElement === document.body) burger.current?.focus()
+                }}
+              >
+                {side}
+              </SheetContent>
+            </Sheet>
+          ) : (
+            side
+          )}
+          <div className="main" inert={drawer.open}>
+            <TopBar current={current} drawer={drawer} burger={burger} onToggle={() => setOpen(!drawer.open)} />
             <main className="wrap anim" id="main" ref={main} tabIndex={-1}>
               <TenantScope>
                 <Outlet />

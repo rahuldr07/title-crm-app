@@ -1,4 +1,3 @@
-import type { Ref } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -20,12 +19,10 @@ import { Note } from '@/shared/ui/Layout'
 export function Sidebar({
   current,
   drawer,
-  ref,
   onClose,
 }: {
   current: string
   drawer: Drawer
-  ref: Ref<HTMLElement>
   onClose: () => void
 }) {
   const { me, tenant, switchTenant, roleLabel, setNavOpen, memberships } = useSession()
@@ -89,13 +86,7 @@ export function Sidebar({
     })
 
   return (
-    <aside
-      className="side"
-      id={SIDENAV_ID}
-      ref={ref}
-      tabIndex={-1}
-      inert={drawer.sideInert}
-    >
+    <aside className="side starting:[transform:translateX(-100%)]" id={SIDENAV_ID}>
       <div className="logo">
         <i>◧</i> Title CRM
         {drawer.open ? (

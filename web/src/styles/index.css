@@ -1219,12 +1219,6 @@ body.dark .skip {
   outline-color: var(--brand2);
 }
 
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 55;
-  background: rgba(15, 23, 42, 0.42);
-}
 .navclose {
   margin-left: auto;
   width: 32px;
