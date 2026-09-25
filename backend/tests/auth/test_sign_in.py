@@ -19,6 +19,7 @@ from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE
 from titlecrm.modules.auth.models import Account, AccountSession
 
 PEPPER = "p" * 32
+BALANCER = "10.0.0.0/8"
 
 
 async def test_a_right_password_opens_a_second_factor_challenge(
@@ -100,13 +101,13 @@ async def age(owner: Engine, tenant: UUID, idle: timedelta) -> None:
         )
 
 
-async def test_an_idle_session_expires_after_fifteen_minutes(
+async def test_an_idle_session_locks_after_fifteen_minutes(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
     who = await account(company_engine, tenant, f"idle-{tenant.hex}@acme.example")
     client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
     await age(owner, tenant, timedelta(minutes=16))
-    assert client.get("/api/auth/me").json()["code"] == "auth.session_expired"
+    assert client.get("/api/auth/me").json()["code"] == "auth.session_idle"
 
 
 async def test_a_poll_does_not_keep_a_session_alive(
@@ -117,7 +118,7 @@ async def test_a_poll_does_not_keep_a_session_alive(
     await age(owner, tenant, timedelta(minutes=10))
     client.get("/api/auth/me", headers={"x-poll": "1"})
     await age(owner, tenant, timedelta(minutes=6))
-    assert client.get("/api/auth/me").json()["code"] == "auth.session_expired"
+    assert client.get("/api/auth/me").json()["code"] == "auth.session_idle"
 
 
 async def test_a_state_change_needs_the_session_bound_token(
@@ -177,6 +178,7 @@ def test_production_will_not_start_without_its_sign_in_secrets(
     monkeypatch.setenv("TITLECRM_ENVIRONMENT", "production")
     monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
     monkeypatch.setenv("TITLECRM_MASTER_KEYSET", master_keyset())
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", BALANCER)
     monkeypatch.delenv("TITLECRM_PASSWORD_PEPPER", raising=False)
     monkeypatch.delenv("TITLECRM_SESSION_SECRET", raising=False)
     settings.cache_clear()
@@ -287,18 +289,35 @@ async def test_a_company_cannot_write_security_events_into_another(
             },
             "PASSKEY_RP_ID",
         ),
+        *(
+            (
+                {
+                    "TITLECRM_SESSION_SECRET": "s" * 32,
+                    "TITLECRM_PASSWORD_PEPPER": "p" * 32,
+                    "TITLECRM_ALLOWED_ORIGINS": '["https://app.titlecrm.example"]',
+                    "TITLECRM_PASSKEY_RP_ID": "app.titlecrm.example",
+                    "FORWARDED_ALLOW_IPS": balancer,
+                },
+                "FORWARDED_ALLOW_IPS",
+            )
+            for balancer in (None, "*", "10.0.0.1,*")
+        ),
     ],
 )
 def test_production_needs_long_secrets_origins_and_a_passkey_domain(
-    app_url: str, monkeypatch: pytest.MonkeyPatch, extra: dict[str, str], missing: str
+    app_url: str, monkeypatch: pytest.MonkeyPatch, extra: dict[str, str | None], missing: str
 ) -> None:
     monkeypatch.setenv("TITLECRM_ENVIRONMENT", "production")
     monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
     monkeypatch.setenv("TITLECRM_MASTER_KEYSET", master_keyset())
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", BALANCER)
     monkeypatch.delenv("TITLECRM_ALLOWED_ORIGINS", raising=False)
     monkeypatch.delenv("TITLECRM_PASSKEY_RP_ID", raising=False)
     for name, value in extra.items():
-        monkeypatch.setenv(name, value)
+        if value is None:
+            monkeypatch.delenv(name)
+        else:
+            monkeypatch.setenv(name, value)
     settings.cache_clear()
     crypto.master.cache_clear()
     with pytest.raises(RuntimeError, match=missing), TestClient(create_app()):

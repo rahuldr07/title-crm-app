@@ -27,6 +27,7 @@ from titlecrm.core.observability import configure_logging, configure_sentry
 from titlecrm.core.schemas import ProblemOut
 from titlecrm.metadata import load
 from titlecrm.modules.auth import dependencies as auth_dependencies
+from titlecrm.modules.auth.guards import ClientFailures
 from titlecrm.modules.auth.router import router as auth_router
 
 SECRET_LENGTH = 32
@@ -49,8 +50,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             missing.append("TITLECRM_ALLOWED_ORIGINS")
         if configured.passkey_rp_id is None:
             missing.append("TITLECRM_PASSKEY_RP_ID")
+        if not configured.forwarded_allow_ips or "*" in configured.forwarded_allow_ips:
+            missing.append("FORWARDED_ALLOW_IPS")
         if missing:
-            detail = "must be set outside development, secrets at least 32 characters long"
+            detail = (
+                "must be set outside development, secrets at least 32 characters long"
+                " and FORWARDED_ALLOW_IPS without *"
+            )
             raise RuntimeError(f"{', '.join(missing)} {detail}")
     configure_logging(json=configured.environment in {"staging", "production"})
     dsn = configured.sentry_dsn
@@ -84,6 +90,7 @@ def create_app() -> FastAPI:
     )
     install_problem_handlers(app)
     app.state.identify = auth_dependencies.identify
+    app.state.client_failures = ClientFailures()
     app.include_router(auth_router)
     app.add_middleware(CrossSiteMiddleware)
     app.add_middleware(BodyLimitMiddleware)

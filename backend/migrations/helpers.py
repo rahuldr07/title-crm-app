@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from datetime import datetime
+from typing import Any
 
 import sqlalchemy as sa
 from alembic import op
@@ -82,3 +83,27 @@ def company_keys(table: str, *, account: bool = True) -> list[sa.Constraint]:
             )
         )
     return found
+
+
+def account_table(name: str, *columns: sa.Column[Any], unique: Sequence[str] = ()) -> None:
+    extra = (
+        [
+            sa.UniqueConstraint(
+                "tenant_id", *unique, name=op.f(f"uq_{name}_tenant_id_{'_'.join(unique)}")
+            )
+        ]
+        if unique
+        else []
+    )
+    op.create_table(
+        name,
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=False),
+        sa.Column("account_id", sa.Uuid(), nullable=False),
+        *columns,
+        *stamps(),
+        *company_keys(name),
+        *extra,
+    )
+    enable_tenant_rls(name)
+    grant_app(name, "crud")

@@ -1,9 +1,7 @@
-from typing import Any
-
 import sqlalchemy as sa
 from alembic import op
 
-from migrations.helpers import company_keys, create_definer, enable_tenant_rls, grant_app, stamps
+from migrations.helpers import account_table, create_definer
 
 revision = "0008"
 down_revision = "0007"
@@ -31,26 +29,6 @@ $$
 """
 
 
-def account_table(name: str, *columns: sa.Column[Any], unique: str | None = None) -> None:
-    extra = (
-        []
-        if unique is None
-        else [sa.UniqueConstraint("tenant_id", unique, name=op.f(f"uq_{name}_tenant_id_{unique}"))]
-    )
-    op.create_table(
-        name,
-        sa.Column("id", sa.Uuid(), nullable=False),
-        sa.Column("tenant_id", sa.Uuid(), nullable=False),
-        sa.Column("account_id", sa.Uuid(), nullable=False),
-        *columns,
-        *stamps(),
-        *company_keys(name),
-        *extra,
-    )
-    enable_tenant_rls(name)
-    grant_app(name, "crud")
-
-
 def upgrade() -> None:
     op.add_column(
         "login_challenges",
@@ -62,7 +40,7 @@ def upgrade() -> None:
         sa.Column("seed", sa.LargeBinary(), nullable=False),
         sa.Column("last_step", sa.BigInteger(), nullable=True),
         sa.Column("confirmed_at", sa.DateTime(timezone=True), nullable=True),
-        unique="account_id",
+        unique=("account_id",),
     )
     account_table(
         "recovery_codes",
@@ -77,7 +55,7 @@ def upgrade() -> None:
         sa.Column("sign_count", sa.BigInteger(), nullable=False),
         sa.Column("name", sa.Text(), nullable=False),
         sa.Column("last_used_at", sa.DateTime(timezone=True), nullable=True),
-        unique="credential_id",
+        unique=("credential_id",),
     )
     create_definer(CHALLENGE_SIGNATURE, CHALLENGE)
 

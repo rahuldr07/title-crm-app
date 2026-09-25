@@ -44,6 +44,8 @@ class AccountSession(CompanyRecord):
     revoked_at: Mapped[datetime | None]
     step_up_at: Mapped[datetime | None]
     user_agent: Mapped[str | None]
+    passkey_challenge: Mapped[bytes | None] = mapped_column(LargeBinary())
+    reauth_failures: Mapped[int] = mapped_column(default=0, server_default="0")
 
 
 class LoginChallenge(CompanyRecord):
@@ -64,6 +66,31 @@ class LoginChallenge(CompanyRecord):
 
 def owned_by_account() -> ForeignKeyConstraint:
     return ForeignKeyConstraint(["tenant_id", "account_id"], ["accounts.tenant_id", "accounts.id"])
+
+
+class SignInGuard(CompanyRecord):
+    __tablename__ = "sign_in_guards"
+    __table_args__ = company_table_args(
+        owned_by_account(), UniqueConstraint("tenant_id", "account_id"), audited=False
+    )
+
+    account_id: Mapped[UUID]
+    failures: Mapped[int] = mapped_column(default=0, server_default="0")
+    wait_until: Mapped[datetime | None]
+
+
+class KnownDevice(CompanyRecord):
+    __tablename__ = "known_devices"
+    __table_args__ = company_table_args(
+        owned_by_account(),
+        UniqueConstraint("tenant_id", "account_id", "token_hash"),
+        audited=False,
+    )
+
+    account_id: Mapped[UUID]
+    token_hash: Mapped[bytes] = mapped_column(LargeBinary())
+    failures: Mapped[int] = mapped_column(default=0, server_default="0")
+    last_used_at: Mapped[datetime]
 
 
 class TotpCredential(CompanyRecord):

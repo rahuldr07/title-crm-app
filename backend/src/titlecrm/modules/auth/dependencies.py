@@ -1,23 +1,26 @@
 import hashlib
 import hmac
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy import text
 
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
-from titlecrm.core.dependencies import Identity
+from titlecrm.core.dependencies import Identity, identity
 from titlecrm.core.errors import Forbidden, Unauthorized
-from titlecrm.modules.auth.flows import digest
-from titlecrm.modules.auth.rules import SessionState, due_for_touch, expired
+from titlecrm.modules.auth.flows import LOOKUP, SIGNED_OUT, digest
+from titlecrm.modules.auth.guards import ClientFailures
+from titlecrm.modules.auth.rules import SessionState, due_for_touch, ended, idle
 
 COOKIE = "__Host-Http-tcrm_sid"
 CHALLENGE_COOKIE = "__Host-Http-tcrm_login"
+DEVICE_COOKIE = "__Host-Http-tcrm_device"
 SAFE = {"GET", "HEAD", "OPTIONS"}
-LOOKUP = text("SELECT * FROM session_by_token(:hash)")
 TOUCH = text("SELECT touch_session(:id)")
+Who = Annotated[Identity, Depends(identity)]
 
 
 def csrf_token(session: UUID) -> str:
@@ -27,18 +30,29 @@ def csrf_token(session: UUID) -> str:
     return hmac.new(secret.get_secret_value().encode(), session.bytes, hashlib.sha256).hexdigest()
 
 
+def client_failures(request: Request) -> ClientFailures:
+    return request.app.state.client_failures
+
+
+def device_hash(request: Request) -> bytes | None:
+    raw = request.cookies.get(DEVICE_COOKIE)
+    return digest(raw) if raw else None
+
+
 async def identify(request: Request) -> Identity:
     raw = request.cookies.get(COOKIE)
     if not raw:
-        raise Unauthorized("auth.signed_out", "Sign in to continue.")
+        raise Unauthorized("auth.signed_out", SIGNED_OUT)
     anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.session"))
     async with transaction(request.app.state.engine, anonymous) as ctx:
         found = (await ctx.db.execute(LOOKUP, {"hash": digest(raw)})).one_or_none()
         if found is None:
-            raise Unauthorized("auth.signed_out", "Sign in to continue.")
+            raise Unauthorized("auth.signed_out", SIGNED_OUT)
         state = SessionState(last_seen_at=found.last_seen_at, expires_at=found.expires_at)
-        if expired(state, ctx.now):
+        if ended(state, ctx.now):
             raise Unauthorized("auth.session_expired", "Your session has ended; sign in again.")
+        if idle(state, ctx.now):
+            raise Unauthorized("auth.session_idle", "You have been away; unlock to continue.")
         if due_for_touch(state, ctx.now) and request.headers.get("x-poll") != "1":
             await ctx.db.execute(TOUCH, {"id": found.session_id})
     if request.method not in SAFE and not hmac.compare_digest(
@@ -47,5 +61,9 @@ async def identify(request: Request) -> Identity:
     ):
         raise Forbidden("auth.csrf", "This request lacks its cross-site token; reload the page.")
     return Identity(
-        found.tenant_id, UserActor(found.account_id), frozenset(), session_id=found.session_id
+        found.tenant_id,
+        UserActor(found.account_id),
+        frozenset(),
+        session_id=found.session_id,
+        stepped_up_at=found.step_up_at,
     )

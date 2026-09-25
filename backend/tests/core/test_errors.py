@@ -2,7 +2,15 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, Unauthorized, refused
+from titlecrm.core.errors import (
+    Conflict,
+    Forbidden,
+    Invalid,
+    NotFound,
+    TooMany,
+    Unauthorized,
+    refused,
+)
 from titlecrm.core.refusal import Refusal, RefusalKind
 from titlecrm.main import create_app
 
@@ -26,6 +34,7 @@ def client() -> TestClient:
             ),
             "bad": Invalid("leave.dates", "The end is before the start.", fields={"end": "early"}),
             "refused": refused(Refusal(RefusalKind.CONFLICT, "orders.status_changed", "Moved.")),
+            "limited": TooMany("auth.too_many_attempts", "Wait.", headers={"retry-after": "7"}),
         }
         if kind == "crash":
             raise RuntimeError("secret internals")
@@ -53,6 +62,12 @@ def test_each_error_is_problem_json_with_its_status_and_code() -> None:
         assert response.status_code == status
         assert response.headers["content-type"] == "application/problem+json"
         assert response.json()["code"] == code
+
+
+def test_a_problem_carries_its_headers() -> None:
+    response = client().post("/api/probe/limited")
+    assert (response.status_code, response.headers["retry-after"]) == (429, "7")
+    assert response.json()["code"] == "auth.too_many_attempts"
 
 
 def test_the_body_carries_every_member() -> None:

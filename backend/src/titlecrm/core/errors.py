@@ -21,12 +21,14 @@ class Problem(Exception):
         *,
         fields: Mapping[str, str] | None = None,
         confirm: Sequence[str] = (),
+        headers: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(detail)
         self.code = code
         self.detail = detail
         self.fields = dict(fields or {})
         self.confirm = list(confirm)
+        self.headers = dict(headers or {})
 
 
 class Unauthorized(Problem):
@@ -130,7 +132,7 @@ PROBLEM_RESPONSES: dict[int | str, dict[str, object]] = {
 def install_problem_handlers(app: FastAPI) -> None:
     @app.exception_handler(Problem)
     async def on_problem(request: Request, exc: Problem) -> JSONResponse:
-        return problem_response(request, exc.status, exc)
+        return problem_response(request, exc.status, exc, exc.headers)
 
     @app.exception_handler(RequestValidationError)
     async def on_invalid(request: Request, exc: RequestValidationError) -> JSONResponse:

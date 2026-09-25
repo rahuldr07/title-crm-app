@@ -1,16 +1,17 @@
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from uuid import UUID, uuid7
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from titlecrm.core.errors import Forbidden
+from titlecrm.core.errors import Forbidden, Unauthorized
 
 COMMAND = text(
     "SELECT set_config('app.command', :command, true), set_config('app.reason', :reason, true)"
 )
+STEP_UP = timedelta(minutes=5)
 
 
 class Scope(StrEnum):
@@ -42,6 +43,7 @@ class RequestContext:
     request_id: str = field(default_factory=lambda: f"req_{uuid7().hex}")
     session: AsyncSession | None = None
     session_id: UUID | None = None
+    stepped_up_at: datetime | None = None
 
     def __post_init__(self) -> None:
         if (self.scope is Scope.TENANT) != (self.tenant_id is not None):
@@ -60,6 +62,13 @@ class RequestContext:
     def require(self, capability: str) -> None:
         if capability not in self.capabilities:
             raise Forbidden("permissions.missing", f"This needs the {capability} permission.")
+
+    def require_step_up(self) -> None:
+        if self.stepped_up_at is None or self.now - self.stepped_up_at >= STEP_UP:
+            raise Unauthorized(
+                "auth.step_up_required",
+                "Confirm it is you with your passkey or authenticator code, then try again.",
+            )
 
     async def set_command(self, name: str, reason: str | None = None) -> None:
         await self.db.execute(COMMAND, {"command": name, "reason": reason or ""})

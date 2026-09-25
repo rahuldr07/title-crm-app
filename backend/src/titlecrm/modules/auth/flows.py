@@ -1,16 +1,43 @@
 import hashlib
 import json
 import secrets
+from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import select, text, update
+from sqlalchemy import delete, select, text, update
+from sqlalchemy.ext.asyncio import AsyncEngine
 
-from titlecrm.core.context import RequestContext
-from titlecrm.modules.auth.models import AccountSession, LoginChallenge
-from titlecrm.modules.auth.rules import ABSOLUTE, CHALLENGE_LIFETIME, MOST_SESSIONS
+from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
+from titlecrm.core.database import transaction
+from titlecrm.core.errors import NotFound, Unauthorized
+from titlecrm.modules.auth.models import Account, AccountSession, KnownDevice, LoginChallenge
+from titlecrm.modules.auth.rules import (
+    ABSOLUTE,
+    CHALLENGE_LIFETIME,
+    FACTOR_FAILURES,
+    MOST_SESSIONS,
+    SessionState,
+    ended,
+    idle,
+)
+from titlecrm.modules.auth.schemas import SessionOut
 
 RECORD = text("SELECT record_security_event(:tenant, :account, :kind, CAST(:detail AS jsonb))")
+LOOKUP = text("SELECT * FROM session_by_token(:hash)")
+SIGNED_OUT = "Sign in to continue."
+
+
+@dataclass(frozen=True, slots=True)
+class Reauth:
+    session_id: UUID
+    tenant_id: UUID
+    account_id: UUID
+    token_hash: bytes
+
+
+def company_of(tenant: UUID, account: UUID) -> RequestContext:
+    return RequestContext(scope=Scope.TENANT, actor=UserActor(account), tenant_id=tenant)
 
 
 def new_token() -> tuple[str, bytes]:
@@ -80,8 +107,128 @@ async def issue_session(
     return raw
 
 
-async def revoke_session(ctx: RequestContext, session: UUID, account: UUID) -> None:
-    await ctx.db.execute(
-        update(AccountSession).where(AccountSession.id == session).values(revoked_at=ctx.now)
+async def revoke_session(ctx: RequestContext, session: UUID, account: UUID) -> bool:
+    done = await ctx.db.scalar(
+        update(AccountSession)
+        .where(
+            AccountSession.id == session,
+            AccountSession.account_id == account,
+            AccountSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=ctx.now)
+        .returning(AccountSession.id)
     )
-    await record(ctx, "session.revoked", account)
+    if done is not None:
+        await record(ctx, "session.revoked", account)
+    return done is not None
+
+
+def signed_in_account(ctx: RequestContext) -> UUID:
+    if ctx.user_id is None:
+        raise Unauthorized("auth.signed_out", SIGNED_OUT)
+    return ctx.user_id
+
+
+async def revoke_own_session(ctx: RequestContext, session: UUID) -> bool:
+    if not await revoke_session(ctx, session, signed_in_account(ctx)):
+        raise NotFound(
+            "auth.session_not_found", "That session is not one of yours or has already ended."
+        )
+    return session == ctx.session_id
+
+
+async def revoke_all_sessions(ctx: RequestContext, account: UUID) -> int:
+    await ctx.db.execute(
+        update(LoginChallenge)
+        .where(LoginChallenge.account_id == account, LoginChallenge.used_at.is_(None))
+        .values(used_at=ctx.now)
+    )
+    revoked = (
+        await ctx.db.scalars(
+            update(AccountSession)
+            .where(AccountSession.account_id == account, AccountSession.revoked_at.is_(None))
+            .values(revoked_at=ctx.now)
+            .returning(AccountSession.id)
+        )
+    ).all()
+    await ctx.db.execute(delete(KnownDevice).where(KnownDevice.account_id == account))
+    await record(ctx, "sessions.revoked_all", account, {"count": len(revoked)})
+    return len(revoked)
+
+
+async def own_sessions(ctx: RequestContext) -> list[SessionOut]:
+    account = signed_in_account(ctx)
+    rows = await ctx.db.scalars(
+        select(AccountSession)
+        .where(
+            AccountSession.account_id == account,
+            AccountSession.revoked_at.is_(None),
+            AccountSession.expires_at > ctx.now,
+        )
+        .order_by(AccountSession.last_seen_at.desc())
+    )
+    return [
+        SessionOut(
+            id=row.id,
+            method=row.method,
+            user_agent=row.user_agent,
+            created_at=row.created_at,
+            last_seen_at=row.last_seen_at,
+            current=row.id == ctx.session_id,
+            locked=idle(SessionState(row.last_seen_at, row.expires_at), ctx.now),
+        )
+        for row in rows
+    ]
+
+
+async def locked_session(engine: AsyncEngine, raw: str | None) -> Reauth:
+    anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.unlock"))
+    async with transaction(engine, anonymous) as ctx:
+        found = (await ctx.db.execute(LOOKUP, {"hash": digest(raw or "")})).one_or_none()
+        now = ctx.now
+    if found is None or ended(SessionState(found.last_seen_at, found.expires_at), now):
+        raise Unauthorized("auth.signed_out", SIGNED_OUT)
+    return Reauth(found.session_id, found.tenant_id, found.account_id, digest(raw or ""))
+
+
+async def claim_reauth(ctx: RequestContext, target: Reauth) -> int | None:
+    return await ctx.db.scalar(
+        update(AccountSession)
+        .where(
+            AccountSession.id == target.session_id,
+            AccountSession.token_hash == target.token_hash,
+            AccountSession.revoked_at.is_(None),
+            AccountSession.expires_at > ctx.now,
+            AccountSession.reauth_failures < FACTOR_FAILURES,
+        )
+        .values(reauth_failures=AccountSession.reauth_failures + 1)
+        .returning(AccountSession.reauth_failures)
+    )
+
+
+async def stored_password(ctx: RequestContext, account: UUID) -> str | None:
+    return await ctx.db.scalar(select(Account.password_hash).where(Account.id == account))
+
+
+async def rotate_session(ctx: RequestContext, target: Reauth, *, step_up: bool) -> str | None:
+    raw, hashed = new_token()
+    values: dict[str, Any] = {
+        "token_hash": hashed,
+        "last_seen_at": ctx.now,
+        "passkey_challenge": None,
+        "reauth_failures": 0,
+    }
+    if step_up:
+        values["step_up_at"] = ctx.now
+    done = await ctx.db.scalar(
+        update(AccountSession)
+        .where(
+            AccountSession.id == target.session_id,
+            AccountSession.token_hash == target.token_hash,
+            AccountSession.revoked_at.is_(None),
+            AccountSession.expires_at > ctx.now,
+        )
+        .values(**values)
+        .returning(AccountSession.id)
+    )
+    return None if done is None else raw

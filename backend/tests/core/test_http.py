@@ -88,6 +88,10 @@ def test_ipv6_clients_are_counted_by_their_64_network() -> None:
     assert client_key({"client": ("203.0.113.9", 1)}) == "203.0.113.9"
 
 
+def test_an_ipv4_mapped_client_is_counted_as_its_ipv4_address() -> None:
+    assert client_key({"client": ("::ffff:203.0.113.9", 1)}) == "203.0.113.9"
+
+
 async def echo_body(scope: Scope, receive: Receive, send: Send) -> None:
     message = await receive()
     await PlainTextResponse(str(len(message.get("body", b""))))(scope, receive, send)

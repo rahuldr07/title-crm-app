@@ -1,7 +1,7 @@
 from functools import cache
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, SecretStr
+from pydantic import AfterValidator, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     password_pepper: SecretStr | None = None
     allowed_origins: list[str] = []
     passkey_rp_id: str | None = None
+    forwarded_allow_ips: str | None = Field(default=None, validation_alias="FORWARDED_ALLOW_IPS")
 
 
 class MigrationSettings(BaseSettings):

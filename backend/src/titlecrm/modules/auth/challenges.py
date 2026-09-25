@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, select, update
 from titlecrm.core.context import RequestContext
 from titlecrm.core.crypto import seal, unseal
 from titlecrm.core.errors import Conflict, Unauthorized
+from titlecrm.modules.auth import guards
 from titlecrm.modules.auth.factors import (
     authenticated,
     authentication,
@@ -24,6 +25,7 @@ from titlecrm.modules.auth.factors import (
 from titlecrm.modules.auth.flows import issue_session, record
 from titlecrm.modules.auth.models import (
     Account,
+    AccountSession,
     LoginChallenge,
     Passkey,
     RecoveryCode,
@@ -70,7 +72,9 @@ async def refuse_if_enrolled(ctx: RequestContext, account: UUID) -> None:
         )
 
 
-async def finish(ctx: RequestContext, found: Pending, method: str, user_agent: str | None) -> str:
+async def finish(
+    ctx: RequestContext, found: Pending, method: str, user_agent: str | None, device: bytes
+) -> str:
     claimed = await ctx.db.scalar(
         update(LoginChallenge)
         .where(
@@ -84,6 +88,8 @@ async def finish(ctx: RequestContext, found: Pending, method: str, user_agent: s
     )
     if claimed is None:
         raise Unauthorized("auth.challenge_expired", EXPIRED)
+    await guards.clear(ctx, found.account_id, device)
+    await guards.remember_device(ctx, found.account_id, device)
     await record(ctx, "sign_in.second_factor_ok", found.account_id, {"method": method})
     return await issue_session(ctx, found.account_id, f"password+{method}", user_agent)
 
@@ -94,6 +100,7 @@ async def fail(ctx: RequestContext, found: Pending, method: str, client: str) ->
         .where(LoginChallenge.id == found.challenge_id)
         .values(failures=LoginChallenge.failures + 1)
     )
+    await guards.count_failure(ctx, found.account_id)
     await record(
         ctx, "sign_in.second_factor_failed", found.account_id, {"method": method, "client": client}
     )
@@ -132,7 +139,7 @@ async def start_totp(ctx: RequestContext, found: Pending) -> AuthenticatorSetup:
 
 
 async def _totp_step(
-    ctx: RequestContext, found: Pending, code: str, *, confirmed: bool
+    ctx: RequestContext, account: UUID, code: str, *, confirmed: bool
 ) -> tuple[TotpCredential, int] | None:
     state = (
         TotpCredential.confirmed_at.is_not(None)
@@ -140,7 +147,7 @@ async def _totp_step(
         else TotpCredential.confirmed_at.is_(None)
     )
     row = await ctx.db.scalar(
-        select(TotpCredential).where(TotpCredential.account_id == found.account_id, state)
+        select(TotpCredential).where(TotpCredential.account_id == account, state)
     )
     if row is None:
         return None
@@ -151,7 +158,7 @@ async def _totp_step(
 
 async def confirm_totp(ctx: RequestContext, found: Pending, code: str) -> list[str] | None:
     await refuse_if_enrolled(ctx, found.account_id)
-    matched = await _totp_step(ctx, found, code, confirmed=False)
+    matched = await _totp_step(ctx, found.account_id, code, confirmed=False)
     if matched is None:
         return None
     row, step = matched
@@ -161,9 +168,13 @@ async def confirm_totp(ctx: RequestContext, found: Pending, code: str) -> list[s
 
 
 async def use_totp(ctx: RequestContext, found: Pending, code: str) -> list[str] | None:
-    matched = await _totp_step(ctx, found, code, confirmed=True)
+    return [] if await totp_matches(ctx, found.account_id, code) else None
+
+
+async def totp_matches(ctx: RequestContext, account: UUID, code: str) -> bool:
+    matched = await _totp_step(ctx, account, code, confirmed=True)
     if matched is None:
-        return None
+        return False
     row, step = matched
     claimed = await ctx.db.scalar(
         update(TotpCredential)
@@ -174,7 +185,7 @@ async def use_totp(ctx: RequestContext, found: Pending, code: str) -> list[str] 
         .values(last_step=step)
         .returning(TotpCredential.id)
     )
-    return None if claimed is None else []
+    return claimed is not None
 
 
 async def use_recovery_code(ctx: RequestContext, found: Pending, code: str) -> list[str] | None:
@@ -258,37 +269,71 @@ async def add_passkey(
     return await issue_recovery_codes(ctx, found.account_id)
 
 
-async def passkey_options(ctx: RequestContext, found: Pending) -> dict[str, Any]:
+async def passkey_request(ctx: RequestContext, account: UUID) -> tuple[dict[str, Any], bytes]:
     known = (
-        await ctx.db.scalars(
-            select(Passkey.credential_id).where(Passkey.account_id == found.account_id)
-        )
+        await ctx.db.scalars(select(Passkey.credential_id).where(Passkey.account_id == account))
     ).all()
     if not known:
         raise Conflict("auth.no_passkey", "This account has no passkey; use another method.")
-    options, challenge = authentication(list(known))
+    return authentication(list(known))
+
+
+async def passkey_options(ctx: RequestContext, found: Pending) -> dict[str, Any]:
+    options, challenge = await passkey_request(ctx, found.account_id)
     await _set_passkey_challenge(ctx, found, challenge)
     return options
 
 
-async def use_passkey(
-    ctx: RequestContext, found: Pending, credential: dict[str, Any]
-) -> list[str] | None:
-    challenge = await _take_passkey_challenge(ctx, found)
+async def session_passkey_options(
+    ctx: RequestContext, session: UUID, account: UUID
+) -> dict[str, Any]:
+    options, challenge = await passkey_request(ctx, account)
+    await ctx.db.execute(
+        update(AccountSession)
+        .where(AccountSession.id == session)
+        .values(passkey_challenge=challenge)
+    )
+    return options
+
+
+async def passkey_matches(
+    ctx: RequestContext, account: UUID, credential: dict[str, Any], challenge: bytes | None
+) -> bool:
     raw = credential_id(credential)
     key = (
         None
         if challenge is None or raw is None
         else await ctx.db.scalar(
             select(Passkey)
-            .where(Passkey.account_id == found.account_id, Passkey.credential_id == raw)
+            .where(Passkey.account_id == account, Passkey.credential_id == raw)
             .with_for_update()
         )
     )
     if key is None or challenge is None:
-        return None
+        return False
     count = authenticated(credential, challenge, key.public_key, key.sign_count)
     if count is None:
-        return None
+        return False
     key.sign_count, key.last_used_at = count, ctx.now
-    return []
+    return True
+
+
+async def use_passkey(
+    ctx: RequestContext, found: Pending, credential: dict[str, Any]
+) -> list[str] | None:
+    challenge = await _take_passkey_challenge(ctx, found)
+    return [] if await passkey_matches(ctx, found.account_id, credential, challenge) else None
+
+
+async def session_passkey_matches(
+    ctx: RequestContext, session: UUID, account: UUID, credential: dict[str, Any]
+) -> bool:
+    challenge = await ctx.db.scalar(
+        select(AccountSession.passkey_challenge)
+        .where(AccountSession.id == session)
+        .with_for_update()
+    )
+    await ctx.db.execute(
+        update(AccountSession).where(AccountSession.id == session).values(passkey_challenge=None)
+    )
+    return await passkey_matches(ctx, account, credential, challenge)

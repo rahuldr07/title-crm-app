@@ -86,11 +86,11 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | --- | --- |
 | `config.py` | `Settings` (pydantic-settings), read once at startup; secrets come from the secret store through the environment |
 | `database.py` | `create_engine()` (UTC sessions, `lock_timeout` 5 s, `statement_timeout` 30 s), `transaction(engine, ctx, read_only=)` which opens a `CompanySession` whose `after_begin` listener sets the scope, `lock_assignment()`, `refuse_privileged_role()`, `outside_transaction(system)`; every connection's `search_path` is `public, procrastinate` |
-| `context.py` | `RequestContext`: scope, tenant, actor (`UserActor` or `SystemActor`), capabilities, `now`, request id, `db`, `require()`, `await set_command()` |
+| `context.py` | `RequestContext`: scope, tenant, actor (`UserActor` or `SystemActor`), capabilities, `now`, request id, `db`, `require()`, `require_step_up()` (5 minutes), `await set_command()` |
 | `dependencies.py` | `identity` (BE-08 fills it from the session), and the `Command` and `Query` request dependencies, which open the write and the read-only transaction with `scope="function"` |
 | `middleware.py` | pure-ASGI middleware: the request id and the security headers, the body limit (1 MiB, 413) and the flood limit (600 a minute per client, 429); the cross-site check on unsafe `/api/` requests (`Sec-Fetch-Site` and the `Origin` allowlist) |
 | `observability.py` | `configure_logging(json=)` (structlog over the standard library, with redaction), `configure_sentry(dsn, environment)`, `scrub()` |
-| `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers; mapping of PostgreSQL error codes |
+| `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers, which send a problem's own headers (`Retry-After`); mapping of PostgreSQL error codes |
 | `refusal.py` | `Refusal(kind, code, detail)` and `RefusalKind`: what a rule returns instead of raising; standard library only, so rules can import it |
 | `jobs.py` | the Procrastinate `app`; `task(name, queue=, attempts=)`, which registers a job function taking a `Work` (its company context and `read()`/`write()` transactions) and typed facts checked by Pydantic; `defer(ctx, name, queueing_lock=, **facts)`; the stalled-job retry |
 | `schedules.py` | `dispatch_due(engine, now)` and the one-minute periodic task that runs it |
@@ -367,7 +367,9 @@ In words:
 - A long export does not hold a transaction while it streams. It runs as a job that writes a file
   to storage, and the user downloads the file.
 - The session check (step 2) and the security log use their own short transactions, because their
-  writes must survive the command's rollback: a failed login still counts.
+  writes must survive the command's rollback: a failed login still counts. For the same reason
+  password sign-in claims its failure counters, and step-up and unlock claim their session's
+  counter, in transactions of their own before the answer is checked, and never take `Command`.
 
 ### Previews
 
@@ -503,7 +505,9 @@ and the suspend and plan changes for the owner console, provisioning a new compa
 three that let the platform-scope jobs cross companies: `claim_due_schedules()`,
 `advance_schedule()` and `count_unhandled_events()`. Each refuses to run outside the platform scope.
 Sign-in adds `find_accounts()`, `session_by_token()`, `touch_session()` and `challenge_by_token()`
-(anonymous scope only) and `record_security_event()` (any scope).
+(anonymous scope only) and `record_security_event()` (any scope). The failure counters, known
+devices, step-up and unlock add none: each read or write runs in the company one of these functions
+named, under row-level security.
 
 ### What is stored and what is computed
 
@@ -837,18 +841,24 @@ per-account failure counters, invites and resets with single-use hashed tokens a
 section is the specification; this file adds only where it sits:
 
 - all of it lives in `auth`; its tables (`accounts`, `account_sessions`, `login_challenges`,
-  `security_events`) are company tables, reached before sign-in only through the anonymous-scope
-  functions `find_accounts()` and `session_by_token()`;
+  `sign_in_guards`, `known_devices`, `security_events` and the factor tables) are company tables,
+  reached before sign-in only through the anonymous-scope functions `find_accounts()`,
+  `session_by_token()` and `challenge_by_token()`;
 - an account is a company row, unique on (company, email). One email may sign in to several
   companies: the password is checked against each, and only when it matches more than one does the
   answer (409 `auth.choose_company`) name them, so nothing reveals whether an email exists;
 - the flows that run before anyone is signed in (password sign-in, the login challenge, issuing and
-  revoking sessions) live in `auth/flows.py`, outside `service.py` and its `ctx.require()` rule,
-  because no identity or capability exists yet;
+  revoking sessions) and signed-in self-service (the device list, revoking one's own sessions,
+  signing out everywhere, step-up and unlock) live in `auth/flows.py`, `auth/guards.py` and the
+  router, outside `service.py` and its `ctx.require()` rule: before sign-in no identity or
+  capability exists, and every signed-in person may manage their own sessions, so each of those
+  statements names the owner in its WHERE clause instead (BE-09 decides whether that needs a
+  capability);
 - `auth.dependencies.identify` is what `core.dependencies.identity` calls (through
   `app.state.identify`): it reads `__Host-Http-tcrm_sid`, looks the token's SHA-256 up in its own
-  short anonymous transaction, refuses a session idle for 15 minutes or older than 12 hours,
-  touches it at most once a minute and never for a request sent with `X-Poll: 1`, and on an unsafe
+  short anonymous transaction, answers 401 `auth.session_expired` for a session older than 12
+  hours and `auth.session_idle` for one idle for 15 minutes (the front end offers unlock for that
+  one), passes the session's `step_up_at` on to the context, touches it at most once a minute and never for a request sent with `X-Poll: 1`, and on an unsafe
   method requires `X-CSRF-Token` equal to the HMAC of the session id under
   `TITLECRM_SESSION_SECRET` (`GET /api/auth/csrf` returns it), compared as bytes in constant time;
 - passwords are Argon2id (64 MiB, 3 passes, parallelism 4) over an HMAC-SHA-256 of the NFC password
@@ -859,7 +869,7 @@ section is the specification; this file adds only where it sits:
   reveals nothing. `weakness()` refuses fewer than 15 or more
   than 128 characters, the company's, the person's or the product's name, and a zxcvbn score below
   3 (scored on the first 72 characters, under a lock); the Have I Been Pwned check arrives with
-  BE-08c;
+  BE-08d;
 - the security log is written through `record_security_event()`, in its own transaction where a
   failure must survive the rollback; a failed attempt is logged in each company the email belongs
   to, with the client's address, and one for an unknown email has no company. The function writes
@@ -882,9 +892,50 @@ section is the specification; this file adds only where it sits:
   malformed answer, is a failed attempt;
 - enrolling returns ten recovery codes, 80 bits each, shown once and stored as Argon2id hashes;
   each works once, in any case and spacing;
+- failed sign-ins are counted per account in `sign_in_guards` (unaudited: the security log already
+  records every attempt). Password sign-in claims an attempt on each candidate account, with one
+  `INSERT … ON CONFLICT DO UPDATE … WHERE failures < 50 AND (wait_until IS NULL OR wait_until <=
+  now)`, and commits it before Argon2 runs, so a burst cannot outrun the count. The first 5
+  failures are free; from the 5th the next attempt waits 30 seconds, doubling to 60 minutes
+  (`rules.wait_for`, whose exponent stops at 7 doublings, because the hour is reached there and an
+  uncapped `timedelta` overflows near 40 failures). `wait_until` stays NULL while no wait applies,
+  so concurrent requests, each gated on its own `now`, cannot refuse one another by lock order. At
+  50 the password is disabled, which is `failures >= 50` and no separate status. A refused claim
+  gets the decoy hash and the same 401 as a wrong password; an unknown email runs one `SELECT 1`
+  transaction where a known one runs its claim, so the answer and the number of transactions
+  before Argon2 match. Second-factor, step-up and unlock misses add one without a gate. Only a
+  completed sign-in resets the count; a claim whose password matched stays counted until then, and
+  a matched sign-in gives back the claims of the other companies the email belongs to;
+- a completed sign-in sets `__Host-Http-tcrm_device` (a year, one token per browser) and remembers
+  its SHA-256 in `known_devices` for that account, at most 10 per account. A known browser skips the
+  account's wait and its disable and has 5 failures of its own before it falls back to them, so an
+  outsider who knows the email can lock only unknown browsers out;
+- every client (`client_key`: IPv4, an IPv4-mapped address as IPv4, IPv6 by /64) may fail sign-in,
+  a second factor, step-up or unlock 100 times an hour, counted in memory per process by
+  `guards.ClientFailures` on `app.state`; past that the answer is 429 `auth.too_many_attempts` with
+  `Retry-After`. It is the only throttle answer sign-in gives, and it is keyed on the network, not
+  the account;
+- step-up is an authenticator code or a passkey answered inside the session. It sets
+  `step_up_at`, which `ctx.require_step_up()` honours for 5 minutes (401 `auth.step_up_required`
+  otherwise); a service calls it right after `ctx.require()`. An idle session unlocks with the
+  password or a passkey. Both rotate the token (the session id, and so the cross-site token, stay)
+  with a conditional UPDATE on the old token hash, so of two at once only one wins. Both are gated
+  only by the session's own `reauth_failures`: a wrong answer is 422, the 5th revokes the session,
+  and the account's counter never blocks them. The first transaction claims that counter and reads
+  the password hash, Argon2 runs with no transaction open, and the second records the outcome.
+  The passkey challenge for both lives on the session row, single use. Unlock needs the session
+  cookie but not `X-CSRF-Token`, which an idle session cannot fetch; the cross-site check still
+  applies;
+- `GET /api/auth/sessions` lists the caller's live sessions, marking the current one and the idle
+  ones; a session is revoked with `POST /api/auth/sessions/{id}/revoke`, and
+  `POST /api/auth/sign-out-everywhere` ends the account's open login challenges first, then every
+  session, the current one included, and forgets its known devices. Revoking another person's
+  sessions waits for BE-09's capability and will call `flows.revoke_all_sessions()`;
 - staging and production refuse to start without `TITLECRM_ALLOWED_ORIGINS` or
-  `TITLECRM_PASSKEY_RP_ID`, or with
-  `TITLECRM_SESSION_SECRET` or `TITLECRM_PASSWORD_PEPPER` missing or shorter than 32 characters.
+  `TITLECRM_PASSKEY_RP_ID`, with
+  `TITLECRM_SESSION_SECRET` or `TITLECRM_PASSWORD_PEPPER` missing or shorter than 32 characters,
+  or with `FORWARDED_ALLOW_IPS` unset or containing `*`: behind a load balancer every client would
+  otherwise share one address and one failure limit, and `*` would let anyone forge it.
 
 Permissions:
 
@@ -1128,7 +1179,9 @@ transactions) are PostgreSQL's behaviour.
   fleet. Readiness counts against the flood limit; liveness does not.
 - **Uvicorn.** uvloop, `--timeout-keep-alive 75` (longer than a load balancer's usual 60 s idle
   timeout), `--proxy-headers`, and `FORWARDED_ALLOW_IPS` set to the load balancer's range so the
-  client address the flood limit counts is the real one.
+  client address the flood limit and the sign-in failure limit count is the real one. Staging and
+  production refuse to start with it unset or containing `*`; `127.0.0.1` suits a proxy on the
+  same host.
 - **Uploads.** The API refuses a body over 1 MiB with 413, by its declared length or while it
   streams; the proxy should refuse earlier.
   Files go from the browser to storage through pre-signed URLs; the API records the key.

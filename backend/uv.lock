@@ -1623,6 +1623,7 @@ dependencies = [
 dev = [
     { name = "grimp" },
     { name = "httpx2" },
+    { name = "hypothesis" },
     { name = "import-linter" },
     { name = "prek" },
     { name = "psycopg", extra = ["binary"] },
@@ -1668,6 +1669,7 @@ requires-dist = [
 dev = [
     { name = "grimp", specifier = ">=3.17" },
     { name = "httpx2", specifier = ">=2.13" },
+    { name = "hypothesis", specifier = ">=6.168.0" },
     { name = "import-linter", specifier = ">=2.15" },
     { name = "prek", specifier = ">=0.5.3" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.5" },

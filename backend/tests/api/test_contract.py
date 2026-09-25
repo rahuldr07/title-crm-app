@@ -1,19 +1,60 @@
 from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Any
+from uuid import UUID, uuid7
 
 import pytest
 import schemathesis
 from fastapi.routing import APIRoute
 from schemathesis import Case
+from schemathesis.config import SchemathesisConfig
 from schemathesis.specs.openapi.schemas import OpenApiSchema
+from sqlalchemy import Engine, func, insert
+from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.middleware import Middleware
 
 from scripts.contract import CONTRACT, render
+from tests.auth.conftest import ORIGIN, RP_ID, account, master_keyset
+from tests.conftest import provision
+from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.core.middleware import FloodLimitMiddleware
 from titlecrm.main import create_app
+from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE, csrf_token
+from titlecrm.modules.auth.flows import new_token
+from titlecrm.modules.auth.guards import ClientFailures
+from titlecrm.modules.auth.models import AccountSession, LoginChallenge
+from titlecrm.modules.auth.rules import ABSOLUTE, CHALLENGE_LIFETIME
 
 PREFIXES = ("/api/", "/public/v1/", "/hooks/v1/", "/health/")
+WRONG_ANSWER = SchemathesisConfig.from_dict(
+    {
+        "operations": [
+            {
+                "include-path-regex": "^/api/auth/(step-up|unlock)/",
+                "checks": {
+                    "positive_data_acceptance": {
+                        "expected-statuses": [
+                            "2xx",
+                            "401",
+                            "403",
+                            "404",
+                            "409",
+                            "422",
+                            "429",
+                            "5xx",
+                        ]
+                    }
+                },
+            }
+        ]
+    }
+)
+UNCLOSED = pytest.mark.filterwarnings(
+    "ignore:Exception ignored while calling deallocator"
+    " <function MemoryObject(Send|Receive)Stream.__del__"
+    ":pytest.PytestUnraisableExceptionWarning"
+)
 
 
 @pytest.fixture(scope="module")
@@ -23,7 +64,11 @@ def contract(app_url: str) -> Iterator[OpenApiSchema]:
         patch.setenv("TITLECRM_DATABASE_URL", app_url)
         patch.setenv("TITLECRM_PASSWORD_PEPPER", "test pepper")
         patch.setenv("TITLECRM_SESSION_SECRET", "test session secret")
+        patch.setenv("TITLECRM_ALLOWED_ORIGINS", f'["{ORIGIN}"]')
+        patch.setenv("TITLECRM_PASSKEY_RP_ID", RP_ID)
+        patch.setenv("TITLECRM_MASTER_KEYSET", master_keyset())
         settings.cache_clear()
+        crypto.master.cache_clear()
         app = create_app()
         app.user_middleware = [
             Middleware(FloodLimitMiddleware, limit="100000/minute")
@@ -31,11 +76,52 @@ def contract(app_url: str) -> Iterator[OpenApiSchema]:
             else found
             for found in app.user_middleware
         ]
-        yield schemathesis.openapi.from_asgi("/openapi.json", app)
+        app.state.client_failures = ClientFailures("100000/hour")
+        yield schemathesis.openapi.from_asgi("/openapi.json", app, config=WRONG_ANSWER)
     settings.cache_clear()
+    crypto.master.cache_clear()
+    crypto._handles.clear()
 
 
 schema = schemathesis.pytest.from_fixture("contract")
+
+
+@dataclass(frozen=True)
+class Fuzzer:
+    owner: Engine
+    tenant: UUID
+    account: UUID
+
+    def fresh(self) -> tuple[dict[str, str], dict[str, str]]:
+        (session, session_hash), (challenge, challenge_hash) = new_token(), new_token()
+        who, session_id = {"tenant_id": self.tenant, "account_id": self.account}, uuid7()
+        with self.owner.begin() as db:
+            db.execute(
+                insert(AccountSession).values(
+                    id=session_id,
+                    token_hash=session_hash,
+                    method="password+totp",
+                    last_seen_at=func.now(),
+                    expires_at=func.now() + ABSOLUTE,
+                    **who,
+                )
+            )
+            db.execute(
+                insert(LoginChallenge).values(
+                    id=uuid7(),
+                    token_hash=challenge_hash,
+                    expires_at=func.now() + CHALLENGE_LIFETIME,
+                    **who,
+                )
+            )
+        headers = {"x-csrf-token": csrf_token(session_id)}
+        return headers, {COOKIE: session, CHALLENGE_COOKIE: challenge}
+
+
+@pytest.fixture
+async def fuzzer(contract: OpenApiSchema, company_engine: AsyncEngine, owner: Engine) -> Fuzzer:
+    tenant = await provision(company_engine)
+    return Fuzzer(owner, tenant, await account(company_engine, tenant, f"fuzz-{tenant.hex}@x.co"))
 
 
 def test_the_committed_contract_is_current() -> None:
@@ -66,11 +152,15 @@ def test_a_route_without_a_tag_cannot_be_added() -> None:
         app.add_api_route("/api/untagged", lambda: None)
 
 
-@pytest.mark.filterwarnings(
-    "ignore:Exception ignored while calling deallocator"
-    " <function MemoryObject(Send|Receive)Stream.__del__"
-    ":pytest.PytestUnraisableExceptionWarning"
-)
+@UNCLOSED
 @schema.parametrize()
-def test_every_operation_honours_its_contract(case: Case[Any]) -> None:
-    case.call_and_validate()
+def test_every_operation_honours_its_contract(case: Case[Any], fuzzer: Fuzzer) -> None:
+    headers, cookies = fuzzer.fresh()
+    case.call_and_validate(headers=headers, cookies=cookies)
+
+
+@UNCLOSED
+def test_the_fuzzer_reaches_authenticated_routes(contract: OpenApiSchema, fuzzer: Fuzzer) -> None:
+    headers, cookies = fuzzer.fresh()
+    response = contract["/api/auth/sessions"]["GET"].Case().call(headers=headers, cookies=cookies)
+    assert response.status_code == 200

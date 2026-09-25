@@ -17,8 +17,7 @@ from titlecrm.core.errors import Conflict
 from titlecrm.modules.auth import challenges
 from titlecrm.modules.auth.challenges import Pending
 from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE
-from titlecrm.modules.auth.flows import digest
-from titlecrm.modules.auth.router import company_of
+from titlecrm.modules.auth.flows import company_of, digest
 
 CODE_SHAPE = r"^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$"
 

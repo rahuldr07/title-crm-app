@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID, uuid7
 
@@ -18,6 +19,7 @@ class Identity:
     actor: UserActor
     capabilities: frozenset[str]
     session_id: UUID | None = None
+    stepped_up_at: datetime | None = None
 
 
 async def identity(request: Request) -> Identity:
@@ -37,6 +39,7 @@ def _context(request: Request, who: Identity) -> RequestContext:
         tenant_id=who.tenant_id,
         capabilities=who.capabilities,
         session_id=who.session_id,
+        stepped_up_at=who.stepped_up_at,
         request_id=request_id(request) or f"req_{uuid7().hex}",
     )
 

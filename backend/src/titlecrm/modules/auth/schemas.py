@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from titlecrm.core.schemas import Text
+from titlecrm.core.schemas import Instant, Text
 
 
 class PasswordSignInCreate(BaseModel):
@@ -59,3 +59,21 @@ class PasskeyOptionsOut(BaseModel):
 
 class SignedInOut(BaseModel):
     recovery_codes: list[str]
+
+
+class SessionOut(BaseModel):
+    id: UUID
+    method: str
+    user_agent: str | None
+    created_at: Instant
+    last_seen_at: Instant
+    current: bool
+    locked: bool
+
+
+class StepUpOut(BaseModel):
+    until: Instant
+
+
+class UnlockCreate(BaseModel):
+    password: Annotated[Text, Field(max_length=1024)]
