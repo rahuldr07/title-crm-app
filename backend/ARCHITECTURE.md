@@ -84,8 +84,9 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | File | Holds |
 | --- | --- |
 | `config.py` | `Settings` (pydantic-settings), read once at startup; secrets come from the secret store through the environment |
-| `database.py` | the engine, session factory (`expire_on_commit=False`), the `after_begin` listener that sets the scope on every transaction, `lock_assignment()`, the lock and statement timeouts |
-| `context.py` | `RequestContext`: scope, tenant, actor, capabilities, `now`, request id, `require()`, `set_command()`; `SystemActor` for jobs and webhooks |
+| `database.py` | `create_engine()` (UTC sessions, `lock_timeout` 5 s, `statement_timeout` 30 s), `transaction(engine, ctx, read_only=)` which opens a `CompanySession` whose `after_begin` listener sets the scope, `lock_assignment()`, `refuse_privileged_role()` |
+| `context.py` | `RequestContext`: scope, tenant, actor (`UserActor` or `SystemActor`), capabilities, `now`, request id, `db`, `require()`, `await set_command()` |
+| `dependencies.py` | `identity` (BE-08 fills it from the session), and the `Command` and `Query` request dependencies, which open the write and the read-only transaction with `scope="function"` |
 | `middleware.py` | pure-ASGI middleware: the request id now; security headers, the cross-site request check and the flood limit arrive with BE-06 and BE-08 |
 | `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers; mapping of PostgreSQL error codes |
 | `refusal.py` | `Refusal(kind, code, detail)` and `RefusalKind`: what a rule returns instead of raising; standard library only, so rules can import it |
@@ -302,7 +303,8 @@ above do not already give. Kraken, Polar and PostHog, at far larger scale, do no
    idle session alive.
 3. The context dependency builds `RequestContext`: scope, tenant, actor, the resolved capability
    set, `now` (read once, so every rule in the request sees the same instant) and the request id.
-4. The command-session dependency (`Depends(..., scope="function")`) opens the tenant transaction.
+4. The `Command` or `Query` dependency (`Depends(..., scope="function")`) opens the tenant
+   transaction, read-only for `Query`.
    Its exit commits before FastAPI sends the response. Without `scope="function"` FastAPI runs the
    exit after the response is sent, and a failed commit would follow a 200.
 5. The route calls one service function or one query function and returns its result.
@@ -318,7 +320,7 @@ async def finish_stage(
     reason: str | None = None,
 ) -> OrderOut:
     ctx.require("orders.work")
-    ctx.set_command("orders.finish_stage", reason)
+    await ctx.set_command("orders.finish_stage", reason)
     order = await lock_order(ctx, order_id)
     state = await load_order_state(ctx, order)
     change = rules.finish_stage(state, stage, expected_status, ctx.now)
@@ -376,10 +378,10 @@ async def preview_new_order(ctx, draft: OrderCreate) -> OrderPreview:
 
 async def create_order(ctx, draft: OrderCreate) -> OrderOut:
     ctx.require("orders.create")
-    async with lock_assignment(ctx):
-        inputs = await load_new_order_inputs(ctx, draft)
-        plan = rules.plan_new_order(inputs, ctx.now)
-        ...
+    await lock_assignment(ctx)
+    inputs = await load_new_order_inputs(ctx, draft)
+    plan = rules.plan_new_order(inputs, ctx.now)
+    ...
 ```
 
 A preview requires the same capability as its command, like every public service function
@@ -401,8 +403,10 @@ every keystroke, consume counter numbers, fire the audit trigger and require wri
 | `titlecrm_app` | the API and the workers | the grants each table declares; owns nothing; `NOBYPASSRLS` |
 
 The first migration creates `titlecrm_app` without `LOGIN` if it is missing, so the owner needs
-`CREATEROLE`; the deployment (BE-11) gives it `LOGIN` and a password from the secret store. Roles
-belong to the cluster, so no downgrade drops it.
+`CREATEROLE`, and it must own the database, since `public` belongs to `pg_database_owner` from
+PostgreSQL 15. The deployment (BE-11) gives the app role `LOGIN` and a password from the secret
+store. Roles belong to the cluster, so no downgrade drops it. `provision_tenant()` is the first
+allowlisted function: callable only in the platform scope, it inserts the company row.
 
 There is no third role that bypasses row-level security. Reads across companies go through a short
 list of `SECURITY DEFINER` functions (below), and a bypass role would make every query that used
@@ -972,9 +976,9 @@ fixes) beside `output`, so every divergence is written down where it is tested.
 
 ### How the database is set up
 
-- One PostgreSQL container per test run (testcontainers).
-- The owner role migrates a template database once. Each parallel worker (pytest-xdist) gets its
-  own database created from the template.
+- One PostgreSQL container per test session (testcontainers), migrated once by a non-superuser
+  owner role. When the suite grows enough to need pytest-xdist, each worker will clone a migrated
+  template instead; until then a template buys nothing.
 - Every test connects as the app role, creates a fresh company through the provisioning function,
   and commits for real. Row-level security keeps the tests apart, so there is no truncation and no
   rollback trick; a rollback per test would hide a missing tenant setting, the bug these tests

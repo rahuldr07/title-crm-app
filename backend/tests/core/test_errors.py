@@ -109,3 +109,8 @@ def test_a_crash_is_a_500_that_hides_the_cause_and_keeps_the_request_id() -> Non
     assert "secret internals" not in response.text
     assert body["request_id"].startswith("req_")
     assert response.headers["x-request-id"] == body["request_id"]
+
+
+def test_every_refusal_kind_maps_to_an_error() -> None:
+    for kind in RefusalKind:
+        assert refused(Refusal(kind, "x.y", "why")).status >= 400

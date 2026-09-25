@@ -28,6 +28,8 @@ there in the same change.
   migration applies the same with `migrations/helpers.py` (`company_table()` for the common case).
 - Code goes in the module that owns the table it writes. Another module is reached through its
   `__init__.py`; an upward or undeclared call is a queued job (`core.jobs.defer`).
+- A route takes `Command` (a write) or `Query` (a read-only transaction) from
+  `core/dependencies.py`, and passes the context to one service or query function.
 - A service function starts with `ctx.require(...)`, never commits, and returns a schema built
   before the commit. A function another module calls through `__init__.py` skips the `require`:
   the caller's command already checked (`ARCHITECTURE.md` section 3).

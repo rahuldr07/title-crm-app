@@ -4,6 +4,7 @@ from http import HTTPStatus
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException
 
 from titlecrm.core.middleware import request_id
@@ -85,6 +86,9 @@ def _response(
     )
 
 
+BUSY = {"55P03", "40P01"}
+
+
 def install_problem_handlers(app: FastAPI) -> None:
     @app.exception_handler(Problem)
     async def on_problem(request: Request, exc: Problem) -> JSONResponse:
@@ -101,6 +105,13 @@ def install_problem_handlers(app: FastAPI) -> None:
         status = HTTPStatus(exc.status_code)
         code = status.phrase.lower().replace(" ", "_")
         return _response(request, status, Problem(code, exc.detail), exc.headers)
+
+    @app.exception_handler(DBAPIError)
+    async def on_database(request: Request, exc: DBAPIError) -> JSONResponse:
+        if getattr(exc.orig, "sqlstate", None) in BUSY:
+            detail = "Someone else is changing this right now; try again in a moment."
+            return _response(request, Conflict.status, Conflict("busy", detail))
+        return await on_crash(request, exc)
 
     @app.exception_handler(Exception)
     async def on_crash(request: Request, exc: Exception) -> JSONResponse:

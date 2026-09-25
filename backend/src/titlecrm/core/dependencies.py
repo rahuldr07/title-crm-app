@@ -1,0 +1,50 @@
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from typing import Annotated
+from uuid import UUID, uuid7
+
+from fastapi import Depends, Request
+
+from titlecrm.core.context import RequestContext, Scope, UserActor
+from titlecrm.core.database import transaction
+from titlecrm.core.errors import Unauthorized
+from titlecrm.core.middleware import request_id
+
+
+@dataclass(frozen=True, slots=True)
+class Identity:
+    tenant_id: UUID
+    actor: UserActor
+    capabilities: frozenset[str]
+
+
+async def identity() -> Identity:
+    raise Unauthorized("auth.signed_out", "Sign in to continue.")
+
+
+def _context(request: Request, who: Identity) -> RequestContext:
+    return RequestContext(
+        scope=Scope.TENANT,
+        actor=who.actor,
+        tenant_id=who.tenant_id,
+        capabilities=who.capabilities,
+        request_id=request_id(request) or f"req_{uuid7().hex}",
+    )
+
+
+async def _command(
+    request: Request, who: Annotated[Identity, Depends(identity)]
+) -> AsyncIterator[RequestContext]:
+    async with transaction(request.app.state.engine, _context(request, who)) as ctx:
+        yield ctx
+
+
+async def _query(
+    request: Request, who: Annotated[Identity, Depends(identity)]
+) -> AsyncIterator[RequestContext]:
+    async with transaction(request.app.state.engine, _context(request, who), read_only=True) as ctx:
+        yield ctx
+
+
+Command = Annotated[RequestContext, Depends(_command, scope="function")]
+Query = Annotated[RequestContext, Depends(_query, scope="function")]
