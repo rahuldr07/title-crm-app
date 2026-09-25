@@ -1,0 +1,42 @@
+name: Dependabot merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Merge a passing minor, patch or Actions update
+        run: |
+          pr=$(gh pr list -R "$REPO" --head "$BRANCH" --state open --json number,headRefOid,title \
+            --jq ".[] | select(.headRefOid == \"$SHA\")")
+          [ -z "$pr" ] && { echo "no open PR at $SHA"; exit 0; }
+          number=$(echo "$pr" | jq -r .number)
+          title=$(echo "$pr" | jq -r .title)
+          major=false
+          if [[ "$title" =~ from\ v?([0-9]+)[^ ]*\ to\ v?([0-9]+) ]] && [ "${BASH_REMATCH[1]}" != "${BASH_REMATCH[2]}" ]; then
+            major=true
+          fi
+          if [ "$major" = true ] && [[ "$BRANCH" != dependabot/github_actions/* ]]; then
+            gh pr comment "$number" -R "$REPO" --body "CI passed. This is a major version update, so it waits for a person to review and merge."
+            gh pr edit "$number" -R "$REPO" --add-label "needs review" || true
+            exit 0
+          fi
+          gh pr merge "$number" -R "$REPO" --squash --delete-branch

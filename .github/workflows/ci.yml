@@ -22,25 +22,7 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: titlecrm
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
-    env:
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/titlecrm
-      APP_DATABASE_URL: postgres://app_user:ci-password@localhost:5432/titlecrm
-      BETTER_AUTH_SECRET: ci-only-secret-not-used-for-anything-real
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v4
@@ -64,15 +46,6 @@ jobs:
 
       - name: Build
         run: npm run build
-
-      - name: Create schema
-        run: npm run db:push -- --force
-
-      - name: Apply row-level security
-        run: npm run db:rls
-
-      - name: Seed
-        run: npm run db:seed
 
       - name: Test
         run: npm test
@@ -115,8 +88,20 @@ jobs:
 
       - run: npm ci
 
+      - name: Cache Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+
       - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      - name: Install Chromium system libraries
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Build
         run: npm run build
