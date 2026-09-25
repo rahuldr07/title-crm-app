@@ -1056,7 +1056,10 @@ transactions) are PostgreSQL's behaviour.
   `user_id`, and the job wrapper binds `job`, `job_id` and `tenant_id`, through structlog's context
   variables. `scrub()` replaces the value of any key named in `observability.SECRET` (passwords,
   `otp`, `recovery_code`, tokens, cookies, `pan`, `aadhaar`, bank details, `database_url`) at any
-  depth, in logs and in Sentry events alike.
+  depth, and any key ending `_token`, `_secret`, `_password`, `_key` or `database_url`, in logs,
+  Sentry events and Sentry transactions alike. uvicorn's loggers are routed through the same
+  format. The engine hides bound SQL parameters from its errors; PostgreSQL's own message can still
+  quote a value it could not parse, so database errors in logs are treated as sensitive.
 - **Traces.** When `TITLECRM_SENTRY_DSN` is set, Sentry's OTLP integration receives OpenTelemetry
   spans from FastAPI and SQLAlchemy; carrying the trace into jobs and outside calls comes with the
   first job that makes one (BE-24, BE-31).
@@ -1066,8 +1069,10 @@ transactions) are PostgreSQL's behaviour.
 - **Metrics.** Request latency by route, queue delay and failed jobs by task, database connections,
   slow queries from `pg_stat_statements`.
 - **Health.** `/health/live` answers while the process runs. `/health/ready` answers 503 with
-  `database_unreachable` or `migration_pending` unless the database answers and its revision is
-  `database.SCHEMA_REVISION`, which a test holds equal to the newest migration.
+  `database_unreachable` or `migration_pending` unless the database answers and its revision is at
+  or past `database.SCHEMA_REVISION` (which a test holds equal to the newest migration): a database
+  already migrated for the next release keeps the running one ready, so a release never drains the
+  fleet. Readiness counts against the flood limit; liveness does not.
 - **Uvicorn.** uvloop, `--timeout-keep-alive 75` (longer than a load balancer's usual 60 s idle
   timeout), `--proxy-headers`, and `FORWARDED_ALLOW_IPS` set to the load balancer's range so the
   client address the flood limit counts is the real one.

@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.routing import APIRoute
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import SQLAlchemyError
 
 from titlecrm.core.config import settings
 from titlecrm.core.database import (
@@ -31,6 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = create_engine(configured.database_url.get_secret_value())
     if traced:
         FastAPIInstrumentor.instrument_app(app)
+        app.middleware_stack = app.build_middleware_stack()
         SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)
     try:
         await refuse_privileged_role(engine)
@@ -71,9 +72,9 @@ def create_app() -> FastAPI:
     async def ready(request: Request) -> dict[str, str]:
         try:
             current = await revision(request.app.state.engine)
-        except DBAPIError as error:
+        except (SQLAlchemyError, OSError) as error:
             raise NotReady("database_unreachable", "The database does not answer.") from error
-        if current != SCHEMA_REVISION:
+        if current is None or current < SCHEMA_REVISION:
             detail = f"The database is at revision {current}; this release needs {SCHEMA_REVISION}."
             raise NotReady("migration_pending", detail)
         return {"status": "ok", "revision": current}

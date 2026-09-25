@@ -1,11 +1,23 @@
-import os
+from pydantic import ValidationError
 
 from titlecrm.core import inbound, schedules
+from titlecrm.core.config import Settings, settings
 from titlecrm.core.jobs import app
-from titlecrm.core.observability import configure_logging
+from titlecrm.core.observability import configure_logging, configure_sentry
 from titlecrm.metadata import load
 
-configure_logging(json=os.environ.get("TITLECRM_ENVIRONMENT") in {"staging", "production"})
+
+def configured() -> Settings | None:
+    try:
+        return settings()
+    except ValidationError:
+        return None
+
+
+found = configured()
+configure_logging(json=found is not None and found.environment in {"staging", "production"})
+if found is not None and found.sentry_dsn is not None:
+    configure_sentry(found.sentry_dsn.get_secret_value(), found.environment)
 load("jobs")
 
 __all__ = ["app", "inbound", "schedules"]

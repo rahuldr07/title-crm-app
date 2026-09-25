@@ -11,17 +11,7 @@ from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from titlecrm.core.errors import TooLarge, TooMany, problem_response
-
-SECURITY_HEADERS = {
-    "strict-transport-security": "max-age=63072000; includeSubDomains",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY",
-    "referrer-policy": "no-referrer",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-}
-CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'"
-INTERACTIVE_DOCS = ("/docs", "/redoc")
+from titlecrm.core.headers import CONTENT_SECURITY_POLICY, INTERACTIVE_DOCS, SECURITY_HEADERS
 
 
 class RequestIdMiddleware:
@@ -90,7 +80,7 @@ class FloodLimitMiddleware:
         self.limiter = MovingWindowRateLimiter(MemoryStorage())
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        limited = scope["type"] == "http" and not scope["path"].startswith("/health/")
+        limited = scope["type"] == "http" and scope["path"] != "/health/live"
         if limited and not self.limiter.hit(self.rate, client_key(scope)):
             refusal = TooMany(
                 "too_many_requests", "Too many requests; wait a minute and try again."

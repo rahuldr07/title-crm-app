@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -19,6 +20,89 @@ def restored_logging() -> Iterator[None]:
     root.handlers, root.level = handlers, level
     structlog.reset_defaults()
     structlog.contextvars.clear_contextvars()
+
+
+def test_scrub_hides_compound_secret_names_and_keeps_tuples() -> None:
+    event = {"access_token": "t", "api_key": "k", "client_secret": "s", "company": "Acme"}
+    assert scrub(event) == {
+        "access_token": REDACTED,
+        "api_key": REDACTED,
+        "client_secret": REDACTED,
+        "company": "Acme",
+    }
+    assert scrub(("a", {"otp": "1"})) == ("a", {"otp": REDACTED})
+
+
+def test_a_traceback_logged_after_its_except_block_is_kept(
+    restored_logging: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    configure_logging(json=True)
+    try:
+        raise LookupError("lost")
+    except LookupError as error:
+        saved = (type(error), error, error.__traceback__)
+    logging.getLogger("titlecrm.test").error("later", exc_info=saved)
+    line = json.loads(capsys.readouterr().err.splitlines()[-1])
+    assert "LookupError: lost" in line["exception"]
+
+
+def test_uvicorn_lines_go_through_the_same_format(
+    restored_logging: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    access = logging.getLogger("uvicorn.access")
+    access.addHandler(logging.StreamHandler())
+    access.propagate = False
+    configure_logging(json=True)
+    access.info("GET /api/x?token=abc")
+    line = json.loads(capsys.readouterr().err.splitlines()[-1])
+    assert (access.handlers, access.propagate, line["event"]) == ([], True, "GET /api/x?token=abc")
+
+
+def test_the_worker_reports_to_sentry_when_a_dsn_is_set() -> None:
+    probe = "import sentry_sdk, titlecrm.worker\nprint(sentry_sdk.get_client().is_active())\n"
+    env = os.environ | {
+        "TITLECRM_ENVIRONMENT": "test",
+        "TITLECRM_DATABASE_URL": "postgresql://app@localhost/titlecrm",
+        "TITLECRM_SENTRY_DSN": "https://key@o0.ingest.example.invalid/1",
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    )
+    assert result.stdout.strip() == "True"
+
+
+def test_the_api_traces_requests_when_a_dsn_is_set(app_url: str) -> None:
+    probe = (
+        "from fastapi.testclient import TestClient\n"
+        "from opentelemetry.instrumentation.asgi import OpenTelemetryMiddleware\n"
+        "from titlecrm.main import create_app\n"
+        "app = create_app()\n"
+        "with TestClient(app):\n"
+        "    layer, found = app.middleware_stack, False\n"
+        "    while layer is not None and not found:\n"
+        "        found = isinstance(layer, OpenTelemetryMiddleware)\n"
+        "        layer = getattr(layer, 'app', None)\n"
+        "print(found)\n"
+    )
+    env = os.environ | {
+        "TITLECRM_ENVIRONMENT": "test",
+        "TITLECRM_DATABASE_URL": app_url,
+        "TITLECRM_SENTRY_DSN": "https://key@o0.ingest.example.invalid/1",
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    )
+    assert result.stdout.strip().splitlines()[-1] == "True"
 
 
 def test_scrub_hides_secrets_at_any_depth_and_any_case() -> None:

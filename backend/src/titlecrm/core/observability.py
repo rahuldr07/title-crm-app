@@ -26,12 +26,19 @@ SECRET = {
 REDACTED = "[redacted]"
 
 
+SECRET_ENDINGS = ("_token", "_secret", "_password", "_key", "-key", "database_url")
+
+
+def secret(key: object) -> bool:
+    name = str(key).lower()
+    return name in SECRET or name.endswith(SECRET_ENDINGS)
+
+
 def scrub(value: Any) -> Any:
     if isinstance(value, Mapping):
-        return {
-            key: REDACTED if str(key).lower() in SECRET else scrub(item)
-            for key, item in value.items()
-        }
+        return {key: REDACTED if secret(key) else scrub(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return tuple(scrub(item) for item in value)
     if isinstance(value, Sequence) and not isinstance(value, str | bytes):
         return [scrub(item) for item in value]
     return value
@@ -63,6 +70,10 @@ def configure_logging(*, json: bool) -> None:
             ],
         )
     )
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        library = logging.getLogger(name)
+        library.handlers.clear()
+        library.propagate = True
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(logging.INFO)
@@ -87,6 +98,7 @@ def configure_sentry(dsn: str | None, environment: str) -> bool:
         include_local_variables=False,
         traces_sample_rate=0.1,
         before_send=_before_send,
+        before_send_transaction=_before_send,
         integrations=[OTLPIntegration()],
     )
     return True

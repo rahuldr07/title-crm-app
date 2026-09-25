@@ -4,11 +4,14 @@ from typing import cast
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
 from starlette.responses import PlainTextResponse
 from starlette.types import Receive, Scope, Send
 
 from titlecrm import main
+from titlecrm.core import database
 from titlecrm.core.config import settings
 from titlecrm.core.database import SCHEMA_REVISION
 from titlecrm.core.middleware import (
@@ -117,3 +120,49 @@ def test_ready_refuses_when_the_database_does_not_answer(served: TestClient) -> 
     finally:
         app.state.engine = working
     assert (response.status_code, response.json()["code"]) == (503, "database_unreachable")
+
+
+def test_ready_stays_up_when_the_database_is_ahead_of_this_release(
+    served: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(main, "SCHEMA_REVISION", "0001")
+    assert served.get("/health/ready").status_code == 200
+
+
+def test_a_crash_still_carries_the_security_headers(
+    app_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TITLECRM_ENVIRONMENT", "test")
+    monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
+    settings.cache_clear()
+    app = create_app()
+
+    @app.get("/api/probe/crash", tags=["probe"])
+    async def crash() -> None:
+        raise RuntimeError("boom")
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.get("/api/probe/crash")
+    settings.cache_clear()
+    assert response.status_code == 500
+    assert {name: response.headers.get(name) for name in SECURITY_HEADERS} == SECURITY_HEADERS
+
+
+def test_readiness_counts_against_the_flood_limit_but_liveness_does_not() -> None:
+    client = TestClient(FloodLimitMiddleware(PlainTextResponse("ok"), "1/minute"))
+    assert [client.get("/health/ready").status_code for _ in range(2)] == [200, 429]
+    assert client.get("/health/live").status_code == 200
+
+
+async def test_database_errors_never_carry_their_bound_parameters(app_url: str) -> None:
+    engine = database.create_engine(app_url)
+    try:
+        async with engine.connect() as connection:
+            with pytest.raises(DBAPIError) as raised:
+                await connection.execute(
+                    text("SELECT 1 / CAST(:zero AS integer), :note"),
+                    {"zero": "0", "note": "ABCDE1234F"},
+                )
+    finally:
+        await engine.dispose()
+    assert "ABCDE1234F" not in str(raised.value)

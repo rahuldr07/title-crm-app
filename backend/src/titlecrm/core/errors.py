@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException
 
+from titlecrm.core.headers import CONTENT_SECURITY_POLICY, SECURITY_HEADERS
 from titlecrm.core.refusal import Refusal, RefusalKind
 
 
@@ -93,7 +94,12 @@ def problem_response(
         },
         status_code=status.value,
         media_type="application/problem+json",
-        headers={**(headers or {}), **({"x-request-id": rid} if rid else {})},
+        headers={
+            **SECURITY_HEADERS,
+            "content-security-policy": CONTENT_SECURITY_POLICY,
+            **(headers or {}),
+            **({"x-request-id": rid} if rid else {}),
+        },
     )
 
 
