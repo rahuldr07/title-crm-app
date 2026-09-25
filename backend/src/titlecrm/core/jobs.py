@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from functools import cache
 from typing import Any, cast
@@ -11,7 +11,7 @@ from uuid import UUID
 
 from procrastinate import App, JobContext, PsycopgConnector, RetryStrategy
 from procrastinate.exceptions import AlreadyEnqueued
-from procrastinate.jobs import Job
+from procrastinate.jobs import Job, Status
 from procrastinate.types import JSONValue
 from psycopg_pool import AsyncConnectionPool
 from pydantic import ConfigDict, validate_call
@@ -28,6 +28,7 @@ type JobFunction = Callable[..., Awaitable[None]]
 
 ENGINE: ContextVar[AsyncEngine | None] = ContextVar("jobs_engine", default=None)
 STALLED_AFTER_SECONDS = 120
+ATTEMPTS: dict[str, int] = {}
 
 
 def _pool(**options: Any) -> AsyncConnectionPool:
@@ -85,6 +86,7 @@ def task(
                 )
                 raise
 
+        ATTEMPTS[name] = attempts
         app.task(
             name=name,
             queue=queue,
@@ -101,6 +103,8 @@ def task(
 def _encode(name: str, key: str, value: object) -> str | int:
     if isinstance(value, bool) or not isinstance(value, UUID | int | date | datetime | StrEnum):
         raise TypeError(f"{name}: {key} is a {type(value).__name__}, not a typed fact")
+    if isinstance(value, datetime) and value.utcoffset() is None:
+        raise TypeError(f"{name}: {key} is a datetime without a time zone")
     if isinstance(value, StrEnum):
         return value.value
     if isinstance(value, int):
@@ -111,6 +115,8 @@ def _encode(name: str, key: str, value: object) -> str | int:
 async def defer(
     ctx: RequestContext, name: str, *, queueing_lock: str | None = None, **facts: Fact
 ) -> None:
+    if ctx.scope is Scope.ANONYMOUS:
+        raise PermissionError(f"{name} cannot be queued from the anonymous scope")
     registered = app.tasks.get(name)
     if registered is None:
         raise ValueError(f"no job is registered as {name}")
@@ -139,8 +145,20 @@ async def defer(
 async def retry_stalled(context: JobContext, timestamp: int) -> None:
     manager = context.app.job_manager
     for job in await manager.get_stalled_jobs(seconds_since_heartbeat=STALLED_AFTER_SECONDS):
-        log.warning("retrying job %s %s after its worker stopped", job.task_name, job.id)
-        await manager.retry_job(job)
+        try:
+            if job.attempts + 1 >= ATTEMPTS.get(job.task_name, 1):
+                log.error(
+                    "job %s %s stopped its worker on its last attempt; giving up",
+                    job.task_name,
+                    job.id,
+                )
+                await manager.finish_job(job, status=Status.FAILED, delete_job=False)
+            else:
+                log.warning("retrying job %s %s after its worker stopped", job.task_name, job.id)
+                wait = timedelta(seconds=5 ** (job.attempts + 1))
+                await manager.retry_job(job, retry_at=datetime.now(UTC) + wait)
+        except Exception:
+            log.exception("could not recover stalled job %s %s", job.task_name, job.id)
 
 
 app.periodic(cron="*/5 * * * *")(

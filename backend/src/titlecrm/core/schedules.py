@@ -1,6 +1,6 @@
 import logging
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 from procrastinate import JobContext
@@ -32,7 +32,11 @@ async def dispatch_due(engine: AsyncEngine, now: datetime, limit: int = 500) -> 
                 await defer(company, row.job)
             except ValueError:
                 log.exception("schedule %s names no registered job %s", row.id, row.job)
-            upcoming = next_occurrence(now, row.local_time, row.days, zone(row.time_zone))
+            try:
+                upcoming = next_occurrence(now, row.local_time, row.days, zone(row.time_zone))
+            except ValueError:
+                log.exception("schedule %s has an unusable time or zone; retrying tomorrow", row.id)
+                upcoming = now + timedelta(days=1)
             await ctx.db.execute(ADVANCE, {"id": row.id, "next": upcoming})
     return len(due)
 

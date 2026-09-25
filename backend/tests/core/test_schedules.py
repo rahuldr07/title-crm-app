@@ -4,6 +4,7 @@ from uuid import UUID
 from sqlalchemy import Engine, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from tests.conftest import provision
 from titlecrm.core.context import RequestContext
 from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work, task
@@ -82,3 +83,22 @@ async def test_one_companys_broken_schedule_does_not_stop_the_others(
     )
     await dispatch_due(company_engine, datetime(2026, 3, 7, 12, tzinfo=UTC))
     assert await next_run(company_engine, ctx) == datetime(2026, 3, 8, 7, 0, tzinfo=UTC)
+
+
+async def test_a_broken_time_zone_does_not_stop_another_companys_schedule(
+    company_engine: AsyncEngine, ctx: RequestContext, owner: Engine
+) -> None:
+    other = RequestContext(
+        scope=ctx.scope, actor=ctx.actor, tenant_id=await provision(company_engine)
+    )
+    await schedule(
+        company_engine, ctx, "tests.nightly", time(2, 0), datetime(2026, 3, 7, 6, tzinfo=UTC)
+    )
+    async with transaction(company_engine, ctx) as scoped:
+        await scoped.db.execute(text("UPDATE schedules SET time_zone = 'Mars/Olympus'"))
+    await schedule(
+        company_engine, other, "tests.nightly", time(2, 0), datetime(2026, 3, 7, 7, tzinfo=UTC)
+    )
+    await dispatch_due(company_engine, datetime(2026, 3, 7, 12, tzinfo=UTC))
+    assert queued(owner, other.tenant_id, "tests.nightly") == 1
+    assert await next_run(company_engine, ctx) == datetime(2026, 3, 8, 12, tzinfo=UTC)

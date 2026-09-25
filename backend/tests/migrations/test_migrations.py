@@ -3,6 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import procrastinate
 from alembic import command
 from alembic.script import ScriptDirectory
 from pytest_alembic.tests import (
@@ -46,3 +47,25 @@ def test_every_migration_passes_squawk(tmp_path: Path) -> None:
     squawk = Path(sys.executable).parent / "squawk"
     result = subprocess.run([squawk, *files], capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_the_vendored_job_schema_matches_the_installed_procrastinate() -> None:
+    installed = (Path(procrastinate.__file__).parent / "sql" / "schema.sql").read_text()
+    vendored = (
+        Path(__file__).parents[2] / "migrations" / "sql" / "procrastinate_3_9_0.sql"
+    ).read_text()
+    assert [line for line in vendored.splitlines() if line] == [
+        stripped for line in installed.splitlines() if (stripped := strip_comment(line))
+    ]
+
+
+def strip_comment(line: str) -> str:
+    kept: list[str] = []
+    quoted = False
+    for index, character in enumerate(line):
+        if character == "'":
+            quoted = not quoted
+        if not quoted and line.startswith("--", index):
+            break
+        kept.append(character)
+    return "".join(kept).rstrip()

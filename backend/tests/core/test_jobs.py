@@ -1,5 +1,5 @@
 import logging
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -10,7 +10,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.conftest import run_jobs
-from titlecrm.core.context import Actor, RequestContext, SystemActor
+from titlecrm.core.context import Actor, RequestContext, Scope, SystemActor
 from titlecrm.core.counters import next_number
 from titlecrm.core.database import outside_transaction, transaction
 from titlecrm.core.jobs import Work, app, defer, retry_stalled, task
@@ -88,6 +88,7 @@ async def test_a_rolled_back_change_takes_its_job_with_it(
         ("tests.record", {"urgent": True}, TypeError),
         ("tests.record", {"note": {"pan": "ABCDE1234F"}}, TypeError),
         ("tests.nothing", {}, ValueError),
+        ("tests.record", {"at": datetime.fromisoformat("2026-03-08T02:30")}, TypeError),
     ],
 )
 async def test_only_registered_jobs_with_typed_facts_are_queued(
@@ -136,6 +137,48 @@ async def test_a_job_that_fails_its_last_attempt_is_marked_failed_and_logged(
 async def test_a_job_whose_worker_stopped_is_retried(
     company_engine: AsyncEngine, ctx: RequestContext, owner: Engine, jobs: None
 ) -> None:
+    await queue(
+        company_engine, ctx, "tests.record", order=uuid7(), on=date(2026, 1, 1), kind=Counter.ORDER
+    )
+    with owner.begin() as db:
+        worker = db.execute(
+            text(
+                "INSERT INTO procrastinate.procrastinate_workers (last_heartbeat)"
+                " VALUES (now() - interval '1 hour') RETURNING id"
+            )
+        ).scalar_one()
+        db.execute(
+            text(
+                "UPDATE procrastinate.procrastinate_jobs SET status = 'doing', worker_id = :worker"
+                " WHERE args ->> 'tenant_id' = :tenant"
+            ),
+            {"worker": worker, "tenant": str(ctx.tenant_id)},
+        )
+    probe = Job(queue="default", lock=None, queueing_lock=None, task_name="jobs.retry_stalled")
+    await retry_stalled(
+        JobContext(app=app, job=probe, start_timestamp=0, abort_reason=lambda: None), 0
+    )
+    assert jobs_for(owner, ctx.tenant_id) == [("tests.record", "todo")]
+
+
+async def test_outside_systems_refuse_to_run_inside_a_transaction(
+    company_engine: AsyncEngine, ctx: RequestContext
+) -> None:
+    outside_transaction("email")
+    with pytest.raises(RuntimeError, match="email was called with a database transaction open"):
+        async with transaction(company_engine, ctx):
+            outside_transaction("email")
+
+
+async def test_the_anonymous_scope_cannot_queue_a_job(company_engine: AsyncEngine) -> None:
+    anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("tests.anonymous"))
+    with pytest.raises(PermissionError, match="anonymous"):
+        await queue(company_engine, anonymous, "tests.explode")
+
+
+async def test_a_job_that_keeps_killing_its_worker_is_failed_after_its_attempts(
+    company_engine: AsyncEngine, ctx: RequestContext, owner: Engine, jobs: None
+) -> None:
     await queue(company_engine, ctx, "tests.explode")
     with owner.begin() as db:
         worker = db.execute(
@@ -155,13 +198,4 @@ async def test_a_job_whose_worker_stopped_is_retried(
     await retry_stalled(
         JobContext(app=app, job=probe, start_timestamp=0, abort_reason=lambda: None), 0
     )
-    assert jobs_for(owner, ctx.tenant_id) == [("tests.explode", "todo")]
-
-
-async def test_outside_systems_refuse_to_run_inside_a_transaction(
-    company_engine: AsyncEngine, ctx: RequestContext
-) -> None:
-    outside_transaction("email")
-    with pytest.raises(RuntimeError, match="email was called with a database transaction open"):
-        async with transaction(company_engine, ctx):
-            outside_transaction("email")
+    assert jobs_for(owner, ctx.tenant_id) == [("tests.explode", "failed")]
