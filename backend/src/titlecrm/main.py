@@ -29,6 +29,8 @@ from titlecrm.metadata import load
 from titlecrm.modules.auth import dependencies as auth_dependencies
 from titlecrm.modules.auth.router import router as auth_router
 
+SECRET_LENGTH = 32
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -41,10 +43,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 ("TITLECRM_SESSION_SECRET", configured.session_secret),
                 ("TITLECRM_PASSWORD_PEPPER", configured.password_pepper),
             )
-            if value is None
+            if value is None or len(value.get_secret_value()) < SECRET_LENGTH
         ]
+        if not configured.allowed_origins:
+            missing.append("TITLECRM_ALLOWED_ORIGINS")
         if missing:
-            raise RuntimeError(f"{', '.join(missing)} must be set outside development")
+            detail = "must be set outside development, secrets at least 32 characters long"
+            raise RuntimeError(f"{', '.join(missing)} {detail}")
     configure_logging(json=configured.environment in {"staging", "production"})
     dsn = configured.sentry_dsn
     traced = configure_sentry(dsn.get_secret_value() if dsn else None, configured.environment)

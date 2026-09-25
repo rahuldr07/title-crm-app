@@ -73,6 +73,14 @@ CREATE FUNCTION record_security_event(
 {header}
 AS $$
 BEGIN
+  IF p_tenant IS NULL AND current_setting('app.scope', true) IS DISTINCT FROM 'anonymous' THEN
+    RAISE EXCEPTION 'an event without a company is written only in the anonymous scope'
+      USING ERRCODE = '42501';
+  END IF;
+  IF p_tenant IS DISTINCT FROM nullif(current_setting('app.tenant_id', true), '')::uuid
+     AND p_tenant IS NOT NULL THEN
+    RAISE EXCEPTION 'an event cannot be written into another company' USING ERRCODE = '42501';
+  END IF;
   INSERT INTO public.security_events (id, tenant_id, account_id, kind, detail)
   VALUES (gen_random_uuid(), p_tenant, p_account, p_kind, p_detail);
 END

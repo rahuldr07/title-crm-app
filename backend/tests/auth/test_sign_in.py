@@ -16,12 +16,15 @@ from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.main import create_app
+from titlecrm.modules.auth import passwords
+from titlecrm.modules.auth import router as sign_in_router
 from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE
 from titlecrm.modules.auth.flows import issue_session
 from titlecrm.modules.auth.models import Account, AccountSession
 from titlecrm.modules.auth.passwords import hash_password
 
 PASSWORD = "lantern orbit mangrove quietly"
+PEPPER = "p" * 32
 
 
 @pytest.fixture
@@ -226,6 +229,118 @@ def test_production_will_not_start_without_its_sign_in_secrets(
     settings.cache_clear()
     crypto.master.cache_clear()
     with pytest.raises(RuntimeError, match="TITLECRM_SESSION_SECRET"), TestClient(create_app()):
+        pass
+    settings.cache_clear()
+    crypto.master.cache_clear()
+
+
+async def test_every_sign_in_costs_the_same_number_of_hashes(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    email = f"count-{tenant.hex}@acme.example"
+    await account(company_engine, tenant, email)
+    await account(company_engine, await provision(company_engine), email)
+    calls: list[int] = []
+    real = sign_in_router.verify_password
+
+    async def counted(password: str, stored: str | None) -> tuple[bool, str | None]:
+        calls.append(1)
+        return await real(password, stored)
+
+    monkeypatch.setattr(sign_in_router, "verify_password", counted)
+    counts = []
+    for who in (f"none-{tenant.hex}@x.example", email):
+        calls.clear()
+        client.post("/api/auth/sign-in/password", json={"email": who, "password": "nope"})
+        counts.append(len(calls))
+    assert counts == [sign_in_router.VERIFIES, sign_in_router.VERIFIES]
+
+
+async def test_an_outdated_hash_is_replaced_at_sign_in(
+    client: TestClient,
+    company_engine: AsyncEngine,
+    tenant: UUID,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    email = f"old-{tenant.hex}@acme.example"
+    monkeypatch.setattr(passwords, "HASHER", type(passwords.HASHER)(time_cost=2))
+    await account(company_engine, tenant, email)
+    monkeypatch.undo()
+    monkeypatch.setenv("TITLECRM_ENVIRONMENT", "test")
+    client.post("/api/auth/sign-in/password", json={"email": email, "password": PASSWORD})
+    with owner.connect() as db:
+        stored = db.execute(
+            select(Account.password_hash).where(Account.email == email)
+        ).scalar_one()
+    assert "t=3" in (stored or "")
+
+
+async def test_a_failed_sign_in_is_logged_in_the_accounts_company(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email = f"fail-{tenant.hex}@acme.example"
+    who = await account(company_engine, tenant, email)
+    client.post("/api/auth/sign-in/password", json={"email": email, "password": "nope"})
+    with owner.connect() as db:
+        row = db.execute(
+            text(
+                "SELECT account_id, detail FROM security_events"
+                " WHERE tenant_id = :tenant AND kind = 'sign_in.failed'"
+            ),
+            {"tenant": tenant},
+        ).one()
+    assert row.account_id == who
+    assert "client" in row.detail
+
+
+async def test_a_non_ascii_csrf_header_is_refused_not_a_crash(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    who = await account(company_engine, tenant, f"latin-{tenant.hex}@acme.example")
+    client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
+    refused = client.post("/api/auth/sign-out", headers=[(b"x-csrf-token", b"\xe9")])
+    assert refused.status_code == 403
+
+
+async def test_a_company_cannot_write_security_events_into_another(
+    company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    other = await provision(company_engine)
+    ctx = RequestContext(scope=Scope.TENANT, actor=UserActor(uuid7()), tenant_id=tenant)
+    with pytest.raises(Exception, match="another company"):
+        async with transaction(company_engine, ctx) as scoped:
+            await scoped.db.execute(
+                text("SELECT record_security_event(:t, NULL, 'x', '{}'::jsonb)"), {"t": other}
+            )
+
+
+@pytest.mark.parametrize(
+    ("extra", "missing"),
+    [
+        (
+            {"TITLECRM_SESSION_SECRET": "short", "TITLECRM_PASSWORD_PEPPER": "p" * 32},
+            "SESSION_SECRET",
+        ),
+        (
+            {"TITLECRM_SESSION_SECRET": "s" * 32, "TITLECRM_PASSWORD_PEPPER": "p" * 32},
+            "ALLOWED_ORIGINS",
+        ),
+    ],
+)
+def test_production_needs_long_secrets_and_its_origins(
+    app_url: str, monkeypatch: pytest.MonkeyPatch, extra: dict[str, str], missing: str
+) -> None:
+    master = tink.new_keyset_handle(aead.aead_key_templates.AES256_GCM)
+    monkeypatch.setenv("TITLECRM_ENVIRONMENT", "production")
+    monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
+    monkeypatch.setenv("TITLECRM_MASTER_KEYSET", keysets.serialize(master, secret_key_access.TOKEN))
+    monkeypatch.delenv("TITLECRM_ALLOWED_ORIGINS", raising=False)
+    for name, value in extra.items():
+        monkeypatch.setenv(name, value)
+    settings.cache_clear()
+    crypto.master.cache_clear()
+    with pytest.raises(RuntimeError, match=missing), TestClient(create_app()):
         pass
     settings.cache_clear()
     crypto.master.cache_clear()

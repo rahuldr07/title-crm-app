@@ -42,7 +42,8 @@ async def identify(request: Request) -> Identity:
         if due_for_touch(state, ctx.now) and request.headers.get("x-poll") != "1":
             await ctx.db.execute(TOUCH, {"id": found.session_id})
     if request.method not in SAFE and not hmac.compare_digest(
-        request.headers.get("x-csrf-token", ""), csrf_token(found.session_id)
+        request.headers.get("x-csrf-token", "").encode("latin-1"),
+        csrf_token(found.session_id).encode(),
     ):
         raise Forbidden("auth.csrf", "This request lacks its cross-site token; reload the page.")
     return Identity(

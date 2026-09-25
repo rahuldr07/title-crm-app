@@ -850,19 +850,23 @@ section is the specification; this file adds only where it sits:
   short anonymous transaction, refuses a session idle for 15 minutes or older than 12 hours,
   touches it at most once a minute and never for a request sent with `X-Poll: 1`, and on an unsafe
   method requires `X-CSRF-Token` equal to the HMAC of the session id under
-  `TITLECRM_SESSION_SECRET` (`GET /api/auth/csrf` returns it);
+  `TITLECRM_SESSION_SECRET` (`GET /api/auth/csrf` returns it), compared as bytes in constant time;
 - passwords are Argon2id (64 MiB, 3 passes, parallelism 4) over an HMAC-SHA-256 of the NFC password
   under `TITLECRM_PASSWORD_PEPPER`, stored as `p1$<argon2 hash>` so the pepper can be rotated;
   hashing runs on at most four worker threads, a hash with outdated parameters is replaced at
-  sign-in, and an unknown email still costs one hash. `weakness()` refuses fewer than 15 or more
+  sign-in unless another sign-in replaced it first, and every sign-in costs three hashes whether
+  the email matches none, one or several accounts (at most three companies are tried), so timing
+  reveals nothing. `weakness()` refuses fewer than 15 or more
   than 128 characters, the company's, the person's or the product's name, and a zxcvbn score below
   3 (scored on the first 72 characters, under a lock); the Have I Been Pwned check arrives with
   BE-08c;
 - the security log is written through `record_security_event()`, in its own transaction where a
-  failure must survive the rollback; an attempt for an unknown email has no company, and the app
-  role reads only its own company's rows;
-- staging and production refuse to start without `TITLECRM_SESSION_SECRET` and
-  `TITLECRM_PASSWORD_PEPPER`.
+  failure must survive the rollback; a failed attempt is logged in each company the email belongs
+  to, with the client's address, and one for an unknown email has no company. The function writes
+  no company only from the anonymous scope and otherwise only the caller's own, and the app role
+  reads only its own company's rows;
+- staging and production refuse to start without `TITLECRM_ALLOWED_ORIGINS`, or with
+  `TITLECRM_SESSION_SECRET` or `TITLECRM_PASSWORD_PEPPER` missing or shorter than 32 characters.
 
 Permissions:
 
