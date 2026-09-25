@@ -4,7 +4,7 @@ import { extname, join } from 'node:path'
 import ts from 'typescript'
 
 const ROOT = process.cwd()
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage', '.agents', '.claude', '.playwright-mcp'])
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage', '.agents', '.claude', '.playwright-mcp', '.vercel'])
 const ALLOWED = /eslint-disable\S* \S.* -- \S|@ts-expect-error|^\/\/\/\s*<reference|AUTO-GENERATED/
 const EXEMPT = new Set(['src/styles/design.css'])
 const CODE = new Set(['.ts', '.tsx', '.mjs', '.js', '.css', '.html', '.svg', '.sql', '.yml', '.yaml'])
