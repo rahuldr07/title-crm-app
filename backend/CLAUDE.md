@@ -40,4 +40,19 @@ there in the same change.
   lists; a reason that needs writing down goes in `ARCHITECTURE.md`.
 
 The checks in `ARCHITECTURE.md` section 16 enforce these; when one fails, change the code, not the
-check. BE-01 adds the commands and gates; record them here when it lands.
+check.
+
+## Commands
+
+Run everything from `backend/` with uv 0.12.18 or newer (`uv self update`).
+
+| Command | Does |
+| --- | --- |
+| `uv sync` | installs the locked dependencies, dev tools included |
+| `uv run uvicorn titlecrm.main:app --reload` | the API on port 8000 |
+| `uv run prek install` | the pre-commit hook for `backend/` (ruff, Pyrefly, import-linter) |
+| `uv lock --upgrade` | moves every pin forward, within the 7-day cooldown |
+
+The gate:
+
+    uv run ruff format --check . && uv run ruff check . && uv run pyrefly check && uv run lint-imports && uv run pytest

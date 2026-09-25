@@ -1,0 +1,94 @@
+[project]
+name = "titlecrm"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "fastapi==0.141.1",
+  "starlette>=1.6.0",
+  "uvicorn[standard]>=0.53",
+  "pydantic>=2.13.5",
+  "pydantic-settings>=2.15.0",
+  "procrastinate>=3.9,<3.11",
+  "psycopg>=3.3.5",
+]
+
+[dependency-groups]
+dev = [
+  "psycopg[binary]>=3.3.5",
+  "httpx2>=2.13",
+  "pytest>=9.1.1",
+  "ruff>=0.16.8",
+  "pyrefly>=1.3.1",
+  "import-linter>=2.15",
+  "grimp>=3.17",
+  "prek>=0.5.3",
+]
+prod = [
+  "psycopg[c]>=3.3.5",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.18,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv]
+exclude-newer = "7 days"
+required-version = ">=0.12.18"
+constraint-dependencies = ["h11>=0.16.0", "anyio>=4.14.2", "python-multipart>=0.0.31"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "DTZ", "TID", "RUF", "PT", "SIM", "C4", "PL"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603", "S607", "PLR2004"]
+
+[tool.importlinter]
+root_package = "titlecrm"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "core imports no module, outside client or entry point"
+type = "forbidden"
+source_modules = ["titlecrm.core"]
+forbidden_modules = ["titlecrm.modules", "titlecrm.infrastructure", "titlecrm.main", "titlecrm.worker"]
+
+[[tool.importlinter.contracts]]
+name = "infrastructure imports only core"
+type = "forbidden"
+source_modules = ["titlecrm.infrastructure"]
+forbidden_modules = ["titlecrm.modules", "titlecrm.main", "titlecrm.worker"]
+
+[[tool.importlinter.contracts]]
+name = "rules import no ORM, Pydantic, web framework or outside client"
+type = "forbidden"
+source_modules = ["titlecrm.modules.*.rules", "titlecrm.modules.*.rules.**"]
+forbidden_modules = [
+  "titlecrm.infrastructure",
+  "fastapi",
+  "starlette",
+  "pydantic",
+  "pydantic_settings",
+  "sqlalchemy",
+  "psycopg",
+  "procrastinate",
+  "httpx2",
+]
+
+[tool.pyrefly]
+preset = "strict"
+project-includes = ["src", "tests"]
+search-path = ["src", "."]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "--import-mode=importlib"]
+filterwarnings = [
+  "error",
+  "ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning",
+]
+xfail_strict = true
