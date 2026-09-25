@@ -18,6 +18,7 @@ import { ADMIN_EMAIL } from '@/domain/auth/credentials'
 import { signInOnSeed } from '@/domain/auth/seedSession'
 import { startSession } from '@/shared/lib/api'
 import { AppError } from '@/shared/lib/errors'
+import { log } from '@/shared/lib/log'
 import {
   ArrowIcon,
   BoltIcon,
@@ -36,7 +37,7 @@ const handled =
   <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
   (...args: A): void => {
     fn(...args).catch((error: unknown) => {
-      console.error('Sign-in:', error)
+      log.error('Sign-in', error)
     })
   }
 

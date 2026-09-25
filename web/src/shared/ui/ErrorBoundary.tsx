@@ -3,6 +3,7 @@ import { Btn } from './Button'
 import { Card } from './Card'
 import { Empty } from './Banner'
 import { AppError } from '@/shared/lib/errors'
+import { log } from '@/shared/lib/log'
 
 export function LoadFailed({
   what,
@@ -49,7 +50,7 @@ export class ErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('Screen error:', error, info.componentStack)
+    log.error('Screen error', [error.stack ?? error.message, info.componentStack].join('\n'))
   }
 
   render() {

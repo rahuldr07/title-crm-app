@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useNavigate, type NavigateOptions, type RegisteredRouter } from '@tanstack/react-router'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { routeNeeds } from '@/domain/auth/permissions'
+import { log } from '@/shared/lib/log'
 
 export type Go = <
   TRouter extends RegisteredRouter = RegisteredRouter,
@@ -18,7 +19,7 @@ export function useGo(): Go {
   return useCallback<Go>(
     (opts) => {
       navigate(opts).catch((error: unknown) => {
-        console.error('Navigation failed:', error)
+        log.error('Navigation failed', error)
       })
     },
     [navigate],
