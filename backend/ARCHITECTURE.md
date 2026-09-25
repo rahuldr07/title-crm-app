@@ -885,14 +885,15 @@ in responses and logs; it is replaced.
 ### The contract
 
 FastAPI generates OpenAPI 3.1. Operation ids are `<tag>_<function>` (`orders_finish_stage`), so
-every route carries its module's name as its tag, and every operation declares the six problem
-responses (401, 403, 404, 409, 422, 500) with the `ProblemOut` schema as
+every route carries its module's name as its tag (building the app fails without one), and every
+operation declares the seven problem responses (400, 401, 403, 404, 409, 422, 500) with the `ProblemOut` schema as
 `application/problem+json`. Every path begins `/api/`, `/public/v1/`, `/hooks/v1/` or `/health/`.
 Tests check all three.
 
 `uv run python scripts/contract.py` writes `contracts/openapi.yaml` at the repository root, and the
 test gate fails when the committed file differs from the app. CI runs oasdiff (pinned by digest)
-against the previous commit's contract and fails on a breaking change. Schemathesis generates
+against the contract of the pull request's base, or of the commit before the push, and fails on a
+breaking change; a base that cannot be found fails the step rather than skipping it. Schemathesis generates
 requests for every operation in-process, against the test database. The front end generates its
 client and types from the committed file (`web` task A1).
 

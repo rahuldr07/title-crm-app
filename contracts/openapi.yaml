@@ -19,6 +19,12 @@ paths:
                   type: string
                 type: object
                 title: Response Health Live
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
         '401':
           description: Unauthorized
           content:

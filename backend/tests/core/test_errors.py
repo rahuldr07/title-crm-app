@@ -15,7 +15,7 @@ class Login(BaseModel):
 def client() -> TestClient:
     app: FastAPI = create_app()
 
-    @app.post("/api/probe/{kind}")
+    @app.post("/api/probe/{kind}", tags=["probe"])
     async def probe(kind: str) -> None:
         errors = {
             "unauthorized": Unauthorized("auth.step_up_required", "Sign in again to continue."),
@@ -31,7 +31,7 @@ def client() -> TestClient:
             raise RuntimeError("secret internals")
         raise errors[kind]
 
-    @app.post("/api/login")
+    @app.post("/api/login", tags=["probe"])
     async def login(body: Login) -> None:
         return None
 

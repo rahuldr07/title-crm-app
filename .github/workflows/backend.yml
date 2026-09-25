@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
 
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7
         with:
@@ -57,11 +57,18 @@ jobs:
 
       - name: No breaking change to the contract
         working-directory: .
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if git cat-file -e HEAD^:contracts/openapi.yaml 2>/dev/null; then
-            mkdir -p /tmp/contract
-            git show HEAD^:contracts/openapi.yaml > /tmp/contract/base.yaml
-            docker run --rm -v /tmp/contract:/base -v "$PWD/contracts:/head" \
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "no earlier commit to compare the contract with"
+            exit 0
+          fi
+          git cat-file -e "$BASE^{commit}"
+          if git cat-file -e "$BASE:contracts/openapi.yaml" 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/contract"
+            git show "$BASE:contracts/openapi.yaml" > "$RUNNER_TEMP/contract/base.yaml"
+            docker run --rm -v "$RUNNER_TEMP/contract:/base:ro" -v "$PWD/contracts:/head:ro" \
               tufin/oasdiff@sha256:3b14fe0112e5d1bf862f91ab234a4bcd161a3f399e98f8b0b665ce70857694ac \
               breaking /base/base.yaml /head/openapi.yaml --fail-on ERR
           fi

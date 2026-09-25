@@ -128,7 +128,6 @@ addopts = ["--strict-markers", "--strict-config", "--import-mode=importlib"]
 filterwarnings = [
   "error",
   "ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning",
-  "ignore:Exception ignored while calling deallocator <function MemoryObject(Send|Receive)Stream.__del__:pytest.PytestUnraisableExceptionWarning",
 ]
 xfail_strict = true
 markers = ["concurrency: races run with asyncio.gather against the real database"]

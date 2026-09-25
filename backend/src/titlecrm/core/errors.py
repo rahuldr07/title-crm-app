@@ -97,6 +97,7 @@ PROBLEM_RESPONSES: dict[int | str, dict[str, object]] = {
         },
     }
     for status in (
+        HTTPStatus.BAD_REQUEST,
         HTTPStatus.UNAUTHORIZED,
         HTTPStatus.FORBIDDEN,
         HTTPStatus.NOT_FOUND,

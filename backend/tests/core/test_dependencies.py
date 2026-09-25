@@ -24,33 +24,33 @@ LATE_FAILURE = (
 def probe_app() -> FastAPI:
     app = create_app()
 
-    @app.post("/api/probe/number")
+    @app.post("/api/probe/number", tags=["probe"])
     async def take(ctx: Command) -> dict[str, int]:
         ctx.require("orders.create")
         return {"value": await next_number(ctx, Counter.ORDER)}
 
-    @app.get("/api/probe/number")
+    @app.get("/api/probe/number", tags=["probe"])
     async def peek(ctx: Query) -> dict[str, int | None]:
         return {"value": (await ctx.db.scalars(select(TenantCounter.value))).one_or_none()}
 
-    @app.post("/api/probe/late-failure")
+    @app.post("/api/probe/late-failure", tags=["probe"])
     async def late(ctx: Command) -> dict[str, int]:
         value = await next_number(ctx, Counter.ORDER)
         for statement in LATE_FAILURE:
             await ctx.db.execute(text(statement))
         return {"value": value}
 
-    @app.post("/api/probe/busy")
+    @app.post("/api/probe/busy", tags=["probe"])
     async def busy(ctx: Command) -> None:
         await ctx.db.execute(text("SET LOCAL lock_timeout = '100ms'"))
         await ctx.db.execute(text("SELECT pg_advisory_xact_lock(4242)"))
 
-    @app.post("/api/probe/duplicate")
+    @app.post("/api/probe/duplicate", tags=["probe"])
     async def duplicate(ctx: Command) -> None:
         for statement in LATE_FAILURE:
             await ctx.db.execute(text(statement.replace("DEFERRABLE INITIALLY DEFERRED", "")))
 
-    @app.post("/api/probe/write-in-query")
+    @app.post("/api/probe/write-in-query", tags=["probe"])
     async def write(ctx: Query) -> dict[str, int]:
         return {"value": await next_number(ctx, Counter.ORDER)}
 

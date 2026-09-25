@@ -44,11 +44,22 @@ def test_every_operation_declares_the_problem_responses() -> None:
         f"{method} {path}"
         for path, operations in document["paths"].items()
         for method, operation in operations.items()
-        if not {"401", "403", "404", "409", "422", "500"} <= operation["responses"].keys()
+        if not {"400", "401", "403", "404", "409", "422", "500"} <= operation["responses"].keys()
     ]
     assert missing == []
 
 
+def test_a_route_without_a_tag_cannot_be_added() -> None:
+    app = create_app()
+    with pytest.raises(IndexError):
+        app.add_api_route("/api/untagged", lambda: None)
+
+
+@pytest.mark.filterwarnings(
+    "ignore:Exception ignored while calling deallocator"
+    " <function MemoryObject(Send|Receive)Stream.__del__"
+    ":pytest.PytestUnraisableExceptionWarning"
+)
 @schema.parametrize()
 def test_every_operation_honours_its_contract(case: Case[Any]) -> None:
     case.call_and_validate()
