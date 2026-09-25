@@ -13,7 +13,7 @@ const HASH_FILES = /^(\.env.*|\.gitignore|\.gitattributes|CODEOWNERS)$/
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
-    if (SKIP_DIRS.has(name)) continue
+    if (SKIP_DIRS.has(name) || name.endsWith('.local')) continue
     const full = join(dir, name)
     if (statSync(full).isDirectory()) walk(full, out)
     else out.push(full.slice(ROOT.length + 1))
