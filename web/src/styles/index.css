@@ -1168,10 +1168,10 @@ html {
   font-weight: 700;
 }
 
-.tb .trow:not([role='button']) {
+.tb .trow:not([role='button'], [tabindex]) {
   cursor: default;
 }
-.tb .trow:not([role='button']):hover {
+.tb .trow:not([role='button'], [tabindex]):hover {
   background: none;
   box-shadow: none;
 }

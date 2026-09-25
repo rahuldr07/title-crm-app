@@ -116,7 +116,7 @@ const admin = async () => {
   console.log('\nregister rows reach their detail screen')
   await open(page, '/company')
   await tab(page, 'Staff')
-  await page.getByRole('button', { name: /^Uma Sankar / }).click()
+  await page.getByRole('row', { name: /^Uma Sankar / }).click()
   await expect('a roster row opens the person', async () => /\/staff\//.test(page.url()))
 
   console.log('\nperson detail')
@@ -206,7 +206,7 @@ const admin = async () => {
     async () =>
       (await page
         .getByRole('main')
-        .getByRole('button', { name: new RegExp(`^1 ${number} .*12 Journey St, Johnstown Cambria, PA`) })
+        .getByRole('row', { name: new RegExp(`^1 ${number} .*12 Journey St, Johnstown Cambria, PA`) })
         .count()) === 1,
   )
 
