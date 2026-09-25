@@ -24,6 +24,8 @@ there in the same change.
 
 ## Every change
 
+- A table declares its access and audit with `table_args()` or `company_table_args()`, and its
+  migration applies the same with `migrations/helpers.py` (`company_table()` for the common case).
 - Code goes in the module that owns the table it writes. Another module is reached through its
   `__init__.py`; an upward or undeclared call is a queued job (`core.jobs.defer`).
 - A service function starts with `ctx.require(...)`, never commits, and returns a schema built
@@ -55,9 +57,13 @@ Run everything from `backend/` with uv 0.12.18 or newer (`uv self update`).
 | `docker build -t titlecrm-backend .` | the one image; its default command is the API |
 | `uv run prek install` | the pre-commit hook for `backend/` (ruff, Pyrefly, import-linter) |
 | `uv lock --upgrade` | moves every pin forward, within the 7-day cooldown |
+| `uv run alembic upgrade head` | migrates the database `TITLECRM_OWNER_DATABASE_URL` names; the release step |
+| `uv run alembic revision --rev-id 0002 -m "add x"` | a new revision, written by hand |
 
 The gate, which CI (`.github/workflows/backend.yml`) runs on every change under `backend/`, then builds the image:
 
     uv run ruff format --check . && uv run ruff check . && uv run pyrefly check && uv run lint-imports && uv run pytest
 
 Settings come from `TITLECRM_*` environment variables (`core/config.py`); a missing or malformed one stops startup.
+
+The database tests start PostgreSQL 16 in Docker through testcontainers, so Docker must be running.

@@ -47,13 +47,12 @@ backend/
 ├── CLAUDE.md                  what an agent must know before touching backend/
 ├── TASKS.md                   tasks, settled decisions, library pins
 ├── pyproject.toml             dependencies and every tool's settings (ruff, pyrefly, pytest,
-│                              import-linter)
+│                              import-linter, alembic)
 ├── uv.lock
 ├── Dockerfile                 one image for the API and both workers
-├── alembic.ini
 ├── migrations/
 │   ├── env.py                 runs as the owner role, sync psycopg
-│   ├── helpers.py             enable_tenant_rls(), the audit trigger, INSERT-and-SELECT grants
+│   ├── helpers.py             enable_tenant_rls(), grant_app(), audit(), company_table()
 │   └── versions/
 ├── scripts/
 │   ├── seed.py                demo companies, people and orders for local and staging
@@ -61,6 +60,7 @@ backend/
 ├── src/titlecrm/
 │   ├── main.py                builds the FastAPI app: routers, middleware, error handlers
 │   ├── worker.py              builds the Procrastinate app, imports every jobs.py
+│   ├── metadata.py            imports every module's models.py for Alembic and the catalog tests
 │   ├── core/
 │   ├── infrastructure/
 │   └── modules/
@@ -94,6 +94,7 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `schemas.py` | the shared wire types: `Money` (a fixed-point string), `Instant` (UTC with `Z`), `Day`, `MonthKey`; `core`'s only Pydantic file, which rules may not import |
 | `dates.py` | `ZoneInfo` handling, date-only helpers, month keys, business-day arithmetic used by more than one module |
 | `models.py` | the three infrastructure tables: `tenant_counters`, `schedules`, `inbound_events` |
+| `orm.py` | `Base` with the constraint naming convention and type map (`str` is `text`, `datetime` is `timestamptz`, `Decimal` is `numeric(14,2)`); `Record` and `CompanyRecord` (UUIDv7 `id`, `tenant_id`, `created_at`, `updated_at`); `table_args()` and `company_table_args()`, which declare a table's access and audit; `Choice` and `one_of()` for enumerations; `APP_ROLE` |
 | `counters.py` | `next_number(ctx, kind)` |
 
 ### `infrastructure/`
@@ -397,7 +398,11 @@ every keystroke, consume counter numbers, fire the audit trigger and require wri
 | Role | Used by | Can |
 | --- | --- | --- |
 | owner | migrations, the release step | owns every table, function and policy |
-| `app` | the API and the workers | the grants each table needs; owns nothing; `NOBYPASSRLS` |
+| `titlecrm_app` | the API and the workers | the grants each table declares; owns nothing; `NOBYPASSRLS` |
+
+The first migration creates `titlecrm_app` without `LOGIN` if it is missing, so the owner needs
+`CREATEROLE`; the deployment (BE-11) gives it `LOGIN` and a password from the secret store. Roles
+belong to the cluster, so no downgrade drops it.
 
 There is no third role that bypasses row-level security. Reads across companies go through a short
 list of `SECURITY DEFINER` functions (below), and a bypass role would make every query that used
@@ -530,8 +535,15 @@ when the email arrives.
 
 ### ORM conventions
 
-- One `models.py` per module; `titlecrm/modules/__init__.py` imports all of them so Alembic sees
-  the whole metadata.
+- One `models.py` per module; `titlecrm/metadata.py` imports every one, so Alembic and the
+  catalog tests see the whole metadata.
+- Every table declares its access for the app role (`crud`, `append` or `read`) and whether it is
+  audited, through `table_args()` or `company_table_args()` in `core/orm.py`; a company table
+  also gets its `(tenant_id, id)` key from `company_table_args()`. The migration writes the same
+  thing with the helpers in `migrations/helpers.py`, and the catalog tests fail when the
+  database and the declaration differ.
+- Enumerations are `text` with a `CHECK` (`Choice` and `one_of()`), never a native enum or a
+  `varchar(n)`, so adding a value is one expand step.
 - Relationships only between a module's own tables, always `lazy="raise"`; load them with
   `selectinload`. Across modules, write the query.
 - Lists and loaders order by a stable key (`ORDER BY created_at, id`). The assignment engine's
@@ -559,7 +571,10 @@ Two layers, because they answer different questions.
   request id, command and reason read from the transaction's settings. `ctx.set_command()` is what
   puts the command and reason there. The trigger catches every write, including jobs and changes
   made in SQL during an incident. `audit_log` is partitioned by month; the app role may insert
-  into it and read it (the audit screen), never update or delete.
+  into it and read it (the audit screen), never update or delete. Months exist through December
+  2027 beside a default partition, so an audited write never fails for want of one; BE-05's
+  partition job keeps months ahead and alerts when the default partition holds rows. A column
+  the trigger must not copy (a ciphertext) is named in `audit(table, exclude=...)`.
 - **What happened, in business terms.** Each module keeps the history its screens show in its own
   event table: `order_events` (status changes, reassignments, product changes with the old and new
   values and the SLA they re-read), leave decisions with their reasons. These are written by the
@@ -583,8 +598,13 @@ Changes that affect running code go through expand and contract:
 Migrations run once per release as a separate step with the owner's credentials, before the new
 code rolls out. The API's readiness check fails while the database is behind the revision the code
 expects. A downgrade is written for simple reversible changes and not required for destructive
-ones: fixing forward is safer than rolling back a production schema. Squawk lints every migration
-in CI.
+ones: fixing forward is safer than rolling back a production schema.
+
+Revisions are numbered and hand-written (`uv run alembic revision --rev-id 0002 -m "..."`);
+autogenerate output is a draft to read, not a migration. The test gate runs pytest-alembic (one
+head, upgrade through every revision, up and down again, and the models matching the migrated
+schema) and Squawk over the offline SQL of every revision. Each migration sets `lock_timeout` to
+5 seconds and `statement_timeout` to 60, so it fails fast rather than queueing the API behind it.
 
 ## 6. Concurrency
 
@@ -1016,11 +1036,11 @@ A rule that only lives in this file will be broken. Each rule below has a check 
 | No clock, random or id generation in rules | ruff banned-API settings scoped to `**/rules.py` and `**/rules/` |
 | Every public service function calls `ctx.require()` first, except those other modules call through `__init__.py`; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` |
 | Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` (from BE-05, which writes `defer`) and a runtime check in `defer` |
-| Row-level security enabled and forced with `USING` and `WITH CHECK` on every company table; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/`, reading the PostgreSQL catalog |
+| Row-level security enabled and forced with `USING` and `WITH CHECK` on every company table; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/test_catalog.py`, reading the models and the PostgreSQL catalog |
 | `reports` never writes | its transactions are read-only; PostgreSQL refuses the write |
 | No outside call inside a transaction | the check in every `infrastructure/` client |
 | No stale or broken API contract | the export check and oasdiff in CI |
-| Safe migrations | Squawk and pytest-alembic in CI |
+| Safe migrations | `tests/migrations/`: pytest-alembic and Squawk, in the test gate |
 | No code comments or docstrings | `tests/architecture/test_source.py`, reading tokens and the syntax tree of every file in `backend/`; the web hygiene test covers `web/` |
 
 ## 17. Not doing, and why
