@@ -1,19 +1,20 @@
-import unicodedata
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Request, Response
-from sqlalchemy import text, update
+from fastapi import APIRouter, BackgroundTasks, Request, Response
+from sqlalchemy import Row, select, text, update
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.context import STEP_UP, RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Command, Identity, Query
-from titlecrm.core.errors import Conflict, Invalid, Unauthorized
+from titlecrm.core.errors import Conflict, Forbidden, Invalid, Unauthorized
 from titlecrm.core.middleware import client_key
-from titlecrm.modules.auth import challenges, guards
-from titlecrm.modules.auth.challenges import EXPIRED, Pending, methods_of
+from titlecrm.modules.auth import challenges, guards, links, passwords, service
+from titlecrm.modules.auth.challenges import EXPIRED, Check, Pending, methods_of
 from titlecrm.modules.auth.dependencies import (
     CHALLENGE_COOKIE,
     COOKIE,
@@ -24,6 +25,7 @@ from titlecrm.modules.auth.dependencies import (
     device_hash,
 )
 from titlecrm.modules.auth.flows import (
+    FIND,
     SIGNED_OUT,
     Reauth,
     claim_reauth,
@@ -49,6 +51,8 @@ from titlecrm.modules.auth.rules import (
     DISABLE_AT,
     FACTOR_FAILURES,
     ChallengeState,
+    LinkPurpose,
+    normal_email,
     usable,
 )
 from titlecrm.modules.auth.schemas import (
@@ -56,11 +60,20 @@ from titlecrm.modules.auth.schemas import (
     AuthenticatorSetupOut,
     ChallengeOut,
     CsrfOut,
+    EmailChangeCreate,
+    InviteCreate,
+    InvitedOut,
+    LinkCreate,
+    LinkOut,
+    LinkPasswordCreate,
+    LinkRequestCreate,
     MeOut,
     NextStepOut,
     PasskeyAssertionCreate,
     PasskeyCreate,
     PasskeyOptionsOut,
+    PasswordChangeCreate,
+    PasswordResetCreate,
     PasswordSignInCreate,
     RecoveryCodeCreate,
     SessionOut,
@@ -70,7 +83,6 @@ from titlecrm.modules.auth.schemas import (
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
-FIND = text("SELECT * FROM find_accounts(:email)")
 CHALLENGE = text("SELECT * FROM challenge_by_token(:hash)")
 PARITY = text("SELECT 1")
 VERIFIES = 3
@@ -80,7 +92,7 @@ FAILED = (
 )
 MISSED = "That did not match; try again, or use another method."
 FIELD = {"password": "password", "totp": "code", "passkey": "credential"}
-type Check = Callable[[RequestContext, Pending], Awaitable[list[str] | None]]
+BREACHED = "This password appeared in a data breach; reset it to sign in."
 type Knows = Callable[[RequestContext, Reauth], Awaitable[bool]]
 
 
@@ -94,13 +106,48 @@ def forget(response: Response, name: str) -> None:
     response.delete_cookie(name, path="/", secure=True, httponly=True, samesite="strict")
 
 
+async def after_password(
+    engine: AsyncEngine,
+    matched: tuple[Row[Any], str | None],
+    password: str,
+    device: bytes | None,
+    claim: guards.Claim,
+) -> tuple[str, list[str]]:
+    account, fresh = matched
+    company = company_of(account.tenant_id, account.account_id)
+    found = None if account.password_checked else await passwords.breached(password)
+    if found:
+        async with transaction(engine, company) as ctx:
+            await record(ctx, "sign_in.password_breached", account.account_id)
+        raise Forbidden("auth.password_breached", BREACHED)
+    async with transaction(engine, company) as ctx:
+        current = await ctx.db.scalar(
+            select(Account.id)
+            .where(Account.id == account.account_id, Account.password_hash == account.password_hash)
+            .with_for_update()
+        )
+        if current is not None:
+            changes: dict[str, Any] = {} if fresh is None else {"password_hash": fresh}
+            if found is False:
+                changes["password_checked_at"] = ctx.now
+            if changes:
+                await ctx.db.execute(
+                    update(Account).where(Account.id == account.account_id).values(**changes)
+                )
+            challenge = await open_challenge(ctx, account.account_id)
+            await record(ctx, "sign_in.password_ok", account.account_id)
+            return challenge, await methods_of(ctx, account.account_id)
+        await guards.give_back(ctx, account.account_id, device, claim)
+    raise Unauthorized("auth.sign_in_failed", FAILED)
+
+
 @router.post("/sign-in/password")
 async def sign_in_with_password(
     body: PasswordSignInCreate, request: Request, response: Response
 ) -> ChallengeOut:
     client, limiter = client_key(request.scope), client_failures(request)
     with limiter.attempt(client):
-        email = unicodedata.normalize("NFC", body.email).strip().casefold()
+        email = normal_email(body.email)
         engine = request.app.state.engine
         anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.sign_in"))
         async with transaction(engine, anonymous) as ctx:
@@ -142,20 +189,8 @@ async def sign_in_with_password(
                 "This email signs in to more than one company; choose one.",
                 fields={"company": ", ".join(row.company for row, _ in matched)},
             )
-        account, fresh = matched[0]
-        async with transaction(engine, company_of(account.tenant_id, account.account_id)) as ctx:
-            if fresh is not None:
-                await ctx.db.execute(
-                    update(Account)
-                    .where(
-                        Account.id == account.account_id,
-                        Account.password_hash == account.password_hash,
-                    )
-                    .values(password_hash=fresh)
-                )
-            challenge = await open_challenge(ctx, account.account_id)
-            await record(ctx, "sign_in.password_ok", account.account_id)
-            methods = await methods_of(ctx, account.account_id)
+        claim = claims[matched[0][0].account_id]
+        challenge, methods = await after_password(engine, matched[0], body.password, device, claim)
         cookie(response, CHALLENGE_COOKIE, challenge, int(CHALLENGE_LIFETIME.total_seconds()))
         return ChallengeOut(
             next="second_factor" if methods else "enrol_second_factor", methods=methods
@@ -176,6 +211,9 @@ async def challenged(request: Request) -> AsyncIterator[tuple[RequestContext, Pe
         raise Unauthorized("auth.challenge_expired", EXPIRED)
     pending = Pending(found.challenge_id, found.tenant_id, found.account_id)
     async with transaction(engine, company_of(pending.tenant_id, pending.account_id)) as ctx:
+        await ctx.db.execute(
+            select(Account.id).where(Account.id == pending.account_id).with_for_update()
+        )
         yield ctx, pending
 
 
@@ -428,3 +466,117 @@ async def unlock_with_passkey(
 ) -> NextStepOut:
     await reauthenticate(request, response, None, "passkey", passkey(body))
     return NextStepOut(next="unlocked")
+
+
+@router.post("/accounts", status_code=201)
+async def invite_account(body: InviteCreate, ctx: Command) -> InvitedOut:
+    return await service.invite_account(ctx, body.email, body.name)
+
+
+@router.post("/accounts/{account_id}/invite", status_code=202)
+async def resend_invite(account_id: UUID, ctx: Command) -> InvitedOut:
+    return await service.resend_invite(ctx, account_id)
+
+
+@router.post("/links/check")
+async def check_link(body: LinkCreate, request: Request) -> LinkOut:
+    return await links.check_link(request.app.state.engine, body.token)
+
+
+@router.post("/invite/accept")
+async def accept_invite(body: LinkPasswordCreate, request: Request) -> NextStepOut:
+    await links.accept_invite(request.app.state.engine, body.token, body.password)
+    return NextStepOut(next="sign_in")
+
+
+@router.post("/invite/renew", status_code=202)
+async def renew_invite(body: LinkCreate, request: Request) -> NextStepOut:
+    await links.renew_invite(request.app.state.engine, body.token)
+    return NextStepOut(next="check_email")
+
+
+def request_link(
+    purpose: LinkPurpose, body: LinkRequestCreate, request: Request, tasks: BackgroundTasks
+) -> NextStepOut:
+    engine, client = request.app.state.engine, client_key(request.scope)
+    tasks.add_task(links.request_link, engine, purpose, body.email, body.company, client)
+    return NextStepOut(next="check_email")
+
+
+@router.post("/password-reset", status_code=202)
+async def forgot_password(
+    body: LinkRequestCreate, request: Request, tasks: BackgroundTasks
+) -> NextStepOut:
+    return request_link(LinkPurpose.RESET, body, request, tasks)
+
+
+@router.post("/password-reset/passkey-options")
+async def reset_passkey_options(body: LinkCreate, request: Request) -> PasskeyOptionsOut:
+    options = await links.reset_passkey_options(request.app.state.engine, body.token)
+    return PasskeyOptionsOut(options=options)
+
+
+def factor_of(body: PasswordResetCreate) -> tuple[str, Check] | None:
+    code, recovery_code, credential = body.code, body.recovery_code, body.credential
+    if code is not None:
+        return "totp", lambda ctx, found: challenges.use_totp(ctx, found, code)
+    if recovery_code is not None:
+        return "recovery_code", lambda ctx, found: challenges.use_recovery_code(
+            ctx, found, recovery_code
+        )
+    if credential is not None:
+        return "passkey", lambda ctx, found: challenges.use_passkey(ctx, found, credential)
+    return None
+
+
+@router.post("/password-reset/complete")
+async def complete_reset(
+    body: PasswordResetCreate, request: Request, response: Response
+) -> NextStepOut:
+    await links.complete_reset(
+        request.app.state.engine,
+        body.token,
+        body.password,
+        factor_of(body),
+        client_key(request.scope),
+    )
+    forget(response, COOKIE)
+    return NextStepOut(next="sign_in")
+
+
+@router.post("/recovery", status_code=202)
+async def request_recovery(
+    body: LinkRequestCreate, request: Request, tasks: BackgroundTasks
+) -> NextStepOut:
+    return request_link(LinkPurpose.RECOVERY, body, request, tasks)
+
+
+@router.post("/recovery/complete")
+async def complete_recovery(
+    body: LinkPasswordCreate, request: Request, response: Response
+) -> NextStepOut:
+    await links.complete_recovery(
+        request.app.state.engine, body.token, body.password, client_key(request.scope)
+    )
+    forget(response, COOKIE)
+    return NextStepOut(next="sign_in")
+
+
+@router.post("/password")
+async def change_password(body: PasswordChangeCreate, request: Request, who: Who) -> NextStepOut:
+    await links.change_password(
+        request.app.state.engine, who, body, client_key(request.scope), device_hash(request)
+    )
+    return NextStepOut(next="done")
+
+
+@router.post("/email-change", status_code=202)
+async def request_email_change(body: EmailChangeCreate, ctx: Command) -> NextStepOut:
+    await links.request_email_change(ctx, body.email)
+    return NextStepOut(next="check_email")
+
+
+@router.post("/email-change/confirm")
+async def confirm_email_change(body: LinkCreate, request: Request) -> NextStepOut:
+    await links.confirm_email_change(request.app.state.engine, body.token)
+    return NextStepOut(next="email_changed")

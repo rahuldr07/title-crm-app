@@ -1599,6 +1599,7 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
+    { name = "httpx2" },
     { name = "limits" },
     { name = "opentelemetry-instrumentation-fastapi" },
     { name = "opentelemetry-instrumentation-sqlalchemy" },
@@ -1622,7 +1623,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "grimp" },
-    { name = "httpx2" },
     { name = "hypothesis" },
     { name = "import-linter" },
     { name = "prek" },
@@ -1645,6 +1645,7 @@ prod = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.20.0" },
     { name = "fastapi", specifier = "==0.141.1" },
+    { name = "httpx2", specifier = ">=2.13" },
     { name = "limits", specifier = ">=5.8.0" },
     { name = "opentelemetry-instrumentation-fastapi", specifier = ">=0.65b0" },
     { name = "opentelemetry-instrumentation-sqlalchemy", specifier = ">=0.65b0" },
@@ -1668,7 +1669,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "grimp", specifier = ">=3.17" },
-    { name = "httpx2", specifier = ">=2.13" },
     { name = "hypothesis", specifier = ">=6.168.0" },
     { name = "import-linter", specifier = ">=2.15" },
     { name = "prek", specifier = ">=0.5.3" },

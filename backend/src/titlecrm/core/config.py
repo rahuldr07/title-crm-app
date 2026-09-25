@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     password_pepper: SecretStr | None = None
     allowed_origins: list[str] = []
     passkey_rp_id: str | None = None
+    app_base_url: str = "http://localhost:5173"
+    email_from: str | None = None
+    resend_api_key: SecretStr | None = None
     forwarded_allow_ips: str | None = Field(default=None, validation_alias="FORWARDED_ALLOW_IPS")
 
 
@@ -38,3 +41,14 @@ class MigrationSettings(BaseSettings):
 @cache
 def settings() -> Settings:
     return Settings()
+
+
+def unsendable(found: Settings) -> list[str]:
+    return [
+        name
+        for name, value in (
+            ("TITLECRM_EMAIL_FROM", found.email_from),
+            ("TITLECRM_RESEND_API_KEY", found.resend_api_key),
+        )
+        if value is None
+    ]

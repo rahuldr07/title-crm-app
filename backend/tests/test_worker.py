@@ -23,3 +23,13 @@ def test_the_worker_refuses_to_start_without_settings() -> None:
     result = run(["--one-shot"], without_settings())
     assert result.returncode != 0
     assert "database_url" in result.stdout + result.stderr
+
+
+def test_a_staging_worker_refuses_to_start_without_a_sender_or_resend_key() -> None:
+    staging = without_settings() | {
+        "TITLECRM_ENVIRONMENT": "staging",
+        "TITLECRM_DATABASE_URL": "postgresql://app@localhost/titlecrm",
+    }
+    result = run(["--one-shot"], staging)
+    assert result.returncode != 0
+    assert "TITLECRM_EMAIL_FROM, TITLECRM_RESEND_API_KEY" in result.stdout + result.stderr

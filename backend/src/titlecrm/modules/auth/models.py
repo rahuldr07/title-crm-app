@@ -3,15 +3,24 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, ForeignKeyConstraint, Index, LargeBinary, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    LargeBinary,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Choice, CompanyRecord, Record, company_table_args, one_of
+from titlecrm.modules.auth.rules import LinkPurpose
 
 
 class AccountStatus(StrEnum):
     ACTIVE = "active"
     DISABLED = "disabled"
+    INVITED = "invited"
 
 
 class Account(CompanyRecord):
@@ -26,6 +35,8 @@ class Account(CompanyRecord):
         Choice(AccountStatus), default=AccountStatus.ACTIVE
     )
     password_hash: Mapped[str | None]
+    invited_at: Mapped[datetime | None]
+    password_checked_at: Mapped[datetime | None]
 
 
 class AccountSession(CompanyRecord):
@@ -138,3 +149,51 @@ class SecurityEvent(Record):
     account_id: Mapped[UUID | None]
     kind: Mapped[str]
     detail: Mapped[dict[str, Any]]
+
+
+class AccountLink(CompanyRecord):
+    __tablename__ = "account_links"
+    __table_args__ = company_table_args(
+        owned_by_account(),
+        one_of("purpose", LinkPurpose),
+        CheckConstraint("(purpose = 'email_change') = (new_email IS NOT NULL)", name="new_email"),
+        Index("ix_account_links_token_hash", "token_hash"),
+        Index("ix_account_links_account_id", "account_id"),
+        audited=False,
+    )
+
+    account_id: Mapped[UUID]
+    purpose: Mapped[LinkPurpose] = mapped_column(Choice(LinkPurpose))
+    token_hash: Mapped[bytes] = mapped_column(LargeBinary())
+    expires_at: Mapped[datetime]
+    used_at: Mapped[datetime | None]
+    revoked_at: Mapped[datetime | None]
+    failures: Mapped[int] = mapped_column(default=0, server_default="0")
+    passkey_challenge: Mapped[bytes | None] = mapped_column(LargeBinary())
+    new_email: Mapped[str | None]
+
+
+class EmailKind(StrEnum):
+    INVITE = "invite"
+    RESET = "password_reset"
+    CHANGED = "password_changed"
+    EMAIL_CHANGE = "email_change"
+    EMAIL_CHANGED = "email_changed"
+    RECOVERY = "recovery"
+    SECOND_FACTORS_REMOVED = "second_factors_removed"
+
+
+class AuthEmail(CompanyRecord):
+    __tablename__ = "auth_emails"
+    __table_args__ = company_table_args(
+        owned_by_account(), one_of("kind", EmailKind), audited=False
+    )
+
+    account_id: Mapped[UUID]
+    kind: Mapped[EmailKind] = mapped_column(Choice(EmailKind))
+    to_address: Mapped[str]
+    subject: Mapped[str]
+    body: Mapped[str]
+    sealed_token: Mapped[bytes | None] = mapped_column(LargeBinary())
+    sent_at: Mapped[datetime | None]
+    provider_id: Mapped[str | None]

@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid7
@@ -22,9 +23,10 @@ from titlecrm.modules.auth.factors import (
     registration,
     shown,
 )
-from titlecrm.modules.auth.flows import issue_session, record
+from titlecrm.modules.auth.flows import issue_session, record, revoke_links
 from titlecrm.modules.auth.models import (
     Account,
+    AccountLink,
     AccountSession,
     LoginChallenge,
     Passkey,
@@ -42,6 +44,10 @@ class Pending:
     challenge_id: UUID
     tenant_id: UUID
     account_id: UUID
+    holder: type[LoginChallenge] | type[AccountLink] = LoginChallenge
+
+
+type Check = Callable[[RequestContext, Pending], Awaitable[list[str] | None]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +120,7 @@ async def issue_recovery_codes(ctx: RequestContext, account: UUID) -> list[str]:
         RecoveryCode(tenant_id=ctx.tenant_id, account_id=account, code_hash=hashed)
         for hashed in hashes
     )
+    await revoke_links(ctx, account)
     await record(ctx, "recovery_codes.issued", account)
     return [shown(code) for code in codes]
 
@@ -216,16 +223,16 @@ async def use_recovery_code(ctx: RequestContext, found: Pending, code: str) -> l
 
 async def _set_passkey_challenge(ctx: RequestContext, found: Pending, value: bytes | None) -> None:
     await ctx.db.execute(
-        update(LoginChallenge)
-        .where(LoginChallenge.id == found.challenge_id)
+        update(found.holder)
+        .where(found.holder.id == found.challenge_id)
         .values(passkey_challenge=value)
     )
 
 
 async def _take_passkey_challenge(ctx: RequestContext, found: Pending) -> bytes | None:
     challenge = await ctx.db.scalar(
-        select(LoginChallenge.passkey_challenge)
-        .where(LoginChallenge.id == found.challenge_id)
+        select(found.holder.passkey_challenge)
+        .where(found.holder.id == found.challenge_id)
         .with_for_update()
     )
     await _set_passkey_challenge(ctx, found, None)

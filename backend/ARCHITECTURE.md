@@ -111,7 +111,8 @@ One thin client per outside system. Each refuses to run while a database transac
 | File | Talks to |
 | --- | --- |
 | `http_client.py` | any HTTP API, through httpx2 with stamina retries and timeouts |
-| `email.py` | Resend (send), with its idempotency key |
+| `email.py` | Resend (send) through its REST endpoint with httpx2 and the idempotency key; in development and test only, a console backend that keeps the message in memory |
+| `pwned.py` | Have I Been Pwned's padded range API (the only client a request calls directly: section 10) |
 | `storage.py` | the S3-compatible bucket; pre-signed upload and download URLs |
 | `ai.py` | Claude through the anthropic SDK: structured outputs, US inference, cached prompt |
 | `pdf.py` | WeasyPrint in a child process with time and memory limits; pikepdf encryption |
@@ -504,8 +505,12 @@ inbound address for intake, tenant lookup by endpoint secret for webhooks, the u
 and the suspend and plan changes for the owner console, provisioning a new company, and the
 three that let the platform-scope jobs cross companies: `claim_due_schedules()`,
 `advance_schedule()` and `count_unhandled_events()`. Each refuses to run outside the platform scope.
-Sign-in adds `find_accounts()`, `session_by_token()`, `touch_session()` and `challenge_by_token()`
-(anonymous scope only) and `record_security_event()` (any scope). The failure counters, known
+Sign-in adds `find_accounts()`, `session_by_token()`, `touch_session()`, `challenge_by_token()`
+and `link_by_token()` (anonymous scope only) and `record_security_event()` (any scope).
+`link_by_token()` returns an invite, reset, email-change or recovery link's company, account,
+purpose, expiry, use, revocation and failures, with the account's status and invitation start, and
+nothing about the person; it returns spent links too, because an expired invitation may still be
+renewed. The failure counters, known
 devices, step-up and unlock add none: each read or write runs in the company one of these functions
 named, under row-level security.
 
@@ -829,6 +834,11 @@ has to be allowed for the intake address.
   row id. A retry sends exactly the same content.
 - An outgoing webhook is a frozen row in `integrations` (endpoint, event type, payload, signature
   per Standard Webhooks), delivered by a job with backoff. A retry sends the same payload.
+- Sign-in mail (invites, resets, email changes, recovery and their notices) does not go through
+  `notifications`: `auth` is foundation and may not import an outbound module, and the link, its
+  email and the job must commit together. `auth` keeps its own frozen outbox, `auth_emails`, which
+  the `auth.send_email` job sends through `infrastructure/email.py` under the key
+  `auth-email/<row id>`; section 10 has the rest.
 - Slack messages, QuickBooks syncs and Zapier REST hooks are jobs in `integrations`. QuickBooks is
   driven by its webhooks and change-data-capture, never by polling, because its reads are metered.
 
@@ -841,9 +851,10 @@ per-account failure counters, invites and resets with single-use hashed tokens a
 section is the specification; this file adds only where it sits:
 
 - all of it lives in `auth`; its tables (`accounts`, `account_sessions`, `login_challenges`,
-  `sign_in_guards`, `known_devices`, `security_events` and the factor tables) are company tables,
+  `sign_in_guards`, `known_devices`, `account_links`, `auth_emails`, `security_events` and the
+  factor tables) are company tables,
   reached before sign-in only through the anonymous-scope functions `find_accounts()`,
-  `session_by_token()` and `challenge_by_token()`;
+  `session_by_token()`, `challenge_by_token()` and `link_by_token()`;
 - an account is a company row, unique on (company, email). One email may sign in to several
   companies: the password is checked against each, and only when it matches more than one does the
   answer (409 `auth.choose_company`) name them, so nothing reveals whether an email exists;
@@ -864,12 +875,14 @@ section is the specification; this file adds only where it sits:
 - passwords are Argon2id (64 MiB, 3 passes, parallelism 4) over an HMAC-SHA-256 of the NFC password
   under `TITLECRM_PASSWORD_PEPPER`, stored as `p1$<argon2 hash>` so the pepper can be rotated;
   hashing runs on at most four worker threads, a hash with outdated parameters is replaced at
-  sign-in unless another sign-in replaced it first, and every sign-in costs three hashes whether
+  sign-in (under the account lock, only while it is still the hash that was verified; a sign-in
+  that lost that race to a rehash, a reset or a change answers 401 and is not counted), and every
+  sign-in costs three hashes whether
   the email matches none, one or several accounts (at most three companies are tried), so timing
   reveals nothing. `weakness()` refuses fewer than 15 or more
   than 128 characters, the company's, the person's or the product's name, and a zxcvbn score below
-  3 (scored on the first 72 characters, under a lock); the Have I Been Pwned check arrives with
-  BE-08d;
+  3 (scored on the first 72 characters, under a lock), and `passwords.screened()` then asks Have
+  I Been Pwned (below);
 - the security log is written through `record_security_event()`, in its own transaction where a
   failure must survive the rollback; a failed attempt is logged in each company the email belongs
   to, with the client's address, and one for an unknown email has no company. The function writes
@@ -903,9 +916,10 @@ section is the specification; this file adds only where it sits:
   50 the password is disabled, which is `failures >= 50` and no separate status. A refused claim
   gets the decoy hash and the same 401 as a wrong password; an unknown email runs one `SELECT 1`
   transaction where a known one runs its claim, so the answer and the number of transactions
-  before Argon2 match. Second-factor, step-up and unlock misses add one without a gate. Only a
-  completed sign-in resets the count; a claim whose password matched stays counted until then, and
-  a matched sign-in gives back the claims of the other companies the email belongs to;
+  before Argon2 match. Second-factor, step-up and unlock misses, and reset and recovery misses, add
+  one without a gate. Only a completed sign-in or a completed reset resets the count; a claim whose
+  password matched stays counted until then, and a matched sign-in gives back the claims of the
+  other companies the email belongs to;
 - a completed sign-in sets `__Host-Http-tcrm_device` (a year, one token per browser) and remembers
   its SHA-256 in `known_devices` for that account, at most 10 per account. A known browser skips the
   account's wait and its disable and has 5 failures of its own before it falls back to them, so an
@@ -942,8 +956,83 @@ section is the specification; this file adds only where it sits:
   so an owner who reacts to an attack keeps one browser that can still sign in. Revoking another
   person's
   sessions waits for BE-09's capability and will call `flows.revoke_all_sessions()`;
-- staging and production refuse to start without `TITLECRM_ALLOWED_ORIGINS` or
-  `TITLECRM_PASSKEY_RP_ID`, with
+- invites, resets, email changes and recovery use one-time links in `account_links`
+  (unaudited: it holds token hashes, and the security log records what happened). A token is
+  `secrets.token_urlsafe(32)`, stored only as its SHA-256, has one purpose (`invite`, `reset`,
+  `email_change`, `recovery`), and is found through `link_by_token()`. It sits after `#` in a link
+  built from `TITLECRM_APP_BASE_URL` (`/invite`, `/reset-password`, `/confirm-email`,
+  `/recover`), so mail scanners never send it; `POST /api/auth/links/check` and the reset's passkey
+  options read a link without consuming it, and only the form submit claims it, with one
+  conditional UPDATE on `used_at`, `revoked_at`, `expires_at` and `failures`. A newer link revokes
+  the older unused ones of its purpose, and any password, email or second-factor change (including
+  every enrolment, through `issue_recovery_codes()`) revokes them all. Revoking sets `revoked_at`
+  and never moves `expires_at`, so a claim whose request clock started earlier still fails. Each
+  account gets at most one link of a purpose a minute, five an hour and ten a day
+  (`rules.may_send`): silently for anonymous callers, 429 `auth.sent_recently` for an admin. A
+  dead link answers 410 `auth.link_expired`, never 401, which the front end keeps for "sign in";
+- the link flows (`auth/links.py`) sit beside `flows.py` and `challenges.py`, outside the
+  `ctx.require()` rule: their authority is the link token, or the caller's own session plus the
+  current password or a step-up. Only the admin side, `auth/service.py`, requires
+  `accounts.invite` (for inviting and resending; BE-09 grants it to the admin role);
+- an admin invites with `POST /api/auth/accounts`: an `invited` account (unique on company and
+  email; a concurrent twin gets 409 `auth.email_taken`) with no password, which cannot sign in or
+  hold a session, and a 24-hour link. `POST /api/auth/accounts/{id}/invite` resends it and restarts
+  the 14-day invitation window (`accounts.invited_at`); inside that window the invitee can renew an
+  expired link with `POST /api/auth/invite/renew`, which answers 202 either way. Accepting sets the
+  password, makes the account `active` and does not sign in;
+- forgot-password (`POST /api/auth/password-reset`) and recovery (`POST /api/auth/recovery`)
+  answer 202 before any lookup and do the work in `BackgroundTasks`, so status, body and time are
+  the same for every email; there each client may ask 10 times an hour (`links.limiter`, in memory
+  per process, until ALTCHA arrives with BE-34), and each company the email belongs to gets its own
+  link. A reset link lasts 30 minutes and needs an authenticator code, a passkey (its challenge
+  kept on the link, never in a login challenge) or a recovery code, except for an account that has
+  never enrolled a factor and never held a session, which the link alone may reset. The reset
+  screens the new password first, then locks the account, re-reads the link under that lock and
+  checks it before any factor, so at most 5 factor checks ever run on one link; a spent link then
+  answers exactly like a wrong factor (422 `auth.second_factor_failed`) and consumes no code. A
+  miss adds to the link's `failures` and to the account's counter and survives the 422. A reset
+  ignores the account's wait, sets the password, clears the counter (so a password disabled at 50
+  failures works again), ends every session and open login challenge, revokes every link, never
+  signs in, and mails a notice;
+- the recovery link is for someone who lost every second factor: it lasts 24 hours and, with the
+  account's current password (`POST /api/auth/recovery/complete`), removes every authenticator,
+  passkey and recovery code, ends every session and login challenge, revokes every link and mails
+  a notice, all under the account lock. It never signs in; the next sign-in enrols a factor again.
+  A wrong password counts on the link's `failures` and the account's counter, and a spent link
+  answers like a wrong password. It lowers 2FA to mailbox plus password, which the spec allows;
+- `POST /api/auth/password` changes a signed-in person's password given the current one. It
+  screens the new password, claims an attempt on the account's counter (429 `auth.wait` while the
+  account waits; a known browser is exempt), and on success gives the attempt back, ends every
+  other session and every open login challenge, revokes every link and mails a notice. It depends
+  on `Identity`, not `Command`, so no transaction is open while Argon2 or Have I Been Pwned runs;
+- an email change needs a step-up. `POST /api/auth/email-change` answers 202 whatever happens,
+  sends a 24-hour link only to the new address, and changes nothing until
+  `POST /api/auth/email-change/confirm`, which needs no session, moves the email (a concurrent
+  twin gets 409 `auth.email_taken`) and mails a notice to the old address. The request refuses
+  display-name and list syntax, so the stored address is exactly where Resend delivers;
+- every password set (accept, reset, change) is screened by `weakness()` and then by Have I Been
+  Pwned's padded range API (`infrastructure/pwned.py`, the one outside call a request makes, from
+  `auth.passwords` only, with no transaction open and a 3-second timeout). A breached password is
+  refused (422 `auth.breached_password`); if the service fails, the password is accepted and
+  `accounts.password_checked_at` stays NULL. Password sign-in re-checks such a password only after
+  it matched, and refuses a breached one (403 `auth.password_breached`) until a reset. It then
+  re-reads the account `FOR UPDATE` with the hash it verified: if a reset or change won the race,
+  the answer is 401 and the attempt is given back;
+- one lock order holds everywhere: the account row, then the link, the factor rows, login
+  challenges, sessions and finally `sign_in_guards`. Every challenge step locks the account at the
+  top of `challenged()`, before its factor check, so a sign-in step and a reset or recovery for the
+  same account run one after the other;
+- the link row, its email row in `auth_emails` and the `auth.send_email` job commit together. The
+  email body is frozen when queued, with the marker `[[token]]` where the token goes; the raw token
+  is sealed into `sealed_token` (bound to table, column and row) and is nowhere else: not in job
+  arguments, events or logs. The job unseals it, sends the identical text under the key
+  `auth-email/<row id>` with no transaction open, and wipes `sealed_token` in the UPDATE that sets
+  `sent_at`. Without `TITLECRM_RESEND_API_KEY` and `TITLECRM_EMAIL_FROM` only development and test
+  send, to the console backend; elsewhere the job fails and retries, and the worker refuses to
+  start;
+- staging and production refuse to start without `TITLECRM_ALLOWED_ORIGINS`,
+  `TITLECRM_PASSKEY_RP_ID`, `TITLECRM_EMAIL_FROM` or `TITLECRM_RESEND_API_KEY`, with
+  `TITLECRM_APP_BASE_URL` not on `https://` or ending in `/`, with
   `TITLECRM_SESSION_SECRET` or `TITLECRM_PASSWORD_PEPPER` missing or shorter than 32 characters,
   or with `FORWARDED_ALLOW_IPS` unset or containing `*`: behind a load balancer every client would
   otherwise share one address and one failure limit, and `*` would let anyone forge it.
@@ -1211,7 +1300,7 @@ A rule that only lives in this file will be broken. Each rule below has a check 
 | Rule | Check |
 | --- | --- |
 | `core` imports no module; `infrastructure` imports only `core`; rules import no ORM, Pydantic, web framework or outside client | import-linter contracts in `pyproject.toml` |
-| Group directions; other modules reached only through `__init__.py` (`reports` may also read `models.py`); `infrastructure` only from `jobs.py` and outbound modules; business modules import exactly what they declare; no cycles | `tests/architecture/test_modules.py`, reading the import graph with grimp against `dependencies.py` |
+| Group directions; other modules reached only through `__init__.py` (`reports` may also read `models.py`); `infrastructure` only from `jobs.py` and outbound modules, plus the one synchronous call from `auth.passwords` to `infrastructure.pwned` (a password cannot be queued); business modules import exactly what they declare; no cycles | `tests/architecture/test_modules.py`, reading the import graph with grimp against `dependencies.py` |
 | No clock, random or id generation in rules | ruff banned-API settings scoped to `**/rules.py` and `**/rules/` |
 | Every public service function calls `ctx.require()` first, except those other modules call through `__init__.py`; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` |
 | Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` (from BE-05, which writes `defer`) and a runtime check in `defer` |

@@ -6,6 +6,7 @@ from uuid import UUID, uuid7
 import pytest
 import schemathesis
 from fastapi.routing import APIRoute
+from httpx2 import MockTransport, Response
 from schemathesis import Case
 from schemathesis.config import SchemathesisConfig
 from schemathesis.specs.openapi.schemas import OpenApiSchema
@@ -14,11 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.middleware import Middleware
 
 from scripts.contract import CONTRACT, render
-from tests.auth.conftest import ORIGIN, RP_ID, account, master_keyset
+from tests.auth.conftest import ORIGIN, PADDING, RP_ID, account, master_keyset
 from tests.conftest import provision
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.core.middleware import FloodLimitMiddleware
+from titlecrm.infrastructure import pwned
 from titlecrm.main import create_app
 from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE, csrf_token
 from titlecrm.modules.auth.flows import new_token
@@ -31,7 +33,10 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
     {
         "operations": [
             {
-                "include-path-regex": "^/api/auth/(step-up|unlock)/",
+                "include-path-regex": (
+                    "^/api/auth/((step-up|unlock|links|password-reset)/|invite/accept$"
+                    "|recovery/complete$|password$|email-change/confirm$)"
+                ),
                 "checks": {
                     "positive_data_acceptance": {
                         "expected-statuses": [
@@ -40,6 +45,7 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                             "403",
                             "404",
                             "409",
+                            "410",
                             "422",
                             "429",
                             "5xx",
@@ -67,6 +73,7 @@ def contract(app_url: str) -> Iterator[OpenApiSchema]:
         patch.setenv("TITLECRM_ALLOWED_ORIGINS", f'["{ORIGIN}"]')
         patch.setenv("TITLECRM_PASSKEY_RP_ID", RP_ID)
         patch.setenv("TITLECRM_MASTER_KEYSET", master_keyset())
+        patch.setattr(pwned, "TRANSPORT", MockTransport(lambda _: Response(200, text=PADDING)))
         settings.cache_clear()
         crypto.master.cache_clear()
         app = create_app()

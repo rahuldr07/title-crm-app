@@ -47,6 +47,10 @@ class Conflict(Problem):
     status = HTTPStatus.CONFLICT
 
 
+class Gone(Problem):
+    status = HTTPStatus.GONE
+
+
 class Invalid(Problem):
     status = HTTPStatus.UNPROCESSABLE_CONTENT
 
@@ -121,6 +125,7 @@ PROBLEM_RESPONSES: dict[int | str, dict[str, object]] = {
         HTTPStatus.FORBIDDEN,
         HTTPStatus.NOT_FOUND,
         HTTPStatus.CONFLICT,
+        HTTPStatus.GONE,
         HTTPStatus.CONTENT_TOO_LARGE,
         HTTPStatus.UNPROCESSABLE_CONTENT,
         HTTPStatus.TOO_MANY_REQUESTS,

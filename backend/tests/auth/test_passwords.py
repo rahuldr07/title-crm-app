@@ -1,8 +1,16 @@
 import pytest
 
+from tests.auth.conftest import breach_range, breached
 from titlecrm.core.config import settings
+from titlecrm.core.errors import Invalid
 from titlecrm.modules.auth import passwords
-from titlecrm.modules.auth.passwords import HASHER, hash_password, verify_password, weakness
+from titlecrm.modules.auth.passwords import (
+    HASHER,
+    hash_password,
+    screened,
+    verify_password,
+    weakness,
+)
 
 STRONG = "lantern orbit mangrove quietly"
 
@@ -65,3 +73,18 @@ def test_weak_passwords_are_refused_with_a_reason(password: str, reason: str) ->
 
 def test_a_long_passphrase_passes() -> None:
     assert weakness(STRONG, ["Acme Title", "asha@acme.example"]) is None
+
+
+async def test_screening_refuses_weak_then_breached_and_says_whether_it_checked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with pytest.raises(Invalid) as weak:
+        await screened("short one", [])
+    assert weak.value.code == "auth.weak_password"
+    assert await screened(STRONG, ["Acme Title"]) is True
+    breach_range(monkeypatch, breached(STRONG))
+    with pytest.raises(Invalid) as found:
+        await screened(STRONG, [])
+    assert (found.value.code, list(found.value.fields)) == ("auth.breached_password", ["password"])
+    breach_range(monkeypatch, status=503)
+    assert await screened(STRONG, []) is False

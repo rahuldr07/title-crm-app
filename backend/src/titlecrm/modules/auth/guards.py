@@ -118,12 +118,14 @@ async def give_back(
     )
 
 
-async def clear(ctx: RequestContext, account: UUID, device: bytes) -> None:
+async def clear(ctx: RequestContext, account: UUID, device: bytes | None = None) -> None:
     await ctx.db.execute(
         update(SignInGuard)
         .where(SignInGuard.account_id == account)
         .values(failures=0, wait_until=None)
     )
+    if device is None:
+        return
     await ctx.db.execute(
         update(KnownDevice)
         .where(KnownDevice.account_id == account, KnownDevice.token_hash == device)

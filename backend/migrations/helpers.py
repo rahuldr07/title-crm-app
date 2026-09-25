@@ -85,7 +85,9 @@ def company_keys(table: str, *, account: bool = True) -> list[sa.Constraint]:
     return found
 
 
-def account_table(name: str, *columns: sa.Column[Any], unique: Sequence[str] = ()) -> None:
+def account_table(
+    name: str, *columns: sa.Column[Any] | sa.CheckConstraint, unique: Sequence[str] = ()
+) -> None:
     extra = (
         [
             sa.UniqueConstraint(

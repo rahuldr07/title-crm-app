@@ -9,11 +9,14 @@ from pwdlib.hashers.argon2 import Argon2Hasher
 from zxcvbn import zxcvbn
 
 from titlecrm.core.config import settings
+from titlecrm.core.errors import Invalid
+from titlecrm.infrastructure import pwned
 
 HASHER = Argon2Hasher(time_cost=3, memory_cost=65536, parallelism=4, hash_len=32, salt_len=16)
 PEPPER_VERSION = "p1"
 SHORTEST, LONGEST, SCORED = 15, 128, 72
 STRONG_ENOUGH = 3
+BREACHED = "This password has appeared in a data breach; choose another."
 SHORTEST_CONTEXT_WORD = 3
 _scoring = threading.Lock()
 
@@ -71,3 +74,17 @@ def weakness(password: str, context: list[str]) -> str | None:
     if score < STRONG_ENOUGH:
         return "That password is too easy to guess; a few unrelated words make a strong one."
     return None
+
+
+async def screened(password: str, context: list[str]) -> bool:
+    problem = weakness(password, context)
+    if problem is not None:
+        raise Invalid("auth.weak_password", problem, fields={"password": problem})
+    found = await pwned.breached(password)
+    if found:
+        raise Invalid("auth.breached_password", BREACHED, fields={"password": BREACHED})
+    return found is not None
+
+
+async def breached(password: str) -> bool | None:
+    return await pwned.breached(password)

@@ -1,9 +1,11 @@
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from titlecrm.core.schemas import Instant, Text
+
+EMAIL = r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"
 
 
 class PasswordSignInCreate(BaseModel):
@@ -77,3 +79,55 @@ class StepUpOut(BaseModel):
 
 class UnlockCreate(BaseModel):
     password: Annotated[Text, Field(max_length=1024)]
+
+
+class InviteCreate(BaseModel):
+    email: Annotated[Text, Field(max_length=320, pattern=EMAIL)]
+    name: Annotated[Text, Field(min_length=1, max_length=200)]
+
+
+class InvitedOut(BaseModel):
+    account_id: UUID
+    email: str
+    expires_at: Instant
+
+
+class LinkCreate(BaseModel):
+    token: Annotated[Text, Field(min_length=20, max_length=64)]
+
+
+class LinkOut(BaseModel):
+    purpose: str
+    renewable: bool = False
+    methods: list[str] = []
+    factor_needed: bool = False
+
+
+class LinkPasswordCreate(LinkCreate):
+    password: Annotated[Text, Field(max_length=1024)]
+
+
+class LinkRequestCreate(BaseModel):
+    email: Annotated[Text, Field(max_length=320)]
+    company: Annotated[Text, Field(max_length=100)] | None = None
+
+
+class PasswordResetCreate(LinkPasswordCreate):
+    code: Annotated[Text, Field(pattern=r"^[0-9]{6}$")] | None = None
+    recovery_code: Annotated[Text, Field(max_length=32)] | None = None
+    credential: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def one_factor(self) -> Self:
+        if sum(given is not None for given in (self.code, self.recovery_code, self.credential)) > 1:
+            raise ValueError("give one second factor, not several")
+        return self
+
+
+class PasswordChangeCreate(BaseModel):
+    current_password: Annotated[Text, Field(max_length=1024)]
+    password: Annotated[Text, Field(max_length=1024)]
+
+
+class EmailChangeCreate(BaseModel):
+    email: Annotated[Text, Field(max_length=320, pattern=EMAIL)]

@@ -5,18 +5,25 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import Row, delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import NotFound, Unauthorized
-from titlecrm.modules.auth.models import Account, AccountSession, KnownDevice, LoginChallenge
+from titlecrm.modules.auth.models import (
+    Account,
+    AccountLink,
+    AccountSession,
+    KnownDevice,
+    LoginChallenge,
+)
 from titlecrm.modules.auth.rules import (
     ABSOLUTE,
     CHALLENGE_LIFETIME,
     FACTOR_FAILURES,
     MOST_SESSIONS,
+    LinkPurpose,
     SessionState,
     ended,
     idle,
@@ -25,6 +32,7 @@ from titlecrm.modules.auth.schemas import SessionOut
 
 RECORD = text("SELECT record_security_event(:tenant, :account, :kind, CAST(:detail AS jsonb))")
 LOOKUP = text("SELECT * FROM session_by_token(:hash)")
+FIND = text("SELECT * FROM find_accounts(:email)")
 SIGNED_OUT = "Sign in to continue."
 
 
@@ -137,25 +145,56 @@ async def revoke_own_session(ctx: RequestContext, session: UUID) -> bool:
     return session == ctx.session_id
 
 
-async def revoke_all_sessions(ctx: RequestContext, account: UUID, keep: bytes | None) -> int:
+async def end_sign_ins(ctx: RequestContext, account: UUID, keep: UUID | None = None) -> int:
     await ctx.db.execute(
         update(LoginChallenge)
         .where(LoginChallenge.account_id == account, LoginChallenge.used_at.is_(None))
         .values(used_at=ctx.now)
     )
+    where = [AccountSession.account_id == account, AccountSession.revoked_at.is_(None)]
+    if keep is not None:
+        where.append(AccountSession.id != keep)
     revoked = (
         await ctx.db.scalars(
             update(AccountSession)
-            .where(AccountSession.account_id == account, AccountSession.revoked_at.is_(None))
+            .where(*where)
             .values(revoked_at=ctx.now)
             .returning(AccountSession.id)
         )
     ).all()
+    return len(revoked)
+
+
+async def revoke_all_sessions(ctx: RequestContext, account: UUID, keep: bytes | None) -> int:
+    revoked = await end_sign_ins(ctx, account)
     await ctx.db.execute(
         delete(KnownDevice).where(KnownDevice.account_id == account, KnownDevice.token_hash != keep)
     )
-    await record(ctx, "sessions.revoked_all", account, {"count": len(revoked)})
-    return len(revoked)
+    await record(ctx, "sessions.revoked_all", account, {"count": revoked})
+    return revoked
+
+
+async def lock_account(ctx: RequestContext, account: UUID) -> Row[Any]:
+    return (
+        await ctx.db.execute(
+            select(Account.email, Account.name, Account.status, Account.password_hash)
+            .where(Account.id == account)
+            .with_for_update()
+        )
+    ).one()
+
+
+async def revoke_links(
+    ctx: RequestContext, account: UUID, purpose: LinkPurpose | None = None
+) -> None:
+    where = [
+        AccountLink.account_id == account,
+        AccountLink.used_at.is_(None),
+        AccountLink.revoked_at.is_(None),
+    ]
+    if purpose is not None:
+        where.append(AccountLink.purpose == purpose)
+    await ctx.db.execute(update(AccountLink).where(*where).values(revoked_at=ctx.now))
 
 
 async def own_sessions(ctx: RequestContext) -> list[SessionOut]:

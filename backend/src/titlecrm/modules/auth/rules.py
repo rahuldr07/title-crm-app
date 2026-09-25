@@ -1,5 +1,8 @@
+import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import StrEnum
 
 IDLE = timedelta(minutes=15)
 ABSOLUTE = timedelta(hours=12)
@@ -16,6 +19,25 @@ DISABLE_AT = 50
 DEVICE_FAILURES = 5
 MOST_DEVICES = 10
 DEVICE_LIFETIME = timedelta(days=365)
+INVITE_WINDOW = timedelta(days=14)
+RESEND_GAP = timedelta(minutes=1)
+LINKS_PER_HOUR = 5
+LINKS_PER_DAY = 10
+
+
+class LinkPurpose(StrEnum):
+    INVITE = "invite"
+    RESET = "reset"
+    EMAIL_CHANGE = "email_change"
+    RECOVERY = "recovery"
+
+
+LIFETIMES = {
+    LinkPurpose.INVITE: timedelta(hours=24),
+    LinkPurpose.RESET: timedelta(minutes=30),
+    LinkPurpose.EMAIL_CHANGE: timedelta(hours=24),
+    LinkPurpose.RECOVERY: timedelta(hours=24),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,3 +77,20 @@ def wait_for(failures: int) -> timedelta:
 
 def password_disabled(failures: int) -> bool:
     return failures >= DISABLE_AT
+
+
+def may_renew_invite(invited_at: datetime | None, now: datetime) -> bool:
+    return invited_at is not None and now < invited_at + INVITE_WINDOW
+
+
+def may_send(sent: Sequence[datetime], now: datetime) -> bool:
+    hour = [at for at in sent if now - at < timedelta(hours=1)]
+    return (
+        len(sent) < LINKS_PER_DAY
+        and len(hour) < LINKS_PER_HOUR
+        and all(now - at >= RESEND_GAP for at in hour)
+    )
+
+
+def normal_email(raw: str) -> str:
+    return unicodedata.normalize("NFC", raw).strip().casefold()

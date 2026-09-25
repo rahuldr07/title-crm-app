@@ -6,7 +6,16 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.auth.conftest import PASSWORD, account, events, master_keyset, signed_in
+from tests.auth.conftest import (
+    PASSWORD,
+    account,
+    breach_range,
+    breached,
+    events,
+    guard,
+    master_keyset,
+    signed_in,
+)
 from tests.conftest import provision
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
@@ -324,3 +333,100 @@ def test_production_needs_long_secrets_origins_and_a_passkey_domain(
         pass
     settings.cache_clear()
     crypto.master.cache_clear()
+
+
+async def test_a_sign_in_rechecks_an_unchecked_password_and_refuses_a_breached_one(
+    client: TestClient,
+    company_engine: AsyncEngine,
+    tenant: UUID,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    email = f"pwned-{tenant.hex}@acme.example"
+    await account(company_engine, tenant, email)
+    breach_range(monkeypatch, breached(PASSWORD))
+    before = events(owner, "sign_in.password_breached")
+    response = client.post(
+        "/api/auth/sign-in/password", json={"email": email, "password": PASSWORD}
+    )
+    assert (response.status_code, response.json()["code"]) == (403, "auth.password_breached")
+    assert CHALLENGE_COOKIE not in response.cookies
+    assert events(owner, "sign_in.password_breached") == before + 1
+
+
+def checked_at(owner: Engine, email: str) -> object:
+    with owner.connect() as db:
+        return db.execute(
+            select(Account.password_checked_at).where(Account.email == email)
+        ).scalar_one()
+
+
+async def test_a_clean_recheck_marks_the_password_checked_and_is_not_repeated(
+    client: TestClient,
+    company_engine: AsyncEngine,
+    tenant: UUID,
+    owner: Engine,
+    offline: list[str],
+) -> None:
+    email = f"clean-{tenant.hex}@acme.example"
+    await account(company_engine, tenant, email)
+    for _ in range(2):
+        response = client.post(
+            "/api/auth/sign-in/password", json={"email": email, "password": PASSWORD}
+        )
+        assert response.status_code == 200
+    assert len(offline) == 1
+    assert checked_at(owner, email) is not None
+
+
+async def test_a_recheck_with_the_service_down_still_opens_the_challenge(
+    client: TestClient,
+    company_engine: AsyncEngine,
+    tenant: UUID,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    email = f"down-{tenant.hex}@acme.example"
+    await account(company_engine, tenant, email)
+    breach_range(monkeypatch, status=503)
+    response = client.post(
+        "/api/auth/sign-in/password", json={"email": email, "password": PASSWORD}
+    )
+    assert response.status_code == 200
+    assert CHALLENGE_COOKIE in response.cookies
+    assert checked_at(owner, email) is None
+
+
+async def test_a_wrong_password_never_triggers_a_breach_request(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, offline: list[str]
+) -> None:
+    email = f"quiet-{tenant.hex}@acme.example"
+    await account(company_engine, tenant, email)
+    response = client.post("/api/auth/sign-in/password", json={"email": email, "password": "no"})
+    assert response.status_code == 401
+    assert offline == []
+
+
+async def test_a_sign_in_that_lost_the_race_to_a_password_change_is_not_counted(
+    client: TestClient,
+    company_engine: AsyncEngine,
+    tenant: UUID,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    email = f"lost-{tenant.hex}@acme.example"
+    who = await account(company_engine, tenant, email)
+    real = sign_in_router.verify_password
+
+    async def changed_meanwhile(password: str, stored: str | None) -> tuple[bool, str | None]:
+        found = await real(password, stored)
+        with owner.begin() as db:
+            db.execute(update(Account).where(Account.id == who).values(password_hash="p1$other"))
+        return found
+
+    monkeypatch.setattr(sign_in_router, "verify_password", changed_meanwhile)
+    response = client.post(
+        "/api/auth/sign-in/password", json={"email": email, "password": PASSWORD}
+    )
+    assert (response.status_code, response.json()["code"]) == (401, "auth.sign_in_failed")
+    assert guard(owner, who) == (0, None)

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import grimp
 
-from tests.architecture.dependencies import GROUPS, MAY_IMPORT, USES
+from tests.architecture.dependencies import GROUPS, MAY_IMPORT, SYNCHRONOUS, USES
 
 MODULES = Path(__file__).parents[2] / "src/titlecrm/modules"
 PREFIX = "titlecrm.modules."
@@ -23,7 +23,11 @@ def violations(imports: Iterable[tuple[str, str]], present: set[str]) -> list[st
         if source is None:
             continue
         if imported.startswith("titlecrm.infrastructure"):
-            if GROUPS.get(source) != "outbound" and importer.split(".")[-1] != "jobs":
+            if (
+                GROUPS.get(source) != "outbound"
+                and importer.split(".")[-1] != "jobs"
+                and (importer, imported) not in SYNCHRONOUS
+            ):
                 found.append(f"{importer} -> {imported}: infrastructure only from jobs.py")
             continue
         target = owner(imported)
@@ -110,3 +114,19 @@ def test_the_check_catches_each_kind_of_violation() -> None:
             "cycle: orders -> staff -> orders",
         ]
     )
+
+
+def test_only_auth_passwords_may_call_the_breach_client() -> None:
+    pwned = "titlecrm.infrastructure.pwned"
+    found = violations(
+        [
+            (f"{PREFIX}auth.passwords", pwned),
+            (f"{PREFIX}auth.links", pwned),
+            (f"{PREFIX}auth.router", "titlecrm.infrastructure.email"),
+        ],
+        {"auth"},
+    )
+    assert found == [
+        f"{PREFIX}auth.links -> {pwned}: infrastructure only from jobs.py",
+        f"{PREFIX}auth.router -> titlecrm.infrastructure.email: infrastructure only from jobs.py",
+    ]

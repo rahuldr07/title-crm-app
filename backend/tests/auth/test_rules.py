@@ -4,9 +4,13 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from titlecrm.modules.auth.rules import (
+    INVITE_WINDOW,
     SessionState,
     ended,
     idle,
+    may_renew_invite,
+    may_send,
+    normal_email,
     password_disabled,
     wait_for,
 )
@@ -42,3 +46,26 @@ def test_a_session_is_idle_after_fifteen_minutes_and_ended_after_twelve_hours() 
     assert idle(state, NOON + timedelta(minutes=15))
     assert not ended(state, NOON + timedelta(hours=12) - timedelta(microseconds=1))
     assert ended(state, NOON + timedelta(hours=12))
+
+
+def test_invite_renewal_closes_fourteen_days_after_the_invitation() -> None:
+    assert may_renew_invite(NOON, NOON + INVITE_WINDOW - timedelta(microseconds=1))
+    assert not may_renew_invite(NOON, NOON + INVITE_WINDOW)
+    assert not may_renew_invite(None, NOON)
+
+
+def test_links_go_out_at_most_once_a_minute_five_an_hour_and_ten_a_day() -> None:
+    assert may_send([], NOON)
+    assert not may_send([NOON - timedelta(seconds=59)], NOON)
+    assert may_send([NOON - timedelta(minutes=1)], NOON)
+    hour = [NOON - timedelta(minutes=1 + 10 * step) for step in range(5)]
+    assert not may_send(hour, NOON)
+    assert may_send(hour[:4], NOON)
+    day = [NOON - timedelta(hours=1 + step) for step in range(10)]
+    assert not may_send(day, NOON)
+    assert may_send(day[:9], NOON)
+
+
+def test_normal_email_folds_case_space_and_unicode() -> None:
+    assert normal_email("  Asha.Rao@ACME.Example ") == "asha.rao@acme.example"
+    assert normal_email("JOSE\u0301@x.example") == "jos\u00e9@x.example"

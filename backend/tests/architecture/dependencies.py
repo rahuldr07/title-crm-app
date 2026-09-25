@@ -40,3 +40,5 @@ USES = {
     "intake": {"orders"},
     "invoices": {"orders"},
 }
+
+SYNCHRONOUS = {("titlecrm.modules.auth.passwords", "titlecrm.infrastructure.pwned")}

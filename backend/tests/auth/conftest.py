@@ -1,11 +1,16 @@
+import hashlib
+import re
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid7
 
+import httpx2
 import pyotp
 import pytest
 import tink
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, text
 from sqlalchemy.dialects.postgresql import insert
@@ -15,17 +20,23 @@ from tink import json_proto_keyset_format as keysets
 
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
-from titlecrm.core.context import RequestContext, Scope, UserActor
+from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
+from titlecrm.core.dependencies import Identity
+from titlecrm.core.jobs import Work
+from titlecrm.infrastructure import email, pwned
 from titlecrm.main import create_app
+from titlecrm.modules.auth import jobs, links
+from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.flows import digest, issue_session
-from titlecrm.modules.auth.models import Account, AccountSession, SignInGuard
+from titlecrm.modules.auth.models import Account, AccountSession, AuthEmail, SignInGuard
 from titlecrm.modules.auth.passwords import hash_password
 
 PASSWORD = "lantern orbit mangrove quietly"
 WRONG = "not the password at all"
 ORIGIN = "https://app.titlecrm.example"
 RP_ID = "app.titlecrm.example"
+PADDING = "0000000000000000000000000000000000A:0\r\n"
 
 
 def master_keyset() -> str:
@@ -42,6 +53,7 @@ def client(app_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient
     monkeypatch.setenv("TITLECRM_ALLOWED_ORIGINS", f'["{ORIGIN}"]')
     monkeypatch.setenv("TITLECRM_PASSKEY_RP_ID", RP_ID)
     monkeypatch.setenv("TITLECRM_MASTER_KEYSET", master_keyset())
+    monkeypatch.setenv("TITLECRM_APP_BASE_URL", ORIGIN)
     settings.cache_clear()
     crypto.master.cache_clear()
     with TestClient(create_app(), base_url="https://testserver") as served:
@@ -135,3 +147,69 @@ def set_guard(
                 set_={"failures": failures, "wait_until": wait_until},
             )
         )
+
+
+def breach_range(
+    monkeypatch: pytest.MonkeyPatch, body: str = PADDING, status: int = 200
+) -> list[str]:
+    seen: list[str] = []
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        seen.append(str(request.url))
+        return httpx2.Response(status, text=body)
+
+    monkeypatch.setattr(pwned, "TRANSPORT", httpx2.MockTransport(answer))
+    return seen
+
+
+def breached(password: str) -> str:
+    found = hashlib.sha1(password.encode(), usedforsecurity=False).hexdigest().upper()
+    return f"{found[5:]}:42\r\n{PADDING}"
+
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    email.OUTBOX.clear()
+    links.limiter.storage.reset()
+    monkeypatch.setattr(
+        email, "TRANSPORT", httpx2.MockTransport(lambda request: httpx2.Response(503))
+    )
+    return breach_range(monkeypatch)
+
+
+def grant(client: TestClient, *capabilities: str) -> None:
+    app = cast(FastAPI, client.app)
+    real = app.state.identify
+
+    async def identify(request: Request) -> Identity:
+        return replace(await real(request), capabilities=frozenset(capabilities))
+
+    app.state.identify = identify
+
+
+def use(client: TestClient, raw: str) -> None:
+    client.cookies.clear()
+    client.cookies.set(COOKIE, raw)
+
+
+async def deliver(engine: AsyncEngine, owner: Engine, who: UUID) -> list[str]:
+    with owner.connect() as db:
+        rows = db.execute(
+            select(AuthEmail.id, AuthEmail.tenant_id)
+            .where(AuthEmail.account_id == who, AuthEmail.sent_at.is_(None))
+            .order_by(AuthEmail.created_at, AuthEmail.id)
+        ).all()
+    before = len(email.OUTBOX)
+    for row in rows:
+        ctx = RequestContext(
+            scope=Scope.TENANT, actor=SystemActor("auth.send_email"), tenant_id=row.tenant_id
+        )
+        await jobs.send_email(Work(ctx, engine), row.id)
+    return [message.text for message in list(email.OUTBOX)[before:]]
+
+
+async def link_token(engine: AsyncEngine, owner: Engine, who: UUID) -> str:
+    texts = await deliver(engine, owner, who)
+    found = re.search(r"#(\S+)", texts[-1])
+    assert found is not None
+    return found[1]

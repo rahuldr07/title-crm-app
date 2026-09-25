@@ -20,6 +20,7 @@ DEFINERS = {
     "touch_session",
     "record_security_event",
     "challenge_by_token",
+    "link_by_token",
 }
 PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")
