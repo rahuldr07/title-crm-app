@@ -28,6 +28,14 @@ touching anything under `web/`.
   once the screens no longer need it.
 - The front end migrates to the backend one navigation group at a time
   (`web/CLAUDE.md`, invariant 3).
+- No comments in code, in any folder. The only exceptions are the functional
+  directives `web/CLAUDE.md` lists (`eslint-disable… -- reason`,
+  `@ts-expect-error`, triple-slash references, generated-file markers).
+- Commit messages are one short line in the imperative, like the history
+  ("Name the package title-crm to match the repository"). No body unless a
+  reader needs it, and never an AI tag: no `Co-Authored-By` trailer, no
+  "Generated with" line, no mention of Claude or any other tool.
+  `.claude/settings.json` turns Claude Code's attribution off.
 
 # Frontend roadmap
 
