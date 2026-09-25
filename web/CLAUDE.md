@@ -539,6 +539,9 @@ Those components are wrappers over the shadcn primitives in
 `src/shared/ui/primitives/`: a screen uses the wrapper, never a primitive, so
 the wrapper's API is the only thing a screen depends on. The one exception is
 the app shell, which renders the `Toaster` and the navigation `Sheet` itself.
+The shell's dialog takes a spec with a new title as a new dialog and focuses
+its first control; one opened again under the same title keeps focus where it
+is, because the rule editor reopens itself on every keystroke.
 A primitive is added the first time a wrapper needs it, and exports only what
 is used (knip).
 

@@ -20,6 +20,14 @@ const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?
 function Modal({ spec, onClose }: { spec: ModalSpec; onClose: () => void }) {
   const body = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement | null>(null)
+  const shown = useRef(spec.title)
+  useEffect(() => {
+    if (shown.current === spec.title) return
+    shown.current = spec.title
+    const box = body.current
+    const content = box?.parentElement
+    if (box && content) (focusablesIn(box)[0] ?? focusablesIn(content)[0])?.focus()
+  }, [spec.title])
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent
