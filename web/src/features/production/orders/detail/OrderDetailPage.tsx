@@ -190,8 +190,11 @@ export default function OrderDetail() {
         <CostForm
           onCancel={closeModal}
           onSubmit={(what, amt) => {
+            const refused = addCost(me, o.id, what, amt)
+            if (refused) return refused
             closeModal()
-            if (refuse(addCost(me, o.id, what, amt))) toast(`${money(amt)} added — ${money(r2(costTotal + amt))} in pass-through costs on this order`)
+            toast(`${money(amt)} added — ${money(r2(costTotal + amt))} in pass-through costs on this order`)
+            return null
           }}
         />
       ),

@@ -1,37 +1,34 @@
 import { isValidElement, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { FormProvider, useController, type ControllerRenderProps, type FieldValues, type UseFormReturn } from 'react-hook-form'
 import { Banner } from './Banner'
 import { FieldContext } from './fieldContext'
 import type { FormAlertState } from './formAlert'
 import { bindingOf, type FieldRole } from './naming'
 import { cx, type Space } from './style'
 
-export function Form({
-  onSubmit,
-  children,
-  id,
-  className,
-  style,
-}: {
-  onSubmit: () => void
-  children: ReactNode
-  id?: string
-  className?: string
-  style?: CSSProperties
-}) {
-  return (
+type Submits<I extends FieldValues, O extends FieldValues> =
+  | { form?: undefined; onSubmit: () => void }
+  | { form: UseFormReturn<I, unknown, O>; onSubmit: (values: O) => void }
+
+export function Form<I extends FieldValues, O extends FieldValues>(
+  props: { children: ReactNode; id?: string; className?: string; style?: CSSProperties } & Submits<I, O>,
+) {
+  const form = (
     <form
       noValidate
-      id={id}
-      className={className}
-      style={style}
+      id={props.id}
+      className={props.className}
+      style={props.style}
       onSubmit={(e) => {
         e.preventDefault()
-        onSubmit()
+        if (props.form) void props.form.handleSubmit(props.onSubmit)(e)
+        else props.onSubmit()
       }}
     >
-      {children}
+      {props.children}
     </form>
   )
+  return props.form ? <FormProvider {...props.form}>{form}</FormProvider> : form
 }
 
 export function Fields({ children, style }: { children: ReactNode; style?: CSSProperties }) {
@@ -62,20 +59,9 @@ export function FormAlert({
   )
 }
 
-export type FieldLayout = 'field' | 'bare' | 'wrap'
+type FieldLayout = 'field' | 'bare' | 'wrap'
 
-export function Field({
-  label,
-  hint,
-  children,
-  id: given,
-  wide,
-  as = 'control',
-  layout = 'field',
-  className,
-  style,
-  error,
-}: {
+interface FieldProps {
   label: ReactNode
   hint?: ReactNode
   error?: string | undefined
@@ -86,12 +72,37 @@ export function Field({
   layout?: FieldLayout
   className?: string
   style?: CSSProperties
-}) {
+}
+
+export function Field({ name, ...props }: FieldProps & { name?: string }) {
+  return name ? <BoundField name={name} {...props} /> : <FieldBody {...props} />
+}
+
+function BoundField({ name, ...props }: FieldProps & { name: string }) {
+  const { field, fieldState } = useController({ name })
+  return <FieldBody {...props} control={field} message={fieldState.error?.message} />
+}
+
+function FieldBody({
+  label,
+  hint,
+  children,
+  id: given,
+  wide,
+  as = 'control',
+  layout = 'field',
+  className,
+  style,
+  error,
+  control,
+  message,
+}: FieldProps & { control?: ControllerRenderProps; message?: string | undefined }) {
   const auto = useId()
   const own = isValidElement<{ id?: unknown }>(children) && typeof children.props.id === 'string' ? children.props.id : undefined
   const id = own ?? given ?? auto
   const hintId = hint && layout === 'field' ? `${id}-hint` : undefined
-  const binding = bindingOf(as, layout === 'wrap', id, hintId, error)
+  const messageId = message && layout === 'field' ? `${id}-error` : undefined
+  const binding = { ...bindingOf(as, layout === 'wrap', id, hintId, messageId ?? error), control }
   const tag = as === 'control' && layout !== 'wrap' ? { htmlFor: id } : as === 'group' ? { id } : {}
 
   if (layout === 'wrap') {
@@ -124,6 +135,11 @@ export function Field({
             {hint}
           </div>
         ) : null}
+        {messageId ? (
+          <div className="hint text-bad" id={messageId}>
+            {message}
+          </div>
+        ) : null}
       </div>
     </FieldContext>
   )
@@ -135,7 +151,7 @@ export function ReadOnly({ children }: { children: ReactNode }) {
 
 export function FormActions({ children }: { children: ReactNode }) {
   return (
-    <div style={{ display: 'flex', gap: 9, justifyContent: 'flex-end', marginTop: 18 }}>
+    <div style={{ display: 'flex', gap: 9, justifyContent: 'flex-end', marginTop: 18 }} onMouseDown={(e) => e.preventDefault()}>
       {children}
     </div>
   )

@@ -9,6 +9,10 @@ const email = z.pipe(z.string().check(z.trim()), z.email())
 
 export const isEmail = (v: string): boolean => email.safeParse(v).success
 
+export const filled = (message: string) => z.string().check(z.trim(), z.minLength(1, message))
+
+export const numberFrom = (read: (text: string) => number) => z.pipe(z.string(), z.transform((v) => read(v) || 0))
+
 export function isDuplicateName<T>(
   existing: readonly T[],
   candidate: string,

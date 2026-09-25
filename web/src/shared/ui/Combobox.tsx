@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { monoFace, useName, type SelectProps } from './Controls'
+import { monoFace, useBound, useName, type SelectProps } from './Controls'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from './primitives/command'
 import { Popover, PopoverContent, PopoverTrigger } from './primitives/popover'
 import { Chevron, triggerLook } from './primitives/select'
@@ -33,6 +33,8 @@ export function Combobox<T extends string>({
   ...rest
 }: SelectProps<T> & { placeholder?: string }) {
   const name = useName({ label, field }, id, describedBy, invalid)
+  const bound = useBound(field, { value, onChange })
+  const current: unknown = bound ? bound.value : value
   const auto = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -40,7 +42,7 @@ export function Combobox<T extends string>({
   const [search, setSearch] = useState('')
   const [heading, setHeading] = useState('')
   const [lit, setLit] = useState('')
-  const at = options.findIndex(([v]) => v === value)
+  const at = options.findIndex(([v]) => v === current)
 
   useEffect(() => point(input.current, lit), [lit])
 
@@ -63,13 +65,17 @@ export function Combobox<T extends string>({
     <Popover open={open} onOpenChange={(on) => show(on)} modal>
       <PopoverTrigger asChild>
         <button
-          ref={trigger}
+          ref={(el) => {
+            trigger.current = el
+            bound?.ref(el)
+          }}
           type="button"
           role="combobox"
           aria-expanded={open}
           className={cn(triggerLook, mono && monoFace, className)}
           onKeyDown={openOnKey}
           {...rest}
+          {...(bound ? { onBlur: bound.onBlur } : {})}
           {...name}
           id={name.id ?? auto}
         >
@@ -79,7 +85,7 @@ export function Combobox<T extends string>({
                 {l}
               </span>
             ))}
-            {at < 0 ? <span className={cn(layer, !value && 'text-ink/50')}>{value || placeholder}</span> : null}
+            {at < 0 ? <span className={cn(layer, !current && 'text-ink/50')}>{String(current ?? '') || placeholder}</span> : null}
           </span>
           <Chevron className="ml-[14px] shrink-0" />
         </button>
@@ -102,7 +108,7 @@ export function Combobox<T extends string>({
                 keywords={[typeof l === 'string' ? l : v]}
                 data-state={i === at ? 'checked' : undefined}
                 onSelect={() => {
-                  onChange(v)
+                  (bound?.onChange ?? onChange)?.(v)
                   show(false)
                 }}
               >

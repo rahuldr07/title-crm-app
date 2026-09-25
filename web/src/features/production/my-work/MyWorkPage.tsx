@@ -101,8 +101,11 @@ export default function MyWork() {
           peers={peers}
           onCancel={closeModal}
           onSubmit={(to, date, why) => {
+            const refused = clock.requestSwap(me.id, to, date, why)
+            if (refused) return refused
             closeModal()
-            toast(clock.requestSwap(me.id, to, date, why) ?? 'Sent to your manager')
+            toast('Sent to your manager')
+            return null
           }}
         />
       ),
@@ -117,8 +120,11 @@ export default function MyWork() {
           workedMins={workedToday}
           onCancel={closeModal}
           onSubmit={(date, minutes, why) => {
+            const refused = clock.claimOvertime(me.id, date, minutes, why)
+            if (refused) return refused
             closeModal()
-            toast(clock.claimOvertime(me.id, date, minutes, why) ?? 'Sent for approval')
+            toast('Sent for approval')
+            return null
           }}
         />
       ),

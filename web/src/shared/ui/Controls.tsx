@@ -1,4 +1,5 @@
 import { use, type ComponentProps, type ReactNode } from 'react'
+import type { ControllerRenderProps } from 'react-hook-form'
 import { cn } from '@/shared/lib/cn'
 import { FieldContext } from './fieldContext'
 import { nameOf, type Named } from './naming'
@@ -28,27 +29,36 @@ export function useName(
   return nameOf(named, use(FieldContext), { id, describedBy, invalid })
 }
 
+export function useBound(field: boolean | undefined, own: { value?: unknown; onChange?: unknown }) {
+  const control = use(FieldContext)?.control
+  return field && control && own.value === undefined && own.onChange === undefined ? control : undefined
+}
+
+const wired = (c: ControllerRenderProps | undefined) =>
+  c ? { value: String(c.value ?? ''), onChange: c.onChange, onBlur: c.onBlur, ref: c.ref } : {}
+
 export const monoFace = 'font-mono tabular-nums'
 
 export function Input({ label, field, mono, bare, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: InputProps) {
   const name = useName({ label, field }, id, describedBy, invalid)
+  const bound = wired(useBound(field, rest))
   const look = cn(mono && monoFace, className) || undefined
-  return bare ? <input className={look} {...rest} {...name} /> : <InputBox className={look} {...rest} {...name} />
+  return bare ? <input className={look} {...rest} {...bound} {...name} /> : <InputBox className={look} {...rest} {...bound} {...name} />
 }
 
 export type TextareaProps = Own<ComponentProps<'textarea'>> & Named & { className?: string }
 
 export function Textarea({ label, field, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: TextareaProps) {
   const name = useName({ label, field }, id, describedBy, invalid)
-  return <TextareaBox className={className} {...rest} {...name} />
+  return <TextareaBox className={className} {...rest} {...wired(useBound(field, rest))} {...name} />
 }
 
 type Option<T extends string> = readonly [T, ReactNode]
 
 export type SelectProps<T extends string> = Own<Omit<ComponentProps<'button'>, 'value' | 'onChange' | 'children'>> &
   Named & {
-    value: T
-    onChange: (value: T) => void
+    value?: T
+    onChange?: (value: T) => void
     options: readonly Option<T>[]
     mono?: boolean
     className?: string
@@ -68,16 +78,23 @@ export function Select<T extends string>({
   ...rest
 }: SelectProps<T>) {
   const name = useName({ label, field }, id, describedBy, invalid)
-  const at = Math.max(0, options.findIndex(([v]) => v === value))
+  const bound = useBound(field, { value, onChange })
+  const current: unknown = bound ? bound.value : value
+  const at = Math.max(0, options.findIndex(([v]) => v === current))
   return (
     <SelectRoot
       value={String(at)}
       onValueChange={(i) => {
         const picked = options[Number(i)]
-        if (picked) onChange(picked[0])
+        if (picked) (bound?.onChange ?? onChange)?.(picked[0])
       }}
     >
-      <SelectTrigger className={cn(mono && monoFace, className)} {...rest} {...name}>
+      <SelectTrigger
+        className={cn(mono && monoFace, className)}
+        {...rest}
+        {...(bound ? { onBlur: bound.onBlur, ref: bound.ref } : {})}
+        {...name}
+      >
         <span className="grid min-w-0 flex-1">
           {options.map(([v, l], i) => (
             <span key={v} className={cn('col-start-1 row-start-1 overflow-hidden whitespace-nowrap', i !== at && 'invisible')}>

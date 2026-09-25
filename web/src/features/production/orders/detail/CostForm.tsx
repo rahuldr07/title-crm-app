@@ -1,61 +1,36 @@
-import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input } from '@/shared/ui/Controls'
 import { Note } from '@/shared/ui/Layout'
+import { costSchema } from './costSchema'
 
 export function CostForm({
   onCancel,
   onSubmit,
 }: {
   onCancel: () => void
-  onSubmit: (what: string, amount: number) => void
+  onSubmit: (what: string, amount: number) => string | null
 }) {
-  const [what, setWhat] = useState('')
-  const [amount, setAmount] = useState('')
-  const alert = useFormAlert<'what' | 'amount'>()
-
-  const submit = () => {
-    const amt = parseFloat(amount)
-    if (!what.trim() || !(amt > 0)) {
-      return alert.fail(
-        'Both a description and an amount above zero — a cost line with neither cannot be billed on.',
-        what.trim() ? 'amount' : 'what',
-      )
-    }
-    onSubmit(what.trim(), Math.round(amt * 100) / 100)
-  }
+  const form = useZodForm(costSchema, { what: '', amount: '' })
+  const alert = useFormAlert()
 
   return (
-    <Form onSubmit={submit}>
+    <Form
+      form={form}
+      onSubmit={({ what, amount }) => {
+        const refused = onSubmit(what, amount)
+        if (refused) alert.fail(refused)
+      }}
+    >
       <FormAlert alert={alert} bottom={12} />
       <Fields>
-        <Field label="What for" error={alert.on('what')}>
-          <Input
-            field
-            placeholder="County copy fee"
-            value={what}
-            onChange={(e) => {
-              setWhat(e.target.value)
-              alert.clear()
-            }}
-          />
+        <Field label="What for" name="what">
+          <Input field placeholder="County copy fee" />
         </Field>
-        <Field label="Amount" error={alert.on('amount')}>
-          <Input
-            field
-            mono
-            type="number"
-            step="0.01"
-            min="0"
-            placeholder="12.50"
-            value={amount}
-            onChange={(e) => {
-              setAmount(e.target.value)
-              alert.clear()
-            }}
-          />
+        <Field label="Amount" name="amount">
+          <Input field mono type="number" step="0.01" min="0" placeholder="12.50" />
         </Field>
       </Fields>
       <Note top={4}>

@@ -1,14 +1,15 @@
-import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Input } from '@/shared/ui/Controls'
 import { shiftOf } from '@/domain/attendance/workingDay'
 import { fmtDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import type { Person } from '@/data/types'
+import { swapSchema } from './swapSchema'
 
 export function SwapForm({
   peers,
@@ -17,55 +18,31 @@ export function SwapForm({
 }: {
   peers: Person[]
   onCancel: () => void
-  onSubmit: (to: string, date: string, why: string) => void
+  onSubmit: (to: string, date: string, why: string) => string | null
 }) {
   const soon = new Date(now().getFullYear(), now().getMonth(), now().getDate() + 4)
-  const [date, setDate] = useState(fmtDate(soon))
-  const [to, setTo] = useState(peers[0]?.id ?? '')
-  const [why, setWhy] = useState('')
-  const alert = useFormAlert<'date' | 'why'>()
-
-  const submit = () => {
-    const reason = why.trim()
-    if (!date.trim()) return alert.fail('Which day is being swapped.', 'date')
-    if (!reason) return alert.fail('A reason — it is what the approver is deciding on.', 'why')
-    onSubmit(to, date.trim(), reason)
-  }
+  const form = useZodForm(swapSchema, { date: fmtDate(soon), to: peers[0]?.id ?? '', why: '' })
+  const alert = useFormAlert()
 
   return (
-    <Form onSubmit={submit}>
+    <Form
+      form={form}
+      onSubmit={({ to, date, why }) => {
+        const refused = onSubmit(to, date, why)
+        if (refused) alert.fail(refused)
+      }}
+    >
       <Fields>
-        <Field label="Which day" error={alert.on('date')}>
-          <Input
-            field
-            mono
-            value={date}
-            onChange={(e) => {
-              setDate(e.target.value)
-              alert.clear()
-            }}
-          />
+        <Field label="Which day" name="date">
+          <Input field mono />
         </Field>
-        <Field label="Who">
-          <Combobox
-            field
-            value={to}
-            onChange={setTo}
-            options={peers.map((p) => [p.id, `${p.n} — ${shiftOf(p).n}`] as const)}
-          />
+        <Field label="Who" name="to">
+          <Combobox field options={peers.map((p) => [p.id, `${p.n} — ${shiftOf(p).n}`] as const)} />
         </Field>
       </Fields>
 
-      <Field label="Why" error={alert.on('why')}>
-        <Input
-          field
-          placeholder="Enough for whoever approves it"
-          value={why}
-          onChange={(e) => {
-            setWhy(e.target.value)
-            alert.clear()
-          }}
-        />
+      <Field label="Why" name="why">
+        <Input field placeholder="Enough for whoever approves it" />
       </Field>
 
       <Banner kind="b" icon="⇄" top={10}>
