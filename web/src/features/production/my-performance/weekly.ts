@@ -1,6 +1,7 @@
 import type { QcEntry } from '@/data/quality'
 import { fmtDate } from '@/shared/lib/format'
 import { qcAverage } from '@/domain/quality/quality'
+import type { ChartPoint } from '@/shared/ui/Chart'
 
 export interface WeekPoint {
   from: Date
@@ -32,18 +33,12 @@ export function weeklyAverages(rows: QcEntry[], from: Date, to: Date): WeekPoint
   return weeks
 }
 
-export const weekTick = (d: Date) => fmtDate(d).split('/').slice(0, 2).join('/')
+const weekTick = (d: Date) => fmtDate(d).split('/').slice(0, 2).join('/')
 
-export function linePath(points: (readonly [number, number] | null)[]): string {
-  let d = ''
-  let started = false
-  points.forEach((p) => {
-    if (!p) {
-      started = false
-      return
-    }
-    d += `${started ? 'L' : 'M'} ${p[0]} ${p[1]} `
-    started = true
-  })
-  return d.trim()
-}
+export const weekPoints = (weeks: WeekPoint[]): ChartPoint[] =>
+  weeks.map((w) => ({
+    tick: weekTick(w.to),
+    value: w.avg,
+    heading: `${fmtDate(w.from)} – ${fmtDate(w.to)}`,
+    text: w.avg === null ? 'no checks' : `${w.avg.toFixed(2)} from ${w.n} check${w.n === 1 ? '' : 's'}`,
+  }))

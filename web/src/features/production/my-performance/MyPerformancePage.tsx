@@ -21,16 +21,16 @@ import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { useQcLog } from '@/shared/hooks/useQcLog'
 import { useStageWork } from '@/shared/hooks/useStageWork'
 import { useStaff } from '@/domain/people/roster'
-import { WeeklyChart } from './WeeklyChart'
 import { ChecksDetail, HabitsDetail } from './PerformanceDetails'
 import { HabitCards } from './HabitCards'
 import { OneOffs } from './OneOffs'
 import { CriteriaCard } from './CriteriaCard'
 import { TimingCard } from './TimingCard'
 import { DepartmentFaults } from './DepartmentFaults'
-import { weeklyAverages } from './weekly'
+import { weekPoints, weeklyAverages } from './weekly'
 import { scoreSpread } from './performance'
 import { Note } from '@/shared/ui/Layout'
+import { LineChart } from '@/shared/ui/Chart'
 
 export default function MyPerformance() {
   const everyone = useStaff()
@@ -238,7 +238,13 @@ export default function MyPerformance() {
         <Label>Your score, week by week</Label>
         {chartedWeeks > 1 ? (
           <>
-            <WeeklyChart weeks={weeks} />
+            <LineChart
+              label="Your average quality score by week"
+              points={weekPoints(weeks)}
+              max={5}
+              xLabel="Week ending"
+              yLabel="Average score"
+            />
             <Note top={6}>
               Weekly average against the full 0–5 scale, so a flat line near the top means the
               scale is not finding much to disagree about — not that nothing happened.
