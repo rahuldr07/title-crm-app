@@ -90,6 +90,7 @@ export function NewOrderForm({ f, set, clients, pricing, errorOn }: Props) {
             hint="Priority halves the SLA, rush quarters it. The due date on the right follows."
           >
             <Seg
+              field
               value={f.tier}
               onChange={(v) => set('tier', v)}
               options={TIERS.map((x) => [x.id, `${x.n}${pricing && x.up ? ` +${money(x.up)}` : ''}`] as const)}

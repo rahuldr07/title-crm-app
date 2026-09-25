@@ -24,6 +24,7 @@ export function ClockRuns() {
   ) => (
     <Field label={label} as="group" hint={hint}>
       <Seg
+        field
         options={opts}
         value={clock[key]}
         onChange={(v) => refuse(setSlaClock(me, key, v))}

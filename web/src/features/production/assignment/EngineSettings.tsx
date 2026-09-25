@@ -27,6 +27,7 @@ export function EngineSettings({
           return (
             <Field key={k} as="group" id={`eg-${k}`} label={label}>
               <Seg<string>
+                field
                 value={engine[k]}
                 onChange={(v) => onPick(k, v as EngineConfig[typeof k])}
                 options={opts.map((o) => [o[0], o[1]] as const)}

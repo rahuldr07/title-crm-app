@@ -29,7 +29,7 @@ export function SlaTab({ initialSub }: { initialSub?: string }) {
 
   return (
     <>
-      <Seg style={{ marginBottom: 18 }} options={SUBS.map((x) => [x, x] as const)} value={sub} onChange={setSub} />
+      <Seg label="SLA settings" style={{ marginBottom: 18 }} options={SUBS.map((x) => [x, x] as const)} value={sub} onChange={setSub} />
       {sub === 'Client promise' ? <ClientPromise /> : null}
       {sub === 'Stage budgets' ? <StageBudgets /> : null}
       {sub === 'How the clock runs' ? <ClockRuns /> : null}

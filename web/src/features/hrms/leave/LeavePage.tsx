@@ -129,6 +129,7 @@ function LeaveScreen() {
 
   const subSwitch = can('people') ? (
     <Seg
+      label="Leave view"
       options={[
         ['Requests', 'Requests'],
         ['Policy', 'Policy'],

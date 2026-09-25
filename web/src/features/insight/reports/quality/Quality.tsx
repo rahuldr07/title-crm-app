@@ -31,6 +31,7 @@ export function Quality({ deliveries, log }: { deliveries: Delivery[]; log: QcEn
   return (
     <>
       <Seg
+        label="Quality view"
         style={{ marginBottom: 18 }}
         value={sub}
         onChange={setSub}

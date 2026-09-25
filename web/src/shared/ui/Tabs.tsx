@@ -1,7 +1,8 @@
 import { createContext, use, type CSSProperties, type ReactNode } from 'react'
 import { FieldContext } from './fieldContext'
+import { nameOf, type Named } from './naming'
+import { RadioGroup, RadioGroupItem } from './primitives/radio-group'
 import { Tabs as Root, TabsContent, TabsList, TabsTrigger } from './primitives/tabs'
-import { ToggleGroup, ToggleGroupItem } from './primitives/toggle-group'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 
 const InsideTabs = createContext(false)
@@ -11,31 +12,27 @@ export function Seg<T extends string>({
   value,
   onChange,
   label,
+  field,
   style,
-}: {
+}: Named & {
   options: readonly (readonly [T, ReactNode])[]
   value: T
   onChange: (v: T) => void
-  label?: string
   style?: CSSProperties
 }) {
   return (
-    <ToggleGroup
-      type="single"
+    <RadioGroup
       value={value}
-      onValueChange={(v) => {
-        if (v) onChange(v as T)
-      }}
-      aria-label={label}
-      aria-labelledby={use(FieldContext)?.labelId}
+      onValueChange={(v) => onChange(v as T)}
+      {...nameOf({ label, field }, use(FieldContext))}
       style={style}
     >
       {options.map(([v, text]) => (
-        <ToggleGroupItem key={v} value={v}>
+        <RadioGroupItem key={v} value={v}>
           {text}
-        </ToggleGroupItem>
+        </RadioGroupItem>
       ))}
-    </ToggleGroup>
+    </RadioGroup>
   )
 }
 
