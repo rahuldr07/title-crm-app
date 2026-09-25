@@ -9,6 +9,7 @@ from functools import cache
 from typing import Any, cast
 from uuid import UUID
 
+import structlog
 from procrastinate import App, JobContext, PsycopgConnector, RetryStrategy
 from procrastinate.exceptions import AlreadyEnqueued
 from procrastinate.jobs import Job, Status
@@ -67,6 +68,8 @@ def task(
 
         async def run(context: JobContext, tenant_id: str | None, **facts: Any) -> None:
             job = context.job
+            structlog.contextvars.clear_contextvars()
+            structlog.contextvars.bind_contextvars(job=name, job_id=job.id, tenant_id=tenant_id)
             ctx = RequestContext(
                 scope=Scope.TENANT if tenant_id else Scope.PLATFORM,
                 actor=SystemActor(name),

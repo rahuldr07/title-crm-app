@@ -14,6 +14,7 @@ from pytest_alembic.tests import (
 )
 
 from tests.conftest import migration_config
+from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 
@@ -69,3 +70,7 @@ def strip_comment(line: str) -> str:
             break
         kept.append(character)
     return "".join(kept).rstrip()
+
+
+def test_the_code_expects_the_latest_revision() -> None:
+    assert ScriptDirectory.from_config(migration_config()).get_current_head() == SCHEMA_REVISION

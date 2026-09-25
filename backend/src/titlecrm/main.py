@@ -2,20 +2,36 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.routing import APIRoute
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+from sqlalchemy.exc import DBAPIError
 
 from titlecrm.core.config import settings
-from titlecrm.core.database import create_engine, refuse_privileged_role
-from titlecrm.core.errors import PROBLEM_RESPONSES, install_problem_handlers
-from titlecrm.core.middleware import RequestIdMiddleware
+from titlecrm.core.database import (
+    SCHEMA_REVISION,
+    create_engine,
+    refuse_privileged_role,
+    revision,
+)
+from titlecrm.core.errors import PROBLEM_RESPONSES, NotReady, install_problem_handlers
+from titlecrm.core.middleware import BodyLimitMiddleware, FloodLimitMiddleware, RequestIdMiddleware
+from titlecrm.core.observability import configure_logging, configure_sentry
 from titlecrm.core.schemas import ProblemOut
 from titlecrm.metadata import load
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    engine = create_engine(settings().database_url.get_secret_value())
+    configured = settings()
+    configure_logging(json=configured.environment in {"staging", "production"})
+    dsn = configured.sentry_dsn
+    traced = configure_sentry(dsn.get_secret_value() if dsn else None, configured.environment)
+    engine = create_engine(configured.database_url.get_secret_value())
+    if traced:
+        FastAPIInstrumentor.instrument_app(app)
+        SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)
     try:
         await refuse_privileged_role(engine)
         app.state.engine = engine
@@ -39,11 +55,28 @@ def create_app() -> FastAPI:
         separate_input_output_schemas=False,
     )
     install_problem_handlers(app)
+    app.add_middleware(BodyLimitMiddleware)
+    app.add_middleware(FloodLimitMiddleware)
     app.add_middleware(RequestIdMiddleware)
 
     @app.get("/health/live", tags=["health"])
     async def live() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get(
+        "/health/ready",
+        tags=["health"],
+        responses={503: PROBLEM_RESPONSES[500] | {"description": "Service Unavailable"}},
+    )
+    async def ready(request: Request) -> dict[str, str]:
+        try:
+            current = await revision(request.app.state.engine)
+        except DBAPIError as error:
+            raise NotReady("database_unreachable", "The database does not answer.") from error
+        if current != SCHEMA_REVISION:
+            detail = f"The database is at revision {current}; this release needs {SCHEMA_REVISION}."
+            raise NotReady("migration_pending", detail)
+        return {"status": "ok", "revision": current}
 
     original = app.openapi
 

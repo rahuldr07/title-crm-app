@@ -237,6 +237,7 @@ def test_the_app_role_has_exactly_the_declared_access(db: Connection) -> None:
     ).tuples():
         granted.setdefault(name, set()).add(privilege)
     expected = {name: ACCESS[table.info["access"]] for name, table in TABLES.items()}
+    expected["alembic_version"] = ACCESS["read"]
     assert granted == expected
 
 

@@ -1,0 +1,92 @@
+import logging
+from collections.abc import Mapping, MutableMapping, Sequence
+from typing import Any
+
+import sentry_sdk
+import structlog
+from sentry_sdk.integrations.otlp import OTLPIntegration
+from sentry_sdk.types import Event, Hint
+
+SECRET = {
+    "password",
+    "new_password",
+    "current_password",
+    "otp",
+    "recovery_code",
+    "token",
+    "authorization",
+    "cookie",
+    "set-cookie",
+    "pan",
+    "aadhaar",
+    "bank_account",
+    "ifsc",
+    "database_url",
+}
+REDACTED = "[redacted]"
+
+
+def scrub(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {
+            key: REDACTED if str(key).lower() in SECRET else scrub(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, Sequence) and not isinstance(value, str | bytes):
+        return [scrub(item) for item in value]
+    return value
+
+
+def _redact(logger: Any, method: str, event: MutableMapping[str, Any]) -> Mapping[str, Any]:
+    return scrub(event)
+
+
+def configure_logging(*, json: bool) -> None:
+    shared = [
+        structlog.contextvars.merge_contextvars,
+        structlog.stdlib.add_log_level,
+        structlog.stdlib.add_logger_name,
+        structlog.processors.TimeStamper(fmt="iso", utc=True),
+        _redact,
+    ]
+    renderer = (
+        structlog.processors.JSONRenderer() if json else structlog.dev.ConsoleRenderer(colors=False)
+    )
+    handler = logging.StreamHandler()
+    handler.setFormatter(
+        structlog.stdlib.ProcessorFormatter(
+            foreign_pre_chain=shared,
+            processors=[
+                structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+                structlog.processors.format_exc_info,
+                renderer,
+            ],
+        )
+    )
+    root = logging.getLogger()
+    root.handlers = [handler]
+    root.setLevel(logging.INFO)
+    structlog.configure(
+        processors=[*shared, structlog.stdlib.ProcessorFormatter.wrap_for_formatter],
+        logger_factory=structlog.stdlib.LoggerFactory(),
+        cache_logger_on_first_use=True,
+    )
+
+
+def _before_send(event: Event, hint: Hint) -> Event:
+    return scrub(event)
+
+
+def configure_sentry(dsn: str | None, environment: str) -> bool:
+    if not dsn:
+        return False
+    sentry_sdk.init(
+        dsn=dsn,
+        environment=environment,
+        send_default_pii=False,
+        include_local_variables=False,
+        traces_sample_rate=0.1,
+        before_send=_before_send,
+        integrations=[OTLPIntegration()],
+    )
+    return True

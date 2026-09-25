@@ -88,7 +88,8 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `database.py` | `create_engine()` (UTC sessions, `lock_timeout` 5 s, `statement_timeout` 30 s), `transaction(engine, ctx, read_only=)` which opens a `CompanySession` whose `after_begin` listener sets the scope, `lock_assignment()`, `refuse_privileged_role()`, `outside_transaction(system)`; every connection's `search_path` is `public, procrastinate` |
 | `context.py` | `RequestContext`: scope, tenant, actor (`UserActor` or `SystemActor`), capabilities, `now`, request id, `db`, `require()`, `await set_command()` |
 | `dependencies.py` | `identity` (BE-08 fills it from the session), and the `Command` and `Query` request dependencies, which open the write and the read-only transaction with `scope="function"` |
-| `middleware.py` | pure-ASGI middleware: the request id now; security headers, the cross-site request check and the flood limit arrive with BE-06 and BE-08 |
+| `middleware.py` | pure-ASGI middleware: the request id and the security headers, the body limit (1 MiB, 413) and the flood limit (600 a minute per client, 429); the cross-site request check arrives with BE-08 |
+| `observability.py` | `configure_logging(json=)` (structlog over the standard library, with redaction), `configure_sentry(dsn, environment)`, `scrub()` |
 | `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers; mapping of PostgreSQL error codes |
 | `refusal.py` | `Refusal(kind, code, detail)` and `RefusalKind`: what a rule returns instead of raising; standard library only, so rules can import it |
 | `jobs.py` | the Procrastinate `app`; `task(name, queue=, attempts=)`, which registers a job function taking a `Work` (its company context and `read()`/`write()` transactions) and typed facts checked by Pydantic; `defer(ctx, name, queueing_lock=, **facts)`; the stalled-job retry |
@@ -906,7 +907,7 @@ in responses and logs; it is replaced.
 
 FastAPI generates OpenAPI 3.1. Operation ids are `<tag>_<function>` (`orders_finish_stage`), so
 every route carries its module's name as its tag (building the app fails without one), and every
-operation declares the seven problem responses (400, 401, 403, 404, 409, 422, 500) with the `ProblemOut` schema as
+operation declares the nine problem responses (400, 401, 403, 404, 409, 413, 422, 429, 500) with the `ProblemOut` schema as
 `application/problem+json`. Every path begins `/api/`, `/public/v1/`, `/hooks/v1/` or `/health/`.
 Tests check all three.
 
@@ -1041,20 +1042,29 @@ transactions) are PostgreSQL's behaviour.
 
 ## 15. Operations
 
-- **Logs.** structlog, JSON in production, with `request_id`, `job_id`, `tenant_id` and `user_id`
-  on every line; PII scrubbed, including `new_password`, `current_password`, `otp` and
-  `recovery_code`.
-- **Traces.** OpenTelemetry from the request through the job to the outside call, sent to Sentry
-  through its OTLP integration (`TASKS.md`, stack table).
-- **Errors.** Sentry with `include_local_variables=False`. Expected conflicts are 409s and never
-  reach Sentry as errors.
+- **Logs.** structlog over the standard `logging` module, so library and uvicorn lines share one
+  format: JSON in staging and production, plain text in development and tests. The request
+  middleware binds `request_id`, the `Command`/`Query` dependencies bind `tenant_id` and
+  `user_id`, and the job wrapper binds `job`, `job_id` and `tenant_id`, through structlog's context
+  variables. `scrub()` replaces the value of any key named in `observability.SECRET` (passwords,
+  `otp`, `recovery_code`, tokens, cookies, `pan`, `aadhaar`, bank details, `database_url`) at any
+  depth, in logs and in Sentry events alike.
+- **Traces.** When `TITLECRM_SENTRY_DSN` is set, Sentry's OTLP integration receives OpenTelemetry
+  spans from FastAPI and SQLAlchemy; carrying the trace into jobs and outside calls comes with the
+  first job that makes one (BE-24, BE-31).
+- **Errors.** Sentry only when `TITLECRM_SENTRY_DSN` is set, with `include_local_variables=False`,
+  `send_default_pii=False` and the same `scrub()` as `before_send`. Expected conflicts are 409s and
+  never reach Sentry as errors.
 - **Metrics.** Request latency by route, queue delay and failed jobs by task, database connections,
   slow queries from `pg_stat_statements`.
-- **Health.** `/health/live` answers while the process runs. `/health/ready` checks the database
-  and the migration revision.
-- **Uvicorn.** uvloop, keep-alive longer than the load balancer's idle timeout,
-  `forwarded_allow_ips` set to the load balancer's range.
-- **Uploads.** Size limits at the proxy and in each endpoint, since FastAPI does not enforce one.
+- **Health.** `/health/live` answers while the process runs. `/health/ready` answers 503 with
+  `database_unreachable` or `migration_pending` unless the database answers and its revision is
+  `database.SCHEMA_REVISION`, which a test holds equal to the newest migration.
+- **Uvicorn.** uvloop, `--timeout-keep-alive 75` (longer than a load balancer's usual 60 s idle
+  timeout), `--proxy-headers`, and `FORWARDED_ALLOW_IPS` set to the load balancer's range so the
+  client address the flood limit counts is the real one.
+- **Uploads.** The API refuses a body over 1 MiB with 413, by its declared length or while it
+  streams; the proxy should refuse earlier.
   Files go from the browser to storage through pre-signed URLs; the API records the key.
 - **Backups.** Point-in-time recovery on the managed database, and a restore rehearsed every
   quarter onto a scratch instance, with the time it took written down.

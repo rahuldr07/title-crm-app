@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Annotated
 from uuid import UUID, uuid7
 
+import structlog
 from fastapi import Depends, Request
 
 from titlecrm.core.context import RequestContext, Scope, UserActor
@@ -23,6 +24,9 @@ async def identity() -> Identity:
 
 
 def _context(request: Request, who: Identity) -> RequestContext:
+    structlog.contextvars.bind_contextvars(
+        tenant_id=str(who.tenant_id), user_id=str(who.actor.user_id)
+    )
     return RequestContext(
         scope=Scope.TENANT,
         actor=who.actor,

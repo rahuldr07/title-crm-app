@@ -7,7 +7,6 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException
 
-from titlecrm.core.middleware import request_id
 from titlecrm.core.refusal import Refusal, RefusalKind
 
 
@@ -49,6 +48,18 @@ class Invalid(Problem):
     status = HTTPStatus.UNPROCESSABLE_CONTENT
 
 
+class TooLarge(Problem):
+    status = HTTPStatus.CONTENT_TOO_LARGE
+
+
+class TooMany(Problem):
+    status = HTTPStatus.TOO_MANY_REQUESTS
+
+
+class NotReady(Problem):
+    status = HTTPStatus.SERVICE_UNAVAILABLE
+
+
 _BY_KIND: dict[RefusalKind, type[Problem]] = {
     RefusalKind.FORBIDDEN: Forbidden,
     RefusalKind.NOT_FOUND: NotFound,
@@ -61,13 +72,13 @@ def refused(refusal: Refusal) -> Problem:
     return _BY_KIND[refusal.kind](refusal.code, refusal.detail)
 
 
-def _response(
+def problem_response(
     request: Request,
     status: HTTPStatus,
     error: Problem,
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
-    rid = request_id(request)
+    rid: str | None = getattr(request.state, "request_id", None)
     return JSONResponse(
         {
             "type": f"/problems/{status.phrase.lower().replace(' ', '-')}",
@@ -102,7 +113,9 @@ PROBLEM_RESPONSES: dict[int | str, dict[str, object]] = {
         HTTPStatus.FORBIDDEN,
         HTTPStatus.NOT_FOUND,
         HTTPStatus.CONFLICT,
+        HTTPStatus.CONTENT_TOO_LARGE,
         HTTPStatus.UNPROCESSABLE_CONTENT,
+        HTTPStatus.TOO_MANY_REQUESTS,
         HTTPStatus.INTERNAL_SERVER_ERROR,
     )
 }
@@ -111,28 +124,28 @@ PROBLEM_RESPONSES: dict[int | str, dict[str, object]] = {
 def install_problem_handlers(app: FastAPI) -> None:
     @app.exception_handler(Problem)
     async def on_problem(request: Request, exc: Problem) -> JSONResponse:
-        return _response(request, exc.status, exc)
+        return problem_response(request, exc.status, exc)
 
     @app.exception_handler(RequestValidationError)
     async def on_invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
         fields = {".".join(map(str, error["loc"])): error["msg"] for error in exc.errors()}
         detail = "Some fields are not valid; each one names what it needs."
-        return _response(request, Invalid.status, Invalid("invalid", detail, fields=fields))
+        return problem_response(request, Invalid.status, Invalid("invalid", detail, fields=fields))
 
     @app.exception_handler(HTTPException)
     async def on_http(request: Request, exc: HTTPException) -> JSONResponse:
         status = HTTPStatus(exc.status_code)
         code = status.phrase.lower().replace(" ", "_")
-        return _response(request, status, Problem(code, exc.detail), exc.headers)
+        return problem_response(request, status, Problem(code, exc.detail), exc.headers)
 
     @app.exception_handler(DBAPIError)
     async def on_database(request: Request, exc: DBAPIError) -> JSONResponse:
         if getattr(exc.orig, "sqlstate", None) in BUSY:
             detail = "Someone else is changing this right now; try again in a moment."
-            return _response(request, Conflict.status, Conflict("busy", detail))
+            return problem_response(request, Conflict.status, Conflict("busy", detail))
         raise exc
 
     @app.exception_handler(Exception)
     async def on_crash(request: Request, exc: Exception) -> JSONResponse:
         detail = "Something went wrong on our side. Quote the request id to support."
-        return _response(request, Problem.status, Problem("server_error", detail))
+        return problem_response(request, Problem.status, Problem("server_error", detail))

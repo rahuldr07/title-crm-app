@@ -18,6 +18,7 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "staging", "production"]
     database_url: Annotated[SecretStr, AfterValidator(_postgres)]
+    sentry_dsn: SecretStr | None = None
 
 
 class MigrationSettings(BaseSettings):
