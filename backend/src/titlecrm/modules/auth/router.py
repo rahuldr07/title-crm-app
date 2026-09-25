@@ -99,64 +99,67 @@ async def sign_in_with_password(
     body: PasswordSignInCreate, request: Request, response: Response
 ) -> ChallengeOut:
     client, limiter = client_key(request.scope), client_failures(request)
-    limiter.refuse_if_over(client)
-    email = unicodedata.normalize("NFC", body.email).strip().casefold()
-    engine = request.app.state.engine
-    anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.sign_in"))
-    async with transaction(engine, anonymous) as ctx:
-        candidates = (await ctx.db.execute(FIND, {"email": email})).all()
-    if body.company is not None:
-        candidates = [row for row in candidates if row.company == body.company]
-    checked = candidates[:VERIFIES]
-    device = device_hash(request)
-    claims = await guards.claim_each(engine, checked, device)
-    if not checked:
+    with limiter.attempt(client):
+        email = unicodedata.normalize("NFC", body.email).strip().casefold()
+        engine = request.app.state.engine
+        anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.sign_in"))
         async with transaction(engine, anonymous) as ctx:
-            await ctx.db.execute(PARITY)
-    matched = []
-    for row in [*checked, *[None] * (VERIFIES - len(checked))]:
-        claimed = row is not None and claims[row.account_id].counter is not None
-        stored = row.password_hash if row is not None and claimed else None
-        ok, fresh = await verify_password(body.password, stored)
-        if ok and row is not None:
-            matched.append((row, fresh))
-    if not matched:
-        limiter.failed(client)
-        where = {"client": client}
-        for row in checked:
-            claim = claims[row.account_id]
-            async with transaction(engine, company_of(row.tenant_id, row.account_id)) as ctx:
-                kind = "sign_in.failed" if claim.counter else "sign_in.throttled"
-                await record(ctx, kind, row.account_id, where)
-                if claim.counter == "account" and claim.failures == DISABLE_AT:
-                    await record(ctx, "password.disabled", row.account_id)
+            candidates = (await ctx.db.execute(FIND, {"email": email})).all()
+        if body.company is not None:
+            candidates = [row for row in candidates if row.company == body.company]
+        checked = candidates[:VERIFIES]
+        device = device_hash(request)
+        claims = await guards.claim_each(engine, checked, device)
         if not checked:
             async with transaction(engine, anonymous) as ctx:
-                await record(ctx, "sign_in.failed", None, where)
-        raise Unauthorized("auth.sign_in_failed", FAILED)
-    keep = matched[0][0].account_id if len(matched) == 1 else None
-    await guards.give_back_except(engine, checked, claims, keep, device)
-    if len(matched) > 1:
-        raise Conflict(
-            "auth.choose_company",
-            "This email signs in to more than one company; choose one.",
-            fields={"company": ", ".join(row.company for row, _ in matched)},
-        )
-    account, fresh = matched[0]
-    async with transaction(engine, company_of(account.tenant_id, account.account_id)) as ctx:
-        if fresh is not None:
-            await ctx.db.execute(
-                update(Account)
-                .where(
-                    Account.id == account.account_id, Account.password_hash == account.password_hash
-                )
-                .values(password_hash=fresh)
+                await ctx.db.execute(PARITY)
+        matched = []
+        for row in [*checked, *[None] * (VERIFIES - len(checked))]:
+            claimed = row is not None and claims[row.account_id].counter is not None
+            stored = row.password_hash if row is not None and claimed else None
+            ok, fresh = await verify_password(body.password, stored)
+            if ok and row is not None:
+                matched.append((row, fresh))
+        if not matched:
+            limiter.failed(client)
+            where = {"client": client}
+            for row in checked:
+                claim = claims[row.account_id]
+                async with transaction(engine, company_of(row.tenant_id, row.account_id)) as ctx:
+                    kind = "sign_in.failed" if claim.counter else "sign_in.throttled"
+                    await record(ctx, kind, row.account_id, where)
+                    if claim.counter == "account" and claim.failures == DISABLE_AT:
+                        await record(ctx, "password.disabled", row.account_id)
+            if not checked:
+                async with transaction(engine, anonymous) as ctx:
+                    await record(ctx, "sign_in.failed", None, where)
+            raise Unauthorized("auth.sign_in_failed", FAILED)
+        keep = matched[0][0].account_id if len(matched) == 1 else None
+        await guards.give_back_except(engine, checked, claims, keep, device)
+        if len(matched) > 1:
+            raise Conflict(
+                "auth.choose_company",
+                "This email signs in to more than one company; choose one.",
+                fields={"company": ", ".join(row.company for row, _ in matched)},
             )
-        challenge = await open_challenge(ctx, account.account_id)
-        await record(ctx, "sign_in.password_ok", account.account_id)
-        methods = await methods_of(ctx, account.account_id)
-    cookie(response, CHALLENGE_COOKIE, challenge, int(CHALLENGE_LIFETIME.total_seconds()))
-    return ChallengeOut(next="second_factor" if methods else "enrol_second_factor", methods=methods)
+        account, fresh = matched[0]
+        async with transaction(engine, company_of(account.tenant_id, account.account_id)) as ctx:
+            if fresh is not None:
+                await ctx.db.execute(
+                    update(Account)
+                    .where(
+                        Account.id == account.account_id,
+                        Account.password_hash == account.password_hash,
+                    )
+                    .values(password_hash=fresh)
+                )
+            challenge = await open_challenge(ctx, account.account_id)
+            await record(ctx, "sign_in.password_ok", account.account_id)
+            methods = await methods_of(ctx, account.account_id)
+        cookie(response, CHALLENGE_COOKIE, challenge, int(CHALLENGE_LIFETIME.total_seconds()))
+        return ChallengeOut(
+            next="second_factor" if methods else "enrol_second_factor", methods=methods
+        )
 
 
 @asynccontextmanager
@@ -178,18 +181,18 @@ async def challenged(request: Request) -> AsyncIterator[tuple[RequestContext, Pe
 
 async def complete(request: Request, response: Response, method: str, check: Check) -> SignedInOut:
     client, limiter = client_key(request.scope), client_failures(request)
-    limiter.refuse_if_over(client)
     device = request.cookies.get(DEVICE_COOKIE) or new_token()[0]
-    async with challenged(request) as (ctx, pending):
-        codes = await check(ctx, pending)
-        token = None
+    with limiter.attempt(client):
+        async with challenged(request) as (ctx, pending):
+            codes = await check(ctx, pending)
+            token = None
+            if codes is None:
+                await challenges.fail(ctx, pending, method, client)
+            else:
+                agent = request.headers.get("user-agent")
+                token = await challenges.finish(ctx, pending, method, agent, digest(device))
         if codes is None:
-            await challenges.fail(ctx, pending, method, client)
-        else:
-            agent = request.headers.get("user-agent")
-            token = await challenges.finish(ctx, pending, method, agent, digest(device))
-    if codes is None:
-        limiter.failed(client)
+            limiter.failed(client)
     if codes is None or token is None:
         raise Unauthorized("auth.second_factor_failed", MISSED)
     cookie(response, COOKIE, token)
@@ -270,9 +273,11 @@ async def sign_in_with_recovery_code(
 
 
 @router.post("/sign-out")
-async def sign_out(ctx: Command, response: Response) -> NextStepOut:
-    if ctx.session_id is not None and ctx.user_id is not None:
-        await revoke_session(ctx, ctx.session_id, ctx.user_id)
+async def sign_out(request: Request, response: Response) -> NextStepOut:
+    engine = request.app.state.engine
+    target = await locked_session(engine, request.cookies.get(COOKIE))
+    async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
+        await revoke_session(ctx, target.session_id, target.account_id)
     forget(response, COOKIE)
     return NextStepOut(next="signed_out")
 
@@ -305,8 +310,8 @@ async def revoke(session_id: UUID, ctx: Command, response: Response) -> NextStep
 
 
 @router.post("/sign-out-everywhere")
-async def sign_out_everywhere(ctx: Command, response: Response) -> NextStepOut:
-    await revoke_all_sessions(ctx, signed_in_account(ctx))
+async def sign_out_everywhere(ctx: Command, request: Request, response: Response) -> NextStepOut:
+    await revoke_all_sessions(ctx, signed_in_account(ctx), device_hash(request))
     forget(response, COOKIE)
     return NextStepOut(next="signed_out")
 
@@ -323,12 +328,7 @@ async def target_of(request: Request, who: Identity | None) -> Reauth:
 async def reauthenticate(
     request: Request, response: Response, who: Identity | None, method: str, answer: Knows | str
 ) -> datetime:
-    engine, client, limiter = (
-        request.app.state.engine,
-        client_key(request.scope),
-        client_failures(request),
-    )
-    limiter.refuse_if_over(client)
+    engine, client = request.app.state.engine, client_key(request.scope)
     target, step_up = await target_of(request, who), who is not None
     async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
         tries = await claim_reauth(ctx, target)
@@ -347,13 +347,13 @@ async def reauthenticate(
         if token is not None:
             await record(ctx, done, target.account_id, {"method": method})
         elif not matched:
-            await guards.count_failure(ctx, target.account_id)
-            await record(ctx, missed, target.account_id, {"method": method, "client": client})
             if tries >= FACTOR_FAILURES:
                 await revoke_session(ctx, target.session_id, target.account_id)
+            await guards.count_failure(ctx, target.account_id)
+            await record(ctx, missed, target.account_id, {"method": method, "client": client})
         until = ctx.now + STEP_UP
     if not matched:
-        limiter.failed(client)
+        client_failures(request).failed(client)
         if tries >= FACTOR_FAILURES:
             raise Unauthorized("auth.signed_out", "Too many wrong answers; sign in again.")
         raise Invalid(

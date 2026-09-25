@@ -1,5 +1,6 @@
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from math import ceil
 from typing import Any, Literal
@@ -182,15 +183,25 @@ class ClientFailures:
     def __init__(self, limit: str = CLIENT_FAILURES) -> None:
         self.rate = parse(limit)
         self.window = MovingWindowRateLimiter(MemoryStorage())
+        self.running: dict[str, int] = {}
 
-    def refuse_if_over(self, client: str) -> None:
-        if not self.window.test(self.rate, client):
+    @contextmanager
+    def attempt(self, client: str) -> Iterator[None]:
+        running = self.running.get(client, 0)
+        if not self.window.test(self.rate, client, cost=running + 1):
             reset = self.window.get_window_stats(self.rate, client).reset_time
             raise TooMany(
                 "auth.too_many_attempts",
                 "Too many failed attempts from your network; try again later.",
                 headers={"retry-after": str(max(1, ceil(reset - time.time())))},
             )
+        self.running[client] = running + 1
+        try:
+            yield
+        finally:
+            self.running[client] -= 1
+            if not self.running[client]:
+                del self.running[client]
 
     def failed(self, client: str) -> None:
         self.window.hit(self.rate, client)

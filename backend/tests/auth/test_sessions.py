@@ -13,9 +13,11 @@ from tests.auth.conftest import (
     csrf,
     enrolled,
     session_of,
+    set_guard,
     signed_in,
 )
 from titlecrm.modules.auth.dependencies import COOKIE, DEVICE_COOKIE
+from titlecrm.modules.auth.flows import digest
 from titlecrm.modules.auth.models import AccountSession, KnownDevice
 
 
@@ -97,11 +99,16 @@ async def test_i_cannot_revoke_someone_elses_session(
     assert client.get("/api/auth/me").status_code == 200
 
 
-async def test_sign_out_everywhere_ends_every_session_and_forgets_devices(
+async def test_sign_out_everywhere_ends_every_session_and_forgets_other_devices(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
-    _, who, _, _ = await enrolled(client, company_engine, tenant, "everywhere")
+    email, who, totp, at = await enrolled(client, company_engine, tenant, "everywhere")
+    other = TestClient(client.app, base_url="https://testserver")
+    assert attempt(other, email, PASSWORD).status_code == 200
+    code = {"code": totp.at(at + timedelta(seconds=30))}
+    assert other.post("/api/auth/sign-in/totp", json=code).status_code == 200
     elsewhere = await signed_in(company_engine, tenant, who)
+    mine = digest(client.cookies[DEVICE_COOKIE])
     response = client.post("/api/auth/sign-out-everywhere", headers=csrf(client))
     assert response.json() == {"next": "signed_out"}
     assert DEVICE_COOKIE not in response.headers["set-cookie"]
@@ -111,9 +118,18 @@ async def test_sign_out_everywhere_ends_every_session_and_forgets_devices(
     assert client.get("/api/auth/me").json()["code"] == "auth.signed_out"
     with owner.connect() as db:
         remembered = db.execute(
-            select(func.count()).where(KnownDevice.account_id == who)
-        ).scalar_one()
-    assert remembered == 0
+            select(KnownDevice.token_hash).where(KnownDevice.account_id == who)
+        ).scalars()
+        assert list(remembered) == [mine]
+
+
+async def test_after_sign_out_everywhere_this_browser_still_signs_in_to_a_disabled_password(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email, who, _, _ = await enrolled(client, company_engine, tenant, "keeper")
+    set_guard(owner, tenant, who, 50)
+    assert client.post("/api/auth/sign-out-everywhere", headers=csrf(client)).status_code == 200
+    assert attempt(client, email, PASSWORD).json()["next"] == "second_factor"
 
 
 async def test_a_challenge_opened_before_sign_out_everywhere_cannot_finish(

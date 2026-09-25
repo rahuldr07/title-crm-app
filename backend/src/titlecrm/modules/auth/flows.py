@@ -137,7 +137,7 @@ async def revoke_own_session(ctx: RequestContext, session: UUID) -> bool:
     return session == ctx.session_id
 
 
-async def revoke_all_sessions(ctx: RequestContext, account: UUID) -> int:
+async def revoke_all_sessions(ctx: RequestContext, account: UUID, keep: bytes | None) -> int:
     await ctx.db.execute(
         update(LoginChallenge)
         .where(LoginChallenge.account_id == account, LoginChallenge.used_at.is_(None))
@@ -151,7 +151,9 @@ async def revoke_all_sessions(ctx: RequestContext, account: UUID) -> int:
             .returning(AccountSession.id)
         )
     ).all()
-    await ctx.db.execute(delete(KnownDevice).where(KnownDevice.account_id == account))
+    await ctx.db.execute(
+        delete(KnownDevice).where(KnownDevice.account_id == account, KnownDevice.token_hash != keep)
+    )
     await record(ctx, "sessions.revoked_all", account, {"count": len(revoked)})
     return len(revoked)
 
@@ -216,10 +218,9 @@ async def rotate_session(ctx: RequestContext, target: Reauth, *, step_up: bool) 
         "token_hash": hashed,
         "last_seen_at": ctx.now,
         "passkey_challenge": None,
-        "reauth_failures": 0,
     }
     if step_up:
-        values["step_up_at"] = ctx.now
+        values |= {"step_up_at": ctx.now, "reauth_failures": 0}
     done = await ctx.db.scalar(
         update(AccountSession)
         .where(

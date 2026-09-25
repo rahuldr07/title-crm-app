@@ -8,6 +8,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select, update
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.auth.authenticator import Authenticator
@@ -31,7 +32,7 @@ from titlecrm.modules.auth import router as sign_in_router
 from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.flows import Reauth, company_of, digest, rotate_session
 from titlecrm.modules.auth.guards import ClientFailures
-from titlecrm.modules.auth.models import AccountSession
+from titlecrm.modules.auth.models import AccountSession, SignInGuard
 
 LATER = timedelta(seconds=30)
 
@@ -157,7 +158,7 @@ async def test_step_up_keeps_the_csrf_token_valid(
     _, _, totp, at = await enrolled(client, company_engine, tenant, "csrf")
     before = csrf(client)
     assert step_up(client, totp.at(at + LATER)).status_code == 200
-    assert client.post("/api/auth/sign-out", headers=before).status_code == 200
+    assert client.post("/api/auth/sign-out-everywhere", headers=before).status_code == 200
 
 
 async def test_a_wrong_step_up_code_is_422_counted_on_the_session_and_the_account_and_logged(
@@ -192,6 +193,46 @@ async def test_the_fifth_wrong_step_up_answer_revokes_the_session(
     assert (last.status_code, last.json()["code"]) == (401, "auth.signed_out")
     assert session_row(owner, raw).revoked_at is not None
     assert client.get("/api/auth/me").json()["code"] == "auth.signed_out"
+
+
+async def test_a_password_unlock_does_not_give_back_wrong_step_up_answers(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    _, _, totp, _ = await enrolled(client, company_engine, tenant, "giveback")
+    wrong = not_the_code(totp)
+    for _ in range(4):
+        assert step_up(client, wrong).status_code == 422
+    away(owner, client)
+    assert unlock(client).status_code == 200
+    last = step_up(client, wrong)
+    assert (last.status_code, last.json()["code"]) == (401, "auth.signed_out")
+
+
+@pytest.mark.concurrency
+async def test_the_fifth_wrong_step_up_locks_the_session_before_the_account_guard(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    _, who, totp, _ = await enrolled(client, company_engine, tenant, "order")
+    wrong = not_the_code(totp)
+    for _ in range(4):
+        assert step_up(client, wrong).status_code == 422
+    session, headers = session_of(owner, client.cookies[COOKIE]), csrf(client)
+    with owner.connect() as db:
+        db.execute(select(SignInGuard.id).where(SignInGuard.account_id == who).with_for_update())
+        last = asyncio.create_task(
+            asyncio.to_thread(
+                client.post, "/api/auth/step-up/totp", json={"code": wrong}, headers=headers
+            )
+        )
+        await asyncio.sleep(0.5)
+        with pytest.raises(OperationalError):
+            db.execute(
+                select(AccountSession.id)
+                .where(AccountSession.id == session)
+                .with_for_update(nowait=True)
+            )
+        db.rollback()
+    assert (await last).json()["code"] == "auth.signed_out"
 
 
 async def test_step_up_works_while_the_account_is_waiting_or_its_password_disabled(
@@ -336,6 +377,20 @@ async def test_unlock_does_not_reset_the_account_guard(
     assert guard(owner, who)[0] == 3
 
 
+async def test_an_idle_session_signs_out_and_then_cannot_be_unlocked(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    await enrolled(client, company_engine, tenant, "leave")
+    raw = client.cookies[COOKIE]
+    away(owner, client)
+    response = client.post("/api/auth/sign-out")
+    assert response.json() == {"next": "signed_out"}
+    assert f'{COOKIE}="";' in response.headers["set-cookie"]
+    use(client, raw)
+    refused = unlock(client)
+    assert (refused.status_code, refused.json()["code"]) == (401, "auth.signed_out")
+
+
 def test_unlock_without_a_session_cookie_is_signed_out(client: TestClient) -> None:
     response = unlock(client)
     assert (response.status_code, response.json()["code"]) == (401, "auth.signed_out")
@@ -354,16 +409,17 @@ async def test_unlock_is_refused_cross_site(
     assert (response.status_code, response.json()["code"]) == (403, "auth.cross_site")
 
 
-async def test_step_up_and_unlock_count_toward_the_client_limit(
+async def test_step_up_and_unlock_count_toward_the_client_limit_but_are_not_refused_by_it(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
-    _, _, totp, at = await enrolled(client, company_engine, tenant, "limit")
+    email, _, totp, at = await enrolled(client, company_engine, tenant, "limit")
     cast(FastAPI, client.app).state.client_failures = ClientFailures("2/hour")
     assert step_up(client, not_the_code(totp)).status_code == 422
     assert unlock(client, WRONG).status_code == 422
-    refused = step_up(client, totp.at(at + LATER))
+    assert step_up(client, totp.at(at + LATER)).status_code == 200
+    assert unlock(client).status_code == 200
+    refused = attempt(client, email, PASSWORD)
     assert (refused.status_code, refused.json()["code"]) == (429, "auth.too_many_attempts")
-    assert unlock(client).status_code == 429
 
 
 async def test_argon2_runs_with_no_transaction_open_during_unlock(

@@ -126,7 +126,7 @@ async def test_a_state_change_needs_the_session_bound_token(
 ) -> None:
     who = await account(company_engine, tenant, f"csrf-{tenant.hex}@acme.example")
     client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
-    refused = client.post("/api/auth/sign-out", headers={"x-csrf-token": "forged"})
+    refused = client.post("/api/auth/sign-out-everywhere", headers={"x-csrf-token": "forged"})
     assert (refused.status_code, refused.json()["code"]) == (403, "auth.csrf")
 
 
@@ -254,7 +254,7 @@ async def test_a_non_ascii_csrf_header_is_refused_not_a_crash(
 ) -> None:
     who = await account(company_engine, tenant, f"latin-{tenant.hex}@acme.example")
     client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
-    refused = client.post("/api/auth/sign-out", headers=[(b"x-csrf-token", b"\xe9")])
+    refused = client.post("/api/auth/sign-out-everywhere", headers=[(b"x-csrf-token", b"\xe9")])
     assert refused.status_code == 403
 
 

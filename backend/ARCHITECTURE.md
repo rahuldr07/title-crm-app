@@ -910,26 +910,37 @@ section is the specification; this file adds only where it sits:
   its SHA-256 in `known_devices` for that account, at most 10 per account. A known browser skips the
   account's wait and its disable and has 5 failures of its own before it falls back to them, so an
   outsider who knows the email can lock only unknown browsers out;
-- every client (`client_key`: IPv4, an IPv4-mapped address as IPv4, IPv6 by /64) may fail sign-in,
-  a second factor, step-up or unlock 100 times an hour, counted in memory per process by
-  `guards.ClientFailures` on `app.state`; past that the answer is 429 `auth.too_many_attempts` with
-  `Retry-After`. It is the only throttle answer sign-in gives, and it is keyed on the network, not
-  the account;
+- every client (`client_key`: IPv4, an IPv4-mapped address as IPv4, IPv6 by /64) may fail sign-in
+  or a second factor 100 times an hour, counted in memory per process by `guards.ClientFailures` on
+  `app.state`; an attempt still running counts as a failure until it ends, so a burst cannot get
+  past the limit before its failures are counted. Past that the answer is 429
+  `auth.too_many_attempts` with `Retry-After`. It is the only throttle answer sign-in gives, and it
+  is keyed on the network, not the account, so anyone behind the same address can use up that hour
+  for everyone there. Step-up and unlock misses count toward it but are never refused by it: the
+  session's own counter bounds them, and a colleague behind the same address must not be able to
+  block payroll approval;
 - step-up is an authenticator code or a passkey answered inside the session. It sets
   `step_up_at`, which `ctx.require_step_up()` honours for 5 minutes (401 `auth.step_up_required`
   otherwise); a service calls it right after `ctx.require()`. An idle session unlocks with the
   password or a passkey. Both rotate the token (the session id, and so the cross-site token, stay)
   with a conditional UPDATE on the old token hash, so of two at once only one wins. Both are gated
   only by the session's own `reauth_failures`: a wrong answer is 422, the 5th revokes the session,
-  and the account's counter never blocks them. The first transaction claims that counter and reads
-  the password hash, Argon2 runs with no transaction open, and the second records the outcome.
-  The passkey challenge for both lives on the session row, single use. Unlock needs the session
+  and the account's counter never blocks them. Only a step-up sets that count back to 0, so the
+  password at unlock cannot buy more guesses at the second factor. The first transaction claims
+  that counter and reads the password hash, Argon2 runs with no transaction open, and the second
+  records the outcome; a 5th miss revokes the session before it adds to the account's counter, so
+  step-up and unlock lock `account_sessions` before `sign_in_guards` and cannot deadlock each
+  other. The passkey challenge for both
+  lives on the session row, single use. Unlock and `POST /api/auth/sign-out` need the session
   cookie but not `X-CSRF-Token`, which an idle session cannot fetch; the cross-site check still
-  applies;
+  applies. An idle session can sign out, so a password alone cannot bring back a session its owner
+  left;
 - `GET /api/auth/sessions` lists the caller's live sessions, marking the current one and the idle
   ones; a session is revoked with `POST /api/auth/sessions/{id}/revoke`, and
   `POST /api/auth/sign-out-everywhere` ends the account's open login challenges first, then every
-  session, the current one included, and forgets its known devices. Revoking another person's
+  session, the current one included, and forgets its known devices except the browser that asked,
+  so an owner who reacts to an attack keeps one browser that can still sign in. Revoking another
+  person's
   sessions waits for BE-09's capability and will call `flows.revoke_all_sessions()`;
 - staging and production refuse to start without `TITLECRM_ALLOWED_ORIGINS` or
   `TITLECRM_PASSKEY_RP_ID`, with

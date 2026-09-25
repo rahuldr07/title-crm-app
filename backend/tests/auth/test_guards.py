@@ -363,6 +363,20 @@ async def test_a_client_over_its_failure_limit_gets_429_with_retry_after(
     assert (refused.status_code, refused.json()["code"]) == (429, "auth.too_many_attempts")
 
 
+@pytest.mark.concurrency
+async def test_a_burst_from_one_client_cannot_outrun_its_failure_limit(
+    client: TestClient, tenant: UUID
+) -> None:
+    cast(FastAPI, client.app).state.client_failures = ClientFailures("3/hour")
+    answers = await asyncio.gather(
+        *(
+            asyncio.to_thread(attempt, client, f"burst-{step}-{tenant.hex}@acme.example")
+            for step in range(12)
+        )
+    )
+    assert sorted(answer.status_code for answer in answers) == [401] * 3 + [429] * 9
+
+
 async def test_guard_and_device_rows_are_invisible_to_another_company(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
