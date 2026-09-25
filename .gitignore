@@ -3,3 +3,5 @@ node_modules
 Thumbs.db
 .claude/worktrees/
 .vite
+.vercel
+.env*
