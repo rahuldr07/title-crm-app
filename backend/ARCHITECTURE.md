@@ -90,6 +90,7 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `refusal.py` | `Refusal(kind, code, detail)` and `RefusalKind`: what a rule returns instead of raising; standard library only, so rules can import it |
 | `jobs.py` | `defer()`, the task decorator that opens a job's context, the retry policy, the argument-type check |
 | `money.py` | the named rounding rules (`Rounding`, `USD_CENTS`, `INR_RUPEE`, `INR_UP`, `INR_TEN`); standard library only, because rules import it |
+| `schemas.py` | the shared wire types: `Money` (a fixed-point string), `Instant` (UTC with `Z`), `Day`, `MonthKey`; `core`'s only Pydantic file, which rules may not import |
 | `dates.py` | `ZoneInfo` handling, date-only helpers, month keys, business-day arithmetic used by more than one module |
 | `models.py` | the three infrastructure tables: `tenant_counters`, `schedules`, `inbound_events` |
 | `counters.py` | `next_number(ctx, kind)` |
@@ -221,7 +222,7 @@ A module has only the files it needs. No file is required.
 | --- | --- | --- |
 | `__init__.py` | the functions other modules may call | re-exports only; every exported name has a caller outside the module |
 | `router.py` | HTTP endpoints | parses input, calls one service or query function, returns a schema; no SQL, no rules |
-| `schemas.py` | Pydantic request and response models | the only place Pydantic appears; names end in `Create`, `Update`, `Out`, `Preview`, `Filter` |
+| `schemas.py` | Pydantic request and response models | the only place Pydantic appears (with `core/schemas.py`, whose types it uses for money and time); names end in `Create`, `Update`, `Out`, `Preview`, `Filter` |
 | `models.py` | SQLAlchemy tables | relationships only to this module's tables, always `lazy="raise"` |
 | `service.py` | commands: permission, load, rules, write, queue | never commits; never calls an outside system |
 | `queries.py` | reads, including the visibility filter (`visible_orders(ctx)`) | returns rows or schemas; writes nothing |

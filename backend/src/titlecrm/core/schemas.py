@@ -1,0 +1,43 @@
+import re
+from datetime import UTC, date
+from decimal import Decimal, InvalidOperation
+from typing import Annotated
+
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    PlainSerializer,
+    PlainValidator,
+    Strict,
+    StringConstraints,
+    WithJsonSchema,
+)
+
+MONEY_PATTERN = r"^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$"
+CENT = Decimal("0.01")
+LIMIT = Decimal(10) ** 12
+
+
+def _money(value: object) -> Decimal:
+    if isinstance(value, str) and re.fullmatch(MONEY_PATTERN, value):
+        value = Decimal(value)
+    if not isinstance(value, Decimal):
+        raise ValueError("money is a string like 13945.90")
+    try:
+        exact = value == value.quantize(CENT)
+    except InvalidOperation:
+        exact = False
+    if not exact or abs(value) >= LIMIT:
+        raise ValueError("money has at most 12 digits before the point and 2 after")
+    return value.copy_abs() if value.is_zero() else value
+
+
+Money = Annotated[
+    Decimal,
+    PlainValidator(_money),
+    PlainSerializer(lambda value: f"{value:.2f}", return_type=str),
+    WithJsonSchema({"type": "string", "pattern": MONEY_PATTERN, "examples": ["13945.90"]}),
+]
+Instant = Annotated[AwareDatetime, Strict(), AfterValidator(lambda value: value.astimezone(UTC))]
+Day = Annotated[date, Strict()]
+MonthKey = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
