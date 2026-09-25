@@ -10,7 +10,12 @@ from titlecrm.metadata import metadata
 TABLES = metadata().tables
 SELF_SCOPED = {"tenants": "id"}
 GLOBAL: set[str] = set()
-DEFINERS = {"provision_tenant"}
+DEFINERS = {
+    "provision_tenant",
+    "claim_due_schedules",
+    "advance_schedule",
+    "count_unhandled_events",
+}
 PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")
 ACCESS = {
@@ -385,3 +390,24 @@ def test_this_months_audit_partition_exists(db: Connection) -> None:
         )
     ).scalar_one()
     assert found == 2
+
+
+def test_job_functions_pin_their_search_path_and_the_app_role_runs_jobs(db: Connection) -> None:
+    unpinned = db.execute(
+        text(
+            "SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace"
+            " WHERE n.nspname = 'procrastinate'"
+            " AND p.proconfig IS DISTINCT FROM"
+            " ARRAY['search_path=pg_catalog, procrastinate, pg_temp']"
+        )
+    ).scalars()
+    granted = db.execute(
+        text(
+            "SELECT DISTINCT c.relname FROM pg_class c"
+            " JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " WHERE n.nspname = 'procrastinate' AND c.relkind = 'r'"
+            " AND NOT has_table_privilege(:role, c.oid, 'SELECT, INSERT, UPDATE, DELETE')"
+        ),
+        {"role": APP_ROLE},
+    ).scalars()
+    assert (list(unpinned), list(granted)) == ([], [])

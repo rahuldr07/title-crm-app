@@ -14,7 +14,7 @@ from titlecrm.main import create_app
 PREFIXES = ("/api/", "/public/v1/", "/hooks/v1/", "/health/")
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def contract(app_url: str) -> Iterator[OpenApiSchema]:
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("TITLECRM_ENVIRONMENT", "test")
@@ -28,7 +28,7 @@ schema = schemathesis.pytest.from_fixture("contract")
 
 
 def test_the_committed_contract_is_current() -> None:
-    assert CONTRACT.read_text() == render()
+    assert CONTRACT.read_text(encoding="utf-8") == render()
 
 
 def test_every_route_lives_under_a_known_prefix_with_a_unique_operation_id() -> None:

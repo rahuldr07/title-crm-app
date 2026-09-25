@@ -53,6 +53,7 @@ backend/
 ├── migrations/
 │   ├── env.py                 runs as the owner role, sync psycopg
 │   ├── helpers.py             enable_tenant_rls(), grant_app(), audit(), company_table()
+│   ├── sql/                   vendored third-party schema (Procrastinate), comments stripped
 │   └── versions/
 ├── scripts/
 │   ├── seed.py                demo companies, people and orders for local and staging
@@ -84,13 +85,15 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | File | Holds |
 | --- | --- |
 | `config.py` | `Settings` (pydantic-settings), read once at startup; secrets come from the secret store through the environment |
-| `database.py` | `create_engine()` (UTC sessions, `lock_timeout` 5 s, `statement_timeout` 30 s), `transaction(engine, ctx, read_only=)` which opens a `CompanySession` whose `after_begin` listener sets the scope, `lock_assignment()`, `refuse_privileged_role()` |
+| `database.py` | `create_engine()` (UTC sessions, `lock_timeout` 5 s, `statement_timeout` 30 s), `transaction(engine, ctx, read_only=)` which opens a `CompanySession` whose `after_begin` listener sets the scope, `lock_assignment()`, `refuse_privileged_role()`, `outside_transaction(system)`; every connection's `search_path` is `public, procrastinate` |
 | `context.py` | `RequestContext`: scope, tenant, actor (`UserActor` or `SystemActor`), capabilities, `now`, request id, `db`, `require()`, `await set_command()` |
 | `dependencies.py` | `identity` (BE-08 fills it from the session), and the `Command` and `Query` request dependencies, which open the write and the read-only transaction with `scope="function"` |
 | `middleware.py` | pure-ASGI middleware: the request id now; security headers, the cross-site request check and the flood limit arrive with BE-06 and BE-08 |
 | `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers; mapping of PostgreSQL error codes |
 | `refusal.py` | `Refusal(kind, code, detail)` and `RefusalKind`: what a rule returns instead of raising; standard library only, so rules can import it |
-| `jobs.py` | `defer()`, the task decorator that opens a job's context, the retry policy, the argument-type check |
+| `jobs.py` | the Procrastinate `app`; `task(name, queue=, attempts=)`, which registers a job function taking a `Work` (its company context and `read()`/`write()` transactions) and typed facts checked by Pydantic; `defer(ctx, name, queueing_lock=, **facts)`; the stalled-job retry |
+| `schedules.py` | `dispatch_due(engine, now)` and the one-minute periodic task that runs it |
+| `inbound.py` | `receive()`, `handled()` and the check for events unhandled after 10 minutes |
 | `money.py` | the named rounding rules (`Rounding`, `USD_CENTS`, `INR_RUPEE`, `INR_UP`, `INR_TEN`); standard library only, because rules import it |
 | `schemas.py` | the shared wire types: `Money` (a fixed-point string), `Instant` (UTC with `Z`), `Day`, `MonthKey`; `core`'s only Pydantic file, which rules may not import |
 | `dates.py` | `ZoneInfo` handling, date-only helpers, month keys, business-day arithmetic used by more than one module |
@@ -494,7 +497,9 @@ only what their caller needs, and are listed in `tests/architecture/`. A test re
 `SECURITY DEFINER` function from `pg_proc` and fails on one that is not on the list. The expected
 members: account lookup by email for sign-in, token lookup for invites and resets, tenant lookup by
 inbound address for intake, tenant lookup by endpoint secret for webhooks, the usage aggregates
-and the suspend and plan changes for the owner console, and provisioning a new company.
+and the suspend and plan changes for the owner console, provisioning a new company, and the
+three that let the platform-scope jobs cross companies: `claim_due_schedules()`,
+`advance_schedule()` and `count_unhandled_events()`. Each refuses to run outside the platform scope.
 
 ### What is stored and what is computed
 
@@ -693,25 +698,35 @@ await jobs.defer(ctx, "orders.replace_unavailable_staff",
 A job that talks to an outside system runs in three steps:
 
 ```python
-@task(queue="default")
-async def parse_message(ctx, message_id: UUID):
-    async with ctx.read() as db:
-        message = await load_message(db, message_id)
+@task("intake.parse_message")
+async def parse_message(work: Work, message_id: UUID) -> None:
+    async with work.read() as ctx:
+        message = await load_message(ctx, message_id)
     extraction = await ai.extract_order(message.raw_text, message.attachments)
-    async with ctx.write() as db:
-        await save_draft(db, message_id, extraction)
+    async with work.write() as ctx:
+        await save_draft(ctx, message_id, extraction)
 ```
 
 No transaction is open while Claude, Resend, the PDF renderer or a webhook endpoint is working:
 a 30-second call inside a transaction holds a pooled connection and every lock the transaction
-took. Every client in `infrastructure/` checks for an open transaction and raises in development
-and tests (logs and alerts in production).
+took. Every client in `infrastructure/` calls `outside_transaction("<system>")` first, which raises
+whenever `transaction()` is open, in every environment: a request that fails loudly is better than
+one that holds its locks for half a minute.
+
+Procrastinate's tables live in their own `procrastinate` schema, created from the vendored
+`migrations/sql/procrastinate_3_9_0.sql`, so a fresh database always gets the schema the code was
+written for; upgrading Procrastinate means vendoring its migration SQL in a new revision. Every
+Procrastinate function pins `search_path = pg_catalog, procrastinate, pg_temp`. `defer()` inserts
+the job through the session's own psycopg connection inside a psycopg savepoint, so the job commits
+or rolls back with the change, and a pending job under the same `queueing_lock` is a no-op rather
+than an aborted transaction.
 
 ### Retries and failure
 
-- Retries back off exponentially up to a per-task maximum. After the last attempt the job is
-  marked failed, which is the dead-letter state; a failed job raises a Sentry alert and appears on
-  the owner console's jobs page.
+- `task(attempts=n)` means n tries in all: Procrastinate retries n - 1 times, backing off 5, 25,
+  125 seconds and so on. After the last attempt the job is marked failed, which is the dead-letter
+  state; every failure is logged with the job's name, id and attempt, the last one as "giving
+  up" (Sentry picks it up with BE-06), and failed jobs appear on the owner console's jobs page.
 - Every job is safe to run twice: it checks state before acting and relies on unique constraints
   (`loan_recoveries` unique per loan and period, one document row per payslip, one draft per
   message). Procrastinate delivers at least once.
@@ -738,8 +753,12 @@ the audit partition job.
 
 Work that runs at a company's local time (the nightly re-placement, the daily link check, reminders)
 comes from the `schedules` table: company, job, local time, days, time zone, `next_run_at`. A
-periodic dispatcher runs every minute, takes due rows with `FOR UPDATE SKIP LOCKED`, queues one job
-per company and advances `next_run_at` with `zoneinfo` in the same transaction. Each occurrence runs
+periodic dispatcher runs every minute in the platform scope, takes due rows through
+`claim_due_schedules()` (`FOR UPDATE SKIP LOCKED`), queues one job per company and advances
+`next_run_at` through `advance_schedule()` to `next_occurrence()` from `core/dates.py`, in the same
+transaction. A local time that falls in the skipped hour runs an hour later on the wall clock; one
+in the repeated hour runs once, the first time. A schedule that names no registered job is logged
+and still advanced. Each occurrence runs
 exactly once; after downtime it catches up once rather than once per missed minute. Tests pin the
 behaviour around 8 Mar and 1 Nov 2026, when New York changes clocks. One job per company means one
 company's bad data cannot stop the others.
@@ -759,8 +778,9 @@ Resend, Zapier and QuickBooks (and Titleflow, once it documents an API) call `/h
    id) with `ON CONFLICT DO NOTHING`, and queue the handling job only if the row was new.
 4. Return 200 at once. Providers retry for up to a day; the insert makes every retry a no-op.
 
-The handling job marks the event handled in the same transaction as its effect. A periodic check
-alerts on any event still unhandled after 10 minutes.
+`core/inbound.receive()` does steps 3 and 4's database half; the handling job calls `handled()` in
+the same transaction as its effect. A periodic check counts events still unhandled after 10 minutes
+across companies, through `count_unhandled_events()`, and logs an error when there are any.
 
 ### Email intake
 

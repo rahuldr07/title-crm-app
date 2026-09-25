@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from alembic import command
+from alembic.script import ScriptDirectory
 from pytest_alembic.tests import (
     test_model_definitions_match_ddl,
     test_single_head_revision,
@@ -13,6 +14,8 @@ from pytest_alembic.tests import (
 
 from tests.conftest import migration_config
 
+VENDORED = {"0003"}
+
 __all__ = [
     "test_model_definitions_match_ddl",
     "test_single_head_revision",
@@ -21,13 +24,25 @@ __all__ = [
 ]
 
 
-def test_every_migration_passes_squawk(tmp_path: Path) -> None:
+def offline_sql(start: str, end: str) -> str:
     config = migration_config()
     config.output_buffer = io.StringIO()
-    command.upgrade(config, "head", sql=True)
-    script = tmp_path / "migrations.sql"
+    command.upgrade(config, f"{start}:{end}", sql=True)
     statements = config.output_buffer.getvalue().split(";\n")
-    script.write_text(";\n".join(s for s in statements if "alembic_version" not in s))
+    return ";\n".join(s for s in statements if "alembic_version" not in s)
+
+
+def test_every_migration_passes_squawk(tmp_path: Path) -> None:
+    scripts = ScriptDirectory.from_config(migration_config())
+    files = []
+    for revision in scripts.walk_revisions():
+        if revision.revision in VENDORED:
+            continue
+        down = revision.down_revision
+        start = down if isinstance(down, str) else "base"
+        script = tmp_path / f"{revision.revision}.sql"
+        script.write_text(offline_sql(start, revision.revision))
+        files.append(script)
     squawk = Path(sys.executable).parent / "squawk"
-    result = subprocess.run([squawk, script], capture_output=True, text=True, check=False)
+    result = subprocess.run([squawk, *files], capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr

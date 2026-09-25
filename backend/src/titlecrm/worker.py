@@ -1,5 +1,7 @@
-from procrastinate import App, PsycopgConnector
+from titlecrm.core import inbound, schedules
+from titlecrm.core.jobs import app
+from titlecrm.metadata import load
 
-from titlecrm.core.config import settings
+load("jobs")
 
-app = App(connector=PsycopgConnector(conninfo=settings().database_url.get_secret_value()))
+__all__ = ["app", "inbound", "schedules"]

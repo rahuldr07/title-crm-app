@@ -14,11 +14,11 @@ def render() -> str:
 
 def main() -> int:
     if sys.argv[1:] == ["--check"]:
-        if CONTRACT.read_text() != render():
+        if CONTRACT.read_text(encoding="utf-8") != render():
             print(f"{CONTRACT} is stale; run uv run python scripts/contract.py")
             return 1
         return 0
-    CONTRACT.write_text(render())
+    CONTRACT.write_text(render(), encoding="utf-8")
     return 0
 
 

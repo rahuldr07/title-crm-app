@@ -10,6 +10,7 @@ from titlecrm.core.database import create_engine, refuse_privileged_role
 from titlecrm.core.errors import PROBLEM_RESPONSES, install_problem_handlers
 from titlecrm.core.middleware import RequestIdMiddleware
 from titlecrm.core.schemas import ProblemOut
+from titlecrm.metadata import load
 
 
 @asynccontextmanager
@@ -28,6 +29,7 @@ def operation_id(route: APIRoute) -> str:
 
 
 def create_app() -> FastAPI:
+    load("jobs")
     app = FastAPI(
         title="Title CRM",
         version="1",

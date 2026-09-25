@@ -7,8 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from titlecrm.core.jobs import app
+from titlecrm.metadata import load
+
 BACKEND = Path(__file__).parents[2]
-SCANNED = {".py", ".toml", ".yml", ".yaml", ".cfg", ".ini"}
+SCANNED = {".py", ".toml", ".yml", ".yaml", ".cfg", ".ini", ".sql"}
 HASH_FILES = {"Dockerfile", ".dockerignore", ".gitignore", ".python-version"}
 PACKAGE = "titlecrm.modules"
 
@@ -91,6 +94,8 @@ def export_problems(src: Path) -> list[str]:
 
 def comments(path: Path) -> list[str]:
     text = path.read_text()
+    if path.suffix == ".sql":
+        return [line for line in text.splitlines() if line.lstrip().startswith("--")]
     if path.suffix != ".py":
         return [line for line in text.splitlines() if line.lstrip().startswith("#")]
     tokens = tokenize.generate_tokens(io.StringIO(text).readline)
@@ -213,6 +218,37 @@ def banned_in(path: str, source: str) -> int:
         check=False,
     )
     return result.stdout.count("TID251")
+
+
+def deferred_names(source: str) -> list[str]:
+    return [
+        node.args[1].value
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and (
+            getattr(node.func, "id", None) == "defer" or getattr(node.func, "attr", None) == "defer"
+        )
+        and len(node.args) > 1
+        and isinstance(node.args[1], ast.Constant)
+        and isinstance(node.args[1].value, str)
+    ]
+
+
+def test_every_deferred_job_name_is_registered() -> None:
+    load("jobs")
+    names = [
+        name
+        for path in (BACKEND / "src").rglob("*.py")
+        for name in deferred_names(path.read_text())
+    ]
+    assert [name for name in names if name not in app.tasks] == []
+
+
+def test_the_registry_check_reads_both_call_forms() -> None:
+    source = (
+        "await defer(ctx, 'orders.a', x=1)\nawait jobs.defer(ctx, 'notes.b')\ndefer(ctx, name)\n"
+    )
+    assert deferred_names(source) == ["orders.a", "notes.b"]
 
 
 def test_rules_may_not_use_any_other_clock_or_entropy() -> None:

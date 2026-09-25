@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from dataclasses import replace
 
 from sqlalchemy import Connection, event, make_url, text
@@ -8,6 +9,10 @@ from sqlalchemy.orm import Session, SessionTransaction
 
 from titlecrm.core.context import RequestContext
 
+OPTIONS = (
+    "-c TimeZone=UTC -c lock_timeout=5s -c statement_timeout=30s"
+    " -c search_path=public,procrastinate"
+)
 SCOPE = text(
     "SELECT set_config('app.scope', :scope, true),"
     " set_config('app.tenant_id', :tenant, true),"
@@ -27,6 +32,9 @@ PRIVILEGED = text(
 )
 
 
+OPEN: ContextVar[bool] = ContextVar("transaction_open", default=False)
+
+
 class CompanySession(Session):
     pass
 
@@ -43,7 +51,7 @@ def create_engine(url: str) -> AsyncEngine:
     return create_async_engine(
         make_url(url).set(drivername="postgresql+psycopg"),
         pool_pre_ping=True,
-        connect_args={"options": "-c TimeZone=UTC -c lock_timeout=5s -c statement_timeout=30s"},
+        connect_args={"options": OPTIONS},
     )
 
 
@@ -57,8 +65,17 @@ async def transaction(
         expire_on_commit=False,
         info={"ctx": ctx, "read_only": read_only},
     )
-    async with session, session.begin():
-        yield replace(ctx, session=session)
+    token = OPEN.set(True)
+    try:
+        async with session, session.begin():
+            yield replace(ctx, session=session)
+    finally:
+        OPEN.reset(token)
+
+
+def outside_transaction(system: str) -> None:
+    if OPEN.get():
+        raise RuntimeError(f"{system} was called with a database transaction open")
 
 
 async def lock_assignment(ctx: RequestContext) -> None:

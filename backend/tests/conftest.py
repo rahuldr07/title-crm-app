@@ -13,8 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.community.postgres import PostgresContainer
 
 from titlecrm.core import database
+from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
+from titlecrm.core.jobs import ENGINE
+from titlecrm.core.jobs import app as jobs_app
 from titlecrm.core.orm import APP_ROLE
 
 IMAGE = "postgres:16@sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54"
@@ -126,3 +129,24 @@ def ctx(tenant: UUID) -> RequestContext:
         tenant_id=tenant,
         capabilities=frozenset({"orders.create"}),
     )
+
+
+@pytest.fixture(scope="session")
+async def jobs(app_url: str) -> AsyncIterator[None]:
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("TITLECRM_ENVIRONMENT", "test")
+        patch.setenv("TITLECRM_DATABASE_URL", app_url)
+        settings.cache_clear()
+        async with jobs_app.open_async():
+            yield
+    settings.cache_clear()
+
+
+async def run_jobs(engine: AsyncEngine) -> None:
+    token = ENGINE.set(engine)
+    try:
+        await jobs_app.run_worker_async(
+            wait=False, install_signal_handlers=False, listen_notify=False
+        )
+    finally:
+        ENGINE.reset(token)
