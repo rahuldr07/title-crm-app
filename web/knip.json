@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "api/index.ts",
+    "scripts/*.mjs",
+    "tests/**/*.test.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "src/**/*.css",
+    "server/**/*.ts",
+    "api/**/*.ts",
+    "scripts/*.mjs",
+    "tests/**/*.ts"
+  ],
+  "ignoreIssues": {
+    "src/data/{business,catalog,hrms,org,people,production}.ts": [
+      "exports",
+      "types"
+    ]
+  }
+}

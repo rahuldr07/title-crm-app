@@ -1,0 +1,243 @@
+import { Btn } from '@/shared/ui/Button'
+import { Banner } from '@/shared/ui/Banner'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { Card, CardHead } from '@/shared/ui/Card'
+import { Rows } from '@/shared/ui/DetailList'
+import { SecHead } from '@/shared/ui/PageHead'
+import { useUi } from '@/shared/ui/UiProvider'
+import { useRoles, usePerms } from '@/domain/auth/roles'
+import { useStaff } from '@/domain/people/roster'
+import { RoleForm, RoleDelete } from '@/shared/editors/RoleForm'
+import { PermsManager, type PermView } from '@/features/configure/company/forms/PermsManager'
+import { csvName, downloadCSV } from '@/shared/lib/csv'
+import { Note } from '@/shared/ui/Layout'
+import { CellButton, MatrixTable, Th } from '@/shared/ui/MatrixTable'
+
+export function RolesTab({
+  tenantName,
+  isAdmin,
+  onOpenStaff,
+}: {
+  tenantName: string
+  isAdmin: boolean
+  onOpenStaff: () => void
+}) {
+  const { openModal, closeModal, toast } = useUi()
+  const { authority } = useSession()
+  const ROLELIST = useRoles()
+  const PERMS = usePerms()
+  const STAFF = useStaff()
+  const holders = (id: string) => STAFF.filter((s) => s.r === id && s.active !== false)
+
+  const exportRoles = () =>
+    downloadCSV(csvName('roles'), [
+      ['Permission', 'Key', ...ROLELIST.map((r) => r.n)],
+      ...PERMS.map((p) => [p.n, p.k, ...ROLELIST.map((r) => (r.p.includes(p.k) ? 'yes' : 'no'))]),
+      [],
+      ['Role', 'Description', 'People', 'Holders'],
+      ...ROLELIST.map((r) => [
+        r.n,
+        r.desc ?? '',
+        holders(r.id).length,
+        holders(r.id).map((s) => s.n).join(', '),
+      ]),
+    ])
+
+  const managePerms = (view: PermView = { at: 'list' }): void => {
+    const named = view.at !== 'list' && view.k ? PERMS.find((p) => p.k === view.k)?.n : null
+    openModal({
+      title:
+        view.at === 'confirm'
+          ? `Remove “${named ?? ''}”?`
+          : view.at === 'edit'
+            ? named
+              ? `Edit “${named}”`
+              : 'Add a permission'
+            : 'Permissions',
+      body: (
+        <PermsManager
+          view={view}
+          onView={managePerms}
+          onClose={closeModal}
+          onDone={toast}
+        />
+      ),
+    })
+  }
+
+  const editRole = (id?: string) =>
+    openModal({
+      title: id ? `Edit ${ROLELIST.find((r) => r.id === id)?.n ?? ''}` : 'Add a role',
+      body: (
+        <RoleForm
+          id={id}
+          isAdmin={isAdmin}
+          onCancel={closeModal}
+          onManagePerms={() => managePerms()}
+          onRemove={(x) => confirmRemove(x)}
+          onDone={(m) => { closeModal(); toast(m) }}
+        />
+      ),
+    })
+
+  const confirmRemove = (id: string) =>
+    openModal({
+      title: `Remove ${ROLELIST.find((r) => r.id === id)?.n ?? ''}?`,
+      body: (
+        <RoleDelete
+          id={id}
+          onCancel={() => editRole(id)}
+          onDone={(m) => { closeModal(); toast(m) }}
+        />
+      ),
+    })
+
+  return (
+    <>
+      <SecHead
+        sub={`What each role can do, and who holds it. ${ROLELIST.length} roles in ${tenantName}.`}
+        actions={
+          <>
+            {isAdmin ? (
+              <Btn
+                variant="ghost"
+                onClick={() => managePerms()}
+              >
+                Permissions
+              </Btn>
+            ) : null}
+            <Btn
+              variant="ghost"
+              onClick={() => {
+                const out = exportRoles()
+                toast(`${out.name} — ${PERMS.length} permissions, ${ROLELIST.length} roles`)
+              }}
+            >
+              Export
+            </Btn>
+            <Btn variant="ghost" onClick={onOpenStaff}>
+              Staff
+            </Btn>
+            <Btn onClick={() => editRole()}>＋ Add role</Btn>
+          </>
+        }
+      />
+      {authority === 'server' ? (
+        <Banner kind="r" title="The server decides what each role can do">
+          While the server is connected, it holds every role's capabilities. Changes made here edit this
+          workspace's local roles and do not change what anyone can do until roles are managed on the server.
+        </Banner>
+      ) : null}
+
+      <Card>
+        <div className="tsc">
+          <MatrixTable label="Which roles hold each permission" min={380 + ROLELIST.length * 110}>
+            <thead>
+              <tr>
+                <Th style={{ minWidth: 240 }}>Permission</Th>
+                {ROLELIST.map((r) => (
+                  <Th key={r.id} style={{ textAlign: 'center', minWidth: 100 }}>
+                    <CellButton title={`Edit ${r.n}`} onClick={() => editRole(r.id)}>
+                      {r.n}
+                    </CellButton>
+                    <div
+                      className="sd gr"
+                      style={{
+                        fontWeight: 400,
+                        textTransform: 'none',
+                        letterSpacing: 0,
+                        fontSize: 'var(--t-eyebrow)',
+                      }}
+                    >
+                      {holders(r.id).length}
+                    </div>
+                  </Th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {PERMS.map((p) => (
+                <tr key={p.k} style={p.never ? { background: 'var(--flag)' } : undefined}>
+                  <td>
+                    {p.n}
+                    {p.never ? (
+                      <div className="sd gr" style={{ fontSize: 'var(--t-label)' }}>
+                        No role can hold this. A blocking rule is not configurable away.
+                      </div>
+                    ) : p.sys ? null : (
+                      <div className="sd gr" style={{ fontSize: 'var(--t-label)' }}>
+                        Added here — a label, not yet wired to anything
+                      </div>
+                    )}
+                  </td>
+                  {ROLELIST.map((r) => (
+                    <td
+                      key={r.id}
+                      style={{ textAlign: 'center' }}
+                      className={r.p.includes(p.k) ? 'ok' : 'gr'}
+                    >
+                      {r.p.includes(p.k) ? '✓' : '·'}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              <tr>
+                <td className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                  —
+                </td>
+                {ROLELIST.map((r) => (
+                  <td key={r.id} style={{ textAlign: 'center' }}>
+                    <Btn variant="ghost" small onClick={() => editRole(r.id)}>
+                      Edit
+                    </Btn>
+                    {r.lock ? (
+                      <div className="sd gr" style={{ fontSize: 'var(--t-eyebrow)', marginTop: 3 }}>
+                        cannot be deleted
+                      </div>
+                    ) : null}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </MatrixTable>
+        </div>
+      </Card>
+
+      <Card top={18}>
+        <CardHead title="Who holds each role" />
+        <Rows bare>
+          {ROLELIST.map((r) => {
+            const list = holders(r.id)
+            return (
+              <div className="rw" key={r.id}>
+                <span className="br">{list.length}</span>
+                <span>
+                  <b>{r.n}</b>
+                  <div className="sd">{r.desc}</div>
+                  {list.length ? (
+                    <div className="sd" style={{ marginTop: 4 }}>
+                      {list.map((s) => s.n).join(', ')}
+                    </div>
+                  ) : (
+                    <div className="sd gr">nobody holds this role</div>
+                  )}
+                </span>
+                <span>
+                  <Btn variant="ghost" small onClick={() => editRole(r.id)}>
+                    Edit
+                  </Btn>
+                </span>
+              </div>
+            )
+          })}
+        </Rows>
+      </Card>
+
+      <Note top={12}>
+        <b>Staff</b> and <b>Company admin</b> can be renamed and adjusted like any other role, but
+        not deleted — every workspace needs a floor and a ceiling. Add as many roles in between as
+        you need, and you can create one without leaving the staff form.
+      </Note>
+    </>
+  )
+}

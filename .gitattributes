@@ -1,0 +1,13 @@
+* text=auto eol=lf
+
+web/src/data/business.ts linguist-generated
+web/src/data/catalog.ts  linguist-generated
+web/src/data/hrms.ts     linguist-generated
+web/src/data/org.ts      linguist-generated
+web/src/data/people.ts   linguist-generated
+web/src/data/deliveries.json linguist-generated
+web/src/data/production.ts linguist-generated
+web/src/data/quality-log.json linguist-generated
+
+*.png binary
+*.zip binary
