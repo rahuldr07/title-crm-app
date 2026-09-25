@@ -1,7 +1,11 @@
 import { use, type ComponentProps, type ReactNode } from 'react'
-import { cx } from './style'
+import { cn } from '@/shared/lib/cn'
 import { FieldContext } from './fieldContext'
 import { nameOf, type Named } from './naming'
+import { Checkbox as CheckboxBox } from './primitives/checkbox'
+import { Input as InputBox } from './primitives/input'
+import { Select as SelectRoot, SelectContent, SelectItem, SelectTrigger } from './primitives/select'
+import { Textarea as TextareaBox } from './primitives/textarea'
 
 type Own<P> = Omit<P, 'aria-label' | 'aria-labelledby' | 'aria-invalid' | 'className' | 'type'> & { 'aria-invalid'?: boolean }
 
@@ -24,26 +28,28 @@ function useName(
   return nameOf(named, use(FieldContext), { id, describedBy, invalid })
 }
 
+const monoFace = 'font-mono tabular-nums'
+
 export function Input({ label, field, mono, bare, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: InputProps) {
   const name = useName({ label, field }, id, describedBy, invalid)
-  return <input className={cx(!bare && 'inp', mono && 'mono', className) || undefined} {...rest} {...name} />
+  const look = cn(mono && monoFace, className) || undefined
+  return bare ? <input className={look} {...rest} {...name} /> : <InputBox className={look} {...rest} {...name} />
 }
 
 export type TextareaProps = Own<ComponentProps<'textarea'>> & Named & { className?: string }
 
 export function Textarea({ label, field, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: TextareaProps) {
   const name = useName({ label, field }, id, describedBy, invalid)
-  return <textarea className={cx('inp', className)} {...rest} {...name} />
+  return <TextareaBox className={className} {...rest} {...name} />
 }
 
 type Option<T extends string> = readonly [T, ReactNode]
 
-export type SelectProps<T extends string> = Own<Omit<ComponentProps<'select'>, 'value' | 'onChange' | 'children'>> &
+export type SelectProps<T extends string> = Own<Omit<ComponentProps<'button'>, 'value' | 'onChange' | 'children'>> &
   Named & {
     value: T
     onChange: (value: T) => void
-    options?: readonly Option<T>[]
-    children?: ReactNode
+    options: readonly Option<T>[]
     mono?: boolean
     className?: string
   }
@@ -54,7 +60,6 @@ export function Select<T extends string>({
   value,
   onChange,
   options,
-  children,
   mono,
   className,
   id,
@@ -63,30 +68,54 @@ export function Select<T extends string>({
   ...rest
 }: SelectProps<T>) {
   const name = useName({ label, field }, id, describedBy, invalid)
+  const at = Math.max(0, options.findIndex(([v]) => v === value))
   return (
-    <select
-      className={cx('inp', mono && 'mono', className)}
-      {...rest}
-      {...name}
-      value={value}
-      onChange={(e) => onChange(e.target.value as T)}
+    <SelectRoot
+      value={String(at)}
+      onValueChange={(i) => {
+        const picked = options[Number(i)]
+        if (picked) onChange(picked[0])
+      }}
     >
-      {options
-        ? options.map(([v, l]) => (
-            <option key={v} value={v}>
+      <SelectTrigger className={cn(mono && monoFace, className)} {...rest} {...name}>
+        <span className="grid min-w-0 flex-1">
+          {options.map(([v, l], i) => (
+            <span key={v} className={cn('col-start-1 row-start-1 overflow-hidden whitespace-nowrap', i !== at && 'invisible')}>
               {l}
-            </option>
-          ))
-        : children}
-    </select>
+            </span>
+          ))}
+        </span>
+      </SelectTrigger>
+      <SelectContent>
+        {options.map(([v, l], i) => (
+          <SelectItem key={v} value={String(i)}>
+            {l}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </SelectRoot>
   )
 }
 
 export type CheckProps = Own<ComponentProps<'input'>> & Named & { className?: string }
 
-export function Checkbox({ label, field, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: CheckProps) {
+type CheckboxProps = Own<Omit<ComponentProps<typeof CheckboxBox>, 'checked' | 'onChange' | 'onCheckedChange'>> &
+  Named & {
+    checked?: boolean
+    onChange?: (e: { target: { checked: boolean } }) => void
+    className?: string
+  }
+
+export function Checkbox({ label, field, checked, onChange, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: CheckboxProps) {
   const name = useName({ label, field }, id, describedBy, invalid)
-  return <input type="checkbox" className={className} {...rest} {...name} />
+  return (
+    <CheckboxBox
+      {...(checked === undefined ? {} : { checked })}
+      onCheckedChange={(c) => onChange?.({ target: { checked: c === true } })}
+      {...rest}
+      {...name}
+    />
+  )
 }
 
 export function Radio({ label, field, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: CheckProps) {
