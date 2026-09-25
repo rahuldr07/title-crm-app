@@ -63,7 +63,7 @@ class KeyPurpose(StrEnum):
 class CompanyKeyset(CompanyRecord):
     __tablename__ = "company_keysets"
     __table_args__ = company_table_args(
-        UniqueConstraint("tenant_id", "purpose"), one_of("purpose", KeyPurpose)
+        UniqueConstraint("tenant_id", "purpose"), one_of("purpose", KeyPurpose), access="append"
     )
 
     purpose: Mapped[KeyPurpose] = mapped_column(Choice(KeyPurpose))

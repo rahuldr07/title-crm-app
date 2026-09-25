@@ -8,6 +8,7 @@ from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from sqlalchemy.exc import SQLAlchemyError
 
+from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.core.database import (
     SCHEMA_REVISION,
@@ -25,6 +26,8 @@ from titlecrm.metadata import load
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configured = settings()
+    if configured.environment in {"staging", "production"}:
+        crypto.master()
     configure_logging(json=configured.environment in {"staging", "production"})
     dsn = configured.sentry_dsn
     traced = configure_sentry(dsn.get_secret_value() if dsn else None, configured.environment)

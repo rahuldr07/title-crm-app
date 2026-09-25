@@ -38,7 +38,7 @@ def upgrade() -> None:
             "tenant_id", "purpose", name=op.f("uq_company_keysets_tenant_id_purpose")
         ),
     )
-    company_table("company_keysets", exclude=("keyset",))
+    company_table("company_keysets", access="append", exclude=("keyset",))
 
 
 def downgrade() -> None:

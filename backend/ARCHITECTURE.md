@@ -574,16 +574,22 @@ when the email arrives.
 ### Personal data
 
 PAN, Aadhaar, bank account numbers and TOTP seeds are encrypted per company. Each company has two
-Tink keysets in `company_keysets`, an AES-256-GCM one and an HMAC-SHA-256 one, created on first
-use and stored only encrypted under the master key, with the company and purpose as associated
-data. The master key is one AEAD behind `crypto.master()`: a local keyset from
-`TITLECRM_MASTER_KEYSET` in development, tests and staging, and the host's key service from BE-11.
-`seal(ctx, value, where)` binds the ciphertext to `where`, written `"<table>.<column>:<row id>"`, so
-a ciphertext copied to another row or column does not open. A searchable field has a second
-column holding `fingerprint(ctx, value)`, a MAC of the value after NFKC, trimming and case folding,
-for lookups and uniqueness; the same value has different fingerprints in different companies. The
-audit trigger leaves `company_keysets.keyset` out and records only that it changed. Revealing a
-value needs step-up re-authentication and writes a security-log row, both from BE-08. Personal data never appears in job arguments, logs, Sentry events, error bodies
+Tink keysets in `company_keysets`, an AES-256-GCM one and a RAW HMAC-SHA-256 one, stored only
+encrypted under the master key with `"titlecrm/company-keyset/v1:<company>:<purpose>"` as associated
+data. A keyset is read first; a missing one is created in its own committed transaction, so a
+rolled-back or read-only caller never holds a key the database lacks. The app role may insert and
+read keysets, never change or delete them. Opened keysets are cached per process for five minutes;
+`crypto.forget(company)` drops them at offboarding. The master key is one AEAD behind
+`crypto.master()`: a local keyset from `TITLECRM_MASTER_KEYSET` until BE-11 binds the host's key
+service; staging and production refuse to start without it. `seal(ctx, value, table, column, row)`
+binds the ciphertext to `"<table>.<column>:<row id>"`, so a ciphertext copied to another row or
+column does not open. A searchable field has a second column holding `fingerprint(ctx, value,
+field)`, a MAC of the field name and the value after NFKC, trimming and case folding; callers
+canonicalise formats first (digits only for Aadhaar and account numbers). The same value has
+different fingerprints in different fields and different companies; rotating the MAC key means
+re-fingerprinting. The audit trigger leaves `company_keysets.keyset` out and records only that it
+changed. Revealing a value needs step-up re-authentication and writes a security-log row, both from
+BE-08. Personal data never appears in job arguments, logs, Sentry events, error bodies
 or URLs.
 
 ### Audit
