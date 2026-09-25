@@ -538,12 +538,18 @@ goes through `Note`, `Inline` and the `top`/`bottom`/`margin` props of `Card` an
 Those components are wrappers over the shadcn primitives in
 `src/shared/ui/primitives/`: a screen uses the wrapper, never a primitive, so
 the wrapper's API is the only thing a screen depends on. The one exception is
-the app shell, which renders the `Toaster` and the navigation `Sheet` itself.
-The shell's dialog takes a spec with a new title as a new dialog and focuses
-its first control; one opened again under the same title keeps focus where it
-is, because the rule editor reopens itself on every keystroke.
+the app shell (`src/app/AppShell.tsx`), which renders the `Toaster`, the
+navigation `Sheet` and the modal `Dialog` itself; `tests/repo/paths.test.ts`
+fails on any other module under `src/features` or `src/app` that imports a
+primitive. The shell's dialog takes a spec with a new title as a new dialog and
+focuses its first control; one opened again under the same title keeps focus
+where it is, because the rule editor reopens itself on every keystroke.
 A primitive is added the first time a wrapper needs it, and exports only what
-is used (knip).
+is used (knip). A primitive may carry an `in-[.class]` variant only to
+reproduce a screen-context rule that the `design` layer can no longer apply to
+it: a `design.css` one such as `.fbar .inp`, or the `index.css` one the
+signed-out shell kept for the control it replaced (`.si-inp`, `.si-check`).
+Each such variant is retired with its `design.css` rule in B9.
 
 ## No comments, no docs
 

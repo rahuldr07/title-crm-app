@@ -7,7 +7,6 @@ export const control =
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return (
     <input
-      data-slot="input"
       className={cn(
         control,
         '[&[readonly]]:cursor-default [&[readonly]]:border-dashed [&[readonly]]:bg-tint2 in-[.si-inp]:h-[50px] in-[.si-inp]:border-(--si-line) in-[.si-inp]:bg-card in-[.si-inp]:px-12 in-[.si-inp]:py-0 in-[.si-inp]:focus:border-(--si-teal) in-[.si-inp]:focus:bg-card in-[.si-inp]:focus:shadow-[0_0_0_3px_var(--si-ring)]',

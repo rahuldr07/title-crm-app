@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readdirSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
@@ -40,5 +40,12 @@ describe('paths', () => {
   it('keeps tests only in tests/repo', () => {
     const stray = [...walk('src'), ...walk('server'), ...walk('api')].filter((p) => p.endsWith('.test.ts'))
     expect(stray).toEqual([])
+  })
+
+  it('keeps screens on the wrappers: only the app shell imports a primitive', () => {
+    const reaching = [...walk('src/features'), ...walk('src/app')]
+      .filter((p) => /\.tsx?$/.test(p) && p !== 'src/app/AppShell.tsx')
+      .filter((p) => /['"`]@\/shared\/ui\/primitives\//.test(readFileSync(join(ROOT, p), 'utf8')))
+    expect(reaching).toEqual([])
   })
 })

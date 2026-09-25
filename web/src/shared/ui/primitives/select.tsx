@@ -16,7 +16,6 @@ function Chevron({ className }: { className?: string }) {
 export function SelectTrigger({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Trigger>) {
   return (
     <SelectPrimitive.Trigger
-      data-slot="select-trigger"
       className={cn(control, 'flex cursor-pointer items-center pr-[3px] pl-[15px] text-left leading-[21px]', className)}
       {...props}
     >
@@ -34,7 +33,6 @@ export function SelectContent({ children }: { children: ComponentProps<typeof Se
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
-        data-slot="select-content"
         position="popper"
         sideOffset={4}
         onEscapeKeyDown={(e) => e.stopPropagation()}
@@ -55,7 +53,6 @@ export function SelectContent({ children }: { children: ComponentProps<typeof Se
 export function SelectItem({ children, ...props }: ComponentProps<typeof SelectPrimitive.Item>) {
   return (
     <SelectPrimitive.Item
-      data-slot="select-item"
       className="cursor-default rounded-[6px] px-[10px] py-[6px] whitespace-nowrap outline-none select-none data-highlighted:bg-brandsoft data-[state=checked]:font-semibold"
       {...props}
     >

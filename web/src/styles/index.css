@@ -121,8 +121,7 @@ body {
 }
 
 .navlbl,
-.ava,
-.tabs .bdg {
+.ava {
   font-size: var(--t-mini);
 }
 
@@ -140,7 +139,6 @@ h2.sec,
 .due .sub,
 .mat th,
 .stepn .sn,
-.eyebrow,
 .hbar-n,
 .hbar-l {
   font-size: var(--t-eyebrow);
@@ -155,7 +153,6 @@ h2.sec,
 .fld .hint,
 .rw .sd,
 .step .sn,
-.eyebrow i,
 .tl-e > .tl-when,
 .legend {
   font-size: var(--t-label);
@@ -171,7 +168,6 @@ h2.sec,
 .tenant .nm b,
 .me,
 .me b,
-.btn.sm,
 .kpi .t .i,
 .pchip,
 .pchip .n,
@@ -179,7 +175,6 @@ h2.sec,
 .due,
 .pill,
 .cnt,
-.seg button,
 .bnr .bs,
 .asm,
 .asm b,
@@ -197,12 +192,10 @@ body,
 .side nav a i,
 .me .lo,
 p.sub,
-.btn,
 .cell .v,
 .empty p,
 .inp,
 .fld .ro,
-.tabs button,
 .bnr,
 .rw,
 .kv,
@@ -469,18 +462,6 @@ body.dark .si-hero-in .si-logo-crop {
   left: 15px;
   opacity: 0.7;
   pointer-events: none;
-}
-.si-inp .inp {
-  height: 50px;
-  padding: 0 48px;
-  font-size: var(--t-body);
-  background: var(--card);
-  border-color: var(--si-line);
-}
-.si-inp .inp:focus {
-  background: var(--card);
-  border-color: var(--si-teal);
-  box-shadow: 0 0 0 3px var(--si-ring);
 }
 .si-eye {
   position: absolute;
@@ -811,8 +792,7 @@ body.dark .si-hero-in .si-logo-crop {
   min-height: 24px;
 }
 
-.mat td > button,
-button.lnk {
+.mat td > button {
   display: inline-flex;
   align-items: center;
   min-width: 24px;
@@ -1208,7 +1188,6 @@ html {
 
 body.dark .side nav a .bdg,
 body.dark .side nav button .bdg,
-body.dark .tabs .bdg,
 body.dark .needsYou .bdg,
 body.dark .chat-unread,
 body.dark .skip {
@@ -1320,8 +1299,7 @@ body.dark .skip {
   .side,
   .top,
   .skip,
-  .hd .r,
-  .eyebrow {
+  .hd .r {
     display: none !important;
   }
   .card {
