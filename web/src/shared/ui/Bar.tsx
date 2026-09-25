@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Tip } from './Tip'
 
 function fill(value: number, max: number) {
   return max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
@@ -84,9 +85,11 @@ export function BarRow({
           </span>
         </span>
       ) : (
-        <span className="bar" title={title}>
-          <Fill value={value} max={max} color={color} />
-        </span>
+        <Tip text={title}>
+          <span className="bar" {...(title ? { tabIndex: 0, role: 'img', 'aria-label': title } : {})}>
+            <Fill value={value} max={max} color={color} />
+          </span>
+        </Tip>
       )}
       <span className={rightClass || undefined} style={{ textAlign: 'right', ...rightStyle }}>
         {right}

@@ -1,6 +1,7 @@
 @layer theme, base, design, components, utilities;
 
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 @import './design.css' layer(design);
 

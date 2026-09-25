@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
@@ -14,10 +14,11 @@ import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { Toaster } from '@/shared/ui/primitives/sonner'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/primitives/dialog'
 import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
+import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
 
 const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?? 'dash'
 
-function Modal({ spec, onClose }: { spec: ModalSpec; onClose: () => void }) {
+function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClose: () => void }) {
   const body = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement | null>(null)
   const shown = useRef(spec.title)
@@ -29,7 +30,7 @@ function Modal({ spec, onClose }: { spec: ModalSpec; onClose: () => void }) {
     if (box && content) (focusablesIn(box)[0] ?? focusablesIn(content)[0])?.focus()
   }, [spec.title])
   return (
-    <Dialog open onOpenChange={onClose}>
+    <Dialog open={open} onOpenChange={onClose}>
       <DialogContent
         aria-describedby={undefined}
         onOpenAutoFocus={(e) => {
@@ -69,7 +70,9 @@ function Modal({ spec, onClose }: { spec: ModalSpec; onClose: () => void }) {
 
 function Modals() {
   const { modal, closeModal } = useUi()
-  return modal ? <Modal spec={modal} onClose={closeModal} /> : null
+  const [shown, setShown] = useState(modal)
+  if (modal && modal !== shown) setShown(modal)
+  return shown ? <Modal spec={shown} open={modal !== null} onClose={closeModal} /> : null
 }
 
 export function AppShell() {
@@ -108,52 +111,54 @@ export function AppShell() {
   const side = <Sidebar current={current} drawer={drawer} onClose={() => setOpen(false)} />
 
   return (
-    <RequireAuth>
-      {signedIn ? (
-        <div className="app">
-          <Anchor
-            href="#main"
-            className="skip"
-            onClick={(e) => {
-              e.preventDefault()
-              main.current?.focus()
-            }}
-          >
-            Skip to content
-          </Anchor>
-          {drawer.offCanvas ? (
-            <Sheet open={drawer.open} onOpenChange={setOpen}>
-              <SheetContent
-                title="Navigation"
-                onCloseAutoFocus={(e) => {
-                  e.preventDefault()
-                  if (document.activeElement === document.body) burger.current?.focus()
-                }}
-              >
-                {side}
-              </SheetContent>
-            </Sheet>
-          ) : (
-            side
-          )}
-          <div className="main" inert={drawer.open}>
-            <TopBar current={current} drawer={drawer} burger={burger} onToggle={() => setOpen(!drawer.open)} />
-            <main className="wrap anim" id="main" ref={main} tabIndex={-1}>
-              <TenantScope>
-                <Outlet />
-              </TenantScope>
+    <TooltipProvider>
+      <RequireAuth>
+        {signedIn ? (
+          <div className="app">
+            <Anchor
+              href="#main"
+              className="skip"
+              onClick={(e) => {
+                e.preventDefault()
+                main.current?.focus()
+              }}
+            >
+              Skip to content
+            </Anchor>
+            {drawer.offCanvas ? (
+              <Sheet open={drawer.open} onOpenChange={setOpen}>
+                <SheetContent
+                  title="Navigation"
+                  onCloseAutoFocus={(e) => {
+                    e.preventDefault()
+                    if (document.activeElement === document.body) burger.current?.focus()
+                  }}
+                >
+                  {side}
+                </SheetContent>
+              </Sheet>
+            ) : (
+              side
+            )}
+            <div className="main" inert={drawer.open}>
+              <TopBar current={current} drawer={drawer} burger={burger} onToggle={() => setOpen(!drawer.open)} />
+              <main className="wrap anim" id="main" ref={main} tabIndex={-1}>
+                <TenantScope>
+                  <Outlet />
+                </TenantScope>
+              </main>
+            </div>
+          </div>
+        ) : (
+          <div className="authshell">
+            <main className="wrap" id="main" ref={main} tabIndex={-1}>
+              <Outlet />
             </main>
           </div>
-        </div>
-      ) : (
-        <div className="authshell">
-          <main className="wrap" id="main" ref={main} tabIndex={-1}>
-            <Outlet />
-          </main>
-        </div>
-      )}
-      <Modals />
-      <Toaster />
-    </RequireAuth>
+        )}
+        <Modals />
+        <Toaster />
+      </RequireAuth>
+    </TooltipProvider>
   )
 }

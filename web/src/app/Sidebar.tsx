@@ -86,7 +86,7 @@ export function Sidebar({
     })
 
   return (
-    <aside className="side starting:[transform:translateX(-100%)]" id={SIDENAV_ID}>
+    <aside className={drawer.offCanvas ? 'side relative transform-none' : 'side'} id={SIDENAV_ID}>
       <div className="logo">
         <i>◧</i> Title CRM
         {drawer.open ? (

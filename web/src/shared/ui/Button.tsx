@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Button } from './primitives/button'
+import { Tip } from './Tip'
 
 type BtnVariant = 'primary' | 'ghost' | 'danger'
 
@@ -27,7 +28,11 @@ export function Press({ submit, label, ...rest }: ButtonBase & Spoken & { submit
 }
 
 export function IconButton({ label, ...rest }: Omit<ComponentProps<'button'>, 'aria-label'> & { label: string }) {
-  return <Button aria-label={label} {...rest} />
+  return (
+    <Tip text={label}>
+      <Button aria-label={label} {...rest} />
+    </Tip>
+  )
 }
 
 export function LinkButton({ label, ...rest }: ButtonBase & Spoken) {
