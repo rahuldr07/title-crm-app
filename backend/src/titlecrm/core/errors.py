@@ -111,7 +111,7 @@ def install_problem_handlers(app: FastAPI) -> None:
         if getattr(exc.orig, "sqlstate", None) in BUSY:
             detail = "Someone else is changing this right now; try again in a moment."
             return _response(request, Conflict.status, Conflict("busy", detail))
-        return await on_crash(request, exc)
+        raise exc
 
     @app.exception_handler(Exception)
     async def on_crash(request: Request, exc: Exception) -> JSONResponse:

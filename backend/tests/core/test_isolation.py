@@ -106,12 +106,25 @@ async def test_cannot_update_or_delete_another_companys_rows(
     assert await counters(company_engine, inside(theirs)) == [theirs]
 
 
-async def test_the_company_does_not_leak_into_the_next_transaction(app_url: str) -> None:
+async def test_the_company_does_not_leak_onto_the_pooled_connection(app_url: str) -> None:
     engine = database.create_engine(app_url)
     try:
         tenant = await provision(engine)
         async with transaction(engine, inside(tenant)) as ctx:
             await next_number(ctx, Counter.ORDER)
-        assert await counters(engine, ANONYMOUS) == []
+            await ctx.set_command("counters.probe", "leak check")
+            used = (await ctx.db.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+        async with engine.connect() as bare:
+            reused = (await bare.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+            seen = (await bare.execute(text("SELECT count(*) FROM tenant_counters"))).scalar_one()
+            left = (
+                await bare.execute(
+                    text(
+                        "SELECT current_setting('app.tenant_id', true),"
+                        " current_setting('app.command', true)"
+                    )
+                )
+            ).one()
+        assert (reused, seen, tuple(left)) == (used, 0, ("", ""))
     finally:
         await engine.dispose()

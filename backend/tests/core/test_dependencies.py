@@ -5,6 +5,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, text
+from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.config import settings
 from titlecrm.core.context import UserActor
@@ -43,6 +44,11 @@ def probe_app() -> FastAPI:
     async def busy(ctx: Command) -> None:
         await ctx.db.execute(text("SET LOCAL lock_timeout = '100ms'"))
         await ctx.db.execute(text("SELECT pg_advisory_xact_lock(4242)"))
+
+    @app.post("/api/probe/duplicate")
+    async def duplicate(ctx: Command) -> None:
+        for statement in LATE_FAILURE:
+            await ctx.db.execute(text(statement.replace("DEFERRABLE INITIALLY DEFERRED", "")))
 
     @app.post("/api/probe/write-in-query")
     async def write(ctx: Query) -> dict[str, int]:
@@ -107,4 +113,18 @@ def test_the_api_will_not_start_as_the_owner(
         serve(create_app(), owner_url, monkeypatch),
     ):
         pass
+    settings.cache_clear()
+
+
+def test_a_database_failure_reaches_the_server_log(
+    app_url: str, tenant: UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = probe_app()
+    who = Identity(tenant, UserActor(uuid7()), frozenset())
+    app.dependency_overrides[identity] = lambda: who
+    monkeypatch.setenv("TITLECRM_ENVIRONMENT", "test")
+    monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
+    settings.cache_clear()
+    with TestClient(app) as client, pytest.raises(IntegrityError):
+        client.post("/api/probe/duplicate")
     settings.cache_clear()

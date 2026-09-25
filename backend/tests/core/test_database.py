@@ -1,11 +1,14 @@
 import asyncio
 from uuid import uuid7
 
+import psycopg
 import pytest
-from sqlalchemy import text
+from psycopg import sql
+from sqlalchemy import Engine, text
 from sqlalchemy.exc import InternalError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from tests.conftest import OWNER, Cluster
 from titlecrm.core import database
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.counters import next_number
@@ -126,6 +129,23 @@ async def test_the_app_role_passes_the_startup_check(company_engine: AsyncEngine
 
 async def test_the_owner_role_is_refused_at_startup(owner_url: str) -> None:
     engine = database.create_engine(owner_url)
+    try:
+        with pytest.raises(RuntimeError, match="bypasses row-level security"):
+            await refuse_privileged_role(engine)
+    finally:
+        await engine.dispose()
+
+
+async def test_a_member_of_the_owner_role_is_refused_at_startup(
+    cluster: Cluster, owner: Engine
+) -> None:
+    with psycopg.connect(cluster.url("postgres", "postgres"), autocommit=True) as admin:
+        admin.execute(
+            sql.SQL("CREATE ROLE {} LOGIN PASSWORD {} IN ROLE {}").format(
+                sql.Identifier("owner_member"), sql.Literal("owner_member"), sql.Identifier(OWNER)
+            )
+        )
+    engine = database.create_engine(cluster.url("owner_member", "titlecrm"))
     try:
         with pytest.raises(RuntimeError, match="bypasses row-level security"):
             await refuse_privileged_role(engine)

@@ -526,7 +526,8 @@ read today's overtime rate, so editing the rate rewrote months already paid.
 
 ### Counters
 
-`next_number(ctx, kind)` increments one `tenant_counters` row with `UPDATE ... RETURNING` and gives
+`next_number(ctx, kind)` takes the next value from one `tenant_counters` row with a single upsert
+(`INSERT ... ON CONFLICT DO UPDATE ... RETURNING`) and gives
 each company its own gap-free sequence for order numbers and invoice numbers. PostgreSQL sequences
 are shared across companies and leave gaps. The row lock serialises numbering within a company,
 which at 90 orders a day costs nothing. A draft order gets its number when it is confirmed, not
@@ -580,8 +581,8 @@ Two layers, because they answer different questions.
   request id, command and reason read from the transaction's settings. `ctx.set_command()` is what
   puts the command and reason there. The trigger catches every write, including jobs and changes
   made in SQL during an incident. `audit_log` is partitioned by month; the app role may insert
-  into it and read it (the audit screen), never update or delete. Months exist through December
-  2027 beside a default partition, so an audited write never fails for want of one. A change to an
+  into it and read it (the audit screen), never update or delete. Sixteen months, from the one the
+  database was created in, exist beside a default partition, so an audited write never fails for want of one. A change to an
   excluded column still writes a row: its value stays out, and its name goes in `redacted_changes`; BE-05's
   partition job keeps months ahead and alerts when the default partition holds rows. A column
   the trigger must not copy (a ciphertext) is named in `audit(table, exclude=...)`.

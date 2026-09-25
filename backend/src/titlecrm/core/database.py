@@ -21,7 +21,8 @@ FIRST_LOCK = text(
 ASSIGNMENT_LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 PRIVILEGED = text(
     "SELECT r.rolsuper OR r.rolbypassrls"
-    " OR EXISTS (SELECT FROM pg_class c WHERE c.relowner = r.oid)"
+    " OR EXISTS (SELECT FROM pg_class c WHERE c.relpersistence <> 't'"
+    " AND pg_has_role(r.oid, c.relowner, 'MEMBER'))"
     " FROM pg_roles r WHERE r.rolname = current_user"
 )
 
