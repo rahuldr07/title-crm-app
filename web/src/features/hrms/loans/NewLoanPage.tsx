@@ -139,9 +139,9 @@ function NewLoan() {
           </div>
 
           <aside>
-            <Card padded style={{ position: 'sticky', top: 76 }}>
+            <Card padded className="sticky top-19">
               <div className="lb">Your numbers</div>
-              <div style={{ display: 'grid', gap: 8, marginTop: 10, fontSize: 'var(--t-small)' }}>
+              <div className="grid gap-2 mt-2.5 text-small">
                 <Inline align={false} justify="space-between">
                   <span>Monthly gross</span>
                   <b className="mono">{inr(monthlyGross)}</b>
@@ -152,10 +152,10 @@ function NewLoan() {
                 </Inline>
               </div>
 
-              <div className="lb" style={{ marginTop: 20 }}>
+              <div className="lb mt-5">
                 Policy
               </div>
-              <div style={{ display: 'grid', gap: 6, marginTop: 8, fontSize: 'var(--t-small)' }}>
+              <div className="grid gap-1.5 mt-2 text-small">
                 <div>Advance ≤ {LOAN_POLICY.advancePctOfNet}% of monthly net</div>
                 <div>Loan ≤ {LOAN_POLICY.loanMultipleOfGross}× monthly gross</div>
                 <div>One loan and one advance at a time</div>
@@ -168,10 +168,10 @@ function NewLoan() {
               ) : null}
               <FormAlert alert={alert} top={16} />
 
-              <Btn submit style={{ width: '100%', marginTop: 18 }}>
+              <Btn submit className="w-full mt-4.5">
                 Send request
               </Btn>
-              <Btn variant="ghost" style={{ width: '100%', marginTop: 8 }} onClick={() => go({ to: '/loans' })}>
+              <Btn variant="ghost" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>
                 Cancel
               </Btn>
             </Card>

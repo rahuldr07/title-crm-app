@@ -5,6 +5,7 @@ import { inr } from '@/domain/company/money'
 import type { PettyCount, PettyEntry } from '@/data/types'
 import { countDrift, expectedAt } from './petty'
 import { Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 export function PettyCounts({
   counts,
@@ -26,8 +27,8 @@ export function PettyCounts({
               const should = expectedAt(entries, x.d)
               const drift = countDrift(x, entries)
               return (
-                <div className="rw" key={x.id} style={{ padding: '9px 0' }}>
-                  <span className={drift === 0 ? 'ok' : 'bad'} style={{ fontSize: 'var(--t-lead)' }}>
+                <div className="rw py-2.25 px-0" key={x.id}>
+                  <span className={cx(drift === 0 ? 'ok' : 'bad', 'text-lead')}>
                     {drift === 0 ? '✓' : '⚑'}
                   </span>
                   <span>

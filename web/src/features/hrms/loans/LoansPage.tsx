@@ -134,7 +134,7 @@ function Loans() {
         />
       </Kpis>
 
-      <div className="brkout" style={{ marginTop: 16 }}>
+      <div className="brkout mt-4">
         <div>
           <div className="fbar">
             {TABS.map(([key, label]) => (
@@ -187,7 +187,7 @@ function Loans() {
                           </Inline>
                         </Cell>
                         <Cell>
-                          <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                          <div className="v text-small">
                             {labelOf(LNKIND, l.kind)[0]}
                           </div>
                         </Cell>
@@ -201,7 +201,7 @@ function Loans() {
                           <div className="v mono">{inr(outstanding(l))}</div>
                         </Cell>
                         <Cell>
-                          <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                          <div className="v text-small">
                             {due ? due.due : '—'}
                           </div>
                         </Cell>
@@ -210,7 +210,7 @@ function Loans() {
                         </Cell>
                         <Cell onClick={(e) => e.stopPropagation()}>
                           {canAll && l.st === 'requested' && l.who !== me.id ? (
-                            <span style={{ display: 'flex', gap: 6 }}>
+                            <span className="flex gap-1.5">
                               <Btn variant="ghost" small onClick={() => confirm('reject', l)}>
                                 Reject
                               </Btn>
@@ -233,7 +233,7 @@ function Loans() {
                   })}
                 </FlexTable>
               </Card>
-              <Inline justify="space-between" style={{ marginTop: 10 }}>
+              <Inline justify="space-between" className="mt-2.5">
                 <Note margin={0}>
                   Showing {shown.length} of {sorted.length}
                 </Note>
@@ -268,16 +268,16 @@ function Loans() {
       </div>
 
       {canAll ? (
-        <Inline className="brkout" align="start" wrap gap={16} style={{ marginTop: 16 }}>
-          <Card padded style={{ flex: '1 1 280px' }}>
+        <Inline className="brkout mt-4" align="start" wrap gap={16}>
+          <Card padded className="flex-[1_1_280px]">
             <div className="lb">Payroll — {previewMonth} preview</div>
             <Note top={4}>
               Deduction line-items this module will inject
             </Note>
             {previewRows.length ? (
-              <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
+              <div className="grid gap-2 mt-3">
                 {previewRows.map((d) => (
-                  <Inline key={d.loan.id} align={false} justify="space-between" style={{ fontSize: 'var(--t-small)' }}>
+                  <Inline key={d.loan.id} align={false} justify="space-between" className="text-small">
                     <span>
                       {whoName(d.loan.who)} · {d.loan.kind === 'loan' ? 'EMI' : 'advance recovery'}
                     </span>
@@ -290,15 +290,15 @@ function Loans() {
                 Nothing due next run.
               </Note>
             )}
-            <p style={{ fontSize: 'var(--t-small)', marginTop: 12 }} className="bnr v" >
+            <p className="bnr v text-small mt-3" >
               Injected automatically once the run advances — payslips print “Loan EMI ₹x · balance after
               ₹y”.
             </p>
           </Card>
 
-          <Card padded style={{ flex: '1 1 280px' }}>
+          <Card padded className="flex-[1_1_280px]">
             <div className="lb">Policy limits</div>
-            <div style={{ display: 'grid', gap: 8, marginTop: 10, fontSize: 'var(--t-small)' }}>
+            <div className="grid gap-2 mt-2.5 text-small">
               <Inline align={false} justify="space-between">
                 <span>Advance</span>
                 <b>≤ {LOAN_POLICY.advancePctOfNet}% of monthly net</b>
@@ -312,9 +312,9 @@ function Loans() {
                 <b>1 loan + 1 advance</b>
               </Inline>
             </div>
-            <div className="bnr r" style={{ marginTop: 12 }}>
+            <div className="bnr r mt-3">
               <span className="bi">⚑</span>
-              <div style={{ fontSize: 'var(--t-small)' }}>
+              <div className="text-small">
                 A request is decided by whoever holds pricing — never the person who asked for it.
               </div>
             </div>

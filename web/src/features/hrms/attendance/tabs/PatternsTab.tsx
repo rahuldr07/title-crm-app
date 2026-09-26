@@ -30,7 +30,7 @@ export function PatternsTab({
         <Rows bare>
           {flagged.map(({ p, a }) => (
             <div className="rw" key={p.id}>
-              <span className="warn" style={{ fontSize: 'var(--t-lead)' }}>
+              <span className="warn text-lead">
                 ◷
               </span>
               <span>
@@ -39,7 +39,7 @@ export function PatternsTab({
                   · {a.total} days taken, {a.lop} unpaid
                 </span>
                 {a.flags.map(([head, why]) => (
-                  <div className="sd" key={head} style={{ marginTop: 4 }}>
+                  <div className="sd mt-1" key={head}>
                     <b>{head}</b> — {why}
                   </div>
                 ))}

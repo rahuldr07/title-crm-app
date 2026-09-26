@@ -26,7 +26,7 @@ function Row({ label, value, tone }: { label: string; value: number; tone?: 'war
 
 function Total({ label, value, tone }: { label: string; value: number; tone?: 'warn' | 'ok' }) {
   return (
-    <Inline align={false} justify="space-between" style={{ padding: '11px 0 0', fontSize: 'var(--t-lead)' }}>
+    <Inline align={false} justify="space-between" className="pt-2.75 pb-0 px-0 text-lead">
       <b>{label}</b>
       <b className={`mono ${tone ?? ''}`}>{inr2(value)}</b>
     </Inline>
@@ -71,7 +71,7 @@ export default function PayslipDetail() {
           }
           title="No such person"
         />
-        <Card padded style={{ maxWidth: 560 }}>
+        <Card padded className="max-w-140">
           <Note plain size="body" margin={0}>
             Nobody on the roster has that reference.
           </Note>
@@ -88,12 +88,12 @@ export default function PayslipDetail() {
           title="Not yours to open"
           sub={`${me.n} can only see their own payslips.`}
         />
-        <Card padded style={{ maxWidth: 560 }}>
+        <Card padded className="max-w-140">
           <Note plain size="body" margin={0}>
             Seeing another person’s pay needs the “See pricing and invoices” permission, which your role
             does not have.
           </Note>
-          <div style={{ marginTop: 14 }}>
+          <div className="mt-3.5">
             <Btn
               onClick={() =>
                 navigate({ to: '/payslips/$personId', params: { personId: me.id }, search: { m: month } })
@@ -113,7 +113,7 @@ export default function PayslipDetail() {
     return (
       <>
         <PageHead parent={{ to: '/mypay', label: 'My payslips' }} title={`${month} is not out yet`} />
-        <Card padded style={{ maxWidth: 560 }}>
+        <Card padded className="max-w-140">
           <Note plain size="body" margin={0}>
             {month} payroll is <b>{runStateOf(run.state)[0].toLowerCase()}</b>. Payslips appear here the
             moment it is published — nothing is hidden from you, it simply is not final.
@@ -154,20 +154,20 @@ export default function PayslipDetail() {
         }
       />
 
-      <Card padded style={{ maxWidth: 940 }}>
-        <Inline align="flex-start" justify="space-between" gap={20} wrap style={{ paddingBottom: 16, borderBottom: '2px solid var(--ink)' }}>
+      <Card padded className="max-w-235">
+        <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--ink)' }}>
           <div>
-            <div style={{ fontSize: 'var(--t-h3)', fontWeight: 700 }}>{tenant.name}</div>
-            <div className="gr" style={{ fontSize: 'var(--t-small)' }}>
+            <div className="text-h3 font-bold">{tenant.name}</div>
+            <div className="gr text-small">
               Payslip for {month}
               {run.at ? ` · approved ${fmtUsDate(run.at)}` : ''}
             </div>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <div className="gr" style={{ fontSize: 'var(--t-small)' }}>
+          <div className="text-right">
+            <div className="gr text-small">
               Net pay
             </div>
-            <div className="mono" style={{ fontSize: 'var(--t-display)', fontWeight: 700 }}>
+            <div className="mono text-display font-bold">
               {inr(s.net)}
             </div>
           </div>
@@ -181,14 +181,14 @@ export default function PayslipDetail() {
           ))}
         </Fields>
 
-        <div className="two" style={{ marginTop: 18 }}>
+        <div className="two mt-4.5">
           <div>
             <Label>Earnings</Label>
             {s.earn.map(([label, v]) => (
               <Row key={label} label={label} value={v} />
             ))}
             {s.a.lop ? (
-              <Inline align={false} justify="space-between" style={{ padding: '7px 0', fontSize: 'var(--t-small)', color: 'var(--warn)' }}>
+              <Inline align={false} justify="space-between" className="py-1.75 px-0 text-small text-warn">
                 <span>
                   Reduced for {s.a.lop} unpaid day{s.a.lop === 1 ? '' : 's'} at {inr2(s.perDay)} a day
                 </span>
@@ -207,7 +207,7 @@ export default function PayslipDetail() {
         </div>
 
         {s.reimb.length ? (
-          <Card padded top={16} style={{ background: 'var(--tint)' }}>
+          <Card padded top={16} className="bg-tint">
             <Label>Reimbursed on top of salary</Label>
             {s.reimb.map(([label, v]) => (
               <Row key={label} label={label} value={v} tone="ok" />
@@ -220,14 +220,14 @@ export default function PayslipDetail() {
         ) : null}
 
         <div
-          className="rw"
-          style={{ background: 'var(--oktint)', borderRadius: 9, padding: '14px 16px', marginTop: 18 }}
+          className="rw rounded-[9px] py-3.5 px-4 mt-4.5"
+          style={{ background: 'var(--oktint)' }}
         >
-          <span className="ok" style={{ fontSize: 'var(--t-lead)' }}>
+          <span className="ok text-lead">
             ✓
           </span>
           <span>
-            <b style={{ fontSize: 'var(--t-lead)' }}>Net pay {inr2(s.net)}</b>
+            <b className="text-lead">Net pay {inr2(s.net)}</b>
             <div className="sd">
               Rupees {words(s.net)} · credited to the account on file on the {cfg.payDay}
               {cfg.payDay === 1 ? 'st' : 'th'}
@@ -236,8 +236,8 @@ export default function PayslipDetail() {
           <span />
         </div>
 
-        <div className="two" style={{ marginTop: 18 }}>
-          <Card padded style={{ background: 'var(--tint)' }}>
+        <div className="two mt-4.5">
+          <Card padded className="bg-tint">
             <Label>Paid by the company on top of your salary</Label>
             {s.employer.map(([label, v]) => (
               <Row key={label} label={label} value={v} />
@@ -247,7 +247,7 @@ export default function PayslipDetail() {
               CTC on your letter is higher than twelve times the gross above.
             </Note>
           </Card>
-          <Card padded style={{ background: 'var(--tint)' }}>
+          <Card padded className="bg-tint">
             <Label>Year to date — {fyOfPayMonth(month)}</Label>
             <Row label="Gross earnings" value={y.gross} />
             <Row label="Deductions" value={y.ded} tone="warn" />
@@ -256,7 +256,7 @@ export default function PayslipDetail() {
           </Card>
         </div>
 
-        <div className="lb" style={{ marginTop: 20 }}>
+        <div className="lb mt-5">
           How these figures were arrived at
         </div>
         <Rows bare>

@@ -56,19 +56,19 @@ export function ThisMonthTab({
         <>
           <Rows>
             <Row
-              icon={<span className="gr" style={{ fontSize: 'var(--t-lead)' }}>·</span>}
+              icon={<span className="gr text-lead">·</span>}
               title="Gross earnings"
               detail="before anything is taken off"
               right={<span className="mono">{inr(totals.gross)}</span>}
             />
             <Row
-              icon={<span className="bad" style={{ fontSize: 'var(--t-lead)' }}>⚑</span>}
+              icon={<span className="bad text-lead">⚑</span>}
               title="Less deductions"
               detail="PF, PT, ESI and tax"
               right={<span className="mono bad">−{inr(totals.ded)}</span>}
             />
           </Rows>
-          <Inline align={false} justify="space-between" style={{ padding: '13px 2px 0', fontSize: 'var(--t-lead)', borderTop: '1px solid var(--hair)', marginTop: 10 }}>
+          <Inline align={false} justify="space-between" className="pt-3.25 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
             <b>Credited to {totals.list.length} accounts</b>
             <b className="mono ok">{inr(totals.net)}</b>
           </Inline>
@@ -114,7 +114,7 @@ export function ThisMonthTab({
             produced when the run is published — until then there is nothing to show, and showing a
             draft to anyone would be worse than showing nothing.
           </Note>
-          <div style={{ marginTop: 14 }}>
+          <div className="mt-3.5">
             <Btn onClick={() => navigate({ to: '/payroll' })}>Open the run</Btn>
           </div>
         </Card>
@@ -136,7 +136,7 @@ export function ThisMonthTab({
             <Kpi
               title="Total net"
               value={
-                <span className="ok" style={{ fontSize: 'var(--t-h1)' }}>
+                <span className="ok text-h1">
                   {inr(totals.net)}
                 </span>
               }
@@ -159,7 +159,7 @@ export function ThisMonthTab({
             />
             <Kpi
               title="Approved by"
-              value={<span style={{ fontSize: 'var(--t-h3)' }}>{(run.by ?? '—').split(' ')[0]}</span>}
+              value={<span className="text-h3">{(run.by ?? '—').split(' ')[0]}</span>}
               detail={run.at ? fmtUsDate(run.at) : ''}
               icon="›"
               hint="Open the run it was approved on"
@@ -192,9 +192,9 @@ export function ThisMonthTab({
             bodyRef={list}
           >
             {!rows.length ? (
-              <div className="rw" style={{ padding: 18 }}>
+              <div className="rw p-4.5">
                 <span />
-                <span className="gr" style={{ fontSize: 'var(--t-body)' }}>
+                <span className="gr text-body">
                   Nobody matches that.
                 </span>
                 <span />
@@ -213,7 +213,7 @@ export function ThisMonthTab({
                     </Inline>
                   </Cell>
                   <Cell>
-                    <div className="v gr" style={{ fontSize: 'var(--t-small)' }}>
+                    <div className="v gr text-small">
                       {stageName(x.p.dep[0] ?? '—')}
                     </div>
                   </Cell>
@@ -225,7 +225,7 @@ export function ThisMonthTab({
                     <div className="v mono warn">{inr(x.totalDed)}</div>
                   </Cell>
                   <Cell>
-                    <div className="v mono ok" style={{ fontWeight: 650 }}>
+                    <div className="v mono ok font-[650]">
                       {inr(x.net)}
                     </div>
                   </Cell>

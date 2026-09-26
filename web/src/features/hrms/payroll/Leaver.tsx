@@ -14,18 +14,17 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
   const f = settlement(p, p.leaving)
   return (
     <Card padded bottom={14}>
-      <div className="ch" style={{ border: 'none', padding: '0 0 12px' }}>
+      <div className="ch border-none pt-0 pb-3 px-0">
         <Inline gap={12}>
           <Press
-            className="ava"
-            style={{ width: 34, height: 34, fontSize: 'var(--t-body)' }}
+            className="ava w-8.5 h-8.5 text-body"
             onClick={onOpen}
           >
             {initials(p.n)}
           </Press>
           <div>
-            <b style={{ fontSize: 'var(--t-lead)' }}>{p.n}</b>
-            <div className="gr" style={{ fontSize: 'var(--t-small)' }}>
+            <b className="text-lead">{p.n}</b>
+            <div className="gr text-small">
               {p.dep.map(stageName).join(', ')} · joined {p.doj ? fmtUsDate(p.doj) : '—'} · last day{' '}
               {p.leaving ? fmtDate(p.leaving) : '—'}
             </div>
@@ -47,12 +46,12 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
           }
         />
       ))}
-      <Inline align={false} justify="space-between" style={{ padding: '11px 0 0', fontSize: 'var(--t-lead)' }}>
+      <Inline align={false} justify="space-between" className="pt-2.75 pb-0 px-0 text-lead">
         <b>Payable</b>
         <b className="mono ok">{inr(f.total)}</b>
       </Inline>
       {f.yrs === null ? (
-        <div className="bnr d" style={{ marginTop: 12 }}>
+        <div className="bnr d mt-3">
           <span className="bi">⚑</span>
           <div>
             <b>No joining date, so gratuity cannot be worked out.</b> It is not zero — it is unknown,

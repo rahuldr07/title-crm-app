@@ -9,14 +9,14 @@ export function LeaveTypesCard() {
     <Card padded top={18}>
       <Label>How each type behaves</Label>
       {types.map((t) => (
-        <div className="rw tagged" key={t.k} style={{ padding: '9px 0' }}>
+        <div className="rw tagged py-2.25 px-0" key={t.k}>
           <span>
             <Chip kind={t.c}>{t.n}</Chip>
           </span>
           <span>
             <div className="sd">{t.d}</div>
           </span>
-          <span className="mono gr" style={{ fontSize: 'var(--t-label)' }}>
+          <span className="mono gr text-label">
             {t.annual ? `${t.annual} a year` : 'earned'}
           </span>
         </div>

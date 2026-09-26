@@ -88,7 +88,7 @@ function Payroll() {
             numbers rather than a moving one.
           </Note>
           {noCtc.length ? (
-            <div className="bnr r" style={{ margin: '12px 0 0' }}>
+            <div className="bnr r mt-3 mb-0 mx-0">
               <span className="bi">⚠</span>
               <div>
                 <b>

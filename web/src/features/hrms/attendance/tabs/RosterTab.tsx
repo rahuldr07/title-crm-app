@@ -27,17 +27,17 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
           <MatrixTable label="Who works which shift over the next seven days" min={220 + 7 * 104}>
             <thead>
               <tr>
-                <Th style={{ minWidth: 190 }}>Who</Th>
+                <Th className="min-w-47.5">Who</Th>
                 {days.map((d) => {
                   const h = holidayOn(d)
                   return (
-                    <Th key={iso(d)} style={{ textAlign: 'center', minWidth: 96 }}>
+                    <Th key={iso(d)} className="text-center min-w-24">
                       {DAY_NAMES[d.getDay()]}
-                      <div className="gr" style={{ fontWeight: 400, fontSize: 'var(--t-label)' }}>
+                      <div className="gr font-normal text-label">
                         {fmtDate(d)}
                       </div>
                       {h ? (
-                        <div className="chip n" style={{ fontSize: 'var(--t-eyebrow)', marginTop: 3 }}>
+                        <div className="chip n text-eyebrow mt-0.75">
                           {h.n.split(' ')[0]}
                         </div>
                       ) : null}
@@ -53,7 +53,7 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
                   <tr key={p.id}>
                     <td>
                       <b>{p.n}</b>
-                      <div className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                      <div className="gr text-label">
                         {sh.n} · {shiftHours(sh)}
                       </div>
                     </td>
@@ -63,25 +63,25 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
                       const sw = swapOn(p, d)
                       const rest = d.getDay() === 0
                       return (
-                        <td key={iso(d)} style={{ textAlign: 'center' }}>
+                        <td key={iso(d)} className="text-center">
                           {h && !h.opt ? (
-                            <span className="chip n" style={{ fontSize: 'var(--t-eyebrow)' }}>
+                            <span className="chip n text-eyebrow">
                               Holiday
                             </span>
                           ) : off ? (
-                            <span className="chip r" style={{ fontSize: 'var(--t-eyebrow)' }}>
+                            <span className="chip r text-eyebrow">
                               Leave
                             </span>
                           ) : rest ? (
-                            <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                            <span className="gr text-label">
                               rest
                             </span>
                           ) : sw ? (
-                            <span className="chip b" style={{ fontSize: 'var(--t-eyebrow)' }}>
+                            <span className="chip b text-eyebrow">
                               Swap
                             </span>
                           ) : (
-                            <span className="mono gr" style={{ fontSize: 'var(--t-label)' }}>
+                            <span className="mono gr text-label">
                               {ist(sh.from)}
                             </span>
                           )}

@@ -119,8 +119,7 @@ export function EntryForm({
       </Fields>
 
       <div
-        className="rw"
-        style={{ background: 'var(--tint)', borderRadius: 9, padding: '12px 14px', marginTop: 6 }}
+        className="rw bg-tint rounded-[9px] py-3 px-3.5 mt-1.5"
       >
         <span className="gr">=</span>
         <span>

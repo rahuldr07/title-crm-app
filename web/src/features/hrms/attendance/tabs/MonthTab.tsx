@@ -81,7 +81,7 @@ export function MonthTab({
                 </Inline>
               </Cell>
               <Cell>
-                <div className="v gr" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="v gr text-small">
                   {stageName(p.dep[0] ?? '—')}
                 </div>
               </Cell>
@@ -96,8 +96,8 @@ export function MonthTab({
               </Cell>
               <Cell>
                 <span className="split">
-                  <span style={{ width: `${pct}%`, background: 'var(--ok)' }} />
-                  <span style={{ width: `${100 - pct}%`, background: 'var(--warn)' }} />
+                  <span className="bg-ok" style={{ width: `${pct}%` }} />
+                  <span className="bg-warn" style={{ width: `${100 - pct}%` }} />
                 </span>
                 <div className="s">
                   {pct}% of {x.working}
@@ -123,12 +123,12 @@ export function MonthTab({
             {clock.punches.slice(0, 25).map((l, i) => (
               <FlexRow key={`${l.who}-${l.t}-${i}`}>
                 <Cell>
-                  <div className="v mono" style={{ fontSize: 'var(--t-small)' }}>
+                  <div className="v mono text-small">
                     {fmtUsDate(l.d)}
                   </div>
                 </Cell>
                 <Cell>
-                  <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                  <div className="v text-small">
                     {whoName(l.who)}
                   </div>
                 </Cell>
@@ -139,7 +139,7 @@ export function MonthTab({
                   <Chip kind={l.kind === 'in' ? 'v' : 'n'}>{l.kind === 'in' ? 'In' : 'Out'}</Chip>
                 </Cell>
                 <Cell>
-                  <div className={`v ${l.inside ? '' : 'warn'}`} style={{ fontSize: 'var(--t-small)' }}>
+                  <div className={`v ${l.inside ? '' : 'warn'} text-small`}>
                     {l.inside ? '✓ ' : '◷ '}
                     {l.where}
                     {l.acc ? ` · ±${l.acc} m` : ''}

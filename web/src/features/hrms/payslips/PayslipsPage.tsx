@@ -55,7 +55,7 @@ function Payslips() {
             No active person has a salary on record, so there is nothing to pay and no payslip to
             produce. Set a CTC on someone’s record and they appear here from the next run.
           </Note>
-          <div style={{ marginTop: 14 }}>
+          <div className="mt-3.5">
             <Btn onClick={() => navigate({ to: '/company' })}>Open the roster</Btn>
           </div>
         </Card>

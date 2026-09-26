@@ -29,6 +29,7 @@ import { PettyCounts } from './PettyCounts'
 import { PettyLedger } from './PettyLedger'
 import { PettySettings } from './PettySettings'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 const LOW = 0.2
 
@@ -97,7 +98,7 @@ function PettyCash() {
         <>
           <Rows>
             <Row
-              icon={<span className="ok" style={{ fontSize: 'var(--t-lead)' }}>✓</span>}
+              icon={<span className="ok text-lead">✓</span>}
               title="Put in"
               detail={`${entries.filter((e) => e.kind === 'credit').length} top-ups including the opening float`}
               right={
@@ -107,7 +108,7 @@ function PettyCash() {
               }
             />
             <Row
-              icon={<span className="bad" style={{ fontSize: 'var(--t-lead)' }}>⚑</span>}
+              icon={<span className="bad text-lead">⚑</span>}
               title="Paid out"
               detail={`${entries.filter((e) => e.kind === 'debit').length} payments`}
               right={
@@ -117,7 +118,7 @@ function PettyCash() {
               }
             />
           </Rows>
-          <Inline align={false} justify="space-between" style={{ padding: '13px 2px 0', fontSize: 'var(--t-lead)', borderTop: '1px solid var(--hair)', marginTop: 10 }}>
+          <Inline align={false} justify="space-between" className="pt-3.25 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
             <b>Should be in the box</b>
             <b className="mono">{inr(balance)}</b>
           </Inline>
@@ -161,7 +162,7 @@ function PettyCash() {
                     <Row
                       key={e.id}
                       icon={
-                        <span className={bad ? 'bad' : 'ok'} style={{ fontSize: 'var(--t-lead)' }}>
+                        <span className={cx(bad ? 'bad' : 'ok', 'text-lead')}>
                           {bad ? '⚑' : '✓'}
                         </span>
                       }
@@ -197,7 +198,7 @@ function PettyCash() {
               {noReceipt.map((e) => (
                 <Row
                   key={e.id}
-                  icon={<span className="bad" style={{ fontSize: 'var(--t-lead)' }}>⚑</span>}
+                  icon={<span className="bad text-lead">⚑</span>}
                   title={e.what}
                   detail={`${fmtDate(e.d)} · ${e.by}`}
                   right={<span className="mono bad">{inr(e.amt)}</span>}
@@ -246,7 +247,7 @@ function PettyCash() {
         <Kpi
           title="In the box, on paper"
           value={
-            <span className={balance < cfg.float * LOW ? 'warn' : ''} style={{ fontSize: 'var(--t-h1)' }}>
+            <span className={cx(balance < cfg.float * LOW ? 'warn' : '', 'text-h1')}>
               {inr(balance)}
             </span>
           }
@@ -258,7 +259,7 @@ function PettyCash() {
         />
         <Kpi
           title="Spent in 30 days"
-          value={<span style={{ fontSize: 'var(--t-h1)' }}>{inr(total(recent))}</span>}
+          value={<span className="text-h1">{inr(total(recent))}</span>}
           detail={`${recent.length} payment${recent.length === 1 ? '' : 's'}`}
           icon="›"
           hint="Every payment in the window"
@@ -275,7 +276,7 @@ function PettyCash() {
         />
         <Kpi
           title="Last counted"
-          value={<span style={{ fontSize: 'var(--t-h3)' }}>{last ? fmtDate(last.d) : 'never'}</span>}
+          value={<span className="text-h3">{last ? fmtDate(last.d) : 'never'}</span>}
           tone={due ? 'warn' : undefined}
           detail={
             due ? <span className="warn">a count is due</span> : last ? `by ${last.by}` : undefined
@@ -325,7 +326,7 @@ function PettyCash() {
 
       <PettyLedger rows={rows} cfg={cfg} onAdd={addEntry} />
 
-      <div className="two" style={{ marginTop: 18 }}>
+      <div className="two mt-4.5">
         <PettyCounts counts={counts} entries={entries} panelRef={countsPanel} />
         <PettySettings cfg={cfg} />
       </div>

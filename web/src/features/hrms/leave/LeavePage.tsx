@@ -214,7 +214,7 @@ function LeaveScreen() {
         onPolicy={() => setSub('Policy')}
       />
 
-      <div className="fbar" style={{ marginTop: 16 }}>
+      <div className="fbar mt-4">
         {filters.map(([key, label]) => (
           <Pill
             key={key}

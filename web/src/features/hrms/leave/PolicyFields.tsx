@@ -37,7 +37,7 @@ export function NumberField({
           }}
         />
         {suffix ? (
-          <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+          <span className="gr text-small">
             {suffix}
           </span>
         ) : null}

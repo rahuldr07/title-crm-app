@@ -51,7 +51,7 @@ export function LeaveRow({
       </Cell>
       <Cell>
         {mine ? (
-          <div className="v mono" style={{ fontSize: 'var(--t-small)' }}>
+          <div className="v mono text-small">
             {fmtDate(l.from)}
           </div>
         ) : (
@@ -59,7 +59,7 @@ export function LeaveRow({
         )}
       </Cell>
       <Cell>
-        <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+        <div className="v text-small">
           {mine ? l.reason : `${fmtDate(l.from)} → ${fmtDate(l.to)}`}
         </div>
       </Cell>
@@ -70,7 +70,7 @@ export function LeaveRow({
         {mine ? (
           <Chip kind={labelOf(LVSTATUS, l.st)[1]}>{labelOf(LVSTATUS, l.st)[0]}</Chip>
         ) : (
-          <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+          <div className="v text-small">
             {l.reason}
           </div>
         )}
@@ -95,9 +95,9 @@ export function LeaveRow({
       <Cell>
         {l.st === 'pending' ? (
           canAssign && !decidesOwn([l.who], meId) ? (
-            <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <span className="flex flex-wrap gap-1.5 items-center">
               {approver?.id === meId ? null : (
-                <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                <span className="gr text-label">
                   {approver?.n ?? '—'}
                 </span>
               )}
@@ -109,7 +109,7 @@ export function LeaveRow({
               </Btn>
             </span>
           ) : (
-            <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <span className="flex flex-wrap gap-1.5 items-center">
               <Chip kind="r">Awaiting approval</Chip>
               <Btn variant="ghost" small onClick={() => onCancel(l)}>
                 Cancel
@@ -117,7 +117,7 @@ export function LeaveRow({
             </span>
           )
         ) : l.st === 'approved' && l.who === meId && l.from > now() ? (
-          <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <span className="flex flex-wrap gap-1.5 items-center">
             <Chip kind="v">Approved</Chip>
             <Btn variant="ghost" small onClick={() => onCancel(l)}>
               Cancel
@@ -125,7 +125,7 @@ export function LeaveRow({
           </span>
         ) : (
           <>
-            <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+            <div className="v text-small">
               <Chip kind={labelOf(LVSTATUS, l.st)[1]}>{labelOf(LVSTATUS, l.st)[0]}</Chip>
             </div>
             {l.by ? <div className="s">{l.by}</div> : null}

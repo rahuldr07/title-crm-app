@@ -19,7 +19,7 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
         head={['Date', 'What for', 'Who', 'Credit', 'Debit', 'Balance', 'Voucher']}
       >
         {!rows.length ? (
-          <div className="empty" style={{ padding: '26px 10px' }}>
+          <div className="empty py-6.5 px-2.5">
             <span className="ei">·</span>
             <p>
               No entries yet. The first one is normally the opening float going in — until
@@ -33,12 +33,12 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
           rows.map((e) => (
             <FlexRow key={e.id}>
               <Cell>
-                <div className="v mono" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="v mono text-small">
                   {fmtDate(e.d)}
                 </div>
               </Cell>
               <Cell>
-                <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="v text-small">
                   {e.what}
                 </div>
                 {e.kind === 'debit' && e.amt > cfg.limit ? (
@@ -46,7 +46,7 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
                 ) : null}
               </Cell>
               <Cell>
-                <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="v text-small">
                   {e.by}
                 </div>
               </Cell>
@@ -61,18 +61,18 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
                 </div>
               </Cell>
               <Cell>
-                <div className="v mono" style={{ fontWeight: 650 }}>
+                <div className="v mono font-[650]">
                   {inr(e.after)}
                 </div>
                 <div className="s gr">was {inr(e.before)}</div>
               </Cell>
               <Cell>
                 {e.receipt ? (
-                  <span className="ok" style={{ fontSize: 'var(--t-small)' }}>
+                  <span className="ok text-small">
                     ✓ {e.ref}
                   </span>
                 ) : (
-                  <span className="bad" style={{ fontSize: 'var(--t-small)' }}>
+                  <span className="bad text-small">
                     none
                   </span>
                 )}

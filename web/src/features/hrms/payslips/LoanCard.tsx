@@ -19,22 +19,22 @@ export function LoanCard({ personId }: { personId: string }) {
   return (
     <Card padded top={16}>
       <Label>My loan{mine.length > 1 ? 's' : ''}</Label>
-      <div style={{ display: 'grid', gap: 16, marginTop: 10 }}>
+      <div className="grid gap-4 mt-2.5">
         {mine.map((loan) => {
           const bal = outstanding(loan)
           const next = scheduleFor(loan, payments).find((r) => r.status === 'due')
           return (
             <div key={loan.id}>
-              <Inline align={false} justify="space-between" style={{ fontSize: 'var(--t-body)' }}>
+              <Inline align={false} justify="space-between" className="text-body">
                 <b>{labelOf(LNKIND, loan.kind)[0]}</b>
                 <span className="mono">{inr(loan.amt)}</span>
               </Inline>
               <Bar value={loan.paid} max={loan.amt} />
-              <Inline className="gr" align={false} justify="space-between" style={{ fontSize: 'var(--t-small)', marginTop: 6 }}>
+              <Inline className="gr text-small mt-1.5" align={false} justify="space-between">
                 <span>Recovered {inr(loan.paid)}</span>
                 <span>Balance {inr(bal)}</span>
               </Inline>
-              <Inline justify="space-between" style={{ marginTop: 10 }}>
+              <Inline justify="space-between" className="mt-2.5">
                 <span className="s">
                   {loan.st === 'paused'
                     ? 'Paused'

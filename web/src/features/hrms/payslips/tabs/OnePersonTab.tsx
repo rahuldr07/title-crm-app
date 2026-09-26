@@ -59,7 +59,7 @@ export function OnePersonTab({
               {withUnpaid.map((r) => (
                 <Row
                   key={r.m}
-                  icon={<span className="bad" style={{ fontSize: 'var(--t-lead)' }}>⚑</span>}
+                  icon={<span className="bad text-lead">⚑</span>}
                   title={r.m}
                   detail={`${r.s.unpaid} unpaid of ${r.s.a.working} working days`}
                   right={<span className="mono bad">−{inr(r.s.lopAmt)}</span>}
@@ -103,7 +103,7 @@ export function OnePersonTab({
           <Kpis>
             <Kpi
               title="Gross so far"
-              value={<span style={{ fontSize: 'var(--t-h1)' }}>{inr(sum.gross)}</span>}
+              value={<span className="text-h1">{inr(sum.gross)}</span>}
               detail={`across ${rows.length} months`}
               icon="›"
               hint="The latest payslip"
@@ -112,7 +112,7 @@ export function OnePersonTab({
             <Kpi
               title="Deducted"
               value={
-                <span className="warn" style={{ fontSize: 'var(--t-h1)' }}>
+                <span className="warn text-h1">
                   {inr(sum.ded)}
                 </span>
               }
@@ -124,7 +124,7 @@ export function OnePersonTab({
             <Kpi
               title="Taken home"
               value={
-                <span className="ok" style={{ fontSize: 'var(--t-h1)' }}>
+                <span className="ok text-h1">
                   {inr(sum.net)}
                 </span>
               }
@@ -165,7 +165,7 @@ export function OnePersonTab({
                   <div className="v mono warn">{inr(r.s.totalDed)}</div>
                 </Cell>
                 <Cell>
-                  <div className="v mono ok" style={{ fontWeight: 650 }}>
+                  <div className="v mono ok font-[650]">
                     {inr(r.s.net)}
                   </div>
                 </Cell>
@@ -190,12 +190,12 @@ export function OnePersonTab({
             ))}
             <FlexRow total>
               <Cell>
-                <div className="v" style={{ fontWeight: 700 }}>
+                <div className="v font-bold">
                   Total of these months
                 </div>
               </Cell>
               <Cell>
-                <div className="v mono" style={{ fontWeight: 700 }}>
+                <div className="v mono font-bold">
                   {inr(sum.gross)}
                 </div>
               </Cell>
@@ -203,7 +203,7 @@ export function OnePersonTab({
                 <div className="v mono">{inr(sum.ded)}</div>
               </Cell>
               <Cell>
-                <div className="v mono ok" style={{ fontWeight: 700 }}>
+                <div className="v mono ok font-bold">
                   {inr(sum.net)}
                 </div>
               </Cell>

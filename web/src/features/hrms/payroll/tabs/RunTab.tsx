@@ -10,6 +10,7 @@ import type { RunRecord } from '@/domain/payroll/payruns'
 import { bankProblem } from '@/shared/lib/forms'
 import type { Person } from '@/data/types'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 export type PayrollTab = 'The run' | 'Register' | 'Cost and statutory' | 'Leavers'
 
@@ -68,7 +69,7 @@ export function RunTab({
 
       <Card padded top={16}>
         <Label>The month, step by step</Label>
-        <Inline align={false} gap={0} wrap style={{ marginTop: 12 }}>
+        <Inline align={false} gap={0} wrap className="mt-3">
           {RUNSTEPS.map((s, i) => {
             const done = i < step
             const nowAt = i === step
@@ -93,7 +94,7 @@ export function RunTab({
               >
                 <span className="sh">
                   <span className="sn">{done ? '✓' : i + 1}</span>
-                  <b style={{ fontSize: 'var(--t-body)', color: done || nowAt ? 'var(--ink)' : 'var(--gr)' }}>
+                  <b className="text-body" style={{ color: done || nowAt ? 'var(--ink)' : 'var(--gr)' }}>
                     {s[0]}
                   </b>
                 </span>
@@ -213,7 +214,7 @@ function Check({
 }) {
   return (
     <div className="rw">
-      <span className={bad ? 'bad' : 'warn'} style={{ fontSize: 'var(--t-lead)' }}>
+      <span className={cx(bad ? 'bad' : 'warn', 'text-lead')}>
         {bad ? '⚑' : '◷'}
       </span>
       <span>

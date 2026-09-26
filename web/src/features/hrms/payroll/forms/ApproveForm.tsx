@@ -30,7 +30,7 @@ export function ApproveForm({
 
   return (
     <Form onSubmit={approve}>
-      <div className="bnr d" style={{ margin: '0 0 12px' }}>
+      <div className="bnr d mt-0 mb-3 mx-0">
         <span className="bi">⚑</span>
         <div>
           <div className="bt">After this the month is closed to edits</div>
@@ -57,7 +57,7 @@ export function ApproveForm({
         />
       </Field>
       <FormAlert alert={alert} margin={0} />
-      <div className="mf" style={{ marginTop: 16 }}>
+      <div className="mf mt-4">
         <Btn variant="ghost" onClick={onCancel}>
           Cancel
         </Btn>

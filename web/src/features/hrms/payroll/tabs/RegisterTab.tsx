@@ -27,7 +27,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
               </Inline>
             </Cell>
             <Cell>
-              <div className="v gr" style={{ fontSize: 'var(--t-small)' }}>
+              <div className="v gr text-small">
                 {stageName(x.p.dep[0] ?? '—')}
               </div>
             </Cell>
@@ -61,7 +61,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
               <div className={`v mono ${x.claims ? '' : 'gr'}`}>{x.claims ? `+${inr(x.claims)}` : '—'}</div>
             </Cell>
             <Cell>
-              <div className="v mono ok" style={{ fontWeight: 650 }}>
+              <div className="v mono ok font-[650]">
                 {inr(x.net)}
               </div>
             </Cell>
@@ -69,7 +69,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
         ))}
         <FlexRow total>
           <Cell>
-            <div className="v" style={{ fontWeight: 700 }}>
+            <div className="v font-bold">
               Total
             </div>
           </Cell>
@@ -78,7 +78,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
             <div className="v mono">{totals.list.reduce((a, x) => a + x.lopDays, 0)}</div>
           </Cell>
           <Cell>
-            <div className="v mono" style={{ fontWeight: 700 }}>
+            <div className="v mono font-bold">
               {inr(totals.gross)}
             </div>
           </Cell>
@@ -101,7 +101,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
             <div className="v mono">+{inr(totals.claims)}</div>
           </Cell>
           <Cell>
-            <div className="v mono ok" style={{ fontWeight: 700 }}>
+            <div className="v mono ok font-bold">
               {inr(totals.net)}
             </div>
           </Cell>

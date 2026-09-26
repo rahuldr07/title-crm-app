@@ -17,13 +17,13 @@ const LENGTHS = Array.from({ length: 30 }, (_, i) => i + 1)
 function NoteBanner({ note }: { note: Note }) {
   if (note.kind === 'plain') {
     return (
-      <div className="gr" style={{ fontSize: 'var(--t-small)', marginBottom: 10 }}>
+      <div className="gr text-small mb-2.5">
         {note.body}
       </div>
     )
   }
   return (
-    <div className={`bnr ${note.kind}`} style={{ margin: '0 0 10px' }}>
+    <div className={`bnr ${note.kind} mt-0 mb-2.5 mx-0`}>
       <span className="bi">{note.kind === 'v' ? '✓' : note.kind === 'd' ? '⚑' : '◷'}</span>
       <div>
         {note.title ? <b>{note.title}</b> : null}
@@ -195,7 +195,7 @@ export function LeaveForm({
 
       <FormAlert alert={alert} margin="10px 0 0" />
 
-      <div className="mf" style={{ marginTop: 16 }}>
+      <div className="mf mt-4">
         <Btn variant="ghost" onClick={onCancel}>
           Cancel
         </Btn>

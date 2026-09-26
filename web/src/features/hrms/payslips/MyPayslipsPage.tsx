@@ -34,7 +34,7 @@ export default function MyPayslips() {
     return (
       <>
         <PageHead title="My payslips" />
-        <Card padded style={{ maxWidth: 560 }}>
+        <Card padded className="max-w-140">
           <Note plain size="body" margin={0}>
             There is no salary on your record yet, so no payslip has been produced. Whoever runs
             payroll can set it.
@@ -121,7 +121,7 @@ export default function MyPayslips() {
                   <div className="v mono warn">{inr(s.totalDed)}</div>
                 </Cell>
                 <Cell>
-                  <div className="v mono ok" style={{ fontWeight: 650 }}>
+                  <div className="v mono ok font-[650]">
                     {inr(s.net)}
                   </div>
                 </Cell>

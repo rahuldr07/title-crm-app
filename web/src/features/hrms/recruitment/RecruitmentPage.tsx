@@ -26,21 +26,15 @@ function CandidateCard({ c, onMove }: { c: Candidate; onMove: (c: Candidate) => 
       onClick={() => onMove(c)}
       label={`${c.n}, ${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}${c.note ? ` — ${c.note}` : ''}`}
       title={`Move ${c.n} on`}
-      style={{
-        textAlign: 'left',
-        background: 'var(--tint)',
-        border: '1px solid var(--hair)',
-        borderRadius: 9,
-        padding: '9px 11px',
-        width: '100%',
-      }}
+      className="text-left rounded-[9px] py-2.25 px-2.75 w-full"
+      style={{ background: 'var(--tint)', border: '1px solid var(--hair)' }}
     >
-      <div style={{ fontSize: 'var(--t-small)', fontWeight: 650 }}>{c.n}</div>
-      <div className="gr" style={{ fontSize: 'var(--t-label)' }}>
+      <div className="text-small font-[650]">{c.n}</div>
+      <div className="gr text-label">
         {c.exp} yr{c.exp === 1 ? '' : 's'} · {c.src}
       </div>
       {c.note ? (
-        <div className="gr" style={{ fontSize: 'var(--t-label)', marginTop: 3 }}>
+        <div className="gr text-label mt-0.75">
           {c.note}
         </div>
       ) : null}
@@ -58,25 +52,25 @@ function StageColumn({
   onMove: (c: Candidate) => void
 }) {
   return (
-    <div style={{ flex: 1, minWidth: COLUMN_MIN }}>
-      <Inline justify="space-between" style={{ marginBottom: 9 }}>
-        <b style={{ fontSize: 'var(--t-small)' }}>{stage}</b>
-        <span className="mono gr" style={{ fontSize: 'var(--t-label)' }}>
+    <div className="flex-1" style={{ minWidth: COLUMN_MIN }}>
+      <Inline justify="space-between" className="mb-2.25">
+        <b className="text-small">{stage}</b>
+        <span className="mono gr text-label">
           {list.length}
         </span>
       </Inline>
-      <Inline align={false} gap={7} style={{ flexDirection: 'column' }}>
+      <Inline align={false} gap={7} className="flex-col">
         {list.length ? (
           list
             .slice(0, SHOWN_PER_STAGE)
             .map((c) => <CandidateCard key={c.id} c={c} onMove={onMove} />)
         ) : (
-          <div className="gr" style={{ fontSize: 'var(--t-label)', padding: '8px 0' }}>
+          <div className="gr text-label py-2 px-0">
             nobody
           </div>
         )}
         {list.length > SHOWN_PER_STAGE ? (
-          <div className="gr" style={{ fontSize: 'var(--t-label)' }}>
+          <div className="gr text-label">
             and {list.length - SHOWN_PER_STAGE} more
           </div>
         ) : null}
@@ -224,11 +218,11 @@ function Recruitment() {
                   <div className="sd">
                     {stageName(o.dep)} · {o.type} · opened {fmtDate(o.open)} by {o.by}
                   </div>
-                  <div className="sd gr" style={{ marginTop: 4 }}>
+                  <div className="sd gr mt-1">
                     {o.why}
                   </div>
                 </span>
-                <span className="mono gr" style={{ fontSize: 'var(--t-label)' }}>
+                <span className="mono gr text-label">
                   {mine.length} in pipeline
                   <br />
                   {atOffer} at offer

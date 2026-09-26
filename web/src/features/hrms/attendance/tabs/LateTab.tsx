@@ -136,9 +136,9 @@ export function LateTab({
                   </Inline>
                 </Cell>
                 <Cell>
-                  <div className="v gr" style={{ fontSize: 'var(--t-small)' }}>
+                  <div className="v gr text-small">
                     {sh.n}
-                    <div className="mono" style={{ fontSize: 'var(--t-label)' }}>
+                    <div className="mono text-label">
                       from {ist(sh.from)}
                     </div>
                   </div>
@@ -153,7 +153,7 @@ export function LateTab({
                   <div className={`v mono ${x.worst >= 45 ? 'warn' : 'gr'}`}>{x.worst}m</div>
                 </Cell>
                 <Cell>
-                  <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                  <div className="v text-small">
                     {x.last ? `${fmtDate(x.last.d)} · in at ${ist(x.last.at)}` : '—'}
                     <div className="s">
                       {x.last?.why ?? <span className="gr">no reason given</span>}
@@ -196,7 +196,7 @@ export function LateTab({
               <Cell>
                 <div className="v mono gr">
                   {ist(x.due)}
-                  <span style={{ fontSize: 'var(--t-label)' }}> · {x.shift}</span>
+                  <span className="text-label"> · {x.shift}</span>
                 </div>
               </Cell>
               <Cell>
@@ -206,7 +206,7 @@ export function LateTab({
                 <div className={`v mono ${x.mins >= 45 ? 'bad' : 'warn'}`}>{x.mins}m</div>
               </Cell>
               <Cell>
-                <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="v text-small">
                   {x.why ?? <span className="gr">none</span>}
                 </div>
               </Cell>

@@ -26,7 +26,7 @@ export function LeaveAlerts({
   return (
     <>
       {!mine && (risky.length || approvedSoon.length) ? (
-        <div className="bnr d" style={{ marginTop: 14 }}>
+        <div className="bnr d mt-3.5">
           <span className="bi">⚑</span>
           <div>
             <div className="bt">
@@ -61,7 +61,7 @@ export function LeaveAlerts({
       ) : null}
 
       {!mine && waitingOnMe.length ? (
-        <div className="bnr r" style={{ marginTop: 14 }}>
+        <div className="bnr r mt-3.5">
           <span className="bi">◷</span>
           <div>
             <div className="bt">

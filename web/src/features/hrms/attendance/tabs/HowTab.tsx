@@ -17,7 +17,7 @@ export function HowTab() {
             label={
               <>
                 <b>{x.n}</b>
-                <div className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                <div className="gr text-label">
                   {x.lat}, {x.lng}
                 </div>
               </>

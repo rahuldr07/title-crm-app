@@ -104,7 +104,7 @@ export default function LoanDetail() {
         }}
       >
         {tab === 'Overview' ? (
-          <Card padded style={{ marginTop: 14, maxWidth: 640 }}>
+          <Card padded className="max-w-160" top={14}>
             <KeyValues
               rows={[
                 ['Person', person?.n ?? whoName(loan.who)],
@@ -157,7 +157,7 @@ export default function LoanDetail() {
                 ))}
               </FlexTable>
             ) : (
-              <p className="gr" style={{ fontSize: 'var(--t-small)', padding: 16, margin: 0 }}>
+              <p className="gr text-small p-4 m-0">
                 No schedule until this request is approved.
               </p>
             )}

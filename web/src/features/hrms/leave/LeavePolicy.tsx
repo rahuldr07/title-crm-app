@@ -133,12 +133,12 @@ export function LeavePolicy() {
                   {t.enc ? <Chip kind="v">Yes</Chip> : <span className="gr">No</span>}
                 </Cell>
                 <Cell>
-                  <div className="v gr" style={{ fontSize: 'var(--t-small)' }}>
+                  <div className="v gr text-small">
                     {t.d}
                   </div>
                 </Cell>
                 <Cell>
-                  <span style={{ display: 'flex', gap: 6 }}>
+                  <span className="flex gap-1.5">
                     <Btn variant="ghost" small onClick={() => editType(t)}>
                       Edit
                     </Btn>
@@ -160,7 +160,7 @@ export function LeavePolicy() {
         would stop making sense.
       </Note>
 
-      <div className="two" style={{ marginTop: 18 }}>
+      <div className="two mt-4.5">
         <Card padded>
           <Label>When somebody applies</Label>
           <Fields>
@@ -205,7 +205,7 @@ export function LeavePolicy() {
             hint="Counted across the department for every day of the request."
             onChange={(v) => setPolicy('minCover', v)}
           />
-          <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
+          <div className="grid gap-2 mt-3">
             {Object.entries(CLASHRULES).map(([k, v]) => {
               const on = policy.clashRule === k
               return (

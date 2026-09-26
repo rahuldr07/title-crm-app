@@ -123,8 +123,7 @@ export default function LeaveCalendarPage() {
     return (
       <Press
         key={l.id}
-        className="rw tagged"
-        style={{ width: '100%', textAlign: 'left' }}
+        className="rw tagged w-full text-left"
         label={`${name}, ${t?.n ?? l.type}, ${span(l)} — show ${fmtDate(l.from)}`}
         onClick={() => select(l.from)}
       >
@@ -132,7 +131,7 @@ export default function LeaveCalendarPage() {
           <Avatar name={name} />
         </span>
         <span>
-          <b style={{ fontSize: 'var(--t-body)' }}>
+          <b className="text-body">
             {name}
             {l.who === me.id ? ' · you' : ''}
           </b>
@@ -168,7 +167,7 @@ export default function LeaveCalendarPage() {
               <Btn variant="ghost" small aria-label="Previous month" onClick={() => select(stepMonth(selected, -1))}>
                 ‹
               </Btn>
-              <b style={{ fontSize: 'var(--t-lead)' }}>{monthLabel(month)}</b>
+              <b className="text-lead">{monthLabel(month)}</b>
               <Btn variant="ghost" small aria-label="Next month" onClick={() => select(stepMonth(selected, 1))}>
                 ›
               </Btn>
@@ -261,7 +260,7 @@ export default function LeaveCalendarPage() {
                 <span />
               </div>
             ) : null}
-            <p style={{ fontSize: 'var(--t-body)', margin: '0 0 10px' }}>
+            <p className="text-body mt-0 mb-2.5 mx-0">
               {selectedLeave.length
                 ? `${selectedLeave.length} ${selectedLeave.length === 1 ? 'person is' : 'people are'} on leave`
                 : 'Nobody is on leave'}
@@ -282,7 +281,7 @@ export default function LeaveCalendarPage() {
               <span />
             </div>
             {mineThatDay ? null : (
-              <div style={{ marginTop: 12 }}>
+              <div className="mt-3">
                 <Btn small onClick={() => apply(selected)}>
                   Apply for this date
                 </Btn>
@@ -291,7 +290,7 @@ export default function LeaveCalendarPage() {
           </Card>
 
           <Card padded>
-            <div className="ch" style={{ border: 'none', padding: '0 0 10px' }}>
+            <div className="ch border-none pt-0 pb-2.5 px-0">
               <Label>Upcoming leave</Label>
               <div className="r">
                 <Btn variant="ghost" small onClick={() => navigate({ to: '/leave' })}>

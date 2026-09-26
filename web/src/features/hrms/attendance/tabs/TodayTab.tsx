@@ -66,22 +66,21 @@ export function TodayTab({
 
       <SectionHead>Today — who is in</SectionHead>
       <Card padded>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
           {[...groups].map(([dept, people]) => {
             const din = people.filter((p) => stateOf(p)[1] === 'v').length
             const off = people.filter((p) => stateOf(p)[0] === 'On leave').length
             return (
-              <div key={dept} style={{ minWidth: 0 }}>
-                <Inline justify="space-between" style={{ marginBottom: 9 }}>
-                  <b style={{ fontSize: 'var(--t-body)' }}>{stageName(dept)}</b>
+              <div key={dept} className="min-w-0">
+                <Inline justify="space-between" className="mb-2.25">
+                  <b className="text-body">{stageName(dept)}</b>
                   <span
-                    className={`mono ${din === 0 ? 'bad' : off ? 'warn' : 'gr'}`}
-                    style={{ fontSize: 'var(--t-label)' }}
+                    className={`mono ${din === 0 ? 'bad' : off ? 'warn' : 'gr'} text-label`}
                   >
                     {din}/{people.length} in
                   </span>
                 </Inline>
-                <Inline align={false} gap={6} style={{ flexDirection: 'column' }}>
+                <Inline align={false} gap={6} className="flex-col">
                   {people.map((p) => {
                     const [label] = stateOf(p)
                     const sh = shiftOf(p)
@@ -91,35 +90,19 @@ export function TodayTab({
                         onClick={() => openPerson(p.id)}
                         label={`${p.n}, ${label}`}
                         title={`${sh.n} · ${shiftHours(sh)}`}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          textAlign: 'left',
-                          background: 'var(--tint)',
-                          border: '1px solid var(--hair)',
-                          borderRadius: 9,
-                          padding: '7px 9px',
-                          width: '100%',
-                        }}
+                        className="flex items-center gap-2 text-left rounded-[9px] py-1.75 px-2.25 w-full"
+                        style={{ background: 'var(--tint)', border: '1px solid var(--hair)' }}
                       >
-                        <span className="ava" style={{ width: 22, height: 22, fontSize: 'var(--t-mini)' }}>
+                        <span className="ava w-5.5 h-5.5 text-mini">
                           {initials(p.n)}
                         </span>
-                        <span style={{ flex: 1, minWidth: 0 }}>
+                        <span className="flex-1 min-w-0">
                           <span
-                            style={{
-                              fontSize: 'var(--t-small)',
-                              fontWeight: 600,
-                              display: 'block',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                            }}
+                            className="text-small font-semibold block whitespace-nowrap overflow-hidden text-ellipsis"
                           >
                             {p.n}
                           </span>
-                          <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                          <span className="gr text-label">
                             {label}
                           </span>
                         </span>
@@ -128,7 +111,7 @@ export function TodayTab({
                   })}
                 </Inline>
                 {din === 0 ? (
-                  <div className="bad" style={{ fontSize: 'var(--t-label)', marginTop: 7 }}>
+                  <div className="bad text-label mt-1.75">
                     Nobody in yet
                   </div>
                 ) : null}
@@ -149,7 +132,7 @@ export function TodayTab({
             <Rows bare>
               {pendingCorrections.map((r) => (
                 <div className="rw" key={r.id}>
-                  <span className="warn" style={{ fontSize: 'var(--t-lead)' }}>
+                  <span className="warn text-lead">
                     ◷
                   </span>
                   <span>
@@ -179,7 +162,7 @@ export function TodayTab({
             <Rows bare>
               {pendingOt.map((o) => (
                 <div className="rw" key={o.id}>
-                  <span className="warn" style={{ fontSize: 'var(--t-lead)' }}>
+                  <span className="warn text-lead">
                     ◷
                   </span>
                   <span>
@@ -206,7 +189,7 @@ export function TodayTab({
             <Rows bare>
               {pendingSwaps.map((x) => (
                 <div className="rw" key={x.id}>
-                  <span className="warn" style={{ fontSize: 'var(--t-lead)' }}>
+                  <span className="warn text-lead">
                     ⇄
                   </span>
                   <span>
@@ -240,10 +223,10 @@ export function TodayTab({
 function Decide({ parties, onDecide }: { parties: string[]; onDecide: (st: 'approved' | 'rejected') => void }) {
   const { me } = useSession()
   if (decidesOwn(parties, me.id)) {
-    return <span style={{ fontSize: 'var(--t-label)' }}>Yours — someone else decides</span>
+    return <span className="text-label">Yours — someone else decides</span>
   }
   return (
-    <span style={{ display: 'flex', gap: 6 }}>
+    <span className="flex gap-1.5">
       <Btn variant="ghost" small onClick={() => onDecide('rejected')}>
         Decline
       </Btn>
