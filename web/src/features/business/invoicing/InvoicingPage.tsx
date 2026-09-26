@@ -184,7 +184,7 @@ function Invoicing() {
             onChange={(e) => setRange((r) => normalise({ ...r, from: e.target.value || null }))}
           />
         </Field>
-        <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+        <span className="gr text-small">
           to
         </span>
         <Input
@@ -295,18 +295,18 @@ function Invoicing() {
       />
 
       {rows.length ? (
-        <Card padded top={14} style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-          <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+        <Card padded top={14} className="flex gap-4 flex-wrap items-center">
+          <span className="gr text-small">
             Total for {scope}
           </span>
-          <b className="mono" style={{ fontSize: 'var(--t-h3)' }}>
+          <b className="mono text-h3">
             {money(invoiced)}
           </b>
           <span className="gr">·</span>
           <span className="ok mono">{money(paid)} paid</span>
           <span className="gr">·</span>
           <span className={`${out > 0 ? 'warn' : 'gr'} mono`}>{money(out)} outstanding</span>
-          <Btn variant="ghost" small style={{ marginLeft: 'auto' }} onClick={exportInvoices}>
+          <Btn variant="ghost" small className="ml-auto" onClick={exportInvoices}>
             Export selection
           </Btn>
         </Card>

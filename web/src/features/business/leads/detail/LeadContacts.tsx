@@ -12,30 +12,31 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
       {contacts.map((c, i) => (
         <div
           key={`${c.n}-${c.e}-${i}`}
-          style={{ padding: '11px 0', borderTop: i ? '1px solid var(--hair)' : undefined }}
+          className="py-2.75 px-0"
+          style={{ borderTop: i ? '1px solid var(--hair)' : undefined }}
         >
           <Inline gap={8}>
-            <b style={{ fontSize: 'var(--t-body)' }}>{c.n}</b>
+            <b className="text-body">{c.n}</b>
             {c.main ? <Chip kind="b">Main</Chip> : null}
             <Btn
               variant="ghost"
               small
-              style={{ marginLeft: 'auto', padding: '4px 9px' }}
+              className="ml-auto py-1 px-2.25"
               onClick={() => onEdit(i)}
             >
               Edit
             </Btn>
           </Inline>
-          <div className="gr" style={{ fontSize: 'var(--t-small)', marginTop: 3 }}>
+          <div className="gr text-small mt-0.75">
             {c.role}
           </div>
           {c.e ? (
-            <div style={{ fontSize: 'var(--t-small)', marginTop: 4 }}>
+            <div className="text-small mt-1">
               <MailLink address={c.e} />
             </div>
           ) : null}
           {c.p ? (
-            <div className="gr mono" style={{ fontSize: 'var(--t-label)', marginTop: 2 }}>
+            <div className="gr mono text-label mt-0.5">
               {c.p}
             </div>
           ) : null}
@@ -44,7 +45,7 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
       <Btn
         variant="ghost"
         small
-        style={{ width: '100%', marginTop: 12 }}
+        className="w-full mt-3"
         onClick={() => onEdit(-1)}
       >
         ＋ Add contact

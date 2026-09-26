@@ -214,7 +214,7 @@ function ClientDetail() {
             ],
           ]}
         />
-        <Inline align={false} gap={9} wrap style={{ marginTop: 16 }}>
+        <Inline align={false} gap={9} wrap className="mt-4">
           <Btn onClick={() => editClient(c.n)}>Edit client</Btn>
           <Btn variant="ghost" onClick={() => setTab('Turnaround')}>
             Set turnaround
@@ -247,7 +247,7 @@ function ClientDetail() {
                 <div className="v mono">{s.h}h</div>
               </Cell>
               <Cell>
-                <div className="v gr" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="v gr text-small">
                   {CLOCK_RUN[clock.run] ?? clock.run}
                 </div>
               </Cell>
@@ -364,7 +364,7 @@ function ClientDetail() {
             </div>
           ))
         ) : (
-          <div className="empty" style={{ padding: '26px 10px' }}>
+          <div className="empty py-6.5 px-2.5">
             <Empty icon="↳" action={<Btn small onClick={addPrefixModal}>Add one</Btn>}>
               No prefixes — mail for {c.n} has to be matched by hand.
             </Empty>

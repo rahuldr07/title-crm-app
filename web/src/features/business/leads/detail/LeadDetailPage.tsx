@@ -79,7 +79,7 @@ function LeadDetail() {
           <Note bottom={14}>
             Create the client record under Clients, then paste these in.
           </Note>
-          <Card padded style={{ fontFamily: 'var(--mono)', fontSize: 'var(--t-label)', lineHeight: 1.9 }}>
+          <Card padded className="font-mono text-label leading-[1.9]">
             <div>Company&nbsp;&nbsp; {lead.co}</div>
             <div>Location&nbsp; {lead.loc}</div>
             {lead.contacts.map((c) => (
@@ -227,7 +227,7 @@ function LeadDetail() {
           <Card>
             <div className="ch">
               <h2>Notes</h2>
-              <div className="r gr" style={{ fontSize: 'var(--t-small)' }}>
+              <div className="r gr text-small">
                 {lead.notes.length} · last {age} day{age === 1 ? '' : 's'} ago
               </div>
             </div>
@@ -246,7 +246,7 @@ function LeadDetail() {
                     }
                   }}
                 />
-                <Inline wrap gap={9} style={{ marginTop: 10 }}>
+                <Inline wrap gap={9} className="mt-2.5">
                   <Btn small submit disabled={!draft.trim()}>
                     Add note
                   </Btn>
@@ -258,7 +258,7 @@ function LeadDetail() {
                   >
                     <Checkbox field checked={!!lead.flag} onChange={toggleFlag} />
                   </Field>
-                  <span className="gr" style={{ fontSize: 'var(--t-label)', marginLeft: 'auto' }}>
+                  <span className="gr text-label ml-auto">
                     Adding a note resets the quiet clock
                   </span>
                 </Inline>
@@ -267,19 +267,18 @@ function LeadDetail() {
             <Rows bare>
               {notes.map((n, i) => (
                 <div
-                  className="rw"
+                  className="rw grid-cols-[32px_1fr_auto] items-start"
                   key={`${n.at.getTime()}-${i}`}
-                  style={{ gridTemplateColumns: '32px 1fr auto', alignItems: 'flex-start' }}
                 >
-                  <span className="ava" style={{ width: 28, height: 28, fontSize: 'var(--t-mini)' }}>
+                  <span className="ava w-7 h-7 text-mini">
                     {initials(whoName(n.w ?? n.who ?? ''))}
                   </span>
                   <span>
-                    <div style={{ fontSize: 'var(--t-body)' }}>{n.t}</div>
+                    <div className="text-body">{n.t}</div>
                     <div className="sd">{whoName(n.w ?? n.who ?? '')}</div>
                   </span>
-                  <span style={{ textAlign: 'right' }}>
-                    <div className="mono gr" style={{ fontSize: 'var(--t-label)' }}>
+                  <span className="text-right">
+                    <div className="mono gr text-label">
                       {fmtDate(n.at)}
                     </div>
                     <div className="sd">
@@ -307,7 +306,7 @@ function LeadDetail() {
                 ['Notes', String(lead.notes.length)],
               ]}
             />
-            <Btn variant="ghost" small style={{ width: '100%', marginTop: 12 }} onClick={editLead}>
+            <Btn variant="ghost" small className="w-full mt-3" onClick={editLead}>
               Edit details
             </Btn>
           </Card>

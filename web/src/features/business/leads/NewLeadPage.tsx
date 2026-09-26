@@ -267,7 +267,7 @@ function NewLead() {
               placeholder="How you came across them, what was said, what you promised"
               onChange={(e) => set('note', e.target.value)}
             />
-            <Inline align={false} wrap gap={7} style={{ marginTop: 10 }}>
+            <Inline align={false} wrap gap={7} className="mt-2.5">
               {NOTE_STARTERS.map((s) => (
                 <Pill key={s} style={{ border: '1px solid var(--hair)' }} onClick={() => set('note', s)}>
                   {(s.split(/[—.]/)[0] ?? s).trim()}
@@ -282,7 +282,7 @@ function NewLead() {
         </div>
 
         <aside>
-          <Card padded style={{ position: 'sticky', top: 76 }}>
+          <Card padded className="sticky top-19">
             <Label>Owner</Label>
             <Combobox
               label="Lead owner"
@@ -295,7 +295,7 @@ function NewLead() {
               Whoever will actually chase it.
             </Note>
 
-            <div className="lb" style={{ marginTop: 20 }}>
+            <div className="lb mt-5">
               Follow-up
             </div>
             <Field
@@ -313,7 +313,7 @@ function NewLead() {
               label={
                 <span>
                   <b>Flag it now</b>
-                  <div className="sd gr" style={{ fontSize: 'var(--t-label)' }}>
+                  <div className="sd gr text-label">
                     Surfaces it immediately rather than waiting for it to go quiet.
                   </div>
                 </span>
@@ -326,10 +326,10 @@ function NewLead() {
               {STALE_BAD}. Nothing to schedule.
             </Note>
 
-            <div className="lb" style={{ marginTop: 20 }}>
+            <div className="lb mt-5">
               Check
             </div>
-            <div style={{ display: 'grid', gap: 6, fontSize: 'var(--t-small)' }}>
+            <div className="grid gap-1.5 text-small">
               <Check ok={!!f.co.trim()}>Company named</Check>
               <Check ok={!!(f.cn.trim() || f.ce.trim())}>Someone to reach</Check>
               <Check ok={!!f.note.trim()}>First note written</Check>
@@ -338,12 +338,12 @@ function NewLead() {
               </Check>
             </div>
 
-            <Btn submit style={{ width: '100%', marginTop: 18 }}>
+            <Btn submit className="w-full mt-4.5">
               Add lead
             </Btn>
             <Btn
               variant="ghost"
-              style={{ width: '100%', marginTop: 8 }}
+              className="w-full mt-2"
               onClick={() => navigate({ to: '/leads' })}
             >
               Cancel

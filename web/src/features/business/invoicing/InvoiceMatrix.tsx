@@ -95,7 +95,7 @@ export function InvoiceMatrix({
                 )
               })}
               <tr>
-                <td style={{ fontWeight: 700 }}>All clients</td>
+                <td className="font-bold">All clients</td>
                 {INVOICE_MONTHS.map((m) => (
                   <td
                     className="tot"

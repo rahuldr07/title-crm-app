@@ -72,7 +72,7 @@ function Leads() {
           s: `${l.contacts.length} contact${l.contacts.length === 1 ? '' : 's'} · ${l.notes.length} note${l.notes.length === 1 ? '' : 's'}`,
         },
         { v: main?.n ?? '—', s: main?.e },
-        { raw: <span className="gr" style={{ fontSize: 'var(--t-small)' }}>{l.loc}</span> },
+        { raw: <span className="gr text-small">{l.loc}</span> },
         { v: labelOf(LSTATUS, l.st)[0], chip: labelOf(LSTATUS, l.st)[1] },
         {
           v: fmtDate(lastTouch(l)),
