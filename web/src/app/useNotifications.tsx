@@ -8,6 +8,7 @@ import { useOrders } from '@/domain/orders/orders'
 import { Empty } from '@/shared/ui/Banner'
 import { Row, Rows } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 export function useNotifications() {
   const { openModal, closeModal } = useUi()
@@ -28,7 +29,7 @@ export function useNotifications() {
               <Row
                 key={a.k}
                 icon={
-                  <span className={a.sev === 'bad' ? 'bad' : 'warn'} style={{ fontSize: 'var(--t-lead)' }}>
+                  <span className={cx(a.sev === 'bad' ? 'bad' : 'warn', 'text-lead')}>
                     {a.sev === 'bad' ? '⚑' : '◷'}
                   </span>
                 }
@@ -48,7 +49,7 @@ export function useNotifications() {
           </Note>
         </>
       ) : (
-        <div className="empty" style={{ padding: '26px 10px' }}>
+        <div className="empty py-6.5 px-2.5">
           <Empty icon="✓">Nothing needs your attention.</Empty>
         </div>
       ),

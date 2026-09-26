@@ -59,7 +59,7 @@ export function TopBar({
         </Btn>
       )}
 
-      <span className="gr crumb" style={{ fontSize: 'var(--t-small)' }} title={crumb}>
+      <span className="gr crumb text-small" title={crumb}>
         {crumb}
       </span>
 
@@ -97,7 +97,7 @@ export function TopBar({
         label={DEMO_IDENTITY ? 'Account — switch who you are signed in as' : 'Account'}
         onClick={() => navigate({ to: '/signin' })}
       >
-        <span className="ava" style={{ width: 26, height: 26, fontSize: 'var(--t-mini)' }}>
+        <span className="ava w-6.5 h-6.5 text-mini">
           {initials(me.n)}
         </span>
         <span className="who-id">

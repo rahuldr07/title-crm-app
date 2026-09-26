@@ -23,7 +23,7 @@ export function useBudgetHelp() {
               detail="other people doing the same stages, not the company average"
             />
           </Rows>
-          <p className="gr" style={{ fontSize: 'var(--t-small)', marginTop: 12 }}>
+          <p className="gr text-small mt-3">
             Stages differ enormously — {stageName('RTS')} finishes inside budget almost every time and {stageName('Search')} barely
             60% of the time. Comparing you against the company average would say more about which
             stage you work on than about you.

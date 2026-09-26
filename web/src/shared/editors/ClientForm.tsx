@@ -134,7 +134,7 @@ export function ClientForm({
 
       {c ? (
         <Banner kind="b" icon="◔" margin="16px 0 0">
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span className="text-small">
             <b>{c.orders.toLocaleString()} orders</b> and <b>{money(c.total)}</b> invoiced to date.
             Changing the code does not rewrite past order numbers.
           </span>
@@ -143,10 +143,10 @@ export function ClientForm({
         <Banner
           kind="b"
           icon="◷"
-          title={<span style={{ fontSize: 'var(--t-small)' }}>Set their turnaround next</span>}
+          title={<span className="text-small">Set their turnaround next</span>}
           margin="16px 0 0"
         >
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span className="text-small">
             A new client falls back to the 24h default until you give them their own SLA.
           </span>
         </Banner>
@@ -194,7 +194,7 @@ export function ClientDelete({
         )}
       </Note>
       <Banner kind="r" icon="⚑" top={14}>
-        <span style={{ fontSize: 'var(--t-small)' }}>
+        <span className="text-small">
           Marking them inactive stops new orders without losing anything. Removing is only right
           when the record should never have existed.
         </span>

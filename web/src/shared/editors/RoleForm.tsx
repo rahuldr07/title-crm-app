@@ -80,10 +80,10 @@ export function RoleForm({
         </Field>
       </Fields>
 
-      <div style={{ marginTop: 18 }}>
+      <div className="mt-4.5">
         <Label>What this role can do</Label>
       </div>
-      <div style={{ display: 'grid', gap: 7 }}>
+      <div className="grid gap-1.75">
         {perms.map((p) => {
           const on = picked.includes(p.k)
           const block = !!p.never
@@ -108,19 +108,19 @@ export function RoleForm({
                 <span>
                   <b>{p.n}</b>
                   {block ? (
-                    <div className="sd gr" style={{ fontSize: 'var(--t-label)' }}>
+                    <div className="sd gr text-label">
                       Not available to any role, by design.
                     </div>
                   ) : floor ? (
-                    <div className="sd gr" style={{ fontSize: 'var(--t-label)' }}>
+                    <div className="sd gr text-label">
                       The admin role keeps this — someone has to be able to administer.
                     </div>
                   ) : withheld ? (
-                    <div className="sd gr" style={{ fontSize: 'var(--t-label)' }}>
+                    <div className="sd gr text-label">
                       Your role does not hold this, so you cannot grant it or take it away. A company admin can.
                     </div>
                   ) : p.sys ? null : (
-                    <div className="sd gr" style={{ fontSize: 'var(--t-label)' }}>
+                    <div className="sd gr text-label">
                       Your own permission
                     </div>
                   )}
@@ -140,7 +140,7 @@ export function RoleForm({
       </div>
 
       {isAdmin ? (
-        <Btn variant="ghost" small style={{ marginTop: 12 }} onClick={onManagePerms}>
+        <Btn variant="ghost" small className="mt-3" onClick={onManagePerms}>
           Manage permissions
         </Btn>
       ) : null}
@@ -149,10 +149,10 @@ export function RoleForm({
         <Banner
           kind="b"
           icon="🔒"
-          title={<span style={{ fontSize: 'var(--t-small)' }}>This role’s name is fixed</span>}
+          title={<span className="text-small">This role’s name is fixed</span>}
           margin="16px 0 0"
         >
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span className="text-small">
             Staff is the floor and Company admin the ceiling — every workspace needs both. You can
             still adjust what they can do, within reason.
           </span>
@@ -161,7 +161,7 @@ export function RoleForm({
 
       {held ? (
         <Banner kind="r" icon="◔" margin="16px 0 0">
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span className="text-small">
             <b>
               {held} {held === 1 ? 'person holds' : 'people hold'} this role.
             </b>{' '}

@@ -22,12 +22,12 @@ export function StaffDelete({
 
   return (
     <>
-      <p style={{ fontSize: 'var(--t-body)' }}>
+      <p className="text-body">
         <b>{s.n}</b> works {s.dep.map(stageName).join(', ') || 'no department'}
         {s.cap ? ` with a target of ${s.cap} a day` : ''}.
       </p>
-      <Banner kind="r" icon="⚑" style={{ marginTop: 14 }}>
-        <span style={{ fontSize: 'var(--t-small)' }}>
+      <Banner kind="r" icon="⚑" top={14}>
+        <span className="text-small">
           Disabling them keeps their payslips, attendance and the work they did. Removing takes the
           record away, and the day re-runs without them.
         </span>

@@ -155,7 +155,7 @@ export function StaffForm({
             <Btn
               variant="ghost"
               small
-              style={{ flex: 'none' }}
+              className="flex-none"
               title="Create a role without leaving this form"
               onClick={() => onNewRole(typed())}
             >
@@ -189,10 +189,10 @@ export function StaffForm({
         </Field>
       </Fields>
 
-      <div style={{ marginTop: 18 }}>
+      <div className="mt-4.5">
         <Label>Departments</Label>
       </div>
-      <div style={{ display: 'grid', gap: 7 }}>
+      <div className="grid gap-1.75">
         {STAGES.map((x) => (
           <Field
             key={x}
@@ -226,16 +226,16 @@ export function StaffForm({
       <Banner
         kind="b"
         icon="⚖"
-        title={<span style={{ fontSize: 'var(--t-small)' }}>Pairing a stage with its own QC is allowed</span>}
+        title={<span className="text-small">Pairing a stage with its own QC is allowed</span>}
         margin="16px 0 0"
       >
-        <span style={{ fontSize: 'var(--t-small)' }}>
+        <span className="text-small">
           Someone in both Typing and {stageName('Typing QC')} will simply be filtered out of QC on any order they
           typed.
         </span>
       </Banner>
 
-      <div style={{ marginTop: 18 }}>
+      <div className="mt-4.5">
         <Label>Contact</Label>
       </div>
       <Fields>
@@ -247,7 +247,7 @@ export function StaffForm({
         </Field>
       </Fields>
 
-      <div style={{ marginTop: 18 }}>
+      <div className="mt-4.5">
         <Label>In an emergency</Label>
       </div>
       <Note margin="-4px 0 10px">
@@ -266,7 +266,7 @@ export function StaffForm({
         </Field>
       </Fields>
 
-      <div style={{ marginTop: 18 }}>
+      <div className="mt-4.5">
         <Label>Pay and statutory</Label>
       </div>
       <Note margin="-4px 0 10px">

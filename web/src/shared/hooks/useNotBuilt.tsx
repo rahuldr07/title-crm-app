@@ -10,10 +10,10 @@ export function useNotBuilt() {
       title: `${what} is not available yet`,
       body: (
         <>
-          <p style={{ fontSize: 'var(--t-body)' }}>
+          <p className="text-body">
             It needs <b>{needs}</b>, which is not connected yet.
           </p>
-          <p className="gr" style={{ fontSize: 'var(--t-small)' }}>
+          <p className="gr text-small">
             {csv
               ? 'CSV carries the same fields and is working now — every value on this screen. Everything around this action is real; what is missing is the part that has to reach outside the workspace.'
               : 'Everything around it is real — the screen knows what the action means and where its result would go. What is missing is the part that has to reach outside this workspace.'}

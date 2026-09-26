@@ -13,7 +13,7 @@ export function NotFound() {
 
   return (
     <>
-      <Btn variant="ghost" small style={{ marginBottom: 14 }} onClick={() => navigate({ to: `/${home}` })}>
+      <Btn variant="ghost" small className="mb-3.5" onClick={() => navigate({ to: `/${home}` })}>
         ← Back to {homeLabel}
       </Btn>
       <PageHead

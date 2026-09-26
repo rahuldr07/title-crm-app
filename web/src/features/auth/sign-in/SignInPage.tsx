@@ -64,11 +64,11 @@ function Mark({ height, crop }: { height: number; crop?: number }) {
   }
   return LOGO_URL && !broken ? (
     <img
-      className="si-logo"
+      className="si-logo w-auto max-w-full"
       src={LOGO_URL}
       alt={COMPANY_NAME}
       height={height}
-      style={{ height, width: 'auto', maxWidth: '100%' }}
+      style={{ height }}
       onError={() => setBroken(true)}
     />
   ) : (
@@ -161,7 +161,7 @@ export default function SignIn() {
             <span className="si-tile" aria-hidden="true">
               {initials(me.n)}
             </span>
-            <span style={{ minWidth: 0 }}>
+            <span className="min-w-0">
               <b>{me.n}</b>
               <span>
                 {roleName(me.r)} · {me.dep.map(stageName).join(', ') || 'No department'}
