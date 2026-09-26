@@ -127,7 +127,7 @@ function ClientPromise() {
         <CardHead
           title="Turnaround by client and product"
           actions={
-            <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+            <span className="gr text-small">
               most specific rule wins
             </span>
           }
@@ -158,12 +158,12 @@ function ClientPromise() {
                   key={`h-${i}-${s.h}`}
                   onBlur={(e) => refuse(setSlaHours(me, i, e.target.value))}
                 />{' '}
-                <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                <span className="gr text-label">
                   hours
                 </span>
               </Cell>
               <Cell>
-                <div className="v gr" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="v gr text-small">
                   {isDefaultRule(s)
                     ? 'anything without a specific rule'
                     : `${s.cl} orders for ${s.pr}`}
@@ -171,7 +171,7 @@ function ClientPromise() {
               </Cell>
               <Cell {...(isDefaultRule(s) ? { label: 'Rule' } : {})}>
                 {isDefaultRule(s) ? (
-                  <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                  <span className="gr text-label">
                     the fallback
                   </span>
                 ) : (

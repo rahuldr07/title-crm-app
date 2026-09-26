@@ -12,6 +12,7 @@ import { PermsManager, type PermView } from '@/features/configure/company/forms/
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { Note } from '@/shared/ui/Layout'
 import { CellButton, MatrixTable, Th } from '@/shared/ui/MatrixTable'
+import { cx } from '@/shared/ui/style'
 
 export function RolesTab({
   tenantName,
@@ -134,20 +135,14 @@ export function RolesTab({
           <MatrixTable label="Which roles hold each permission" min={380 + ROLELIST.length * 110}>
             <thead>
               <tr>
-                <Th style={{ minWidth: 240 }}>Permission</Th>
+                <Th className="min-w-60">Permission</Th>
                 {ROLELIST.map((r) => (
-                  <Th key={r.id} style={{ textAlign: 'center', minWidth: 100 }}>
+                  <Th key={r.id} className="text-center min-w-25">
                     <CellButton title={`Edit ${r.n}`} onClick={() => editRole(r.id)}>
                       {r.n}
                     </CellButton>
                     <div
-                      className="sd gr"
-                      style={{
-                        fontWeight: 400,
-                        textTransform: 'none',
-                        letterSpacing: 0,
-                        fontSize: 'var(--t-eyebrow)',
-                      }}
+                      className="sd gr font-normal normal-case tracking-[0] text-eyebrow"
                     >
                       {holders(r.id).length}
                     </div>
@@ -161,11 +156,11 @@ export function RolesTab({
                   <td>
                     {p.n}
                     {p.never ? (
-                      <div className="sd gr" style={{ fontSize: 'var(--t-label)' }}>
+                      <div className="sd gr text-label">
                         No role can hold this. A blocking rule is not configurable away.
                       </div>
                     ) : p.sys ? null : (
-                      <div className="sd gr" style={{ fontSize: 'var(--t-label)' }}>
+                      <div className="sd gr text-label">
                         Added here — a label, not yet wired to anything
                       </div>
                     )}
@@ -173,8 +168,7 @@ export function RolesTab({
                   {ROLELIST.map((r) => (
                     <td
                       key={r.id}
-                      style={{ textAlign: 'center' }}
-                      className={r.p.includes(p.k) ? 'ok' : 'gr'}
+                      className={cx(r.p.includes(p.k) ? 'ok' : 'gr', 'text-center')}
                     >
                       {r.p.includes(p.k) ? '✓' : '·'}
                     </td>
@@ -182,16 +176,16 @@ export function RolesTab({
                 </tr>
               ))}
               <tr>
-                <td className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                <td className="gr text-label">
                   —
                 </td>
                 {ROLELIST.map((r) => (
-                  <td key={r.id} style={{ textAlign: 'center' }}>
+                  <td key={r.id} className="text-center">
                     <Btn variant="ghost" small onClick={() => editRole(r.id)}>
                       Edit
                     </Btn>
                     {r.lock ? (
-                      <div className="sd gr" style={{ fontSize: 'var(--t-eyebrow)', marginTop: 3 }}>
+                      <div className="sd gr text-eyebrow mt-0.75">
                         cannot be deleted
                       </div>
                     ) : null}
@@ -215,7 +209,7 @@ export function RolesTab({
                   <b>{r.n}</b>
                   <div className="sd">{r.desc}</div>
                   {list.length ? (
-                    <div className="sd" style={{ marginTop: 4 }}>
+                    <div className="sd mt-1">
                       {list.map((s) => s.n).join(', ')}
                     </div>
                   ) : (

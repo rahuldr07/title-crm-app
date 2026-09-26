@@ -39,7 +39,7 @@ export function ClockRuns() {
       <div className="two">
         <Card padded>
           <Label>How the clock runs</Label>
-          <div style={{ display: 'grid', gap: 14 }}>
+          <div className="grid gap-3.5">
             {field(
               'start',
               'Clock starts',
@@ -78,7 +78,7 @@ export function ClockRuns() {
 
         <Card padded>
           <Label>Pause the clock while waiting on the client</Label>
-          <div style={{ display: 'grid', gap: 8 }}>
+          <div className="grid gap-2">
             {Object.entries(clock.pause).map(([k, v]) => (
               <Field
                 key={k}
@@ -97,7 +97,7 @@ export function ClockRuns() {
                   <>
                     {' '}
                     <b>{k}</b>
-                    <span className="gr" style={{ marginLeft: 'auto', fontSize: 'var(--t-label)' }}>
+                    <span className="gr ml-auto text-label">
                       {v ? 'time here is not counted' : 'counts against the SLA'}
                     </span>
                   </>

@@ -94,18 +94,18 @@ export function LinkTypes({
         {linkTypes.map((t, i) => {
           const u = typeUsage(t.k)
           return (
-            <div className="rw" key={t.k} style={{ gridTemplateColumns: '1fr auto' }}>
+            <div className="rw grid-cols-[1fr_auto]" key={t.k}>
               <span>
                 <b>{t.n}</b>
                 {t.req ? <Chip kind="b">Required</Chip> : null}
                 <div className="sd">{t.note}</div>
-                <div className="sd" style={{ marginTop: 3 }}>
+                <div className="sd mt-0.75">
                   {u.held} of {counties.length} counties have one
                   {u.bad ? <> · <span className="bad">{u.bad} not working</span></> : null}
                   {u.missing ? ` · ${u.missing} missing` : ''}
                 </div>
               </span>
-              <span style={{ display: 'flex', gap: 5 }}>
+              <span className="flex gap-1.25">
                 <Btn
                   variant="ghost"
                   small

@@ -110,7 +110,7 @@ export function DeptForm({
 
       {d ? (
         <Banner kind="b" icon="◔" margin="16px 0 0">
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span className="text-small">
             <b>{people} people</b> belong to {stageName(d.n)}
             {load ? `, carrying ${load} stage tasks today` : ''}.
           </span>
@@ -119,10 +119,10 @@ export function DeptForm({
         <Banner
           kind="r"
           icon="⚑"
-          title={<span style={{ fontSize: 'var(--t-small)' }}>A new department starts with nobody in it</span>}
+          title={<span className="text-small">A new department starts with nobody in it</span>}
           margin="16px 0 0"
         >
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span className="text-small">
             If you make it part of the pipeline, every order will need it and none of them will find
             an owner until you add staff. Those show up as exceptions, not as silent failures.
           </span>
@@ -175,7 +175,7 @@ export function DeptDelete({
       </Note>
       {checkedBy.length ? (
         <Banner kind="d" icon="⚑" top={14}>
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span className="text-small">
             {checkedBy.map(stageName).join(', ')} check{checkedBy.length === 1 ? 's' : ''} {stageName(d.n)}. That pairing goes
             with it, and the self-review rule stops applying to those stages.
           </span>

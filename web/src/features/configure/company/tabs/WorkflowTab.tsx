@@ -105,7 +105,8 @@ export function WorkflowTab() {
                   return (
                     <div className="rw" key={k}>
                       <span
-                        style={{ width: 12, height: 12, borderRadius: 5, background: v[1] }}
+                        className="w-3 h-3 rounded-[5px]"
+                        style={{ background: v[1] }}
                         aria-hidden="true"
                       />
                       <span>
@@ -115,7 +116,7 @@ export function WorkflowTab() {
                           {used ? ` · ${used} order${used === 1 ? '' : 's'} here now` : ''}
                         </div>
                       </span>
-                      <span style={{ display: 'flex', gap: 5 }}>
+                      <span className="flex gap-1.25">
                         <Btn
                           variant="ghost"
                           small

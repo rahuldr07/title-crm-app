@@ -149,10 +149,10 @@ export function CountyForm({
         </Field>
       </Fields>
 
-      <div style={{ marginTop: 18 }}>
+      <div className="mt-4.5">
         <Label>Links</Label>
       </div>
-      <div style={{ display: 'grid', gap: 9 }}>
+      <div className="grid gap-2.25">
         {linkTypes.map((t) => {
           const l = county?.links[t.k] ?? { u: '', s: 'none' as const }
           const flagged = isBrokenLink(l)
@@ -165,8 +165,7 @@ export function CountyForm({
                   {t.n}
                   {county ? (
                     <span
-                      className={`chip ${LSTATE[l.s][1]}`}
-                      style={{ fontSize: 'var(--t-mini)', padding: '1px 7px', marginLeft: 5 }}
+                      className={`chip ${LSTATE[l.s][1]} text-mini py-0.25 px-1.75 ml-1.25`}
                     >
                       {LSTATE[l.s][0]}
                     </span>
@@ -200,7 +199,7 @@ export function CountyForm({
       </div>
 
       <Banner kind="b" icon="◷" margin="16px 0 0">
-        <span style={{ fontSize: 'var(--t-small)' }}>
+        <span className="text-small">
           All {linkTypes.length} are checked automatically every {check.every} days. Anything
           that stops working is reported to{' '}
           {check.notify === 'admins' ? 'company admins' : check.notify}.

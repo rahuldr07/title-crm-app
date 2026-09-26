@@ -105,9 +105,9 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
         <Label>Pipeline order</Label>
         <Inline wrap gap={7}>
           {auto.map((d, i) => (
-            <span key={d.id} style={{ display: 'contents' }}>
+            <span key={d.id} className="contents">
               <Chip kind="b" plain>
-                <span style={{ fontWeight: 600 }}>
+                <span className="font-semibold">
                   {i + 1}. {stageName(d.n)}
                 </span>
               </Chip>
@@ -116,8 +116,8 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
           ))}
         </Inline>
         {exc.length ? (
-          <Inline wrap gap={7} style={{ marginTop: 11 }}>
-            <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+          <Inline wrap gap={7} className="mt-2.75">
+            <span className="gr text-small">
               Off to one side:
             </span>
             {exc.map((d) => (
@@ -151,7 +151,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
                   {d.pair ? <div className="s">checks {stageName(d.pair)}</div> : null}
                 </Cell>
                 <Cell>
-                  <div className="v gr" style={{ fontSize: 'var(--t-small)' }}>
+                  <div className="v gr text-small">
                     {d.desc || '—'}
                   </div>
                 </Cell>

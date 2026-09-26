@@ -24,7 +24,7 @@ export function PersonLevelCard({
   return (
     <Card padded>
       <Label>What they can be given</Label>
-      <div style={{ marginTop: 10 }}>
+      <div className="mt-2.5">
         <Field
           label="Level"
           hint={
@@ -47,8 +47,8 @@ export function PersonLevelCard({
         </Field>
       </div>
       {levelId && level ? (
-        <div className="rw" style={{ padding: '11px 0', marginTop: 6 }}>
-          <span className="ok" style={{ fontSize: 'var(--t-lead)' }}>
+        <div className="rw py-2.75 px-0 mt-1.5">
+          <span className="ok text-lead">
             ◈
           </span>
           <span>

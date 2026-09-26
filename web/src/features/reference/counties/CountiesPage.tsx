@@ -205,7 +205,7 @@ function Counties() {
           value={
             <>
               {stats.covered}
-              <span className="gr" style={{ fontSize: 'var(--t-lead)' }}> / {stats.total}</span>
+              <span className="gr text-lead"> / {stats.total}</span>
             </>
           }
           detail={`${linkTypes.length} per county`}
@@ -233,7 +233,7 @@ function Counties() {
         />
       </Kpis>
 
-      <div className="fbar" style={{ marginTop: 16 }} role="group" aria-label="Which counties">
+      <div className="fbar mt-4" role="group" aria-label="Which counties">
         {PILLS.map(([k, label, n]) => (
           <Pill key={k} urgent={k === 'bad' && !!n} on={filter === k} count={n} onClick={() => setFilter(k)}>
             {label}
@@ -280,7 +280,8 @@ function Counties() {
                   <Cell key={t.k}>
                     {isAdmin ? (
                       <Press
-                        style={{ font: 'inherit', textAlign: 'left' }}
+                        className="text-left"
+                        style={{ font: 'inherit' }}
                         title={l.err || l.u || 'no link on file'}
                         label={`${LSTATE[l.s][0]} — ${t.n} for ${c.n}`}
                         onClick={() => fixLink(c, t.k)}
@@ -351,7 +352,7 @@ function Counties() {
         {editsTypes ? (
           <>
             {' — '}
-            <Press className="br" style={{ fontWeight: 600 }} onClick={() => manageTypes()}>
+            <Press className="br font-semibold" onClick={() => manageTypes()}>
               add another type
             </Press>{' '}
             and every county gets a slot for it

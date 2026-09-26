@@ -21,6 +21,7 @@ import { Inline, Note } from '@/shared/ui/Layout'
 import { Field } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
+import { cx } from '@/shared/ui/style'
 
 export function StageBudgets() {
   const { me } = useSession()
@@ -70,10 +71,10 @@ export function StageBudgets() {
         instead of hour 23.
       </Banner>
 
-      <div className="two" style={{ marginTop: 18 }}>
+      <div className="two mt-4.5">
         <Card padded>
           <Label>Share of the clock</Label>
-          <div style={{ margin: '10px 0 14px' }}>
+          <div className="mt-2.5 mb-3.5 mx-0">
             <Select
               style={{ width: '100%', maxWidth: 420 }}
               label="Which products this split applies to"
@@ -114,7 +115,7 @@ export function StageBudgets() {
                   value={sh[st] ?? 0}
                   onChange={(e) => refuse(setShare(me, pr, st, e.target.value))}
                 />
-                <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                <span className="gr text-label">
                   %
                 </span>
               </div>
@@ -123,15 +124,10 @@ export function StageBudgets() {
           ))}
 
           <div
-            className="rw"
-            style={{
-              marginTop: 12,
-              background: ok ? 'var(--oktint)' : 'var(--warntint)',
-              borderRadius: 9,
-              padding: '11px 13px',
-            }}
+            className="rw mt-3 rounded-[9px] py-2.75 px-3.25"
+            style={{ background: ok ? 'var(--oktint)' : 'var(--warntint)' }}
           >
-            <span className={ok ? 'ok' : 'warn'} style={{ fontSize: 'var(--t-lead)' }}>
+            <span className={cx(ok ? 'ok' : 'warn', 'text-lead')}>
               {ok ? '✓' : '⚠'}
             </span>
             <span>
@@ -150,7 +146,7 @@ export function StageBudgets() {
                     : 'The stages promise more time than the clock has. Checkpoints past the deadline are meaningless.'}
               </div>
             </span>
-            <span className={`mono ${ok ? 'ok' : 'warn'}`} style={{ fontWeight: 700 }}>
+            <span className={`mono ${ok ? 'ok' : 'warn'} font-bold`}>
               {r2(tot)}%
             </span>
           </div>
@@ -178,7 +174,7 @@ export function StageBudgets() {
                 key={`buf-${budget.buffer}`}
                 onBlur={(e) => refuse(setBuffer(me, e.target.value))}
               />
-              <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+              <span className="gr text-small">
                 % · on a 24h order that is {hh((24 * budget.buffer) / 100)} of slack before the
                 client is let down
               </span>
@@ -189,7 +185,7 @@ export function StageBudgets() {
             <Btn
               variant="ghost"
               small
-              style={{ marginTop: 14 }}
+              className="mt-3.5"
               disabled={!spare.length}
               onClick={() => {
                 const [next] = spare
@@ -202,7 +198,7 @@ export function StageBudgets() {
               ＋ Give a product its own split
             </Btn>
           ) : (
-            <Inline align={false} gap={8} style={{ marginTop: 14 }}>
+            <Inline align={false} gap={8} className="mt-3.5">
               <Btn
                 variant="ghost"
                 small
@@ -214,7 +210,7 @@ export function StageBudgets() {
               >
                 Remove this override
               </Btn>
-              <span className="gr" style={{ fontSize: 'var(--t-label)', alignSelf: 'center' }}>
+              <span className="gr text-label self-center">
                 {pr} orders would fall back to the default split
               </span>
             </Inline>
@@ -255,7 +251,7 @@ export function StageBudgets() {
             </MatrixTable>
           </div>
 
-          <div style={{ marginTop: 20 }}>
+          <div className="mt-5">
             <Label>The same split on other promises</Label>
           </div>
           <div className="tsc">
@@ -278,7 +274,7 @@ export function StageBudgets() {
                       <td>
                         <b>{H}h</b>
                         {H === 4 ? (
-                          <span className="gr" style={{ fontSize: 'var(--t-eyebrow)' }}>
+                          <span className="gr text-eyebrow">
                             {' '}
                             rush
                           </span>
@@ -318,7 +314,7 @@ export function StageBudgets() {
                 onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })}
               >
                 <Cell>
-                  <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+                  <div className="gr mono text-label">
                     {ri + 1}
                   </div>
                 </Cell>
@@ -333,7 +329,7 @@ export function StageBudgets() {
                   <div className="v">{stageName(curStageOf(o) ?? '—')}</div>
                 </Cell>
                 <Cell>
-                  <div className={`v ${p.doomed ? 'bad' : 'warn'}`} style={{ fontSize: 'var(--t-small)' }}>
+                  <div className={`v ${p.doomed ? 'bad' : 'warn'} text-small`}>
                     {p.doomed
                       ? `The stages still to run need ${hh(p.needs)} and only ${
                           p.remaining > 0 ? hh(p.remaining) : '0h'

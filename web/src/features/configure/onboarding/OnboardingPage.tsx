@@ -27,7 +27,7 @@ function Onboarding() {
 
   return (
     <>
-      <Btn variant="ghost" small style={{ marginBottom: 14 }} onClick={() => navigate({ to: '/dash' })}>
+      <Btn variant="ghost" small className="mb-3.5" onClick={() => navigate({ to: '/dash' })}>
         ← Back
       </Btn>
 
@@ -63,7 +63,7 @@ function Onboarding() {
           A workspace is created on the server, which is not connected yet. Nothing typed here is
           saved and no company is added.
         </Banner>
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-4">
           <Btn disabled>Create the workspace</Btn>
         </div>
       </Card>

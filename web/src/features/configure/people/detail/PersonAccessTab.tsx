@@ -9,6 +9,7 @@ import type { Perm, Person, Role } from '@/data/types'
 import { labelOf } from '@/shared/lib/format'
 import { roleName } from '@/domain/auth/permissions'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 export function PersonAccessTab({
   person,
@@ -37,14 +38,14 @@ export function PersonAccessTab({
 
   return (
     <>
-      <div className="two" style={{ marginTop: 16 }}>
+      <div className="two mt-4">
         <Card padded>
           <Label>Role</Label>
-          <Inline gap={10} style={{ margin: '8px 0 4px' }}>
+          <Inline gap={10} className="mt-2 mb-1 mx-0">
             <Chip kind={person.r === 'admin' ? 'b' : person.r === 'staff' ? 'n' : 'r'}>
               {roleName(person.r)}
             </Chip>
-            <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+            <span className="gr text-small">
               {role ? role.desc : 'role no longer exists'}
             </span>
           </Inline>
@@ -53,7 +54,7 @@ export function PersonAccessTab({
               const has = held.includes(x.k)
               return (
                 <div className="rw" key={x.k}>
-                  <span className={has ? 'ok' : 'gr'} style={{ fontSize: 'var(--t-body)' }}>
+                  <span className={cx(has ? 'ok' : 'gr', 'text-body')}>
                     {has ? '✓' : '·'}
                   </span>
                   <span>
@@ -84,8 +85,8 @@ export function PersonAccessTab({
           {STAGES.map((d) => {
             const inIt = person.dep.includes(d)
             return (
-              <div className="rw" style={{ padding: '9px 0' }} key={d}>
-                <span className={inIt ? 'ok' : 'gr'} style={{ fontSize: 'var(--t-body)' }}>
+              <div className="rw py-2.25 px-0" key={d}>
+                <span className={cx(inIt ? 'ok' : 'gr', 'text-body')}>
                   {inIt ? '✓' : '·'}
                 </span>
                 <span>

@@ -151,7 +151,7 @@ function PersonDetail({ personId }: { personId: string }) {
         onRoles={toRoles}
       />
 
-      <div style={{ marginTop: 16 }}>
+      <div className="mt-4">
         <Tabs tabs={[...TABS]} value={tab} onChange={setTab}>
 
           {tab === 'Overview' ? (

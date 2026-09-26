@@ -9,6 +9,7 @@ import type { QcEntry } from '@/data/quality'
 import type { CheckKind } from './personDetail'
 import { averageText, qcAverage, reasonCounts } from '@/domain/quality/quality'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 export function PersonQualityTab({
   withheld,
@@ -102,7 +103,7 @@ export function PersonQualityTab({
                 <Rows bare>
                   {reasons.map(([why, n]) => (
                     <div className="rw" key={why}>
-                      <span className={n > 1 ? 'warn' : 'gr'} style={{ fontSize: 'var(--t-lead)' }}>
+                      <span className={cx(n > 1 ? 'warn' : 'gr', 'text-lead')}>
                         {n > 1 ? '⚑' : '·'}
                       </span>
                       <span>
@@ -139,8 +140,8 @@ export function PersonQualityTab({
         <>
           <SectionHead>As a checker — {given.length} ratings given</SectionHead>
           <Card padded>
-            <Inline align="baseline" gap={10} style={{ marginBottom: 10 }}>
-              <b className="mono" style={{ fontSize: 'var(--t-h1)' }}>
+            <Inline align="baseline" gap={10} className="mb-2.5">
+              <b className="mono text-h1">
                 {gavg.toFixed(2)}
               </b>
               <span className="gr">

@@ -168,7 +168,7 @@ function LinkMonitor() {
         <Kpi
           title="Next check"
           value={
-            <span style={{ fontSize: 'var(--t-h2)' }}>{due ? 'Due now' : fmtDate(nextLinkCheck())}</span>
+            <span className="text-h2">{due ? 'Due now' : fmtDate(nextLinkCheck())}</span>
           }
           tone={due ? 'warn' : undefined}
           detail={`every ${check.every} days`}
@@ -211,10 +211,10 @@ function LinkMonitor() {
                       <div className="v">{x.lbl}</div>
                     </Cell>
                     <Cell>
-                      <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                      <div className="v text-small">
                         {x.l.err || '—'}
                       </div>
-                      <div className="s mono" style={{ fontSize: 'var(--t-label)' }}>
+                      <div className="s mono text-label">
                         {x.l.u ? <WebLink address={x.l.u} /> : 'no address'}
                       </div>
                     </Cell>
@@ -290,14 +290,14 @@ function LinkMonitor() {
             </Note>
           ) : null}
 
-          <div style={{ marginTop: 16 }}>
+          <div className="mt-4">
             <Rows>
               <Row
                 icon={<span className="gr">·</span>}
                 title="Last run"
                 detail={`${fmtDT(check.last)} ${TZ}`}
                 right={
-                  <span className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+                  <span className="gr mono text-label">
                     {sinceLast === 0 ? 'today' : `${sinceLast}d ago`}
                   </span>
                 }
@@ -307,7 +307,7 @@ function LinkMonitor() {
                 title="Next run"
                 detail={fmtDate(nextLinkCheck())}
                 right={
-                  <span className={`${due ? 'warn' : 'gr'} mono`} style={{ fontSize: 'var(--t-label)' }}>
+                  <span className={`${due ? 'warn' : 'gr'} mono text-label`}>
                     {due ? 'due now' : 'scheduled'}
                   </span>
                 }
@@ -324,7 +324,7 @@ function LinkMonitor() {
                 <span>
                   <Chip kind={LSTATE[s][1]}>{LSTATE[s][0]}</Chip>
                 </span>
-                <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+                <span className="gr text-small">
                   {what}
                 </span>
                 <span />

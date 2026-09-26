@@ -104,8 +104,8 @@ export function PersonOverview({
       {sd && qavg !== null && t ? (
         <Card padded top={16}>
           <div
-            className="rw tagged"
-            style={{ background: TINT[sd[1]] ?? 'var(--tint)', borderRadius: 9, padding: '13px 15px' }}
+            className="rw tagged rounded-[9px] py-3.25 px-3.75"
+            style={{ background: TINT[sd[1]] ?? 'var(--tint)' }}
           >
             <span>
               <Chip kind={sd[1]}>{sd[0]}</Chip>
@@ -126,27 +126,22 @@ export function PersonOverview({
         </Card>
       ) : null}
 
-      <div className="two" style={{ marginTop: 16 }}>
+      <div className="two mt-4">
         <Card padded>
           <Label>Contact and emergency</Label>
           <DetailList
             gap={14}
             rows={contactRows(person, maySeePersonal).map(([k, v]): [string, React.ReactNode] => [
               k,
-              <span style={{ overflowWrap: 'anywhere' }}>{v}</span>,
+              <span className="wrap-anywhere">{v}</span>,
             ])}
           />
           {emergency.kind === 'known' ? (
             <div
-              className="rw"
-              style={{
-                background: 'var(--badtint)',
-                borderRadius: 9,
-                padding: '12px 14px',
-                marginTop: 12,
-              }}
+              className="rw rounded-[9px] py-3 px-3.5 mt-3"
+              style={{ background: 'var(--badtint)' }}
             >
-              <span className="bad" style={{ fontSize: 'var(--t-lead)' }}>
+              <span className="bad text-lead">
                 ☎
               </span>
               <span>
@@ -178,7 +173,7 @@ export function PersonOverview({
         />
       </div>
 
-      <div className="two" style={{ marginTop: 16 }}>
+      <div className="two mt-4">
         <Card padded>
           <Label>Where they work</Label>
           {person.dep.length ? (
@@ -191,7 +186,7 @@ export function PersonOverview({
                     <b>{stageName(d)}</b>
                   </span>
                   <Bar value={st.done + st.pend} max={Math.max(1, work.given)} color="var(--brand2)" />
-                  <span className="mono gr" style={{ textAlign: 'right' }}>
+                  <span className="mono gr text-right">
                     {st.done + st.pend} today
                     {dept?.staff ? ` · 1 of ${dept.staff.length}` : ''}
                   </span>
@@ -219,8 +214,8 @@ export function PersonOverview({
 
         <Card padded>
           <Label>Capacity</Label>
-          <Inline align="baseline" gap={8} style={{ margin: '8px 0 10px' }}>
-            <b className="mono" style={{ fontSize: 'var(--t-display)' }}>
+          <Inline align="baseline" gap={8} className="mt-2 mb-2.5 mx-0">
+            <b className="mono text-display">
               {work.load}
             </b>
             <span className="gr">of {work.cap} today</span>

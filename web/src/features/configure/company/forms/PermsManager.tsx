@@ -81,7 +81,7 @@ export function PermsManager({
           const held = usage(p.k)
           const locked = rewordRefusal(me, p.k)
           return (
-            <div className="rw" key={p.k} style={{ gridTemplateColumns: '1fr auto' }}>
+            <div className="rw grid-cols-[1fr_auto]" key={p.k}>
               <span>
                 <b>{p.n}</b>
                 {p.sys ? <Chip kind="n">Built in</Chip> : <Chip kind="b">Yours</Chip>}
@@ -169,10 +169,10 @@ function EditPerm({
         <Banner
           kind="r"
           icon="🔒"
-          title={<span style={{ fontSize: 'var(--t-small)' }}>This one can never be granted</span>}
+          title={<span className="text-small">This one can never be granted</span>}
           margin="16px 0 0"
         >
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span className="text-small">
             It sits on the matrix so its absence is visible rather than merely missing.
           </span>
         </Banner>
@@ -180,10 +180,10 @@ function EditPerm({
         <Banner
           kind="b"
           icon="⚙"
-          title={<span style={{ fontSize: 'var(--t-small)' }}>Built in</span>}
+          title={<span className="text-small">Built in</span>}
           margin="16px 0 0"
         >
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span className="text-small">
             Wired to real behaviour, so it can be renamed but not deleted.{' '}
             {held.length ? `Held by ${held.join(', ')}.` : 'Held by nobody.'}
           </span>
@@ -192,10 +192,10 @@ function EditPerm({
         <Banner
           kind="b"
           icon="◔"
-          title={<span style={{ fontSize: 'var(--t-small)' }}>Your own permission</span>}
+          title={<span className="text-small">Your own permission</span>}
           margin="16px 0 0"
         >
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span className="text-small">
             A permission you add is a label you can tick against roles. It records intent — it will
             not gate anything until that behaviour is built.
           </span>

@@ -30,14 +30,14 @@ export function PersonHead({
   const stageName = useStageName()
   return (
     <Card padded>
-      <div className="ch" style={{ border: 'none', padding: 0 }}>
-        <Inline gap={14} style={{ minWidth: 0 }}>
-          <span className="ava" style={{ width: 52, height: 52, fontSize: 'var(--t-h3)' }}>
+      <div className="ch border-none p-0">
+        <Inline gap={14} className="min-w-0">
+          <span className="ava w-13 h-13 text-h3">
             {initials(person.n)}
           </span>
-          <div style={{ minWidth: 0 }}>
+          <div className="min-w-0">
             <Inline wrap gap={9}>
-              <h2 style={{ margin: 0, fontSize: 'var(--t-h2)' }}>{person.n}</h2>
+              <h2 className="m-0 text-h2">{person.n}</h2>
               <Chip kind={person.r === 'admin' ? 'b' : person.r === 'staff' ? 'n' : 'r'}>
                 {roleName(person.r)}
               </Chip>
@@ -49,7 +49,7 @@ export function PersonHead({
               {sd ? <Chip kind={sd[1]}>{sd[0]}</Chip> : null}
               {isMe ? <Chip kind="b">You</Chip> : null}
             </Inline>
-            <div className="gr" style={{ fontSize: 'var(--t-small)', marginTop: 4 }}>
+            <div className="gr text-small mt-1">
               {person.dep.length ? (
                 person.dep.map(stageName).join(' · ')
               ) : (
@@ -58,7 +58,7 @@ export function PersonHead({
               {person.e ? (
                 <>
                   {' · '}
-                  <span className="mono" style={{ overflowWrap: 'anywhere' }}>
+                  <span className="mono wrap-anywhere">
                     {person.e}
                   </span>
                 </>
@@ -78,7 +78,7 @@ export function PersonHead({
               Edit details
             </Btn>
           ) : (
-            <span style={{ fontSize: 'var(--t-small)' }}>Changing this record needs the “people” capability.</span>
+            <span className="text-small">Changing this record needs the “people” capability.</span>
           )}
           {showRoles ? (
             <Btn variant="ghost" onClick={onRoles}>

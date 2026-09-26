@@ -19,17 +19,7 @@ const VERB: Record<string, string> = {
 function ConnectorIcon({ children }: { children: string }) {
   return (
     <span
-      style={{
-        width: 32,
-        height: 32,
-        borderRadius: 9,
-        background: 'var(--brandsoft)',
-        color: 'var(--brand)',
-        display: 'grid',
-        placeItems: 'center',
-        fontSize: 'var(--t-lead)',
-        flex: 'none',
-      }}
+      className="w-8 h-8 rounded-[9px] bg-brandsoft text-brand grid place-items-center text-lead flex-none"
     >
       {children}
     </span>
@@ -49,21 +39,21 @@ function Integrations() {
     <>
       <PageHead title="Integrations" sub="Connect what you already run. Everything is optional." />
 
-      <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))' }}>
+      <div className="kpis grid-cols-[repeat(auto-fit,minmax(250px,1fr))]">
         {CONNECTORS.map((c) => (
           <Card padded key={c.k}>
-            <Inline gap={10} style={{ marginBottom: 9 }}>
+            <Inline gap={10} className="mb-2.25">
               <ConnectorIcon>{c.icon}</ConnectorIcon>
-              <b style={{ fontSize: 'var(--t-lead)' }}>{c.n}</b>
+              <b className="text-lead">{c.n}</b>
               {c.connected ? <Chip kind="v">Connected</Chip> : null}
             </Inline>
-            <p className="gr" style={{ fontSize: 'var(--t-small)', lineHeight: 1.55, minHeight: 38 }}>
+            <p className="gr text-small min-h-9.5 leading-[1.55]">
               {c.d}
             </p>
             <Btn
               small
               variant={c.connected ? 'ghost' : 'primary'}
-              style={{ marginTop: 10 }}
+              className="mt-2.5"
               onClick={() => notBuilt(`${VERB[c.cta] ?? 'Connecting'} ${c.n}`, c.needs, exportConnectors)}
             >
               {c.cta}

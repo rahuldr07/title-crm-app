@@ -53,7 +53,7 @@ function Num({
           onBlur={(e) => refuse(setPayCfg(me, k, e.target.value))}
         />
         {suffix ? (
-          <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+          <span className="gr text-small">
             {suffix}
           </span>
         ) : null}
@@ -98,8 +98,8 @@ function PayrollSettings() {
 
   return (
     <>
-      <div className="ch" style={{ border: 'none', padding: '2px 0 15px', alignItems: 'flex-start' }}>
-        <div className="gr" style={{ fontSize: 'var(--t-small)', maxWidth: '70ch' }}>
+      <div className="ch border-none pt-0.5 pb-3.75 px-0 items-start">
+        <div className="gr text-small max-w-[70ch]">
           One set of rules, applied to every payslip. Change a number here and the whole register
           moves — nothing is stored per person except the CTC.
         </div>
@@ -224,7 +224,7 @@ function PayrollSettings() {
         </div>
       </div>
 
-      <div className="two" style={{ marginTop: 16 }}>
+      <div className="two mt-4">
         <Card padded>
           <Label>Where the state levy applies</Label>
           <Fields>
