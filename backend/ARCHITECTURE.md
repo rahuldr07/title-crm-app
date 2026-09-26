@@ -645,8 +645,10 @@ ones: fixing forward is safer than rolling back a production schema.
 Revisions are numbered and hand-written (`uv run alembic revision --rev-id 0002 -m "..."`);
 autogenerate output is a draft to read, not a migration. The test gate runs pytest-alembic (one
 head, upgrade through every revision, up and down again, and the models matching the migrated
-schema) and Squawk over the offline SQL of every revision. Each migration sets `lock_timeout` to
-5 seconds and `statement_timeout` to 60, so it fails fast rather than queueing the API behind it.
+schema) and Squawk over the offline SQL of every revision. A revision that must break a Squawk
+rule names the rule against its number in `EXCLUDED` in `tests/migrations/test_migrations.py`,
+never in a comment inside its SQL. Each migration sets `lock_timeout` to 5 seconds and
+`statement_timeout` to 60, so it fails fast rather than queueing the API behind it.
 
 ## 6. Concurrency
 
@@ -996,14 +998,17 @@ section is the specification; this file adds only where it sits:
   failures works again), ends every session and open login challenge, revokes every link, never
   signs in, and mails a notice;
 - the recovery link is for someone who lost every second factor: it lasts 24 hours and, with the
-  account's current password (`POST /api/auth/recovery/complete`), removes every authenticator,
-  passkey and recovery code, ends every session and login challenge, revokes every link and mails
-  a notice, all under the account lock. It never signs in; the next sign-in enrols a factor again.
-  Before checking the password it claims an attempt exactly as sign-in does (429 `auth.wait` while
-  the account waits or its password is disabled at 50 failures; a known browser is exempt) and
-  gives it back on success. A wrong password counts on the link's `failures` and keeps the claimed
-  attempt, and a spent link answers like a wrong password. It lowers 2FA to mailbox plus password,
-  which the spec allows;
+  account's current password and a new one (`POST /api/auth/recovery/complete`), sets the new
+  password, removes every authenticator, passkey and recovery code, ends every session and login
+  challenge, clears the account's counter, revokes every link and mails a notice, all in one
+  transaction under the account lock. It never signs in; the next sign-in enrols a factor again.
+  The new password must differ from the current one (422 `auth.same_password`) and is screened
+  first, like a reset's, so someone who knows the password and sent the link cannot sign in once
+  the owner completes it. Before checking the current password it claims an attempt exactly as
+  sign-in does (429 `auth.wait` while the account waits or its password is disabled at 50
+  failures; a known browser is exempt). A wrong password counts on the link's `failures` and keeps
+  the claimed attempt, and a spent link answers like a wrong password. It lowers 2FA to mailbox
+  plus password, which the spec allows;
 - `POST /api/auth/password` changes a signed-in person's password given the current one. It
   screens the new password, claims an attempt on the account's counter (429 `auth.wait` while the
   account waits; a known browser is exempt), and on success gives the attempt back, ends every
@@ -1014,11 +1019,11 @@ section is the specification; this file adds only where it sits:
   `POST /api/auth/email-change/confirm`, which needs no session, moves the email (a concurrent
   twin gets 409 `auth.email_taken`) and mails a notice to the old address. The request refuses
   display-name and list syntax, so the stored address is exactly where Resend delivers;
-- every password set (accept, reset, change) is screened by `weakness()` and then by Have I Been
-  Pwned's padded range API (`infrastructure/pwned.py`, the one outside call a request makes, from
-  `auth.passwords` only, with no transaction open and a 3-second timeout). A breached password is
-  refused (422 `auth.breached_password`); if the service fails, the password is accepted and
-  `accounts.password_checked_at` stays NULL. Password sign-in re-checks such a password only after
+- every password set (accept, reset, recovery, change) is screened by `weakness()` and then by
+  Have I Been Pwned's padded range API (`infrastructure/pwned.py`, the one outside call a request
+  makes, from `auth.passwords` only, with no transaction open and a 3-second timeout). A breached
+  password is refused (422 `auth.breached_password`); if the service fails, the password is
+  accepted and `accounts.password_checked_at` stays NULL. Password sign-in re-checks such a password only after
   it matched, and refuses a breached one (403 `auth.password_breached`) until a reset. It then
   re-reads the account `FOR UPDATE` with the hash it verified: if a reset or change won the race,
   the answer is 401 and the attempt is given back;

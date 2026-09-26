@@ -107,6 +107,10 @@ class LinkPasswordCreate(LinkCreate):
     password: Annotated[Text, Field(max_length=1024)]
 
 
+class RecoveryCompleteCreate(LinkPasswordCreate):
+    current_password: Annotated[Text, Field(max_length=1024)]
+
+
 class LinkRequestCreate(BaseModel):
     email: Annotated[Text, Field(max_length=320)]
     company: Annotated[Text, Field(max_length=100)] | None = None

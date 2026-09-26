@@ -72,7 +72,6 @@ KINDS = (
 def status_check(statuses: str) -> None:
     op.drop_constraint(op.f("ck_accounts_status"), "accounts", type_="check")
     op.execute(
-        "-- squawk-ignore constraint-missing-not-valid\n"
         f"ALTER TABLE accounts ADD CONSTRAINT ck_accounts_status CHECK (status IN ({statuses}))"
     )
 

@@ -76,6 +76,7 @@ from titlecrm.modules.auth.schemas import (
     PasswordResetCreate,
     PasswordSignInCreate,
     RecoveryCodeCreate,
+    RecoveryCompleteCreate,
     SessionOut,
     SignedInOut,
     StepUpOut,
@@ -553,14 +554,10 @@ async def request_recovery(
 
 @router.post("/recovery/complete")
 async def complete_recovery(
-    body: LinkPasswordCreate, request: Request, response: Response
+    body: RecoveryCompleteCreate, request: Request, response: Response
 ) -> NextStepOut:
     await links.complete_recovery(
-        request.app.state.engine,
-        body.token,
-        body.password,
-        client_key(request.scope),
-        device_hash(request),
+        request.app.state.engine, body, client_key(request.scope), device_hash(request)
     )
     forget(response, COOKIE)
     return NextStepOut(next="sign_in")

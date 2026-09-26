@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from tests.auth.conftest import (
     ORIGIN,
     PASSWORD,
+    WRONG,
     account,
     attempt,
     breach_range,
@@ -94,8 +95,11 @@ def reset(client: TestClient, token: str, secret: str = NEW, **factor: Any) -> A
     )
 
 
-def recover(client: TestClient, token: str, secret: str = PASSWORD) -> Any:
-    return client.post("/api/auth/recovery/complete", json={"token": token, "password": secret})
+def recover(client: TestClient, token: str, current: str = PASSWORD, secret: str = NEW) -> Any:
+    return client.post(
+        "/api/auth/recovery/complete",
+        json={"token": token, "current_password": current, "password": secret},
+    )
 
 
 def confirm(client: TestClient, token: str) -> Any:
@@ -783,10 +787,61 @@ async def test_recovery_removes_every_second_factor_and_session_and_never_signs_
     assert (live_sessions(owner, who), open_challenges(owner, who)) == (0, 0)
     assert events(owner, "recovery.completed") == before + 1
     assert len(mails(owner, who, EmailKind.SECOND_FACTORS_REMOVED)) == 1
-    assert attempt(client, email, PASSWORD).json() == {
-        "next": "enrol_second_factor",
-        "methods": [],
-    }
+    assert problem(attempt(client, email, PASSWORD)) == (401, "auth.sign_in_failed")
+    assert attempt(client, email, NEW).json() == {"next": "enrol_second_factor", "methods": []}
+
+
+def untouched(owner: Engine, who: UUID) -> tuple[int, int, int, list[int]]:
+    methods = count(owner, "SELECT count(*) FROM totp_credentials WHERE account_id = :who", who)
+    failures = [link.failures for link in links_of(owner, who)]
+    return methods, live_sessions(owner, who), guard(owner, who)[0], failures
+
+
+async def test_recovery_needs_a_new_password_that_differs_from_the_current_one(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email, who, *_ = await enrolled(client, company_engine, tenant, "nonew")
+    assert forgot(client, email, "/api/auth/recovery").status_code == 202
+    token = await link_token(company_engine, owner, who)
+    before = untouched(owner, who)
+    bare = {"token": token, "current_password": PASSWORD}
+    assert problem(client.post("/api/auth/recovery/complete", json=bare)) == (422, "invalid")
+    assert problem(recover(client, token, secret=PASSWORD)) == (422, "auth.same_password")
+    assert untouched(owner, who) == before
+    assert attempt(client, email, PASSWORD).status_code == 200
+
+
+async def test_a_weak_contextual_or_breached_new_password_is_refused_and_nothing_is_removed(
+    client: TestClient,
+    company_engine: AsyncEngine,
+    tenant: UUID,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    email, who, *_ = await enrolled(client, company_engine, tenant, "weaknew")
+    assert forgot(client, email, "/api/auth/recovery").status_code == 202
+    token = await link_token(company_engine, owner, who)
+    before = untouched(owner, who)
+    assert problem(recover(client, token, secret="too short")) == (422, "auth.weak_password")
+    contextual = recover(client, token, secret="asha harbour lattice drifting")
+    assert problem(contextual) == (422, "auth.weak_password")
+    breach_range(monkeypatch, breached(NEW))
+    assert problem(recover(client, token)) == (422, "auth.breached_password")
+    assert untouched(owner, who) == before
+    breach_range(monkeypatch)
+    assert recover(client, token).status_code == 200
+
+
+async def test_recovery_clears_the_sign_in_guard_like_a_reset(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email, who, *_ = await enrolled(client, company_engine, tenant, "cleared")
+    set_guard(owner, tenant, who, 3)
+    client.cookies.clear()
+    assert forgot(client, email, "/api/auth/recovery").status_code == 202
+    token = await link_token(company_engine, owner, who)
+    assert recover(client, token).status_code == 200
+    assert guard(owner, who) == (0, None)
 
 
 async def test_a_recovery_with_a_wrong_password_is_refused_and_counted(
@@ -798,7 +853,7 @@ async def test_a_recovery_with_a_wrong_password_is_refused_and_counted(
     token = await link_token(company_engine, owner, who)
     counted = guard(owner, who)[0]
     for _ in range(5):
-        assert problem(recover(client, token, NEW)) == (422, "auth.wrong_password")
+        assert problem(recover(client, token, WRONG)) == (422, "auth.wrong_password")
     assert [link.failures for link in links_of(owner, who)] == [5]
     assert guard(owner, who)[0] == counted + 5
     assert problem(recover(client, token)) == (410, "auth.link_expired")
@@ -819,6 +874,7 @@ async def test_a_link_spent_while_the_recovery_waits_for_the_lock_removes_nothin
     assert [link.failures for link in links_of(owner, who)] == [5]
     methods = count(owner, "SELECT count(*) FROM totp_credentials WHERE account_id = :who", who)
     assert (methods, live_sessions(owner, who)) == (1, 1)
+    assert attempt(client, email, PASSWORD).status_code == 200
 
 
 @pytest.mark.parametrize("failures", [20, 50])

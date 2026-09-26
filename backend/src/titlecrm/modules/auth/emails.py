@@ -41,14 +41,14 @@ TEMPLATES: dict[EmailKind, tuple[str, str, str | None]] = {
     EmailKind.RECOVERY: (
         "Recover your Title CRM account",
         "Hello {name},\n\nTo remove the second factors you lost, open this link within 24"
-        " hours and enter your password:\n{link}\n\n" + UNLESS_YOU,
+        " hours, enter your password and choose a new one:\n{link}\n\n" + UNLESS_YOU,
         "/recover",
     ),
     EmailKind.SECOND_FACTORS_REMOVED: (
         "Your Title CRM second factors were removed",
-        "Hello {name},\n\nEvery passkey, authenticator and recovery code on your Title CRM"
-        " account was removed and every session signed out; set up a new one when you next"
-        " sign in." + NOT_YOU,
+        "Hello {name},\n\nYour Title CRM password was changed, every passkey, authenticator"
+        " and recovery code on your account was removed and every session signed out; set up a"
+        " new second factor when you next sign in." + NOT_YOU,
         None,
     ),
 }

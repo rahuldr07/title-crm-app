@@ -49,7 +49,7 @@ from titlecrm.modules.auth.rules import (
     normal_email,
     usable,
 )
-from titlecrm.modules.auth.schemas import LinkOut, PasswordChangeCreate
+from titlecrm.modules.auth.schemas import LinkOut, PasswordChangeCreate, RecoveryCompleteCreate
 
 LINK = text("SELECT * FROM link_by_token(:hash)")
 CONTEXT = text(
@@ -62,6 +62,7 @@ MISSED = "That did not match; try again, or use another method."
 WRONG = "That is not your current password."
 TAKEN = "Another account in this company already uses that email."
 WAIT = "Too many wrong passwords on this account; try again later."
+SAME = "Choose a new password, not your current one."
 EMAIL_FOR = {
     LinkPurpose.INVITE: EmailKind.INVITE,
     LinkPurpose.RESET: EmailKind.RESET,
@@ -330,16 +331,19 @@ async def complete_reset(
 
 
 async def complete_recovery(
-    engine: AsyncEngine, raw: str, password: str, client: str, device: bytes | None
+    engine: AsyncEngine, body: RecoveryCompleteCreate, client: str, device: bytes | None
 ) -> None:
-    link = await usable_link(engine, raw, LinkPurpose.RECOVERY)
+    link = await usable_link(engine, body.token, LinkPurpose.RECOVERY)
+    if body.password == body.current_password:
+        raise Invalid("auth.same_password", SAME, fields={"password": SAME})
+    fresh, checked = await _new_password(engine, link.tenant_id, link.account_id, body.password)
     company = company_of(link.tenant_id, link.account_id)
     async with transaction(engine, company) as ctx:
         claimed = await guards.claim(ctx, link.account_id, device)
         seen = await stored_password(ctx, link.account_id)
     if claimed.counter is None:
         raise TooMany("auth.wait", WAIT)
-    verified = (await verify_password(password, seen))[0]
+    verified = (await verify_password(body.current_password, seen))[0]
     async with transaction(engine, company) as ctx:
         await ctx.set_command("auth.recover")
         account = await lock_account(ctx, link.account_id)
@@ -352,8 +356,13 @@ async def complete_recovery(
             await _claim(ctx, link.link_id, LinkPurpose.RECOVERY)
             for factor in (TotpCredential, Passkey, RecoveryCode):
                 await ctx.db.execute(delete(factor).where(factor.account_id == link.account_id))
+            await ctx.db.execute(
+                update(Account)
+                .where(Account.id == link.account_id)
+                .values(password_hash=fresh, password_checked_at=ctx.now if checked else None)
+            )
             await end_sign_ins(ctx, link.account_id)
-            await guards.give_back(ctx, link.account_id, device, claimed)
+            await guards.clear(ctx, link.account_id, device)
             await revoke_links(ctx, link.account_id)
             await record(ctx, "recovery.completed", link.account_id)
             await emails.queue(
@@ -366,7 +375,7 @@ async def complete_recovery(
         if not matched and claimed.counter == "account" and claimed.failures == DISABLE_AT:
             await record(ctx, "password.disabled", link.account_id)
     if not matched:
-        raise Invalid("auth.wrong_password", WRONG, fields={"password": WRONG})
+        raise Invalid("auth.wrong_password", WRONG, fields={"current_password": WRONG})
 
 
 async def change_password(

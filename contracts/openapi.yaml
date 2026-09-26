@@ -2330,7 +2330,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LinkPasswordCreate'
+              $ref: '#/components/schemas/RecoveryCompleteCreate'
         required: true
       responses:
         '200':
@@ -3116,6 +3116,30 @@ components:
       required:
       - code
       title: RecoveryCodeCreate
+    RecoveryCompleteCreate:
+      properties:
+        token:
+          type: string
+          maxLength: 64
+          minLength: 20
+          pattern: ^[^\x00]*$
+          title: Token
+        password:
+          type: string
+          maxLength: 1024
+          pattern: ^[^\x00]*$
+          title: Password
+        current_password:
+          type: string
+          maxLength: 1024
+          pattern: ^[^\x00]*$
+          title: Current Password
+      type: object
+      required:
+      - token
+      - password
+      - current_password
+      title: RecoveryCompleteCreate
     SessionOut:
       properties:
         id:
