@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { cx } from '@/shared/ui/style'
 
 export interface FocusCard {
   key: string
@@ -37,7 +38,7 @@ export function FocusKpis({
               <>
                 {c.detail}
                 {live ? (
-                  <span className={on ? 'brand' : 'gr'} style={{ fontSize: 'var(--t-eyebrow)' }}>
+                  <span className={cx(on ? 'brand' : 'gr', 'text-eyebrow')}>
                     {' '}
                     · {on ? 'showing these' : 'click to see'}
                   </span>
@@ -61,7 +62,7 @@ export function FocusHead({
   onBack: () => void
 }) {
   return (
-    <div className="bnr b" style={{ marginTop: 14 }}>
+    <div className="bnr b mt-3.5">
       <span className="bi">▤</span>
       <div>
         <div className="bt">{title}</div>

@@ -89,7 +89,7 @@ export function Turnaround({ deliveries }: { deliveries: Delivery[] }) {
           {
             key: 'spread',
             title: 'Median turnaround',
-            value: <span className="mono" style={{ fontSize: 'var(--t-h1)' }}>{hh(med)}</span>,
+            value: <span className="mono text-h1">{hh(med)}</span>,
             detail: `mean ${hh(avg)}`,
             count: d.length,
           },
@@ -98,7 +98,7 @@ export function Turnaround({ deliveries }: { deliveries: Delivery[] }) {
                 {
                   key: 'worst',
                   title: 'Worst stage',
-                  value: <span style={{ fontSize: 'var(--t-h2)' }}>{stageName(worst.st)}</span>,
+                  value: <span className="text-h2">{stageName(worst.st)}</span>,
                   detail: <span className="warn">over budget on {worst.overPct}%</span>,
                   count: worst.over,
                 },

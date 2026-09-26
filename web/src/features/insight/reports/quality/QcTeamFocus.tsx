@@ -17,6 +17,7 @@ import type { Delivery } from '@/data/deliveries'
 import type { QcEntry } from '@/data/quality'
 import type { Range } from '@/shared/lib/range'
 import { Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 export function QcTeamFocus({
   focus,
@@ -90,7 +91,7 @@ export function QcTeamFocus({
                   <Cell v={hh(x.hrs)} mono tone={x.late ? 'bad' : 'ok'} />
                   <Cell>{x.late ? <Chip kind="d">Late</Chip> : <Chip kind="v">On time</Chip>}</Cell>
                   <Cell>
-                    <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                    <div className="v text-small">
                       {rated.length === 2 ? (
                         <span className="ok">both checks rated</span>
                       ) : rated.length === 1 && rated[0] ? (
@@ -215,21 +216,15 @@ export function QcTeamFocus({
               <BarGrid key={p.n} cols="170px 1fr 70px" gap={12} padding="5px 0">
                 <span>{p.n}</span>
                 <span
-                  style={{ position: 'relative', height: 14, background: 'var(--rail)', borderRadius: 5 }}
+                  className="relative h-3.5 rounded-[5px]"
+                  style={{ background: 'var(--rail)' }}
                 >
                   <span
-                    style={{
-                      position: 'absolute',
-                      left: `calc(${pos}% - 5px)`,
-                      top: 2,
-                      width: 10,
-                      height: 10,
-                      borderRadius: '50%',
-                      background: 'var(--brand)',
-                    }}
+                    className="absolute top-0.5 w-2.5 h-2.5 bg-brand"
+                    style={{ left: `calc(${pos}% - 5px)`, borderRadius: '50%' }}
                   />
                 </span>
-                <span className="mono" style={{ textAlign: 'right' }}>
+                <span className="mono text-right">
                   {p.o.toFixed(2)}
                 </span>
               </BarGrid>
@@ -260,7 +255,7 @@ export function QcTeamFocus({
           <Rows bare style={{ marginTop: 6 }}>
             {reasons.map(([why, n]) => (
                 <div className="rw" key={why}>
-                  <span className={n > 1 ? 'warn' : 'gr'} style={{ fontSize: 'var(--t-lead)' }}>
+                  <span className={cx(n > 1 ? 'warn' : 'gr', 'text-lead')}>
                     {n > 1 ? '⚑' : '·'}
                   </span>
                   <span>
@@ -289,7 +284,8 @@ export function QcTeamFocus({
             <Cell v={x.order} mono s={`${x.cl} · ${x.pr}`} />
             <Cell>
               <Press
-                style={{ fontSize: 'var(--t-small)', color: 'var(--brand)' }}
+                className="text-small"
+                style={{ color: 'var(--brand)' }}
                 onClick={() => onOpenPerson(x.onName)}
               >
                 {x.onName}

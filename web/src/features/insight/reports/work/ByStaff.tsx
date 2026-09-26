@@ -129,8 +129,8 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
               <Cell v={x.s.dep.map(stageName).join(', ')} tone="gr" />
               <Cell>
                 <div className="split">
-                  <span style={{ width: `${x.pct}%`, background: 'var(--ok)' }} />
-                  <span style={{ width: `${100 - x.pct}%`, background: 'var(--warn)' }} />
+                  <span className="bg-ok" style={{ width: `${x.pct}%` }} />
+                  <span className="bg-warn" style={{ width: `${100 - x.pct}%` }} />
                 </div>
                 <div className="s">{x.pct}% complete</div>
               </Cell>
@@ -177,7 +177,7 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
 
   return (
     <>
-      <Btn variant="ghost" small style={{ marginBottom: 14 }} onClick={() => setSel('all')}>
+      <Btn variant="ghost" small className="mb-3.5" onClick={() => setSel('all')}>
         ← All staff
       </Btn>
       <EmbedHead
@@ -227,10 +227,10 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
             <BarGrid key={stage} cols="130px 1fr 130px" gap={12} padding="7px 0">
               <span>{stageName(stage)}</span>
               <span className="split">
-                <span style={{ width: `${pct}%`, background: 'var(--ok)' }} />
-                <span style={{ width: `${100 - pct}%`, background: 'var(--warn)' }} />
+                <span className="bg-ok" style={{ width: `${pct}%` }} />
+                <span className="bg-warn" style={{ width: `${100 - pct}%` }} />
               </span>
-              <span className="mono gr" style={{ textAlign: 'right', fontSize: 'var(--t-label)' }}>
+              <span className="mono gr text-right text-label">
                 <span className="ok">{v.done}</span> / <span className="warn">{v.pend}</span>
               </span>
             </BarGrid>

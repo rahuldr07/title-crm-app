@@ -80,7 +80,7 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
                   <Cell v={stageName(x.st)} />
                   <Cell v={hh(x.h)} mono tone="warn" />
                   <Cell>
-                    <div className="v mono" style={{ fontSize: 'var(--t-small)' }}>
+                    <div className="v mono text-small">
                       {hh(x.budget)}{' '}
                       <span className={x.ratio > 2 ? 'bad' : 'warn'}>· {ratioText(x.ratio, 1)}</span>
                     </div>

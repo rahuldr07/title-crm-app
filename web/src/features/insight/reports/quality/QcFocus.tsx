@@ -11,6 +11,7 @@ import { ShowAll } from '@/shared/ui/ShowAll'
 import { useCappedList } from '@/shared/hooks/useCappedList'
 import { fmtDate, ratioText } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 const scaleWord = (v: number) => QC_SCALE.find((q) => q[0] === v)?.[1] ?? ''
 
@@ -34,7 +35,7 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
       {Object.keys(byCrit).length ? (
         <Card padded bottom={14}>
           <Label>By criterion</Label>
-          <Inline align={false} gap={9} wrap style={{ marginTop: 9 }}>
+          <Inline align={false} gap={9} wrap className="mt-2.25">
             {Object.entries(byCrit)
               .sort((a, b) => b[1] - a[1])
               .map(([c, n]) => (
@@ -55,14 +56,14 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
               <FlexRow key={`${x.order}-${x.stage}-${i}`} whole style={{ padding: '15px 16px' }}>
                 <Cell style={{ display: 'block' }}>
                   <Inline align="flex-start" gap={12} wrap>
-                    <span className={severe ? 'bad' : 'warn'} style={{ fontSize: 'var(--t-h3)', lineHeight: 1.2 }}>
+                    <span className={cx(severe ? 'bad' : 'warn', 'text-h3 leading-[1.2]')}>
                       ⚑
                     </span>
-                    <div style={{ flex: 1, minWidth: 260 }}>
-                      <div style={{ fontSize: 'var(--t-body)', fontWeight: 650, marginBottom: 3 }}>
+                    <div className="flex-1 min-w-65">
+                      <div className="text-body font-[650] mb-0.75">
                         {x.note || 'No reason was recorded'}
                       </div>
-                      <div className="gr" style={{ fontSize: 'var(--t-small)' }}>
+                      <div className="gr text-small">
                         {failed.map(([name, field], j) => (
                           <span key={name}>
                             {j ? ' · ' : ''}
@@ -73,25 +74,24 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
                         ))}
                       </div>
                     </div>
-                    <div style={{ textAlign: 'right', minWidth: 210 }}>
-                      <div className="mono" style={{ fontSize: 'var(--t-small)' }}>
+                    <div className="text-right min-w-52.5">
+                      <div className="mono text-small">
                         {x.order}
                       </div>
-                      <div className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                      <div className="gr text-label">
                         {x.cl} · {x.pr} · {stageName(x.stage)}
                       </div>
-                      <div className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                      <div className="gr text-label">
                         {fmtDate(x.d)} · rated by {x.byName}
                       </div>
                     </div>
                   </Inline>
-                  <Inline align={false} gap={16} style={{ marginTop: 11, paddingTop: 11, borderTop: '1px solid var(--hair)', fontSize: 'var(--t-small)' }}>
+                  <Inline align={false} gap={16} className="mt-2.75 pt-2.75 border-t border-t-hair text-small">
                     {QC_CRITERIA.map(([name, field]) => (
                       <span className="gr" key={name}>
                         {name}
                         <b
-                          className={`mono ${x[field] <= 2 ? 'bad' : x[field] <= 3 ? 'warn' : 'ok'}`}
-                          style={{ marginLeft: 5 }}
+                          className={`mono ${x[field] <= 2 ? 'bad' : x[field] <= 3 ? 'warn' : 'ok'} ml-1.25`}
                         >
                           {x[field]}
                         </b>
@@ -140,17 +140,17 @@ export function QcOverBudget({ work, lateOnly }: { work: StageWork; lateOnly: bo
         {shown.shown.map((x, i) => (
           <FlexRow key={`${x.d.id}-${x.st}-${i}`}>
             <Cell>
-              <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+              <div className="gr mono text-label">
                 {i + 1}
               </div>
             </Cell>
             <Cell>
-              <div className="v mono" style={{ fontSize: 'var(--t-small)' }}>
+              <div className="v mono text-small">
                 {fmtDate(x.d.d)}
               </div>
             </Cell>
             <Cell>
-              <div className="v mono" style={{ fontSize: 'var(--t-small)' }}>
+              <div className="v mono text-small">
                 {x.d.id}
               </div>
               <div className="s">
@@ -163,7 +163,7 @@ export function QcOverBudget({ work, lateOnly }: { work: StageWork; lateOnly: bo
               )}
             </Cell>
             <Cell>
-              <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+              <div className="v text-small">
                 {stageName(x.st)}
               </div>
             </Cell>

@@ -55,7 +55,7 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
         listed with no orders was eligible but not needed.
       </Banner>
 
-      <div style={{ margin: '16px 0 4px' }}>
+      <div className="mt-4 mb-1 mx-0">
         <Select
           label="Filter by department"
           style={{ minWidth: 250 }}
@@ -81,7 +81,7 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
                 <MatrixTable label={`${stageName(d)} assignments by person and product`} min={330 + products.length * 68}>
                   <thead>
                     <tr>
-                      <Th style={{ width: 34 }}>#</Th>
+                      <Th className="w-8.5">#</Th>
                       <Th>{stageName(d)}</Th>
                       {products.map((p) => (
                         <Th key={p} num title={PRODUCTS.find((x) => x.id === p)?.n ?? p}>
@@ -96,12 +96,13 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
                       const his = mine.filter((a) => a.who === s.id)
                       return (
                         <tr key={s.id} style={his.length ? undefined : { opacity: 0.62 }}>
-                          <td className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+                          <td className="gr mono text-label">
                             {i + 1}
                           </td>
                           <td>
                             <Press
-                              style={{ fontWeight: 650, color: 'var(--brand)' }}
+                              className="font-[650]"
+                              style={{ color: 'var(--brand)' }}
                               onClick={() => navigate({ to: '/staff/$personId', params: { personId: s.id } })}
                             >
                               {s.n}
@@ -124,7 +125,7 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
                     })}
                     <tr>
                       <td />
-                      <td style={{ fontWeight: 700 }}>All of {stageName(d)}</td>
+                      <td className="font-bold">All of {stageName(d)}</td>
                       {products.map((p) => (
                         <td className="tot" key={p}>
                           {mine.filter((a) => a.o.pr === p).length || '—'}

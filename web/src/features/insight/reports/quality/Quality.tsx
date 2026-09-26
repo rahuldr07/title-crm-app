@@ -201,7 +201,7 @@ function Scores({
           <Card top={18}>
             <div className="ch">
               <h2>By person</h2>
-              <div className="r gr" style={{ fontSize: 'var(--t-small)' }}>
+              <div className="r gr text-small">
                 {people.length} rated in this range · click a row for the detail
               </div>
             </div>
@@ -269,7 +269,7 @@ function Scores({
                     )
                   })}
                   <tr>
-                    <td style={{ fontWeight: 700 }}>Everyone</td>
+                    <td className="font-bold">Everyone</td>
                     <td className="tot">{rows.length}</td>
                     <td className="tot">{defects.length}</td>
                     <td className="tot">{averageText(overall)}</td>

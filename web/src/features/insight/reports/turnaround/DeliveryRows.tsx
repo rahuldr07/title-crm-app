@@ -31,12 +31,12 @@ export function DeliveryRows({ lines }: { lines: DeliveryLine[] }) {
             </Cell>
             <Cell>
               {top ? (
-                <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="v text-small">
                   <b>{stageName(top.st)}</b> {hh(top.h)} against {hh(top.c)}
                   {over.length > 1 ? <span className="gr"> +{over.length - 1} more over</span> : null}
                 </div>
               ) : (
-                <div className="v gr" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="v gr text-small">
                   every department inside its budget
                 </div>
               )}

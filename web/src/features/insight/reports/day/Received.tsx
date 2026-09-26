@@ -141,7 +141,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                   <Cell v={n} />
                   <Cell v={mine.length} mono />
                   <Cell>
-                    <span className="bar" style={{ marginTop: 5 }}>
+                    <span className="bar mt-1.25">
                       <i style={{ width: `${pct}%`, background: 'var(--brand2)' }} />
                     </span>
                     <div className="s">{pct}%</div>
@@ -280,8 +280,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                     <tr>
                       <td
                         colSpan={STAGES.length + 4}
-                        className="gr"
-                        style={{ padding: 22, textAlign: 'center' }}
+                        className="gr p-5.5 text-center"
                       >
                         No orders received on {scope}.
                       </td>
@@ -289,7 +288,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                   )}
                   {clients.length ? (
                     <tr>
-                      <td style={{ fontWeight: 700 }}>All clients</td>
+                      <td className="font-bold">All clients</td>
                       <td className="tot">{os.length}</td>
                       {STAGES.map((st) => (
                         <td className="tot" key={st}>
@@ -348,7 +347,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                   })}
                   {clients.length ? (
                     <tr>
-                      <td style={{ fontWeight: 700 }}>All clients</td>
+                      <td className="font-bold">All clients</td>
                       {products.map((p) => (
                         <td className="tot" key={p}>
                           {os.filter((o) => o.pr === p).length || '—'}
@@ -376,7 +375,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                     label={
                       <>
                         {r.p}{' '}
-                        <span style={{ fontSize: 'var(--t-label)' }}>{PRODUCTS.find((x) => x.id === r.p)?.n}</span>
+                        <span className="text-label">{PRODUCTS.find((x) => x.id === r.p)?.n}</span>
                       </>
                     }
                     value={r.n}

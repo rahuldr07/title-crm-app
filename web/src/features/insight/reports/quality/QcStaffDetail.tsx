@@ -20,6 +20,7 @@ import { criteriaLost, ratersOf } from './qcStats'
 import { QcStaffBudget } from './QcStaffBudget'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { ratioText } from '@/shared/lib/format'
+import { cx } from '@/shared/ui/style'
 
 export function QcStaffDetail({
   name,
@@ -46,7 +47,7 @@ export function QcStaffDetail({
   const staff = useStaff().find((x) => x.n === name)
 
   const back = (
-    <Btn variant="ghost" small style={{ marginBottom: 14 }} onClick={onBack}>
+    <Btn variant="ghost" small className="mb-3.5" onClick={onBack}>
       ← Everyone
     </Btn>
   )
@@ -87,7 +88,7 @@ export function QcStaffDetail({
       {back}
 
       <Card padded>
-        <div className="ch" style={{ border: 'none', padding: '0 0 12px' }}>
+        <div className="ch border-none pt-0 pb-3 px-0">
           <Inline gap={12}>
             <Avatar
               name={name}
@@ -98,8 +99,8 @@ export function QcStaffDetail({
               }
             />
             <div>
-              <h2 style={{ margin: 0, fontSize: 'var(--t-h3)' }}>{name}</h2>
-              <div className="gr" style={{ fontSize: 'var(--t-small)' }}>
+              <h2 className="m-0 text-h3">{name}</h2>
+              <div className="gr text-small">
                 {staff ? staff.dep.map(stageName).join(', ') : 'no longer on staff'} · {mine.length} ratings · {range.label}
               </div>
             </div>
@@ -115,14 +116,9 @@ export function QcStaffDetail({
 
         {sd && t ? (
           <div
-            className="rw"
-            style={{
-              background:
-                sd[1] === 'v' ? 'var(--oktint)' : sd[1] === 'd' ? 'var(--badtint)' : 'var(--warntint)',
-              borderRadius: 9,
-              padding: '12px 14px',
-              marginBottom: 10,
-            }}
+            className="rw rounded-[9px] py-3 px-3.5 mb-2.5"
+            style={{ background:
+                sd[1] === 'v' ? 'var(--oktint)' : sd[1] === 'd' ? 'var(--badtint)' : 'var(--warntint)' }}
           >
             <span>
               <Chip kind={sd[1]}>{sd[0]}</Chip>
@@ -138,10 +134,9 @@ export function QcStaffDetail({
           </div>
         ) : null}
 
-        <div className="rw" style={{ background: gapBg, borderRadius: 9, padding: '12px 14px' }}>
+        <div className="rw rounded-[9px] py-3 px-3.5" style={{ background: gapBg }}>
           <span
-            className={Math.abs(gap) < 0.05 ? 'gr' : gap < 0 ? 'warn' : 'ok'}
-            style={{ fontSize: 'var(--t-lead)' }}
+            className={cx(Math.abs(gap) < 0.05 ? 'gr' : gap < 0 ? 'warn' : 'ok', 'text-lead')}
           >
             {Math.abs(gap) < 0.05 ? '=' : gap < 0 ? '▾' : '▴'}
           </span>
@@ -226,7 +221,7 @@ export function QcStaffDetail({
         </>
       ) : (
         <>
-      <div className="two" style={{ marginTop: 16 }}>
+      <div className="two mt-4">
         <Card padded>
           <Label>Where the marks come off</Label>
           <Note margin="6px 0 12px">
@@ -296,7 +291,7 @@ export function QcStaffDetail({
             <Rows bare>
               {topReasons.map(([why, n]) => (
                 <div className="rw" key={why}>
-                  <span className={n > 1 ? 'warn' : 'gr'} style={{ fontSize: 'var(--t-lead)' }}>
+                  <span className={cx(n > 1 ? 'warn' : 'gr', 'text-lead')}>
                     {n > 1 ? '⚑' : '·'}
                   </span>
                   <span>

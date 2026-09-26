@@ -43,7 +43,7 @@ export function WorkRow({
   return (
     <FlexRow onClick={() => onOpen(item.o.id)} cols={WORKCOLS[mode]}>
       <Cell>
-        <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+        <div className="gr mono text-label">
           {index + 1}
         </div>
       </Cell>
@@ -62,7 +62,7 @@ export function WorkRow({
                 item.who && navigate({ to: '/staff/$personId', params: { personId: item.who } })
               }
             />
-            <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+            <div className="v text-small">
               {owner}
             </div>
           </Inline>

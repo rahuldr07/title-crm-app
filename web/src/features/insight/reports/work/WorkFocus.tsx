@@ -177,9 +177,9 @@ export function WorkFocus({
                   <Cell v={x.dep.map(stageName).join(', ')} tone="gr" />
                   <Cell v={wk.pend} mono tone="warn" />
                   <Cell>
-                    <div className="split" style={{ marginTop: 5 }}>
-                      <span style={{ width: `${wk.pct}%`, background: 'var(--ok)' }} />
-                      <span style={{ width: `${100 - wk.pct}%`, background: 'var(--warn)' }} />
+                    <div className="split mt-1.25">
+                      <span className="bg-ok" style={{ width: `${wk.pct}%` }} />
+                      <span className="bg-warn" style={{ width: `${100 - wk.pct}%` }} />
                     </div>
                     <div className="s">
                       {wk.pct}% of {wk.tot} complete

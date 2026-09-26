@@ -60,7 +60,7 @@ function TurnaroundGroup({
               </tr>
             ))}
             <tr>
-              <td style={{ fontWeight: 700 }}>All</td>
+              <td className="font-bold">All</td>
               <td className="tot">{d.length}</td>
               <td className="tot">{pct}%</td>
               <td className="tot">{late}</td>
@@ -103,7 +103,7 @@ export function TurnaroundOverview({
         <Note margin="6px 0 14px">
           The pale bar is the budget from{' '}
           {mayOpenCompany ? (
-            <Press className="br" style={{ fontWeight: 600 }} onClick={onBudgets}>
+            <Press className="br font-semibold" onClick={onBudgets}>
               Company → Stage budgets
             </Press>
           ) : (
@@ -139,7 +139,7 @@ export function TurnaroundOverview({
         ) : null}
       </Card>
 
-      <div className="pair" style={{ marginTop: 18 }}>
+      <div className="pair mt-4.5">
         <TurnaroundGroup d={d} by="cl" label="client" pct={pct} late={late.length} med={med} />
         <TurnaroundGroup d={d} by="pr" label="product" pct={pct} late={late.length} med={med} />
       </div>
@@ -159,7 +159,7 @@ export function TurnaroundOverview({
                   <Cell v={hh(x.hrs)} mono tone="bad" />
                   <Cell v={`+${hh(x.hrs - x.slaH)}`} mono tone="warn" />
                   <Cell>
-                    <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                    <div className="v text-small">
                       {top ? (
                         <>
                           <b>{stageName(top.st)}</b> took {hh(top.h)} against {hh(top.c)}

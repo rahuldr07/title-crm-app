@@ -161,13 +161,13 @@ export function ByDepartment({
                   {x.tot ? (
                     <>
                       <div className="split">
-                        <span style={{ width: `${x.pct}%`, background: 'var(--ok)' }} />
-                        <span style={{ width: `${100 - x.pct}%`, background: 'var(--warn)' }} />
+                        <span className="bg-ok" style={{ width: `${x.pct}%` }} />
+                        <span className="bg-warn" style={{ width: `${100 - x.pct}%` }} />
                       </div>
                       <div className="s">{x.pct}% complete</div>
                     </>
                   ) : (
-                    <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+                    <span className="gr text-small">
                       not auto-assigned
                     </span>
                   )}
@@ -202,7 +202,7 @@ export function ByDepartment({
 
   return (
     <>
-      <Btn variant="ghost" small style={{ marginBottom: 14 }} onClick={() => setSel('all')}>
+      <Btn variant="ghost" small className="mb-3.5" onClick={() => setSel('all')}>
         ← All departments
       </Btn>
       <EmbedHead
@@ -274,11 +274,11 @@ export function ByDepartment({
               <Cell>
                 {tt ? (
                   <div className="split">
-                    <span style={{ width: `${pct}%`, background: 'var(--ok)' }} />
-                    <span style={{ width: `${100 - pct}%`, background: 'var(--warn)' }} />
+                    <span className="bg-ok" style={{ width: `${pct}%` }} />
+                    <span className="bg-warn" style={{ width: `${100 - pct}%` }} />
                   </div>
                 ) : (
-                  <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+                  <span className="gr text-small">
                     {s.avail === 'ok' ? 'nothing assigned today' : 'unavailable'}
                   </span>
                 )}

@@ -27,13 +27,13 @@ export function QcScoringConfig() {
           Note the direction: <b>1 is the worst outcome and 5 the best</b> — the opposite of what most people
           assume, so the word is shown next to the number everywhere it appears.
         </Note>
-        <div style={{ display: 'grid', gap: 7 }}>
+        <div className="grid gap-1.75">
           {QC_SCALE.map(([score, label, kind]) => (
-            <Inline key={score} gap={12} style={{ padding: '10px 13px', border: '1px solid var(--hair)', borderRadius: 9, background: 'var(--tint)' }}>
+            <Inline key={score} gap={12} className="py-2.5 px-3.25 border border-hair rounded-[9px] bg-tint">
               <Chip kind={kind}>
                 {score} · {label}
               </Chip>
-              <span className="gr" style={{ fontSize: 'var(--t-small)', marginLeft: 'auto' }}>
+              <span className="gr text-small ml-auto">
                 {score === 1 ? 'blocks delivery until resolved' : score <= 3 ? 'logged as a defect' : 'passes'}
               </span>
             </Inline>
@@ -46,13 +46,13 @@ export function QcScoringConfig() {
         <Note bottom={13}>
           One number couldn't say <i>what</i> was wrong. Three can.
         </Note>
-        <div style={{ display: 'grid', gap: 9 }}>
+        <div className="grid gap-2.25">
           {QC_CRITERIA.map(([name, , question]) => (
-            <Inline key={name} align="flex-start" gap={12} style={{ padding: '12px 14px', border: '1px solid var(--hair)', borderRadius: 9 }}>
+            <Inline key={name} align="flex-start" gap={12} className="py-3 px-3.5 border border-hair rounded-[9px]">
               <span className="ok">✓</span>
               <span>
                 <b>{name}</b>
-                <div className="sd gr" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="sd gr text-small">
                   {question}
                 </div>
               </span>
@@ -63,7 +63,7 @@ export function QcScoringConfig() {
 
       <Card padded top={18}>
         <Label>Rules</Label>
-        <div style={{ display: 'grid', gap: 9 }}>
+        <div className="grid gap-2.25">
           {rules.map((r) => (
             <Field
               key={r.k}
@@ -81,7 +81,7 @@ export function QcScoringConfig() {
               label={
                 <span>
                   <b>{r.n}</b>
-                  <div className="sd gr" style={{ fontSize: 'var(--t-small)' }}>
+                  <div className="sd gr text-small">
                     {r.d}
                   </div>
                 </span>
