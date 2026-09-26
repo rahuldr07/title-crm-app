@@ -952,8 +952,9 @@ section is the specification; this file adds only where it sits:
 - `GET /api/auth/sessions` lists the caller's live sessions, marking the current one and the idle
   ones; a session is revoked with `POST /api/auth/sessions/{id}/revoke`, and
   `POST /api/auth/sign-out-everywhere` ends the account's open login challenges first, then every
-  session, the current one included, and forgets its known devices except the browser that asked,
-  so an owner who reacts to an attack keeps one browser that can still sign in. Revoking another
+  session, the current one included, forgets its known devices except the browser that asked, and
+  revokes any pending email-change link, so an owner who reacts to an attack keeps one browser that
+  can still sign in and a stolen session cannot still move the address. Revoking another
   person's
   sessions waits for BE-09's capability and will call `flows.revoke_all_sessions()`;
 - invites, resets, email changes and recovery use one-time links in `account_links`
@@ -998,8 +999,11 @@ section is the specification; this file adds only where it sits:
   account's current password (`POST /api/auth/recovery/complete`), removes every authenticator,
   passkey and recovery code, ends every session and login challenge, revokes every link and mails
   a notice, all under the account lock. It never signs in; the next sign-in enrols a factor again.
-  A wrong password counts on the link's `failures` and the account's counter, and a spent link
-  answers like a wrong password. It lowers 2FA to mailbox plus password, which the spec allows;
+  Before checking the password it claims an attempt exactly as sign-in does (429 `auth.wait` while
+  the account waits or its password is disabled at 50 failures; a known browser is exempt) and
+  gives it back on success. A wrong password counts on the link's `failures` and keeps the claimed
+  attempt, and a spent link answers like a wrong password. It lowers 2FA to mailbox plus password,
+  which the spec allows;
 - `POST /api/auth/password` changes a signed-in person's password given the current one. It
   screens the new password, claims an attempt on the account's counter (429 `auth.wait` while the
   account waits; a known browser is exempt), and on success gives the attempt back, ends every
@@ -1262,7 +1266,8 @@ transactions) are PostgreSQL's behaviour.
   `otp`, `recovery_code`, tokens, cookies, `pan`, `aadhaar`, bank details, `database_url`) at any
   depth, and any key ending `_token`, `_secret`, `_password`, `_key` or `database_url`, in logs,
   Sentry events and Sentry transactions alike. uvicorn's loggers are routed through the same
-  format. The engine hides bound SQL parameters from its errors; PostgreSQL's own message can still
+  format; httpx2 logs only warnings, because its request lines carry URLs such as the Have I Been
+  Pwned range, the first five characters of a password's SHA-1. The engine hides bound SQL parameters from its errors; PostgreSQL's own message can still
   quote a value it could not parse, so database errors in logs are treated as sensitive.
 - **Traces.** When `TITLECRM_SENTRY_DSN` is set, Sentry's OTLP integration receives OpenTelemetry
   spans from FastAPI and SQLAlchemy; carrying the trace into jobs and outside calls comes with the

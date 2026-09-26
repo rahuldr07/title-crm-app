@@ -170,6 +170,7 @@ async def revoke_all_sessions(ctx: RequestContext, account: UUID, keep: bytes | 
     await ctx.db.execute(
         delete(KnownDevice).where(KnownDevice.account_id == account, KnownDevice.token_hash != keep)
     )
+    await revoke_links(ctx, account, LinkPurpose.EMAIL_CHANGE)
     await record(ctx, "sessions.revoked_all", account, {"count": revoked})
     return revoked
 

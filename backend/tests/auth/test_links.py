@@ -1,5 +1,6 @@
 import asyncio
 import re
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -199,6 +200,17 @@ def stepped_up(owner: Engine, client: TestClient) -> None:
             .where(AccountSession.token_hash == digest(client.cookies[COOKIE]))
             .values(step_up_at=func.now())
         )
+
+
+async def spent_while_waiting(owner: Engine, who: UUID, call: Callable[[], Any]) -> Any:
+    loop = asyncio.get_running_loop()
+    with ThreadPoolExecutor(max_workers=1) as pool, owner.connect() as db:
+        db.execute(select(Account.id).where(Account.id == who).with_for_update())
+        racing = loop.run_in_executor(pool, call)
+        await asyncio.sleep(2)
+        change_links(owner, who, failures=5)
+        db.rollback()
+        return await racing
 
 
 async def test_an_admin_invites_and_the_email_link_carries_the_token_after_hash(
@@ -620,6 +632,20 @@ async def test_a_spent_link_does_not_consume_the_authenticator_step(
     assert client.post("/api/auth/sign-in/totp", json={"code": right}).status_code == 200
 
 
+@pytest.mark.concurrency
+async def test_a_link_spent_while_the_reset_waits_for_the_lock_runs_no_factor_check(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email, who, totp, at, _ = await enrolled(client, company_engine, tenant, "late")
+    token = await reset_token(client, company_engine, owner, email)
+    right = totp.at(at + LATER)
+    answer = await spent_while_waiting(owner, who, lambda: reset(client, token, code=right))
+    assert problem(answer) == (422, "auth.second_factor_failed")
+    assert [link.failures for link in links_of(owner, who)] == [5]
+    sign_in(client, email)
+    assert client.post("/api/auth/sign-in/totp", json={"code": right}).status_code == 200
+
+
 async def test_a_reset_works_while_password_guessing_keeps_the_account_waiting(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -767,6 +793,7 @@ async def test_a_recovery_with_a_wrong_password_is_refused_and_counted(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
     email, who, *_ = await enrolled(client, company_engine, tenant, "wrongpw")
+    client.cookies.clear()
     assert forgot(client, email, "/api/auth/recovery").status_code == 202
     token = await link_token(company_engine, owner, who)
     counted = guard(owner, who)[0]
@@ -778,6 +805,34 @@ async def test_a_recovery_with_a_wrong_password_is_refused_and_counted(
     assert live_sessions(owner, who) == 1
     methods = count(owner, "SELECT count(*) FROM totp_credentials WHERE account_id = :who", who)
     assert methods == 1
+
+
+@pytest.mark.concurrency
+async def test_a_link_spent_while_the_recovery_waits_for_the_lock_removes_nothing(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email, who, *_ = await enrolled(client, company_engine, tenant, "latecomer")
+    assert forgot(client, email, "/api/auth/recovery").status_code == 202
+    token = await link_token(company_engine, owner, who)
+    answer = await spent_while_waiting(owner, who, lambda: recover(client, token))
+    assert problem(answer) == (422, "auth.wrong_password")
+    assert [link.failures for link in links_of(owner, who)] == [5]
+    methods = count(owner, "SELECT count(*) FROM totp_credentials WHERE account_id = :who", who)
+    assert (methods, live_sessions(owner, who)) == (1, 1)
+
+
+@pytest.mark.parametrize("failures", [20, 50])
+async def test_recovery_is_refused_while_the_password_waits_or_is_disabled(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine, failures: int
+) -> None:
+    email, who, *_ = await enrolled(client, company_engine, tenant, "guarded")
+    set_guard(owner, tenant, who, failures, datetime.now(UTC) + timedelta(hours=1))
+    client.cookies.clear()
+    assert forgot(client, email, "/api/auth/recovery").status_code == 202
+    token = await link_token(company_engine, owner, who)
+    assert problem(recover(client, token)) == (429, "auth.wait")
+    methods = count(owner, "SELECT count(*) FROM totp_credentials WHERE account_id = :who", who)
+    assert (methods, live_sessions(owner, who), guard(owner, who)[0]) == (1, 1, failures)
 
 
 async def test_a_recovery_link_works_once_and_expires(
@@ -915,6 +970,17 @@ async def test_confirming_changes_the_email_and_notifies_the_old_address(
     client.cookies.clear()
     assert attempt(client, new, PASSWORD).status_code == 200
     assert problem(attempt(client, old, PASSWORD)) == (401, "auth.sign_in_failed")
+
+
+async def test_signing_out_everywhere_revokes_a_pending_email_change(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    who = await account(company_engine, tenant, f"hijacked-{tenant.hex}@acme.example")
+    use(client, await signed_in(company_engine, tenant, who))
+    await change_email(client, owner, f"elsewhere-{tenant.hex}@acme.example")
+    token = await link_token(company_engine, owner, who)
+    assert client.post("/api/auth/sign-out-everywhere", headers=csrf(client)).status_code == 200
+    assert problem(confirm(client, token)) == (410, "auth.link_expired")
 
 
 async def test_a_taken_or_unchanged_address_answers_the_same_and_sends_nothing(

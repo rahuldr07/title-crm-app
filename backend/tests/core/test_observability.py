@@ -5,11 +5,13 @@ import subprocess
 import sys
 from collections.abc import Iterator
 
+import httpx2
 import pytest
 import sentry_sdk
 import structlog
 
 from titlecrm.core.observability import REDACTED, configure_logging, configure_sentry, scrub
+from titlecrm.infrastructure import pwned
 
 
 @pytest.fixture
@@ -56,6 +58,15 @@ def test_uvicorn_lines_go_through_the_same_format(
     access.info("GET /api/x?token=abc")
     line = json.loads(capsys.readouterr().err.splitlines()[-1])
     assert (access.handlers, access.propagate, line["event"]) == ([], True, "GET /api/x?token=abc")
+
+
+async def test_a_breach_check_logs_no_part_of_the_password_hash(
+    restored_logging: None, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure_logging(json=True)
+    monkeypatch.setattr(pwned, "TRANSPORT", httpx2.MockTransport(lambda _: httpx2.Response(200)))
+    assert await pwned.breached("lantern orbit mangrove quietly") is False
+    assert "/range/" not in capsys.readouterr().err
 
 
 def test_the_worker_reports_to_sentry_when_a_dsn_is_set() -> None:

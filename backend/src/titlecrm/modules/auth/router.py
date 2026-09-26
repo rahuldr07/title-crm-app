@@ -556,7 +556,11 @@ async def complete_recovery(
     body: LinkPasswordCreate, request: Request, response: Response
 ) -> NextStepOut:
     await links.complete_recovery(
-        request.app.state.engine, body.token, body.password, client_key(request.scope)
+        request.app.state.engine,
+        body.token,
+        body.password,
+        client_key(request.scope),
+        device_hash(request),
     )
     forget(response, COOKIE)
     return NextStepOut(next="sign_in")

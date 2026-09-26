@@ -61,6 +61,7 @@ NEED_FACTOR = "Confirm it is you with your authenticator, a passkey or a recover
 MISSED = "That did not match; try again, or use another method."
 WRONG = "That is not your current password."
 TAKEN = "Another account in this company already uses that email."
+WAIT = "Too many wrong passwords on this account; try again later."
 EMAIL_FOR = {
     LinkPurpose.INVITE: EmailKind.INVITE,
     LinkPurpose.RESET: EmailKind.RESET,
@@ -156,10 +157,14 @@ async def _locked_link(ctx: RequestContext, link: UUID) -> AccountLink:
     ).scalar_one()
 
 
-async def _missed(ctx: RequestContext, link: UUID, account: UUID) -> None:
+async def _link_missed(ctx: RequestContext, link: UUID) -> None:
     await ctx.db.execute(
         update(AccountLink).where(AccountLink.id == link).values(failures=AccountLink.failures + 1)
     )
+
+
+async def _missed(ctx: RequestContext, link: UUID, account: UUID) -> None:
+    await _link_missed(ctx, link)
     await guards.count_failure(ctx, account)
 
 
@@ -324,11 +329,16 @@ async def complete_reset(
         raise Invalid("auth.second_factor_failed", MISSED, fields={"code": MISSED})
 
 
-async def complete_recovery(engine: AsyncEngine, raw: str, password: str, client: str) -> None:
+async def complete_recovery(
+    engine: AsyncEngine, raw: str, password: str, client: str, device: bytes | None
+) -> None:
     link = await usable_link(engine, raw, LinkPurpose.RECOVERY)
     company = company_of(link.tenant_id, link.account_id)
-    async with transaction(engine, company, read_only=True) as ctx:
+    async with transaction(engine, company) as ctx:
+        claimed = await guards.claim(ctx, link.account_id, device)
         seen = await stored_password(ctx, link.account_id)
+    if claimed.counter is None:
+        raise TooMany("auth.wait", WAIT)
     verified = (await verify_password(password, seen))[0]
     async with transaction(engine, company) as ctx:
         await ctx.set_command("auth.recover")
@@ -336,13 +346,14 @@ async def complete_recovery(engine: AsyncEngine, raw: str, password: str, client
         ok = live(await _locked_link(ctx, link.link_id), LinkPurpose.RECOVERY, ctx.now)
         matched = ok and verified and account.password_hash == seen
         if not matched and ok:
-            await _missed(ctx, link.link_id, link.account_id)
+            await _link_missed(ctx, link.link_id)
             await record(ctx, "recovery.failed", link.account_id, {"client": client})
         elif matched:
             await _claim(ctx, link.link_id, LinkPurpose.RECOVERY)
             for factor in (TotpCredential, Passkey, RecoveryCode):
                 await ctx.db.execute(delete(factor).where(factor.account_id == link.account_id))
             await end_sign_ins(ctx, link.account_id)
+            await guards.give_back(ctx, link.account_id, device, claimed)
             await revoke_links(ctx, link.account_id)
             await record(ctx, "recovery.completed", link.account_id)
             await emails.queue(
@@ -352,6 +363,8 @@ async def complete_recovery(engine: AsyncEngine, raw: str, password: str, client
                 account.email,
                 name=account.name,
             )
+        if not matched and claimed.counter == "account" and claimed.failures == DISABLE_AT:
+            await record(ctx, "password.disabled", link.account_id)
     if not matched:
         raise Invalid("auth.wrong_password", WRONG, fields={"password": WRONG})
 
@@ -369,7 +382,7 @@ async def change_password(
         claimed = await guards.claim(ctx, account, device)
         seen = await stored_password(ctx, account)
     if claimed.counter is None:
-        raise TooMany("auth.wait", "Too many wrong passwords on this account; try again later.")
+        raise TooMany("auth.wait", WAIT)
     if not (await verify_password(body.current_password, seen))[0]:
         async with transaction(engine, company_of(tenant, account)) as ctx:
             await record(ctx, "password_change.failed", account, {"client": client})
