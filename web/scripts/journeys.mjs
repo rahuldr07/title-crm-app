@@ -113,6 +113,16 @@ const lead = async () => {
 const admin = async () => {
   const page = await signIn(ADMIN)
 
+  console.log('\ncommand palette')
+  await open(page, '/dash')
+  await page.keyboard.press('Control+k')
+  const palette = page.getByRole('dialog', { name: 'Search' })
+  await palette.waitFor({ timeout: 5_000 })
+  await page.keyboard.type('county cov')
+  await page.keyboard.press('Enter')
+  await expect('Ctrl+K, a page name and Enter land on that page', async () => new URL(page.url()).pathname === '/counties')
+  await expect('and the palette closes', async () => (await palette.count()) === 0)
+
   console.log('\nregister rows reach their detail screen')
   await open(page, '/company')
   await tab(page, 'Staff')

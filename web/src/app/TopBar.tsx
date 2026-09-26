@@ -14,11 +14,13 @@ export function TopBar({
   drawer,
   burger,
   onToggle,
+  onSearch,
 }: {
   current: string
   drawer: Drawer
   burger: RefObject<HTMLButtonElement | null>
   onToggle: () => void
+  onSearch: () => void
 }) {
   const { me, tenant, theme, toggleTheme, roleLabel, can } = useSession()
   const navigate = useGo()
@@ -71,6 +73,24 @@ export function TopBar({
           · {fmtTime(toIst(now()))} {TZ2}
         </span>
       </div>
+
+      <Btn
+        variant="ghost"
+        small
+        className="flex-none"
+        aria-label="Search"
+        aria-keyshortcuts="Control+K Meta+K"
+        onClick={onSearch}
+      >
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <circle cx="6" cy="6" r="4.5" />
+          <path d="m9.5 9.5 3.5 3.5" />
+        </svg>
+        <span className="max-[820px]:hidden">Search</span>
+        <kbd className="rounded-[5px] border border-hair px-[5px] font-mono text-mini font-medium max-[820px]:hidden pointer-coarse:hidden" aria-hidden>
+          Ctrl K
+        </kbd>
+      </Btn>
 
       <IconButton
         className="ic"

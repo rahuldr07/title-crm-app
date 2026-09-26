@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
+import { CommandPalette } from './CommandPalette'
 import { useUi, type ModalSpec } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { RequireAuth } from './RequireAuth'
@@ -81,6 +82,7 @@ export function AppShell() {
   const { authState, setNavOpen, tenant } = useSession()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
+  const [palette, setPalette] = useState(false)
 
   const shown = useRef(pathname)
   const arrived = useRef(false)
@@ -141,13 +143,20 @@ export function AppShell() {
               side
             )}
             <div className="main" inert={drawer.open}>
-              <TopBar current={current} drawer={drawer} burger={burger} onToggle={() => setOpen(!drawer.open)} />
+              <TopBar
+                current={current}
+                drawer={drawer}
+                burger={burger}
+                onToggle={() => setOpen(!drawer.open)}
+                onSearch={() => setPalette(true)}
+              />
               <main className="wrap anim" id="main" ref={main} tabIndex={-1}>
                 <TenantScope>
                   <Outlet />
                 </TenantScope>
               </main>
             </div>
+            <CommandPalette open={palette} onOpenChange={setPalette} landing={main} />
           </div>
         ) : (
           <div className="authshell">
