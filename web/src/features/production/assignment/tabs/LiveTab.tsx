@@ -17,10 +17,9 @@ import { assigneeOn, pipelineToday } from '@/domain/orders/orders'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
 import type { Arrival } from '@/domain/assignment/day'
 import type { Rule } from '@/data/types'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Inline, Note } from '@/shared/ui/Layout'
-
-const COLS = '40px 130px 80px 90px 80px repeat(5, minmax(96px, 1fr))'
+import { arrivalRows } from '@/features/production/assignment/arrivals'
 
 const ARRIVALS = 'as-arrivals'
 const focusArrivals = () => focusSection(ARRIVALS)
@@ -44,7 +43,36 @@ export function LiveTab({
   const total = orders.length * ASSIGN_STAGES.length
   const peak = Math.max(...run.hourly.map((x) => x.n), 1)
 
-  const shown = hour ? orders.filter((o) => o.hr === hour) : orders.slice(-14).reverse()
+  const rows: DataRow[] = arrivalRows(orders, hour).map(({ o, who: stages }) => ({
+    id: o.id,
+    onClick: () => showTrace(o),
+    c: [
+      { v: o.id, mono: true, s: o.cl },
+      { v: fmtHour(o.hr), mono: true, sort: o.hr },
+      { v: o.pr },
+      { v: o.st, mono: true },
+      ...stages.map(([, who]) => ({
+        ...(who ? { sort: whoName(who) } : {}),
+        raw: who ? (
+          <Inline gap={6}>
+            <Avatar
+              name={whoName(who)}
+              title={`Open ${whoName(who)}`}
+              style={{ width: 21, height: 21, fontSize: 'var(--t-mini)' }}
+              onClick={() => navigate({ to: '/staff/$personId', params: { personId: who } })}
+            />
+            <span className="v text-label">
+              {whoName(who).split(' ')[0]}
+            </span>
+          </Inline>
+        ) : (
+          <span className="chip d text-eyebrow">
+            unplaced
+          </span>
+        ),
+      })),
+    ],
+  }))
 
   const showTrace = (o: Arrival) => {
     const per = new Map(run.assigns.filter((a) => a.o.id === o.id).map((a) => [a.stage, a]))
@@ -236,58 +264,23 @@ export function LiveTab({
         {hour ? `Orders that arrived at ${fmtHour(hour)}` : 'Most recent orders'} — click one to see why it
         went where it did
       </SectionHead>
-      <FlexTable
-        cols={COLS}
+      <DataTable
+        numbered
         min={980}
-        head={['#', 'Order', 'Arrived', 'Product', 'State', ...ASSIGN_STAGES.map(stageName)]}
-      >
-        {shown.map((o, oi) => (
-          <FlexRow key={o.id} onClick={() => showTrace(o)}>
-            <Cell>
-              <div className="gr mono text-label">
-                {oi + 1}
-              </div>
-            </Cell>
-            <Cell>
-              <div className="v mono">{o.id}</div>
-              <div className="s">{o.cl}</div>
-            </Cell>
-            <Cell>
-              <div className="v mono">{fmtHour(o.hr)}</div>
-            </Cell>
-            <Cell>
-              <div className="v">{o.pr}</div>
-            </Cell>
-            <Cell>
-              <div className="v mono">{o.st}</div>
-            </Cell>
-            {ASSIGN_STAGES.map((s) => {
-              const who = assigneeOn(o.id, s)
-              return (
-                <Cell key={s}>
-                  {who ? (
-                    <Inline gap={6}>
-                      <Avatar
-                        name={whoName(who)}
-                        title={`Open ${whoName(who)}`}
-                        style={{ width: 21, height: 21, fontSize: 'var(--t-mini)' }}
-                        onClick={() => navigate({ to: '/staff/$personId', params: { personId: who } })}
-                      />
-                      <span className="v text-label">
-                        {whoName(who).split(' ')[0]}
-                      </span>
-                    </Inline>
-                  ) : (
-                    <span className="chip d text-eyebrow">
-                      unplaced
-                    </span>
-                  )}
-                </Cell>
-              )
-            })}
-          </FlexRow>
-        ))}
-      </FlexTable>
+        cols={[
+          { l: 'Order', w: 130, f: 0 },
+          { l: 'Arrived', w: 80, f: 0 },
+          { l: 'Product', w: 90, f: 0 },
+          { l: 'State', w: 80, f: 0 },
+          ...ASSIGN_STAGES.map((s) => ({ l: stageName(s), w: 96 })),
+        ]}
+        rows={rows}
+        emptyText={
+          hour
+            ? `No orders arrived at ${fmtHour(hour)}. Click another hour above, or click this one again to see the most recent orders.`
+            : 'No orders have arrived today yet. Each one is placed across every stage the moment it lands, and shows here.'
+        }
+      />
       <Note top={12}>
         Every row is one order across all five stages. Click it for the rule-by-rule trace of how each
         name was chosen.

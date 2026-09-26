@@ -311,7 +311,7 @@ export function DataTable({
                       {shownCols.map(({ c, i }) => {
                         const x = r.c[i] ?? {}
                         return (
-                          <div role="cell" className="cell" key={c.id} data-label={cols[i]?.l}>
+                          <div role="cell" className="cell" key={c.id} data-label={cols[i]?.l || undefined}>
                             {x.raw ? (
                               x.raw
                             ) : x.chip ? (

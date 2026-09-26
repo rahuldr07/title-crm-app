@@ -1,93 +1,75 @@
 import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
-import { deliveryOf } from '@/domain/orders/orderState'
 import { Due } from '@/shared/ui/Chip'
 import { SectionHead } from '@/shared/ui/PageHead'
 import type { DayLoad } from '@/domain/orders/dayLoad'
-import { dueOf, orderPlan } from '@/domain/assignment/sla'
 import { fmtDT, fmtHour, TZ } from '@/shared/lib/format'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-
-const QCOLS = '40px 150px 120px 170px 1fr 150px 110px'
-const QMIN = 964
+import { queueRows } from './myDay'
 
 export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }) {
   const navigate = useGo()
   const stageName = useStageName()
+  const rows: DataRow[] = queueRows(open).map(({ id, o, stage, hr, checkpoint: cp, due, sent }) => {
+    const openOrder = () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })
+    return {
+      id,
+      onClick: openOrder,
+      c: [
+        { v: o.id, mono: true, s: `arrived ${fmtHour(hr)}` },
+        { v: o.cl, s: o.pr },
+        {
+          v: stageName(stage),
+          s: cp?.behind ? 'past your checkpoint' : cp ? `by ${fmtDT(cp.at)} ${TZ}` : null,
+          bad: !!cp?.behind,
+        },
+        {
+          raw: (
+            <div className="v text-small">
+              {o.co ? `${o.co}, ${o.st}` : '—'}
+            </div>
+          ),
+          ...(o.co ? { sort: `${o.co}, ${o.st}` } : {}),
+        },
+        { raw: <Due at={due} sent={sent} />, sort: +due },
+        {
+          raw: (
+            <Btn variant="ghost" small onClick={openOrder}>
+              Open
+            </Btn>
+          ),
+        },
+      ],
+    }
+  })
   return (
     <section className="mw-queue">
       <SectionHead id="mwQueue">
         {open.length ? `Your queue — ${open.length} to do` : 'Your queue is clear'}
       </SectionHead>
-
+      <DataTable
+        noun="stages"
+        numbered
+        min={964}
+        cols={[
+          { l: 'Order', w: 150, f: 0 },
+          { l: 'Client', w: 120, f: 0 },
+          { l: 'Your stage', w: 170, f: 0 },
+          { l: 'Property' },
+          { l: 'Due', w: 150, f: 0 },
+          { l: '', w: 110, f: 0 },
+        ]}
+        rows={rows}
+        emptyText={`Everything assigned to you today is done — ${done} stage${done === 1 ? '' : 's'} finished. New work appears here the moment it is assigned to you.`}
+      />
       {open.length ? (
-        <>
-          <FlexTable
-            cols={QCOLS}
-            min={QMIN}
-            head={['#', 'Order', 'Client', 'Your stage', 'Property', 'Due', '']}
-          >
-            {open.map(({ o, stage, hr }, i) => {
-              const plan = orderPlan(o)
-              const cp = plan.rows.find((r) => r.stage === stage)
-              const openOrder = () =>
-                navigate({ to: '/orders/$orderId', params: { orderId: o.id } })
-              return (
-                <FlexRow key={`${o.id}-${stage}-${i}`} onClick={openOrder}>
-                  <Cell>
-                    <div className="gr mono text-label">
-                      {i + 1}
-                    </div>
-                  </Cell>
-                  <Cell>
-                    <div className="v mono">{o.id}</div>
-                    <div className="s">arrived {fmtHour(hr)}</div>
-                  </Cell>
-                  <Cell>
-                    <div className="v">{o.cl}</div>
-                    <div className="s">{o.pr}</div>
-                  </Cell>
-                  <Cell>
-                    <div className="v">{stageName(stage)}</div>
-                    {cp?.behind ? (
-                      <div className="s bad">past your checkpoint</div>
-                    ) : cp ? (
-                      <div className="s gr">by {fmtDT(cp.at)} {TZ}</div>
-                    ) : null}
-                  </Cell>
-                  <Cell>
-                    <div className="v text-small">
-                      {o.co ? `${o.co}, ${o.st}` : '—'}
-                    </div>
-                  </Cell>
-                  <Cell>
-                    <Due at={dueOf(o)} sent={deliveryOf(o)} />
-                  </Cell>
-                  <Cell>
-                    <Btn variant="ghost" small onClick={openOrder}>
-                      Open
-                    </Btn>
-                  </Cell>
-                </FlexRow>
-              )
-            })}
-          </FlexTable>
-          <Note top={10}>
-            Ordered by when it arrived. Your checkpoint is your department’s slice of the client’s
-            promise — not the client deadline itself, which is later.
-          </Note>
-        </>
-      ) : (
-        <Card padded>
-          <Note margin={0}>
-            Everything assigned to you today is done. {done} stage{done === 1 ? '' : 's'}{' '}
-            finished.
-          </Note>
-        </Card>
-      )}
+        <Note top={10}>
+          Ordered by when it arrived. Your checkpoint is your department’s slice of the client’s
+          promise — not the client deadline itself, which is later.
+        </Note>
+      ) : null}
     </section>
   )
 }

@@ -2,8 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useMemo, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Press } from '@/shared/ui/Button'
-import { Chip, Due } from '@/shared/ui/Chip'
-import { Empty } from '@/shared/ui/Banner'
+import { Due } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { Row, Rows } from '@/shared/ui/DetailList'
@@ -13,7 +12,6 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { openExceptions, useOrders } from '@/domain/orders/orders'
 import { STAGES } from '@/data/org'
 import { fmtDate, iso } from '@/shared/lib/format'
-import { orderChipKind, deliveryOf } from '@/domain/orders/orderState'
 import { now } from '@/shared/lib/clock'
 import { atRiskCount, openCount, pastDue, stageCounts } from '@/domain/orders/orderCounts'
 import { receivedOn } from '@/domain/orders/received'
@@ -25,11 +23,9 @@ import { SkeletonValue } from '@/shared/ui/Skeleton'
 import { TeamWishes } from '@/shared/ui/Wishes'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import { useStaff } from '@/domain/people/roster'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-
-const COLS = '40px 130px 110px 1.4fr 150px 190px 130px'
-const MIN_W = 975
+import { dashRows } from './dashboard'
 
 const clickToSee = <span className="text-mini"> · click to see</span>
 
@@ -140,6 +136,28 @@ function Dashboard() {
     })
 
   const openRow = (id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } })
+  const rows: DataRow[] = dashRows(shown, stageName).map(({ o, kind, sent, age }) => ({
+    id: o.id,
+    onClick: () => openRow(o.id),
+    c: [
+      { v: o.id, mono: true, s: o.cl },
+      { v: o.pr },
+      { v: o.prop, s: `${o.co}, ${o.st}` },
+      { v: st(o.stt), chip: kind },
+      { raw: <Due at={o.due} sent={sent} />, sort: +o.due },
+      {
+        raw: (
+          <>
+            <div className="v text-small">
+              {age}
+            </div>
+            {o.flag ? <div className="s bad">{o.flag}</div> : null}
+          </>
+        ),
+        sort: age,
+      },
+    ],
+  }))
 
   const received = receivedOn(orders, iso(now()))
   const delivered = received.filter((o) => !curStageOf(o)).length
@@ -243,55 +261,24 @@ function Dashboard() {
           : 'Past due — needs attention first'}
       </SectionHead>
 
-      {shown.length ? (
-        <FlexTable
-          cols={COLS}
-          min={MIN_W}
-          head={['#', 'Order', 'Product', 'Property', 'Stage', 'Due', 'Age in stage']}
-          wrap="tbl"
-        >
-          {shown.map((o, oi) => (
-            <FlexRow key={o.id} onClick={() => openRow(o.id)}>
-              <Cell>
-                <div className="gr mono text-label">
-                  {oi + 1}
-                </div>
-              </Cell>
-              <Cell>
-                <div className="v mono">{o.id}</div>
-                <div className="s">{o.cl}</div>
-              </Cell>
-              <Cell>
-                <div className="v">{o.pr}</div>
-              </Cell>
-              <Cell>
-                <div className="v">{o.prop}</div>
-                <div className="s">
-                  {o.co}, {o.st}
-                </div>
-              </Cell>
-              <Cell>
-                <Chip kind={orderChipKind(o)}>{st(o.stt)}</Chip>
-              </Cell>
-              <Cell>
-                <Due at={o.due} sent={deliveryOf(o)} />
-              </Cell>
-              <Cell>
-                <div className="v text-small">
-                  {o.age.replace(/ in (.+)$/, (_, s: string) => ` in ${stageName(s)}`)}
-                </div>
-                {o.flag ? <div className="s bad">{o.flag}</div> : null}
-              </Cell>
-            </FlexRow>
-          ))}
-        </FlexTable>
-      ) : (
-        <div className="tbl">
-          <Empty icon="✓">
-            {pipe ? `Nothing in ${st(pipe)} right now.` : 'Nothing past due. The board is clean.'}
-          </Empty>
-        </div>
-      )}
+      <DataTable
+        numbered
+        min={975}
+        cols={[
+          { l: 'Order', w: 130, f: 0 },
+          { l: 'Product', w: 110, f: 0 },
+          { l: 'Property', f: 1.4 },
+          { l: 'Stage', w: 150, f: 0 },
+          { l: 'Due', w: 190, f: 0 },
+          { l: 'Age in stage', w: 130, f: 0 },
+        ]}
+        rows={rows}
+        emptyText={
+          pipe
+            ? `Nothing in ${st(pipe)} right now. Pick another stage above, or click ${st(pipe)} again to go back to the past-due list.`
+            : 'Nothing past due — the board is clean. Click a stage above to see what is moving through it.'
+        }
+      />
 
       {wishes.length ? (
         <>
