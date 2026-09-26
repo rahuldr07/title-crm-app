@@ -38,7 +38,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
               return (
                 <FlexRow key={`${o.id}-${stage}-${i}`} onClick={openOrder}>
                   <Cell>
-                    <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+                    <div className="gr mono text-label">
                       {i + 1}
                     </div>
                   </Cell>
@@ -59,7 +59,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
                     ) : null}
                   </Cell>
                   <Cell>
-                    <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                    <div className="v text-small">
                       {o.co ? `${o.co}, ${o.st}` : '—'}
                     </div>
                   </Cell>

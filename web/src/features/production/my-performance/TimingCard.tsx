@@ -9,14 +9,14 @@ export function TimingCard({ t }: { t: StageWork | null }) {
       <Label>How long your work takes</Label>
       {t ? (
         <>
-          <Inline gap={9} align="baseline" style={{ margin: '8px 0 10px' }}>
-            <b className="mono" style={{ fontSize: 'var(--t-display)' }}>
+          <Inline gap={9} align="baseline" className="mt-2 mb-2.5 mx-0">
+            <b className="mono text-display">
               {ratioText(t.ratio)}
             </b>
             <span className="gr">of the time allowed for your stage, typically</span>
           </Inline>
-          <div style={{ position: 'relative' }}>
-            <div className="bar" style={{ height: 12 }}>
+          <div className="relative">
+            <div className="bar h-3">
               <i
                 style={{
                   width: `${Math.min(100, Math.round(t.ratio * 70))}%`,
@@ -26,15 +26,7 @@ export function TimingCard({ t }: { t: StageWork | null }) {
             </div>
             <span
               aria-hidden="true"
-              style={{
-                position: 'absolute',
-                left: '70%',
-                top: -3,
-                height: 18,
-                width: 2,
-                borderRadius: 1,
-                background: 'var(--ink)',
-              }}
+              className="absolute left-[70%] -top-0.75 h-4.5 w-0.5 rounded-[1px] bg-ink"
             />
           </div>
           <Note plain size="label" margin="6px 0 0">

@@ -185,7 +185,7 @@ export function ExceptionsTab({
                   </Chip>
                 </div>
               </div>
-              <div className="cb" style={{ paddingBottom: 0 }}>
+              <div className="cb pb-0">
                 <Note bottom={13}>
                   {stagesIn(list, stageName)}. {REMEDY[why as ExclusionReason]}
                 </Note>
@@ -203,7 +203,7 @@ export function ExceptionsTab({
                   return (
                     <FlexRow key={key(e)}>
                       <Cell>
-                        <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+                        <div className="gr mono text-label">
                           {ei + 1}
                         </div>
                       </Cell>
@@ -227,7 +227,7 @@ export function ExceptionsTab({
                           alignItems: 'flex-start',
                         }}
                       >
-                        <div style={{ minWidth: 150 }}>
+                        <div className="min-w-37.5">
                           <Select<string>
                             style={{ width: '100%' }}
                             label={`Assign ${e.o.id} ${stageName(e.stage)} manually`}
@@ -247,7 +247,7 @@ export function ExceptionsTab({
                             ]}
                           />
                           {e.why === 'coverage' && e.near?.length ? (
-                            <div className="s gr" style={{ marginTop: 5 }}>
+                            <div className="s gr mt-1.25">
                               Closest: {e.near.slice(0, 2).map(whoName).join(', ')} — {e.o.st} but
                               not {e.o.co}
                             </div>

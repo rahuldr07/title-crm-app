@@ -36,7 +36,7 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
           }
         />
         {locked ? (
-          <p id="asg-locked" className="gr cb" style={{ fontSize: 'var(--t-small)', margin: 0 }}>
+          <p id="asg-locked" className="gr cb text-small m-0">
             {locked}
           </p>
         ) : null}

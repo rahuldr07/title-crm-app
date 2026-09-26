@@ -31,8 +31,8 @@ function MailCard({ m }: { m: MailItem }) {
       <CardHead
         title={
           <div>
-            <h2 style={{ fontSize: 'var(--t-lead)', margin: 0 }}>{m.s}</h2>
-            <div className="gr" style={{ fontSize: 'var(--t-small)', marginTop: 2 }}>
+            <h2 className="text-lead m-0">{m.s}</h2>
+            <div className="gr text-small mt-0.5">
               {m.f} · {fmtDT(m.t)} {TZ}
             </div>
           </div>
@@ -42,14 +42,8 @@ function MailCard({ m }: { m: MailItem }) {
 
       {m.dupe ? (
         <div
-          style={{
-            padding: '11px 20px',
-            background: 'var(--badsoft)',
-            borderBottom: '1px solid color-mix(in srgb, var(--bad) 22%, transparent)',
-            fontSize: 'var(--t-small)',
-            color: 'var(--bad)',
-            fontWeight: 500,
-          }}
+          className="py-2.75 px-5 bg-badsoft text-small text-bad font-medium"
+          style={{ borderBottom: '1px solid color-mix(in srgb, var(--bad) 22%, transparent)' }}
         >
           ⚠ {m.dupe}
         </div>
@@ -57,12 +51,11 @@ function MailCard({ m }: { m: MailItem }) {
 
       <CardBody>
         {m.at.length ? (
-          <Inline wrap gap={8} align={false} style={{ marginBottom: 13 }}>
+          <Inline wrap gap={8} align={false} className="mb-3.25">
             {m.at.map((a) => (
               <span
                 key={a}
-                className="chip pl n"
-                style={{ fontFamily: 'var(--mono)', fontSize: 'var(--t-label)' }}
+                className="chip pl n font-mono text-label"
               >
                 📎 {a}
               </span>
@@ -73,7 +66,7 @@ function MailCard({ m }: { m: MailItem }) {
         <Label>Read from the message</Label>
         <KeyValues rows={m.x.map(([k, v]) => [k, v])} />
 
-        <Inline wrap gap={8} align={false} style={{ marginTop: 15 }}>
+        <Inline wrap gap={8} align={false} className="mt-3.75">
           {m.st === 'ready' ? (
             <Btn
               onClick={() =>

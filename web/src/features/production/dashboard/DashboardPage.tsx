@@ -31,7 +31,7 @@ import { Note } from '@/shared/ui/Layout'
 const COLS = '40px 130px 110px 1.4fr 150px 190px 130px'
 const MIN_W = 975
 
-const clickToSee = <span style={{ fontSize: 'var(--t-mini)' }}> · click to see</span>
+const clickToSee = <span className="text-mini"> · click to see</span>
 
 function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
   if (ot.pct === null) {
@@ -253,7 +253,7 @@ function Dashboard() {
           {shown.map((o, oi) => (
             <FlexRow key={o.id} onClick={() => openRow(o.id)}>
               <Cell>
-                <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+                <div className="gr mono text-label">
                   {oi + 1}
                 </div>
               </Cell>
@@ -277,7 +277,7 @@ function Dashboard() {
                 <Due at={o.due} sent={deliveryOf(o)} />
               </Cell>
               <Cell>
-                <div className="v" style={{ fontSize: 'var(--t-small)' }}>
+                <div className="v text-small">
                   {o.age.replace(/ in (.+)$/, (_, s: string) => ` in ${stageName(s)}`)}
                 </div>
                 {o.flag ? <div className="s bad">{o.flag}</div> : null}

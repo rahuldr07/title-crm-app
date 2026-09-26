@@ -29,7 +29,7 @@ export function OrderNotesTab({ note, notes, onNote, onPost, locked }: Props) {
           onChange={(e) => onNote(e.target.value)}
         />
         {locked ? <Note top={8}>{locked}</Note> : null}
-        <div style={{ marginTop: 10 }}>
+        <div className="mt-2.5">
           <Btn small disabled={!!locked} onClick={onPost}>
             Add note
           </Btn>
@@ -51,7 +51,7 @@ export function OrderNotesTab({ note, notes, onNote, onPost, locked }: Props) {
               <b>{n.by}</b>
               <div className={`sd${n.defect ? ' bad' : ''}`}>{n.text}</div>
             </span>
-            <span className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+            <span className="gr mono text-label">
               {fmtDT(n.at)} {TZ}
             </span>
           </div>

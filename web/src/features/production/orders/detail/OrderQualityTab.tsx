@@ -74,7 +74,7 @@ export function OrderQualityTab({
         <CardHead
           title="Rate the people on this order"
           actions={
-            <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+            <span className="gr text-small">
               {worked.length} stage{worked.length === 1 ? '' : 's'} worked
             </span>
           }
@@ -82,14 +82,14 @@ export function OrderQualityTab({
         {worked.length ? (
           <Rows bare>
             {worked.map((s) => (
-              <div className="rw" style={{ gridTemplateColumns: '1fr', gap: 11 }} key={s}>
+              <div className="rw grid-cols-[1fr] gap-2.75" key={s}>
                 <Inline wrap gap={11}>
                   <Avatar name={whoName(assign[s])} />
                   <span>
                     <b>{whoName(assign[s])}</b>
                     <div className="sd">{stageName(s)}</div>
                   </span>
-                  <span style={{ marginLeft: 'auto' }}>
+                  <span className="ml-auto">
                     {!unrated.includes(s) ? (
                       <Chip kind={ratingChip(stored[s]).kind}>{ratingChip(stored[s]).text}</Chip>
                     ) : (
@@ -144,7 +144,7 @@ export function OrderQualityTab({
         )}
 
         {rateable.length ? (
-          <Inline className="cb" wrap gap={9} align={false} style={{ borderTop: '1px solid var(--hair)' }}>
+          <Inline className="cb border-t border-t-hair" wrap gap={9} align={false}>
             <Btn
               disabled={!mayQc || !ready}
               title={
@@ -162,8 +162,7 @@ export function OrderQualityTab({
               Log a defect instead
             </Btn>
             <span
-              className="gr"
-              style={{ fontSize: 'var(--t-small)', marginLeft: 'auto', alignSelf: 'center' }}
+              className="gr text-small ml-auto self-center"
             >
               A defect attaches to the field and page — that is what feeds the rulebook.
             </span>

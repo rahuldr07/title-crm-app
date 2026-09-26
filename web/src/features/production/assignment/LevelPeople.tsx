@@ -35,10 +35,10 @@ export function LevelPeople({
     <>
       <Card padded top={16}>
         <Inline gap={12} wrap>
-          <div className="lb" style={{ margin: 0 }}>
+          <div className="lb m-0">
             Who is on {level.n}
           </div>
-          <Inline gap={8} style={{ marginLeft: 'auto' }}>
+          <Inline gap={8} className="ml-auto">
             <Field layout="bare" label="Add somebody" className="gr" style={{ fontSize: 'var(--t-label)' }}>
               <Select<string>
                 field
@@ -59,20 +59,12 @@ export function LevelPeople({
             </Field>
           </Inline>
         </Inline>
-        <Inline wrap gap={8} align={false} style={{ marginTop: 13 }}>
+        <Inline wrap gap={8} align={false} className="mt-3.25">
           {held.length ? (
             held.map((x) => (
               <span
                 key={x.id}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  border: '1px solid var(--hair)',
-                  borderRadius: 99,
-                  padding: '5px 6px 5px 5px',
-                  background: 'var(--tint)',
-                }}
+                className="inline-flex items-center gap-2 border border-hair rounded-[99px] py-1.25 pl-1.25 pr-1.5 bg-tint"
               >
                 <Avatar
                   name={x.n}
@@ -80,11 +72,11 @@ export function LevelPeople({
                   style={{ width: 24, height: 24, fontSize: 'var(--t-mini)' }}
                   onClick={() => navigate({ to: '/staff/$personId', params: { personId: x.id } })}
                 />
-                <b style={{ fontSize: 'var(--t-small)' }}>{x.n}</b>
+                <b className="text-small">{x.n}</b>
                 <Btn
                   variant="ghost"
                   small
-                  style={{ padding: '1px 7px' }}
+                  className="py-0.25 px-1.75"
                   title={`Take ${x.n} off ${level.n}`}
                   onClick={() => toast(lv.setPersonLevel(x.id, ''))}
                 >
@@ -93,7 +85,7 @@ export function LevelPeople({
               </span>
             ))
           ) : (
-            <span className="gr" style={{ fontSize: 'var(--t-body)' }}>
+            <span className="gr text-body">
               Nobody yet — add someone above.
             </span>
           )}
@@ -108,7 +100,7 @@ export function LevelPeople({
 
       <Card padded top={16}>
         <div className="lb">The whole ladder</div>
-        <div style={{ marginTop: 8 }}>
+        <div className="mt-2">
           <Rows>
             {levels.map((l) => (
               <div className="rw" key={l.id}>

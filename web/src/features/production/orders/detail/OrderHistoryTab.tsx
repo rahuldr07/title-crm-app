@@ -18,8 +18,8 @@ export function OrderHistoryTab({ rows }: { rows: readonly HistoryRow[] }) {
                 <b>{what}</b>
                 <div className="sd">{detail}</div>
               </span>
-              <span style={{ textAlign: 'right' }}>
-                <div className="mono gr" style={{ fontSize: 'var(--t-label)' }}>
+              <span className="text-right">
+                <div className="mono gr text-label">
                   {fmtDT(at)} {TZ}
                 </div>
                 <div className="sd">{by}</div>

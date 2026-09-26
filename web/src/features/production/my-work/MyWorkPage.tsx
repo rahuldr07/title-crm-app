@@ -285,7 +285,7 @@ export default function MyWork() {
           />
         </Kpis>
 
-        <div className="two" style={{ marginTop: 16, gridAutoFlow: 'row dense' }}>
+        <div className="two mt-4 grid-flow-row-dense">
           <Card padded>
             <Label>Your {month}</Label>
             {(
@@ -317,13 +317,13 @@ export default function MyWork() {
                     <Chip kind={t.c}>{t.n}</Chip>
                   </span>
                   <Bar value={b.left} max={Math.max(1, b.earned)} color="var(--brand2)" />
-                  <span className="mono" style={{ textAlign: 'right' }}>
+                  <span className="mono text-right">
                     {b.left} of {b.earned}
                   </span>
                 </BarGrid>
               )
             })}
-            <div style={{ marginTop: 12 }}>
+            <div className="mt-3">
               <Btn variant="ghost" small onClick={() => navigate({ to: '/leave' })}>
                 Apply for leave
               </Btn>
@@ -332,12 +332,7 @@ export default function MyWork() {
 
           <Card
             padded
-            style={{
-              gridColumn: '-2 / -1',
-              alignSelf: 'stretch',
-              display: 'grid',
-              placeItems: 'center',
-            }}
+            className="col-[-2/-1] self-stretch grid place-items-center"
           >
             <ScoreRing
               band={band}
@@ -370,7 +365,7 @@ export default function MyWork() {
 
         {wk.done ? <FinishedToday finished={finished} done={wk.done} /> : null}
 
-        <div className="two" style={{ marginTop: 18 }}>
+        <div className="two mt-4.5">
           <YourQualityCard
             showScores={showScores}
             pending={qcLog.isPending}

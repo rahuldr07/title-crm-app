@@ -74,7 +74,7 @@ export function RuleEditor({
         </Field>
       </Fields>
 
-      <div className="lb" style={{ marginTop: 18 }}>
+      <div className="lb mt-4.5">
         When an order matches all of these
       </div>
       <Note margin="0 0 10px">
@@ -112,7 +112,7 @@ export function RuleEditor({
       </Fields>
 
       {draft.k !== 'block' ? (
-        <div style={{ marginTop: 18 }}>
+        <div className="mt-4.5">
           <div className="lb">Who it routes to</div>
           <Note margin="0 0 10px">
             Tick the people this rule allows. Narrowing it to nobody is how an order ends up with
@@ -140,7 +140,7 @@ export function RuleEditor({
         </div>
       ) : null}
 
-      <div className={`bnr ${noPool ? 'd' : noCond ? 'r' : 'n'}`} style={{ marginTop: 18 }}>
+      <div className={`bnr ${noPool ? 'd' : noCond ? 'r' : 'n'} mt-4.5`}>
         <span className="bi">·</span>
         <div>
           <b>
@@ -158,17 +158,17 @@ export function RuleEditor({
       </div>
 
       {problem ? (
-        <div className="bnr r" style={{ margin: '14px 0 0' }}>
+        <div className="bnr r mt-3.5 mb-0 mx-0">
           <span className="bi">⚠</span>
           <div>{problem}</div>
         </div>
       ) : null}
 
       {locked ? (
-        <div className="bnr r" style={{ margin: '14px 0 0' }}>
+        <div className="bnr r mt-3.5 mb-0 mx-0">
           <span className="bi">🔒</span>
-          <div style={{ fontSize: 'var(--t-small)' }}>
-            <div className="bt" style={{ fontSize: 'var(--t-small)' }}>
+          <div className="text-small">
+            <div className="bt text-small">
               This rule cannot be switched off or retyped
             </div>
             {draft.k === 'prefer'
@@ -178,10 +178,10 @@ export function RuleEditor({
         </div>
       ) : null}
 
-      <div className="bnr b" style={{ margin: '14px 0 0' }}>
+      <div className="bnr b mt-3.5 mb-0 mx-0">
         <span className="bi">◷</span>
-        <div style={{ fontSize: 'var(--t-small)' }}>
-          <div className="bt" style={{ fontSize: 'var(--t-small)' }}>
+        <div className="text-small">
+          <div className="bt text-small">
             Applies to new orders only
           </div>
           Changing a rule does not move work already in somebody’s queue. A dry run shows what it

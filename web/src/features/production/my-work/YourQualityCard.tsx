@@ -40,7 +40,7 @@ export function YourQualityCard({
         <SkeletonRows rows={3} cols={2} />
       ) : rated.length && qavg !== null ? (
         <>
-          <Inline gap={12} style={{ margin: '8px 0 10px' }}>
+          <Inline gap={12} className="mt-2 mb-2.5 mx-0">
             <ScoreGauge value={qavg} />
             <span className="gr">
               from {rated.length} checks · {rangeLabel}
@@ -53,11 +53,11 @@ export function YourQualityCard({
                 .slice(0, 4)
                 .map((x, i) => (
                   <div className="rw" key={`${x.order}-${i}`}>
-                    <span className="warn" style={{ fontSize: 'var(--t-lead)' }}>
+                    <span className="warn text-lead">
                       ⚑
                     </span>
                     <span>
-                      <b style={{ fontSize: 'var(--t-small)' }}>{x.note}</b>
+                      <b className="text-small">{x.note}</b>
                       <div className="sd gr">
                         {x.crit} · {x.order} · {fmtDate(x.d)}
                       </div>

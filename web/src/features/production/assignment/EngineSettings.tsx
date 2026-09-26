@@ -14,7 +14,7 @@ export function EngineSettings({
   return (
     <Card padded>
       <Label>When the engine runs</Label>
-      <div style={{ display: 'grid', gap: 14 }}>
+      <div className="grid gap-3.5">
         {(
           [
             ['trigger', 'Trigger'],
@@ -37,7 +37,7 @@ export function EngineSettings({
           )
         })}
         {engine.trigger !== 'arrival' || engine.commit !== 'auto' ? (
-          <div className="bnr r" style={{ margin: 0 }}>
+          <div className="bnr r m-0">
             <span className="bi">⚑</span>
             <div>
               <b>The board still shows placement on arrival.</b> The setting is saved; the board

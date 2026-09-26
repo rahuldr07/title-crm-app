@@ -14,6 +14,7 @@ import { now } from '@/shared/lib/clock'
 import { isStatus } from './orderDetail'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 interface Props {
   o: EditedOrder
@@ -216,8 +217,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           {plan.rows.map((r) => (
             <div className="rw" key={r.stage}>
               <span
-                className={r.done ? 'ok' : r.behind ? 'bad' : r.current ? 'warn' : 'gr'}
-                style={{ fontSize: 'var(--t-lead)' }}
+                className={cx(r.done ? 'ok' : r.behind ? 'bad' : r.current ? 'warn' : 'gr', 'text-lead')}
               >
                 {r.done ? '✓' : r.behind ? '⚑' : r.current ? '◷' : '·'}
               </span>
@@ -233,7 +233,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
                         : `by ${fmtDT(r.at)} ${TZ}`}
                 </div>
               </span>
-              <span className="mono gr" style={{ fontSize: 'var(--t-label)' }}>
+              <span className="mono gr text-label">
                 {r.pct}% · {hh(r.hours)}
               </span>
             </div>
@@ -247,7 +247,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
                 {fmtDT(o.due)} {TZ}
               </div>
             </span>
-            <span className="mono gr" style={{ fontSize: 'var(--t-label)' }}>
+            <span className="mono gr text-label">
               {plan.buffer}%
             </span>
           </div>

@@ -13,12 +13,13 @@ import { useCoverage } from '@/domain/counties/counties'
 import { fmtDT, initials, money, toIst, TZ, TZ2 } from '@/shared/lib/format'
 import type { Draft } from './fromMail'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 const NO_LINK: CountyLink = { u: '', s: 'none' }
 
 function AsideLabel({ children }: { children: string }) {
   return (
-    <div className="lb" style={{ marginTop: 20 }}>
+    <div className="lb mt-5">
       {children}
     </div>
   )
@@ -57,15 +58,15 @@ export function NewOrderAside({
   const openPerson = (id: string) => navigate({ to: '/staff/$personId', params: { personId: id } })
   return (
     <aside>
-      <Card padded style={{ position: 'sticky', top: 76 }}>
+      <Card padded className="sticky top-19">
         <Label>Due</Label>
-        <div className="mono" style={{ fontSize: 'var(--t-h3)', fontWeight: 600 }}>
+        <div className="mono text-h3 font-semibold">
           {fmtDT(due.at)}{' '}
-          <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+          <span className="gr text-label">
             {TZ}
           </span>
         </div>
-        <div className="gr mono" style={{ fontSize: 'var(--t-label)', marginTop: 3 }}>
+        <div className="gr mono text-label mt-0.75">
           {fmtDT(toIst(due.at))} {TZ2}
         </div>
         <Note size="label" top={8}>
@@ -94,8 +95,7 @@ export function NewOrderAside({
               return (
                 <p
                   key={t.k}
-                  className={l.s === 'none' ? 'warn' : 'bad'}
-                  style={{ fontSize: 'var(--t-label)', marginTop: 6 }}
+                  className={cx(l.s === 'none' ? 'warn' : 'bad', 'text-label mt-1.5')}
                 >
                   {t.n}: {LSTATE[l.s][0].toLowerCase()}
                   {l.err ? ` — ${l.err}` : ''}
@@ -103,14 +103,14 @@ export function NewOrderAside({
               )
             })}
             {linkTypes.every((t) => (county.links[t.k] ?? NO_LINK).s === 'ok') ? (
-              <p className="ok" style={{ fontSize: 'var(--t-label)', marginTop: 6 }}>
+              <p className="ok text-label mt-1.5">
                 All four links working.
               </p>
             ) : (
               <Btn
                 variant="ghost"
                 small
-                style={{ marginTop: 8 }}
+                className="mt-2"
                 onClick={() => navigate({ to: '/linkcheck' })}
               >
                 Link monitor
@@ -129,7 +129,7 @@ export function NewOrderAside({
             <Btn
               variant="ghost"
               small
-              style={{ marginTop: 8 }}
+              className="mt-2"
               onClick={() => navigate({ to: '/counties' })}
             >
               Add the county
@@ -142,15 +142,14 @@ export function NewOrderAside({
           const a = preview[s]
           const who = a?.who
           return (
-            <Inline key={s} gap={8} style={{ padding: '5px 0', fontSize: 'var(--t-small)' }}>
-              <span className="gr" style={{ width: 82, flex: 'none' }}>
+            <Inline key={s} gap={8} className="py-1.25 px-0 text-small">
+              <span className="gr w-20.5 flex-none">
                 {stageName(s)}
               </span>
               {who ? (
                 <>
                   <Press
-                    className="ava"
-                    style={{ width: 21, height: 21, fontSize: 'var(--t-mini)' }}
+                    className="ava w-5.25 h-5.25 text-mini"
                     title="Open profile"
                     onClick={() => openPerson(who)}
                   >
@@ -165,7 +164,7 @@ export function NewOrderAside({
           )
         })}
         {unplaced ? (
-          <p className="warn" style={{ fontSize: 'var(--t-label)', marginTop: 7 }}>
+          <p className="warn text-label mt-1.75">
             {unplaced} stage{unplaced === 1 ? '' : 's'} would land in the exception queue.
           </p>
         ) : (
@@ -177,7 +176,7 @@ export function NewOrderAside({
         {pricing ? (
           <>
             <AsideLabel>Price</AsideLabel>
-            <dl className="kv" style={{ fontSize: 'var(--t-small)' }}>
+            <dl className="kv text-small">
               <dt>{productId}</dt>
               <dd className="mono">{money(productFee)}</dd>
               {tier.up ? (
@@ -186,20 +185,20 @@ export function NewOrderAside({
                   <dd className="mono">+{money(tier.up)}</dd>
                 </>
               ) : null}
-              <dt style={{ fontWeight: 600 }}>Total</dt>
-              <dd className="mono" style={{ fontWeight: 600 }}>
+              <dt className="font-semibold">Total</dt>
+              <dd className="mono font-semibold">
                 {money(fee)}
               </dd>
             </dl>
           </>
         ) : null}
 
-        <Btn submit style={{ width: '100%', marginTop: 18 }}>
+        <Btn submit className="w-full mt-4.5">
           Create order
         </Btn>
         <Btn
           variant="ghost"
-          style={{ width: '100%', marginTop: 8 }}
+          className="w-full mt-2"
           onClick={() => navigate({ to: '/orders' })}
         >
           Cancel

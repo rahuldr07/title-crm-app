@@ -53,8 +53,7 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
                 >
                   {l?.u ? (
                     <div
-                      className={`ro${isBrokenLink(l) ? ' warn' : ''}`}
-                      style={{ fontSize: 'var(--t-label)', overflowWrap: 'anywhere' }}
+                      className={`ro${isBrokenLink(l) ? ' warn' : ''} text-label wrap-anywhere`}
                     >
                       <WebLink address={l.u} />
                     </div>
@@ -84,7 +83,7 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
               {daysSince(check.last) === 0 ? 'today' : `${daysSince(check.last)} days ago`}.
             </Banner>
           ) : (
-            <p className="ok" style={{ fontSize: 'var(--t-small)', marginTop: 12 }}>
+            <p className="ok text-small mt-3">
               All {linkTypes.length} links working as of the last check.
             </p>
           )}

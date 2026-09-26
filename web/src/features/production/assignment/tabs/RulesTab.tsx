@@ -152,7 +152,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
       <Card top={16}>
         <div className="ch">
           <h2>Rules</h2>
-          <div className="r gr" style={{ fontSize: 'var(--t-small)' }}>
+          <div className="r gr text-small">
             {on} of {rules.length} on
           </div>
         </div>
@@ -161,7 +161,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
             const kind = RULE_KIND[r.k] ?? RULE_KIND.prefer
             return (
               <div className="rw" key={r.id} style={r.on ? undefined : { opacity: 0.55 }}>
-                <span className="mono gr" style={{ width: 16, textAlign: 'right' }}>
+                <span className="mono gr w-4 text-right">
                   {i + 1}
                 </span>
                 <span>
@@ -198,7 +198,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                     })()}
                   </div>
                 </span>
-                <span style={{ display: 'flex', gap: 6, whiteSpace: 'nowrap' }}>
+                <span className="flex gap-1.5 whitespace-nowrap">
                   <Btn
                     variant="ghost"
                     small
@@ -241,7 +241,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
         </div>
       </Card>
 
-      <div className="two" style={{ marginTop: 18 }}>
+      <div className="two mt-4.5">
         <EngineSettings engine={engine} onPick={(k, v) => toast(setEngine(k, v))} />
 
         <Card padded>
@@ -249,10 +249,10 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
           <Note>
             Run the current rules against today’s {run.today.length} orders and see what would move.
           </Note>
-          <Btn style={{ width: '100%', marginTop: 12 }} onClick={() => showDryRun()}>
+          <Btn className="w-full mt-3" onClick={() => showDryRun()}>
             Dry run against today
           </Btn>
-          <Btn variant="ghost" style={{ width: '100%', marginTop: 8 }} onClick={ruleHistory}>
+          <Btn variant="ghost" className="w-full mt-2" onClick={ruleHistory}>
             Rule change history
           </Btn>
           <Note top={12}>

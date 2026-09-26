@@ -33,7 +33,8 @@ export function ScoreRing({ band, label }: { band: ScoreBand | null; label: stri
     <div
       role="img"
       aria-label={label}
-      style={{ position: 'relative', width: SIZE, height: SIZE }}
+      className="relative"
+      style={{ width: SIZE, height: SIZE }}
     >
       <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
         <defs>
@@ -75,16 +76,10 @@ export function ScoreRing({ band, label }: { band: ScoreBand | null; label: stri
           />
         ) : null}
       </svg>
-      <Inline justify="center" gap={4} style={{ position: 'absolute', inset: 0, flexDirection: 'column' }}>
+      <Inline justify="center" gap={4} className="absolute inset-0 flex-col">
         <Bolt className={band ? tone : ''} />
         <div
-          style={{
-            fontSize: 'var(--t-display)',
-            fontWeight: 500,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.1,
-            fontVariantNumeric: 'tabular-nums',
-          }}
+          className="text-display font-medium tracking-[-0.02em] tabular-nums leading-[1.1]"
         >
           {band ? `${band.pct}%` : '—'}
         </div>

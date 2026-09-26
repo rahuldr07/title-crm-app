@@ -27,7 +27,7 @@ export function WhereYouFitCard({
                 <b>{stageName(d)}</b>
               </span>
               <Bar value={st.done + st.pend} max={Math.max(1, dept.tot)} color="var(--brand2)" />
-              <span className="mono gr" style={{ textAlign: 'right' }}>
+              <span className="mono gr text-right">
                 {st.done + st.pend} of {dept.tot}
               </span>
             </BarGrid>

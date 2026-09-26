@@ -56,8 +56,7 @@ export function NeedsYou({ me }: { me: Person }) {
             {talks.map((c) => (
               <Press
                 key={c.other}
-                className="rw tagged"
-                style={{ width: '100%', textAlign: 'left' }}
+                className="rw tagged w-full text-left"
                 label={`${whoName(c.other)} — ${c.last.from === me.id ? 'You: ' : ''}${c.last.b}${c.unread ? `, ${c.unread} unread` : ''}`}
                 onClick={() => setWithId(c.other)}
               >
@@ -65,7 +64,7 @@ export function NeedsYou({ me }: { me: Person }) {
                   <Avatar name={whoName(c.other)} />
                 </span>
                 <span>
-                  <b style={{ fontSize: 'var(--t-body)' }}>{whoName(c.other)}</b>
+                  <b className="text-body">{whoName(c.other)}</b>
                   <div className="sd chat-last">
                     {c.last.from === me.id ? 'You: ' : ''}
                     {c.last.b}
@@ -86,8 +85,7 @@ export function NeedsYou({ me }: { me: Person }) {
           {updates.map((u) => (
             <Press
               key={u.id}
-              className="rw tagged"
-              style={{ width: '100%', textAlign: 'left' }}
+              className="rw tagged w-full text-left"
               title={`Chat with ${whoName(u.who)}`}
               label={`${u.kind}: ${whoName(u.who)} — ${u.b}, ${fmtDate(u.d)}${unreadFrom(chats, me.id, u.who) ? `, ${unreadFrom(chats, me.id, u.who)} unread` : ''}. Chat`}
               onClick={() => setWithId(u.who)}
@@ -96,11 +94,11 @@ export function NeedsYou({ me }: { me: Person }) {
                 <Chip kind={UPDKIND[u.kind] ?? 'n'}>{u.kind}</Chip>
               </span>
               <span>
-                <b style={{ fontSize: 'var(--t-body)' }}>{whoName(u.who)}</b>
+                <b className="text-body">{whoName(u.who)}</b>
                 <div className="sd">{u.b}</div>
                 <div className="sd gr">{fmtDate(u.d)}</div>
               </span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className="flex items-center gap-2">
                 <UnreadDot n={unreadFrom(chats, me.id, u.who)} />
                 <span className="chat-go">Chat →</span>
               </span>
@@ -151,8 +149,8 @@ function Chat({
           ← Back
         </Btn>
         <Avatar name={person?.n ?? null} />
-        <span style={{ minWidth: 0 }}>
-          <b style={{ fontSize: 'var(--t-body)' }}>{person?.n ?? 'Unknown person'}</b>
+        <span className="min-w-0">
+          <b className="text-body">{person?.n ?? 'Unknown person'}</b>
           <div className="chat-sub">{person?.dep.map(stageName).join(', ') || 'No department'}</div>
         </span>
       </div>

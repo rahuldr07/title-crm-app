@@ -56,7 +56,7 @@ export default function MyPerformance() {
     return (
       <>
         <PageHead title="How I’m doing" />
-        <Card padded style={{ maxWidth: 620 }}>
+        <Card padded className="max-w-155">
           <Banner
             kind="r"
             icon="⚿"
@@ -276,7 +276,7 @@ export default function MyPerformance() {
 
           {oneOffs.length ? <OneOffs oneOffs={oneOffs} below={below} /> : null}
 
-          <div className="two" style={{ marginTop: 18 }}>
+          <div className="two mt-4.5">
             <CriteriaCard axes={axes} strongest={strongest} raised={below.length} checked={rows.length} />
             <TimingCard t={t} />
           </div>

@@ -58,24 +58,17 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
 
       <Card padded>
         <Label>Load through the day, by hour {TZ}</Label>
-        <Inline gap={5} align="flex-end" style={{ height: 150, marginTop: 6 }}>
+        <Inline gap={5} align="flex-end" className="h-37.5 mt-1.5">
           {run.hourly.map((h) => {
             const used = Object.values(h.load).reduce((a, b) => a + b, 0)
             const pct = totalCap ? Math.round((used / totalCap) * 100) : 0
             return (
               <div
                 key={h.hr}
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'flex-end',
-                  height: '100%',
-                  gap: 4,
-                }}
+                className="flex-1 flex flex-col justify-end h-full gap-1"
                 title={`${fmtHour(h.hr)} — ${pct}% of total capacity used`}
               >
-                <span className="mono gr" style={{ fontSize: 'var(--t-eyebrow)', textAlign: 'center' }}>
+                <span className="mono gr text-eyebrow text-center">
                   {pct}%
                 </span>
                 <span
@@ -85,7 +78,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                     height: `${Math.min(100, pct)}%`,
                   }}
                 />
-                <span className="mono gr" style={{ fontSize: 'var(--t-mini)', textAlign: 'center' }}>
+                <span className="mono gr text-mini text-center">
                   {h.hr}
                 </span>
               </div>
@@ -120,8 +113,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                     <>
                       {' '}
                       <span
-                        className={`chip ${labelOf(AVAIL, availOf(s))[1]}`}
-                        style={{ fontSize: 'var(--t-eyebrow)', padding: '1px 7px' }}
+                        className={`chip ${labelOf(AVAIL, availOf(s))[1]} text-eyebrow py-0.25 px-1.75`}
                       >
                         {labelOf(AVAIL, availOf(s))[0]}
                       </span>
@@ -174,12 +166,12 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
           <MatrixTable label="Availability today">
             <thead>
               <tr>
-                <Th style={{ textAlign: 'left' }}>Staff</Th>
-                <Th style={{ textAlign: 'left' }}>Departments</Th>
+                <Th className="text-left">Staff</Th>
+                <Th className="text-left">Departments</Th>
                 <Th num>Target</Th>
                 <Th num>Load</Th>
                 <Th num>Room</Th>
-                <Th style={{ textAlign: 'left' }}>Status</Th>
+                <Th className="text-left">Status</Th>
               </tr>
             </thead>
             <tbody>

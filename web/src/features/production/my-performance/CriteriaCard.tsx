@@ -46,16 +46,10 @@ export function CriteriaCard({
       ))}
       {strongest.length ? (
         <div
-          className="rw"
-          style={{
-            background: 'var(--oksoft)',
-            border: '1px solid color-mix(in srgb, var(--ok) 28%, transparent)',
-            borderRadius: 9,
-            padding: '11px 13px',
-            marginTop: 12,
-          }}
+          className="rw bg-oksoft rounded-[9px] py-2.75 px-3.25 mt-3"
+          style={{ border: '1px solid color-mix(in srgb, var(--ok) 28%, transparent)' }}
         >
-          <span className="ok" style={{ fontSize: 'var(--t-lead)' }}>
+          <span className="ok text-lead">
             ✓
           </span>
           <span>

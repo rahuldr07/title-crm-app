@@ -120,7 +120,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                     View
                   </Btn>
                 ) : (
-                  <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+                  <span className="gr text-small">
                     no image
                   </span>
                 )}
@@ -131,7 +131,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                 ) : d.extraction === 'review' ? (
                   <Chip kind="r">Needs review</Chip>
                 ) : (
-                  <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+                  <span className="gr text-small">
                     —
                   </span>
                 )}

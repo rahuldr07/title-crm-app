@@ -64,46 +64,37 @@ export function LiveTab({
             const who = assigneeOn(o.id, s)
             return (
               <Card key={s} bottom={11}>
-                <div className="ch" style={{ padding: '11px 15px' }}>
-                  <h2 style={{ fontSize: 'var(--t-body)', margin: 0 }}>{stageName(s)}</h2>
+                <div className="ch py-2.75 px-3.75">
+                  <h2 className="text-body m-0">{stageName(s)}</h2>
                   <div className="r">
                     {who ? (
                       <>
-                        <span className="ava" style={{ width: 22, height: 22, fontSize: 'var(--t-mini)' }}>
+                        <span className="ava w-5.5 h-5.5 text-mini">
                           {initials(whoName(who))}
                         </span>
-                        <b style={{ fontSize: 'var(--t-small)' }}>{whoName(who)}</b>
+                        <b className="text-small">{whoName(who)}</b>
                       </>
                     ) : (
                       <Chip kind="d">Not placed</Chip>
                     )}
                   </div>
                 </div>
-                <div className="cb" style={{ padding: '11px 15px' }}>
+                <div className="cb py-2.75 px-3.75">
                   {steps.map((tr, i) => {
                     const rule = rules.find((r) => r.id === tr.r)
                     return (
                       <div
                         key={`${tr.r}-${i}`}
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: '34px 1fr 60px',
-                          gap: 10,
-                          alignItems: 'center',
-                          padding: '5px 0',
-                          fontSize: 'var(--t-small)',
-                        }}
+                        className="grid grid-cols-[34px_1fr_60px] gap-2.5 items-center py-1.25 px-0 text-small"
                       >
                         <span
-                          className={`chip ${rule ? RULE_KIND[rule.k][1] : 'n'}`}
-                          style={{ fontSize: 'var(--t-mini)', padding: '1px 6px' }}
+                          className={`chip ${rule ? RULE_KIND[rule.k][1] : 'n'} text-mini py-0.25 px-1.5`}
                         >
                           {tr.r}
                         </span>
                         <span>{tr.note}</span>
                         <span
-                          className="mono gr"
-                          style={{ textAlign: 'right', fontSize: 'var(--t-label)' }}
+                          className="mono gr text-right text-label"
                         >
                           {tr.left} left
                         </span>
@@ -112,8 +103,7 @@ export function LiveTab({
                   })}
                   {e ? (
                     <div
-                      className={`bnr ${who ? 'v' : 'd'}`}
-                      style={{ margin: '9px 0 0', padding: '9px 12px', fontSize: 'var(--t-small)' }}
+                      className={`bnr ${who ? 'v' : 'd'} mt-2.25 mb-0 mx-0 py-2.25 px-3 text-small`}
                     >
                       <span className="bi">{who ? '✓' : '⚑'}</span>
                       <div>
@@ -210,19 +200,19 @@ export function LiveTab({
 
       <SectionHead id={ARRIVALS}>Arrivals by hour, {TZ} — click to filter</SectionHead>
       <Card padded>
-        <div style={{ overflowX: 'auto' }}>
+        <div className="overflow-x-auto">
         <div className="hbars">
           {run.hourly.map((h) => {
             const on = hour === h.hr
             return (
               <Press
-                className="hbar"
+                className="hbar p-0"
                 key={h.hr}
                 aria-pressed={on}
                 label={`${h.n} orders at ${fmtHour(h.hr)}`}
                 title={`${h.n} orders at ${fmtHour(h.hr)}`}
                 onClick={() => setHour(on ? null : h.hr)}
-                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
               >
                 <div className="hbar-n mono">{h.n}</div>
                 <div className="hbar-t">
@@ -254,7 +244,7 @@ export function LiveTab({
         {shown.map((o, oi) => (
           <FlexRow key={o.id} onClick={() => showTrace(o)}>
             <Cell>
-              <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+              <div className="gr mono text-label">
                 {oi + 1}
               </div>
             </Cell>
@@ -283,12 +273,12 @@ export function LiveTab({
                         style={{ width: 21, height: 21, fontSize: 'var(--t-mini)' }}
                         onClick={() => navigate({ to: '/staff/$personId', params: { personId: who } })}
                       />
-                      <span className="v" style={{ fontSize: 'var(--t-label)' }}>
+                      <span className="v text-label">
                         {whoName(who).split(' ')[0]}
                       </span>
                     </Inline>
                   ) : (
-                    <span className="chip d" style={{ fontSize: 'var(--t-eyebrow)' }}>
+                    <span className="chip d text-eyebrow">
                       unplaced
                     </span>
                   )}

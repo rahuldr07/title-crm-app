@@ -8,21 +8,21 @@ export function OneOffs({ oneOffs, below }: { oneOffs: [reason: string, count: n
   return (
     <>
       <SectionHead>Worth knowing — these came up once</SectionHead>
-      <Card style={{ overflow: 'hidden' }}>
+      <Card className="overflow-hidden">
         <Rows bare>
           {oneOffs.map(([reason]) => {
             const x = below.find((y) => y.note === reason)
             return (
               <div className="rw" key={reason}>
-                <span className="gr" style={{ fontSize: 'var(--t-lead)' }}>
+                <span className="gr text-lead">
                   ○
                 </span>
                 <span>
-                  <b style={{ fontSize: 'var(--t-body)' }}>{reason}</b>
+                  <b className="text-body">{reason}</b>
                   <div className="sd gr">
                     {x?.crit} · {x?.order} · {x ? fmtDate(x.d) : ''}
                   </div>
-                  <div className="sd" style={{ marginTop: 5 }}>
+                  <div className="sd mt-1.25">
                     {QC_FIX[reason] ?? ''}
                   </div>
                 </span>

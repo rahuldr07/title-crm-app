@@ -3,6 +3,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { QC_FIX } from '@/data/quality'
 import { Note } from '@/shared/ui/Layout'
+import { cx } from '@/shared/ui/style'
 
 export function DepartmentFaults({ dept, top }: { dept: string; top: [reason: string, count: number][] }) {
   const stageName = useStageName()
@@ -13,14 +14,14 @@ export function DepartmentFaults({ dept, top }: { dept: string; top: [reason: st
         <Label>What {stageName(dept)} keeps losing marks on</Label>
         {top.length ? (
           top.map(([reason, n]) => (
-            <div className="rw" style={{ padding: '9px 0' }} key={reason}>
-              <span className={n > 2 ? 'warn' : 'gr'} style={{ fontSize: 'var(--t-lead)' }}>
+            <div className="rw py-2.25 px-0" key={reason}>
+              <span className={cx(n > 2 ? 'warn' : 'gr', 'text-lead')}>
                 {n > 2 ? '⚑' : '○'}
               </span>
               <span>
-                <b style={{ fontSize: 'var(--t-body)' }}>{reason}</b>
+                <b className="text-body">{reason}</b>
                 <div className="sd gr">{n} across the department</div>
-                <div className="sd" style={{ marginTop: 4 }}>
+                <div className="sd mt-1">
                   {QC_FIX[reason] ?? ''}
                 </div>
               </span>

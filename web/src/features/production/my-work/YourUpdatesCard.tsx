@@ -10,7 +10,7 @@ import { Note } from '@/shared/ui/Layout'
 export function YourUpdatesCard({ updates, onAdd }: { updates: Update[]; onAdd: () => void }) {
   return (
     <Card padded top={18}>
-      <div className="ch" style={{ border: 'none', padding: '0 0 10px' }}>
+      <div className="ch border-none pt-0 pb-2.5 px-0">
         <Label>What you wrote</Label>
         <div className="r">
           <Btn small onClick={onAdd}>

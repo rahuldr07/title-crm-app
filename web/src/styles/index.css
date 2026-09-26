@@ -34,6 +34,8 @@
   --text-h3: var(--t-h3);
   --text-h2: var(--t-h2);
   --text-lead: var(--t-lead);
+  --text-h1: var(--t-h1);
+  --text-display: var(--t-display);
   --animate-skel: skel 1.4s ease infinite;
 
   @keyframes skel {

@@ -30,12 +30,12 @@ export function HabitCards({
         return (
           <Card padded key={reason} bottom={12}>
             <Inline gap={12} align="flex-start">
-              <span className="warn" style={{ fontSize: 'var(--t-h3)', lineHeight: 1.2 }}>
+              <span className="warn text-h3 leading-[1.2]">
                 ⚑
               </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 'var(--t-lead)', fontWeight: 650 }}>{reason}</div>
-                <div className="gr" style={{ fontSize: 'var(--t-small)', marginTop: 2 }}>
+              <div className="flex-1 min-w-0">
+                <div className="text-lead font-[650]">{reason}</div>
+                <div className="gr text-small mt-0.5">
                   {n} times in {rangeLabel}
                   {stillHappening === 0 ? (
                     <>
@@ -50,16 +50,10 @@ export function HabitCards({
                   ) : null}
                 </div>
                 <div
-                  className="rw"
-                  style={{
-                    background: 'var(--brandsoft)',
-                    border: '1px solid color-mix(in srgb, var(--brand) 22%, transparent)',
-                    borderRadius: 9,
-                    padding: '12px 14px',
-                    marginTop: 11,
-                  }}
+                  className="rw bg-brandsoft rounded-[9px] py-3 px-3.5 mt-2.75"
+                  style={{ border: '1px solid color-mix(in srgb, var(--brand) 22%, transparent)' }}
                 >
-                  <span className="brand" style={{ fontSize: 'var(--t-lead)' }}>
+                  <span className="brand text-lead">
                     →
                   </span>
                   <span>
@@ -70,7 +64,7 @@ export function HabitCards({
                   </span>
                   <span />
                 </div>
-                <div className="gr" style={{ fontSize: 'var(--t-label)', marginTop: 9 }}>
+                <div className="gr text-label mt-2.25">
                   On {below.filter((x) => x.note === reason).map((x) => x.order).join(', ')}
                 </div>
               </div>

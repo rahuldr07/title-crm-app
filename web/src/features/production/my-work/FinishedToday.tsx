@@ -19,7 +19,7 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
             <div className="rw" key={`${i.o.id}-${i.stage}-${idx}`}>
               <span className="ok">✓</span>
               <span>
-                <b className="mono" style={{ fontSize: 'var(--t-small)' }}>
+                <b className="mono text-small">
                   {i.o.id}
                 </b>{' '}
                 <span className="gr">{stageName(i.stage)}</span>
@@ -27,7 +27,7 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
                   {i.o.cl} · {i.o.pr}
                 </div>
               </span>
-              <span className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+              <span className="gr mono text-label">
                 {fmtHour(i.hr)}
               </span>
             </div>
@@ -35,7 +35,7 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
           {list.hidden ? (
             <div className="rw">
               <span className="gr">·</span>
-              <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+              <span className="gr text-small">
                 and {list.hidden} more
               </span>
               <span>

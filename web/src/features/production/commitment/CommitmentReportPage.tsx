@@ -14,6 +14,7 @@ import { TZ, fmtDT, money } from '@/shared/lib/format'
 import { countyName } from '@/domain/counties/counties'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
+import { cx } from '@/shared/ui/style'
 
 const TABS = ['Capture', 'Preview', 'Documents'] as const
 type Tab = (typeof TABS)[number]
@@ -104,7 +105,7 @@ export default function CommitmentReport() {
         {tab === 'Preview' ? (
           <Card padded>
             <CardHead title={`${o.pr} — ${o.id}`} actions={<Chip kind="b">{o.cl}</Chip>} />
-            <div style={{ marginTop: 16 }}>
+            <div className="mt-4">
               <KeyValues
                 rows={[
                   ['Order number', <span className="mono">{o.id}</span>],
@@ -130,7 +131,7 @@ export default function CommitmentReport() {
             <Rows>
               {docs.map(([name, ready]) => (
                 <div className="rw" key={name}>
-                  <span className={ready ? 'ok' : 'gr'} style={{ fontSize: 'var(--t-lead)' }}>
+                  <span className={cx(ready ? 'ok' : 'gr', 'text-lead')}>
                     {ready ? '✓' : '·'}
                   </span>
                   <span>

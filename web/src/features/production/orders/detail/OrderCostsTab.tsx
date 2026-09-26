@@ -48,12 +48,12 @@ export function OrderCostsTab({ costs, fee, costTotal, onAdd }: Props) {
           <Empty icon="$">Nothing has been paid out on this order yet.</Empty>
         )}
       </FlexTable>
-      <Inline className="cb" wrap gap={12} align={false} style={{ borderTop: '1px solid var(--hair)' }}>
-        <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+      <Inline className="cb border-t border-t-hair" wrap gap={12} align={false}>
+        <span className="gr text-small">
           Search fee {money(fee)} + costs {money(costTotal)} =
         </span>
         <b className="mono">{money(r2(fee + costTotal))}</b>
-        <span className="gr" style={{ fontSize: 'var(--t-small)', marginLeft: 'auto' }}>
+        <span className="gr text-small ml-auto">
           Costs are reimbursed at cost — no margin applied.
         </span>
       </Inline>

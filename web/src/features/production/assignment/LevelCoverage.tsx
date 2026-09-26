@@ -31,15 +31,15 @@ function PillRow({
   children: React.ReactNode
 }) {
   return (
-    <div style={{ marginTop: 20 }}>
-      <Inline align="baseline" gap={10} style={{ marginBottom: 9 }}>
-        <div className="lb" style={{ margin: 0 }}>
+    <div className="mt-5">
+      <Inline align="baseline" gap={10} className="mb-2.25">
+        <div className="lb m-0">
           {label}
         </div>
-        <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+        <span className="gr text-label">
           {count} of {total}
         </span>
-        <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+        <span className="ml-auto flex gap-1.5">
           <Btn variant="ghost" small disabled={count === total} title={count === total ? 'Already all of them' : undefined} onClick={onAll}>
             All
           </Btn>
@@ -117,15 +117,15 @@ export function LevelCoverage({
         })}
       </PillRow>
 
-      <div style={{ marginTop: 20 }}>
-        <Inline align="baseline" gap={10} wrap style={{ marginBottom: 9 }}>
-          <div className="lb" style={{ margin: 0 }}>
+      <div className="mt-5">
+        <Inline align="baseline" gap={10} wrap className="mb-2.25">
+          <div className="lb m-0">
             States
           </div>
-          <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+          <span className="gr text-label">
             {level.states === 'all' ? 'every state' : `${chosenStates.length} of ${EVERYSTATE().length}`}
           </span>
-          <span style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <span className="ml-auto flex flex-wrap gap-1.5 items-center">
             <Select<string>
               label={`Add a state to ${level.n}`}
               style={{ minWidth: 170, fontSize: 'var(--t-small)' }}
@@ -165,7 +165,7 @@ export function LevelCoverage({
         </Inline>
         <Inline wrap gap={6} align={false}>
           {level.states === 'all' ? (
-            <span className="gr" style={{ fontSize: 'var(--t-body)' }}>
+            <span className="gr text-body">
               Every state in the country — including any you have not taken work in yet.
             </span>
           ) : chosenStates.length ? (
@@ -175,7 +175,7 @@ export function LevelCoverage({
               </Pill>
             ))
           ) : (
-            <span className="gr" style={{ fontSize: 'var(--t-body)' }}>
+            <span className="gr text-body">
               No states yet — add one above.
             </span>
           )}
@@ -183,12 +183,12 @@ export function LevelCoverage({
       </div>
 
       {shownStates.length ? (
-        <div style={{ marginTop: 20 }}>
-          <Inline align="baseline" gap={10} style={{ marginBottom: 4 }}>
-            <div className="lb" style={{ margin: 0 }}>
+        <div className="mt-5">
+          <Inline align="baseline" gap={10} className="mb-1">
+            <div className="lb m-0">
               Counties
             </div>
-            <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+            <span className="gr text-label">
               a state with none unticked means the whole state
             </span>
           </Inline>
@@ -198,10 +198,10 @@ export function LevelCoverage({
             return (
               <div key={st} className="covrow">
                 <span className="covrow-st">
-                  <b className="mono" style={{ fontSize: 'var(--t-small)' }}>
+                  <b className="mono text-small">
                     {st}
                   </b>
-                  <span className="gr" style={{ fontSize: 'var(--t-label)' }}>
+                  <span className="gr text-label">
                     {' '}
                     {stateName(st)}
                   </span>
@@ -216,7 +216,7 @@ export function LevelCoverage({
                     )
                   })}
                   {have.length ? null : (
-                    <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+                    <span className="gr text-small">
                       No counties on file — this level covers the whole state.
                     </span>
                   )}
@@ -278,7 +278,7 @@ export function LevelCoverage({
                             <b>{p.n}</b>
                             <div className="sd">{p.dep.map(stageName).join(', ')}</div>
                           </span>
-                          <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+                          <span className="gr text-small">
                             on this level
                           </span>
                         </div>

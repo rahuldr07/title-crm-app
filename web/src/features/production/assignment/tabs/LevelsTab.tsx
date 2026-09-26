@@ -52,7 +52,7 @@ export function LevelsTab() {
                   </b>
                   <div className="sd gr">was {m.before}</div>
                 </span>
-                <span className="gr" style={{ fontSize: 'var(--t-small)' }}>
+                <span className="gr text-small">
                   {m.after}
                 </span>
               </div>
