@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from uuid import UUID, uuid7
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, text
 from sqlalchemy.exc import IntegrityError
@@ -13,6 +13,7 @@ from titlecrm.core.counters import next_number
 from titlecrm.core.dependencies import Command, Identity, Query, identity
 from titlecrm.core.models import Counter, TenantCounter
 from titlecrm.main import create_app
+from titlecrm.modules.permissions import capabilities_of
 
 LATE_FAILURE = (
     "CREATE TEMP TABLE probe (x int, CONSTRAINT probe_x UNIQUE (x) DEFERRABLE INITIALLY DEFERRED)"
@@ -132,3 +133,23 @@ def test_a_database_failure_reaches_the_server_log(
     with TestClient(app) as client, pytest.raises(IntegrityError):
         client.post("/api/probe/duplicate")
     settings.cache_clear()
+
+
+def test_without_a_resolver_a_session_holds_nothing(
+    app_url: str, tenant: UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = probe_app()
+
+    async def identify(request: Request) -> Identity:
+        return Identity(tenant, UserActor(uuid7()), frozenset({"orders.create"}))
+
+    app.state.identify = identify
+    del app.state.resolve
+    with serve(app, app_url, monkeypatch) as client:
+        response = client.post("/api/probe/number")
+    settings.cache_clear()
+    assert (response.status_code, response.json()["code"]) == (403, "permissions.missing")
+
+
+def test_create_app_wires_the_resolver() -> None:
+    assert create_app().state.resolve is capabilities_of

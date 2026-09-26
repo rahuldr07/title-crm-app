@@ -17,6 +17,7 @@ from starlette.middleware import Middleware
 from scripts.contract import CONTRACT, render
 from tests.auth.conftest import ORIGIN, PADDING, RP_ID, account, master_keyset
 from tests.conftest import provision
+from tests.permissions.conftest import join_role
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.core.middleware import FloodLimitMiddleware
@@ -27,6 +28,7 @@ from titlecrm.modules.auth.flows import new_token
 from titlecrm.modules.auth.guards import ClientFailures
 from titlecrm.modules.auth.models import AccountSession, LoginChallenge
 from titlecrm.modules.auth.rules import ABSOLUTE, CHALLENGE_LIFETIME
+from titlecrm.modules.permissions.models import BuiltinRole
 
 PREFIXES = ("/api/", "/public/v1/", "/hooks/v1/", "/health/")
 WRONG_ANSWER = SchemathesisConfig.from_dict(
@@ -34,8 +36,9 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
         "operations": [
             {
                 "include-path-regex": (
-                    "^/api/auth/((step-up|unlock|links|password-reset)/|invite/accept$"
+                    "^/api/(auth/((step-up|unlock|links|password-reset)/|invite/accept$"
                     "|recovery/complete$|password$|email-change/confirm$)"
+                    "|permissions/changes|audit/entries$)"
                 ),
                 "checks": {
                     "positive_data_acceptance": {
@@ -110,6 +113,7 @@ class Fuzzer:
                     method="password+totp",
                     last_seen_at=func.now(),
                     expires_at=func.now() + ABSOLUTE,
+                    step_up_at=func.now(),
                     **who,
                 )
             )
@@ -128,7 +132,9 @@ class Fuzzer:
 @pytest.fixture
 async def fuzzer(contract: OpenApiSchema, company_engine: AsyncEngine, owner: Engine) -> Fuzzer:
     tenant = await provision(company_engine)
-    return Fuzzer(owner, tenant, await account(company_engine, tenant, f"fuzz-{tenant.hex}@x.co"))
+    who = await account(company_engine, tenant, f"fuzz-{tenant.hex}@x.co")
+    await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
+    return Fuzzer(owner, tenant, who)
 
 
 def test_the_committed_contract_is_current() -> None:

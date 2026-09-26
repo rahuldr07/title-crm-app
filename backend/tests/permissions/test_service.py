@@ -1,0 +1,415 @@
+import asyncio
+from collections.abc import Awaitable, Callable
+from datetime import timedelta
+from typing import Any
+from uuid import UUID, uuid7
+
+import pytest
+from sqlalchemy import Engine, text
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from tests.conftest import provision
+from tests.permissions.conftest import (
+    LEAD,
+    company,
+    held,
+    join_department,
+    join_role,
+    person,
+    role_of,
+    signed_in_as,
+)
+from titlecrm.core.context import RequestContext
+from titlecrm.core.database import transaction
+from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, Unauthorized
+from titlecrm.modules.auth.models import AccountStatus
+from titlecrm.modules.permissions import service
+from titlecrm.modules.permissions.models import BuiltinRole
+from titlecrm.modules.permissions.schemas import (
+    PermissionChangeCreate,
+    PermissionChangeOut,
+    PermissionImpactPreview,
+)
+
+MANAGE = "permissions.manage"
+REASON = "Asha now runs the Pune floor"
+type Setup = Callable[[AsyncEngine, UUID, UUID], Awaitable[dict[str, Any]]]
+
+
+def edit(kind: str, subject: UUID, capability: str, effect: str | None) -> dict[str, Any]:
+    return {"kind": kind, "subject_id": str(subject), "capability": capability, "effect": effect}
+
+
+def member(account: UUID, kind: str, subject: UUID, *, joined: bool) -> dict[str, Any]:
+    return {"account_id": str(account), "kind": kind, "subject_id": str(subject), "member": joined}
+
+
+def body(
+    *grants: dict[str, Any], memberships: tuple[dict[str, Any], ...] = ()
+) -> PermissionChangeCreate:
+    return PermissionChangeCreate.model_validate(
+        {"grants": list(grants), "memberships": list(memberships), "reason": REASON}
+    )
+
+
+async def change(
+    engine: AsyncEngine, ctx: RequestContext, request: PermissionChangeCreate
+) -> PermissionChangeOut:
+    async with transaction(engine, ctx) as scoped:
+        return await service.change_permissions(scoped, request)
+
+
+async def preview(
+    engine: AsyncEngine, ctx: RequestContext, request: PermissionChangeCreate
+) -> PermissionImpactPreview:
+    async with transaction(engine, ctx) as scoped:
+        return await service.preview_change(scoped, request)
+
+
+def pairs(found: PermissionImpactPreview | PermissionChangeOut) -> tuple[list[Any], list[Any]]:
+    return (
+        [(held.account_id, held.capability) for held in found.gained],
+        [(held.account_id, held.capability) for held in found.lost],
+    )
+
+
+def written(owner: Engine, tenant: UUID) -> tuple[int, int, int, int]:
+    with owner.connect() as db:
+        return tuple(
+            db.execute(
+                text(
+                    "SELECT (SELECT count(*) FROM grants WHERE tenant_id = :t),"
+                    " (SELECT count(*) FROM role_members WHERE tenant_id = :t),"
+                    " (SELECT count(*) FROM permission_events WHERE tenant_id = :t),"
+                    " (SELECT count(*) FROM audit_log WHERE tenant_id = :t)"
+                ),
+                {"t": tenant},
+            ).one()
+        )
+
+
+async def admin(engine: AsyncEngine, tenant: UUID) -> UUID:
+    made = await person(engine, tenant)
+    await join_role(engine, tenant, made, BuiltinRole.ADMIN)
+    return made
+
+
+async def lead(engine: AsyncEngine, tenant: UUID) -> UUID:
+    made = await person(engine, tenant)
+    await join_role(engine, tenant, made, BuiltinRole.LEAD)
+    return made
+
+
+async def test_changing_permissions_needs_permissions_manage(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    who = await lead(company_engine, tenant)
+    before = written(owner, tenant)
+    ctx = await signed_in_as(company_engine, tenant, who)
+    with pytest.raises(Forbidden) as refused:
+        await change(company_engine, ctx, body(edit("person", who, MANAGE, "allow")))
+    assert refused.value.code == "permissions.missing"
+    assert written(owner, tenant) == before
+
+
+@pytest.mark.parametrize("step_up", [None, timedelta(minutes=6)])
+async def test_changing_permissions_needs_a_fresh_step_up(
+    company_engine: AsyncEngine, tenant: UUID, step_up: timedelta | None
+) -> None:
+    who = await admin(company_engine, tenant)
+    ctx = await signed_in_as(company_engine, tenant, who, step_up)
+    with pytest.raises(Unauthorized) as refused:
+        await change(company_engine, ctx, body(edit("person", who, "loans.approve", "deny")))
+    assert refused.value.code == "auth.step_up_required"
+
+
+async def test_the_preview_reports_gains_and_losses_and_writes_nothing(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    who, led = await admin(company_engine, tenant), await lead(company_engine, tenant)
+    before = written(owner, tenant)
+    ctx = await signed_in_as(company_engine, tenant, who, None)
+    found = await preview(
+        company_engine,
+        ctx,
+        body(
+            edit("person", led, "loans.approve", "allow"),
+            edit("person", led, "leave.approve", "deny"),
+        ),
+    )
+    assert pairs(found) == ([(led, "loans.approve")], [(led, "leave.approve")])
+    assert written(owner, tenant) == before
+
+
+async def test_the_preview_and_the_change_report_the_same_impact(
+    company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    who, led = await admin(company_engine, tenant), await lead(company_engine, tenant)
+    lead_role = await role_of(company_engine, tenant, BuiltinRole.LEAD)
+    request = body(
+        edit("role", lead_role, "payroll.approve", "allow"),
+        memberships=(member(who, "role", lead_role, joined=True),),
+    )
+    ctx = await signed_in_as(company_engine, tenant, who)
+    previewed = pairs(await preview(company_engine, ctx, request))
+    assert previewed == pairs(await change(company_engine, ctx, request))
+    assert previewed == ([(led, "payroll.approve")], [])
+
+
+async def test_a_change_writes_one_event_one_security_event_and_audit_rows_with_command_and_reason(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    who, led = await admin(company_engine, tenant), await lead(company_engine, tenant)
+    ctx = await signed_in_as(company_engine, tenant, who)
+    done = await change(company_engine, ctx, body(edit("person", led, "loans.approve", "allow")))
+    with owner.connect() as db:
+        event = db.execute(
+            text("SELECT id, actor_id, reason, detail FROM permission_events WHERE tenant_id = :t"),
+            {"t": tenant},
+        ).one()
+        security = db.execute(
+            text(
+                "SELECT account_id, detail FROM security_events"
+                " WHERE tenant_id = :t AND kind = 'permissions.changed'"
+            ),
+            {"t": tenant},
+        ).one()
+        audited = db.execute(
+            text(
+                "SELECT operation, command, reason, actor_id FROM audit_log"
+                " WHERE tenant_id = :t AND table_name = 'grants' AND command IS NOT NULL"
+            ),
+            {"t": tenant},
+        ).all()
+    assert (event.id, event.actor_id, event.reason) == (done.event_id, who, REASON)
+    assert event.detail["gained"] == [{"account_id": str(led), "capability": "loans.approve"}]
+    assert event.detail["lost"] == []
+    assert event.detail["change"]["reason"] == REASON
+    assert (security.account_id, security.detail) == (
+        who,
+        {"event": str(done.event_id), "gained": 1, "lost": 0},
+    )
+    assert [tuple(row) for row in audited] == [("INSERT", "permissions.change", REASON, who)]
+
+
+async def by_person(engine: AsyncEngine, tenant: UUID, manager: UUID) -> dict[str, Any]:
+    return edit("person", manager, MANAGE, "deny")
+
+
+async def by_role(engine: AsyncEngine, tenant: UUID, manager: UUID) -> dict[str, Any]:
+    return edit("role", await role_of(engine, tenant, BuiltinRole.ADMIN), MANAGE, "deny")
+
+
+async def by_department(engine: AsyncEngine, tenant: UUID, manager: UUID) -> dict[str, Any]:
+    department = uuid7()
+    await join_department(engine, tenant, manager, department)
+    return edit("department", department, MANAGE, "deny")
+
+
+async def by_leaving(engine: AsyncEngine, tenant: UUID, manager: UUID) -> dict[str, Any]:
+    role = await role_of(engine, tenant, BuiltinRole.ADMIN)
+    return member(manager, "role", role, joined=False)
+
+
+async def by_disabled_other(engine: AsyncEngine, tenant: UUID, manager: UUID) -> dict[str, Any]:
+    other = await person(engine, tenant, AccountStatus.DISABLED)
+    await join_role(engine, tenant, other, BuiltinRole.ADMIN)
+    return edit("person", manager, MANAGE, "deny")
+
+
+@pytest.mark.parametrize(
+    "setup", [by_person, by_role, by_department, by_leaving, by_disabled_other]
+)
+async def test_removing_the_last_manager_is_refused(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine, setup: Setup
+) -> None:
+    manager = await admin(company_engine, tenant)
+    found = await setup(company_engine, tenant, manager)
+    request = body(memberships=(found,)) if "member" in found else body(found)
+    before = written(owner, tenant)
+    ctx = await signed_in_as(company_engine, tenant, manager)
+    for run in (preview, change):
+        with pytest.raises(Conflict) as refused:
+            await run(company_engine, ctx, request)
+        assert refused.value.code == "permissions.last_manager"
+    assert written(owner, tenant) == before
+    assert MANAGE in await held(company_engine, tenant, manager)
+
+
+async def test_a_refused_change_leaves_no_grant_event_or_audit_row(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    manager, led = await admin(company_engine, tenant), await lead(company_engine, tenant)
+    before = written(owner, tenant)
+    ctx = await signed_in_as(company_engine, tenant, manager)
+    with pytest.raises(Conflict):
+        await change(
+            company_engine,
+            ctx,
+            body(
+                edit("person", led, "loans.approve", "allow"),
+                edit("person", manager, MANAGE, "deny"),
+            ),
+        )
+    assert written(owner, tenant) == before
+    assert "loans.approve" not in await held(company_engine, tenant, led)
+
+
+@pytest.mark.concurrency
+@pytest.mark.parametrize(
+    ("each_other", "refusal"),
+    [(True, "permissions.missing"), (False, "permissions.last_manager")],
+)
+async def test_two_admins_removing_each_other_at_once_leave_one_manager(
+    company_engine: AsyncEngine, tenant: UUID, each_other: bool, refusal: str
+) -> None:
+    first, second = await admin(company_engine, tenant), await admin(company_engine, tenant)
+    barrier = asyncio.Barrier(2)
+
+    async def remove(me: UUID, other: UUID) -> str:
+        ctx = await signed_in_as(company_engine, tenant, me)
+        target = other if each_other else me
+        try:
+            async with transaction(company_engine, ctx) as scoped:
+                await barrier.wait()
+                await service.change_permissions(
+                    scoped, body(edit("person", target, MANAGE, "deny"))
+                )
+        except (Conflict, Forbidden) as refused:
+            return refused.code
+        return "changed"
+
+    outcomes = await asyncio.gather(remove(first, second), remove(second, first))
+    assert sorted(outcomes) == ["changed", refusal]
+    managers = [who for who in (first, second) if MANAGE in await held(company_engine, tenant, who)]
+    assert len(managers) == 1
+
+
+async def until_waiting(owner: Engine) -> None:
+    for _ in range(200):
+        with owner.connect() as db:
+            if db.execute(
+                text("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted")
+            ).scalar_one():
+                return
+        await asyncio.sleep(0.02)
+    raise AssertionError("nothing waited on the permissions lock")
+
+
+@pytest.mark.concurrency
+async def test_a_manager_demoted_while_waiting_for_the_lock_cannot_undo_it(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    first, second = await admin(company_engine, tenant), await admin(company_engine, tenant)
+    demoted = await signed_in_as(company_engine, tenant, second)
+    acting = await signed_in_as(company_engine, tenant, first)
+
+    async def undo() -> PermissionChangeOut:
+        return await change(company_engine, demoted, body(edit("person", second, MANAGE, None)))
+
+    async with transaction(company_engine, acting) as scoped:
+        await service.change_permissions(scoped, body(edit("person", second, MANAGE, "deny")))
+        waiting = asyncio.create_task(undo())
+        await until_waiting(owner)
+    with pytest.raises(Forbidden) as refused:
+        await waiting
+    assert refused.value.code == "permissions.missing"
+    assert MANAGE not in await held(company_engine, tenant, second)
+
+
+@pytest.mark.concurrency
+async def test_the_preview_waits_for_a_running_change(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    first, second = await admin(company_engine, tenant), await admin(company_engine, tenant)
+    led = await lead(company_engine, tenant)
+    watching = await signed_in_as(company_engine, tenant, second)
+    acting = await signed_in_as(company_engine, tenant, first)
+
+    async def look() -> PermissionImpactPreview:
+        return await preview(
+            company_engine, watching, body(edit("person", led, "loans.approve", "deny"))
+        )
+
+    async with transaction(company_engine, acting) as scoped:
+        await service.change_permissions(
+            scoped, body(edit("person", led, "loans.approve", "allow"))
+        )
+        waiting = asyncio.create_task(look())
+        await until_waiting(owner)
+    assert pairs(await waiting) == ([], [(led, "loans.approve")])
+
+
+async def test_an_unknown_capability_is_422_with_fields(
+    company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    who = await admin(company_engine, tenant)
+    ctx = await signed_in_as(company_engine, tenant, who)
+    with pytest.raises(Invalid) as refused:
+        await change(
+            company_engine,
+            ctx,
+            body(
+                edit("person", who, "loans.approve", "allow"),
+                edit("person", who, "orders.fly", "allow"),
+            ),
+        )
+    assert (refused.value.code, refused.value.fields) == (
+        "permissions.unknown_capability",
+        {"grants.1.capability": "Not a capability."},
+    )
+
+
+async def test_a_subject_from_another_company_is_404_and_changes_nothing(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    who = await admin(company_engine, tenant)
+    elsewhere = await provision(company_engine)
+    their_role = await role_of(company_engine, elsewhere, BuiltinRole.ADMIN)
+    their_account = await person(company_engine, elsewhere)
+    before = written(owner, tenant)
+    ctx = await signed_in_as(company_engine, tenant, who)
+    for request in (
+        body(edit("role", their_role, "loans.approve", "allow")),
+        body(edit("person", their_account, "loans.approve", "allow")),
+        body(memberships=(member(their_account, "role", their_role, joined=True),)),
+        body(memberships=(member(who, "role", their_role, joined=True),)),
+    ):
+        with pytest.raises(NotFound) as refused:
+            await change(company_engine, ctx, request)
+        assert refused.value.code == "permissions.unknown_subject"
+    assert written(owner, tenant) == before
+
+
+async def test_an_empty_change_is_refused(company_engine: AsyncEngine, tenant: UUID) -> None:
+    who = await admin(company_engine, tenant)
+    ctx = await signed_in_as(company_engine, tenant, who)
+    for run in (preview, change):
+        with pytest.raises(Invalid) as refused:
+            await run(company_engine, ctx, body())
+        assert refused.value.code == "permissions.empty_change"
+
+
+async def test_edits_to_the_same_grant_apply_in_order(
+    company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    who, led = await admin(company_engine, tenant), await lead(company_engine, tenant)
+    ctx = await signed_in_as(company_engine, tenant, who)
+    await change(
+        company_engine,
+        ctx,
+        body(
+            edit("person", led, "loans.approve", "deny"),
+            edit("person", led, "loans.approve", "allow"),
+            edit("person", led, "leave.approve", "deny"),
+            edit("person", led, "leave.approve", None),
+        ),
+    )
+    async with transaction(company_engine, company(tenant), read_only=True) as scoped:
+        rows = (
+            await scoped.db.execute(
+                text("SELECT capability, effect FROM grants WHERE account_id = :a"), {"a": led}
+            )
+        ).all()
+    assert [tuple(row) for row in rows] == [("loans.approve", "allow")]
+    assert await held(company_engine, tenant, led) == LEAD | {"loans.approve"}

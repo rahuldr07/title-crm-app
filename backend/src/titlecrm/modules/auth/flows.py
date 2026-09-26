@@ -1,5 +1,4 @@
 import hashlib
-import json
 import secrets
 from dataclasses import dataclass
 from typing import Any
@@ -11,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import NotFound, Unauthorized
+from titlecrm.core.security import record
 from titlecrm.modules.auth.models import (
     Account,
     AccountLink,
@@ -30,7 +30,6 @@ from titlecrm.modules.auth.rules import (
 )
 from titlecrm.modules.auth.schemas import SessionOut
 
-RECORD = text("SELECT record_security_event(:tenant, :account, :kind, CAST(:detail AS jsonb))")
 LOOKUP = text("SELECT * FROM session_by_token(:hash)")
 FIND = text("SELECT * FROM find_accounts(:email)")
 SIGNED_OUT = "Sign in to continue."
@@ -55,20 +54,6 @@ def new_token() -> tuple[str, bytes]:
 
 def digest(raw: str) -> bytes:
     return hashlib.sha256(raw.encode()).digest()
-
-
-async def record(
-    ctx: RequestContext, kind: str, account: UUID | None, detail: dict[str, Any] | None = None
-) -> None:
-    await ctx.db.execute(
-        RECORD,
-        {
-            "tenant": ctx.tenant_id,
-            "account": account,
-            "kind": kind,
-            "detail": json.dumps(detail or {}),
-        },
-    )
 
 
 async def open_challenge(ctx: RequestContext, account: UUID) -> str:

@@ -1,5 +1,5 @@
-from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID, uuid7
@@ -22,11 +22,7 @@ class Identity:
     stepped_up_at: datetime | None = None
 
 
-async def identity(request: Request) -> Identity:
-    identify = getattr(request.app.state, "identify", None)
-    if identify is None:
-        raise Unauthorized("auth.signed_out", "Sign in to continue.")
-    return await identify(request)
+type Resolve = Callable[[RequestContext], Awaitable[frozenset[str]]]
 
 
 def _context(request: Request, who: Identity) -> RequestContext:
@@ -42,6 +38,18 @@ def _context(request: Request, who: Identity) -> RequestContext:
         stepped_up_at=who.stepped_up_at,
         request_id=request_id(request) or f"req_{uuid7().hex}",
     )
+
+
+async def identity(request: Request) -> Identity:
+    identify = getattr(request.app.state, "identify", None)
+    if identify is None:
+        raise Unauthorized("auth.signed_out", "Sign in to continue.")
+    who: Identity = await identify(request)
+    resolve: Resolve | None = getattr(request.app.state, "resolve", None)
+    if resolve is None:
+        return replace(who, capabilities=frozenset())
+    async with transaction(request.app.state.engine, _context(request, who), read_only=True) as ctx:
+        return replace(who, capabilities=await resolve(ctx))
 
 
 async def _command(

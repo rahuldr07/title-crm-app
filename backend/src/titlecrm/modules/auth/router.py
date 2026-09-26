@@ -13,6 +13,7 @@ from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Command, Identity, Query
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, Unauthorized
 from titlecrm.core.middleware import client_key
+from titlecrm.core.security import record
 from titlecrm.modules.auth import challenges, guards, links, passwords, service
 from titlecrm.modules.auth.challenges import EXPIRED, Check, Pending, methods_of
 from titlecrm.modules.auth.dependencies import (
@@ -35,7 +36,6 @@ from titlecrm.modules.auth.flows import (
     new_token,
     open_challenge,
     own_sessions,
-    record,
     revoke_all_sessions,
     revoke_own_session,
     revoke_session,
@@ -78,6 +78,7 @@ from titlecrm.modules.auth.schemas import (
     RecoveryCodeCreate,
     RecoveryCompleteCreate,
     SessionOut,
+    SessionsRevokedOut,
     SignedInOut,
     StepUpOut,
     UnlockCreate,
@@ -325,7 +326,9 @@ async def sign_out(request: Request, response: Response) -> NextStepOut:
 async def me(ctx: Query) -> MeOut:
     if ctx.user_id is None or ctx.tenant_id is None:
         raise Unauthorized("auth.signed_out", "Sign in to continue.")
-    return MeOut(account_id=ctx.user_id, tenant_id=ctx.tenant_id)
+    return MeOut(
+        account_id=ctx.user_id, tenant_id=ctx.tenant_id, capabilities=sorted(ctx.capabilities)
+    )
 
 
 @router.get("/csrf")
@@ -477,6 +480,11 @@ async def invite_account(body: InviteCreate, ctx: Command) -> InvitedOut:
 @router.post("/accounts/{account_id}/invite", status_code=202)
 async def resend_invite(account_id: UUID, ctx: Command) -> InvitedOut:
     return await service.resend_invite(ctx, account_id)
+
+
+@router.post("/accounts/{account_id}/sign-out")
+async def sign_out_account(account_id: UUID, ctx: Command) -> SessionsRevokedOut:
+    return await service.revoke_account_sessions(ctx, account_id)
 
 
 @router.post("/links/check")

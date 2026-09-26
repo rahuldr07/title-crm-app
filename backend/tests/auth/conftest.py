@@ -1,7 +1,6 @@
 import hashlib
 import re
 from collections.abc import Iterator
-from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID, uuid7
@@ -10,7 +9,7 @@ import httpx2
 import pyotp
 import pytest
 import tink
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, text
 from sqlalchemy.dialects.postgresql import insert
@@ -22,7 +21,6 @@ from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
-from titlecrm.core.dependencies import Identity
 from titlecrm.core.jobs import Work
 from titlecrm.infrastructure import email, pwned
 from titlecrm.main import create_app
@@ -178,13 +176,10 @@ def offline(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def grant(client: TestClient, *capabilities: str) -> None:
-    app = cast(FastAPI, client.app)
-    real = app.state.identify
+    async def resolve(ctx: RequestContext) -> frozenset[str]:
+        return frozenset(capabilities)
 
-    async def identify(request: Request) -> Identity:
-        return replace(await real(request), capabilities=frozenset(capabilities))
-
-    app.state.identify = identify
+    cast(FastAPI, client.app).state.resolve = resolve
 
 
 def use(client: TestClient, raw: str) -> None:

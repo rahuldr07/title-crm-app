@@ -55,7 +55,7 @@ from titlecrm.modules.auth.passwords import hash_password
 from titlecrm.modules.auth.rules import LinkPurpose
 
 NEW = "vesper harbour lattice drifting"
-INVITE = "accounts.invite"
+INVITE = "auth.accounts.invite"
 LATER = timedelta(seconds=30)
 
 

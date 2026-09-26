@@ -6,6 +6,7 @@ import tokenize
 from pathlib import Path
 
 import pytest
+from sqlalchemy import Engine, text
 
 from titlecrm.core.jobs import app
 from titlecrm.metadata import load
@@ -120,10 +121,40 @@ def backend_files() -> list[Path]:
     return [BACKEND / name for name in listed if (BACKEND / name).exists()]
 
 
-def test_every_public_service_function_calls_ctx_require_first() -> None:
+def required(source: str) -> list[str | None]:
+    return [
+        node.args[0].value
+        if node.args
+        and isinstance(node.args[0], ast.Constant)
+        and isinstance(node.args[0].value, str)
+        else None
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "require"
+    ]
+
+
+def test_every_required_capability_is_in_the_catalog(owner: Engine) -> None:
+    with owner.connect() as db:
+        catalog = set(db.execute(text("SELECT key FROM capabilities")).scalars())
+    found = {
+        name for path in (BACKEND / "src").rglob("*.py") for name in required(path.read_text())
+    }
+    assert len(found) > 3
+    assert found - catalog == set()
+
+
+def test_the_capability_check_reads_literals_and_flags_the_rest() -> None:
+    source = "ctx.require('audit.view')\nctx.require(NAME)\nctx.require_step_up()\n"
+    assert required(source) == ["audit.view", None]
+
+
+def test_every_public_service_or_query_function_calls_ctx_require_first() -> None:
+    modules = BACKEND / "src/titlecrm/modules"
     offenders = {
         str(path.relative_to(BACKEND)): missing
-        for path in (BACKEND / "src/titlecrm/modules").glob("*/service.py")
+        for path in [*modules.glob("*/service.py"), *modules.glob("*/queries.py")]
         if (
             missing := missing_require(
                 path.read_text(), set(exports((path.parent / "__init__.py").read_text()))

@@ -1,21 +1,20 @@
 from uuid import UUID, uuid7
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, NotFound, TooMany
-from titlecrm.modules.auth.flows import record
+from titlecrm.core.security import record
+from titlecrm.modules.auth.flows import end_sign_ins
 from titlecrm.modules.auth.links import recent_links, send_link
 from titlecrm.modules.auth.models import Account, AccountStatus
 from titlecrm.modules.auth.rules import LinkPurpose, may_send, normal_email
-from titlecrm.modules.auth.schemas import InvitedOut
-
-INVITE = "accounts.invite"
+from titlecrm.modules.auth.schemas import InvitedOut, SessionsRevokedOut
 
 
 async def invite_account(ctx: RequestContext, email: str, name: str) -> InvitedOut:
-    ctx.require(INVITE)
+    ctx.require("auth.accounts.invite")
     await ctx.set_command("auth.invite_account")
     address = normal_email(email)
     made = await ctx.db.scalar(
@@ -39,7 +38,7 @@ async def invite_account(ctx: RequestContext, email: str, name: str) -> InvitedO
 
 
 async def resend_invite(ctx: RequestContext, account: UUID) -> InvitedOut:
-    ctx.require(INVITE)
+    ctx.require("auth.accounts.invite")
     await ctx.set_command("auth.resend_invite")
     row = (
         await ctx.db.execute(
@@ -55,3 +54,15 @@ async def resend_invite(ctx: RequestContext, account: UUID) -> InvitedOut:
         raise TooMany("auth.sent_recently", "An invitation went out moments ago; wait a minute.")
     expires = await send_link(ctx, account, LinkPurpose.INVITE, row.email, row.name)
     return InvitedOut(account_id=account, email=row.email, expires_at=expires)
+
+
+async def revoke_account_sessions(ctx: RequestContext, account: UUID) -> SessionsRevokedOut:
+    ctx.require("auth.sessions.revoke")
+    await ctx.set_command("auth.revoke_account_sessions")
+    if await ctx.db.scalar(select(Account.id).where(Account.id == account)) is None:
+        raise NotFound("auth.account_not_found", "There is no such account in this company.")
+    revoked = await end_sign_ins(ctx, account)
+    await record(
+        ctx, "sessions.revoked_by_admin", account, {"by": str(ctx.user_id), "sessions": revoked}
+    )
+    return SessionsRevokedOut(revoked=revoked)

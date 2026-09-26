@@ -87,7 +87,7 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `config.py` | `Settings` (pydantic-settings), read once at startup; secrets come from the secret store through the environment |
 | `database.py` | `create_engine()` (UTC sessions, `lock_timeout` 5 s, `statement_timeout` 30 s), `transaction(engine, ctx, read_only=)` which opens a `CompanySession` whose `after_begin` listener sets the scope, `lock_assignment()`, `refuse_privileged_role()`, `outside_transaction(system)`; every connection's `search_path` is `public, procrastinate` |
 | `context.py` | `RequestContext`: scope, tenant, actor (`UserActor` or `SystemActor`), capabilities, `now`, request id, `db`, `require()`, `require_step_up()` (5 minutes), `await set_command()` |
-| `dependencies.py` | `identity` (BE-08 fills it from the session), and the `Command` and `Query` request dependencies, which open the write and the read-only transaction with `scope="function"` |
+| `dependencies.py` | `identity` (BE-08 fills it from the session through `app.state.identify`, and BE-09's `app.state.resolve` replaces its capabilities with the resolved set), and the `Command` and `Query` request dependencies, which open the write and the read-only transaction with `scope="function"` |
 | `middleware.py` | pure-ASGI middleware: the request id and the security headers, the body limit (1 MiB, 413) and the flood limit (600 a minute per client, 429); the cross-site check on unsafe `/api/` requests (`Sec-Fetch-Site` and the `Origin` allowlist) |
 | `observability.py` | `configure_logging(json=)` (structlog over the standard library, with redaction), `configure_sentry(dsn, environment)`, `scrub()` |
 | `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers, which send a problem's own headers (`Retry-After`); mapping of PostgreSQL error codes |
@@ -102,6 +102,8 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `crypto.py` | `seal()`, `unseal()` and `fingerprint()` over each company's Tink keysets, opened with the master key |
 | `orm.py` | `Base` with the constraint naming convention and type map (`str` is `text`, `datetime` is `timestamptz`, `Decimal` is `numeric(14,2)`); `Record` and `CompanyRecord` (UUIDv7 `id`, `tenant_id`, `created_at`, `updated_at`); `table_args()` and `company_table_args()`, which declare a table's access and audit; `Choice` and `one_of()` for enumerations; `APP_ROLE` |
 | `counters.py` | `next_number(ctx, kind)` |
+| `security.py` | `record(ctx, kind, account, detail)`, which writes the security log through `record_security_event()`; in `core` because `auth` and `permissions` both write it and foundation modules cannot import each other |
+| `floors.py` | the three hard floors (`own_request`, `own_box`, `hard_block`), pure checks returning a `Refusal`; standard library and `core.refusal` only, so rules can import them |
 
 ### `infrastructure/`
 
@@ -147,10 +149,10 @@ through the owner's `__init__.py`.
 | --- | --- | --- | --- |
 | `tenants` | foundation | companies (workspaces), plans, seats, suspension, the owner console, usage functions | BE-12, BE-32 |
 | `auth` | foundation | accounts, identities, sessions, credentials (passwords, TOTP seeds, passkeys, recovery codes), login challenges, one-time tokens, failure counters, device cookies, the security log | BE-08 |
-| `permissions` | foundation | capabilities, roles, grants by role, department and person, the resolver view, permission-change events | BE-09 |
+| `permissions` | foundation | capabilities, roles, role and department membership, grants by role, department and person, the resolver views, permission-change events | BE-09 |
 | `audit` | foundation | the audit trigger, the partitioned `audit_log`, the audit screen's reads | BE-09 |
 | `company` | master data | company profile and settings (`staff_tz`, `client_tz`, date format), departments and QC pairing, statuses and stage names, holiday calendars | BE-12, BE-14 |
-| `staff` | master data | staff records, department membership, pay identity (PAN, UAN, ESIC number, bank account, IFSC, encrypted), CTC, joining date, tax regime | BE-13 |
+| `staff` | master data | staff records (department membership is `permissions`'s, written through a `permissions` export from BE-13), pay identity (PAN, UAN, ESIC number, bank account, IFSC, encrypted), CTC, joining date, tax regime | BE-13 |
 | `clients` | master data | clients, contacts, products, effective-dated rate cards and tier surcharges | BE-14 |
 | `counties` | master data | counties, links, link types, link checks and their schedule | BE-29 |
 | `attendance` | business | sites, shifts, roster, punches, corrections, swaps, overtime claims, late marks, time rules | BE-25 |
@@ -234,8 +236,8 @@ A module has only the files it needs. No file is required.
 | `schemas.py` | Pydantic request and response models | the only place Pydantic appears (with `core/schemas.py`, whose types it uses for money and time); names end in `Create`, `Update`, `Out`, `Preview`, `Filter` |
 | `models.py` | SQLAlchemy tables | relationships only to this module's tables, always `lazy="raise"` |
 | `service.py` | commands: permission, load, rules, write, queue | never commits; never calls an outside system |
-| `queries.py` | reads, including the visibility filter (`visible_orders(ctx)`) | returns rows or schemas; writes nothing |
-| `rules.py` | pure logic and its frozen input and output dataclasses | standard library, `core.money`, `core.dates` and `core.refusal` only; becomes a `rules/` folder past about 400 lines |
+| `queries.py` | reads, including the visibility filter (`visible_orders(ctx)`) | returns rows or schemas; writes nothing; a public function starts with `ctx.require()`, as in `service.py` |
+| `rules.py` | pure logic and its frozen input and output dataclasses | standard library, `core.money`, `core.dates`, `core.refusal` and `core.floors` only; becomes a `rules/` folder past about 400 lines |
 | `jobs.py` | background jobs | the only file in a business module that may use `infrastructure` |
 | `dependencies.py` | FastAPI dependencies such as `order_or_404` | |
 | `templates/` | Jinja templates for PDFs and email | |
@@ -503,8 +505,11 @@ only what their caller needs, and are listed in `tests/architecture/`. A test re
 members: account lookup by email for sign-in, token lookup for invites and resets, tenant lookup by
 inbound address for intake, tenant lookup by endpoint secret for webhooks, the usage aggregates
 and the suspend and plan changes for the owner console, provisioning a new company, and the
-three that let the platform-scope jobs cross companies: `claim_due_schedules()`,
-`advance_schedule()` and `count_unhandled_events()`. Each refuses to run outside the platform scope.
+four that let the platform-scope jobs cross companies: `claim_due_schedules()`,
+`advance_schedule()`, `count_unhandled_events()` and `extend_audit_partitions()`. Each refuses to
+run outside the platform scope. `provision_tenant()` also runs `install_default_roles()`, a plain
+function nobody may execute, which gives the new company its admin, lead and staff roles and the
+default grants from `capabilities.default_roles`.
 Sign-in adds `find_accounts()`, `session_by_token()`, `touch_session()`, `challenge_by_token()`
 and `link_by_token()` (anonymous scope only) and `record_security_event()` (any scope).
 `link_by_token()` returns an invite, reset, email-change or recovery link's company, account,
@@ -614,9 +619,20 @@ Two layers, because they answer different questions.
   made in SQL during an incident. `audit_log` is partitioned by month; the app role may insert
   into it and read it (the audit screen), never update or delete. Sixteen months, from the one the
   database was created in, exist beside a default partition, so an audited write never fails for want of one. A change to an
-  excluded column still writes a row: its value stays out, and its name goes in `redacted_changes`; BE-05's
-  partition job keeps months ahead and alerts when the default partition holds rows. A column
+  excluded column still writes a row: its value stays out, and its name goes in `redacted_changes`. BE-09's daily
+  `audit.extend_partitions` job (03:17 UTC, `SET LOCAL lock_timeout = '5s'`) calls
+  `extend_audit_partitions(12)`, which creates each missing month up to 12 ahead with `CREATE
+  TABLE` then `ATTACH PARTITION` (a share-update-exclusive lock on the parent, so audited writes
+  never queue behind it), skips a month whose rows already sit in the default partition, and
+  returns how many rows the default partition holds; the job logs an error when that is not 0. The
+  audit screen reads through two indexes on the parent, `(tenant_id, at, id)` for the newest-first
+  page and `(tenant_id, table_name, row_id)` for one row's history; each new partition gets them on
+  ATTACH. They were built on the parent without `CONCURRENTLY` (impossible on a partitioned table;
+  0011 is excused from Squawk's rule for that alone) while `audit_log` held only test data. A column
   the trigger must not copy (a ciphertext) is named in `audit(table, exclude=...)`.
+- **DDL and role changes.** pgaudit, set up by BE-11 on the managed database:
+  `shared_preload_libraries` includes `pgaudit`, `pgaudit.log = 'ddl, role'`,
+  `pgaudit.log_relation = off`, output to the host's log sink. The test image cannot load it.
 - **What happened, in business terms.** Each module keeps the history its screens show in its own
   event table: `order_events` (status changes, reassignments, product changes with the old and new
   values and the SLA they re-read), leave decisions with their reasons. These are written by the
@@ -865,8 +881,8 @@ section is the specification; this file adds only where it sits:
   signing out everywhere, step-up and unlock) live in `auth/flows.py`, `auth/guards.py` and the
   router, outside `service.py` and its `ctx.require()` rule: before sign-in no identity or
   capability exists, and every signed-in person may manage their own sessions, so each of those
-  statements names the owner in its WHERE clause instead (BE-09 decides whether that needs a
-  capability);
+  statements names the owner in its WHERE clause instead (BE-09 settled that managing one's own
+  sessions needs no capability);
 - `auth.dependencies.identify` is what `core.dependencies.identity` calls (through
   `app.state.identify`): it reads `__Host-Http-tcrm_sid`, looks the token's SHA-256 up in its own
   short anonymous transaction, answers 401 `auth.session_expired` for a session older than 12
@@ -956,9 +972,13 @@ section is the specification; this file adds only where it sits:
   `POST /api/auth/sign-out-everywhere` ends the account's open login challenges first, then every
   session, the current one included, forgets its known devices except the browser that asked, and
   revokes any pending email-change link, so an owner who reacts to an attack keeps one browser that
-  can still sign in and a stolen session cannot still move the address. Revoking another
-  person's
-  sessions waits for BE-09's capability and will call `flows.revoke_all_sessions()`;
+  can still sign in and a stolen session cannot still move the address. An admin signs out every
+  session of another account with `POST /api/auth/accounts/{id}/sign-out`
+  (`auth.sessions.revoke`, no step-up, because incident response must be fast): it ends that
+  account's open login challenges and sessions through `flows.end_sign_ins()` and logs
+  `sessions.revoked_by_admin`, but keeps the account's known devices and links, which are the
+  owner's own defence; an account in another company is a 404, like a missing one. Locking
+  someone out for good is disabling the account (BE-13);
 - invites, resets, email changes and recovery use one-time links in `account_links`
   (unaudited: it holds token hashes, and the security log records what happened). A token is
   `secrets.token_urlsafe(32)`, stored only as its SHA-256, has one purpose (`invite`, `reset`,
@@ -975,8 +995,9 @@ section is the specification; this file adds only where it sits:
   dead link answers 410 `auth.link_expired`, never 401, which the front end keeps for "sign in";
 - the link flows (`auth/links.py`) sit beside `flows.py` and `challenges.py`, outside the
   `ctx.require()` rule: their authority is the link token, or the caller's own session plus the
-  current password or a step-up. Only the admin side, `auth/service.py`, requires
-  `accounts.invite` (for inviting and resending; BE-09 grants it to the admin role);
+  current password or a step-up. Only the admin side, `auth/service.py`, requires a capability:
+  `auth.accounts.invite` for inviting and resending, `auth.sessions.revoke` for signing another
+  account out (both granted to the admin role by default);
 - an admin invites with `POST /api/auth/accounts`: an `invited` account (unique on company and
   email; a concurrent twin gets 409 `auth.email_taken`) with no password, which cannot sign in or
   hold a session, and a 24-hour link. `POST /api/auth/accounts/{id}/invite` resends it and restarts
@@ -1048,18 +1069,65 @@ section is the specification; this file adds only where it sits:
 
 Permissions:
 
-- A capability is a string such as `orders.work` or `payroll.approve`. The resolver view in
-  `permissions` combines grants by role, department and person, and any deny beats any allow.
-- `RequestContext` loads the caller's resolved set once per request. `ctx.require(cap)` is the
-  check; there is no second place permissions are decided in Python.
-- Every public function in a `service.py` calls `ctx.require()` before anything else, checked by a
-  test. Exported cross-module functions and jobs do not (section 3); the test skips every name the
-  module's `__init__.py` re-exports.
+- A capability is a string named `<module>.<verb>` or `<module>.<noun>.<verb>` (`leave.approve`,
+  `auth.sessions.revoke`), listed in the global `capabilities` table, which only migrations change:
+  a module adds its own with `migrations/helpers.add_capabilities()`, which also grants each new
+  one to its `default_roles` in every existing company (never restoring a grant an admin removed),
+  and its downgrade calls `remove_capabilities()`.
+- `permissions` owns `roles` (three built in per company: admin, lead, staff), `role_members`,
+  `department_members` (the department foreign key arrives with the departments table in
+  BE-12/13), `grants` (one row per capability and subject, an `allow` or a `deny`, given to exactly
+  one of a role, a department or a person) and the append-only `permission_events`. Two
+  `security_invoker` views resolve them: `capability_sources` lists every grant reaching every
+  active account and says through what (the "why"), and `effective_capabilities` keeps a capability
+  only when every source is an allow (`bool_and`), so any deny beats any allow across roles,
+  departments and person grants, and a person allow never lifts a role or department deny. A
+  disabled or invited account appears in neither.
+- Default grants follow the owner's decisions of 25 Sep 2026: the lead role approves leave,
+  overtime, attendance corrections and shift swaps; the admin role approves those too (the
+  backstop for a lead's own request), plus loans, pay runs and payslip publishing, and holds
+  `permissions.view`, `permissions.manage`, `audit.view`, `auth.sessions.revoke` and
+  `auth.accounts.invite`. Staff gets nothing.
+- The first admin of a company comes from provisioning: BE-12's platform-scope call that creates
+  the first account also inserts its `role_members` row for the admin role, in the same
+  transaction, and tests that the account holds `permissions.manage`. Nothing else can make the
+  first manager.
+- `core.dependencies.identity` resolves the caller's set once per request, after `identify`, in
+  one short read-only company transaction through `app.state.resolve`, which `main.py` binds to
+  `permissions.capabilities_of`. The resolved set replaces whatever `identify` returned; with no
+  hook the caller holds nothing. Nothing is cached across requests, so a new grant or deny applies
+  on the person's next request without a new token (the documented deviation from "rotate the
+  token on privilege change" in `TASKS.md`). `ctx.require(cap)` is the check; there is no second
+  place permissions are decided in Python.
+- Every public function in a `service.py` or a `queries.py` calls `ctx.require()` before anything
+  else, and every `require` names a catalog capability as a literal; tests check both. Exported
+  cross-module functions and jobs do not (section 3); the test skips every name the module's
+  `__init__.py` re-exports.
+- Grants and memberships change only through `POST /api/permissions/changes` (with
+  `POST /api/permissions/changes/preview`, which runs the same code and always rolls back). It
+  needs `permissions.manage`, a step-up and a reason. It takes the advisory lock
+  `permissions:<company>`, then reads the committed effective set and refuses with 403 if the
+  caller no longer holds `permissions.manage` (a manager demoted while waiting cannot undo it),
+  applies the edits in order inside a SAVEPOINT, reads the set again and refuses with 409
+  `permissions.last_manager` when nobody would hold `permissions.manage`. A change writes a
+  `permission_events` row (the change, what was gained and lost), a security event and the audit
+  rows carrying its command and reason, all in one transaction. A role or person from another
+  company fails the composite foreign key and answers 404 like a missing one. BE-13's account
+  disabling and role deletion must take the same lock and run the same last-manager check.
+- `GET /api/permissions/capabilities/{capability}/holders` answers who holds a capability and why
+  (every source, denies included); `GET /api/permissions/accounts/{id}` lists one account's roles,
+  departments, capabilities and sources. Both need `permissions.view`.
 - Visibility inside a company ("which orders may this person open") is a query filter in
   `queries.py` (`visible_orders(ctx)`), used by the list, the detail, the badge count and every
   write's `lock_order`. Row-level security keeps companies apart; it does not encode roles.
 - The hard floors no grant can lift (overriding a hard block, approving your own request, a
-  petty-cash custodian counting their own box) are checks in the rules, with tests, not grants.
+  petty-cash custodian counting their own box) live in `core/floors.py` as pure checks that take
+  account ids, never capabilities, and return a `Refusal`; the rules of leave, attendance, loans,
+  petty cash and assignment call them. Callers pass account ids on both sides (mapping staff to
+  account), or `own_request` silently passes. A test pins exactly three.
+- `GET /api/audit/entries` (`audit.view`) pages the audit log newest first by the `(at, id)` pair,
+  since every row one transaction writes shares its `at`; a cursor sends both halves or neither
+  (422 otherwise), and `table`, `row_id` and `actor_id` filter it.
 - Money figures are hidden from callers without `pricing` by the response schema itself: the same
   `OrderOut` omits `fee` for them, on the list, the detail and the preview alike.
 
@@ -1312,7 +1380,7 @@ A rule that only lives in this file will be broken. Each rule below has a check 
 | `core` imports no module; `infrastructure` imports only `core`; rules import no ORM, Pydantic, web framework or outside client | import-linter contracts in `pyproject.toml` |
 | Group directions; other modules reached only through `__init__.py` (`reports` may also read `models.py`); `infrastructure` only from `jobs.py` and outbound modules, plus the one synchronous call from `auth.passwords` to `infrastructure.pwned` (a password cannot be queued); business modules import exactly what they declare; no cycles | `tests/architecture/test_modules.py`, reading the import graph with grimp against `dependencies.py` |
 | No clock, random or id generation in rules | ruff banned-API settings scoped to `**/rules.py` and `**/rules/` |
-| Every public service function calls `ctx.require()` first, except those other modules call through `__init__.py`; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` |
+| Every public service or query function calls `ctx.require()` first, except those other modules call through `__init__.py`; every `ctx.require()` names a catalog capability as a literal; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` (the capability check also reads `capabilities`) |
 | Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` (from BE-05, which writes `defer`) and a runtime check in `defer` |
 | Row-level security enabled (not forced) on every company table with exactly the tenant policy, `USING` and `WITH CHECK` alike; views run with the caller's rights; every function pins its `search_path` with `pg_temp` last; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/test_catalog.py`, reading the models and the PostgreSQL catalog |
 | `reports` never writes | its transactions are read-only; PostgreSQL refuses the write |

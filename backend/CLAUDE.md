@@ -32,10 +32,13 @@ there in the same change.
 - A route takes `Command` (a write) or `Query` (a read-only transaction) from
   `core/dependencies.py`, and passes the context to one service or query function.
 - A service function starts with `ctx.require(...)`, never commits, and returns a schema built
-  before the commit. A function another module calls through `__init__.py` skips the `require`:
-  the caller's command already checked (`ARCHITECTURE.md` section 3).
+  before the commit; a public `queries.py` function starts with `ctx.require(...)` too. The
+  capability is a literal from the `capabilities` catalog (a new one arrives in a migration through
+  `helpers.add_capabilities()`). A function another module calls through `__init__.py` skips the
+  `require`: the caller's command already checked (`ARCHITECTURE.md` section 3).
 - Rules in `rules.py` take frozen dataclasses and `now`, and return a change or a `Refusal`. They
-  import only the standard library, `core.money`, `core.dates` and `core.refusal`.
+  import only the standard library, `core.money`, `core.dates`, `core.refusal` and `core.floors`
+  (the three hard floors, which no grant lifts).
 - Outside systems are called only from `jobs.py` and the outbound modules, with no transaction
   open.
 - Money is `Decimal` with a named rounding rule; moments are `timestamptz`; dates stay dates; the

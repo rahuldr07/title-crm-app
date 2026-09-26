@@ -9,6 +9,7 @@ from sqlalchemy import delete, func, select, update
 from titlecrm.core.context import RequestContext
 from titlecrm.core.crypto import seal, unseal
 from titlecrm.core.errors import Conflict, Unauthorized
+from titlecrm.core.security import record
 from titlecrm.modules.auth import guards
 from titlecrm.modules.auth.factors import (
     authenticated,
@@ -23,7 +24,7 @@ from titlecrm.modules.auth.factors import (
     registration,
     shown,
 )
-from titlecrm.modules.auth.flows import issue_session, record, revoke_links
+from titlecrm.modules.auth.flows import issue_session, revoke_links
 from titlecrm.modules.auth.models import (
     Account,
     AccountLink,

@@ -4,6 +4,7 @@ from typing import Any
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 from titlecrm.core.orm import APP_ROLE, Access
 
@@ -57,6 +58,63 @@ def create_definer(signature: str, body: str, *, anonymous_only: bool = True) ->
     op.execute(body.replace("{header}", DEFINER).replace("{guard}", guard))
     op.execute(f"REVOKE ALL ON FUNCTION {signature} FROM PUBLIC")
     op.execute(f"GRANT EXECUTE ON FUNCTION {signature} TO {APP_ROLE}")
+
+
+CAPABILITIES = sa.table(
+    "capabilities",
+    sa.column("key", sa.Text()),
+    sa.column("description", sa.Text()),
+    sa.column("default_roles", postgresql.ARRAY(sa.Text())),
+)
+ROLES = sa.table(
+    "roles", sa.column("id", sa.Uuid()), sa.column("tenant_id", sa.Uuid()), sa.column("key")
+)
+GRANTS = sa.table(
+    "grants",
+    sa.column("id", sa.Uuid()),
+    sa.column("tenant_id", sa.Uuid()),
+    sa.column("capability", sa.Text()),
+    sa.column("effect", sa.Text()),
+    sa.column("role_id", sa.Uuid()),
+)
+
+
+def add_capabilities(*rows: tuple[str, str, Sequence[str]]) -> None:
+    op.execute(
+        sa.insert(CAPABILITIES).values(
+            [
+                {
+                    "key": key,
+                    "description": text,
+                    "default_roles": sa.cast(
+                        postgresql.array(list(roles), type_=sa.Text()), postgresql.ARRAY(sa.Text())
+                    ),
+                }
+                for key, text, roles in rows
+            ]
+        )
+    )
+    chosen = (
+        sa.select(
+            sa.func.gen_random_uuid(),
+            ROLES.c.tenant_id,
+            CAPABILITIES.c.key,
+            sa.literal("allow"),
+            ROLES.c.id,
+        )
+        .join_from(CAPABILITIES, ROLES, ROLES.c.key == sa.any_(CAPABILITIES.c.default_roles))
+        .where(CAPABILITIES.c.key.in_([key for key, _, _ in rows]))
+    )
+    op.execute(
+        postgresql.insert(GRANTS)
+        .from_select(["id", "tenant_id", "capability", "effect", "role_id"], chosen)
+        .on_conflict_do_nothing()
+    )
+
+
+def remove_capabilities(*keys: str) -> None:
+    op.execute(sa.delete(GRANTS).where(GRANTS.c.capability.in_(keys)))
+    op.execute(sa.delete(CAPABILITIES).where(CAPABILITIES.c.key.in_(keys)))
 
 
 def stamps() -> list[sa.Column[datetime]]:

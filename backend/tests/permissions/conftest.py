@@ -1,0 +1,102 @@
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid7
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from titlecrm.core.context import RequestContext, Scope, UserActor
+from titlecrm.core.database import transaction
+from titlecrm.modules.auth.models import Account, AccountStatus
+from titlecrm.modules.permissions import capabilities_of
+from titlecrm.modules.permissions.models import (
+    BuiltinRole,
+    DepartmentMember,
+    Grant,
+    GrantEffect,
+    Role,
+    RoleMember,
+)
+
+LEAD = frozenset(
+    {
+        "leave.approve",
+        "attendance.approve_overtime",
+        "attendance.approve_corrections",
+        "attendance.approve_swaps",
+    }
+)
+ADMIN = LEAD | {
+    "loans.approve",
+    "payroll.approve",
+    "payroll.publish",
+    "permissions.view",
+    "permissions.manage",
+    "audit.view",
+    "auth.sessions.revoke",
+    "auth.accounts.invite",
+}
+
+
+def company(tenant: UUID, who: UUID | None = None) -> RequestContext:
+    return RequestContext(scope=Scope.TENANT, actor=UserActor(who or uuid7()), tenant_id=tenant)
+
+
+async def person(
+    engine: AsyncEngine, tenant: UUID, status: AccountStatus = AccountStatus.ACTIVE
+) -> UUID:
+    made = uuid7()
+    async with transaction(engine, company(tenant)) as ctx:
+        ctx.db.add(
+            Account(
+                id=made,
+                tenant_id=tenant,
+                email=f"{made.hex}@acme.example",
+                name="Asha Rao",
+                status=status,
+            )
+        )
+    return made
+
+
+async def role_of(engine: AsyncEngine, tenant: UUID, key: BuiltinRole) -> UUID:
+    async with transaction(engine, company(tenant), read_only=True) as ctx:
+        return (await ctx.db.scalars(select(Role.id).where(Role.key == key))).one()
+
+
+async def join_role(engine: AsyncEngine, tenant: UUID, account: UUID, key: BuiltinRole) -> UUID:
+    role = await role_of(engine, tenant, key)
+    async with transaction(engine, company(tenant)) as ctx:
+        ctx.db.add(RoleMember(tenant_id=tenant, role_id=role, account_id=account))
+    return role
+
+
+async def join_department(
+    engine: AsyncEngine, tenant: UUID, account: UUID, department: UUID
+) -> None:
+    async with transaction(engine, company(tenant)) as ctx:
+        ctx.db.add(DepartmentMember(tenant_id=tenant, department_id=department, account_id=account))
+
+
+async def grant(
+    engine: AsyncEngine, tenant: UUID, capability: str, effect: GrantEffect, **subject: UUID
+) -> None:
+    async with transaction(engine, company(tenant)) as ctx:
+        ctx.db.add(Grant(tenant_id=tenant, capability=capability, effect=effect, **subject))
+
+
+async def held(engine: AsyncEngine, tenant: UUID, account: UUID) -> frozenset[str]:
+    async with transaction(engine, company(tenant, account), read_only=True) as ctx:
+        return await capabilities_of(ctx)
+
+
+async def signed_in_as(
+    engine: AsyncEngine, tenant: UUID, account: UUID, step_up: timedelta | None = timedelta(0)
+) -> RequestContext:
+    now = datetime.now(UTC)
+    return replace(
+        company(tenant, account),
+        capabilities=await held(engine, tenant, account),
+        now=now,
+        stepped_up_at=None if step_up is None else now - step_up,
+    )

@@ -13,6 +13,7 @@ from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity
 from titlecrm.core.errors import Conflict, Gone, Invalid, TooMany
+from titlecrm.core.security import record
 from titlecrm.modules.auth import challenges, emails, guards, passwords
 from titlecrm.modules.auth.challenges import Check, Pending, methods_of
 from titlecrm.modules.auth.flows import (
@@ -22,7 +23,6 @@ from titlecrm.modules.auth.flows import (
     end_sign_ins,
     lock_account,
     new_token,
-    record,
     revoke_links,
     signed_in_account,
     stored_password,

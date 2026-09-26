@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Text, text
+from sqlalchemy import Index, Text, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,7 +12,11 @@ from titlecrm.core.orm import Base, table_args
 class AuditEntry(Base):
     __tablename__ = "audit_log"
     __table_args__ = table_args(
-        access="append", audited=False, postgresql_partition_by="RANGE (at)"
+        Index("ix_audit_log_tenant_id_at_id", "tenant_id", "at", "id"),
+        Index("ix_audit_log_tenant_id_table_name_row_id", "tenant_id", "table_name", "row_id"),
+        access="append",
+        audited=False,
+        postgresql_partition_by="RANGE (at)",
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, server_default=text("gen_random_uuid()"))

@@ -9,7 +9,8 @@ from titlecrm.metadata import metadata
 
 TABLES = metadata().tables
 SELF_SCOPED = {"tenants": "id"}
-GLOBAL: set[str] = set()
+GLOBAL = {"capabilities"}
+VIEWS = {"capability_sources": "read", "effective_capabilities": "read"}
 DEFINERS = {
     "provision_tenant",
     "claim_due_schedules",
@@ -21,6 +22,7 @@ DEFINERS = {
     "record_security_event",
     "challenge_by_token",
     "link_by_token",
+    "extend_audit_partitions",
 }
 PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")
@@ -243,6 +245,7 @@ def test_the_app_role_has_exactly_the_declared_access(db: Connection) -> None:
     ).tuples():
         granted.setdefault(name, set()).add(privilege)
     expected = {name: ACCESS[table.info["access"]] for name, table in TABLES.items()}
+    expected |= {name: ACCESS[access] for name, access in VIEWS.items()}
     expected["alembic_version"] = ACCESS["read"]
     assert granted == expected
 

@@ -26,9 +26,12 @@ from titlecrm.core.middleware import (
 from titlecrm.core.observability import configure_logging, configure_sentry
 from titlecrm.core.schemas import ProblemOut
 from titlecrm.metadata import load
+from titlecrm.modules.audit.router import router as audit_router
 from titlecrm.modules.auth import dependencies as auth_dependencies
 from titlecrm.modules.auth.guards import ClientFailures
 from titlecrm.modules.auth.router import router as auth_router
+from titlecrm.modules.permissions import capabilities_of
+from titlecrm.modules.permissions.router import router as permissions_router
 
 SECRET_LENGTH = 32
 
@@ -95,8 +98,11 @@ def create_app() -> FastAPI:
     )
     install_problem_handlers(app)
     app.state.identify = auth_dependencies.identify
+    app.state.resolve = capabilities_of
     app.state.client_failures = ClientFailures()
     app.include_router(auth_router)
+    app.include_router(permissions_router)
+    app.include_router(audit_router)
     app.add_middleware(CrossSiteMiddleware)
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(FloodLimitMiddleware)

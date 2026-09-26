@@ -21,6 +21,7 @@ class NextStepOut(BaseModel):
 class MeOut(BaseModel):
     account_id: UUID
     tenant_id: UUID
+    capabilities: list[str]
 
 
 class CsrfOut(BaseModel):
@@ -84,6 +85,10 @@ class UnlockCreate(BaseModel):
 class InviteCreate(BaseModel):
     email: Annotated[Text, Field(max_length=320, pattern=EMAIL)]
     name: Annotated[Text, Field(min_length=1, max_length=200)]
+
+
+class SessionsRevokedOut(BaseModel):
+    revoked: int
 
 
 class InvitedOut(BaseModel):

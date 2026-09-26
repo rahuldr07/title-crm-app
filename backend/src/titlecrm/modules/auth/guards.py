@@ -16,7 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from titlecrm.core.context import RequestContext
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import TooMany
-from titlecrm.modules.auth.flows import company_of, record
+from titlecrm.core.security import record
+from titlecrm.modules.auth.flows import company_of
 from titlecrm.modules.auth.models import KnownDevice, SignInGuard
 from titlecrm.modules.auth.rules import (
     DEVICE_FAILURES,

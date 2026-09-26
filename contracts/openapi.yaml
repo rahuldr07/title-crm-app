@@ -1767,6 +1767,87 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/auth/accounts/{account_id}/sign-out:
+    post:
+      tags:
+      - auth
+      summary: Sign Out Account
+      operationId: auth_sign_out_account
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionsRevokedOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/auth/links/check:
     post:
       tags:
@@ -2636,6 +2717,462 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/capabilities/{capability}/holders:
+    get:
+      tags:
+      - permissions
+      summary: Holders
+      operationId: permissions_holders
+      parameters:
+      - name: capability
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          pattern: ^[^\x00]*$
+          title: Capability
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HolderOut'
+                title: Response Permissions Holders
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/accounts/{account_id}:
+    get:
+      tags:
+      - permissions
+      summary: Account Permissions
+      operationId: permissions_account_permissions
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountPermissionsOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/changes/preview:
+    post:
+      tags:
+      - permissions
+      summary: Preview Change
+      operationId: permissions_preview_change
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionChangeCreate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionImpactPreview'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/changes:
+    post:
+      tags:
+      - permissions
+      summary: Change Permissions
+      operationId: permissions_change_permissions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionChangeCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionChangeOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/audit/entries:
+    get:
+      tags:
+      - audit
+      summary: Entries
+      operationId: audit_entries
+      parameters:
+      - name: table
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 63
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Table
+      - name: row_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Row Id
+      - name: actor_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Actor Id
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditEntryOut'
+                title: Response Audit Entries
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /health/live:
     get:
       tags:
@@ -2796,6 +3333,122 @@ paths:
                 $ref: '#/components/schemas/ProblemOut'
 components:
   schemas:
+    AccountPermissionsOut:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        roles:
+          items:
+            type: string
+            format: uuid
+          type: array
+          title: Roles
+        departments:
+          items:
+            type: string
+            format: uuid
+          type: array
+          title: Departments
+        capabilities:
+          items:
+            type: string
+          type: array
+          title: Capabilities
+        sources:
+          items:
+            $ref: '#/components/schemas/GrantSourceOut'
+          type: array
+          title: Sources
+      type: object
+      required:
+      - account_id
+      - roles
+      - departments
+      - capabilities
+      - sources
+      title: AccountPermissionsOut
+    AuditEntryOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        at:
+          type: string
+          format: date-time
+          title: At
+        tenant_id:
+          type: string
+          format: uuid
+          title: Tenant Id
+        table_name:
+          type: string
+          title: Table Name
+        row_id:
+          type: string
+          format: uuid
+          title: Row Id
+        operation:
+          type: string
+          title: Operation
+        old_values:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Old Values
+        new_values:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: New Values
+        redacted_changes:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Redacted Changes
+        actor_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Actor Id
+        request_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Request Id
+        command:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Command
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+      type: object
+      required:
+      - id
+      - at
+      - tenant_id
+      - table_name
+      - row_id
+      - operation
+      - old_values
+      - new_values
+      - redacted_changes
+      - actor_id
+      - request_id
+      - command
+      - reason
+      title: AuditEntryOut
     AuthenticatorCodeCreate:
       properties:
         code:
@@ -2858,6 +3511,90 @@ components:
       required:
       - email
       title: EmailChangeCreate
+    GrantEdit:
+      properties:
+        kind:
+          $ref: '#/components/schemas/SubjectKind'
+        subject_id:
+          type: string
+          format: uuid
+          title: Subject Id
+        capability:
+          type: string
+          maxLength: 100
+          pattern: ^[^\x00]*$
+          title: Capability
+        effect:
+          anyOf:
+          - $ref: '#/components/schemas/GrantEffect'
+          - type: 'null'
+      type: object
+      required:
+      - kind
+      - subject_id
+      - capability
+      - effect
+      title: GrantEdit
+    GrantEffect:
+      type: string
+      enum:
+      - allow
+      - deny
+      title: GrantEffect
+    GrantSourceOut:
+      properties:
+        capability:
+          type: string
+          title: Capability
+        via:
+          $ref: '#/components/schemas/SubjectKind'
+        subject_id:
+          type: string
+          format: uuid
+          title: Subject Id
+        effect:
+          $ref: '#/components/schemas/GrantEffect'
+      type: object
+      required:
+      - capability
+      - via
+      - subject_id
+      - effect
+      title: GrantSourceOut
+    HeldOut:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        capability:
+          type: string
+          title: Capability
+      type: object
+      required:
+      - account_id
+      - capability
+      title: HeldOut
+    HolderOut:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        holds:
+          type: boolean
+          title: Holds
+        sources:
+          items:
+            $ref: '#/components/schemas/GrantSourceOut'
+          type: array
+          title: Sources
+      type: object
+      required:
+      - account_id
+      - holds
+      - sources
+      title: HolderOut
     InviteCreate:
       properties:
         email:
@@ -2976,11 +3713,45 @@ components:
           type: string
           format: uuid
           title: Tenant Id
+        capabilities:
+          items:
+            type: string
+          type: array
+          title: Capabilities
       type: object
       required:
       - account_id
       - tenant_id
+      - capabilities
       title: MeOut
+    MemberOf:
+      type: string
+      enum:
+      - role
+      - department
+      title: MemberOf
+    MembershipEdit:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        kind:
+          $ref: '#/components/schemas/MemberOf'
+        subject_id:
+          type: string
+          format: uuid
+          title: Subject Id
+        member:
+          type: boolean
+          title: Member
+      type: object
+      required:
+      - account_id
+      - kind
+      - subject_id
+      - member
+      title: MembershipEdit
     NextStepOut:
       properties:
         next:
@@ -3105,6 +3876,71 @@ components:
       - email
       - password
       title: PasswordSignInCreate
+    PermissionChangeCreate:
+      properties:
+        grants:
+          items:
+            $ref: '#/components/schemas/GrantEdit'
+          type: array
+          maxItems: 200
+          title: Grants
+          default: []
+        memberships:
+          items:
+            $ref: '#/components/schemas/MembershipEdit'
+          type: array
+          maxItems: 200
+          title: Memberships
+          default: []
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: PermissionChangeCreate
+    PermissionChangeOut:
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          title: Event Id
+        gained:
+          items:
+            $ref: '#/components/schemas/HeldOut'
+          type: array
+          title: Gained
+        lost:
+          items:
+            $ref: '#/components/schemas/HeldOut'
+          type: array
+          title: Lost
+      type: object
+      required:
+      - event_id
+      - gained
+      - lost
+      title: PermissionChangeOut
+    PermissionImpactPreview:
+      properties:
+        gained:
+          items:
+            $ref: '#/components/schemas/HeldOut'
+          type: array
+          title: Gained
+        lost:
+          items:
+            $ref: '#/components/schemas/HeldOut'
+          type: array
+          title: Lost
+      type: object
+      required:
+      - gained
+      - lost
+      title: PermissionImpactPreview
     RecoveryCodeCreate:
       properties:
         code:
@@ -3178,6 +4014,15 @@ components:
       - current
       - locked
       title: SessionOut
+    SessionsRevokedOut:
+      properties:
+        revoked:
+          type: integer
+          title: Revoked
+      type: object
+      required:
+      - revoked
+      title: SessionsRevokedOut
     SignedInOut:
       properties:
         recovery_codes:
@@ -3199,6 +4044,13 @@ components:
       required:
       - until
       title: StepUpOut
+    SubjectKind:
+      type: string
+      enum:
+      - role
+      - department
+      - person
+      title: SubjectKind
     UnlockCreate:
       properties:
         password:

@@ -17,6 +17,7 @@ from tests.auth.conftest import (
     signed_in,
 )
 from tests.conftest import provision
+from tests.permissions.conftest import ADMIN, grant, join_role
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, UserActor
@@ -26,6 +27,7 @@ from titlecrm.modules.auth import passwords
 from titlecrm.modules.auth import router as sign_in_router
 from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE
 from titlecrm.modules.auth.models import Account, AccountSession
+from titlecrm.modules.permissions.models import BuiltinRole, GrantEffect
 
 PEPPER = "p" * 32
 BALANCER = "10.0.0.0/8"
@@ -87,7 +89,31 @@ async def test_a_session_cookie_identifies_its_account_and_company(
 ) -> None:
     who = await account(company_engine, tenant, f"me-{tenant.hex}@acme.example")
     client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
-    assert client.get("/api/auth/me").json() == {"account_id": str(who), "tenant_id": str(tenant)}
+    assert client.get("/api/auth/me").json() == {
+        "account_id": str(who),
+        "tenant_id": str(tenant),
+        "capabilities": [],
+    }
+
+
+async def test_a_session_carries_its_resolved_capabilities(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    who = await account(company_engine, tenant, f"boss-{tenant.hex}@acme.example")
+    await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
+    client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
+    assert client.get("/api/auth/me").json()["capabilities"] == sorted(ADMIN)
+
+
+async def test_a_revoked_grant_takes_effect_on_the_next_request(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    who = await account(company_engine, tenant, f"demoted-{tenant.hex}@acme.example")
+    await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
+    client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
+    assert "audit.view" in client.get("/api/auth/me").json()["capabilities"]
+    await grant(company_engine, tenant, "audit.view", GrantEffect.DENY, account_id=who)
+    assert client.get("/api/auth/me").json()["capabilities"] == sorted(ADMIN - {"audit.view"})
 
 
 async def test_no_cookie_or_a_revoked_one_is_signed_out(
