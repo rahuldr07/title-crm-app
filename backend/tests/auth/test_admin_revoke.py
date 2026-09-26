@@ -4,7 +4,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.auth.conftest import account, csrf, events, signed_in, use
+from tests.auth.conftest import account, csrf, events, link_token, signed_in, use
+from tests.auth.test_links import change_email, confirm, problem
 from tests.conftest import provision
 from tests.permissions.conftest import join_role
 from titlecrm.modules.permissions.models import BuiltinRole
@@ -62,3 +63,15 @@ async def test_revoking_an_account_in_another_company_is_404(
     assert sign_out(client, uuid7(), headers) == (404, "auth.account_not_found")
     use(client, raw)
     assert client.get("/api/auth/me").status_code == 200
+
+
+async def test_an_admin_sign_out_revokes_a_pending_email_change(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    target = await account(company_engine, tenant, f"hijacked-{tenant.hex}@acme.example")
+    use(client, await signed_in(company_engine, tenant, target))
+    await change_email(client, owner, f"attacker-{tenant.hex}@acme.example")
+    token = await link_token(company_engine, owner, target)
+    headers = await sign_in_as(client, company_engine, tenant, BuiltinRole.ADMIN)
+    assert sign_out(client, target, headers) == (200, {"revoked": 1})
+    assert problem(confirm(client, token)) == (410, "auth.link_expired")

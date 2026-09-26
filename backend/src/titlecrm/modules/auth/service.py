@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, NotFound, TooMany
 from titlecrm.core.security import record
-from titlecrm.modules.auth.flows import end_sign_ins
+from titlecrm.modules.auth.flows import end_sign_ins, revoke_links
 from titlecrm.modules.auth.links import recent_links, send_link
 from titlecrm.modules.auth.models import Account, AccountStatus
 from titlecrm.modules.auth.rules import LinkPurpose, may_send, normal_email
@@ -62,6 +62,7 @@ async def revoke_account_sessions(ctx: RequestContext, account: UUID) -> Session
     if await ctx.db.scalar(select(Account.id).where(Account.id == account)) is None:
         raise NotFound("auth.account_not_found", "There is no such account in this company.")
     revoked = await end_sign_ins(ctx, account)
+    await revoke_links(ctx, account, LinkPurpose.EMAIL_CHANGE)
     await record(
         ctx, "sessions.revoked_by_admin", account, {"by": str(ctx.user_id), "sessions": revoked}
     )

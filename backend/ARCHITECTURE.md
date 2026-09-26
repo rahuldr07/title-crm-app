@@ -975,10 +975,11 @@ section is the specification; this file adds only where it sits:
   can still sign in and a stolen session cannot still move the address. An admin signs out every
   session of another account with `POST /api/auth/accounts/{id}/sign-out`
   (`auth.sessions.revoke`, no step-up, because incident response must be fast): it ends that
-  account's open login challenges and sessions through `flows.end_sign_ins()` and logs
-  `sessions.revoked_by_admin`, but keeps the account's known devices and links, which are the
-  owner's own defence; an account in another company is a 404, like a missing one. Locking
-  someone out for good is disabling the account (BE-13);
+  account's open login challenges and sessions through `flows.end_sign_ins()`, revokes any pending
+  email-change link, since that link goes to whichever address the session holder chose, and logs
+  `sessions.revoked_by_admin`, but keeps the account's known devices and its reset and recovery
+  links, which are the owner's own defence; an account in another company is a 404, like a missing
+  one. Locking someone out for good is disabling the account (BE-13);
 - invites, resets, email changes and recovery use one-time links in `account_links`
   (unaudited: it holds token hashes, and the security log records what happened). A token is
   `secrets.token_urlsafe(32)`, stored only as its SHA-256, has one purpose (`invite`, `reset`,
