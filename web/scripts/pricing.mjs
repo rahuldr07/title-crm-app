@@ -74,7 +74,7 @@ try {
   await admin.goto(BASE + '/company?tab=Roles', { waitUntil: 'domcontentloaded', timeout: 15_000 })
   await admin.locator('main button[title="Edit Company admin"]').click()
   const dialog = admin.locator('[role="dialog"]')
-  await dialog.locator('label', { hasText: 'See pricing and invoices' }).locator('input[type="checkbox"]').uncheck()
+  await dialog.getByRole('checkbox', { name: /see pricing and invoices/i }).uncheck()
   await dialog.getByRole('button', { name: /^save role$/i }).click()
   await dialog.waitFor({ state: 'hidden', timeout: 5_000 })
   console.log('took “pricing” off the admin role, keeping “people”\n')
