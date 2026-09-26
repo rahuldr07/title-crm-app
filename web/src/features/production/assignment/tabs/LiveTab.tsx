@@ -52,7 +52,7 @@ export function LiveTab({
       { v: o.pr },
       { v: o.st, mono: true },
       ...stages.map(([, who]) => ({
-        ...(who ? { sort: whoName(who) } : {}),
+        sort: who ? whoName(who) : undefined,
         raw: who ? (
           <Inline gap={6}>
             <Avatar

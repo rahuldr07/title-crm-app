@@ -1,12 +1,9 @@
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
-import { Empty } from '@/shared/ui/Banner'
 import { fmtDate, money, r2 } from '@/shared/lib/format'
 import type { OrderCost } from './orderDetail'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Inline } from '@/shared/ui/Layout'
-
-const COSTCOLS = '110px 1fr 150px 110px'
 
 interface Props {
   costs: readonly OrderCost[]
@@ -26,28 +23,22 @@ export function OrderCostsTab({ costs, fee, costTotal, onAdd }: Props) {
           </Btn>
         }
       />
-      <FlexTable cols={COSTCOLS} min={520} head={['Date', 'Type', 'Paid by', 'Amount']} wrap="none">
-        {costs.length ? (
-          costs.map((c) => (
-            <FlexRow key={c.id}>
-              <Cell>
-                <div className="v mono">{fmtDate(c.at)}</div>
-              </Cell>
-              <Cell>
-                <div className="v">{c.what}</div>
-              </Cell>
-              <Cell>
-                <div className="v">{c.by}</div>
-              </Cell>
-              <Cell>
-                <div className="v mono">{money(c.amt)}</div>
-              </Cell>
-            </FlexRow>
-          ))
-        ) : (
-          <Empty icon="$">Nothing has been paid out on this order yet.</Empty>
-        )}
-      </FlexTable>
+      <DataTable
+        frame={false}
+        noun="costs"
+        min={520}
+        cols={[{ l: 'Date', w: 110, f: 0 }, { l: 'Type' }, { l: 'Paid by', w: 150, f: 0 }, { l: 'Amount', w: 110, f: 0 }]}
+        rows={costs.map((c) => ({
+          id: c.id,
+          c: [
+            { v: fmtDate(c.at), mono: true, sort: +c.at },
+            { v: c.what },
+            { v: c.by },
+            { v: money(c.amt), mono: true, sort: c.amt },
+          ],
+        }))}
+        emptyText="Nothing has been paid out on this order yet. When a county or courier fee is paid, record it with ＋ Add cost so it is billed at cost."
+      />
       <Inline className="cb border-t border-t-hair" wrap gap={12} align={false}>
         <span className="gr text-small">
           Search fee {money(fee)} + costs {money(costTotal)} =

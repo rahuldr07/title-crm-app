@@ -40,7 +40,7 @@ interface Cell {
   bad?: boolean
   chip?: ChipKind
   raw?: ReactNode
-  sort?: string | number
+  sort?: string | number | undefined
 }
 
 export interface DataRow {
@@ -68,6 +68,8 @@ export interface DataTableProps {
   numbered?: boolean
   wideFilters?: boolean
   loading?: boolean
+  frame?: boolean
+  footer?: ReactNode
 }
 
 const PAGE = 25
@@ -141,6 +143,8 @@ export function DataTable({
   numbered,
   wideFilters,
   loading,
+  frame = true,
+  footer,
 }: DataTableProps) {
   const [innerPill, setInnerPill] = useState('all')
   const [query, setQuery] = useState('')
@@ -227,6 +231,112 @@ export function DataTable({
 
   const rowClass = cn('trow', compact && 'py-1.5')
 
+  const grid = (
+    <div ref={box} className={cn('tsc', sticky && 'max-h-[70vh] overflow-y-auto max-[561px]:max-h-none')}>
+      <div role="table" aria-label={noun} aria-busy={loading || undefined} style={{ minWidth: min }}>
+        <div role="row" className={cn('trow h', sticky && 'sticky top-0 z-10')} style={{ gridTemplateColumns: tm }}>
+          {numbered ? <span role="columnheader">#</span> : null}
+          {shownCols.map(({ c, i }) => {
+            const label = cols[i]?.l ?? ''
+            const dir = c.getIsSorted()
+            return c.getCanSort() ? (
+              <span key={c.id} role="columnheader" aria-sort={dir ? ARIA_SORT[dir] : 'none'}>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 tracking-[inherit] uppercase"
+                  onClick={() => c.toggleSorting(undefined, false)}
+                >
+                  {label}
+                  <span aria-hidden className={cn(!dir && 'opacity-50')}>
+                    {dir === 'asc' ? '↑' : dir === 'desc' ? '↓' : '↕'}
+                  </span>
+                </button>
+              </span>
+            ) : (
+              <span key={c.id} role="columnheader">
+                {label}
+              </span>
+            )
+          })}
+        </div>
+        <div className="tb" role="rowgroup">
+          {loading ? (
+            Array.from({ length: 6 }, (_, r) => (
+              <div key={r} role="row" className={rowClass} style={{ gridTemplateColumns: tm }}>
+                {numbered ? <div role="cell" className="cell" /> : null}
+                {shownCols.map(({ c }, n) => (
+                  <div key={c.id} role="cell" className="cell">
+                    <Skeleton width={n === 0 ? '60%' : '40%'} />
+                  </div>
+                ))}
+              </div>
+            ))
+          ) : pageRows.length ? (
+            pageRows.map((row, ri) => {
+              const r = row.original
+              return (
+                <div
+                  key={r.id}
+                  className={rowClass}
+                  style={{ gridTemplateColumns: tm }}
+                  {...(r.onClick ? pressable(r.onClick) : {})}
+                  role="row"
+                >
+                  {numbered ? (
+                    <div role="cell" className="cell" data-label="#">
+                      <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
+                        {pageIndex * PAGE + ri + 1}
+                      </div>
+                    </div>
+                  ) : null}
+                  {shownCols.map(({ c, i }) => {
+                    const x = r.c[i] ?? {}
+                    return (
+                      <div role="cell" className="cell" key={c.id} data-label={cols[i]?.l || undefined}>
+                        {x.raw ? (
+                          x.raw
+                        ) : x.chip ? (
+                          <Chip kind={x.chip}>{x.v}</Chip>
+                        ) : (
+                          <div className={`v${x.mono ? ' mono' : ''}`}>{x.v}</div>
+                        )}
+                        {x.s ? <div className={`s${x.bad ? ' bad' : ''}`}>{x.s}</div> : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              )
+            })
+          ) : (
+            <div role="row">
+              <div role="cell">
+                <Empty
+                  action={
+                    emptyAction ??
+                    (filtered ? (
+                      <Btn small variant="ghost" onClick={clear}>
+                        Clear filters
+                      </Btn>
+                    ) : undefined)
+                  }
+                >
+                  {emptyText}
+                </Empty>
+              </div>
+            </div>
+          )}
+          {footer ? (
+            <div role="row" className="trow" style={{ gridTemplateColumns: '1fr' }}>
+              <div role="cell" className="cell">
+                {footer}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  )
+
   return (
     <>
       {hasBar ? (
@@ -250,104 +360,7 @@ export function DataTable({
         />
       ) : null}
 
-      <div className="tbl">
-        <div ref={box} className={cn('tsc', sticky && 'max-h-[70vh] overflow-y-auto max-[561px]:max-h-none')}>
-          <div role="table" aria-label={noun} aria-busy={loading || undefined} style={{ minWidth: min }}>
-            <div role="row" className={cn('trow h', sticky && 'sticky top-0 z-10')} style={{ gridTemplateColumns: tm }}>
-              {numbered ? <span role="columnheader">#</span> : null}
-              {shownCols.map(({ c, i }) => {
-                const label = cols[i]?.l ?? ''
-                const dir = c.getIsSorted()
-                return c.getCanSort() ? (
-                  <span key={c.id} role="columnheader" aria-sort={dir ? ARIA_SORT[dir] : 'none'}>
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 tracking-[inherit] uppercase"
-                      onClick={() => c.toggleSorting(undefined, false)}
-                    >
-                      {label}
-                      <span aria-hidden className={cn(!dir && 'opacity-50')}>
-                        {dir === 'asc' ? '↑' : dir === 'desc' ? '↓' : '↕'}
-                      </span>
-                    </button>
-                  </span>
-                ) : (
-                  <span key={c.id} role="columnheader">
-                    {label}
-                  </span>
-                )
-              })}
-            </div>
-            <div className="tb" role="rowgroup">
-              {loading ? (
-                Array.from({ length: 6 }, (_, r) => (
-                  <div key={r} role="row" className={rowClass} style={{ gridTemplateColumns: tm }}>
-                    {numbered ? <div role="cell" className="cell" /> : null}
-                    {shownCols.map(({ c }, n) => (
-                      <div key={c.id} role="cell" className="cell">
-                        <Skeleton width={n === 0 ? '60%' : '40%'} />
-                      </div>
-                    ))}
-                  </div>
-                ))
-              ) : pageRows.length ? (
-                pageRows.map((row, ri) => {
-                  const r = row.original
-                  return (
-                    <div
-                      key={r.id}
-                      className={rowClass}
-                      style={{ gridTemplateColumns: tm }}
-                      {...(r.onClick ? pressable(r.onClick) : {})}
-                      role="row"
-                    >
-                      {numbered ? (
-                        <div role="cell" className="cell" data-label="#">
-                          <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
-                            {pageIndex * PAGE + ri + 1}
-                          </div>
-                        </div>
-                      ) : null}
-                      {shownCols.map(({ c, i }) => {
-                        const x = r.c[i] ?? {}
-                        return (
-                          <div role="cell" className="cell" key={c.id} data-label={cols[i]?.l || undefined}>
-                            {x.raw ? (
-                              x.raw
-                            ) : x.chip ? (
-                              <Chip kind={x.chip}>{x.v}</Chip>
-                            ) : (
-                              <div className={`v${x.mono ? ' mono' : ''}`}>{x.v}</div>
-                            )}
-                            {x.s ? <div className={`s${x.bad ? ' bad' : ''}`}>{x.s}</div> : null}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )
-                })
-              ) : (
-                <div role="row">
-                  <div role="cell">
-                    <Empty
-                      action={
-                        emptyAction ??
-                        (filtered ? (
-                          <Btn small variant="ghost" onClick={clear}>
-                            Clear filters
-                          </Btn>
-                        ) : undefined)
-                      }
-                    >
-                      {emptyText}
-                    </Empty>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      {frame ? <div className="tbl">{grid}</div> : grid}
 
       <Pager index={pageIndex} count={table.getPageCount()} total={matched} noun={noun} onPage={(i) => table.setPageIndex(i)} />
     </>

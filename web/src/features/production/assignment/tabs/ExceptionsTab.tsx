@@ -8,19 +8,17 @@ import { Chip } from '@/shared/ui/Chip'
 import { Empty } from '@/shared/ui/Banner'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { AVAIL } from '@/data/people'
-import { ASSIGN_STAGES, COVSTAGES } from '@/data/org'
+import { ASSIGN_STAGES } from '@/data/org'
 import { routeNeeds } from '@/domain/auth/permissions'
-import { covOK } from '@/domain/assignment/ruleText'
 import type { AssignmentBoard, Exception } from '@/domain/assignment/engine'
 import { EXCLUSION, wouldSelfReview, type ExclusionReason } from '@/domain/assignment/narrow'
 import { openExceptions, orderAsEdited, orderById, pipelineToday, useOrderState } from '@/domain/orders/orders'
 import { setAssignee, targetBreach } from '@/domain/orders/orderWrites'
 import { whoName, useStaff } from '@/domain/people/roster'
-import { labelOf } from '@/shared/lib/format'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
-import { loadOf, useDayLoads } from '@/domain/orders/dayLoad'
+import { DataTable } from '@/shared/ui/DataTable'
+import { useDayLoads } from '@/domain/orders/dayLoad'
 import { Note } from '@/shared/ui/Layout'
+import { exceptionRows } from '@/features/production/assignment/exceptions'
 
 const REMEDY: Record<ExclusionReason, string> = {
   capacity: 'Raising a target or adding someone to the department clears all of these.',
@@ -32,10 +30,6 @@ const REMEDY: Record<ExclusionReason, string> = {
 }
 
 const SHOWN_PER_CAUSE = 5
-
-const COLS = '40px 150px 120px 130px 1fr'
-
-const key = (e: Exception) => `${e.o.id}|${e.stage}`
 
 function stagesIn(list: Exception[], name: (k: string) => string): string {
   const n = list.reduce<Record<string, number>>((acc, e) => ({ ...acc, [e.stage]: (acc[e.stage] ?? 0) + 1 }), {})
@@ -190,76 +184,54 @@ export function ExceptionsTab({
                   {stagesIn(list, stageName)}. {REMEDY[why as ExclusionReason]}
                 </Note>
               </div>
-              <FlexTable
-                cols={COLS}
+              <DataTable
+                frame={false}
+                noun="stages"
+                numbered
                 min={700}
-                head={['#', 'Order', 'Stage', 'Product', 'What you can do']}
-                wrap="none"
-              >
-                {list.slice(0, expanded[why] ? list.length : SHOWN_PER_CAUSE).map((e, ei) => {
-                  const options = everyone.filter(
-                    (s) => s.dep.includes(e.stage) && s.active !== false,
-                  ).sort((a, b) => Number(covOK(b.id, e)) - Number(covOK(a.id, e)))
-                  return (
-                    <FlexRow key={key(e)}>
-                      <Cell>
-                        <div className="gr mono text-label">
-                          {ei + 1}
-                        </div>
-                      </Cell>
-                      <Cell>
-                        <div className="v mono">{e.o.id}</div>
-                        <div className="s">
-                          {e.o.cl} · {e.o.co ? `${e.o.co}, ${e.o.st}` : e.o.st}
-                        </div>
-                      </Cell>
-                      <Cell>
-                        <div className="v">{stageName(e.stage)}</div>
-                      </Cell>
-                      <Cell>
-                        <div className="v">{e.o.pr}</div>
-                      </Cell>
-                      <Cell
-                        style={{
-                          display: 'flex',
-                          gap: 7,
-                          flexWrap: 'wrap',
-                          alignItems: 'flex-start',
-                        }}
-                      >
-                        <div className="min-w-37.5">
-                          <Select<string>
-                            style={{ width: '100%' }}
-                            label={`Assign ${e.o.id} ${stageName(e.stage)} manually`}
-                            value=""
-                            onChange={(v) => assign(e, v)}
-                            options={[
-                              ['', '— assign anyway —'],
-                              ...options.map(
-                                (s) =>
-                                  [
-                                    s.id,
-                                    `${s.n}${COVSTAGES.includes(e.stage) && !covOK(s.id, e) ? ' — outside their coverage' : ''}${
-                                      s.avail !== 'ok' ? ` (${labelOf(AVAIL, s.avail)[0].toLowerCase()})` : ''
-                                    }${loadOf(loads, s.id) >= s.cap ? ' — over target' : ''}`,
-                                  ] as const,
-                              ),
-                            ]}
-                          />
-                          {e.why === 'coverage' && e.near?.length ? (
-                            <div className="s gr mt-1.25">
-                              Closest: {e.near.slice(0, 2).map(whoName).join(', ')} — {e.o.st} but
-                              not {e.o.co}
+                cols={[
+                  { l: 'Order', w: 150, f: 0 },
+                  { l: 'Stage', w: 120, f: 0 },
+                  { l: 'Product', w: 130, f: 0 },
+                  { l: 'What you can do' },
+                ]}
+                rows={exceptionRows(list.slice(0, expanded[why] ? list.length : SHOWN_PER_CAUSE), everyone, loads).map(
+                  ({ e, id, options }) => ({
+                    id,
+                    c: [
+                      { v: e.o.id, mono: true, s: `${e.o.cl} · ${e.o.co ? `${e.o.co}, ${e.o.st}` : e.o.st}` },
+                      { v: stageName(e.stage) },
+                      { v: e.o.pr },
+                      {
+                        raw: (
+                          <div
+                            className="flex gap-1.75 flex-wrap items-start"
+                          >
+                            <div className="min-w-37.5">
+                              <Select<string>
+                                style={{ width: '100%' }}
+                                label={`Assign ${e.o.id} ${stageName(e.stage)} manually`}
+                                value=""
+                                onChange={(v) => assign(e, v)}
+                                options={[['', '— assign anyway —'], ...options]}
+                              />
+                              {e.why === 'coverage' && e.near?.length ? (
+                                <div className="s gr mt-1.25">
+                                  Closest: {e.near.slice(0, 2).map(whoName).join(', ')} — {e.o.st} but
+                                  not {e.o.co}
+                                </div>
+                              ) : null}
                             </div>
-                          ) : null}
-                        </div>
-                      </Cell>
-                    </FlexRow>
-                  )
-                })}
-                {list.length > SHOWN_PER_CAUSE ? (
-                  <FlexRow whole>
-                    <Cell style={{ padding: '6px 0' }}>
+                          </div>
+                        ),
+                      },
+                    ],
+                  }),
+                )}
+                emptyText="Every stage held for this reason has been placed. Nothing here needs a person."
+                footer={
+                  list.length > SHOWN_PER_CAUSE ? (
+                    <div className="py-1.5 px-0">
                       <Btn
                         variant="ghost"
                         small
@@ -270,10 +242,10 @@ export function ExceptionsTab({
                           ? 'Show fewer'
                           : `Show ${list.length - SHOWN_PER_CAUSE} more of the same kind`}
                       </Btn>
-                    </Cell>
-                  </FlexRow>
-                ) : null}
-              </FlexTable>
+                    </div>
+                  ) : null
+                }
+              />
             </Card>
           )
         })}

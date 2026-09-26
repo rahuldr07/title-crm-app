@@ -1,17 +1,16 @@
 import { Btn } from '@/shared/ui/Button'
 import { Input, Select } from '@/shared/ui/Controls'
 import { Card, CardHead } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import type { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { type OrderDoc } from '@/domain/orders/orders'
 import { addDoc, setDoc } from '@/domain/orders/orderWrites'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { fmtUsDate } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
+import { recordedSort } from './orderDetail'
 
-const DOCCOLS = '1.1fr 120px 130px 150px 130px 150px'
 const DOC_KINDS = ['Deed', 'Mortgage', 'Assignment', 'Judgment', 'Tax', 'Plat']
 
 interface Props {
@@ -27,6 +26,30 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
   const refuse = (refused: string | null) => {
     if (refused) toast(refused)
   }
+  const image = (d: OrderDoc) => ({
+    raw: d.image ? (
+      <Btn variant="ghost" small onClick={() => notBuilt('Opening the scan', 'the original document files')}>
+        View
+      </Btn>
+    ) : (
+      <span className="gr text-small">
+        no image
+      </span>
+    ),
+    sort: d.image ? 0 : 1,
+  })
+  const extraction = (d: OrderDoc) =>
+    d.extraction === 'verified'
+      ? { v: 'Verified', chip: 'v' as const }
+      : d.extraction === 'review'
+        ? { v: 'Needs review', chip: 'r' as const }
+        : {
+            raw: (
+              <span className="gr text-small">
+                —
+              </span>
+            ),
+          }
   return (
     <>
       <Card>
@@ -47,98 +70,81 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
             </>
           }
         />
-        <FlexTable
-          cols={DOCCOLS}
+        <DataTable
+          frame={false}
+          noun="documents"
           min={840}
-          head={['Doc type', 'Recorded', 'Book/Page', 'Instrument no', 'Image', 'Extraction']}
-          wrap="none"
-        >
-          {docs.map((d) => (
-            <FlexRow key={d.id}>
-              <Cell>
-                {d.kind ? (
-                  <div className="v">{d.kind}</div>
-                ) : (
-                  <Select<string>
-                    label="Document type"
-                    disabled={!!locked}
-                    value=""
-                    onChange={(v) => refuse(setDoc(me, orderId, d.id, 'kind', v))}
-                    options={[['', '— choose type —'], ...DOC_KINDS.map((k) => [k, k] as const)]}
-                  />
-                )}
-              </Cell>
-              <Cell>
-                {d.kind ? (
-                  <div className="v mono">{d.recorded ? fmtUsDate(d.recorded) : '—'}</div>
-                ) : (
-                  <Input
-                    mono
-                    label="Recording date"
-                    disabled={!!locked}
-                    placeholder="MM/DD/YYYY"
-                    value={d.recorded}
-                    onChange={(e) => refuse(setDoc(me, orderId, d.id, 'recorded', e.target.value))}
-                  />
-                )}
-              </Cell>
-              <Cell>
-                {d.kind ? (
-                  <div className="v mono">{d.bookPage || '—'}</div>
-                ) : (
-                  <Input
-                    mono
-                    label="Book and page"
-                    disabled={!!locked}
-                    value={d.bookPage}
-                    onChange={(e) => refuse(setDoc(me, orderId, d.id, 'bookPage', e.target.value))}
-                  />
-                )}
-              </Cell>
-              <Cell>
-                {d.kind ? (
-                  <div className="v mono">{d.instrument || '—'}</div>
-                ) : (
-                  <Input
-                    mono
-                    label="Instrument number"
-                    disabled={!!locked}
-                    value={d.instrument}
-                    onChange={(e) => refuse(setDoc(me, orderId, d.id, 'instrument', e.target.value))}
-                  />
-                )}
-              </Cell>
-              <Cell>
-                {d.image ? (
-                  <Btn
-                    variant="ghost"
-                    small
-                    onClick={() =>
-                      notBuilt('Opening the scan', 'the original document files')
-                    }
-                  >
-                    View
-                  </Btn>
-                ) : (
-                  <span className="gr text-small">
-                    no image
-                  </span>
-                )}
-              </Cell>
-              <Cell>
-                {d.extraction === 'verified' ? (
-                  <Chip kind="v">Verified</Chip>
-                ) : d.extraction === 'review' ? (
-                  <Chip kind="r">Needs review</Chip>
-                ) : (
-                  <span className="gr text-small">
-                    —
-                  </span>
-                )}
-              </Cell>
-            </FlexRow>
-          ))}
-        </FlexTable>
+          cols={[
+            { l: 'Doc type', f: 1.1 },
+            { l: 'Recorded', w: 120, f: 0 },
+            { l: 'Book/Page', w: 130, f: 0 },
+            { l: 'Instrument no', w: 150, f: 0 },
+            { l: 'Image', w: 130, f: 0 },
+            { l: 'Extraction', w: 150, f: 0 },
+          ]}
+          rows={docs.map((d) => ({
+            id: d.id,
+            c: d.kind
+              ? [
+                  { v: d.kind },
+                  { v: d.recorded ? fmtUsDate(d.recorded) : '—', mono: true, sort: recordedSort(d.recorded) },
+                  { v: d.bookPage || '—', mono: true },
+                  { v: d.instrument || '—', mono: true },
+                  image(d),
+                  extraction(d),
+                ]
+              : [
+                  {
+                    raw: (
+                      <Select<string>
+                        label="Document type"
+                        disabled={!!locked}
+                        value=""
+                        onChange={(v) => refuse(setDoc(me, orderId, d.id, 'kind', v))}
+                        options={[['', '— choose type —'], ...DOC_KINDS.map((k) => [k, k] as const)]}
+                      />
+                    ),
+                  },
+                  {
+                    raw: (
+                      <Input
+                        mono
+                        label="Recording date"
+                        disabled={!!locked}
+                        placeholder="MM/DD/YYYY"
+                        value={d.recorded}
+                        onChange={(e) => refuse(setDoc(me, orderId, d.id, 'recorded', e.target.value))}
+                      />
+                    ),
+                  },
+                  {
+                    raw: (
+                      <Input
+                        mono
+                        label="Book and page"
+                        disabled={!!locked}
+                        value={d.bookPage}
+                        onChange={(e) => refuse(setDoc(me, orderId, d.id, 'bookPage', e.target.value))}
+                      />
+                    ),
+                  },
+                  {
+                    raw: (
+                      <Input
+                        mono
+                        label="Instrument number"
+                        disabled={!!locked}
+                        value={d.instrument}
+                        onChange={(e) => refuse(setDoc(me, orderId, d.id, 'instrument', e.target.value))}
+                      />
+                    ),
+                  },
+                  image(d),
+                  extraction(d),
+                ],
+          }))}
+          emptyText="No documents are in the package yet. Add one with ＋ Add as you read it off the county index."
+        />
       </Card>
       {locked ? <Note top={12}>{locked}</Note> : null}
       <Note top={12}>

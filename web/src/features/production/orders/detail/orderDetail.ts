@@ -4,7 +4,7 @@ import { board } from '@/domain/assignment/engine'
 import { narrowPool } from '@/domain/assignment/narrow'
 import { currentStatuses } from '@/domain/company/statuses'
 import type { EditedOrder, OrderEvent, QcField, StageRating, workingOn } from '@/domain/orders/orders'
-import { r2 } from '@/shared/lib/format'
+import { parseUsDate, r2 } from '@/shared/lib/format'
 import { slaRuleFor, slaText } from '@/domain/assignment/sla'
 
 type Working = ReturnType<typeof workingOn>
@@ -17,6 +17,11 @@ export const isStatus = (v: string): v is OrderStatus => currentStatuses().some(
 
 export const costTotalOf = (costs: readonly { amt: number }[]): number =>
   r2(costs.reduce((a, c) => a + c.amt, 0))
+
+export const recordedSort = (recorded: string): number | undefined => {
+  const t = +parseUsDate(recorded)
+  return Number.isFinite(t) ? t : undefined
+}
 
 export function withScore(r: StageRating, field: QcField, v: number): StageRating {
   const { [field]: _cleared, ...rest } = r.scores

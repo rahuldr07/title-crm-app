@@ -31,7 +31,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
               {o.co ? `${o.co}, ${o.st}` : '—'}
             </div>
           ),
-          ...(o.co ? { sort: `${o.co}, ${o.st}` } : {}),
+          sort: o.co ? `${o.co}, ${o.st}` : undefined,
         },
         { raw: <Due at={due} sent={sent} />, sort: +due },
         {
