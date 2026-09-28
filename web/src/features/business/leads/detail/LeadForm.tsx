@@ -44,7 +44,13 @@ export function LeadForm({
           <Select field id="ld-s" options={Object.entries(LSTATUS).map(([k, v]) => [k as Lead['st'], v[0]] as const)} />
         </Field>
         <Field label="Owner" wide name="own">
-          <Combobox field id="ld-o" options={staff.filter((s) => s.active !== false).map((s) => [s.id, s.n] as const)} />
+          <Combobox
+            field
+            id="ld-o"
+            options={staff
+              .filter((s) => s.active !== false || s.id === initial.own)
+              .map((s) => [s.id, s.active === false ? `${s.n} (disabled)` : s.n] as const)}
+          />
         </Field>
         {can('pricing') ? (
           <Field label="Deal value (USD)" name="deal">
