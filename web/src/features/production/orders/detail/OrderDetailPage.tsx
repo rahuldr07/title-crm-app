@@ -7,6 +7,8 @@ import { Chip } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
+import { useShortcuts, type ShortcutKeys } from '@/shared/hooks/useShortcuts'
+import { nextInQueue } from '@/domain/orders/dayLoad'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -58,6 +60,11 @@ const TABS = [
   'County links',
 ] as const
 type Tab = (typeof TABS)[number]
+
+function OrderKeys(keys: ShortcutKeys) {
+  useShortcuts(keys)
+  return null
+}
 
 export default function OrderDetail() {
   const everyone = useStaff()
@@ -250,6 +257,21 @@ export default function OrderDetail() {
     })
   }
 
+  const openNext = () => {
+    const next = nextInQueue(me, o.id)
+    if (!next) return toast('Nothing else is waiting in your queue — every other stage given to you today is finished.')
+    navigate({ to: '/orders/$orderId', params: { orderId: next.id } })
+  }
+
+  const rate = () => {
+    setTab('Quality')
+    requestAnimationFrame(() => {
+      const panel = document.querySelector<HTMLElement>('main [role="tabpanel"]')
+      const first = panel?.querySelector<HTMLElement>('[role="combobox"]') ?? panel
+      first?.focus()
+    })
+  }
+
   const save = () => {
     const n = Object.keys(w.edits).length
     toast(
@@ -261,6 +283,7 @@ export default function OrderDetail() {
 
   return (
     <>
+      <OrderKeys n={openNext} f={finish} r={rate} />
       <PageHead
         parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
         title={o.prop || o.id}

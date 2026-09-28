@@ -33,7 +33,7 @@ import { ATT } from '@/data/hrms'
 import { useLeaveTypes } from '@/domain/leave/leaveStore'
 import { LATEST_PAY_MONTH } from '@/domain/payroll/payruns'
 import { useLiveWork } from '@/domain/orders/liveWork'
-import { useDayLoad } from '@/domain/orders/dayLoad'
+import { inArrivalOrder, useDayLoad } from '@/domain/orders/dayLoad'
 import { orderPlan } from '@/domain/assignment/sla'
 import { useLeaveBalance } from '@/domain/leave/balance'
 import { useQcRules } from '@/domain/quality/qcRules'
@@ -58,7 +58,7 @@ export default function MyWork() {
   const updates = useUpdates()
   const { dwork } = useLiveWork()
   const wk = useDayLoad(me)
-  const mine = [...wk.items].sort((a, b) => a.hr - b.hr)
+  const mine = inArrivalOrder(wk.items)
   const open = mine.filter((i) => !i.fin)
   const finished = mine.filter((i) => i.fin)
   const risky = open.map((i) => ({ i, p: orderPlan(i.o) })).filter((x) => x.p.doomed || x.p.behind)

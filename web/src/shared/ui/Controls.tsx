@@ -6,6 +6,7 @@ import { nameOf, type Named } from './naming'
 import { Checkbox as CheckboxBox } from './primitives/checkbox'
 import { Input as InputBox } from './primitives/input'
 import { Select as SelectRoot, SelectContent, SelectItem, SelectTrigger } from './primitives/select'
+import { Switch as SwitchBox } from './primitives/switch'
 import { Textarea as TextareaBox } from './primitives/textarea'
 
 type Own<P> = Omit<P, 'aria-label' | 'aria-labelledby' | 'aria-invalid' | 'className' | 'type'> & { 'aria-invalid'?: boolean }
@@ -135,6 +136,10 @@ export function Checkbox({ label, field, checked, onChange, id, 'aria-describedb
       {...name}
     />
   )
+}
+
+export function Switch({ label, field, checked, onChange }: Named & { checked: boolean; onChange: (on: boolean) => void }) {
+  return <SwitchBox checked={checked} onCheckedChange={onChange} {...useName({ label, field })} />
 }
 
 export function Radio({ label, field, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: CheckProps) {

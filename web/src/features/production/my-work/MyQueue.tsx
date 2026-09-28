@@ -1,5 +1,8 @@
+import { useRef } from 'react'
 import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
+import { useShortcuts } from '@/shared/hooks/useShortcuts'
+import { stepFocus } from '@/shared/ui/focus'
 import { Btn } from '@/shared/ui/Button'
 import { Due } from '@/shared/ui/Chip'
 import { SectionHead } from '@/shared/ui/PageHead'
@@ -12,6 +15,9 @@ import { queueRows } from './myDay'
 export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }) {
   const navigate = useGo()
   const stageName = useStageName()
+  const queue = useRef<HTMLElement>(null)
+  const step = (by: 1 | -1) => stepFocus(queue.current, '[role="rowgroup"] > [tabindex="0"]', by)
+  useShortcuts({ j: () => step(1), k: () => step(-1) })
   const rows: DataRow[] = queueRows(open).map(({ id, o, stage, hr, checkpoint: cp, due, sent }) => {
     const openOrder = () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })
     return {
@@ -45,7 +51,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
     }
   })
   return (
-    <section className="mw-queue">
+    <section className="mw-queue" ref={queue}>
       <SectionHead id="mwQueue">
         {open.length ? `Your queue — ${open.length} to do` : 'Your queue is clear'}
       </SectionHead>

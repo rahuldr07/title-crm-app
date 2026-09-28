@@ -62,6 +62,15 @@ export function dayLoadOf(person: Loaded, orders: readonly EditedOrder[] = allOr
 
 export const useDayLoad = (person: Loaded): DayLoad => dayLoadOf(person, useOrders())
 
+export const inArrivalOrder = (items: readonly DayItem[]): DayItem[] => [...items].sort((a, b) => a.hr - b.hr)
+
+export function nextInQueue(person: Loaded, orderId: string, orders: readonly EditedOrder[] = allOrders()): EditedOrder | null {
+  const day = inArrivalOrder(dayLoadOf(person, orders).items)
+  const waiting = (i: DayItem) => !i.fin && i.o.id !== orderId
+  const after = day.slice(day.findLastIndex((i) => i.o.id === orderId) + 1)
+  return (after.find(waiting) ?? day.find(waiting))?.o ?? null
+}
+
 const dayLoadsOf = (people: readonly Loaded[], orders: readonly EditedOrder[] = allOrders()): Record<string, DayLoad> =>
   Object.fromEntries(people.map((p) => [p.id, dayLoadOf(p, orders)]))
 

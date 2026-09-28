@@ -1,20 +1,24 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useGo } from '@/shared/hooks/useGo'
+import { otherDialogOpen } from '@/shared/lib/shortcuts'
 import { Palette } from '@/shared/ui/Palette'
-import { isPaletteKey, otherDialogOpen, paletteGroups, searchScope } from './palette'
+import { isPaletteKey, paletteGroups, searchScope, SHORTCUT_HELP } from './palette'
 
 export function CommandPalette({
   open,
   onOpenChange,
   landing,
+  onHelp,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   landing: RefObject<HTMLElement | null>
+  onHelp: () => void
 }) {
   const { me } = useSession()
   const navigate = useGo()
+  const helpNext = useRef(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -35,7 +39,15 @@ export function CommandPalette({
       label={`Search ${searchScope(me)}`}
       placeholder={`Search ${searchScope(me)}`}
       groups={(search) => paletteGroups(me, search)}
-      onPick={(to) => navigate({ to })}
+      onPick={(to) => {
+        if (to === SHORTCUT_HELP) helpNext.current = true
+        else navigate({ to })
+      }}
+      onClosed={() => {
+        if (!helpNext.current) return
+        helpNext.current = false
+        onHelp()
+      }}
       landing={landing}
     />
   )

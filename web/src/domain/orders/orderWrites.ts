@@ -228,7 +228,12 @@ export function finishStage(actor: OrderActor, id: string): Finish {
   if (i >= ASSIGN_STAGES.length) return { done: false, why: `${o.id} has already been sent.` }
   const from = ASSIGN_STAGES[i]
   if (from && o.a[from] !== actor.id && !can(actor, 'assign')) {
-    return { done: false, why: `${stageName(from)} on ${o.id} is ${whoName(o.a[from])}’s to finish. Someone who assigns work can finish it for them.` }
+    return {
+      done: false,
+      why: o.a[from]
+        ? `${stageName(from)} on ${o.id} is ${whoName(o.a[from])}’s to finish. Someone who assigns work can finish it for them.`
+        : `${stageName(from)} on ${o.id} has nobody on it yet. Someone who assigns work can give it to someone or finish it.`,
+    }
   }
   const by = actor.n
   if (!from || STAGE_STATUS[from] !== o.stt) {

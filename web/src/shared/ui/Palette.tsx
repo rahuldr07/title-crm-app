@@ -75,11 +75,13 @@ export function Palette({
   onOpenChange,
   title,
   onPick,
+  onClosed,
   landing,
   ...choices
 }: Choices & {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onClosed?: () => void
   title: string
   landing: RefObject<HTMLElement | null>
 }) {
@@ -98,6 +100,7 @@ export function Palette({
           const back = picked.current || !opener.current?.isConnected ? landing.current : opener.current
           picked.current = false
           back?.focus({ preventScroll: true })
+          onClosed?.()
         }}
       >
         <DialogTitle className="sr-only">{title}</DialogTitle>

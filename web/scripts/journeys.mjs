@@ -85,10 +85,21 @@ const staff = async () => {
   await swap.getByRole('button', { name: 'Send', exact: true }).click()
   await expect('the swap is sent', async () => (await page.getByRole('dialog').count()) === 0)
 
-  await page.getByRole('button', { name: 'Open', exact: true }).first().click()
-  await expect('a queued order opens', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
+  await page.keyboard.press('j')
+  await expect('j moves to the first row of the queue', () =>
+    page.evaluate(() => document.activeElement?.closest('.mw-queue [role="rowgroup"]') != null),
+  )
+  await page.keyboard.press('Enter')
+  await expect('Enter opens the queued order', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
   const tabs = page.getByRole('main').getByRole('tab')
   await tabs.first().waitFor({ timeout: 10_000 })
+  await page.keyboard.press('f')
+  const refused = page.getByRole('dialog').filter({ hasText: 'is not finished yet' })
+  await expect(
+    'f finishes the stage, or says why it cannot',
+    async () => (await page.getByText(/ finished — /).count()) > 0 || (await refused.count()) > 0,
+  )
+  if (await refused.count()) await refused.getByRole('button', { name: 'OK' }).click()
   const n = await tabs.count()
   report(n > 1, `the order shows its tabs (${n})`)
   for (let i = 0; i < n; i++) {

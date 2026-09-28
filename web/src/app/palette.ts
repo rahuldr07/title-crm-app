@@ -8,6 +8,8 @@ import type { PaletteGroup, PaletteItem } from '@/shared/ui/Palette'
 
 const CAP = 8
 
+export const SHORTCUT_HELP = '?'
+
 const words = (text: string) => ` ${text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join(' ')}`
 
 const found = <T>(
@@ -25,7 +27,10 @@ export const searchScope = (person: Person | undefined) =>
   can(person, CLIENT_CAPABILITY) ? 'pages, orders, people and clients' : 'pages, orders and people'
 
 export function paletteGroups(person: Person | undefined, query: string): PaletteGroup[] {
-  const pages = visibleNav(person).flatMap((g) => g.t.map(([label, route]) => ({ key: `/${route}`, label, hint: g.l })))
+  const pages = [
+    ...visibleNav(person).flatMap((g) => g.t.map(([label, route]) => ({ key: `/${route}`, label, hint: g.l }))),
+    { key: SHORTCUT_HELP, label: 'Keyboard shortcuts', hint: 'Help' },
+  ]
   const terms = words(query).split(' ').filter(Boolean)
   if (!person || !terms.length) return [{ heading: 'Pages', total: pages.length, items: pages }]
   const hit = (text: string) => terms.every((t) => text.includes(` ${t}`))
@@ -58,6 +63,3 @@ export function paletteGroups(person: Person | undefined, query: string): Palett
 
 export const isPaletteKey = (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k'
-
-export const otherDialogOpen = () =>
-  document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]') !== null

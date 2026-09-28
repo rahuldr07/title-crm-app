@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import { CommandPalette } from './CommandPalette'
+import { ShortcutHelp } from './ShortcutHelp'
+import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { ModalGuard, useUi, type ModalSpec } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { RequireAuth } from './RequireAuth'
@@ -91,6 +93,7 @@ export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const current = routeIdOf(pathname)
   const { authState, setNavOpen, tenant } = useSession()
+  const { openModal } = useUi()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)
@@ -120,6 +123,8 @@ export function AppShell() {
   }, [pathname, drawer.open])
 
   const signedIn = authState === 'authenticated' || authState === 'demo'
+  const help = useCallback(() => openModal({ title: 'Keyboard shortcuts', body: <ShortcutHelp /> }), [openModal])
+  useShortcuts(signedIn ? { '?': help } : {})
   useTitlePart('workspace', signedIn ? tenant.name : undefined)
   const side = <Sidebar current={current} drawer={drawer} onClose={() => setOpen(false)} />
 
@@ -167,7 +172,7 @@ export function AppShell() {
                 </TenantScope>
               </main>
             </div>
-            <CommandPalette open={palette} onOpenChange={setPalette} landing={main} />
+            <CommandPalette open={palette} onOpenChange={setPalette} landing={main} onHelp={help} />
           </div>
         ) : (
           <div className="authshell">

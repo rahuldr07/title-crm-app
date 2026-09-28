@@ -61,7 +61,12 @@ const routeTree = rootRoute.addChildren([
       typeof s.mail === 'string' ? { mail: s.mail } : {},
     component: page(() => import('@/features/production/orders/NewOrderPage')),
   }),
-  screen('/orders/$orderId', () => import('@/features/production/orders/detail/OrderDetailPage')),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/orders/$orderId',
+    remountDeps: ({ params }) => params.orderId,
+    component: page(() => import('@/features/production/orders/detail/OrderDetailPage')),
+  }),
   screen('/mywork', () => import('@/features/production/my-work/MyWorkPage')),
   screen('/mypay', () => import('@/features/hrms/payslips/MyPayslipsPage')),
   screen('/myperf', () => import('@/features/production/my-performance/MyPerformancePage')),
