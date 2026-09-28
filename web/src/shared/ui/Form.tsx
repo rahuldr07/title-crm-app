@@ -101,7 +101,7 @@ function FieldBody({
   const own = isValidElement<{ id?: unknown }>(children) && typeof children.props.id === 'string' ? children.props.id : undefined
   const id = own ?? given ?? auto
   const hintId = hint && layout === 'field' ? `${id}-hint` : undefined
-  const messageId = message && layout === 'field' ? `${id}-error` : undefined
+  const messageId = message && layout !== 'wrap' ? `${id}-error` : undefined
   const binding = { ...bindingOf(as, layout === 'wrap', id, hintId, messageId ?? error), control }
   const tag = as === 'control' && layout !== 'wrap' ? { htmlFor: id } : as === 'group' ? { id } : {}
 
@@ -122,6 +122,11 @@ function FieldBody({
           {label}
         </label>
         {children}
+        {messageId ? (
+          <div className="mt-[5px] text-label text-bad" id={messageId}>
+            {message}
+          </div>
+        ) : null}
       </FieldContext>
     )
   }

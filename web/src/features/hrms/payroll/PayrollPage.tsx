@@ -127,11 +127,9 @@ function Payroll() {
               month,
               totals.list.map((x) => x.p.id),
             )
-            if (refused) {
-              closeModal()
-              return toast(refused)
-            }
+            if (refused) return refused
             setState('approved')
+            return null
           }}
           onCancel={closeModal}
         />

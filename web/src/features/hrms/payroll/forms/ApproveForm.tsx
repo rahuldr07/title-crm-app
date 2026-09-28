@@ -1,11 +1,12 @@
-import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input } from '@/shared/ui/Controls'
 import type { PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
 import { Note } from '@/shared/ui/Layout'
+import { approveSchema } from './approveSchema'
 
 export function ApproveForm({
   expected,
@@ -15,21 +16,20 @@ export function ApproveForm({
 }: {
   expected: string
   totals: PayTotals
-  onApprove: () => void
+  onApprove: () => string | null
   onCancel: () => void
 }) {
-  const [typed, setTyped] = useState('')
-  const alert = useFormAlert<'name'>()
-
-  const approve = () => {
-    if (typed.trim() !== expected) {
-      return alert.fail(`Type ${expected} exactly. Approving payroll should take a deliberate act.`, 'name')
-    }
-    onApprove()
-  }
+  const form = useZodForm(approveSchema(expected), { name: '' })
+  const alert = useFormAlert()
 
   return (
-    <Form onSubmit={approve}>
+    <Form
+      form={form}
+      onSubmit={() => {
+        const refused = onApprove()
+        if (refused) alert.fail(refused)
+      }}
+    >
       <div className="bnr d mt-0 mb-3 mx-0">
         <span className="bi">⚑</span>
         <div>
@@ -44,20 +44,11 @@ export function ApproveForm({
           Confirm those are right — this is the last easy moment.
         </Note>
       ) : null}
-      <Field label="Type your name to approve" error={alert.on('name')}>
-        <Input
-          field
-          id="apName"
-          placeholder={expected}
-          value={typed}
-          onChange={(e) => {
-            setTyped(e.target.value)
-            alert.clear()
-          }}
-        />
+      <Field label="Type your name to approve" name="name">
+        <Input field id="apName" placeholder={expected} />
       </Field>
       <FormAlert alert={alert} margin={0} />
-      <div className="mf mt-4">
+      <div className="mf mt-4" onMouseDown={(e) => e.preventDefault()}>
         <Btn variant="ghost" onClick={onCancel}>
           Cancel
         </Btn>

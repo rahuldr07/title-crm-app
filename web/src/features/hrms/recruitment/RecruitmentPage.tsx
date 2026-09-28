@@ -142,9 +142,10 @@ function Recruitment() {
           onCancel={closeModal}
           onSubmit={(draft) => {
             const { refused } = addOpening(me, draft)
+            if (refused) return refused
             closeModal()
-            if (refused) return toast(refused)
             toast(`${draft.title.trim()} — ${draft.n} seat${draft.n === 1 ? '' : 's'} open`)
+            return null
           }}
         />
       ),

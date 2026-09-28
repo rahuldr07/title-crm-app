@@ -125,10 +125,12 @@ type CheckboxProps = Own<Omit<ComponentProps<typeof CheckboxBox>, 'checked' | 'o
 
 export function Checkbox({ label, field, checked, onChange, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: CheckboxProps) {
   const name = useName({ label, field }, id, describedBy, invalid)
+  const bound = useBound(field, { value: checked, onChange })
+  const own = bound ? { checked: bound.value === true, onBlur: bound.onBlur, ref: bound.ref } : checked === undefined ? {} : { checked }
   return (
     <CheckboxBox
-      {...(checked === undefined ? {} : { checked })}
-      onCheckedChange={(c) => onChange?.({ target: { checked: c === true } })}
+      {...own}
+      onCheckedChange={(c) => (bound ? bound.onChange(c === true) : onChange?.({ target: { checked: c === true } }))}
       {...rest}
       {...name}
     />

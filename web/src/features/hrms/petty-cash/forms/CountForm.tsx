@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useWatch } from 'react-hook-form'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Field, Form, FormActions } from '@/shared/ui/Form'
+import { Field, Form, FormActions, FormAlert } from '@/shared/ui/Form'
+import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import type { PettyCount } from '@/data/types'
 import { inr } from '@/domain/company/money'
 import { now } from '@/shared/lib/clock'
 import { Note } from '@/shared/ui/Layout'
 import { Input } from '@/shared/ui/Controls'
+import { countSchema, readCount } from './countSchema'
 
 export function CountForm({
   expected,
@@ -16,60 +19,42 @@ export function CountForm({
 }: {
   expected: number
   countedBy: string
-  onSubmit: (count: Omit<PettyCount, 'id'>) => void
+  onSubmit: (count: Omit<PettyCount, 'id'>) => string | null
   onCancel: () => void
 }) {
-  const [counted, setCounted] = useState('')
-  const [note, setNote] = useState('')
-
-  const value = Number(counted)
-  const entered = counted.trim() !== '' && Number.isFinite(value)
-  const drift = value - expected
-
-  const submit = () => {
-    if (!entered || value < 0) return
-    onSubmit({
-      d: now(),
-      by: countedBy,
-      counted: value,
-      note: note.trim() || (drift === 0 ? 'Matched.' : 'Difference not yet explained.'),
-    })
-  }
+  const form = useZodForm(countSchema, { counted: '', note: '' })
+  const alert = useFormAlert()
+  const value = readCount(useWatch({ control: form.control, name: 'counted' }))
+  const drift = (value ?? 0) - expected
 
   return (
-    <Form onSubmit={submit}>
+    <Form
+      form={form}
+      onSubmit={({ counted, note }) => {
+        const refused = onSubmit({
+          d: now(),
+          by: countedBy,
+          counted,
+          note: note || (counted === expected ? 'Matched.' : 'Difference not yet explained.'),
+        })
+        if (refused) alert.fail(refused)
+      }}
+    >
       <Note plain size="body">
         Count the cash physically, then type what is actually there.{' '}
         <b>Do not look at the ledger figure first</b> — a count that starts from the expected number
         is not a count.
       </Note>
 
-      <Field label="Counted">
-        <Input
-          field
-          mono
-          id="ct-a"
-          type="number"
-          min={0}
-          placeholder="0"
-          autoComplete="off"
-          value={counted}
-          onChange={(e) => setCounted(e.target.value)}
-        />
+      <Field label="Counted" name="counted">
+        <Input field mono id="ct-a" type="number" min={0} placeholder="0" autoComplete="off" />
       </Field>
 
-      <Field label="Note">
-        <Input
-          field
-          id="ct-n"
-          placeholder="Anything worth recording"
-          autoComplete="off"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
+      <Field label="Note" name="note">
+        <Input field id="ct-n" placeholder="Anything worth recording" autoComplete="off" />
       </Field>
 
-      {entered ? (
+      {value !== null ? (
         drift === 0 ? (
           <Banner kind="v" icon="✓" margin={0}>
             Matches the ledger exactly at {inr(expected)}.
@@ -85,11 +70,13 @@ export function CountForm({
         )
       ) : null}
 
+      <FormAlert alert={alert} margin="10px 0 0" />
+
       <FormActions>
         <Btn variant="ghost" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={!entered || value < 0}>
+        <Btn submit disabled={value === null || value < 0}>
           Record the count
         </Btn>
       </FormActions>

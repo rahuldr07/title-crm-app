@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Btn } from '@/shared/ui/Button'
-import { Field, Fields, Form } from '@/shared/ui/Form'
+import { Field, Fields } from '@/shared/ui/Form'
 import { Checkbox, Radio } from '@/shared/ui/Controls'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
@@ -21,7 +21,7 @@ import { CLASHRULES } from '@/domain/leave/leave'
 import type { LeavePolicy as Policy, LeaveType } from '@/data/types'
 import { r2 } from '@/shared/lib/format'
 import { NumberField, Outcome } from './PolicyFields'
-import { TypeFields } from './TypeFields'
+import { TypeForm } from './forms/TypeForm'
 import { lateSummary, overtimeSummary } from './lateAndOvertime'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
@@ -56,25 +56,21 @@ export function LeavePolicy() {
     if (refused) toast(refused)
   }
 
-  const editType = (existing?: LeaveType) => {
-    const held: LeaveType = existing
-      ? { ...existing }
-      : { k: '', n: '', annual: 0, carry: 0, enc: false, c: 'n', d: '' }
-    const save = () => {
-      const refused = saveLeaveType(me, held, existing?.k)
-      if (refused) {
-        toast(refused)
-        return
-      }
-      closeModal()
-      toast(existing ? `${held.n} saved` : `${held.n} added`)
-    }
+  const editType = (existing?: LeaveType) =>
     openModal({
       title: existing ? `Edit ${existing.n}` : 'Add a leave type',
       body: (
-        <Form id="lt-form" onSubmit={save}>
-          <TypeFields initial={held} onChange={(d) => Object.assign(held, d)} />
-        </Form>
+        <TypeForm
+          id="lt-form"
+          initial={existing ?? { k: '', n: '', annual: 0, carry: 0, enc: false, c: 'n', d: '' }}
+          onSubmit={(held) => {
+            const refused = saveLeaveType(me, held, existing?.k)
+            if (refused) return refused
+            closeModal()
+            toast(existing ? `${held.n} saved` : `${held.n} added`)
+            return null
+          }}
+        />
       ),
       footer: (
         <>
@@ -87,7 +83,6 @@ export function LeavePolicy() {
         </>
       ),
     })
-  }
 
   const removeType = (t: LeaveType) => {
     toast(removeLeaveType(me, t.k) ?? `${t.n} removed`)

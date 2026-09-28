@@ -1,8 +1,9 @@
 import { useStageName } from '@/domain/company/naming'
-import { useMemo, useState } from 'react'
+import { useWatch } from 'react-hook-form'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input, Select } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { fileLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
@@ -11,7 +12,8 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { leaveCheck, type Note } from '@/domain/leave/leave'
 import { whoName } from '@/domain/people/roster'
 import { now } from '@/shared/lib/clock'
-import { currentDateFormat, isDate, midnight, parseIso, toIst, TZ2 } from '@/shared/lib/format'
+import { fmtDate, midnight, parseIso, toIst, TZ2 } from '@/shared/lib/format'
+import { leaveSchema, leaveSpan } from './leaveSchema'
 
 const LENGTHS = Array.from({ length: 30 }, (_, i) => i + 1)
 
@@ -53,44 +55,21 @@ export function LeaveForm({
   const balance = useLeaveBalance(personId)
   const today = now()
 
-  const [type, setType] = useState(types[0]?.k ?? 'pl')
-  const [days, setDays] = useState(1)
-  const [from, setFrom] = useState<Date | null>(() =>
-    startOn ? parseIso(startOn) : new Date(today.getFullYear(), today.getMonth(), today.getDate() + policy.noticeDays),
-  )
-  const [reason, setReason] = useState('')
-  const [cover, setCover] = useState('')
-  const alert = useFormAlert<'days' | 'from' | 'cover' | 'reason'>()
+  const first = startOn ? parseIso(startOn) : new Date(today.getFullYear(), today.getMonth(), today.getDate() + policy.noticeDays)
+  const form = useZodForm(leaveSchema(personId, stageName), {
+    type: types[0]?.k ?? 'pl',
+    days: '1',
+    from: fmtDate(first),
+    reason: '',
+    cover: '',
+  })
+  const alert = useFormAlert()
+  const [type, length, from] = useWatch({ control: form.control, name: ['type', 'days', 'from'] })
+  const days = parseFloat(length)
+  const { start, end } = leaveSpan(from, days)
+  const check = leaveCheck(personId, type, days, start, end)
 
-  const start = useMemo(() => (isDate(from) ? from : today), [from, today])
-  const end = useMemo(
-    () => new Date(start.getFullYear(), start.getMonth(), start.getDate() + Math.ceil(days) - 1),
-    [start, days],
-  )
-  const check = useMemo(
-    () => leaveCheck(personId, type, days, start, end),
-    [personId, type, days, start, end],
-  )
-
-  const send = () => {
-    if (!(days > 0)) return alert.fail('How long?', 'days')
-    if (from && !isDate(from)) return alert.fail(`Write the first day as ${currentDateFormat()}.`, 'from')
-    if (check.blocked) {
-      return alert.fail(
-        `This cannot be sent as it stands. ${stageName(check.cover?.dep ?? '')} would be left below the cover the policy requires. Pick different dates, or agree with someone to swap.`,
-        'from',
-      )
-    }
-    if (check.needReason && !cover.trim()) {
-      return alert.fail(
-        'Say how the department will manage. It is the question your approver would ask anyway, and answering it here saves a round trip.',
-        'cover',
-      )
-    }
-    if (!reason.trim()) {
-      return alert.fail('Give a reason. Whoever approves it should not have to guess or ask.', 'reason')
-    }
-
+  const send = ({ reason, cover }: { reason: string; cover: string }) => {
     const refused = fileLeave(me, {
       who: personId,
       type,
@@ -98,7 +77,7 @@ export function LeaveForm({
       to: end,
       days,
       half: days === 0.5,
-      reason: reason.trim(),
+      reason,
       clash:
         check.short > 0 && check.cover
           ? {
@@ -106,7 +85,7 @@ export function LeaveForm({
               left: check.cover.left,
               team: check.cover.team,
               who: check.clash.map((x) => whoName(x.who)),
-              cover: cover.trim(),
+              cover,
             }
           : null,
       shortNotice: check.notice < policy.noticeDays ? check.notice : null,
@@ -121,14 +100,12 @@ export function LeaveForm({
   }
 
   return (
-    <Form onSubmit={send}>
+    <Form form={form} onSubmit={send}>
       <Fields>
-        <Field label="Type">
+        <Field label="Type" name="type">
           <Select
             field
             id="lvT"
-            value={type}
-            onChange={setType}
             options={types.map(
               (t) =>
                 [
@@ -138,12 +115,10 @@ export function LeaveForm({
             )}
           />
         </Field>
-        <Field label="How long" error={alert.on('days')}>
+        <Field label="How long" name="days">
           <Select
             field
             id="lvD"
-            value={String(days)}
-            onChange={(v) => setDays(parseFloat(v))}
             options={[
               ...(policy.halfDays ? [['0.5', 'Half day'] as const] : []),
               ...LENGTHS.map((x) => [String(x), `${x} day${x === 1 ? '' : 's'}`] as const),
@@ -152,18 +127,12 @@ export function LeaveForm({
         </Field>
       </Fields>
 
-      <Field label="Starting" error={alert.on('from')}>
-        <DatePicker field id="lvFrom" zone={TZ2} value={from} min={midnight(toIst(today))} onChange={setFrom} />
+      <Field label="Starting" name="from">
+        <DatePicker field id="lvFrom" zone={TZ2} min={midnight(toIst(today))} />
       </Field>
 
-      <Field label="Reason" error={alert.on('reason')}>
-        <Input
-          field
-          id="lvR"
-          value={reason}
-          placeholder="Enough that whoever approves it does not have to ask"
-          onChange={(e) => setReason(e.target.value)}
-        />
+      <Field label="Reason" name="reason">
+        <Input field id="lvR" placeholder="Enough that whoever approves it does not have to ask" />
       </Field>
 
       {check.notes.map((n, i) => (
@@ -174,21 +143,15 @@ export function LeaveForm({
         <Field
           label="How will the department manage?"
           hint="Asked because this leaves the department below the agreed cover. It goes to the approver with the request."
-          error={alert.on('cover')}
+          name="cover"
         >
-          <Input
-            field
-            id="lvC"
-            value={cover}
-            placeholder="Who is covering, or why it can wait"
-            onChange={(e) => setCover(e.target.value)}
-          />
+          <Input field id="lvC" placeholder="Who is covering, or why it can wait" />
         </Field>
       ) : null}
 
       <FormAlert alert={alert} margin="10px 0 0" />
 
-      <div className="mf mt-4">
+      <div className="mf mt-4" onMouseDown={(e) => e.preventDefault()}>
         <Btn variant="ghost" onClick={onCancel}>
           Cancel
         </Btn>

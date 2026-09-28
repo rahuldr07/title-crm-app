@@ -59,13 +59,14 @@ function PettyCash() {
           onCancel={closeModal}
           onSubmit={(entry) => {
             const saved = recordEntry(me, entry)
+            if (typeof saved === 'string') return saved
             closeModal()
-            if (typeof saved === 'string') return toast(saved)
             toast(
               `Recorded — balance ${inr(
                 saved.kind === 'credit' ? balance + saved.amt : balance - saved.amt,
               )}`,
             )
+            return null
           }}
         />
       ),
@@ -81,11 +82,12 @@ function PettyCash() {
           onCancel={closeModal}
           onSubmit={(count) => {
             const refused = recordCount(me, count)
+            if (refused) return refused
             closeModal()
-            if (refused) return toast(refused)
             toast(
               count.counted === balance ? 'Counted — matches' : 'Counted — difference recorded',
             )
+            return null
           }}
         />
       ),

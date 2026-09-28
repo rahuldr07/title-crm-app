@@ -37,18 +37,20 @@ export function moveCandidate(actor: Actor, id: string): string | null {
 
 export type OpeningDraft = Omit<Opening, 'id' | 'open'>
 
-export type OpeningField = 'title' | 'seats' | 'why'
+const seatsProblem = (n: number): string | null =>
+  !Number.isInteger(n) || n < 1 ? 'At least one seat.' : n > 50 ? `${n} seats in one opening is almost certainly a typo.` : null
 
-export function openingProblem(d: Pick<OpeningDraft, 'title' | 'n' | 'why'>): { field: OpeningField; message: string } | null {
-  if (!d.title.trim()) return { field: 'title', message: 'A title — it is what a candidate applies to.' }
-  if (!Number.isInteger(d.n) || d.n < 1) return { field: 'seats', message: 'At least one seat.' }
-  if (d.n > 50) return { field: 'seats', message: `${d.n} seats in one opening is almost certainly a typo.` }
-  if (!d.why.trim()) return { field: 'why', message: 'The reason. Whoever approves this did not feel the pressure that caused it.' }
-  return null
+export function openingProblems(d: Pick<OpeningDraft, 'title' | 'n' | 'why'>): { field: 'title' | 'seats' | 'why'; message: string }[] {
+  const found = [
+    ['title', d.title.trim() ? null : 'A title — it is what a candidate applies to.'],
+    ['seats', seatsProblem(d.n)],
+    ['why', d.why.trim() ? null : 'The reason. Whoever approves this did not feel the pressure that caused it.'],
+  ] as const
+  return found.flatMap(([field, message]) => (message ? [{ field, message }] : []))
 }
 
 export function addOpening(actor: Actor, draft: OpeningDraft): Saved {
-  const refused = hiringRefusal(actor) ?? openingProblem(draft)?.message
+  const refused = hiringRefusal(actor) ?? openingProblems(draft)[0]?.message
   if (refused) return { id: null, refused }
   const id = nextId('J', store.get().openings.map((o) => o.id))
   const opening: Opening = { ...draft, id, title: draft.title.trim(), why: draft.why.trim(), open: now() }

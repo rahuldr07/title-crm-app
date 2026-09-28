@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useWatch } from 'react-hook-form'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Banner } from '@/shared/ui/Banner'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -17,6 +18,7 @@ import { PAYMONTHS } from '@/data/hrms'
 import { requestLoan, useLoans } from '@/domain/loans/loanStore'
 import type { LoanKind } from '@/data/types'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { loanSchema } from './loanSchema'
 
 function NewLoan() {
   const go = useGo()
@@ -24,36 +26,22 @@ function NewLoan() {
   const { toast } = useUi()
   const { loans } = useLoans()
 
-  const [kind, setKind] = useState<LoanKind>('loan')
-  const [amt, setAmt] = useState('')
-  const [emi, setEmi] = useState('')
-  const [note, setNote] = useState('')
-  const alert = useFormAlert<'amt' | 'emi' | 'note'>()
-
   const latestMonth = PAYMONTHS[PAYMONTHS.length - 1]
   const monthlyGross = structureOf(me).gross
   const monthlyNet = latestMonth ? payslipOf(me, latestMonth).net : monthlyGross
+  const existing = loans.filter((l) => l.who === me.id)
+  const policyOf = (kind: LoanKind, amount: number) => policyCheck(kind, amount, monthlyGross, monthlyNet, existing)
+
+  const form = useZodForm(loanSchema(policyOf), { kind: 'loan', amt: '', emi: '', note: '' })
+  const alert = useFormAlert()
+  const [kind, amt, emi] = useWatch({ control: form.control, name: ['kind', 'amt', 'emi'] })
 
   const amount = Number(amt)
   const instalment = Number(emi)
-  const existing = loans.filter((l) => l.who === me.id)
+  const policy = amt && amount > 0 ? policyOf(kind, amount) : { ok: true as const }
 
-  const policy =
-    amt && amount > 0 ? policyCheck(kind, amount, monthlyGross, monthlyNet, existing) : { ok: true as const }
-
-  const problem = (): [string, 'amt' | 'emi' | 'note'] | null => {
-    if (!amt || amount <= 0) return ['Enter an amount greater than zero.', 'amt']
-    if (!emi || instalment <= 0) return ['Enter an EMI greater than zero.', 'emi']
-    if (instalment > amount) return ['The EMI cannot be more than the amount itself.', 'emi']
-    if (!note.trim()) return ['Say what it is for — the person deciding this will ask otherwise.', 'note']
-    if (!policy.ok) return [policy.reason, 'amt']
-    return null
-  }
-
-  const submit = () => {
-    const p = problem()
-    if (p) return alert.fail(...p)
-    const asked = requestLoan(me, { who: me.id, kind, amt: amount, emi: instalment, note: note.trim() })
+  const submit = ({ kind, amt, emi, note }: { kind: LoanKind; amt: number; emi: number; note: string }) => {
+    const asked = requestLoan(me, { who: me.id, kind, amt, emi, note })
     if (!asked.ok) return alert.fail(asked.why)
     toast(`${kind === 'loan' ? 'Staff loan' : 'Salary advance'} request sent`)
     go({ to: '/loans/$loanId', params: { loanId: asked.loan.id } })
@@ -69,49 +57,27 @@ function NewLoan() {
         sub="Checked against policy before it goes to whoever decides it."
       />
 
-      <Form onSubmit={submit}>
+      <Form form={form} onSubmit={submit}>
         <div className="two">
           <div>
             <Card padded>
               <Label>What you need</Label>
               <Fields>
-                <Field label="Type">
+                <Field label="Type" name="kind">
                   <Select
                     field
                     id="ln-kind"
-                    value={kind}
-                    onChange={setKind}
                     options={[
                       ['loan', 'Staff loan'],
                       ['advance', 'Salary advance'],
                     ]}
                   />
                 </Field>
-                <Field label="Amount" error={alert.on('amt')}>
-                  <Input
-                    field
-                    id="ln-amt"
-                    type="number"
-                    min={0}
-                    value={amt}
-                    onChange={(e) => {
-                      setAmt(e.target.value)
-                      alert.clear()
-                    }}
-                  />
+                <Field label="Amount" name="amt">
+                  <Input field id="ln-amt" type="number" min={0} />
                 </Field>
-                <Field label="Monthly instalment (EMI)" error={alert.on('emi')}>
-                  <Input
-                    field
-                    id="ln-emi"
-                    type="number"
-                    min={0}
-                    value={emi}
-                    onChange={(e) => {
-                      setEmi(e.target.value)
-                      alert.clear()
-                    }}
-                  />
+                <Field label="Monthly instalment (EMI)" name="emi">
+                  <Input field id="ln-emi" type="number" min={0} />
                 </Field>
               </Fields>
               {instalments ? (
@@ -123,17 +89,8 @@ function NewLoan() {
             </Card>
 
             <Card padded top={16}>
-              <Field layout="bare" className="lb" style={{ display: 'block' }} label="What it's for" error={alert.on('note')}>
-                <Textarea
-                  field
-                  id="ln-note"
-                  value={note}
-                  placeholder="e.g. Medical expenses, a family event, home repairs"
-                  onChange={(e) => {
-                    setNote(e.target.value)
-                    alert.clear()
-                  }}
-                />
+              <Field layout="bare" className="lb" style={{ display: 'block' }} label="What it's for" name="note">
+                <Textarea field id="ln-note" placeholder="e.g. Medical expenses, a family event, home repairs" />
               </Field>
             </Card>
           </div>
@@ -161,14 +118,14 @@ function NewLoan() {
                 <div>One loan and one advance at a time</div>
               </div>
 
-              {!policy.ok && !alert.fault ? (
+              {!policy.ok && !form.formState.errors.amt ? (
                 <Banner kind="d" icon="⚑" top={16}>
                   {policy.reason}
                 </Banner>
               ) : null}
               <FormAlert alert={alert} top={16} />
 
-              <Btn submit className="w-full mt-4.5">
+              <Btn submit className="w-full mt-4.5" onMouseDown={(e) => e.preventDefault()}>
                 Send request
               </Btn>
               <Btn variant="ghost" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>
