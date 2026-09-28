@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { Card, Label } from '@/shared/ui/Card'
 import { Field, Fields } from '@/shared/ui/Form'
@@ -22,8 +23,20 @@ interface Props {
 
 export function NewOrderForm({ clients, pricing }: Props) {
   const { counties } = useCoverage()
-  const { register, setValue } = useFormContext<Draft>()
+  const { register, setValue, subscribe } = useFormContext<Draft>()
   const tier = useWatch<Draft, 'tier'>({ name: 'tier' })
+  useEffect(
+    () =>
+      subscribe({
+        name: 'county',
+        formState: { values: true },
+        callback: ({ values }) => {
+          const st = counties.find((c) => c.n === values.county)?.st
+          if (st && st !== values.st) setValue('st', st, { shouldDirty: true })
+        },
+      }),
+    [subscribe, setValue, counties],
+  )
   return (
     <div>
       <Card padded>
