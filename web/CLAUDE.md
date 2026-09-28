@@ -67,6 +67,17 @@ All five must pass. CI runs the same five scripts rather than the commands
 behind them, so a script and CI cannot drift apart
 ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml), which runs from `web/`).
 
+CI's browser job then serves the build (`npm run preview`, :4173) and runs three
+scripts against it: `npm run smoke` (every route, as an admin),
+`npm run check:pricing` (invariant 6) and `npm run journeys`
+(`scripts/journeys.mjs`), a journey per role — staff open an order from their
+queue and find no `$`, a lead reassigns a stage and sees the exception count
+fall, an admin searches the palette and saves a new lead and a new order. The
+journeys block `/api/*`, so they sign in through the demo identity on seed data
+(`VITE_DEMO_IDENTITY`, set in `.env.production`) whether a server is up or not.
+They find everything by role and name, so a change that renames a control or
+reshapes a step they walk updates `journeys.mjs` in the same commit.
+
 `typecheck` is `tsc -b`, and all three project configs set `noEmit: true`
 (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.test.json`). Keep it
 that way. A stray `.js` emitted beside a source
@@ -254,15 +265,22 @@ them is restated in the override layer under invariant 2.
 
 Ten steps replace the design's thirteen unrelated sizes, and every step is
 larger than the value it replaced — the lift is biggest at the bottom, where
-this app spends most of its time. Inline styles take the token too
-(`fontSize: 'var(--t-small)'`); more than 600 of them across more than 150
-files already do, so a literal `'12.5px'` appearing again is a regression, not a
-local choice.
+this app spends most of its time. The `@theme inline` map in `index.css` makes
+each step a utility, so a size is a class — `text-small`, `text-h3` — some 350
+of them across more than 120 files. An inline `fontSize: 'var(--t-small)'` is
+the older form, left only inside a style object that is there anyway; the
+inline styles that remain (about 120 in `src/features`, `src/app` and
+`src/shared/{editors,hooks}`) are mostly computed from data, such as a bar's
+width or a status's colour. A literal `'12.5px'` appearing again is a
+regression, not a local choice. A new step goes in the scale, the `@theme
+inline` map and `cn()`'s `text` list (`src/shared/lib/cn.ts`); without the
+last, tailwind-merge takes `text-small` for a colour and drops the `text-white`
+beside it.
 
 **There is no grey text.** `--gr`, `--gr2` and the sidebar's `--navtx` all
 alias to `--ink` / `--navon` in `index.css` — every rule in `design.css` and
 every component call site that names one of them (the `.gr` utility alone is
-some 520 of them) prints in full ink now, not a lighter tone. The tokens are kept
+some 300 of them) prints in full ink now, not a lighter tone. The tokens are kept
 rather than deleted only because `design.css` cannot be edited (invariant 2)
 and still names them. Do not reintroduce a grey text colour, hardcoded or
 through a new token — restate the alias in `index.css` if a new selector needs
@@ -505,14 +523,26 @@ A module imports only from its own layer or the ones below it.
   payroll into `payroll.ts`, `structure.ts`, `fiscalYear.ts`, `settlement.ts`
   and `amountInWords.ts`; orders into `orders.ts` (the store and every read) and
   `orderWrites.ts` (every write and the rule it checks).
-- A list that can run to hundreds of rows shows the first `LIST_CAP` (40) and a
-  "Show all N" control: `useCappedList()` in `src/shared/hooks/useCappedList.ts`
-  (over `capList()` / `sameItems()` in `src/shared/lib/cap.ts`) and `ShowAll` in
-  `src/shared/ui/ShowAll.tsx`. "Show all" folds back the moment the list's items
-  change — a new focus, range or filter — and stays folded if they change back;
-  a list merely worked out again with the same items keeps it, and rows rebuilt
-  on every render pass a `keyOf` so that holds for them too. Anything a row needs worked out is worked out once for
-  the list in a `.ts` helper, not per row in render.
+- A table is a `DataTable` (`src/shared/ui/DataTable.tsx`, on TanStack Table);
+  FlexTable is gone, and a hand-made `.trow`/`.cell` is a lint error (two lint
+  messages in `eslint.config.js` still name FlexTable: read DataTable). It pages
+  at 25 rows with a pager, so a table neither caps its rows nor offers "Show
+  all", and a page of more than 15 rows gets a sticky header in its own scroll
+  box. A column sorts when its cells carry text or a number (`sort: false` on
+  the column turns it off; `Cell.sort` gives a date or a rank its value).
+  Density is one global setting and column visibility is kept per table
+  (`tablePrefs.ts`, in localStorage), offered only on a table with a filter bar.
+  `emptyText` is required and says why the table is empty and what to do next;
+  with a pill or search active, the empty row also offers "Clear filters".
+  Beyond `raw` for a rich cell there are `Cell.tone` and `small`, `DataRow.label`
+  (a clickable row's accessible name) and `className`, `foot` (a totals row on
+  every page), `footer` (a last row, such as "Show N more"), `frame={false}`
+  inside a card that already frames it, and `loading` (skeleton rows). The
+  pivot grids stay on `MatrixTable`. Two card lists that are not tables keep a
+  cap, My work's Finished today and the Quality report's defects:
+  `useCappedList()` (over `src/shared/lib/cap.ts`) with `ShowAll`, which folds
+  back when the list's items change. Anything a row needs worked out is worked
+  out once for the list in a `.ts` helper, not per row in render.
 - A store module that sits beside the rules for the same thing is
   `<thing>Store.ts` (`company/companyStore.ts`, `leave/leaveStore.ts`,
   `loans/loanStore.ts`, `petty-cash/pettyStore.ts`); a module that is both the
@@ -532,14 +562,48 @@ takes `label` (its accessible name), and one with neither does not type-check.
 The `RAW` entries of `no-restricted-syntax` in `eslint.config.js` fail the lint
 gate on any of the seven in `src/features`, `src/app` and
 `src/shared/{editors,hooks}`, naming the component to use. Recurring spacing
-goes through `Note`, `Inline` and the `top`/`bottom`/`margin` props of `Card` and
-`Banner` rather than a fresh inline style.
+goes through `Note`, `Inline`, the `top`/`bottom`/`margin` props of `Card` and
+`Banner`, or a utility class, rather than a fresh inline style.
+
+The other shared pieces: `DataTable` for a table (above); `DatePicker` for a
+date, typed in the company's format or picked from a calendar, with its `zone`
+printed beside it (staff dates `IST`, order and client dates `ET`) and stored as
+before, `usDate()` or `iso()`; `Combobox` for choosing a client, county or
+person, on `Select`'s props; `RowActions` for a row with two or more actions,
+never on a queue, where an action that cannot run stays in the menu, disabled,
+with its refusal; `Tip`, the tooltip on an `IconButton`'s `label`, a clickable
+`Kpi`'s `hint` and a `Bar`'s `title`, which opens on hover and on keyboard
+focus; `LineChart` (`Chart.tsx`, Recharts, kept in its lazy route's chunk); and
+`Loading` around `Skeleton` pieces the size of what replaces them, while a route
+slower than 300 ms shows `RoutePending` (`src/app/RoutePending.tsx`). `Palette`
+(Ctrl+K or ⌘K, or the top bar's Search) finds pages, orders, people and clients
+(`src/app/palette.ts`), each through the check its own screen makes —
+`visibleNav()`, `ordersFor()`, `personAccess().performance`, `CLIENT_CAPABILITY`
+— and no result line shows money (`check:pricing` searches it as a lead).
+
+**A form is `Form` over react-hook-form.** `useZodForm(schema, defaults)`
+(`src/shared/hooks/useZodForm.ts`) takes a zod/mini schema kept beside the form
+(`swapSchema.ts` beside `SwapForm.tsx`, built from the checks in
+`src/shared/lib/forms.ts`) and validates a field once it is left, then as it is
+typed. `<Field name>` binds its control through the form and shows the schema's
+message under it, so that control takes no `value` or `onChange`. What a schema
+cannot know — the sentence a domain writer refuses with — goes to
+`useFormAlert().fail()` and shows in `FormAlert` inside the form, never in a
+toast; a submit that drew no refusal counts as saved. Save-on-change panels (a
+`Field` with no `name` whose control writes as it changes, such as the leave
+policy and the company profile) stay off react-hook-form and get no
+unsaved-changes warning. Every `Form` blocks leaving while it is dirty
+(`useUnsavedGuard`: a route change, a reload or closing its dialog asks first),
+except sign-in, which passes `guard={false}`, and a page form shows `SaveState`
+(“Unsaved changes”, then “Saved” with the time and zone) in a polite live
+region. That question, `confirmLeave()`, stacks on top of the dialog it guards;
+`openModal()` still replaces whatever dialog is open.
 
 Those components are wrappers over the shadcn primitives in
 `src/shared/ui/primitives/`: a screen uses the wrapper, never a primitive, so
 the wrapper's API is the only thing a screen depends on. The one exception is
 the app shell (`src/app/AppShell.tsx`), which renders the `Toaster`, the
-navigation `Sheet` and the modal `Dialog` itself; `tests/repo/paths.test.ts`
+`TooltipProvider`, the navigation `Sheet` and the modal `Dialog` itself; `tests/repo/paths.test.ts`
 fails on any other module under `src/features` or `src/app` that imports a
 primitive. The shell's dialog takes a spec with a new title as a new dialog and
 focuses its first control; one opened again under the same title keeps focus
