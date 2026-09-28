@@ -623,7 +623,9 @@ the app shell (`src/app/AppShell.tsx`), which renders the `Toaster`, the
 fails on any other module under `src/features` or `src/app` that imports a
 primitive. The shell's dialog takes a spec with a new title as a new dialog and
 focuses its first control; one opened again under the same title keeps focus
-where it is, because the rule editor reopens itself on every keystroke.
+where it is, because the rule editor reopens itself to show a refusal. The rule
+editor reads its draft from a store rather than being reopened as it is typed
+into, so a controlled field keeps every keystroke.
 A primitive is added the first time a wrapper needs it, and exports only what
 is used (knip). A primitive may carry an `in-[.class]` variant only to
 reproduce a screen-context rule that the `design` layer can no longer apply to

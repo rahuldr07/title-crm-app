@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createStore } from '@/shared/lib/store'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions } from '@/shared/ui/RowActions'
 import { Card, Label } from '@/shared/ui/Card'
@@ -15,7 +16,7 @@ import { DryRunResult } from '@/features/production/assignment/DryRunResult'
 import { EngineSettings } from '@/features/production/assignment/EngineSettings'
 import { RuleEditor } from '@/features/production/assignment/RuleEditor'
 import { RuleHistory } from '@/features/production/assignment/RuleHistory'
-import { blankRule, draftHits, draftOf } from '@/features/production/assignment/ruleDraft'
+import { blankRule, draftOf } from '@/features/production/assignment/ruleDraft'
 import { Note } from '@/shared/ui/Layout'
 
 export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 'Levels') => void }) {
@@ -25,7 +26,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
   const { run } = board
 
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
-  const [draft, setDraft] = useState<RuleDraft>(blankRule)
+  const [draft] = useState(() => createStore<RuleDraft>(blankRule()))
   const [problem, setProblem] = useState<string | null>(null)
   const [reshow, setReshow] = useState(0)
 
@@ -69,7 +70,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
 
   const startEdit = (r?: Rule) => {
     setProblem(null)
-    setDraft(r ? draftOf(r) : blankRule())
+    draft.set(r ? draftOf(r) : blankRule())
     setEditing({ id: r?.id ?? null })
   }
 
@@ -79,11 +80,12 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
   }, [closeModal])
 
   const commit = useCallback(() => {
-    const bad = ruleProblem(draft, rules, editing?.id ?? null)
+    const held = draft.get()
+    const bad = ruleProblem(held, rules, editing?.id ?? null)
     if (bad) return setProblem(bad)
-    const refused = save(draft, editing?.id ?? null)
+    const refused = save(held, editing?.id ?? null)
     if (refused) return setProblem(refused)
-    toast(editing?.id ? `${draft.n.trim()} saved` : `${draft.n.trim()} added`)
+    toast(editing?.id ? `${held.n.trim()} saved` : `${held.n.trim()} added`)
     stopEdit()
   }, [draft, rules, editing, save, toast, stopEdit])
 
@@ -95,27 +97,18 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
   useEffect(() => {
     if (!editing) return
     const locked = editing.id ? rules.find((r) => r.id === editing.id)?.lock : false
-    const hits = draftHits(run.orders, draft.cond)
 
     openModal({
       title: editing.id ? `Edit rule — ${rules.find((r) => r.id === editing.id)?.n ?? ''}` : 'New rule',
       body: (
-        <RuleEditor
-          draft={draft}
-          setDraft={setDraft}
-          locked={locked}
-          hits={hits}
-          orders={run.orders.length}
-          problem={problem}
-          everyone={everyone}
-        />
+        <RuleEditor store={draft} locked={locked} orders={run.orders} problem={problem} everyone={everyone} />
       ),
       footer: (
         <>
           <Btn variant="ghost" onClick={() => actions.current.stopEdit()}>
             Cancel
           </Btn>
-          <Btn variant="ghost" onClick={() => actions.current.showDryRun(draft)}>
+          <Btn variant="ghost" onClick={() => actions.current.showDryRun(draft.get())}>
             Dry run
           </Btn>
           <Btn onClick={() => actions.current.commit()}>

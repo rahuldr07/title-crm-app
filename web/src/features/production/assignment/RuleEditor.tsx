@@ -1,5 +1,6 @@
 import { useStageName } from '@/domain/company/naming'
-import type { Dispatch, SetStateAction } from 'react'
+import { useStore, type Store } from '@/shared/lib/store'
+import type { Candidate } from '@/domain/assignment/narrow'
 import { ASSIGN_STAGES } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
 import { EVERYSTATE, stateName } from '@/domain/assignment/qualification'
@@ -9,26 +10,25 @@ import { Field, Fields } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { Pill } from '@/shared/ui/Button'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { withCond } from './ruleDraft'
+import { draftHits, withCond } from './ruleDraft'
 
 export function RuleEditor({
-  draft,
-  setDraft,
+  store,
   locked,
-  hits,
   orders,
   problem,
   everyone,
 }: {
-  draft: RuleDraft
-  setDraft: Dispatch<SetStateAction<RuleDraft>>
+  store: Store<RuleDraft>
   locked: boolean | undefined
-  hits: number
-  orders: number
+  orders: Candidate[]
   problem: string | null
   everyone: Person[]
 }) {
   const stageName = useStageName()
+  const draft = useStore(store)
+  const setDraft = store.update
+  const hits = draftHits(orders, draft.cond)
   const noCond = !Object.keys(draft.cond).length
   const noPool = draft.k !== 'block' && !draft.pool.length
   const setCond = (k: 'stage' | 'product' | 'state', v: string) => setDraft((d) => withCond(d, k, v))
@@ -40,7 +40,7 @@ export function RuleEditor({
           <Input
             field
             id="ru-n"
-            defaultValue={draft.n}
+            value={draft.n}
             placeholder="e.g. Alaska searches to the courthouse pair"
             onChange={(e) => setDraft((d) => ({ ...d, n: e.target.value }))}
           />
@@ -148,7 +148,7 @@ export function RuleEditor({
           </b>
           <div className="bs">
             {noCond ? <b>No condition set, so this matches every order. </b> : null}
-            Matches <b>{hits.toLocaleString()}</b> of today’s {orders.toLocaleString()}{' '}
+            Matches <b>{hits.toLocaleString()}</b> of today’s {orders.length.toLocaleString()}{' '}
             orders.{' '}
             {noPool ? (
               <b>Nobody is ticked — every match would become an exception.</b>
