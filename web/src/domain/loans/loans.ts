@@ -105,6 +105,7 @@ export function policyCheck(
 
 export interface ScheduleRow {
   seq: number
+  on: Date
   due: string
   amount: number
   status: 'paid' | 'due' | 'upcoming'
@@ -119,11 +120,12 @@ export function scheduleFor(loan: LoanRecord, payments: LoanPayment[]): Schedule
   for (let i = 0; i < count; i++) {
     const amount = i === count - 1 ? loan.amt - loan.emi * (count - 1) : loan.emi
     const paidRow = mine[i]
-    const due = monthLabel(addMonths(loan.takenOn, i + 1))
+    const on = addMonths(loan.takenOn, i + 1)
+    const due = monthLabel(on)
     rows.push(
       paidRow
-        ? { seq: i + 1, due, amount, status: 'paid', paidOn: paidRow.at }
-        : { seq: i + 1, due, amount, status: i === mine.length ? 'due' : 'upcoming' },
+        ? { seq: i + 1, on, due, amount, status: 'paid', paidOn: paidRow.at }
+        : { seq: i + 1, on, due, amount, status: i === mine.length ? 'due' : 'upcoming' },
     )
   }
   return rows
