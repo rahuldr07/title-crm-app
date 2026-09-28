@@ -58,7 +58,7 @@ must be off before real records are connected.
 ```bash
 npm run lint        # eslint . --max-warnings 0
 npm run typecheck   # tsc -b
-npm test            # vitest run: the repository rules in tests/repo
+npm test            # vitest run: the repository and domain rules in tests/
 npm run build       # tsc -b && vite build
 npm run knip        # knip
 ```
@@ -509,11 +509,13 @@ A module imports only from its own layer or the ones below it.
 - Hooks live in `src/shared/hooks/` even when they return UI (`useNotBuilt`,
   `useBudgetHelp`); `shared/{hooks,ui,editors}` are one layer and may import
   each other.
-- The only tests are the repository rules in `tests/repo` (comments and
-  documents, seed writes, path collisions, date formatting); there are no unit
-  tests of features or domain logic, and `tests/repo/paths.test.ts` fails on a
-  `*.test.ts` anywhere else. They are type-checked as strictly as the app
-  (`tsconfig.test.json`).
+- Tests live in two folders: `tests/repo` holds the repository rules (comments
+  and documents, seed writes, path collisions, date formatting) and
+  `tests/domain` the domain rules (permissions, roles, status moves, ratings,
+  order writes, leads). There are no tests of features, and
+  `tests/repo/paths.test.ts` fails on a `*.test.ts` anywhere else.
+  `tests/domain/setup.ts` puts every store back to its seed after each test.
+  They are type-checked as strictly as the app (`tsconfig.test.json`).
 - A component file stays under 400 lines and a hand-written `.ts` module under
   300 (`max-lines` in `eslint.config.js`, blank lines not counted; `src/data` is
   exempt). A longer screen splits by section into files beside

@@ -37,8 +37,10 @@ describe('paths', () => {
     expect(caseClashes(paths)).toEqual([])
   })
 
-  it('keeps tests only in tests/repo', () => {
-    const stray = [...walk('src'), ...walk('server'), ...walk('api')].filter((p) => p.endsWith('.test.ts'))
+  it('keeps tests only in tests/repo and tests/domain', () => {
+    const stray = [...walk('src'), ...walk('server'), ...walk('api'), ...walk('tests')].filter(
+      (p) => p.endsWith('.test.ts') && !/^tests\/(repo|domain)\//.test(p),
+    )
     expect(stray).toEqual([])
   })
 

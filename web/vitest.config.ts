@@ -5,7 +5,8 @@ export default mergeConfig(
   vite,
   defineConfig({
     test: {
-      include: ['tests/repo/**/*.test.ts'],
+      include: ['tests/**/*.test.ts'],
+      setupFiles: ['tests/domain/setup.ts'],
       environment: 'node',
       fileParallelism: false,
     },
