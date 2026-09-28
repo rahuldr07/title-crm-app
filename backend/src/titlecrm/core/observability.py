@@ -12,6 +12,7 @@ SECRET = {
     "new_password",
     "current_password",
     "otp",
+    "code",
     "recovery_code",
     "reset_code",
     "token",

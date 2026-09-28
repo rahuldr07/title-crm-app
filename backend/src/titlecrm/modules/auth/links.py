@@ -23,6 +23,7 @@ from titlecrm.modules.auth.flows import (
     digest,
     end_sign_ins,
     lock_account,
+    lock_own,
     new_token,
     open_reset,
     privileged,
@@ -421,19 +422,23 @@ async def complete_recovery(
         await ctx.set_command("auth.recover")
         account = await lock_account(ctx, link.account_id)
         ok = live(await _locked_link(ctx, link.link_id), LinkPurpose.RECOVERY, ctx.now)
-        if ok and await privileged(ctx, link.account_id, resolve):
-            ok = False
+        refused = ok and await privileged(ctx, link.account_id, resolve)
+        matched = ok and not refused and verified and account.password_hash == seen
+        if refused:
+            await guards.give_back(ctx, link.account_id, device, claimed)
             await record(ctx, "recovery.refused", link.account_id, {"client": client})
-        matched = ok and verified and account.password_hash == seen
-        if not matched and ok:
+        elif not matched and ok:
             await _link_missed(ctx, link.link_id)
             await record(ctx, "recovery.failed", link.account_id, {"client": client})
         elif matched:
             await _claim(ctx, link.link_id, LinkPurpose.RECOVERY)
             await _strip(ctx, link.account_id, account, (fresh, checked), device)
             await record(ctx, "recovery.completed", link.account_id)
-        if not matched and claimed.counter == "account" and claimed.failures == DISABLE_AT:
+        missed = not (matched or refused)
+        if missed and claimed.counter == "account" and claimed.failures == DISABLE_AT:
             await record(ctx, "password.disabled", link.account_id)
+    if refused:
+        raise expired()
     if not matched:
         raise Invalid("auth.wrong_password", WRONG, fields={"current_password": WRONG})
 
@@ -562,7 +567,7 @@ async def request_email_change(ctx: RequestContext, new_email: str) -> None:
     ctx.require_step_up()
     account, address = signed_in_account(ctx), normal_email(new_email)
     await ctx.set_command("auth.request_email_change")
-    me = await lock_account(ctx, account)
+    me = await lock_own(ctx, account)
     taken = await ctx.db.scalar(select(Account.id).where(Account.email == address))
     sent = await recent_links(ctx, account, LinkPurpose.EMAIL_CHANGE)
     if taken is not None or not may_send(sent, ctx.now):

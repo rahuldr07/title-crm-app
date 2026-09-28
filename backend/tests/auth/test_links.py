@@ -952,7 +952,9 @@ async def test_a_recovery_link_issued_before_promotion_is_refused_at_completion(
     token = await link_token(company_engine, owner, who)
     await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
     before = untouched(owner, who)
-    assert problem(recover(client, token)) == (422, "auth.wrong_password")
+    stranger = TestClient(client.app, base_url="https://testserver")
+    for _ in range(2):
+        assert problem(recover(stranger, token)) == (410, "auth.link_expired")
     assert untouched(owner, who) == before
     assert check(client, token).status_code == 200
 

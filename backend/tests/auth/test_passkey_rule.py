@@ -22,7 +22,7 @@ from tests.auth.test_reauthentication import (
 )
 from tests.auth.test_second_factor import enrol_passkey, passkey_answer
 from tests.auth.test_second_factor import password as sign_in
-from tests.auth.test_second_factors import held, passkey_row, register, write
+from tests.auth.test_second_factors import held, passkey_row, register, unhurried, write
 from tests.permissions.conftest import grant, join_role, role_of
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
@@ -173,6 +173,7 @@ async def test_a_staff_member_with_a_passkey_can_change_passkeys_from_an_authent
     key = passkey_row(owner, tenant, who)
     stepped_up(owner, client)
     assert register(client, Authenticator()).status_code == 201
+    unhurried(owner, who)
     assert write(client, f"/passkeys/{key}/remove").status_code == 200
     assert held(owner, who)[1] == 1
 

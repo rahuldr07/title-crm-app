@@ -935,11 +935,16 @@ section is the specification; this file adds only where it sits:
   each), remove it, add a passkey (at most 10, registration options exclude the account's own
   keys, the challenge lives on the session row and is cleared only on success), rename or remove
   one, and regenerate the recovery codes. Every write needs a step-up and none a capability. Every
-  write except a rename locks the account row first; an account always keeps a passkey or a
-  confirmed authenticator (409 `auth.last_factor`; recovery codes do not count), checked under
-  that lock. Every change except a rename revokes every open link, cancels an open admin reset,
-  records a security event and mails a notice (`second_factors_changed`, filled only from fixed
-  text). Someone else's passkey, in this company or another, answers 404;
+  write except a rename locks the account row first and then re-reads its own session, answering
+  401 `auth.signed_out` if a reset or recovery ended it while the write waited (an email-change
+  request does the same), so a write queued behind a reset cannot give the stripped account new
+  factors; an account always keeps a passkey or a confirmed authenticator (409
+  `auth.last_factor`; recovery codes do not count), checked under that lock. Every change except
+  a rename revokes every open link, cancels an open admin reset, records a security event and
+  mails a notice (`second_factors_changed`, filled only from fixed text), and is limited like
+  links by `may_send` over those notices (429 `auth.sent_recently`), checked under the lock
+  before recovery codes are hashed, so no one can queue Argon2 work or mail without limit.
+  Someone else's passkey, in this company or another, answers 404;
 - failed sign-ins are counted per account in `sign_in_guards` (unaudited: the security log already
   records every attempt). Password sign-in claims an attempt on each candidate account, with one
   `INSERT … ON CONFLICT DO UPDATE … WHERE failures < 50 AND (wait_until IS NULL OR wait_until <=
@@ -1051,7 +1056,8 @@ section is the specification; this file adds only where it sits:
   capability (below; an admin), by the owner's decision of 28 Sep 2026: the request still answers
   202, but such an account gets a notice (`recovery_refused`, at most as often as a link) saying
   admins recover through another admin's reset, and completion re-checks this under the account
-  lock, so a link sent before a promotion answers like a spent one and consumes nothing;
+  lock, so a link sent before a promotion answers like a spent one (410 `auth.link_expired`),
+  gives back the attempt it claimed and consumes nothing;
 - `POST /api/auth/password` changes a signed-in person's password given the current one. It
   screens the new password, claims an attempt on the account's counter (429 `auth.wait` while the
   account waits; a known browser is exempt), and on success gives the attempt back, ends every
@@ -1413,7 +1419,7 @@ transactions) are PostgreSQL's behaviour.
   middleware binds `request_id`, the `Command`/`Query` dependencies bind `tenant_id` and
   `user_id`, and the job wrapper binds `job`, `job_id` and `tenant_id`, through structlog's context
   variables. `scrub()` replaces the value of any key named in `observability.SECRET` (passwords,
-  `otp`, `recovery_code`, tokens, cookies, `pan`, `aadhaar`, bank details, `database_url`) at any
+  `otp`, `code`, `recovery_code`, `reset_code`, tokens, cookies, `pan`, `aadhaar`, bank details, `database_url`) at any
   depth, and any key ending `_token`, `_secret`, `_password`, `_key` or `database_url`, in logs,
   Sentry events and Sentry transactions alike. uvicorn's loggers are routed through the same
   format; httpx2 logs only warnings, because its request lines carry URLs such as the Have I Been

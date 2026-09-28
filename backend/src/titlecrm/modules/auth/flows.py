@@ -172,6 +172,18 @@ async def lock_account(ctx: RequestContext, account: UUID) -> Row[Any]:
     ).one()
 
 
+async def lock_own(ctx: RequestContext, account: UUID) -> Row[Any]:
+    me = await lock_account(ctx, account)
+    live = await ctx.db.scalar(
+        select(AccountSession.id).where(
+            AccountSession.id == ctx.session_id, AccountSession.revoked_at.is_(None)
+        )
+    )
+    if live is None:
+        raise Unauthorized("auth.signed_out", SIGNED_OUT)
+    return me
+
+
 async def revoke_links(
     ctx: RequestContext, account: UUID, purpose: LinkPurpose | None = None
 ) -> None:

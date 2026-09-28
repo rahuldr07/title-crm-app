@@ -8,7 +8,7 @@ from uuid import UUID, uuid7
 import pyotp
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, insert, select
+from sqlalchemy import Engine, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.auth.authenticator import Authenticator, b64
@@ -18,6 +18,7 @@ from tests.auth.conftest import (
     enrolled,
     events,
     guard,
+    session_of,
 )
 from tests.auth.test_links import (
     check,
@@ -38,8 +39,10 @@ from titlecrm.core.context import RequestContext, Scope, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Problem
 from titlecrm.modules.auth import second_factors, service
+from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.models import (
     Account,
+    AuthEmail,
     EmailKind,
     Passkey,
     SecondFactorReset,
@@ -92,6 +95,15 @@ def held(owner: Engine, who: UUID) -> tuple[int, int, int]:
         count(owner, "SELECT count(*) FROM passkeys WHERE account_id = :who", who),
         count(owner, "SELECT count(*) FROM recovery_codes WHERE account_id = :who", who),
     )
+
+
+def unhurried(owner: Engine, who: UUID) -> None:
+    with owner.begin() as db:
+        db.execute(
+            update(AuthEmail)
+            .where(AuthEmail.account_id == who)
+            .values({AuthEmail.created_at: AuthEmail.created_at - timedelta(minutes=2)})
+        )
 
 
 def register(client: TestClient, key: Authenticator, name: str = "Desk key") -> Any:
@@ -382,12 +394,14 @@ async def test_two_concurrent_removals_leave_a_factor(
 ) -> None:
     _, who, _, _ = await enrolled(client, company_engine, tenant, "tworemovals")
     key = passkey_row(owner, tenant, who)
+    session = session_of(owner, client.cookies[COOKIE])
 
     async def attempt(call: Callable[[RequestContext], Awaitable[object]]) -> str:
         ctx = RequestContext(
             scope=Scope.TENANT,
             actor=UserActor(who),
             tenant_id=tenant,
+            session_id=session,
             stepped_up_at=datetime.now(UTC),
         )
         try:
@@ -420,6 +434,21 @@ async def test_regenerating_recovery_codes_voids_the_old_ones_and_mails_a_notice
     assert client.post("/api/auth/sign-in/recovery-code", json={"code": fresh[0]}).status_code == (
         200
     )
+
+
+async def test_factor_changes_are_limited_per_account(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    _, who, _, _ = await enrolled(client, company_engine, tenant, "limited")
+    stepped_up(owner, client)
+    assert write(client, "/recovery-codes").status_code == 200
+    before = held(owner, who)
+    assert problem(write(client, "/recovery-codes")) == (429, "auth.sent_recently")
+    assert problem(register(client, Authenticator())) == (429, "auth.sent_recently")
+    assert held(owner, who) == before
+    assert len(mails(owner, who, EmailKind.FACTORS_CHANGED)) == 1
+    unhurried(owner, who)
+    assert register(client, Authenticator()).status_code == 201
 
 
 @pytest.mark.parametrize("change", ["confirm", "add", "remove", "remove_totp", "regenerate"])

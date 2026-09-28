@@ -600,3 +600,55 @@ async def test_a_passkey_step_up_racing_a_reset_completion_never_answers_busy(
     assert answers[1].status_code == 200
     assert answers[0].status_code in {200, 401, 422}
     assert held(owner, target) == (0, 0, 0)
+
+
+async def queued(owner: Engine, waiters: int) -> None:
+    for _ in range(100):
+        with owner.connect() as db:
+            found = db.execute(
+                text("SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted")
+            ).scalar_one()
+        if found >= waiters:
+            return
+        await asyncio.sleep(0.05)
+
+
+@pytest.mark.concurrency
+@pytest.mark.parametrize(
+    "route",
+    [
+        ("/api/auth/second-factors/recovery-codes", None),
+        ("/api/auth/email-change", {"email": "elsewhere@acme.example"}),
+    ],
+)
+async def test_a_write_queued_behind_a_reset_completion_finds_its_session_ended(
+    client: TestClient,
+    company_engine: AsyncEngine,
+    tenant: UUID,
+    owner: Engine,
+    route: tuple[str, dict[str, str] | None],
+) -> None:
+    path, body = route
+    _, target = await staff(client, company_engine, tenant)
+    mine = TestClient(client.app, base_url="https://testserver")
+    mine.cookies.set(COOKIE, client.cookies[COOKIE])
+    stepped_up(owner, mine)
+    mine_headers = csrf(mine)
+    _, headers = await as_admin(client, company_engine, owner, tenant)
+    code = request_reset(client, target, headers).json()["reset_code"]
+    token = await link_token(company_engine, owner, target)
+    loop = asyncio.get_running_loop()
+    with ThreadPoolExecutor(max_workers=2) as pool, owner.connect() as db:
+        db.execute(select(Account.id).where(Account.id == target).with_for_update())
+        completing = loop.run_in_executor(pool, lambda: complete(client, token, code))
+        await queued(owner, 1)
+        writing = loop.run_in_executor(
+            pool, lambda: mine.post(path, json=body, headers=mine_headers)
+        )
+        await queued(owner, 2)
+        db.rollback()
+        done, written = await asyncio.gather(completing, writing)
+    assert done.status_code == 200
+    assert problem(written) == (401, "auth.signed_out")
+    assert held(owner, target) == (0, 0, 0)
+    assert [link for link in links_of(owner, target) if link.used_at is link.revoked_at] == []

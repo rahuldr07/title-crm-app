@@ -35,6 +35,13 @@ def test_scrub_hides_compound_secret_names_and_keeps_tuples() -> None:
     assert scrub(("a", {"otp": "1"})) == ("a", {"otp": REDACTED})
 
 
+def test_scrub_hides_second_factor_codes_sent_as_a_request_body() -> None:
+    event = {"request": {"data": {"code": "ABCD-EFGH", "reset_code": "0123-4567", "name": "x"}}}
+    assert scrub(event) == {
+        "request": {"data": {"code": REDACTED, "reset_code": REDACTED, "name": "x"}}
+    }
+
+
 def test_a_traceback_logged_after_its_except_block_is_kept(
     restored_logging: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
