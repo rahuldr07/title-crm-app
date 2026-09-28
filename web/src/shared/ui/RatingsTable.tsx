@@ -1,5 +1,4 @@
 import { useStageName } from '@/domain/company/naming'
-import { Cell } from './FlexTable'
 import { DataTable } from './DataTable'
 import { markTone } from '@/domain/quality/quality'
 import type { QcEntry } from '@/data/quality'
@@ -22,11 +21,11 @@ function Marks({ x, legend }: { x: QcEntry; legend?: boolean | undefined }) {
   )
 }
 
-export function RatingMarks({ x, label }: { x: QcEntry; label?: string | undefined }) {
+export function RatingMarks({ x }: { x: QcEntry }) {
   return (
-    <Cell label={label}>
+    <div className="cell">
       <Marks x={x} />
-    </Cell>
+    </div>
   )
 }
 
