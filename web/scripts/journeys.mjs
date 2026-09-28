@@ -138,6 +138,12 @@ const admin = async () => {
   await page.keyboard.press('Enter')
   await expect('Ctrl+K, a page name and Enter land on that page', async () => new URL(page.url()).pathname === '/counties')
   await expect('and the palette closes', async () => (await palette.count()) === 0)
+  await page.keyboard.press('Control+k')
+  await palette.waitFor({ timeout: 5_000 })
+  await page.keyboard.type('4192254-2')
+  await palette.getByRole('group', { name: /^Orders/ }).waitFor({ timeout: 5_000 })
+  await page.keyboard.press('Enter')
+  await expect('an order number and Enter land on that order', async () => new URL(page.url()).pathname === '/orders/4192254-2')
 
   console.log('\nregister rows reach their detail screen')
   await open(page, '/company')

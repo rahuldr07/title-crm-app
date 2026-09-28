@@ -1,13 +1,60 @@
 import type { Person } from '@/data/types'
-import { visibleNav } from '@/domain/auth/permissions'
-import type { PaletteGroup } from '@/shared/ui/Palette'
+import { can, roleName, visibleNav } from '@/domain/auth/permissions'
+import { CLIENT_CAPABILITY, currentClients } from '@/domain/company/clients'
+import { allOrders, orderLabel, ordersFor } from '@/domain/orders/orders'
+import { currentStaff } from '@/domain/people/roster'
+import { personAccess } from '@/features/configure/people/detail/personDetail'
+import type { PaletteGroup, PaletteItem } from '@/shared/ui/Palette'
 
-export const paletteGroups = (person: Person | undefined): PaletteGroup[] => [
-  {
-    heading: 'Pages',
-    items: visibleNav(person).flatMap((g) => g.t.map(([label, route]) => ({ key: `/${route}`, label, hint: g.l }))),
-  },
-]
+const CAP = 8
+
+const words = (text: string) => ` ${text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join(' ')}`
+
+const found = <T>(
+  heading: string,
+  list: readonly T[],
+  text: (x: T) => string,
+  item: (x: T) => PaletteItem,
+  hit: (text: string) => boolean,
+): PaletteGroup => {
+  const all = list.filter((x) => hit(words(text(x))))
+  return { heading, total: all.length, items: all.slice(0, CAP).map(item) }
+}
+
+export const searchScope = (person: Person | undefined) =>
+  can(person, CLIENT_CAPABILITY) ? 'pages, orders, people and clients' : 'pages, orders and people'
+
+export function paletteGroups(person: Person | undefined, query: string): PaletteGroup[] {
+  const pages = visibleNav(person).flatMap((g) => g.t.map(([label, route]) => ({ key: `/${route}`, label, hint: g.l })))
+  const terms = words(query).split(' ').filter(Boolean)
+  if (!person || !terms.length) return [{ heading: 'Pages', total: pages.length, items: pages }]
+  const hit = (text: string) => terms.every((t) => text.includes(` ${t}`))
+  const may = (k: string) => can(person, k)
+  return [
+    found('Pages', pages, (p) => `${p.label} ${p.hint}`, (p) => p, hit),
+    found(
+      'Orders',
+      ordersFor(person, allOrders()),
+      (o) => [o.id, o.cl, o.pr, o.prop, o.co].join(' '),
+      (o) => ({ key: `/orders/${o.id}`, label: orderLabel(o), hint: o.cl }),
+      hit,
+    ),
+    found(
+      'People',
+      currentStaff().filter((p) => personAccess(person.id, p.id, may).performance),
+      (p) => p.n,
+      (p) => ({ key: `/staff/${p.id}`, label: p.n, hint: roleName(p.r) }),
+      hit,
+    ),
+    found(
+      'Clients',
+      may(CLIENT_CAPABILITY) ? currentClients() : [],
+      (c) => `${c.n} ${c.dn}`,
+      (c) => ({ key: `/clients/${c.n}`, label: c.n, hint: c.e }),
+      hit,
+    ),
+  ].filter((g) => g.total > 0)
+}
 
 export const isPaletteKey = (e: KeyboardEvent) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k'

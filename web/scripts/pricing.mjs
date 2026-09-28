@@ -68,6 +68,13 @@ try {
     const n = await walkTabs(page, route, look)
     console.log(route.padEnd(40) + (n ? `${n} tabs` : ''))
   }
+  await page.keyboard.press('Control+k')
+  const palette = page.getByRole('dialog', { name: 'Search' })
+  await palette.getByRole('combobox').fill('MGR')
+  await palette.getByRole('group', { name: /^Orders/ }).waitFor({ timeout: 5_000 })
+  const hit = (await palette.innerText()).split('\n').find((line) => DOLLARS.test(line))
+  if (hit) problems.push(`the palette's search for “MGR” shows "${hit.trim().slice(0, 80)}"`)
+  console.log('palette search “MGR”')
   await page.context().close()
 
   const admin = await signIn(ADMIN_EMAIL, { seedOnly: true })

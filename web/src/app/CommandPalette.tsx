@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useGo } from '@/shared/hooks/useGo'
 import { Palette } from '@/shared/ui/Palette'
-import { isPaletteKey, otherDialogOpen, paletteGroups } from './palette'
+import { isPaletteKey, otherDialogOpen, paletteGroups, searchScope } from './palette'
 
 export function CommandPalette({
   open,
@@ -32,9 +32,9 @@ export function CommandPalette({
       open={open}
       onOpenChange={onOpenChange}
       title="Search"
-      label="Search pages"
-      placeholder="Type a page name"
-      groups={paletteGroups(me)}
+      label={`Search ${searchScope(me)}`}
+      placeholder={`Search ${searchScope(me)}`}
+      groups={(search) => paletteGroups(me, search)}
       onPick={(to) => navigate({ to })}
       landing={landing}
     />

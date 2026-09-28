@@ -2,15 +2,22 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Dialog, DialogContent, DialogTitle } from './primitives/dialog'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './primitives/command'
 
+export interface PaletteItem {
+  key: string
+  label: string
+  hint: string
+}
+
 export interface PaletteGroup {
   heading: string
-  items: { key: string; label: string; hint: string }[]
+  total: number
+  items: PaletteItem[]
 }
 
 interface Choices {
   label: string
   placeholder: string
-  groups: PaletteGroup[]
+  groups: (search: string) => PaletteGroup[]
   onPick: (key: string) => void
 }
 
@@ -36,22 +43,24 @@ function Choose({ label, placeholder, groups, onPick }: Choices) {
   }, [])
 
   return (
-    <Command ref={root} label={label} loop>
+    <Command ref={root} label={label} shouldFilter={false} loop>
       <CommandInput value={search} onValueChange={setSearch} placeholder={placeholder} className="px-[18px] py-[14px] text-lead" />
       <CommandList>
         <CommandEmpty>Nothing matches “{search}”.</CommandEmpty>
-        {groups.map((g) => (
-          <CommandGroup key={g.heading} heading={g.heading}>
+        {groups(search).map((g) => (
+          <CommandGroup
+            key={g.heading}
+            heading={g.total > g.items.length ? `${g.heading} · ${g.items.length} of ${g.total}` : g.heading}
+          >
             {g.items.map((item) => (
               <CommandItem
                 key={item.key}
-                value={item.label}
-                keywords={[item.hint]}
+                value={item.key}
                 className="flex items-center gap-[12px]"
                 onSelect={() => onPick(item.key)}
               >
-                {item.label}
-                <span className="ml-auto text-label">{item.hint}</span>
+                <span className="min-w-0 whitespace-normal">{item.label}</span>
+                <span className="ml-auto shrink-0 text-label">{item.hint}</span>
               </CommandItem>
             ))}
           </CommandGroup>

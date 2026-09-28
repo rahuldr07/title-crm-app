@@ -1,6 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store'
 import type { Client } from '@/data/types'
-import { CLIENT_EDITOR, currentClients } from '@/domain/company/clients'
+import { CLIENT_CAPABILITY, currentClients } from '@/domain/company/clients'
 import { refusal, type Actor } from '@/domain/auth/permissions'
 
 const defaultsFor = (c: Client) => [`${c.dn}MI-`, `${c.dn}PA-`, `${c.dn}FL-`, `${c.dn}WV-`]
@@ -22,7 +22,7 @@ export function clashOf(value: string, exceptClient?: string): [client: string, 
   return null
 }
 
-const prefixRefusal = (actor: Actor) => refusal(actor, CLIENT_EDITOR, 'Changing a client’s order-number prefixes')
+const prefixRefusal = (actor: Actor) => refusal(actor, CLIENT_CAPABILITY, 'Changing a client’s order-number prefixes')
 
 export function addPrefix(actor: Actor, clientName: string, value: string): string | null {
   const refused = prefixRefusal(actor)

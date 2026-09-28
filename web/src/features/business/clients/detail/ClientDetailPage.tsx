@@ -15,7 +15,7 @@ import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { useUi } from '@/shared/ui/UiProvider'
-import { useClients } from '@/domain/company/clients'
+import { CLIENT_CAPABILITY, useClients } from '@/domain/company/clients'
 import { useClock, useSla } from '@/domain/assignment/turnaround'
 import { usePayments } from '@/domain/invoices/payments'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
@@ -396,7 +396,7 @@ function ClientDetail() {
 
 export default function Guarded() {
   return (
-    <RequireCap cap="pricing">
+    <RequireCap cap={CLIENT_CAPABILITY}>
       <ClientDetail />
     </RequireCap>
   )
