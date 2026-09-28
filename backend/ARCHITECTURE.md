@@ -148,7 +148,7 @@ through the owner's `__init__.py`.
 | Module | Group | Owns | Built in |
 | --- | --- | --- | --- |
 | `tenants` | foundation | companies (workspaces), plans, seats, suspension, the owner console, usage functions | BE-12, BE-32 |
-| `auth` | foundation | accounts, identities, sessions, credentials (passwords, TOTP seeds, passkeys, recovery codes), login challenges, one-time tokens, failure counters, device cookies, the security log | BE-08 |
+| `auth` | foundation | accounts, identities, sessions, credentials (passwords, TOTP seeds, passkeys, recovery codes), login challenges, one-time tokens, admin second-factor reset requests, failure counters, device cookies, the security log | BE-08 |
 | `permissions` | foundation | capabilities, roles, role and department membership, grants by role, department and person, the resolver views, permission-change events | BE-09 |
 | `audit` | foundation | the audit trigger, the partitioned `audit_log`, the audit screen's reads | BE-09 |
 | `company` | master data | company profile and settings (`staff_tz`, `client_tz`, date format), departments and QC pairing, statuses and stage names, holiday calendars | BE-12, BE-14 |
@@ -512,7 +512,9 @@ function nobody may execute, which gives the new company its admin, lead and sta
 default grants from `capabilities.default_roles`.
 Sign-in adds `find_accounts()`, `session_by_token()`, `touch_session()`, `challenge_by_token()`
 and `link_by_token()` (anonymous scope only) and `record_security_event()` (any scope).
-`link_by_token()` returns an invite, reset, email-change or recovery link's company, account,
+`session_by_token()` returns the session's ids, times and sign-in `method`, nothing about the
+person. `link_by_token()` returns an invite, reset, email-change, recovery or second-factor-reset
+link's company, account,
 purpose, expiry, use, revocation and failures, with the account's status and invitation start, and
 nothing about the person; it returns spent links too, because an expired invitation may still be
 renewed. The failure counters, known
@@ -869,8 +871,8 @@ per-account failure counters, invites and resets with single-use hashed tokens a
 section is the specification; this file adds only where it sits:
 
 - all of it lives in `auth`; its tables (`accounts`, `account_sessions`, `login_challenges`,
-  `sign_in_guards`, `known_devices`, `account_links`, `auth_emails`, `security_events` and the
-  factor tables) are company tables,
+  `sign_in_guards`, `known_devices`, `account_links`, `auth_emails`, `security_events`,
+  `second_factor_resets` and the factor tables) are company tables,
   reached before sign-in only through the anonymous-scope functions `find_accounts()`,
   `session_by_token()`, `challenge_by_token()` and `link_by_token()`;
 - an account is a company row, unique on (company, email). One email may sign in to several
@@ -878,8 +880,9 @@ section is the specification; this file adds only where it sits:
   answer (409 `auth.choose_company`) name them, so nothing reveals whether an email exists;
 - the flows that run before anyone is signed in (password sign-in, the login challenge, issuing and
   revoking sessions) and signed-in self-service (the device list, revoking one's own sessions,
-  signing out everywhere, step-up and unlock) live in `auth/flows.py`, `auth/guards.py` and the
-  router, outside `service.py` and its `ctx.require()` rule: before sign-in no identity or
+  signing out everywhere, step-up and unlock, and managing one's own second factors in
+  `auth/second_factors.py`) live in `auth/flows.py`, `auth/guards.py`, `auth/second_factors.py`
+  and the router, outside `service.py` and its `ctx.require()` rule: before sign-in no identity or
   capability exists, and every signed-in person may manage their own sessions, so each of those
   statements names the owner in its WHERE clause instead (BE-09 settled that managing one's own
   sessions needs no capability);
@@ -887,7 +890,9 @@ section is the specification; this file adds only where it sits:
   `app.state.identify`): it reads `__Host-Http-tcrm_sid`, looks the token's SHA-256 up in its own
   short anonymous transaction, answers 401 `auth.session_expired` for a session older than 12
   hours and `auth.session_idle` for one idle for 15 minutes (the front end offers unlock for that
-  one), passes the session's `step_up_at` on to the context, touches it at most once a minute and never for a request sent with `X-Poll: 1`, and on an unsafe
+  one), passes the session's `step_up_at` on to the context, and whether it signed in with a
+  passkey (`session_by_token()` returns the session's `method`, which only `issue_session()`
+  writes), touches it at most once a minute and never for a request sent with `X-Poll: 1`, and on an unsafe
   method requires `X-CSRF-Token` equal to the HMAC of the session id under
   `TITLECRM_SESSION_SECRET` (`GET /api/auth/csrf` returns it), compared as bytes in constant time;
 - passwords are Argon2id (64 MiB, 3 passes, parallelism 4) over an HMAC-SHA-256 of the NFC password
@@ -923,6 +928,18 @@ section is the specification; this file adds only where it sits:
   malformed answer, is a failed attempt;
 - enrolling returns ten recovery codes, 80 bits each, shown once and stored as Argon2id hashes;
   each works once, in any case and spacing;
+- a signed-in person manages their own second factors under `/api/auth/second-factors`: list them
+  (passkeys, whether an authenticator is set up, recovery codes left), set up an authenticator
+  (a pending seed beside the confirmed one, swapped for it in one step when a code confirms it, so
+  an account never passes through "no authenticator"; two partial unique indexes allow one of
+  each), remove it, add a passkey (at most 10, registration options exclude the account's own
+  keys, the challenge lives on the session row and is cleared only on success), rename or remove
+  one, and regenerate the recovery codes. Every write needs a step-up and none a capability. Every
+  write except a rename locks the account row first; an account always keeps a passkey or a
+  confirmed authenticator (409 `auth.last_factor`; recovery codes do not count), checked under
+  that lock. Every change except a rename revokes every open link, cancels an open admin reset,
+  records a security event and mails a notice (`second_factors_changed`, filled only from fixed
+  text). Someone else's passkey, in this company or another, answers 404;
 - failed sign-ins are counted per account in `sign_in_guards` (unaudited: the security log already
   records every attempt). Password sign-in claims an attempt on each candidate account, with one
   `INSERT … ON CONFLICT DO UPDATE … WHERE failures < 50 AND (wait_until IS NULL OR wait_until <=
@@ -934,8 +951,8 @@ section is the specification; this file adds only where it sits:
   50 the password is disabled, which is `failures >= 50` and no separate status. A refused claim
   gets the decoy hash and the same 401 as a wrong password; an unknown email runs one `SELECT 1`
   transaction where a known one runs its claim, so the answer and the number of transactions
-  before Argon2 match. Second-factor, step-up and unlock misses, and reset and recovery misses, add
-  one without a gate. Only a completed sign-in or a completed reset resets the count; a claim whose
+  before Argon2 match. Second-factor, step-up and unlock misses, and reset, recovery and admin
+  reset misses, add one without a gate. Only a completed sign-in or a completed reset resets the count; a claim whose
   password matched stays counted until then, and a matched sign-in gives back the claims of the
   other companies the email belongs to;
 - a completed sign-in sets `__Host-Http-tcrm_device` (a year, one token per browser) and remembers
@@ -951,7 +968,7 @@ section is the specification; this file adds only where it sits:
   for everyone there. Step-up and unlock misses count toward it but are never refused by it: the
   session's own counter bounds them, and a colleague behind the same address must not be able to
   block payroll approval;
-- step-up is an authenticator code or a passkey answered inside the session. It sets
+- step-up is an authenticator code, a passkey or a recovery code answered inside the session. It sets
   `step_up_at`, which `ctx.require_step_up()` honours for 5 minutes (401 `auth.step_up_required`
   otherwise); a service calls it right after `ctx.require()`. An idle session unlocks with the
   password or a passkey. Both rotate the token (the session id, and so the cross-site token, stay)
@@ -960,9 +977,8 @@ section is the specification; this file adds only where it sits:
   and the account's counter never blocks them. Only a step-up sets that count back to 0, so the
   password at unlock cannot buy more guesses at the second factor. The first transaction claims
   that counter and reads the password hash, Argon2 runs with no transaction open, and the second
-  records the outcome; a 5th miss revokes the session before it adds to the account's counter, so
-  step-up and unlock lock `account_sessions` before `sign_in_guards` and cannot deadlock each
-  other. The passkey challenge for both
+  takes the account row lock, then records the outcome; a 5th miss revokes the session before it
+  adds to the account's counter. The passkey challenge for both
   lives on the session row, single use. Unlock and `POST /api/auth/sign-out` need the session
   cookie but not `X-CSRF-Token`, which an idle session cannot fetch; the cross-site check still
   applies. An idle session can sign out, so a password alone cannot bring back a session its owner
@@ -983,9 +999,9 @@ section is the specification; this file adds only where it sits:
 - invites, resets, email changes and recovery use one-time links in `account_links`
   (unaudited: it holds token hashes, and the security log records what happened). A token is
   `secrets.token_urlsafe(32)`, stored only as its SHA-256, has one purpose (`invite`, `reset`,
-  `email_change`, `recovery`), and is found through `link_by_token()`. It sits after `#` in a link
-  built from `TITLECRM_APP_BASE_URL` (`/invite`, `/reset-password`, `/confirm-email`,
-  `/recover`), so mail scanners never send it; `POST /api/auth/links/check` and the reset's passkey
+  `email_change`, `recovery`, `second_factor_reset`), and is found through `link_by_token()`. It
+  sits after `#` in a link built from `TITLECRM_APP_BASE_URL` (`/invite`, `/reset-password`,
+  `/confirm-email`, `/recover`, `/reset-second-factors`), so mail scanners never send it; `POST /api/auth/links/check` and the reset's passkey
   options read a link without consuming it, and only the form submit claims it, with one
   conditional UPDATE on `used_at`, `revoked_at`, `expires_at` and `failures`. A newer link revokes
   the older unused ones of its purpose, and any password, email or second-factor change (including
@@ -996,9 +1012,10 @@ section is the specification; this file adds only where it sits:
   dead link answers 410 `auth.link_expired`, never 401, which the front end keeps for "sign in";
 - the link flows (`auth/links.py`) sit beside `flows.py` and `challenges.py`, outside the
   `ctx.require()` rule: their authority is the link token, or the caller's own session plus the
-  current password or a step-up. Only the admin side, `auth/service.py`, requires a capability:
-  `auth.accounts.invite` for inviting and resending, `auth.sessions.revoke` for signing another
-  account out (both granted to the admin role by default);
+  current password or a step-up. Only the admin side, `auth/service.py` and `auth/queries.py`,
+  requires a capability: `auth.accounts.invite` for inviting and resending,
+  `auth.sessions.revoke` for signing another account out, `auth.second_factors.reset` for
+  requesting, approving and listing admin resets (all granted to the admin role by default);
 - an admin invites with `POST /api/auth/accounts`: an `invited` account (unique on company and
   email; a concurrent twin gets 409 `auth.email_taken`) with no password, which cannot sign in or
   hold a session, and a 24-hour link. `POST /api/auth/accounts/{id}/invite` resends it and restarts
@@ -1030,7 +1047,11 @@ section is the specification; this file adds only where it sits:
   sign-in does (429 `auth.wait` while the account waits or its password is disabled at 50
   failures; a known browser is exempt). A wrong password counts on the link's `failures` and keeps
   the claimed attempt, and a spent link answers like a wrong password. It lowers 2FA to mailbox
-  plus password, which the spec allows;
+  plus password, which the spec allows. It is refused to an account that holds any passkey-only
+  capability (below; an admin), by the owner's decision of 28 Sep 2026: the request still answers
+  202, but such an account gets a notice (`recovery_refused`, at most as often as a link) saying
+  admins recover through another admin's reset, and completion re-checks this under the account
+  lock, so a link sent before a promotion answers like a spent one and consumes nothing;
 - `POST /api/auth/password` changes a signed-in person's password given the current one. It
   screens the new password, claims an attempt on the account's counter (429 `auth.wait` while the
   account waits; a known browser is exempt), and on success gives the attempt back, ends every
@@ -1049,10 +1070,64 @@ section is the specification; this file adds only where it sits:
   it matched, and refuses a breached one (403 `auth.password_breached`) until a reset. It then
   re-reads the account `FOR UPDATE` with the hash it verified: if a reset or change won the race,
   the answer is 401 and the attempt is given back;
-- one lock order holds everywhere: the account row, then the link, the factor rows, login
-  challenges, sessions and finally `sign_in_guards`. Every challenge step locks the account at the
-  top of `challenged()`, before its factor check, so a sign-in step and a reset or recovery for the
-  same account run one after the other;
+- the lock rule: the account row lock comes first. Every transaction that writes or row-locks more
+  than one of an account's links, reset requests, factor rows, login challenges, sessions or
+  guard rows takes the account row lock before any of them (every challenge step at the top of
+  `challenged()`, the second transaction of step-up and unlock, every factor change, reset,
+  recovery and admin reset), so those run one after another for that account and the order they
+  touch rows in after it does not matter. The transactions without it either lock one row and
+  wait for nothing afterwards (`claim_reauth`, `touch_session`, a sign-in guard claim, revoking
+  one's own session, passkey options, renaming a passkey), or are sign-out-everywhere and admin
+  sign-out, which take login challenges, then sessions, then email-change links; no path locks a
+  link and then a session of the same account without the account lock (adding a passkey takes
+  the session row before `revoke_links()`), so no cycle can form;
+- admins must use passkeys, enforced when capabilities are resolved, not at sign-in or at role
+  grant: `capabilities.needs_passkey` marks the passkey-only capabilities (`permissions.view`,
+  `permissions.manage`, `audit.view`, `auth.accounts.invite`, `auth.second_factors.reset`,
+  `loans.approve`, `payroll.approve`, `payroll.publish`; `add_capabilities(..., passkey=True)` sets
+  it on a new one). `permissions.capabilities_of` holds them back from a session that did not sign
+  in with a passkey (`method = 'password+passkey'`; a passkey step-up or unlock never changes
+  `method`), whether they come from a role, a department or a person grant, and denies still win.
+  `ctx.require()` answers 403 `auth.passkey_required` for a held-back capability, and
+  `GET /api/auth/me` lists them as `withheld`. Lead approvals and `auth.sessions.revoke` stay
+  unflagged: the production floor has not tested passkeys, and incident response must work from an
+  admin's phone. The views, `holders`, `account_permissions`, the change command and the
+  last-manager check read the unfiltered set, because holding a capability does not depend on how
+  one signed in. An admin without a passkey signs in with an authenticator, steps up, adds a
+  passkey and signs in with it; once an account whose session withholds capabilities has a
+  passkey, passkeys are added or removed only from a passkey session (403
+  `auth.passkey_required`), so a phished password and authenticator cannot enrol an attacker's
+  key. The first passkey is trusted on first use;
+- an admin resets someone else's second factors with
+  `POST /api/auth/accounts/{id}/second-factor-resets` (`auth.second_factors.reset`, a step-up and a
+  written identity check, which becomes the command's audit reason and must never hold ID
+  numbers). It refuses one's own account (403 `auth.own_reset`), a missing or other company's
+  account (404) and an inactive one (409 `auth.not_active`), keeps one open request per account
+  (`second_factor_resets`, audited without `code_hash`), which only its own requester may replace
+  while it is unexpired (409 `auth.reset_open`), and limits requests per target like links (429
+  `auth.sent_recently`). It answers once with an 8-digit code for the admin to read out, stored
+  only as an Argon2id hash and never emailed, logged or audited (`reset_code` is scrubbed). When
+  the target holds a passkey-only capability (resolved through `app.state.resolve` as a
+  non-passkey session, reaching `auth` as the `core.dependencies.Resolver` dependency), the target
+  gets only a "reset started" notice until a second admin approves with
+  `POST /api/auth/second-factor-resets/{id}/approve`, which refuses the requester and the target
+  through `floors.own_request` (a `parties` CHECK backs it) and sends the link; otherwise the link
+  goes out at once. A request's `expires_at` is its one window: 24 hours for approval, then the
+  link's expiry. `GET /api/auth/second-factor-resets` lists the open, unexpired ones without codes.
+  The user completes it with `POST /api/auth/second-factor-reset/complete`: the link, the code and
+  a new password (screened first like a reset's; by the owner's decision of 28 Sep 2026 the
+  current password is not asked, so someone who lost every factor and the password has a way
+  back). The code is checked with no transaction open, against the decoy hash when no request is
+  open; then, under the account lock, a right code on a live link for the same open request sets
+  the password, removes every factor, ends every session and login challenge, clears the
+  counter, revokes every link, completes the request and mails a notice, and never signs in. Like
+  a reset it ignores the account's wait and a password disabled at 50 failures; each wrong code
+  counts on the link (5 misses end it) and on the account, and answers the same 422
+  `auth.reset_failed` as a spent link or a replaced request. If the target became an admin after a
+  request that needed no approval, completion instead makes it need approval (a fresh 24-hour
+  window), revokes its link, removes nothing and answers 409 `auth.reset_needs_approval`; a second
+  admin's approval then sends a new link for the same code. Any password, email or second-factor
+  change by the target cancels an open request;
 - the link row, its email row in `auth_emails` and the `auth.send_email` job commit together. The
   email body is frozen when queued, with the marker `[[token]]` where the token goes; the raw token
   is sealed into `sealed_token` (bound to table, column and row) and is nowhere else: not in job
@@ -1087,16 +1162,17 @@ Permissions:
 - Default grants follow the owner's decisions of 25 Sep 2026: the lead role approves leave,
   overtime, attendance corrections and shift swaps; the admin role approves those too (the
   backstop for a lead's own request), plus loans, pay runs and payslip publishing, and holds
-  `permissions.view`, `permissions.manage`, `audit.view`, `auth.sessions.revoke` and
-  `auth.accounts.invite`. Staff gets nothing.
+  `permissions.view`, `permissions.manage`, `audit.view`, `auth.sessions.revoke`,
+  `auth.accounts.invite` and `auth.second_factors.reset`. Staff gets nothing.
 - The first admin of a company comes from provisioning: BE-12's platform-scope call that creates
   the first account also inserts its `role_members` row for the admin role, in the same
   transaction, and tests that the account holds `permissions.manage`. Nothing else can make the
   first manager.
 - `core.dependencies.identity` resolves the caller's set once per request, after `identify`, in
   one short read-only company transaction through `app.state.resolve`, which `main.py` binds to
-  `permissions.capabilities_of`. The resolved set replaces whatever `identify` returned; with no
-  hook the caller holds nothing. Nothing is cached across requests, so a new grant or deny applies
+  `permissions.capabilities_of`. It returns the held set and the passkey-only capabilities it held
+  back (`core.context.Resolved`); both replace whatever `identify` returned, and with no hook the
+  caller holds nothing. Nothing is cached across requests, so a new grant or deny applies
   on the person's next request without a new token (the documented deviation from "rotate the
   token on privilege change" in `TASKS.md`). `ctx.require(cap)` is the check; there is no second
   place permissions are decided in Python.

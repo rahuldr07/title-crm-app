@@ -7,7 +7,7 @@ from uuid import UUID, uuid7
 import structlog
 from fastapi import Depends, Request
 
-from titlecrm.core.context import RequestContext, Scope, UserActor
+from titlecrm.core.context import RequestContext, Resolved, Scope, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Unauthorized
 from titlecrm.core.middleware import request_id
@@ -20,9 +20,11 @@ class Identity:
     capabilities: frozenset[str]
     session_id: UUID | None = None
     stepped_up_at: datetime | None = None
+    passkey_session: bool = False
+    withheld: frozenset[str] = frozenset()
 
 
-type Resolve = Callable[[RequestContext], Awaitable[frozenset[str]]]
+type Resolve = Callable[[RequestContext], Awaitable[Resolved]]
 
 
 def _context(request: Request, who: Identity) -> RequestContext:
@@ -36,6 +38,8 @@ def _context(request: Request, who: Identity) -> RequestContext:
         capabilities=who.capabilities,
         session_id=who.session_id,
         stepped_up_at=who.stepped_up_at,
+        passkey_session=who.passkey_session,
+        withheld=who.withheld,
         request_id=request_id(request) or f"req_{uuid7().hex}",
     )
 
@@ -47,9 +51,17 @@ async def identity(request: Request) -> Identity:
     who: Identity = await identify(request)
     resolve: Resolve | None = getattr(request.app.state, "resolve", None)
     if resolve is None:
-        return replace(who, capabilities=frozenset())
+        return replace(who, capabilities=frozenset(), withheld=frozenset())
     async with transaction(request.app.state.engine, _context(request, who), read_only=True) as ctx:
-        return replace(who, capabilities=await resolve(ctx))
+        found = await resolve(ctx)
+    return replace(who, capabilities=found.held, withheld=found.withheld)
+
+
+def _resolver(request: Request) -> Resolve:
+    found: Resolve | None = getattr(request.app.state, "resolve", None)
+    if found is None:
+        raise RuntimeError("app.state.resolve is not bound, so privilege cannot be checked")
+    return found
 
 
 async def _command(
@@ -68,3 +80,4 @@ async def _query(
 
 Command = Annotated[RequestContext, Depends(_command, scope="function")]
 Query = Annotated[RequestContext, Depends(_query, scope="function")]
+Resolver = Annotated[Resolve, Depends(_resolver)]

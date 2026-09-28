@@ -1,16 +1,37 @@
+from datetime import datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import select, update
+from sqlalchemy import Row, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Conflict, NotFound, TooMany
+from titlecrm.core.dependencies import Resolve
+from titlecrm.core.errors import Conflict, NotFound, TooMany, refused
 from titlecrm.core.security import record
-from titlecrm.modules.auth.flows import end_sign_ins, revoke_links
+from titlecrm.modules.auth import emails, rules
+from titlecrm.modules.auth.factors import new_reset_code, shown_reset_code
+from titlecrm.modules.auth.flows import (
+    end_sign_ins,
+    open_reset,
+    privileged,
+    revoke_links,
+    signed_in_account,
+)
 from titlecrm.modules.auth.links import recent_links, send_link
-from titlecrm.modules.auth.models import Account, AccountStatus
-from titlecrm.modules.auth.rules import LinkPurpose, may_send, normal_email
-from titlecrm.modules.auth.schemas import InvitedOut, SessionsRevokedOut
+from titlecrm.modules.auth.models import Account, AccountStatus, EmailKind, SecondFactorReset
+from titlecrm.modules.auth.passwords import hash_password
+from titlecrm.modules.auth.rules import (
+    LIFETIMES,
+    RESET_WINDOW,
+    LinkPurpose,
+    ResetState,
+    may_send,
+    normal_email,
+)
+from titlecrm.modules.auth.schemas import InvitedOut, SecondFactorResetOut, SessionsRevokedOut
+
+SENT = "A reset or its link went out moments ago; wait a minute."
 
 
 async def invite_account(ctx: RequestContext, email: str, name: str) -> InvitedOut:
@@ -67,3 +88,141 @@ async def revoke_account_sessions(ctx: RequestContext, account: UUID) -> Session
         ctx, "sessions.revoked_by_admin", account, {"by": str(ctx.user_id), "sessions": revoked}
     )
     return SessionsRevokedOut(revoked=revoked)
+
+
+def _state(row: SecondFactorReset) -> ResetState:
+    return ResetState(
+        row.account_id,
+        row.requested_by,
+        row.needs_approval,
+        row.approved_at,
+        row.expires_at,
+        closed=row.completed_at is not None or row.cancelled_at is not None,
+    )
+
+
+async def _locked_target(ctx: RequestContext, account: UUID) -> Row[Any]:
+    found = (
+        await ctx.db.execute(
+            select(Account.email, Account.name, Account.status)
+            .where(Account.id == account)
+            .with_for_update()
+        )
+    ).one_or_none()
+    if found is None:
+        raise NotFound("auth.account_not_found", "There is no such account in this company.")
+    if found.status != AccountStatus.ACTIVE:
+        raise Conflict("auth.not_active", "Only an active account's second factors can be reset.")
+    return found
+
+
+async def _recent_resets(ctx: RequestContext, account: UUID) -> list[datetime]:
+    return list(
+        await ctx.db.scalars(
+            select(SecondFactorReset.created_at).where(
+                SecondFactorReset.account_id == account,
+                SecondFactorReset.created_at > ctx.now - timedelta(days=1),
+            )
+        )
+    )
+
+
+async def request_second_factor_reset(
+    ctx: RequestContext, account: UUID, identity_check: str, resolve: Resolve
+) -> SecondFactorResetOut:
+    ctx.require("auth.second_factors.reset")
+    ctx.require_step_up()
+    await ctx.set_command("auth.request_second_factor_reset", identity_check)
+    refusal = rules.may_request_reset(ctx.user_id, account)
+    if refusal is not None:
+        raise refused(refusal)
+    target = await _locked_target(ctx, account)
+    current = await ctx.db.scalar(
+        select(SecondFactorReset).where(*open_reset(account)).with_for_update()
+    )
+    refusal = rules.may_replace(None if current is None else _state(current), ctx.user_id, ctx.now)
+    if refusal is not None:
+        raise refused(refusal)
+    needs_approval = await privileged(ctx, account, resolve)
+    if not may_send(await _recent_resets(ctx, account), ctx.now) or (
+        not needs_approval
+        and not may_send(await recent_links(ctx, account, LinkPurpose.SECOND_FACTOR_RESET), ctx.now)
+    ):
+        raise TooMany("auth.sent_recently", SENT)
+    await ctx.db.execute(
+        update(SecondFactorReset).where(*open_reset(account)).values(cancelled_at=ctx.now)
+    )
+    await revoke_links(ctx, account, LinkPurpose.SECOND_FACTOR_RESET)
+    code = new_reset_code()
+    made = (
+        await ctx.db.execute(
+            insert(SecondFactorReset)
+            .values(
+                id=uuid7(),
+                tenant_id=ctx.tenant_id,
+                account_id=account,
+                requested_by=ctx.user_id,
+                identity_check=identity_check,
+                code_hash=await hash_password(code),
+                needs_approval=needs_approval,
+                expires_at=ctx.now + RESET_WINDOW,
+            )
+            .returning(SecondFactorReset)
+        )
+    ).scalar_one()
+    if needs_approval:
+        await emails.queue(ctx, account, EmailKind.RESET_STARTED, target.email, name=target.name)
+    else:
+        await send_link(ctx, account, LinkPurpose.SECOND_FACTOR_RESET, target.email, target.name)
+    await record(
+        ctx,
+        "second_factor_reset.requested",
+        account,
+        {
+            "reset": str(made.id),
+            "by": str(ctx.user_id),
+            "needs_approval": needs_approval,
+        },
+    )
+    return SecondFactorResetOut.model_validate(made, from_attributes=True).model_copy(
+        update={"reset_code": shown_reset_code(code)}
+    )
+
+
+async def approve_second_factor_reset(ctx: RequestContext, reset: UUID) -> SecondFactorResetOut:
+    ctx.require("auth.second_factors.reset")
+    ctx.require_step_up()
+    await ctx.set_command("auth.approve_second_factor_reset")
+    account = await ctx.db.scalar(
+        select(SecondFactorReset.account_id).where(SecondFactorReset.id == reset)
+    )
+    if account is None:
+        raise NotFound("auth.reset_not_found", "There is no such reset in this company.")
+    target = await _locked_target(ctx, account)
+    row = (
+        await ctx.db.execute(
+            select(SecondFactorReset).where(SecondFactorReset.id == reset).with_for_update()
+        )
+    ).scalar_one()
+    refusal = rules.may_approve(_state(row), signed_in_account(ctx), ctx.now)
+    if refusal is not None:
+        raise refused(refusal)
+    if not may_send(await recent_links(ctx, account, LinkPurpose.SECOND_FACTOR_RESET), ctx.now):
+        raise TooMany("auth.sent_recently", SENT)
+    done = (
+        await ctx.db.execute(
+            update(SecondFactorReset)
+            .where(SecondFactorReset.id == reset, SecondFactorReset.approved_at.is_(None))
+            .values(
+                approved_by=ctx.user_id,
+                approved_at=ctx.now,
+                expires_at=ctx.now + LIFETIMES[LinkPurpose.SECOND_FACTOR_RESET],
+            )
+            .returning(SecondFactorReset)
+        )
+    ).scalar_one()
+    await send_link(ctx, account, LinkPurpose.SECOND_FACTOR_RESET, target.email, target.name)
+    await record(
+        ctx, "second_factor_reset.approved", account, {"reset": str(reset), "by": str(ctx.user_id)}
+    )
+    return SecondFactorResetOut.model_validate(done, from_attributes=True)

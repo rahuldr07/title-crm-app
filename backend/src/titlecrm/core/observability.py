@@ -13,6 +13,7 @@ SECRET = {
     "current_password",
     "otp",
     "recovery_code",
+    "reset_code",
     "token",
     "authorization",
     "cookie",

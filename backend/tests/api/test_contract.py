@@ -36,8 +36,9 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
         "operations": [
             {
                 "include-path-regex": (
-                    "^/api/(auth/((step-up|unlock|links|password-reset)/|invite/accept$"
-                    "|recovery/complete$|password$|email-change/confirm$)"
+                    "^/api/(auth/((step-up|unlock|links|password-reset|second-factors)/"
+                    "|invite/accept$|recovery/complete$|second-factor-reset/complete$|password$"
+                    "|email-change/confirm$)"
                     "|permissions/changes|audit/entries$)"
                 ),
                 "checks": {
@@ -110,7 +111,7 @@ class Fuzzer:
                 insert(AccountSession).values(
                     id=session_id,
                     token_hash=session_hash,
-                    method="password+totp",
+                    method="password+passkey",
                     last_seen_at=func.now(),
                     expires_at=func.now() + ABSOLUTE,
                     step_up_at=func.now(),

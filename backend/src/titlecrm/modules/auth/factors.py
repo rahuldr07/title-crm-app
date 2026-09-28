@@ -3,6 +3,7 @@ import hmac
 import json
 import re
 import secrets
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -26,6 +27,7 @@ ISSUER = "Title CRM"
 CODE_BYTES = 10
 CODE_GROUP = 4
 RECOVERY_CODE = re.compile(r"[A-Z2-7]{16}")
+RESET_CODE = re.compile(r"[0-9]{8}")
 VERIFIED = UserVerificationRequirement.REQUIRED
 
 
@@ -62,6 +64,19 @@ def normal_recovery_code(code: str) -> str | None:
     return normal if RECOVERY_CODE.fullmatch(normal) else None
 
 
+def new_reset_code() -> str:
+    return f"{secrets.randbelow(10**8):08d}"
+
+
+def shown_reset_code(code: str) -> str:
+    return f"{code[:4]}-{code[4:]}"
+
+
+def normal_reset_code(code: str) -> str | None:
+    normal = re.sub(r"[\s-]", "", code)
+    return normal if RESET_CODE.fullmatch(normal) else None
+
+
 def rp_id() -> str:
     found = settings().passkey_rp_id
     if found is None:
@@ -69,13 +84,16 @@ def rp_id() -> str:
     return found
 
 
-def registration(account: UUID, email: str, name: str) -> tuple[dict[str, Any], bytes]:
+def registration(
+    account: UUID, email: str, name: str, known: Sequence[bytes] = ()
+) -> tuple[dict[str, Any], bytes]:
     options = webauthn.generate_registration_options(
         rp_id=rp_id(),
         rp_name=ISSUER,
         user_name=email,
         user_id=account.bytes,
         user_display_name=name,
+        exclude_credentials=[PublicKeyCredentialDescriptor(id=key) for key in known],
         authenticator_selection=AuthenticatorSelectionCriteria(
             user_verification=VERIFIED, resident_key=ResidentKeyRequirement.PREFERRED
         ),

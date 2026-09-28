@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from titlecrm.core.config import settings
 from titlecrm.core.context import UserActor
 from titlecrm.core.counters import next_number
-from titlecrm.core.dependencies import Command, Identity, Query, identity
+from titlecrm.core.dependencies import Command, Identity, Query, Resolver, identity
 from titlecrm.core.models import Counter, TenantCounter
 from titlecrm.main import create_app
 from titlecrm.modules.permissions import capabilities_of
@@ -153,3 +153,19 @@ def test_without_a_resolver_a_session_holds_nothing(
 
 def test_create_app_wires_the_resolver() -> None:
     assert create_app().state.resolve is capabilities_of
+
+
+def test_asking_about_another_account_needs_the_resolver_bound(
+    app_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = probe_app()
+
+    @app.get("/api/probe/resolver", tags=["probe"])
+    async def ask(resolve: Resolver) -> dict[str, bool]:
+        return {"bound": resolve is capabilities_of}
+
+    with serve(app, app_url, monkeypatch) as client:
+        assert client.get("/api/probe/resolver").json() == {"bound": True}
+        del app.state.resolve
+        assert client.get("/api/probe/resolver").status_code == 500
+    settings.cache_clear()

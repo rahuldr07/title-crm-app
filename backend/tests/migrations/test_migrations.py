@@ -2,17 +2,21 @@ import io
 import subprocess
 import sys
 from pathlib import Path
+from uuid import uuid7
 
 import procrastinate
 from alembic import command
 from alembic.script import ScriptDirectory
+from pytest_alembic import MigrationContext
 from pytest_alembic.tests import (
     test_model_definitions_match_ddl,
     test_single_head_revision,
     test_up_down_consistency,
     test_upgrade,
 )
+from sqlalchemy import Engine, text
 
+from tests.architecture.test_catalog import scoped
 from tests.conftest import migration_config
 from titlecrm.core.database import SCHEMA_REVISION
 
@@ -20,6 +24,7 @@ VENDORED = {"0003"}
 EXCLUDED = {
     "0010": ("constraint-missing-not-valid",),
     "0011": ("require-concurrent-index-creation",),
+    "0012": ("constraint-missing-not-valid", "require-concurrent-index-creation"),
 }
 
 __all__ = [
@@ -82,3 +87,68 @@ def strip_comment(line: str) -> str:
 
 def test_the_code_expects_the_latest_revision() -> None:
     assert ScriptDirectory.from_config(migration_config()).get_current_head() == SCHEMA_REVISION
+
+
+def test_0012_downgrade_keeps_one_authenticator_per_account(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0012")
+    tenant, who, admin, kept, dropped = (uuid7() for _ in range(5))
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        for account in (who, admin):
+            db.execute(
+                text(
+                    "INSERT INTO accounts (id, tenant_id, email, name, status)"
+                    " VALUES (:id, :t, :email, 'Asha', 'active')"
+                ),
+                {"id": account, "t": tenant, "email": f"{account.hex}@acme.example"},
+            )
+        db.execute(
+            text(
+                "INSERT INTO totp_credentials (id, tenant_id, account_id, seed, confirmed_at)"
+                " VALUES (:kept, :t, :who, :seed, now()), (:dropped, :t, :who, :seed, NULL)"
+            ),
+            {"kept": kept, "dropped": dropped, "t": tenant, "who": who, "seed": b"sealed"},
+        )
+        db.execute(
+            text(
+                "INSERT INTO second_factor_resets (id, tenant_id, account_id, requested_by,"
+                " identity_check, code_hash, needs_approval, expires_at)"
+                " VALUES (:id, :t, :who, :admin, 'Video call', 'hash', false, now())"
+            ),
+            {"id": uuid7(), "t": tenant, "who": who, "admin": admin},
+        )
+        db.execute(
+            text(
+                "INSERT INTO account_links (id, tenant_id, account_id, purpose, token_hash,"
+                " expires_at) VALUES (:id, :t, :who, 'second_factor_reset', :hash, now())"
+            ),
+            {"id": uuid7(), "t": tenant, "who": who, "hash": b"hash"},
+        )
+        db.execute(
+            text(
+                "INSERT INTO auth_emails (id, tenant_id, account_id, kind, to_address, subject,"
+                " body) VALUES (:id, :t, :who, 'second_factors_changed', 'a@acme.example',"
+                " 'Changed', 'Body')"
+            ),
+            {"id": uuid7(), "t": tenant, "who": who},
+        )
+    alembic_runner.migrate_down_one()
+    with alembic_engine.connect() as db:
+        seeds = db.execute(
+            text("SELECT id FROM totp_credentials WHERE account_id = :who"), {"who": who}
+        ).scalars()
+        left = db.execute(
+            text(
+                "SELECT (SELECT count(*) FROM account_links), (SELECT count(*) FROM auth_emails),"
+                " to_regclass('second_factor_resets') IS NULL,"
+                " EXISTS (SELECT FROM pg_constraint"
+                " WHERE conname = 'uq_totp_credentials_tenant_id_account_id')"
+            )
+        ).one()
+        assert (list(seeds), tuple(left)) == ([kept], (0, 0, True, True))

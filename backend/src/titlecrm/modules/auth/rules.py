@@ -3,6 +3,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
+from uuid import UUID
+
+from titlecrm.core.floors import own_request
+from titlecrm.core.refusal import Refusal, RefusalKind
 
 IDLE = timedelta(minutes=15)
 ABSOLUTE = timedelta(hours=12)
@@ -23,6 +27,9 @@ INVITE_WINDOW = timedelta(days=14)
 RESEND_GAP = timedelta(minutes=1)
 LINKS_PER_HOUR = 5
 LINKS_PER_DAY = 10
+PASSKEY_METHOD = "password+passkey"
+MOST_PASSKEYS = 10
+RESET_WINDOW = timedelta(hours=24)
 
 
 class LinkPurpose(StrEnum):
@@ -30,6 +37,7 @@ class LinkPurpose(StrEnum):
     RESET = "reset"
     EMAIL_CHANGE = "email_change"
     RECOVERY = "recovery"
+    SECOND_FACTOR_RESET = "second_factor_reset"
 
 
 LIFETIMES = {
@@ -37,6 +45,7 @@ LIFETIMES = {
     LinkPurpose.RESET: timedelta(minutes=30),
     LinkPurpose.EMAIL_CHANGE: timedelta(hours=24),
     LinkPurpose.RECOVERY: timedelta(hours=24),
+    LinkPurpose.SECOND_FACTOR_RESET: RESET_WINDOW,
 }
 
 
@@ -94,3 +103,72 @@ def may_send(sent: Sequence[datetime], now: datetime) -> bool:
 
 def normal_email(raw: str) -> str:
     return unicodedata.normalize("NFC", raw).strip().casefold()
+
+
+@dataclass(frozen=True, slots=True)
+class ResetState:
+    account_id: UUID
+    requested_by: UUID
+    needs_approval: bool
+    approved_at: datetime | None
+    expires_at: datetime
+    closed: bool
+
+
+def may_request_reset(requester: UUID | None, target: UUID) -> Refusal | None:
+    if requester == target:
+        return Refusal(
+            RefusalKind.FORBIDDEN,
+            "auth.own_reset",
+            "Change your own second factors in your settings; an admin reset is for someone else.",
+        )
+    return None
+
+
+def may_replace(
+    current: ResetState | None, requester: UUID | None, now: datetime
+) -> Refusal | None:
+    if (
+        current is None
+        or current.closed
+        or now >= current.expires_at
+        or current.requested_by == requester
+    ):
+        return None
+    return Refusal(
+        RefusalKind.CONFLICT,
+        "auth.reset_open",
+        "Another administrator's reset of this account is still open; it must finish or expire"
+        " first.",
+    )
+
+
+def may_approve(reset: ResetState, approver: UUID, now: datetime) -> Refusal | None:
+    if reset.closed or now >= reset.expires_at:
+        return Refusal(
+            RefusalKind.CONFLICT,
+            "auth.reset_closed",
+            "This reset was finished, replaced or has expired; start a new one.",
+        )
+    if not reset.needs_approval or reset.approved_at is not None:
+        return Refusal(
+            RefusalKind.CONFLICT,
+            "auth.approval_not_needed",
+            "This reset needs no further approval.",
+        )
+    return own_request(approver, (reset.requested_by, reset.account_id))
+
+
+def may_change_passkeys(withheld: bool, passkeys: int) -> Refusal | None:
+    if withheld and passkeys:
+        return Refusal(
+            RefusalKind.FORBIDDEN,
+            "auth.passkey_required",
+            "Sign in with one of your passkeys to change passkeys; if you lost them all, ask"
+            " another administrator to reset your second factors.",
+        )
+    return None
+
+
+def keeps_a_factor(passkeys: int, authenticator: bool) -> bool:
+    return passkeys > 0 or authenticator

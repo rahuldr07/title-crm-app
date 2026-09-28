@@ -35,6 +35,7 @@ from tests.auth.conftest import (
 from tests.auth.test_second_factor import enrol_authenticator, enrol_passkey, not_the_code
 from tests.auth.test_second_factor import password as sign_in
 from tests.conftest import provision
+from tests.permissions.conftest import join_role
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.modules.auth import links
@@ -53,6 +54,7 @@ from titlecrm.modules.auth.models import (
 )
 from titlecrm.modules.auth.passwords import hash_password
 from titlecrm.modules.auth.rules import LinkPurpose
+from titlecrm.modules.permissions.models import BuiltinRole
 
 NEW = "vesper harbour lattice drifting"
 INVITE = "auth.accounts.invite"
@@ -924,6 +926,46 @@ async def test_recovery_answers_identically_for_known_and_unknown_emails(
         )
     )
     assert len(mails(owner, who, EmailKind.RECOVERY)) == 1
+
+
+async def test_an_admins_recovery_request_sends_a_notice_not_a_link(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email, who, *_ = await enrolled(client, company_engine, tenant, "adminlost")
+    await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
+    before = events(owner, "recovery.refused")
+    assert forgot(client, email, "/api/auth/recovery").json() == {"next": "check_email"}
+    assert links_of(owner, who) == []
+    [notice] = mails(owner, who)
+    assert (notice.kind, notice.sealed_token) == (EmailKind.RECOVERY_REFUSED, None)
+    assert "another administrator" in notice.body
+    assert events(owner, "recovery.refused") == before + 1
+    assert problem(forgot(client, email, "/api/auth/recovery")) == (202, "")
+    assert len(mails(owner, who)) == 1
+
+
+async def test_a_recovery_link_issued_before_promotion_is_refused_at_completion(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email, who, *_ = await enrolled(client, company_engine, tenant, "promoted")
+    assert forgot(client, email, "/api/auth/recovery").status_code == 202
+    token = await link_token(company_engine, owner, who)
+    await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
+    before = untouched(owner, who)
+    assert problem(recover(client, token)) == (422, "auth.wrong_password")
+    assert untouched(owner, who) == before
+    assert check(client, token).status_code == 200
+
+
+async def test_a_non_admin_recovery_is_unaffected(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    email, who, *_ = await enrolled(client, company_engine, tenant, "leadlost")
+    await join_role(company_engine, tenant, who, BuiltinRole.LEAD)
+    assert forgot(client, email, "/api/auth/recovery").status_code == 202
+    token = await link_token(company_engine, owner, who)
+    assert recover(client, token).status_code == 200
+    assert mails(owner, who, EmailKind.RECOVERY_REFUSED) == []
 
 
 async def test_a_password_change_revokes_every_open_link(

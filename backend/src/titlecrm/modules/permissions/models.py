@@ -12,6 +12,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     column,
+    false,
     func,
     table,
 )
@@ -49,6 +50,7 @@ class Capability(Base):
     key: Mapped[str] = mapped_column(primary_key=True)
     description: Mapped[str]
     default_roles: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    needs_passkey: Mapped[bool] = mapped_column(server_default=false())
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 

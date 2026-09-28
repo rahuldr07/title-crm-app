@@ -35,11 +35,19 @@ ADMIN = LEAD | {
     "audit.view",
     "auth.sessions.revoke",
     "auth.accounts.invite",
+    "auth.second_factors.reset",
 }
 
 
-def company(tenant: UUID, who: UUID | None = None) -> RequestContext:
-    return RequestContext(scope=Scope.TENANT, actor=UserActor(who or uuid7()), tenant_id=tenant)
+def company(
+    tenant: UUID, who: UUID | None = None, *, passkey_session: bool = False
+) -> RequestContext:
+    return RequestContext(
+        scope=Scope.TENANT,
+        actor=UserActor(who or uuid7()),
+        tenant_id=tenant,
+        passkey_session=passkey_session,
+    )
 
 
 async def person(
@@ -86,8 +94,10 @@ async def grant(
 
 
 async def held(engine: AsyncEngine, tenant: UUID, account: UUID) -> frozenset[str]:
-    async with transaction(engine, company(tenant, account), read_only=True) as ctx:
-        return await capabilities_of(ctx)
+    async with transaction(
+        engine, company(tenant, account, passkey_session=True), read_only=True
+    ) as ctx:
+        return (await capabilities_of(ctx)).held
 
 
 async def signed_in_as(

@@ -12,6 +12,10 @@ COMMAND = text(
     "SELECT set_config('app.command', :command, true), set_config('app.reason', :reason, true)"
 )
 STEP_UP = timedelta(minutes=5)
+PASSKEY_NEEDED = (
+    "This needs a sign-in with a passkey or security key; add one in your settings, then sign in"
+    " with it."
+)
 
 
 class Scope(StrEnum):
@@ -33,6 +37,12 @@ class SystemActor:
 type Actor = UserActor | SystemActor
 
 
+@dataclass(frozen=True, slots=True)
+class Resolved:
+    held: frozenset[str]
+    withheld: frozenset[str] = frozenset()
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RequestContext:
     scope: Scope
@@ -44,6 +54,8 @@ class RequestContext:
     session: AsyncSession | None = None
     session_id: UUID | None = None
     stepped_up_at: datetime | None = None
+    passkey_session: bool = False
+    withheld: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         if (self.scope is Scope.TENANT) != (self.tenant_id is not None):
@@ -60,14 +72,18 @@ class RequestContext:
         return self.actor.user_id if isinstance(self.actor, UserActor) else None
 
     def require(self, capability: str) -> None:
-        if capability not in self.capabilities:
-            raise Forbidden("permissions.missing", f"This needs the {capability} permission.")
+        if capability in self.capabilities:
+            return
+        if capability in self.withheld:
+            raise Forbidden("auth.passkey_required", PASSKEY_NEEDED)
+        raise Forbidden("permissions.missing", f"This needs the {capability} permission.")
 
     def require_step_up(self) -> None:
         if self.stepped_up_at is None or self.now - self.stepped_up_at >= STEP_UP:
             raise Unauthorized(
                 "auth.step_up_required",
-                "Confirm it is you with your passkey or authenticator code, then try again.",
+                "Confirm it is you with your passkey, authenticator code or a recovery code, then"
+                " try again.",
             )
 
     async def set_command(self, name: str, reason: str | None = None) -> None:

@@ -51,6 +51,32 @@ TEMPLATES: dict[EmailKind, tuple[str, str, str | None]] = {
         " new second factor when you next sign in." + NOT_YOU,
         None,
     ),
+    EmailKind.SECOND_FACTOR_RESET: (
+        "Reset your Title CRM second factors",
+        "Hello {name},\n\nAn administrator started resetting your Title CRM second factors."
+        " Within 24 hours, open this link, enter the code the administrator read to you and"
+        " choose a new password:\n{link}\n\nIf you did not ask an administrator for this, do"
+        " not use the link and tell another administrator at once.\n",
+        "/reset-second-factors",
+    ),
+    EmailKind.RESET_STARTED: (
+        "An administrator started resetting your Title CRM second factors",
+        "Hello {name},\n\nAn administrator started resetting the second factors on your Title"
+        " CRM account. A second administrator must approve it before you get a link." + NOT_YOU,
+        None,
+    ),
+    EmailKind.FACTORS_CHANGED: (
+        "Your Title CRM second factors changed",
+        "Hello {name},\n\n{change}" + NOT_YOU,
+        None,
+    ),
+    EmailKind.RECOVERY_REFUSED: (
+        "Recovering your Title CRM account",
+        "Hello {name},\n\nSomeone asked to recover your Title CRM account by email. Accounts"
+        " with administrator permissions cannot be recovered that way: ask another"
+        " administrator to reset your second factors.\n\n" + UNLESS_YOU,
+        None,
+    ),
 }
 
 

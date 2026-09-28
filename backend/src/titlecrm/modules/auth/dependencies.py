@@ -13,7 +13,7 @@ from titlecrm.core.dependencies import Identity, identity
 from titlecrm.core.errors import Forbidden, Unauthorized
 from titlecrm.modules.auth.flows import LOOKUP, SIGNED_OUT, digest
 from titlecrm.modules.auth.guards import ClientFailures
-from titlecrm.modules.auth.rules import SessionState, due_for_touch, ended, idle
+from titlecrm.modules.auth.rules import PASSKEY_METHOD, SessionState, due_for_touch, ended, idle
 
 COOKIE = "__Host-Http-tcrm_sid"
 CHALLENGE_COOKIE = "__Host-Http-tcrm_login"
@@ -66,4 +66,5 @@ async def identify(request: Request) -> Identity:
         frozenset(),
         session_id=found.session_id,
         stepped_up_at=found.step_up_at,
+        passkey_session=found.method == PASSKEY_METHOD,
     )

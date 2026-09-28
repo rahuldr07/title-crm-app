@@ -22,6 +22,7 @@ class MeOut(BaseModel):
     account_id: UUID
     tenant_id: UUID
     capabilities: list[str]
+    withheld: list[str]
 
 
 class CsrfOut(BaseModel):
@@ -140,3 +141,53 @@ class PasswordChangeCreate(BaseModel):
 
 class EmailChangeCreate(BaseModel):
     email: Annotated[Text, Field(max_length=320, pattern=EMAIL)]
+
+
+class PasskeyOut(BaseModel):
+    id: UUID
+    name: str
+    created_at: Instant
+    last_used_at: Instant | None
+
+
+class SecondFactorsOut(BaseModel):
+    authenticator: bool
+    passkeys: list[PasskeyOut]
+    recovery_codes_left: int
+
+
+class PasskeyUpdate(BaseModel):
+    name: Annotated[Text, Field(min_length=1, max_length=100)]
+
+
+class RecoveryCodesOut(BaseModel):
+    recovery_codes: list[str]
+
+
+class SecondFactorResetCreate(BaseModel):
+    identity_check: Annotated[
+        Text,
+        Field(
+            min_length=10,
+            max_length=500,
+            description="How you confirmed who they are (for example, a video call with someone"
+            " you know); never ID or account numbers.",
+        ),
+    ]
+
+
+class SecondFactorResetOut(BaseModel):
+    id: UUID
+    account_id: UUID
+    requested_by: UUID
+    identity_check: str
+    needs_approval: bool
+    approved_by: UUID | None
+    approved_at: Instant | None
+    expires_at: Instant
+    created_at: Instant
+    reset_code: str | None = None
+
+
+class SecondFactorResetCompleteCreate(LinkPasswordCreate):
+    reset_code: Annotated[Text, Field(pattern=r"^[0-9]{4}[- ]?[0-9]{4}$")]

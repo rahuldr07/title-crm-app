@@ -93,6 +93,7 @@ async def test_a_session_cookie_identifies_its_account_and_company(
         "account_id": str(who),
         "tenant_id": str(tenant),
         "capabilities": [],
+        "withheld": [],
     }
 
 
@@ -101,7 +102,7 @@ async def test_a_session_carries_its_resolved_capabilities(
 ) -> None:
     who = await account(company_engine, tenant, f"boss-{tenant.hex}@acme.example")
     await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
-    client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
+    client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who, "password+passkey"))
     assert client.get("/api/auth/me").json()["capabilities"] == sorted(ADMIN)
 
 
@@ -110,7 +111,7 @@ async def test_a_revoked_grant_takes_effect_on_the_next_request(
 ) -> None:
     who = await account(company_engine, tenant, f"demoted-{tenant.hex}@acme.example")
     await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
-    client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
+    client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who, "password+passkey"))
     assert "audit.view" in client.get("/api/auth/me").json()["capabilities"]
     await grant(company_engine, tenant, "audit.view", GrantEffect.DENY, account_id=who)
     assert client.get("/api/auth/me").json()["capabilities"] == sorted(ADMIN - {"audit.view"})

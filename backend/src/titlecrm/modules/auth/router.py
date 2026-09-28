@@ -10,11 +10,19 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.context import STEP_UP, RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
-from titlecrm.core.dependencies import Command, Identity, Query
+from titlecrm.core.dependencies import Command, Identity, Query, Resolve, Resolver
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, Unauthorized
 from titlecrm.core.middleware import client_key
 from titlecrm.core.security import record
-from titlecrm.modules.auth import challenges, guards, links, passwords, service
+from titlecrm.modules.auth import (
+    challenges,
+    guards,
+    links,
+    passwords,
+    queries,
+    second_factors,
+    service,
+)
 from titlecrm.modules.auth.challenges import EXPIRED, Check, Pending, methods_of
 from titlecrm.modules.auth.dependencies import (
     CHALLENGE_COOKIE,
@@ -32,6 +40,7 @@ from titlecrm.modules.auth.flows import (
     claim_reauth,
     company_of,
     digest,
+    lock_account,
     locked_session,
     new_token,
     open_challenge,
@@ -72,11 +81,17 @@ from titlecrm.modules.auth.schemas import (
     PasskeyAssertionCreate,
     PasskeyCreate,
     PasskeyOptionsOut,
+    PasskeyUpdate,
     PasswordChangeCreate,
     PasswordResetCreate,
     PasswordSignInCreate,
     RecoveryCodeCreate,
+    RecoveryCodesOut,
     RecoveryCompleteCreate,
+    SecondFactorResetCompleteCreate,
+    SecondFactorResetCreate,
+    SecondFactorResetOut,
+    SecondFactorsOut,
     SessionOut,
     SessionsRevokedOut,
     SignedInOut,
@@ -93,7 +108,7 @@ FAILED = (
     " check them, wait a minute, or reset your password."
 )
 MISSED = "That did not match; try again, or use another method."
-FIELD = {"password": "password", "totp": "code", "passkey": "credential"}
+FIELD = {"password": "password", "totp": "code", "passkey": "credential", "recovery_code": "code"}
 BREACHED = "This password appeared in a data breach; reset it to sign in."
 type Knows = Callable[[RequestContext, Reauth], Awaitable[bool]]
 
@@ -327,7 +342,10 @@ async def me(ctx: Query) -> MeOut:
     if ctx.user_id is None or ctx.tenant_id is None:
         raise Unauthorized("auth.signed_out", "Sign in to continue.")
     return MeOut(
-        account_id=ctx.user_id, tenant_id=ctx.tenant_id, capabilities=sorted(ctx.capabilities)
+        account_id=ctx.user_id,
+        tenant_id=ctx.tenant_id,
+        capabilities=sorted(ctx.capabilities),
+        withheld=sorted(ctx.withheld),
     )
 
 
@@ -384,6 +402,7 @@ async def reauthenticate(
         else ("session.unlocked", "session.unlock_failed")
     )
     async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
+        await lock_account(ctx, target.account_id)
         matched = verified if isinstance(answer, str) else await answer(ctx, target)
         token = await rotate_session(ctx, target, step_up=step_up) if matched else None
         if token is not None:
@@ -439,6 +458,20 @@ async def step_up_with_authenticator(
     return StepUpOut(until=until)
 
 
+@router.post("/step-up/recovery-code")
+async def step_up_with_recovery_code(
+    body: RecoveryCodeCreate, request: Request, response: Response, who: Who
+) -> StepUpOut:
+    until = await reauthenticate(
+        request,
+        response,
+        who,
+        "recovery_code",
+        lambda ctx, target: challenges.recovery_code_matches(ctx, target.account_id, body.code),
+    )
+    return StepUpOut(until=until)
+
+
 @router.post("/step-up/passkey/options")
 async def step_up_passkey_options(request: Request, who: Who) -> PasskeyOptionsOut:
     return await session_options(request, who)
@@ -487,6 +520,84 @@ async def sign_out_account(account_id: UUID, ctx: Command) -> SessionsRevokedOut
     return await service.revoke_account_sessions(ctx, account_id)
 
 
+@router.get("/second-factors")
+async def own_second_factors(ctx: Query) -> SecondFactorsOut:
+    return await second_factors.own_factors(ctx)
+
+
+@router.post("/second-factors/totp")
+async def start_own_authenticator(ctx: Command) -> AuthenticatorSetupOut:
+    setup = await second_factors.start_authenticator(ctx)
+    return AuthenticatorSetupOut(secret=setup.secret, uri=setup.uri, qr_svg=setup.qr_svg)
+
+
+@router.post("/second-factors/totp/confirm")
+async def confirm_own_authenticator(
+    body: AuthenticatorCodeCreate, ctx: Command
+) -> SecondFactorsOut:
+    return await second_factors.confirm_authenticator(ctx, body.code)
+
+
+@router.post("/second-factors/totp/remove")
+async def remove_own_authenticator(ctx: Command) -> SecondFactorsOut:
+    return await second_factors.remove_authenticator(ctx)
+
+
+@router.post("/second-factors/passkeys/options")
+async def own_passkey_options(ctx: Command) -> PasskeyOptionsOut:
+    return PasskeyOptionsOut(options=await second_factors.passkey_options(ctx))
+
+
+@router.post("/second-factors/passkeys", status_code=201)
+async def add_own_passkey(body: PasskeyCreate, ctx: Command) -> SecondFactorsOut:
+    return await second_factors.add_passkey(ctx, body.credential, body.name)
+
+
+@router.post("/second-factors/passkeys/{passkey_id}/rename")
+async def rename_own_passkey(
+    passkey_id: UUID, body: PasskeyUpdate, ctx: Command
+) -> SecondFactorsOut:
+    return await second_factors.rename_passkey(ctx, passkey_id, body.name)
+
+
+@router.post("/second-factors/passkeys/{passkey_id}/remove")
+async def remove_own_passkey(passkey_id: UUID, ctx: Command) -> SecondFactorsOut:
+    return await second_factors.remove_passkey(ctx, passkey_id)
+
+
+@router.post("/second-factors/recovery-codes")
+async def replace_recovery_codes(ctx: Command) -> RecoveryCodesOut:
+    return await second_factors.replace_recovery_codes(ctx)
+
+
+@router.post("/accounts/{account_id}/second-factor-resets", status_code=201)
+async def request_second_factor_reset(
+    account_id: UUID, body: SecondFactorResetCreate, ctx: Command, resolve: Resolver
+) -> SecondFactorResetOut:
+    return await service.request_second_factor_reset(ctx, account_id, body.identity_check, resolve)
+
+
+@router.get("/second-factor-resets")
+async def second_factor_resets(ctx: Query) -> list[SecondFactorResetOut]:
+    return await queries.open_resets(ctx)
+
+
+@router.post("/second-factor-resets/{reset_id}/approve")
+async def approve_second_factor_reset(reset_id: UUID, ctx: Command) -> SecondFactorResetOut:
+    return await service.approve_second_factor_reset(ctx, reset_id)
+
+
+@router.post("/second-factor-reset/complete")
+async def complete_second_factor_reset(
+    body: SecondFactorResetCompleteCreate, request: Request, response: Response, resolve: Resolver
+) -> NextStepOut:
+    await links.complete_second_factor_reset(
+        request.app.state.engine, body, client_key(request.scope), device_hash(request), resolve
+    )
+    forget(response, COOKIE)
+    return NextStepOut(next="sign_in")
+
+
 @router.post("/links/check")
 async def check_link(body: LinkCreate, request: Request) -> LinkOut:
     return await links.check_link(request.app.state.engine, body.token)
@@ -505,18 +616,22 @@ async def renew_invite(body: LinkCreate, request: Request) -> NextStepOut:
 
 
 def request_link(
-    purpose: LinkPurpose, body: LinkRequestCreate, request: Request, tasks: BackgroundTasks
+    purpose: LinkPurpose,
+    body: LinkRequestCreate,
+    request: Request,
+    tasks: BackgroundTasks,
+    resolve: Resolve,
 ) -> NextStepOut:
     engine, client = request.app.state.engine, client_key(request.scope)
-    tasks.add_task(links.request_link, engine, purpose, body.email, body.company, client)
+    tasks.add_task(links.request_link, engine, purpose, body, client, resolve)
     return NextStepOut(next="check_email")
 
 
 @router.post("/password-reset", status_code=202)
 async def forgot_password(
-    body: LinkRequestCreate, request: Request, tasks: BackgroundTasks
+    body: LinkRequestCreate, request: Request, tasks: BackgroundTasks, resolve: Resolver
 ) -> NextStepOut:
-    return request_link(LinkPurpose.RESET, body, request, tasks)
+    return request_link(LinkPurpose.RESET, body, request, tasks, resolve)
 
 
 @router.post("/password-reset/passkey-options")
@@ -555,17 +670,17 @@ async def complete_reset(
 
 @router.post("/recovery", status_code=202)
 async def request_recovery(
-    body: LinkRequestCreate, request: Request, tasks: BackgroundTasks
+    body: LinkRequestCreate, request: Request, tasks: BackgroundTasks, resolve: Resolver
 ) -> NextStepOut:
-    return request_link(LinkPurpose.RECOVERY, body, request, tasks)
+    return request_link(LinkPurpose.RECOVERY, body, request, tasks, resolve)
 
 
 @router.post("/recovery/complete")
 async def complete_recovery(
-    body: RecoveryCompleteCreate, request: Request, response: Response
+    body: RecoveryCompleteCreate, request: Request, response: Response, resolve: Resolver
 ) -> NextStepOut:
     await links.complete_recovery(
-        request.app.state.engine, body, client_key(request.scope), device_hash(request)
+        request.app.state.engine, body, client_key(request.scope), device_hash(request), resolve
     )
     forget(response, COOKIE)
     return NextStepOut(next="sign_in")

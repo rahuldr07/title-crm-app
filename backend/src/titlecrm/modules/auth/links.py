@@ -11,11 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
-from titlecrm.core.dependencies import Identity
+from titlecrm.core.dependencies import Identity, Resolve
 from titlecrm.core.errors import Conflict, Gone, Invalid, TooMany
 from titlecrm.core.security import record
 from titlecrm.modules.auth import challenges, emails, guards, passwords
 from titlecrm.modules.auth.challenges import Check, Pending, methods_of
+from titlecrm.modules.auth.factors import normal_reset_code
 from titlecrm.modules.auth.flows import (
     FIND,
     company_of,
@@ -23,6 +24,8 @@ from titlecrm.modules.auth.flows import (
     end_sign_ins,
     lock_account,
     new_token,
+    open_reset,
+    privileged,
     revoke_links,
     signed_in_account,
     stored_password,
@@ -32,9 +35,11 @@ from titlecrm.modules.auth.models import (
     AccountLink,
     AccountSession,
     AccountStatus,
+    AuthEmail,
     EmailKind,
     Passkey,
     RecoveryCode,
+    SecondFactorReset,
     TotpCredential,
 )
 from titlecrm.modules.auth.passwords import hash_password, verify_password
@@ -42,6 +47,7 @@ from titlecrm.modules.auth.rules import (
     DISABLE_AT,
     FACTOR_FAILURES,
     LIFETIMES,
+    RESET_WINDOW,
     ChallengeState,
     LinkPurpose,
     may_renew_invite,
@@ -49,7 +55,13 @@ from titlecrm.modules.auth.rules import (
     normal_email,
     usable,
 )
-from titlecrm.modules.auth.schemas import LinkOut, PasswordChangeCreate, RecoveryCompleteCreate
+from titlecrm.modules.auth.schemas import (
+    LinkOut,
+    LinkRequestCreate,
+    PasswordChangeCreate,
+    RecoveryCompleteCreate,
+    SecondFactorResetCompleteCreate,
+)
 
 LINK = text("SELECT * FROM link_by_token(:hash)")
 CONTEXT = text(
@@ -63,11 +75,19 @@ WRONG = "That is not your current password."
 TAKEN = "Another account in this company already uses that email."
 WAIT = "Too many wrong passwords on this account; try again later."
 SAME = "Choose a new password, not your current one."
+RESET_MISSED = (
+    "That code does not match the one the administrator read to you; check it and try again."
+)
+NEEDS_APPROVAL = (
+    "This account now needs a second administrator to approve the reset; once one does, you will"
+    " get a new email. Keep the code you were given."
+)
 EMAIL_FOR = {
     LinkPurpose.INVITE: EmailKind.INVITE,
     LinkPurpose.RESET: EmailKind.RESET,
     LinkPurpose.EMAIL_CHANGE: EmailKind.EMAIL_CHANGE,
     LinkPurpose.RECOVERY: EmailKind.RECOVERY,
+    LinkPurpose.SECOND_FACTOR_RESET: EmailKind.SECOND_FACTOR_RESET,
 }
 LINK_REQUESTS = parse("10/hour")
 limiter = MovingWindowRateLimiter(MemoryStorage())
@@ -110,6 +130,18 @@ async def recent_links(ctx: RequestContext, account: UUID, purpose: LinkPurpose)
                 AccountLink.account_id == account,
                 AccountLink.purpose == purpose,
                 AccountLink.created_at > ctx.now - timedelta(days=1),
+            )
+        )
+    )
+
+
+async def recent_emails(ctx: RequestContext, account: UUID, kind: EmailKind) -> list[datetime]:
+    return list(
+        await ctx.db.scalars(
+            select(AuthEmail.created_at).where(
+                AuthEmail.account_id == account,
+                AuthEmail.kind == kind,
+                AuthEmail.created_at > ctx.now - timedelta(days=1),
             )
         )
     )
@@ -180,7 +212,11 @@ async def _new_password(
 
 
 async def request_link(
-    engine: AsyncEngine, purpose: LinkPurpose, email: str, company: str | None, client: str
+    engine: AsyncEngine,
+    purpose: LinkPurpose,
+    body: LinkRequestCreate,
+    client: str,
+    resolve: Resolve,
 ) -> None:
     anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.request_link"))
     detail = {"purpose": purpose.value, "client": client}
@@ -189,8 +225,8 @@ async def request_link(
             await record(ctx, "link.client_limited", None, detail)
         return
     async with transaction(engine, anonymous) as ctx:
-        found = (await ctx.db.execute(FIND, {"email": normal_email(email)})).all()
-    found = [row for row in found if company is None or row.company == company]
+        found = (await ctx.db.execute(FIND, {"email": normal_email(body.email)})).all()
+    found = [row for row in found if body.company is None or row.company == body.company]
     if not found:
         async with transaction(engine, anonymous) as ctx:
             await record(ctx, "link.unknown", None, detail)
@@ -199,11 +235,23 @@ async def request_link(
         async with transaction(engine, company_of(row.tenant_id, row.account_id)) as ctx:
             await ctx.set_command(f"auth.request_{purpose.value}")
             me = await lock_account(ctx, row.account_id)
-            sent = await recent_links(ctx, row.account_id, purpose)
-            if me.status == AccountStatus.ACTIVE and may_send(sent, ctx.now):
-                await send_link(ctx, row.account_id, purpose, me.email, me.name)
-            else:
+            refused = purpose is LinkPurpose.RECOVERY and await privileged(
+                ctx, row.account_id, resolve
+            )
+            sent = await (
+                recent_emails(ctx, row.account_id, EmailKind.RECOVERY_REFUSED)
+                if refused
+                else recent_links(ctx, row.account_id, purpose)
+            )
+            if me.status != AccountStatus.ACTIVE or not may_send(sent, ctx.now):
                 await record(ctx, "link.throttled", row.account_id, detail)
+            elif refused:
+                await emails.queue(
+                    ctx, row.account_id, EmailKind.RECOVERY_REFUSED, me.email, name=me.name
+                )
+                await record(ctx, "recovery.refused", row.account_id, detail)
+            else:
+                await send_link(ctx, row.account_id, purpose, me.email, me.name)
 
 
 async def _factor_needed(ctx: RequestContext, account: UUID) -> bool:
@@ -330,8 +378,33 @@ async def complete_reset(
         raise Invalid("auth.second_factor_failed", MISSED, fields={"code": MISSED})
 
 
+async def _strip(
+    ctx: RequestContext,
+    account: UUID,
+    me: Row[Any],
+    password: tuple[str, bool],
+    device: bytes | None,
+) -> None:
+    fresh, checked = password
+    for factor in (TotpCredential, Passkey, RecoveryCode):
+        await ctx.db.execute(delete(factor).where(factor.account_id == account))
+    await ctx.db.execute(
+        update(Account)
+        .where(Account.id == account)
+        .values(password_hash=fresh, password_checked_at=ctx.now if checked else None)
+    )
+    await end_sign_ins(ctx, account)
+    await guards.clear(ctx, account, device)
+    await revoke_links(ctx, account)
+    await emails.queue(ctx, account, EmailKind.SECOND_FACTORS_REMOVED, me.email, name=me.name)
+
+
 async def complete_recovery(
-    engine: AsyncEngine, body: RecoveryCompleteCreate, client: str, device: bytes | None
+    engine: AsyncEngine,
+    body: RecoveryCompleteCreate,
+    client: str,
+    device: bytes | None,
+    resolve: Resolve,
 ) -> None:
     link = await usable_link(engine, body.token, LinkPurpose.RECOVERY)
     if body.password == body.current_password:
@@ -348,34 +421,102 @@ async def complete_recovery(
         await ctx.set_command("auth.recover")
         account = await lock_account(ctx, link.account_id)
         ok = live(await _locked_link(ctx, link.link_id), LinkPurpose.RECOVERY, ctx.now)
+        if ok and await privileged(ctx, link.account_id, resolve):
+            ok = False
+            await record(ctx, "recovery.refused", link.account_id, {"client": client})
         matched = ok and verified and account.password_hash == seen
         if not matched and ok:
             await _link_missed(ctx, link.link_id)
             await record(ctx, "recovery.failed", link.account_id, {"client": client})
         elif matched:
             await _claim(ctx, link.link_id, LinkPurpose.RECOVERY)
-            for factor in (TotpCredential, Passkey, RecoveryCode):
-                await ctx.db.execute(delete(factor).where(factor.account_id == link.account_id))
-            await ctx.db.execute(
-                update(Account)
-                .where(Account.id == link.account_id)
-                .values(password_hash=fresh, password_checked_at=ctx.now if checked else None)
-            )
-            await end_sign_ins(ctx, link.account_id)
-            await guards.clear(ctx, link.account_id, device)
-            await revoke_links(ctx, link.account_id)
+            await _strip(ctx, link.account_id, account, (fresh, checked), device)
             await record(ctx, "recovery.completed", link.account_id)
-            await emails.queue(
-                ctx,
-                link.account_id,
-                EmailKind.SECOND_FACTORS_REMOVED,
-                account.email,
-                name=account.name,
-            )
         if not matched and claimed.counter == "account" and claimed.failures == DISABLE_AT:
             await record(ctx, "password.disabled", link.account_id)
     if not matched:
         raise Invalid("auth.wrong_password", WRONG, fields={"current_password": WRONG})
+
+
+async def complete_second_factor_reset(
+    engine: AsyncEngine,
+    body: SecondFactorResetCompleteCreate,
+    client: str,
+    device: bytes | None,
+    resolve: Resolve,
+) -> None:
+    link = await usable_link(engine, body.token, LinkPurpose.SECOND_FACTOR_RESET)
+    password = await _new_password(engine, link.tenant_id, link.account_id, body.password)
+    company = company_of(link.tenant_id, link.account_id)
+    async with transaction(engine, company, read_only=True) as ctx:
+        pending = (
+            await ctx.db.execute(
+                select(SecondFactorReset.id, SecondFactorReset.code_hash).where(
+                    *open_reset(link.account_id)
+                )
+            )
+        ).one_or_none()
+    code = normal_reset_code(body.reset_code) or ""
+    code_ok = (await verify_password(code, None if pending is None else pending.code_hash))[0]
+    async with transaction(engine, company) as ctx:
+        await ctx.set_command("auth.reset_second_factors")
+        account = await lock_account(ctx, link.account_id)
+        ok = live(await _locked_link(ctx, link.link_id), LinkPurpose.SECOND_FACTOR_RESET, ctx.now)
+        found = await ctx.db.scalar(
+            select(SecondFactorReset)
+            .where(*open_reset(link.account_id), SecondFactorReset.expires_at > ctx.now)
+            .with_for_update()
+        )
+        reset = (
+            found
+            if ok
+            and code_ok
+            and found is not None
+            and pending is not None
+            and found.id == pending.id
+            else None
+        )
+        waiting = (
+            reset is not None
+            and reset.approved_at is None
+            and await privileged(ctx, link.account_id, resolve)
+        )
+        if reset is not None and waiting:
+            await ctx.db.execute(
+                update(SecondFactorReset)
+                .where(SecondFactorReset.id == reset.id)
+                .values(needs_approval=True, expires_at=ctx.now + RESET_WINDOW)
+            )
+            await revoke_links(ctx, link.account_id, LinkPurpose.SECOND_FACTOR_RESET)
+            await record(
+                ctx, "second_factor_reset.needs_approval", link.account_id, {"reset": str(reset.id)}
+            )
+        elif reset is not None:
+            await _claim(ctx, link.link_id, LinkPurpose.SECOND_FACTOR_RESET)
+            await ctx.db.execute(
+                update(SecondFactorReset)
+                .where(SecondFactorReset.id == reset.id)
+                .values(completed_at=ctx.now)
+            )
+            approver = None if reset.approved_by is None else str(reset.approved_by)
+            await _strip(ctx, link.account_id, account, password, device)
+            await record(
+                ctx,
+                "second_factor_reset.completed",
+                link.account_id,
+                {
+                    "reset": str(reset.id),
+                    "requested_by": str(reset.requested_by),
+                    "approved_by": approver,
+                },
+            )
+        elif ok:
+            await _missed(ctx, link.link_id, link.account_id)
+            await record(ctx, "second_factor_reset.failed", link.account_id, {"client": client})
+    if waiting:
+        raise Conflict("auth.reset_needs_approval", NEEDS_APPROVAL)
+    if reset is None:
+        raise Invalid("auth.reset_failed", RESET_MISSED, fields={"reset_code": RESET_MISSED})
 
 
 async def change_password(

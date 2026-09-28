@@ -65,6 +65,7 @@ CAPABILITIES = sa.table(
     sa.column("key", sa.Text()),
     sa.column("description", sa.Text()),
     sa.column("default_roles", postgresql.ARRAY(sa.Text())),
+    sa.column("needs_passkey", sa.Boolean()),
 )
 ROLES = sa.table(
     "roles", sa.column("id", sa.Uuid()), sa.column("tenant_id", sa.Uuid()), sa.column("key")
@@ -79,7 +80,7 @@ GRANTS = sa.table(
 )
 
 
-def add_capabilities(*rows: tuple[str, str, Sequence[str]]) -> None:
+def add_capabilities(*rows: tuple[str, str, Sequence[str]], passkey: bool = False) -> None:
     op.execute(
         sa.insert(CAPABILITIES).values(
             [
@@ -90,6 +91,7 @@ def add_capabilities(*rows: tuple[str, str, Sequence[str]]) -> None:
                         postgresql.array(list(roles), type_=sa.Text()), postgresql.ARRAY(sa.Text())
                     ),
                 }
+                | ({"needs_passkey": True} if passkey else {})
                 for key, text, roles in rows
             ]
         )

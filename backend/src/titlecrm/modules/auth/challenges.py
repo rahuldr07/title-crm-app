@@ -128,16 +128,22 @@ async def issue_recovery_codes(ctx: RequestContext, account: UUID) -> list[str]:
 
 async def start_totp(ctx: RequestContext, found: Pending) -> AuthenticatorSetup:
     await refuse_if_enrolled(ctx, found.account_id)
-    email = await ctx.db.scalar(select(Account.email).where(Account.id == found.account_id))
+    return await new_authenticator(ctx, found.account_id)
+
+
+async def new_authenticator(ctx: RequestContext, account: UUID) -> AuthenticatorSetup:
+    email = await ctx.db.scalar(select(Account.email).where(Account.id == account))
     seed, row = new_seed(), uuid7()
     await ctx.db.execute(
-        delete(TotpCredential).where(TotpCredential.account_id == found.account_id)
+        delete(TotpCredential).where(
+            TotpCredential.account_id == account, TotpCredential.confirmed_at.is_(None)
+        )
     )
     ctx.db.add(
         TotpCredential(
             id=row,
             tenant_id=ctx.tenant_id,
-            account_id=found.account_id,
+            account_id=account,
             seed=await seal(ctx, seed, "totp_credentials", "seed", row),
         )
     )
@@ -164,13 +170,24 @@ async def _totp_step(
     return None if step is None else (row, step)
 
 
+async def confirm_seed(ctx: RequestContext, account: UUID, code: str) -> bool:
+    matched = await _totp_step(ctx, account, code, confirmed=False)
+    if matched is None:
+        return False
+    row, step = matched
+    await ctx.db.execute(
+        delete(TotpCredential).where(
+            TotpCredential.account_id == account, TotpCredential.confirmed_at.is_not(None)
+        )
+    )
+    row.last_step, row.confirmed_at = step, ctx.now
+    return True
+
+
 async def confirm_totp(ctx: RequestContext, found: Pending, code: str) -> list[str] | None:
     await refuse_if_enrolled(ctx, found.account_id)
-    matched = await _totp_step(ctx, found.account_id, code, confirmed=False)
-    if matched is None:
+    if not await confirm_seed(ctx, found.account_id, code):
         return None
-    row, step = matched
-    row.last_step, row.confirmed_at = step, ctx.now
     await record(ctx, "totp.enrolled", found.account_id)
     return await issue_recovery_codes(ctx, found.account_id)
 
@@ -197,13 +214,17 @@ async def totp_matches(ctx: RequestContext, account: UUID, code: str) -> bool:
 
 
 async def use_recovery_code(ctx: RequestContext, found: Pending, code: str) -> list[str] | None:
+    return [] if await recovery_code_matches(ctx, found.account_id, code) else None
+
+
+async def recovery_code_matches(ctx: RequestContext, account: UUID, code: str) -> bool:
     normal = normal_recovery_code(code)
     if normal is None:
-        return None
+        return False
     rows = (
         await ctx.db.execute(
             select(RecoveryCode.id, RecoveryCode.code_hash).where(
-                RecoveryCode.account_id == found.account_id, RecoveryCode.used_at.is_(None)
+                RecoveryCode.account_id == account, RecoveryCode.used_at.is_(None)
             )
         )
     ).all()
@@ -216,10 +237,10 @@ async def use_recovery_code(ctx: RequestContext, found: Pending, code: str) -> l
                 .returning(RecoveryCode.id)
             )
             if claimed is None:
-                return None
-            await record(ctx, "recovery_code.used", found.account_id, {"left": len(rows) - 1})
-            return []
-    return None
+                return False
+            await record(ctx, "recovery_code.used", account, {"left": len(rows) - 1})
+            return True
+    return False
 
 
 async def _set_passkey_challenge(ctx: RequestContext, found: Pending, value: bytes | None) -> None:

@@ -2,7 +2,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from titlecrm.core.context import RequestContext
+from titlecrm.core.context import RequestContext, Resolved
 from titlecrm.core.errors import NotFound
 from titlecrm.modules.permissions.models import (
     EFFECTIVE,
@@ -14,12 +14,16 @@ from titlecrm.modules.permissions.models import (
 from titlecrm.modules.permissions.schemas import AccountPermissionsOut, GrantSourceOut, HolderOut
 
 
-async def capabilities_of(ctx: RequestContext) -> frozenset[str]:
-    return frozenset(
-        await ctx.db.scalars(
-            select(EFFECTIVE.c.capability).where(EFFECTIVE.c.account_id == ctx.user_id)
+async def capabilities_of(ctx: RequestContext) -> Resolved:
+    rows = (
+        await ctx.db.execute(
+            select(EFFECTIVE.c.capability, Capability.needs_passkey)
+            .join_from(EFFECTIVE, Capability, Capability.key == EFFECTIVE.c.capability)
+            .where(EFFECTIVE.c.account_id == ctx.user_id)
         )
-    )
+    ).all()
+    held = frozenset(row.capability for row in rows if ctx.passkey_session or not row.needs_passkey)
+    return Resolved(held, frozenset(row.capability for row in rows) - held)
 
 
 async def holders(ctx: RequestContext, capability: str) -> list[HolderOut]:

@@ -19,7 +19,7 @@ from tink import json_proto_keyset_format as keysets
 
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
-from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
+from titlecrm.core.context import RequestContext, Resolved, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work
 from titlecrm.infrastructure import email, pwned
@@ -75,10 +75,12 @@ async def account(engine: AsyncEngine, tenant: UUID, email: str) -> UUID:
     return made.id
 
 
-async def signed_in(engine: AsyncEngine, tenant: UUID, who: UUID) -> str:
+async def signed_in(
+    engine: AsyncEngine, tenant: UUID, who: UUID, method: str = "password+totp"
+) -> str:
     ctx = RequestContext(scope=Scope.TENANT, actor=UserActor(who), tenant_id=tenant)
     async with transaction(engine, ctx) as scoped:
-        return await issue_session(scoped, who, "password+totp", "pytest")
+        return await issue_session(scoped, who, method, "pytest")
 
 
 def events(owner: Engine, kind: str) -> int:
@@ -176,8 +178,8 @@ def offline(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def grant(client: TestClient, *capabilities: str) -> None:
-    async def resolve(ctx: RequestContext) -> frozenset[str]:
-        return frozenset(capabilities)
+    async def resolve(ctx: RequestContext) -> Resolved:
+        return Resolved(frozenset(capabilities))
 
     cast(FastAPI, client.app).state.resolve = resolve
 

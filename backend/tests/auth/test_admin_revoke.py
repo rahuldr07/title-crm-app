@@ -17,7 +17,7 @@ async def sign_in_as(
     who = await account(engine, tenant, f"actor-{uuid7().hex}@acme.example")
     if role is not None:
         await join_role(engine, tenant, who, role)
-    use(client, await signed_in(engine, tenant, who))
+    use(client, await signed_in(engine, tenant, who, "password+passkey"))
     return csrf(client)
 
 

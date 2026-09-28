@@ -32,7 +32,7 @@ from titlecrm.modules.auth import router as sign_in_router
 from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.flows import Reauth, company_of, digest, rotate_session
 from titlecrm.modules.auth.guards import ClientFailures
-from titlecrm.modules.auth.models import AccountSession, SignInGuard
+from titlecrm.modules.auth.models import Account, AccountSession, SignInGuard
 
 LATER = timedelta(seconds=30)
 
@@ -233,6 +233,28 @@ async def test_the_fifth_wrong_step_up_locks_the_session_before_the_account_guar
             )
         db.rollback()
     assert (await last).json()["code"] == "auth.signed_out"
+
+
+@pytest.mark.concurrency
+async def test_a_step_up_takes_the_account_lock_before_answering(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    _, who, totp, at = await enrolled(client, company_engine, tenant, "queued")
+    headers = csrf(client)
+    with owner.connect() as db:
+        db.execute(select(Account.id).where(Account.id == who).with_for_update())
+        waiting = asyncio.create_task(
+            asyncio.to_thread(
+                client.post,
+                "/api/auth/step-up/totp",
+                json={"code": totp.at(at + LATER)},
+                headers=headers,
+            )
+        )
+        await asyncio.sleep(0.5)
+        assert not waiting.done()
+        db.rollback()
+    assert (await waiting).status_code == 200
 
 
 async def test_step_up_works_while_the_account_is_waiting_or_its_password_disabled(

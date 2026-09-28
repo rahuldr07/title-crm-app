@@ -10,6 +10,7 @@ from sqlalchemy import (
     Index,
     LargeBinary,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -107,7 +108,22 @@ class KnownDevice(CompanyRecord):
 class TotpCredential(CompanyRecord):
     __tablename__ = "totp_credentials"
     __table_args__ = company_table_args(
-        owned_by_account(), UniqueConstraint("tenant_id", "account_id"), audited=False
+        owned_by_account(),
+        Index(
+            "ix_totp_credentials_confirmed",
+            "tenant_id",
+            "account_id",
+            unique=True,
+            postgresql_where=text("confirmed_at IS NOT NULL"),
+        ),
+        Index(
+            "ix_totp_credentials_pending",
+            "tenant_id",
+            "account_id",
+            unique=True,
+            postgresql_where=text("confirmed_at IS NULL"),
+        ),
+        audited=False,
     )
 
     account_id: Mapped[UUID]
@@ -181,6 +197,10 @@ class EmailKind(StrEnum):
     EMAIL_CHANGED = "email_changed"
     RECOVERY = "recovery"
     SECOND_FACTORS_REMOVED = "second_factors_removed"
+    SECOND_FACTOR_RESET = "second_factor_reset"
+    RESET_STARTED = "second_factor_reset_started"
+    FACTORS_CHANGED = "second_factors_changed"
+    RECOVERY_REFUSED = "recovery_refused"
 
 
 class AuthEmail(CompanyRecord):
@@ -197,3 +217,38 @@ class AuthEmail(CompanyRecord):
     sealed_token: Mapped[bytes | None] = mapped_column(LargeBinary())
     sent_at: Mapped[datetime | None]
     provider_id: Mapped[str | None]
+
+
+class SecondFactorReset(CompanyRecord):
+    __tablename__ = "second_factor_resets"
+    __table_args__ = company_table_args(
+        owned_by_account(),
+        ForeignKeyConstraint(["tenant_id", "requested_by"], ["accounts.tenant_id", "accounts.id"]),
+        ForeignKeyConstraint(["tenant_id", "approved_by"], ["accounts.tenant_id", "accounts.id"]),
+        CheckConstraint("(approved_by IS NULL) = (approved_at IS NULL)", name="approval"),
+        CheckConstraint("needs_approval OR approved_by IS NULL", name="approval_needed"),
+        CheckConstraint(
+            "requested_by <> account_id AND approved_by <> requested_by"
+            " AND approved_by <> account_id",
+            name="parties",
+        ),
+        CheckConstraint("completed_at IS NULL OR cancelled_at IS NULL", name="one_end"),
+        Index(
+            "ix_second_factor_resets_open",
+            "tenant_id",
+            "account_id",
+            unique=True,
+            postgresql_where=text("completed_at IS NULL AND cancelled_at IS NULL"),
+        ),
+    )
+
+    account_id: Mapped[UUID]
+    requested_by: Mapped[UUID]
+    identity_check: Mapped[str]
+    code_hash: Mapped[str]
+    needs_approval: Mapped[bool]
+    approved_by: Mapped[UUID | None]
+    approved_at: Mapped[datetime | None]
+    expires_at: Mapped[datetime]
+    completed_at: Mapped[datetime | None]
+    cancelled_at: Mapped[datetime | None]

@@ -1,14 +1,15 @@
 import hashlib
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import Row, delete, select, text, update
+from sqlalchemy import ColumnElement, Row, delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
+from titlecrm.core.dependencies import Resolve
 from titlecrm.core.errors import NotFound, Unauthorized
 from titlecrm.core.security import record
 from titlecrm.modules.auth.models import (
@@ -17,6 +18,7 @@ from titlecrm.modules.auth.models import (
     AccountSession,
     KnownDevice,
     LoginChallenge,
+    SecondFactorReset,
 )
 from titlecrm.modules.auth.rules import (
     ABSOLUTE,
@@ -181,6 +183,23 @@ async def revoke_links(
     if purpose is not None:
         where.append(AccountLink.purpose == purpose)
     await ctx.db.execute(update(AccountLink).where(*where).values(revoked_at=ctx.now))
+    if purpose is None:
+        await ctx.db.execute(
+            update(SecondFactorReset).where(*open_reset(account)).values(cancelled_at=ctx.now)
+        )
+
+
+def open_reset(account: UUID) -> list[ColumnElement[bool]]:
+    return [
+        SecondFactorReset.account_id == account,
+        SecondFactorReset.completed_at.is_(None),
+        SecondFactorReset.cancelled_at.is_(None),
+    ]
+
+
+async def privileged(ctx: RequestContext, account: UUID, resolve: Resolve) -> bool:
+    found = await resolve(replace(ctx, actor=UserActor(account), passkey_session=False))
+    return bool(found.withheld)
 
 
 async def own_sessions(ctx: RequestContext) -> list[SessionOut]:
