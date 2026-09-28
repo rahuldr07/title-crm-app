@@ -191,13 +191,12 @@ const admin = async () => {
   console.log('\nnew lead')
   await open(page, '/leads/new')
   const add = page.getByRole('button', { name: 'Add lead' })
-  const names = page.getByRole('textbox', { name: 'Name', exact: true })
   await add.click()
   await expect('an empty save is refused, with a reason', says(page, /a company name is required/))
   report(page.url().includes('/leads/new'), 'and stays on the form')
 
-  await names.nth(0).fill('Testworth Title Co')
-  await names.nth(1).fill('Jo Tester')
+  await page.getByRole('textbox', { name: 'Company name', exact: true }).fill('Testworth Title Co')
+  await page.getByRole('textbox', { name: 'Contact name', exact: true }).fill('Jo Tester')
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('not-an-email')
   await add.click()
   await expect('a malformed email is caught', says(page, /does not look right/))
@@ -218,7 +217,7 @@ const admin = async () => {
   await create.click()
   await expect(
     'an order without an address is refused, with a reason',
-    async () => /property address is required/i.test(await page.getByRole('alert').innerText()),
+    says(page, /property address is required/),
   )
   report(page.url().includes('/orders/new'), 'and stays on the form')
 

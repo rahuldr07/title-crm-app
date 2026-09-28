@@ -1,3 +1,4 @@
+import { useFormContext, useWatch } from 'react-hook-form'
 import { Card, Label } from '@/shared/ui/Card'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Combobox } from '@/shared/ui/Combobox'
@@ -9,44 +10,40 @@ import { PRODUCTS, US_STATES } from '@/data/catalog'
 import { useCoverage } from '@/domain/counties/counties'
 import type { Client } from '@/data/types'
 import { TIERS } from '@/domain/assignment/sla'
-import { isDate, money, parseUsDate, TZ, usDate } from '@/shared/lib/format'
+import { money, TZ } from '@/shared/lib/format'
 import type { Draft } from './fromMail'
-import type { DraftField } from './newOrder'
 
 const STATES = Object.keys(US_STATES).sort()
 
 interface Props {
-  f: Draft
-  set: <K extends keyof Draft>(k: K, v: Draft[K]) => void
   clients: readonly Client[]
   pricing: boolean
-  errorOn: (field: DraftField) => string | undefined
 }
 
-export function NewOrderForm({ f, set, clients, pricing, errorOn }: Props) {
+export function NewOrderForm({ clients, pricing }: Props) {
   const { counties } = useCoverage()
+  const { register, setValue } = useFormContext<Draft>()
+  const tier = useWatch<Draft, 'tier'>({ name: 'tier' })
   return (
     <div>
       <Card padded>
         <Label>Property</Label>
         <Fields>
-          <Field label="Address" wide error={errorOn('addr')}>
-            <Input field id="n-ad" value={f.addr} placeholder="Street, city" onChange={(e) => set('addr', e.target.value)} />
+          <Field label="Address" wide name="addr">
+            <Input field id="n-ad" placeholder="Street, city" />
           </Field>
-          <Field label="County" id="n-co" error={errorOn('county')}>
+          <Field label="County" id="n-co" name="county">
             <Combobox
               field
-              value={f.county}
               placeholder="e.g. Cambria"
-              onChange={(v) => set('county', v)}
               options={counties.map((c) => [c.n, `${c.n}, ${c.st}`] as const)}
             />
           </Field>
-          <Field label="State">
-            <Select field id="n-st" value={f.st} onChange={(v) => set('st', v)} options={STATES.map((s) => [s, s] as const)} />
+          <Field label="State" name="st">
+            <Select field id="n-st" options={STATES.map((s) => [s, s] as const)} />
           </Field>
-          <Field label="Parcel ID">
-            <Input field mono id="n-pi" value={f.parcel} placeholder="optional" onChange={(e) => set('parcel', e.target.value)} />
+          <Field label="Parcel ID" name="parcel">
+            <Input field mono id="n-pi" placeholder="optional" />
           </Field>
         </Fields>
       </Card>
@@ -54,37 +51,21 @@ export function NewOrderForm({ f, set, clients, pricing, errorOn }: Props) {
       <Card padded top={16}>
         <Label>Order</Label>
         <Fields>
-          <Field label="Client" error={errorOn('client')}>
+          <Field label="Client" name="client">
             <Combobox
               field
               id="n-cl"
-              value={f.client}
-              onChange={(v) => set('client', v)}
               options={clients.filter((c) => c.active !== false).map((c) => [c.n, c.n] as const)}
             />
           </Field>
-          <Field label="Their file number">
-            <Input field mono id="n-rf" value={f.ref} placeholder="optional" onChange={(e) => set('ref', e.target.value)} />
+          <Field label="Their file number" name="ref">
+            <Input field mono id="n-rf" placeholder="optional" />
           </Field>
-          <Field label="Product">
-            <Select
-              field
-              id="n-pr"
-              value={f.product}
-              onChange={(v) => set('product', v)}
-              options={PRODUCTS.map((p) => [p.id, `${p.id} — ${p.n}`] as const)}
-            />
+          <Field label="Product" name="product">
+            <Select field id="n-pr" options={PRODUCTS.map((p) => [p.id, `${p.id} — ${p.n}`] as const)} />
           </Field>
-          <Field label="Effective date">
-            <DatePicker
-              field
-              id="n-ef"
-              zone={TZ}
-              value={f.eff ? parseUsDate(f.eff) : null}
-              onChange={(d) => {
-                if (!d || isDate(d)) set('eff', d ? usDate(d) : '')
-              }}
-            />
+          <Field label="Effective date" name="eff">
+            <DatePicker field id="n-ef" zone={TZ} />
           </Field>
           <Field
             label="Turnaround"
@@ -94,8 +75,8 @@ export function NewOrderForm({ f, set, clients, pricing, errorOn }: Props) {
           >
             <Seg
               field
-              value={f.tier}
-              onChange={(v) => set('tier', v)}
+              value={tier}
+              onChange={(v) => setValue('tier', v, { shouldDirty: true })}
               options={TIERS.map((x) => [x.id, `${x.n}${pricing && x.up ? ` +${money(x.up)}` : ''}`] as const)}
             />
           </Field>
@@ -105,11 +86,11 @@ export function NewOrderForm({ f, set, clients, pricing, errorOn }: Props) {
       <Card padded top={16}>
         <Label>Parties</Label>
         <Fields>
-          <Field label="Buyer / borrower">
-            <Input field id="n-bu" value={f.buyer} onChange={(e) => set('buyer', e.target.value)} />
+          <Field label="Buyer / borrower" name="buyer">
+            <Input field id="n-bu" />
           </Field>
-          <Field label="Seller">
-            <Input field id="n-se" value={f.seller} onChange={(e) => set('seller', e.target.value)} />
+          <Field label="Seller" name="seller">
+            <Input field id="n-se" />
           </Field>
         </Fields>
         <Note top={10}>Each name is indexed separately for the judgment and lien search. Put one name per box.</Note>
@@ -121,8 +102,7 @@ export function NewOrderForm({ f, set, clients, pricing, errorOn }: Props) {
           label="Instructions to the searcher"
           id="n-in"
           placeholder="Anything the abstractor needs to know — carried through verbatim"
-          value={f.instr}
-          onChange={(e) => set('instr', e.target.value)}
+          {...register('instr')}
         />
       </Card>
     </div>

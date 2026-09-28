@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useFormContext, useWatch } from 'react-hook-form'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Checkbox, Input, Select, Textarea } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -20,7 +21,7 @@ import { now } from '@/shared/lib/clock'
 import { addLead, leadAge, useLeads } from '@/domain/leads/leads'
 import { useSession } from '@/domain/auth/SessionProvider'
 import type { Lead } from '@/data/types'
-import { EMAIL_ERROR, isEmail } from '@/shared/lib/forms'
+import { blankLead, newLeadSchema, type NewLeadInput } from './newLeadSchema'
 
 const NOTE_STARTERS = [
   'Cold email sent — no reply yet.',
@@ -29,32 +30,6 @@ const NOTE_STARTERS = [
   'Met at a conference — asked us to follow up.',
   'Called in. Spoke briefly, sending a sample.',
 ]
-
-interface Draft {
-  co: string
-  loc: string
-  st: Lead['st']
-  own: string
-  cn: string
-  crole: string
-  ce: string
-  cp: string
-  note: string
-  flag: boolean
-}
-
-const blank = (): Draft => ({
-  co: '',
-  loc: '',
-  st: 'new',
-  own: 'hw',
-  cn: '',
-  crole: '',
-  ce: '',
-  cp: '',
-  note: '',
-  flag: false,
-})
 
 function Check({ ok, warn, children }: { ok: boolean; warn?: boolean; children: string }) {
   return (
@@ -65,6 +40,44 @@ function Check({ ok, warn, children }: { ok: boolean; warn?: boolean; children: 
   )
 }
 
+function FirstNote() {
+  const { register, setValue, formState } = useFormContext<NewLeadInput>()
+  const noteError = formState.errors.note?.message
+  return (
+    <Card padded top={16}>
+      <Label>What you know so far</Label>
+      <Textarea
+        label="What you know so far"
+        id="nl-note"
+        aria-invalid={!!noteError}
+        aria-describedby={noteError ? 'nl-note-error' : undefined}
+        placeholder="How you came across them, what was said, what you promised"
+        {...register('note')}
+      />
+      {noteError ? (
+        <div id="nl-note-error" className="mt-1.25 text-label text-bad">
+          {noteError}
+        </div>
+      ) : null}
+      <Inline align={false} wrap gap={7} className="mt-2.5">
+        {NOTE_STARTERS.map((s) => (
+          <Pill
+            key={s}
+            style={{ border: '1px solid var(--hair)' }}
+            onClick={() => setValue('note', s, { shouldDirty: true, shouldValidate: true })}
+          >
+            {(s.split(/[—.]/)[0] ?? s).trim()}
+          </Pill>
+        ))}
+      </Inline>
+      <Note top={10}>
+        This becomes the first note. The follow-up clock runs from it, so a lead with nothing
+        recorded is a lead nobody will chase.
+      </Note>
+    </Card>
+  )
+}
+
 function NewLead() {
   const clients = useClients()
   const staff = useStaff()
@@ -72,13 +85,9 @@ function NewLead() {
   const { toast } = useUi()
   const { me } = useSession()
   const leads = useLeads()
-  const [f, setF] = useState<Draft>(blank)
-  const alert = useFormAlert<'co' | 'contact' | 'email' | 'note'>()
-
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
-    setF((d) => ({ ...d, [k]: v }))
-    alert.clear()
-  }
+  const form = useZodForm(newLeadSchema, blankLead())
+  const f = useWatch({ control: form.control, compute: (v) => v })
+  const alert = useFormAlert()
 
   const q = f.co.trim().toLowerCase()
   const dupeClient = q
@@ -91,36 +100,6 @@ function NewLead() {
   const dupeMail = mail
     ? leads.find((l) => l.contacts.some((c) => (c.e || '').toLowerCase() === mail))
     : undefined
-
-  const create = () => {
-    if (!f.co.trim()) return alert.fail('A company name is required.', 'co')
-    if (!f.cn.trim() && !f.ce.trim())
-      return alert.fail('Give at least a name or an email — otherwise there is nobody to contact.', 'contact')
-    if (f.ce.trim() && !isEmail(f.ce)) return alert.fail(EMAIL_ERROR, 'email')
-    if (!f.note.trim())
-      return alert.fail('Write a first note — it is what the follow-up clock runs from.', 'note')
-
-    const saved = addLead(me, {
-      co: f.co.trim(),
-      loc: f.loc.trim() || '—',
-      st: f.st,
-      own: f.own,
-      flag: f.flag,
-      contacts: [
-        {
-          n: f.cn.trim() || '—',
-          role: f.crole.trim() || 'Contact',
-          e: f.ce.trim(),
-          p: f.cp.trim(),
-          main: true,
-        },
-      ],
-      notes: [{ w: f.own, at: now(), t: f.note.trim() }],
-    })
-    if (saved.id === null) return alert.fail(saved.refused)
-    toast(`${f.co.trim()} added`)
-    navigate({ to: '/leads/$leadId', params: { leadId: saved.id } })
-  }
 
   return (
     <>
@@ -191,35 +170,38 @@ function NewLead() {
         </div>
       ) : null}
 
-      <Form className="two" onSubmit={create}>
+      <Form
+        form={form}
+        className="two"
+        onSubmit={(d) => {
+          const saved = addLead(me, {
+            co: d.co,
+            loc: d.loc || '—',
+            st: d.st,
+            own: d.own,
+            flag: d.flag,
+            contacts: [{ n: d.cn || '—', role: d.crole || 'Contact', e: d.ce, p: d.cp, main: true }],
+            notes: [{ w: d.own, at: now(), t: d.note }],
+          })
+          if (saved.id === null) return alert.fail(saved.refused)
+          toast(`${d.co} added`)
+          navigate({ to: '/leads/$leadId', params: { leadId: saved.id } })
+        }}
+      >
         <div>
           <Card padded>
             <Label>Company</Label>
             <Fields>
-              <Field label="Name" wide error={alert.on('co')}>
-                <Input
-                  field
-                  id="nl-co"
-                  value={f.co}
-                  placeholder="e.g. Ridgeline Title Services"
-                  onChange={(e) => set('co', e.target.value)}
-                />
+              <Field label="Company name" wide name="co">
+                <Input field id="nl-co" placeholder="e.g. Ridgeline Title Services" />
               </Field>
-              <Field label="Location">
-                <Input
-                  field
-                  id="nl-loc"
-                  value={f.loc}
-                  placeholder="City, state"
-                  onChange={(e) => set('loc', e.target.value)}
-                />
+              <Field label="Location" name="loc">
+                <Input field id="nl-loc" placeholder="City, state" />
               </Field>
-              <Field label="Status">
+              <Field label="Status" name="st">
                 <Select
                   field
                   id="nl-st"
-                  value={f.st}
-                  onChange={(v) => set('st', v)}
                   options={Object.entries(LSTATUS)
                     .filter(([k]) => !['won', 'lost'].includes(k))
                     .map(([k, v]) => [k as Lead['st'], v[0]] as const)}
@@ -231,23 +213,17 @@ function NewLead() {
           <Card padded top={16}>
             <Label>Someone to contact</Label>
             <Fields>
-              <Field label="Name" error={alert.on('contact')}>
-                <Input field id="nl-cn" value={f.cn} onChange={(e) => set('cn', e.target.value)} />
+              <Field label="Contact name" name="cn">
+                <Input field id="nl-cn" />
               </Field>
-              <Field label="Role">
-                <Input
-                  field
-                  id="nl-cr"
-                  value={f.crole}
-                  placeholder="e.g. places the orders"
-                  onChange={(e) => set('crole', e.target.value)}
-                />
+              <Field label="Role" name="crole">
+                <Input field id="nl-cr" placeholder="e.g. places the orders" />
               </Field>
-              <Field label="Email" error={alert.on('email') ?? alert.on('contact')}>
-                <Input field id="nl-ce" type="email" value={f.ce} onChange={(e) => set('ce', e.target.value)} />
+              <Field label="Email" name="ce" deps={['cn']}>
+                <Input field id="nl-ce" type="email" />
               </Field>
-              <Field label="Phone">
-                <Input field id="nl-cp" type="tel" value={f.cp} onChange={(e) => set('cp', e.target.value)} />
+              <Field label="Phone" name="cp">
+                <Input field id="nl-cp" type="tel" />
               </Field>
             </Fields>
             <Note top={10}>
@@ -256,29 +232,7 @@ function NewLead() {
             </Note>
           </Card>
 
-          <Card padded top={16}>
-            <Label>What you know so far</Label>
-            <Textarea
-              label="What you know so far"
-              id="nl-note"
-              aria-invalid={!!alert.on('note')}
-              aria-describedby={alert.on('note')}
-              value={f.note}
-              placeholder="How you came across them, what was said, what you promised"
-              onChange={(e) => set('note', e.target.value)}
-            />
-            <Inline align={false} wrap gap={7} className="mt-2.5">
-              {NOTE_STARTERS.map((s) => (
-                <Pill key={s} style={{ border: '1px solid var(--hair)' }} onClick={() => set('note', s)}>
-                  {(s.split(/[—.]/)[0] ?? s).trim()}
-                </Pill>
-              ))}
-            </Inline>
-            <Note top={10}>
-              This becomes the first note. The follow-up clock runs from it, so a lead with nothing
-              recorded is a lead nobody will chase.
-            </Note>
-          </Card>
+          <FirstNote />
         </div>
 
         <aside>
@@ -288,7 +242,7 @@ function NewLead() {
               label="Lead owner"
               id="nl-own"
               value={f.own}
-              onChange={(v) => set('own', v)}
+              onChange={(v) => form.setValue('own', v, { shouldDirty: true })}
               options={staff.filter((s) => s.active !== false).map((s) => [s.id, s.n] as const)}
             />
             <Note size="label" top={7}>
@@ -319,7 +273,12 @@ function NewLead() {
                 </span>
               }
             >
-              <Checkbox field checked={f.flag} onChange={(e) => set('flag', e.target.checked)} style={{ marginTop: 2 }} />
+              <Checkbox
+                field
+                checked={f.flag}
+                onChange={(e) => form.setValue('flag', e.target.checked, { shouldDirty: true })}
+                style={{ marginTop: 2 }}
+              />
             </Field>
             <Note size="label" top={9}>
               Otherwise it turns amber on its own after {STALE_WARN} days with no note, red after{' '}

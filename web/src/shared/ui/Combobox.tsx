@@ -75,7 +75,13 @@ export function Combobox<T extends string>({
           className={cn(triggerLook, mono && monoFace, className)}
           onKeyDown={openOnKey}
           {...rest}
-          {...(bound ? { onBlur: bound.onBlur } : {})}
+          {...(bound
+            ? {
+                onBlur: () => {
+                  if (!open) bound.onBlur()
+                },
+              }
+            : {})}
           {...name}
           id={name.id ?? auto}
         >

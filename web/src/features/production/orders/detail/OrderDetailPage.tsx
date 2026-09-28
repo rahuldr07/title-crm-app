@@ -207,10 +207,12 @@ export default function OrderDetail() {
         <DefectForm
           onCancel={closeModal}
           onSubmit={(criterion, text) => {
+            const refused = addNote(me, o.id, `Defect · ${criterion} — ${text}`, true)
+            if (refused) return refused
             closeModal()
-            if (!refuse(addNote(me, o.id, `Defect · ${criterion} — ${text}`, true))) return
             toast('Defect logged against the order and the field')
             setTab('Notes')
+            return null
           }}
         />
       ),

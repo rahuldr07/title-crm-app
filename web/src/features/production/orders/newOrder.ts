@@ -2,10 +2,11 @@ import { STAGES } from '@/data/org'
 import type { Order } from '@/data/types'
 import { currentClients } from '@/domain/company/clients'
 import { now } from '@/shared/lib/clock'
-import { usDate } from '@/shared/lib/format'
-import type { Draft } from './fromMail'
+import { fmtDate } from '@/shared/lib/format'
+import { MAILBOX } from '@/data/intake'
+import { draftFromMail, type Draft } from './fromMail'
 
-export const blankOrder = (): Draft => ({
+const blankOrder = (): Draft => ({
   addr: '',
   county: '',
   st: 'PA',
@@ -13,12 +14,17 @@ export const blankOrder = (): Draft => ({
   client: currentClients().filter((c) => c.active !== false)[0]?.n ?? '',
   product: 'PRLP',
   ref: '',
-  eff: usDate(now()),
+  eff: fmtDate(now()),
   buyer: '',
   seller: '',
   instr: '',
   tier: 'standard',
 })
+
+export function startingDraft(mail: string | undefined): Draft {
+  const read = mail ? MAILBOX(now()).find((m) => m.x.some(([k, v]) => k === 'Order no' && v === mail)) : undefined
+  return { ...blankOrder(), ...(read ? draftFromMail(read) : {}) }
+}
 
 export const feeFor = (productFee: number, tierUp: number): number =>
   Math.round((productFee + tierUp) * 100) / 100
@@ -30,19 +36,6 @@ export function duplicateOf<T extends Pick<Order, 'cl' | 'prop'>>(
   return d.addr.trim()
     ? orders().find((o) => o.cl === d.client && o.prop.toLowerCase().trim() === d.addr.toLowerCase().trim())
     : undefined
-}
-
-export type DraftField = 'addr' | 'county' | 'client'
-
-export function draftProblem(d: Pick<Draft, 'addr' | 'county' | 'client'>): { field: DraftField; message: string } | null {
-  if (!d.addr.trim()) return { field: 'addr', message: 'A property address is required.' }
-  if (!d.county.trim())
-    return {
-      field: 'county',
-      message: 'A county is required — it decides the recording conventions and which links the searcher gets.',
-    }
-  if (!d.client) return { field: 'client', message: 'Choose a client.' }
-  return null
 }
 
 export function orderFromDraft(

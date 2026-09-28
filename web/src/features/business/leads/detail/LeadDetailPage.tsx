@@ -15,17 +15,15 @@ import { whoName } from '@/domain/people/roster'
 import { daysSince, fmtDate, initials, labelOf } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { isStale, lastTouch, leadAge, leadById, updateLead, useLeads } from '@/domain/leads/leads'
-import type { Lead, LeadContact } from '@/data/types'
+import type { Lead } from '@/data/types'
 import { Field, Form } from '@/shared/ui/Form'
 import { Checkbox, Select, Textarea } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { ContactFields } from './ContactFields'
+import { ContactForm } from './ContactForm'
 import { LeadBanner } from './LeadBanner'
 import { LeadContacts } from './LeadContacts'
-import { LeadDetailFields, type LeadFields } from './LeadDetailFields'
+import { LeadForm } from './LeadForm'
 import { firstContact as firstOf, newestFirst } from './leadDetail'
-
-const blankContact = (): LeadContact => ({ n: '', role: '', e: '', p: '' })
 
 function LeadDetail() {
   const { leadId } = useParams({ from: '/leads/$leadId' })
@@ -111,30 +109,26 @@ function LeadDetail() {
 
   const editContact = (index: number) => {
     const existing = index >= 0 ? lead.contacts[index] : undefined
-    const initial = existing ? { ...existing } : blankContact()
-    const held = { ...initial }
-    const save = () => {
-      if (!held.n.trim() && !held.e.trim()) {
-        toast('A name or an email — one of the two')
-        return
-      }
-      const saved = edit((l) => {
-        const others = held.main ? l.contacts.map((c) => ({ ...c, main: false })) : l.contacts
-        return {
-          ...l,
-          contacts: index >= 0 && others[index] ? others.map((c, i) => (i === index ? { ...c, ...held } : c)) : [...others, { ...held }],
-        }
-      })
-      if (!saved) return
-      closeModal()
-      toast(index >= 0 ? `${held.n || held.e} saved` : `${held.n || held.e} added`)
-    }
     openModal({
       title: index >= 0 ? 'Edit contact' : `Add a contact at ${lead.co}`,
       body: (
-        <Form id="lc-form" onSubmit={save}>
-          <ContactFields initial={initial} onChange={(d) => Object.assign(held, d)} />
-        </Form>
+        <ContactForm
+          id="lc-form"
+          initial={{ n: '', role: '', e: '', p: '', ...existing, main: !!existing?.main }}
+          onSave={(held) => {
+            const refused = updateLead(me, leadId, (l) => {
+              const others = held.main ? l.contacts.map((c) => ({ ...c, main: false })) : l.contacts
+              return {
+                ...l,
+                contacts: index >= 0 && others[index] ? others.map((c, i) => (i === index ? { ...c, ...held } : c)) : [...others, held],
+              }
+            })
+            if (refused) return refused
+            closeModal()
+            toast(index >= 0 ? `${held.n || held.e} saved` : `${held.n || held.e} added`)
+            return null
+          }}
+        />
       ),
       footer: (
         <>
@@ -149,32 +143,28 @@ function LeadDetail() {
     })
   }
 
-  const editLead = () => {
-    const initial: LeadFields = { co: lead.co, loc: lead.loc, st: lead.st, own: lead.own }
-    const held = { ...initial }
-    const save = () => {
-      if (!held.co.trim()) {
-        toast('A company name is required')
-        return
-      }
-      const saved = edit((l) => ({
-        ...l,
-        co: held.co.trim(),
-        loc: held.loc.trim() || '—',
-        st: held.st,
-        own: held.own,
-        flag: ['won', 'lost'].includes(held.st) ? false : !!l.flag,
-      }))
-      if (!saved) return
-      closeModal()
-      toast(`${held.co.trim()} saved`)
-    }
+  const editLead = () =>
     openModal({
       title: `Edit ${lead.co}`,
       body: (
-        <Form id="ld-form" onSubmit={save}>
-          <LeadDetailFields initial={initial} onChange={(d) => Object.assign(held, d)} />
-        </Form>
+        <LeadForm
+          id="ld-form"
+          initial={{ co: lead.co, loc: lead.loc, st: lead.st, own: lead.own }}
+          onSave={(held) => {
+            const refused = updateLead(me, leadId, (l) => ({
+              ...l,
+              co: held.co,
+              loc: held.loc || '—',
+              st: held.st,
+              own: held.own,
+              flag: ['won', 'lost'].includes(held.st) ? false : !!l.flag,
+            }))
+            if (refused) return refused
+            closeModal()
+            toast(`${held.co} saved`)
+            return null
+          }}
+        />
       ),
       footer: (
         <>
@@ -187,7 +177,6 @@ function LeadDetail() {
         </>
       ),
     })
-  }
 
   const firstContact = firstOf(lead.notes)
 

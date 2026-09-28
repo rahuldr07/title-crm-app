@@ -74,12 +74,12 @@ interface FieldProps {
   style?: CSSProperties
 }
 
-export function Field({ name, ...props }: FieldProps & { name?: string }) {
-  return name ? <BoundField name={name} {...props} /> : <FieldBody {...props} />
+export function Field({ name, deps, ...props }: FieldProps & { name?: string; deps?: string[] | undefined }) {
+  return name ? <BoundField name={name} deps={deps} {...props} /> : <FieldBody {...props} />
 }
 
-function BoundField({ name, ...props }: FieldProps & { name: string }) {
-  const { field, fieldState } = useController({ name })
+function BoundField({ name, deps, ...props }: FieldProps & { name: string; deps: string[] | undefined }) {
+  const { field, fieldState } = useController({ name, rules: deps ? { deps } : {} })
   return <FieldBody {...props} control={field} message={fieldState.error?.message} />
 }
 

@@ -1,0 +1,20 @@
+import { z } from 'zod/mini'
+import type { Lead } from '@/data/types'
+import { filled } from '@/shared/lib/forms'
+
+export const leadSchema = z.object({
+  co: filled('A company name is required.'),
+  loc: z.string().check(z.trim()),
+  st: z.custom<Lead['st']>(),
+  own: z.string(),
+})
+
+export const contactSchema = z
+  .object({
+    n: z.string(),
+    role: z.string(),
+    e: z.string(),
+    p: z.string(),
+    main: z.boolean(),
+  })
+  .check(z.refine((d) => !!(d.n.trim() || d.e.trim()), { path: ['n'], error: 'A name or an email — one of the two.' }))
