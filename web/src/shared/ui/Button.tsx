@@ -49,7 +49,7 @@ export function Pill({
   return (
     <Button variant={urgent ? 'urgent' : 'pill'} aria-pressed={on} {...rest}>
       {children}
-      {count == null ? null : <span className="font-mono text-label opacity-75">{count}</span>}
+      {count == null ? null : <span className="font-mono text-label">{count}</span>}
     </Button>
   )
 }

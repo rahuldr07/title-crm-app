@@ -1481,9 +1481,6 @@ body.dark .stepn .sn.now {
 .lcal-day.wk {
   background: var(--tint2);
 }
-.lcal-day.out .lcal-n {
-  opacity: 0.45;
-}
 .lcal-day.on {
   box-shadow: inset 0 0 0 2px var(--brand);
   background: var(--brandsoft);

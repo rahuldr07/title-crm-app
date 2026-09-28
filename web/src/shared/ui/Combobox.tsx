@@ -91,7 +91,7 @@ export function Combobox<T extends string>({
                 {l}
               </span>
             ))}
-            {at < 0 ? <span className={cn(layer, !current && 'text-ink/50')}>{String(current ?? '') || placeholder}</span> : null}
+            {at < 0 ? <span className={cn(layer, !current && 'text-ink/70')}>{String(current ?? '') || placeholder}</span> : null}
           </span>
           <Chevron className="ml-[14px] shrink-0" />
         </button>

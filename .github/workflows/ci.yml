@@ -135,7 +135,7 @@ jobs:
             echo 'the preview server never answered on 4173'; exit 1;
           }
 
-      - name: Smoke
+      - name: Smoke and axe WCAG 2.2 AA on every route
         shell: bash
         run: npm run smoke 2>&1 | tee smoke-results.txt
 

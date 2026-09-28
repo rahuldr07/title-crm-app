@@ -242,10 +242,13 @@ function Dashboard() {
           return (
             <Press
               key={k}
-              className={`pchip ${pipe === k ? 'on' : ''} ${n ? '' : 'zero'}`}
+              className={`pchip aria-disabled:cursor-not-allowed ${pipe === k ? 'on' : ''}`}
               aria-pressed={pipe === k}
+              aria-disabled={!n || undefined}
               label={`${st(k)} ${n}`}
-              onClick={() => setPipe(pipe === k ? null : k)}
+              onClick={() => {
+                if (n || pipe === k) setPipe(pipe === k ? null : k)
+              }}
             >
               <span className="dt" style={{ background: stColor(k) }} />
               {st(k)}

@@ -220,7 +220,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
         <>
           <SectionHead>By client and stage — where every order is sitting right now</SectionHead>
           <Card>
-            <div className="tsc">
+            <div className="tsc" tabIndex={0}>
               <MatrixTable label="Orders by client and current stage" min={880}>
                 <thead>
                   <tr>
@@ -293,7 +293,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
 
           <SectionHead>By client and product — what kind of work came in</SectionHead>
           <Card>
-            <div className="tsc">
+            <div className="tsc" tabIndex={0}>
               <MatrixTable label="Orders by client and product" min={260 + products.length * 72}>
                 <thead>
                   <tr>

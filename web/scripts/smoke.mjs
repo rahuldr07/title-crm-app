@@ -1,12 +1,16 @@
 import { chromium } from 'playwright'
+import axe from 'axe-core'
 
 const BASE = process.env.SMOKE_URL ?? 'http://localhost:4173'
+const DEMO = process.env.SMOKE_DEMO === 'true'
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']
 
 const routes = [
   '/dash', '/orders', '/assign', '/attend', '/payroll', '/counties', '/linkcheck',
   '/reports', '/company', '/leads', '/billing', '/mywork', '/intake',
   '/commitment', '/leave', '/payslips', '/hiring', '/petty', '/integ', '/onboard',
-  '/signin', '/myperf', '/mypay', '/orders/new',
+  '/signin', '/myperf', '/mypay', '/orders/new', '/orders/4192254-2',
+  '/leave/calendar', '/loans', '/loans/new', '/loans/L1',
   '/',
   '/payslips/pd',
   '/staff/pd', '/clients/MGR', '/leads/l1', '/leads/new',
@@ -27,16 +31,20 @@ const launchOptions = {
 const EMAIL = process.env.SMOKE_EMAIL ?? 'harry.whitfield@keystoneabstract.com'
 const PASSWORD = process.env.SMOKE_PASSWORD ?? 'titlecrm-dev'
 
+async function fillSignIn(page) {
+  await page.goto(BASE + '/signin', { waitUntil: 'domcontentloaded', timeout: 15_000 })
+  await page.waitForSelector('main input', { timeout: 10_000 })
+  await page.locator('main input[type="email"]').fill(EMAIL)
+  await page.locator('main input[type="password"]').fill(PASSWORD)
+  await page.getByRole('button', { name: /^sign in$/i }).click()
+  await page.waitForURL((u) => !u.pathname.startsWith('/signin'), { timeout: 15_000 })
+}
+
 async function signIn() {
   const browser = await chromium.launch(launchOptions)
   try {
     const page = await browser.newPage()
-    await page.goto(BASE + '/signin', { waitUntil: 'domcontentloaded', timeout: 15_000 })
-    await page.waitForSelector('main input', { timeout: 10_000 })
-    await page.locator('main input[type="email"]').fill(EMAIL)
-    await page.locator('main input[type="password"]').fill(PASSWORD)
-    await page.getByRole('button', { name: /^sign in$/i }).click()
-    await page.waitForURL((u) => !u.pathname.startsWith('/signin'), { timeout: 15_000 })
+    await fillSignIn(page)
     return await page.context().storageState()
   } finally {
     await browser.close().catch(() => {})
@@ -45,8 +53,8 @@ async function signIn() {
 
 let storageState
 try {
-  storageState = await signIn()
-  console.log(`signed in as ${EMAIL}\n`)
+  if (!DEMO) storageState = await signIn()
+  console.log(`signed in as ${EMAIL}${DEMO ? ' on the demo identity, /api blocked' : ''}\n`)
 } catch (e) {
   console.error(
     `could not sign in as ${EMAIL} — ${e.message.split('\n')[0]}\n` +
@@ -59,11 +67,26 @@ try {
 let rendered = 0
 const problems = []
 
+async function audit(page, route, view) {
+  await page.waitForTimeout(200)
+  const { violations } = await page.evaluate(
+    (values) => window.axe.run(document, { runOnly: { type: 'tag', values } }),
+    WCAG,
+  )
+  for (const v of violations) {
+    for (const n of v.nodes) problems.push(`${route} ${view} ${v.id} :: ${n.target.join(' ')}`)
+  }
+}
+
 for (const route of routes) {
   const browser = await chromium.launch(launchOptions)
   try {
     const context = await browser.newContext({ storageState })
     const page = await context.newPage()
+    if (DEMO) {
+      await context.route('**/api/**', (r) => r.abort())
+      await fillSignIn(page)
+    }
     page.on('pageerror', (e) => problems.push(`${route} threw :: ${e.message}`))
     page.on('console', (m) => {
       const text = m.text()
@@ -85,6 +108,14 @@ for (const route of routes) {
     else if (text) rendered++
     else problems.push(`${route} rendered an empty main`)
     console.log(route.padEnd(14) + heading.slice(0, 58))
+
+    await page.evaluate(axe.source)
+    await audit(page, route, 'light')
+    await page.evaluate(() => document.body.classList.add('dark'))
+    await audit(page, route, 'dark')
+    await page.evaluate(() => document.body.classList.remove('dark'))
+    await page.setViewportSize({ width: 420, height: 900 })
+    await audit(page, route, '420px')
   } catch (e) {
     problems.push(`${route} failed :: ${e.message.split('\n')[0]}`)
     console.log(route.padEnd(14) + 'FAILED')
