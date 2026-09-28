@@ -40,7 +40,7 @@ export function RuleEditor({
           <Input
             field
             id="ru-n"
-            value={draft.n}
+            defaultValue={draft.n}
             placeholder="e.g. Alaska searches to the courthouse pair"
             onChange={(e) => setDraft((d) => ({ ...d, n: e.target.value }))}
           />
