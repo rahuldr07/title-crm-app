@@ -103,7 +103,7 @@ export function Sidebar({
         <span className="av">{initials(tenant.name)}</span>
         <span className="nm">
           <b>{tenant.name}</b>
-          <span>{tenant.plan}</span>
+          <span className="whitespace-nowrap">{tenant.plan}</span>
         </span>
         <span className="cx">⇅</span>
       </div>

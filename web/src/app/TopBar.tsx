@@ -65,7 +65,7 @@ export function TopBar({
         {crumb}
       </span>
 
-      <div className="clock">
+      <div className="clock whitespace-nowrap">
         <b>
           {fmtTime(now())} {TZ}
         </b>{' '}
