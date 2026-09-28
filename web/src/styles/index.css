@@ -810,6 +810,12 @@ body.dark .si-hero-in .si-logo-crop {
   align-items: center;
   min-height: 24px;
 }
+.cell .s.warn {
+  color: var(--warn);
+}
+.cell .s.ok {
+  color: var(--ok);
+}
 
 .covrow {
   display: flex;
