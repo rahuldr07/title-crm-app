@@ -23,10 +23,8 @@ import { r2 } from '@/shared/lib/format'
 import { NumberField, Outcome } from './PolicyFields'
 import { TypeFields } from './TypeFields'
 import { lateSummary, overtimeSummary } from './lateAndOvertime'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-
-const COLS = '190px 110px 110px 120px 1fr 110px'
 
 const OPTION: CSSProperties = {
   display: 'flex',
@@ -109,50 +107,44 @@ export function LeavePolicy() {
             </Btn>
           </div>
         </div>
-        <FlexTable
-          cols={COLS}
+        <DataTable
+          frame={false}
+          noun="leave types"
           min={900}
-          head={['Type', 'Days a year', 'Carries over', 'Encashable', 'How it behaves', '']}
-          wrap="none"
-        >
-          {types.map((t) => {
-            const inUse = requests.some((l) => l.type === t.k)
-            return (
-              <FlexRow key={t.k}>
-                <Cell>
-                  <Chip kind={t.c}>{t.n}</Chip>
-                </Cell>
-                <Cell>
-                  <div className="v mono">{t.annual || '—'}</div>
-                  <div className="s gr">{t.annual ? `${r2(t.annual / 12)} a month` : 'earned'}</div>
-                </Cell>
-                <Cell>
-                  <div className={`v mono ${t.carry ? '' : 'gr'}`}>{t.carry || 'none'}</div>
-                </Cell>
-                <Cell>
-                  {t.enc ? <Chip kind="v">Yes</Chip> : <span className="gr">No</span>}
-                </Cell>
-                <Cell>
-                  <div className="v gr text-small">
-                    {t.d}
-                  </div>
-                </Cell>
-                <Cell>
+          cols={[
+            { l: 'Type', w: 190, f: 0 },
+            { l: 'Days a year', w: 110, f: 0 },
+            { l: 'Carries over', w: 110, f: 0, sort: false },
+            { l: 'Encashable', w: 120, f: 0 },
+            { l: 'How it behaves' },
+            { l: '', w: 110, f: 0, sort: false },
+          ]}
+          rows={types.map((t) => ({
+            id: t.k,
+            c: [
+              { v: t.n, chip: t.c },
+              { v: t.annual || '—', mono: true, s: t.annual ? `${r2(t.annual / 12)} a month` : 'earned', sort: t.annual },
+              { v: t.carry || 'none', mono: true, tone: t.carry ? undefined : 'gr', sort: t.carry },
+              { raw: t.enc ? <Chip kind="v">Yes</Chip> : <span className="gr">No</span>, sort: t.enc ? 1 : 0 },
+              { v: t.d, tone: 'gr', small: true },
+              {
+                raw: (
                   <span className="flex gap-1.5">
                     <Btn variant="ghost" small onClick={() => editType(t)}>
                       Edit
                     </Btn>
-                    {inUse ? null : (
+                    {requests.some((l) => l.type === t.k) ? null : (
                       <Btn variant="danger" small onClick={() => removeType(t)}>
                         Remove
                       </Btn>
                     )}
                   </span>
-                </Cell>
-              </FlexRow>
-            )
-          })}
-        </FlexTable>
+                ),
+              },
+            ],
+          }))}
+          emptyText="No leave types yet, so nobody can apply for leave. Add the first one with ＋ Add a type."
+        />
       </Card>
       <Note top={10}>
         Changing a quota changes everyone’s balance from now, because a balance is earned minus taken

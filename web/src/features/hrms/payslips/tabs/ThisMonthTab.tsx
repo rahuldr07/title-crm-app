@@ -15,12 +15,10 @@ import type { PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
 import { usePayslipDownloads } from '@/features/hrms/payslips/usePayslipDownloads'
 import { filterPayslips } from '@/features/hrms/payslips/payslips'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { fmtUsDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Input } from '@/shared/ui/Controls'
-
-const MONTH_COLS = '200px 140px 130px 130px 130px 1fr'
 
 export function ThisMonthTab({
   month,
@@ -185,64 +183,61 @@ export function ThisMonthTab({
             </div>
           </div>
 
-          <FlexTable
-            cols={MONTH_COLS}
-            min={860}
-            head={['Name', 'Department', 'Gross', 'Deductions', 'Net', '']}
-            bodyRef={list}
-          >
-            {!rows.length ? (
-              <div className="rw p-4.5">
-                <span />
-                <span className="gr text-body">
-                  Nobody matches that.
-                </span>
-                <span />
-              </div>
-            ) : (
-              rows.map((x) => (
-                <FlexRow
-                  key={x.p.id}
-                  onClick={() => openPayslip(x.p.id)}
-                  aria-label={`Open ${x.p.n}’s payslip for ${month}`}
-                >
-                  <Cell>
-                    <Inline gap={8}>
-                      <Avatar name={x.p.n} />
-                      <div className="v">{x.p.n}</div>
-                    </Inline>
-                  </Cell>
-                  <Cell>
-                    <div className="v gr text-small">
-                      {stageName(x.p.dep[0] ?? '—')}
-                    </div>
-                  </Cell>
-                  <Cell>
-                    <div className="v mono">{inr(x.gross)}</div>
-                    {x.unpaid ? <div className="s warn">{x.unpaid} unpaid</div> : null}
-                  </Cell>
-                  <Cell>
-                    <div className="v mono warn">{inr(x.totalDed)}</div>
-                  </Cell>
-                  <Cell>
-                    <div className="v mono ok font-[650]">
-                      {inr(x.net)}
-                    </div>
-                  </Cell>
-                  <Cell>
-                    <Btn
-                      variant="ghost"
-                      small
-                      aria-label={`Download ${x.p.n}’s ${month} payslip`}
-                      onClick={() => download.payslip(x.p, month)}
-                    >
-                      Download
-                    </Btn>
-                  </Cell>
-                </FlexRow>
-              ))
-            )}
-          </FlexTable>
+          <div ref={list}>
+            <DataTable
+              noun="payslips"
+              min={860}
+              cols={[
+                { l: 'Name', w: 200, f: 0 },
+                { l: 'Department', w: 140, f: 0 },
+                { l: 'Gross', w: 130, f: 0 },
+                { l: 'Deductions', w: 130, f: 0 },
+                { l: 'Net', w: 130, f: 0 },
+                { l: '', sort: false },
+              ]}
+              rows={rows.map((x) => ({
+                id: x.p.id,
+                onClick: () => openPayslip(x.p.id),
+                c: [
+                  {
+                    raw: (
+                      <Inline gap={8}>
+                        <Avatar name={x.p.n} />
+                        <div className="v">{x.p.n}</div>
+                      </Inline>
+                    ),
+                    sort: x.p.n,
+                  },
+                  { v: stageName(x.p.dep[0] ?? '—'), tone: 'gr', small: true },
+                  {
+                    v: inr(x.gross),
+                    mono: true,
+                    sort: x.gross,
+                    s: x.unpaid ? `${x.unpaid} unpaid` : null,
+                  },
+                  { v: inr(x.totalDed), mono: true, tone: 'warn', sort: x.totalDed },
+                  { raw: <div className="v mono ok font-[650]">{inr(x.net)}</div>, sort: x.net },
+                  {
+                    raw: (
+                      <Btn
+                        variant="ghost"
+                        small
+                        aria-label={`Download ${x.p.n}’s ${month} payslip`}
+                        onClick={() => download.payslip(x.p, month)}
+                      >
+                        Download
+                      </Btn>
+                    ),
+                  },
+                ],
+              }))}
+              emptyText={
+                only === 'lop' && !query.trim()
+                  ? `Nobody lost pay for unpaid days in ${month}. Choose Everyone to see every payslip.`
+                  : 'Nobody matches that. Check the spelling, or choose Everyone and clear the search.'
+              }
+            />
+          </div>
 
           <Note top={10}>
             Each person sees only their own, under My payslips. This list exists so whoever runs

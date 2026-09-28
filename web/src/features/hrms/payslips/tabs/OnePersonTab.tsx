@@ -15,10 +15,8 @@ import { payslipOf } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
 import { usePayslipDownloads } from '@/features/hrms/payslips/usePayslipDownloads'
 import { sumPayslips } from '@/features/hrms/payslips/payslips'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-
-const PERSON_COLS = '170px 130px 130px 130px 110px 1fr'
 
 export function OnePersonTab({
   who,
@@ -144,73 +142,50 @@ export function OnePersonTab({
             />
           </Kpis>
 
-          <FlexTable
-            cols={PERSON_COLS}
+          <DataTable
+            noun="payslips"
             min={760}
-            head={['Month', 'Gross', 'Deductions', 'Net', 'Unpaid', '']}
-          >
-            {rows.map((r) => (
-              <FlexRow
-                key={r.m}
-                onClick={() => openPayslip(r.m)}
-                aria-label={`Open the ${r.m} payslip`}
-              >
-                <Cell>
-                  <div className="v">{r.m}</div>
-                </Cell>
-                <Cell>
-                  <div className="v mono">{inr(r.s.gross)}</div>
-                </Cell>
-                <Cell>
-                  <div className="v mono warn">{inr(r.s.totalDed)}</div>
-                </Cell>
-                <Cell>
-                  <div className="v mono ok font-[650]">
-                    {inr(r.s.net)}
-                  </div>
-                </Cell>
-                <Cell>
-                  <div className={`v mono ${r.s.unpaid ? 'warn' : 'gr'}`}>
-                    {r.s.unpaid || '—'}
-                  </div>
-                </Cell>
-                <Cell>
-                  <Btn
-                    variant="ghost"
-                    small
-                    aria-label={`Download the ${r.m} payslip`}
-                    onClick={() => {
-                      if (who) download.payslip(who, r.m)
-                    }}
-                  >
-                    Download
-                  </Btn>
-                </Cell>
-              </FlexRow>
-            ))}
-            <FlexRow total>
-              <Cell>
-                <div className="v font-bold">
-                  Total of these months
-                </div>
-              </Cell>
-              <Cell>
-                <div className="v mono font-bold">
-                  {inr(sum.gross)}
-                </div>
-              </Cell>
-              <Cell>
-                <div className="v mono">{inr(sum.ded)}</div>
-              </Cell>
-              <Cell>
-                <div className="v mono ok font-bold">
-                  {inr(sum.net)}
-                </div>
-              </Cell>
-              <Cell />
-              <Cell />
-            </FlexRow>
-          </FlexTable>
+            cols={[
+              { l: 'Month', w: 170, f: 0 },
+              { l: 'Gross', w: 130, f: 0 },
+              { l: 'Deductions', w: 130, f: 0 },
+              { l: 'Net', w: 130, f: 0 },
+              { l: 'Unpaid', w: 110, f: 0 },
+              { l: '', sort: false },
+            ]}
+            rows={rows.map((r, i) => ({
+              id: r.m,
+              onClick: () => openPayslip(r.m),
+              c: [
+                { v: r.m, sort: i },
+                { v: inr(r.s.gross), mono: true, sort: r.s.gross },
+                { v: inr(r.s.totalDed), mono: true, tone: 'warn', sort: r.s.totalDed },
+                { raw: <div className="v mono ok font-[650]">{inr(r.s.net)}</div>, sort: r.s.net },
+                { v: r.s.unpaid || '—', mono: true, tone: r.s.unpaid ? 'warn' : 'gr', sort: r.s.unpaid },
+                {
+                  raw: (
+                    <Btn
+                      variant="ghost"
+                      small
+                      aria-label={`Download the ${r.m} payslip`}
+                      onClick={() => {
+                        if (who) download.payslip(who, r.m)
+                      }}
+                    >
+                      Download
+                    </Btn>
+                  ),
+                },
+              ],
+            }))}
+            foot={[
+              { raw: <div className="v font-bold">Total of these months</div> },
+              { raw: <div className="v mono font-bold">{inr(sum.gross)}</div> },
+              { v: inr(sum.ded), mono: true },
+              { raw: <div className="v mono ok font-bold">{inr(sum.net)}</div> },
+            ]}
+            emptyText="No month has been published yet, so there is nothing to send. Payslips appear here once a payroll run is published."
+          />
 
           <Note top={10}>
             This is the view for the question people actually ask — <i>send me my last three

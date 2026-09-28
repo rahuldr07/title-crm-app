@@ -1,4 +1,4 @@
-import { Assumption, Empty } from '@/shared/ui/Banner'
+import { Assumption } from '@/shared/ui/Banner'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -9,7 +9,8 @@ import { useTimeRules } from '@/domain/attendance/timeRules'
 import { hm, ist, shiftOf } from '@/domain/attendance/workingDay'
 import { whoName } from '@/domain/people/roster'
 import type { Person } from '@/data/types'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
+import { lateByPerson } from '@/features/hrms/attendance/attendance'
 import { fmtDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 
@@ -37,19 +38,7 @@ export function LateTab({
   const thisMonth = open.filter((x) => x.d.getMonth() === today.getMonth())
   const minsLost = open.reduce((a, x) => a + x.mins, 0)
 
-  const byPerson = list
-    .map((p) => {
-      const mine = open.filter((x) => x.who === p.id)
-      return {
-        p,
-        n: mine.length,
-        mins: mine.reduce((a, x) => a + x.mins, 0),
-        worst: mine.reduce((a, x) => Math.max(a, x.mins), 0),
-        last: mine[0] ?? null,
-      }
-    })
-    .filter((x) => x.n)
-    .sort((a, b) => b.n - a.n)
+  const byPerson = lateByPerson(list, open)
 
   const repeat = byPerson.filter((x) => x.n >= REPEAT_AT)
   const rows =
@@ -119,54 +108,60 @@ export function LateTab({
       )}
 
       <SectionHead>Person by person</SectionHead>
-      <FlexTable
-        cols="200px 130px 90px 100px 110px 1fr"
+      <DataTable
+        noun="people"
         min={880}
-        head={['Name', 'Shift', 'Times', 'Total late', 'Worst', 'Most recent']}
-      >
-        {byPerson.length ? (
-          byPerson.map((x) => {
-            const sh = shiftOf(x.p)
-            return (
-              <FlexRow key={x.p.id} onClick={() => openPerson(x.p.id)}>
-                <Cell>
+        cols={[
+          { l: 'Name', w: 200, f: 0 },
+          { l: 'Shift', w: 130, f: 0 },
+          { l: 'Times', w: 90, f: 0 },
+          { l: 'Total late', w: 100, f: 0 },
+          { l: 'Worst', w: 110, f: 0 },
+          { l: 'Most recent' },
+        ]}
+        rows={byPerson.map((x) => {
+          const sh = shiftOf(x.p)
+          return {
+            id: x.p.id,
+            onClick: () => openPerson(x.p.id),
+            c: [
+              {
+                raw: (
                   <Inline gap={8}>
                     <Avatar name={x.p.n} />
                     <div className="v">{x.p.n}</div>
                   </Inline>
-                </Cell>
-                <Cell>
-                  <div className="v gr text-small">
+                ),
+                sort: x.p.n,
+              },
+              {
+                v: (
+                  <>
                     {sh.n}
-                    <div className="mono text-label">
-                      from {ist(sh.from)}
-                    </div>
-                  </div>
-                </Cell>
-                <Cell>
-                  <div className={`v mono ${x.n >= REPEAT_AT ? 'bad' : ''}`}>{x.n}</div>
-                </Cell>
-                <Cell>
-                  <div className="v mono">{hm(x.mins)}</div>
-                </Cell>
-                <Cell>
-                  <div className={`v mono ${x.worst >= 45 ? 'warn' : 'gr'}`}>{x.worst}m</div>
-                </Cell>
-                <Cell>
-                  <div className="v text-small">
+                    <div className="mono text-label">from {ist(sh.from)}</div>
+                  </>
+                ),
+                tone: 'gr', small: true,
+                sort: sh.from,
+              },
+              { v: x.n, mono: true, tone: x.n >= REPEAT_AT ? 'bad' : undefined },
+              { v: hm(x.mins), mono: true, sort: x.mins },
+              { v: `${x.worst}m`, mono: true, tone: x.worst >= 45 ? 'warn' : 'gr', sort: x.worst },
+              {
+                v: (
+                  <>
                     {x.last ? `${fmtDate(x.last.d)} · in at ${ist(x.last.at)}` : '—'}
-                    <div className="s">
-                      {x.last?.why ?? <span className="gr">no reason given</span>}
-                    </div>
-                  </div>
-                </Cell>
-              </FlexRow>
-            )
-          })
-        ) : (
-          <Empty icon="☰">Nobody has been late in this range.</Empty>
-        )}
-      </FlexTable>
+                    <div className="s">{x.last?.why ?? <span className="gr">no reason given</span>}</div>
+                  </>
+                ),
+                small: true,
+                sort: x.last ? +x.last.d : undefined,
+              },
+            ],
+          }
+        })}
+        emptyText="Nobody has been late in this range. A punch after the shift start and its grace period shows up here."
+      />
 
       <SectionHead>Every late punch</SectionHead>
       <div className="fbar" role="group" aria-label="Filter late logins">
@@ -176,41 +171,48 @@ export function LateTab({
           </Pill>
         ))}
       </div>
-      <FlexTable
-        cols="110px 180px 120px 100px 90px 1fr 100px"
+      <DataTable
+        noun="late punches"
         min={900}
-        head={['Date', 'Who', 'Due in', 'Punched', 'Late by', 'Reason given', '']}
-      >
-        {rows.length ? (
-          rows.map((x) => (
-            <FlexRow key={x.id} style={{ ...(x.waived ? { opacity: 0.55 } : {}) }}>
-              <Cell>
-                <div className="v mono">{fmtDate(x.d)}</div>
-              </Cell>
-              <Cell>
+        cols={[
+          { l: 'Date', w: 110, f: 0 },
+          { l: 'Who', w: 180, f: 0 },
+          { l: 'Due in', w: 120, f: 0 },
+          { l: 'Punched', w: 100, f: 0 },
+          { l: 'Late by', w: 90, f: 0 },
+          { l: 'Reason given' },
+          { l: '', w: 100, f: 0, sort: false },
+        ]}
+        rows={rows.map((x) => ({
+          id: x.id,
+          className: x.waived ? 'opacity-55' : undefined,
+          c: [
+            { v: fmtDate(x.d), mono: true, sort: +x.d },
+            {
+              raw: (
                 <Inline gap={8}>
                   <Avatar name={whoName(x.who)} />
                   <div className="v">{whoName(x.who)}</div>
                 </Inline>
-              </Cell>
-              <Cell>
-                <div className="v mono gr">
+              ),
+              sort: whoName(x.who),
+            },
+            {
+              v: (
+                <>
                   {ist(x.due)}
                   <span className="text-label"> · {x.shift}</span>
-                </div>
-              </Cell>
-              <Cell>
-                <div className="v mono">{ist(x.at)}</div>
-              </Cell>
-              <Cell>
-                <div className={`v mono ${x.mins >= 45 ? 'bad' : 'warn'}`}>{x.mins}m</div>
-              </Cell>
-              <Cell>
-                <div className="v text-small">
-                  {x.why ?? <span className="gr">none</span>}
-                </div>
-              </Cell>
-              <Cell>
+                </>
+              ),
+              mono: true,
+              tone: 'gr',
+              sort: x.due,
+            },
+            { v: ist(x.at), mono: true, sort: x.at },
+            { v: `${x.mins}m`, mono: true, tone: x.mins >= 45 ? 'bad' : 'warn', sort: x.mins },
+            { v: x.why ?? <span className="gr">none</span>, small: true, sort: x.why ?? undefined },
+            {
+              raw: (
                 <Btn
                   variant="ghost"
                   small
@@ -221,13 +223,16 @@ export function LateTab({
                 >
                   {x.waived ? 'Undo' : 'Waive'}
                 </Btn>
-              </Cell>
-            </FlexRow>
-          ))
-        ) : (
-          <Empty icon="☰">Nothing in this filter.</Empty>
-        )}
-      </FlexTable>
+              ),
+            },
+          ],
+        }))}
+        emptyText={
+          filter === 'all'
+            ? 'Nobody has been late in this range. A punch after the shift start and its grace period shows up here.'
+            : 'No late punch fits this filter. Choose All to see every one.'
+        }
+      />
       <Assumption title="Waiving is a record, not an erasure">
         A waived mark stays in the log and in the export — it simply stops counting towards the
         pattern. <b>Attendance figures people cannot see the workings of are the ones they stop

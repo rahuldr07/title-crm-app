@@ -51,6 +51,7 @@ export interface DataRow {
   c: Cell[]
   onClick?: () => void
   search?: string
+  className?: string | undefined
 }
 
 export interface DataTableProps {
@@ -72,6 +73,7 @@ export interface DataTableProps {
   loading?: boolean
   frame?: boolean
   footer?: ReactNode
+  foot?: Cell[]
 }
 
 const PAGE = 25
@@ -128,6 +130,13 @@ const colId = (c: Col, i: number) => c.l || `#${i}`
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
 
+const cellBody = (x: Cell) => (
+  <>
+    {x.raw ? x.raw : x.chip ? <Chip kind={x.chip}>{x.v}</Chip> : <div className={cn('v', x.mono && 'mono', x.small && 'text-small', x.tone)}>{x.v}</div>}
+    {x.s ? <div className={`s${x.bad ? ' bad' : ''}`}>{x.s}</div> : null}
+  </>
+)
+
 export function DataTable({
   cols,
   rows,
@@ -147,6 +156,7 @@ export function DataTable({
   loading,
   frame = true,
   footer,
+  foot,
 }: DataTableProps) {
   const [innerPill, setInnerPill] = useState('all')
   const [query, setQuery] = useState('')
@@ -279,7 +289,7 @@ export function DataTable({
               return (
                 <div
                   key={r.id}
-                  className={rowClass}
+                  className={cn(rowClass, r.className)}
                   style={{ gridTemplateColumns: tm }}
                   {...(r.onClick ? pressable(r.onClick) : {})}
                   role="row"
@@ -291,21 +301,11 @@ export function DataTable({
                       </div>
                     </div>
                   ) : null}
-                  {shownCols.map(({ c, i }) => {
-                    const x = r.c[i] ?? {}
-                    return (
-                      <div role="cell" className="cell" key={c.id} data-label={cols[i]?.l || undefined}>
-                        {x.raw ? (
-                          x.raw
-                        ) : x.chip ? (
-                          <Chip kind={x.chip}>{x.v}</Chip>
-                        ) : (
-                          <div className={cn('v', x.mono && 'mono', x.small && 'text-small', x.tone)}>{x.v}</div>
-                        )}
-                        {x.s ? <div className={`s${x.bad ? ' bad' : ''}`}>{x.s}</div> : null}
-                      </div>
-                    )
-                  })}
+                  {shownCols.map(({ c, i }) => (
+                    <div role="cell" className="cell" key={c.id} data-label={cols[i]?.l || undefined}>
+                      {cellBody(r.c[i] ?? {})}
+                    </div>
+                  ))}
                 </div>
               )
             })
@@ -327,6 +327,20 @@ export function DataTable({
               </div>
             </div>
           )}
+          {foot && pageRows.length > 0 && !loading ? (
+            <div role="row" className={cn(rowClass, 'bg-tint')} style={{ gridTemplateColumns: tm }}>
+              {numbered ? <div role="cell" className="cell" /> : null}
+              {shownCols.map(({ c, i }) => {
+                const x = foot[i]
+                const has = x?.v != null || x?.raw != null
+                return (
+                  <div role="cell" className="cell" key={c.id} data-label={has ? cols[i]?.l || undefined : undefined}>
+                    {x && has ? cellBody(x) : null}
+                  </div>
+                )
+              })}
+            </div>
+          ) : null}
           {footer ? (
             <div role="row" className="trow" style={{ gridTemplateColumns: '1fr' }}>
               <div role="cell" className="cell">

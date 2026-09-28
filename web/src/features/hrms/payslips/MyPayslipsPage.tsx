@@ -13,10 +13,8 @@ import { payslipOf, ytd } from '@/domain/payroll/payroll'
 import { fyOfPayMonth } from '@/domain/payroll/fiscalYear'
 import { inr } from '@/domain/company/money'
 import { usePayslipDownloads } from './usePayslipDownloads'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-
-const COLS = '150px 140px 140px 140px 1fr'
 
 export default function MyPayslips() {
   const { me } = useSession()
@@ -100,32 +98,32 @@ export default function MyPayslips() {
 
       <SectionHead id="mpList">Every payslip</SectionHead>
 
-      {published.length ? (
-        <FlexTable cols={COLS} min={760} head={['Month', 'Gross', 'Deductions', 'Net pay', '']}>
-          {published.map((m) => {
-            const s = payslipOf(me, m)
-            return (
-              <FlexRow key={m} onClick={() => openPayslip(m)}>
-                <Cell>
-                  <div className="v">{m}</div>
-                  {s.a.lop ? (
-                    <div className="s warn">
-                      {s.a.lop} unpaid day{s.a.lop === 1 ? '' : 's'}
-                    </div>
-                  ) : null}
-                </Cell>
-                <Cell>
-                  <div className="v mono">{inr(s.gross)}</div>
-                </Cell>
-                <Cell>
-                  <div className="v mono warn">{inr(s.totalDed)}</div>
-                </Cell>
-                <Cell>
-                  <div className="v mono ok font-[650]">
-                    {inr(s.net)}
-                  </div>
-                </Cell>
-                <Cell>
+      <DataTable
+        noun="payslips"
+        min={760}
+        cols={[
+          { l: 'Month', w: 150, f: 0 },
+          { l: 'Gross', w: 140, f: 0 },
+          { l: 'Deductions', w: 140, f: 0 },
+          { l: 'Net pay', w: 140, f: 0 },
+          { l: '', sort: false },
+        ]}
+        rows={published.map((m) => {
+          const s = payslipOf(me, m)
+          return {
+            id: m,
+            onClick: () => openPayslip(m),
+            c: [
+              {
+                v: m,
+                sort: PAYMONTHS.indexOf(m),
+                s: s.a.lop ? `${s.a.lop} unpaid day${s.a.lop === 1 ? '' : 's'}` : null,
+              },
+              { v: inr(s.gross), mono: true, sort: s.gross },
+              { v: inr(s.totalDed), mono: true, tone: 'warn', sort: s.totalDed },
+              { raw: <div className="v mono ok font-[650]">{inr(s.net)}</div>, sort: s.net },
+              {
+                raw: (
                   <Btn
                     variant="ghost"
                     small
@@ -134,18 +132,13 @@ export default function MyPayslips() {
                   >
                     Download
                   </Btn>
-                </Cell>
-              </FlexRow>
-            )
-          })}
-        </FlexTable>
-      ) : (
-        <Card padded>
-          <Note margin={0}>
-            Nothing published yet.
-          </Note>
-        </Card>
-      )}
+                ),
+              },
+            ],
+          }
+        })}
+        emptyText="Nothing published yet. A payslip appears here once payroll for its month is approved and released."
+      />
 
       {pending.length ? (
         <Note top={10}>

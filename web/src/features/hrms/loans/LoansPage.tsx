@@ -4,8 +4,6 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Controls'
 import { Card } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
-import { Empty } from '@/shared/ui/Banner'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
@@ -13,20 +11,19 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { LNKIND, LNSTATUS } from '@/data/loans'
 import { PAYMONTHS } from '@/data/hrms'
-import { whoName, useStaff, findPerson } from '@/domain/people/roster'
+import { whoName, useStaff } from '@/domain/people/roster'
 import { inr } from '@/domain/company/money'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { useGo } from '@/shared/hooks/useGo'
-import { LOAN_POLICY, loanDeductionsFor, nextPayrollMonth, outstanding, recoveredInMonth, scheduleFor } from '@/domain/loans/loans'
+import { LOAN_POLICY, loanDeductionsFor, nextPayrollMonth, outstanding, recoveredInMonth } from '@/domain/loans/loans'
 import { useLoanConfirm } from './useLoanConfirm'
 import { useLoans } from '@/domain/loans/loanStore'
 import type { LoanStatus } from '@/data/types'
 import { fmtDate, labelOf } from '@/shared/lib/format'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
+import { loanRows } from './loans'
 import { Inline, Note } from '@/shared/ui/Layout'
 
-const COLS = 'minmax(180px,1.6fr) 130px 100px 90px 100px 90px 110px 190px'
-const PAGE = 10
 
 const TABS: [LoanStatus | 'all', string][] = [
   ['all', 'All'],
@@ -47,7 +44,6 @@ function Loans() {
 
   const [tab, setTab] = useState<LoanStatus | 'all'>('all')
   const [q, setQ] = useState('')
-  const [page, setPage] = useState(1)
 
   const canAll = can('pricing')
   const scope = useMemo(
@@ -62,8 +58,6 @@ function Loans() {
   }, [scope, tab, query])
 
   const sorted = useMemo(() => [...filtered].sort((a, b) => b.reqAt.getTime() - a.reqAt.getTime()), [filtered])
-  const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE))
-  const shown = sorted.slice((page - 1) * PAGE, page * PAGE)
 
   const scopeIds = useMemo(() => new Set(scope.map((l) => l.id)), [scope])
   const scopedPayments = useMemo(() => payments.filter((p) => scopeIds.has(p.loanId)), [payments, scopeIds])
@@ -142,10 +136,7 @@ function Loans() {
                 key={key}
                 on={tab === key}
                 count={key === 'all' ? scope.length : scope.filter((l) => l.st === key).length}
-                onClick={() => {
-                  setTab(key)
-                  setPage(1)
-                }}
+                onClick={() => setTab(key)}
               >
                 {label}
               </Pill>
@@ -155,115 +146,82 @@ function Loans() {
               placeholder="Search by person"
               label="Search by person"
               value={q}
-              onChange={(e) => {
-                setQ(e.target.value)
-                setPage(1)
-              }}
+              onChange={(e) => setQ(e.target.value)}
             />
           </div>
 
-          {shown.length ? (
-            <>
-              <Card top={12}>
-                <FlexTable
-                  cols={COLS}
-                  min={990}
-                  head={['Person', 'Type', 'Principal', 'EMI', 'Balance', 'Next', 'Status', '']}
-                  wrap="none"
-                >
-                  {shown.map((l) => {
-                    const person = findPerson(staff, l.who)
-                    const due = scheduleFor(l, payments).find((r) => r.status === 'due')
-                    const goTo = () => go({ to: '/loans/$loanId', params: { loanId: l.id } })
-                    return (
-                      <FlexRow key={l.id} onClick={goTo}>
-                        <Cell>
-                          <Inline gap={8}>
-                            <Avatar name={person?.n ?? whoName(l.who)} />
-                            <div>
-                              <div className="v">{person?.n ?? whoName(l.who)}</div>
-                              {person?.dep.length ? <div className="s">{stageName(person.dep[0] ?? '')}</div> : null}
-                            </div>
-                          </Inline>
-                        </Cell>
-                        <Cell>
-                          <div className="v text-small">
-                            {labelOf(LNKIND, l.kind)[0]}
-                          </div>
-                        </Cell>
-                        <Cell>
-                          <div className="v mono">{inr(l.amt)}</div>
-                        </Cell>
-                        <Cell>
-                          <div className="v mono">{inr(l.emi)}</div>
-                        </Cell>
-                        <Cell>
-                          <div className="v mono">{inr(outstanding(l))}</div>
-                        </Cell>
-                        <Cell>
-                          <div className="v text-small">
-                            {due ? due.due : '—'}
-                          </div>
-                        </Cell>
-                        <Cell>
-                          <Chip kind={labelOf(LNSTATUS, l.st)[1]}>{labelOf(LNSTATUS, l.st)[0]}</Chip>
-                        </Cell>
-                        <Cell onClick={(e) => e.stopPropagation()}>
-                          {canAll && l.st === 'requested' && l.who !== me.id ? (
-                            <span className="flex gap-1.5">
-                              <Btn variant="ghost" small onClick={() => confirm('reject', l)}>
-                                Reject
-                              </Btn>
-                              <Btn small onClick={() => confirm('approve', l)}>
-                                Approve
-                              </Btn>
-                            </span>
-                          ) : canAll && l.st === 'active' ? (
-                            <Btn variant="ghost" small onClick={() => confirm('pause', l)}>
-                              Pause
-                            </Btn>
-                          ) : canAll && l.st === 'paused' ? (
-                            <Btn small onClick={() => confirm('resume', l)}>
-                              Resume
-                            </Btn>
-                          ) : null}
-                        </Cell>
-                      </FlexRow>
-                    )
-                  })}
-                </FlexTable>
-              </Card>
-              <Inline justify="space-between" className="mt-2.5">
-                <Note margin={0}>
-                  Showing {shown.length} of {sorted.length}
-                </Note>
-                {pageCount > 1 ? (
-                  <Inline gap={6} align={false}>
-                    <Btn variant="ghost" small disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                      Previous
-                    </Btn>
-                    <Btn
-                      variant="ghost"
-                      small
-                      disabled={page >= pageCount}
-                      onClick={() => setPage((p) => p + 1)}
-                    >
-                      Next
-                    </Btn>
-                  </Inline>
-                ) : null}
-              </Inline>
-            </>
-          ) : (
-            <Card padded top={12}>
-              <Empty
-                icon="₹"
-                action={<Btn small onClick={() => go({ to: '/loans/new' })}>+ New request</Btn>}
-              >
-                {q || tab !== 'all' ? 'Nothing matches this filter.' : 'No loans or advances yet.'}
-              </Empty>
-            </Card>
-          )}
+          <Card top={12}>
+            <DataTable
+              frame={false}
+              noun="loans"
+              min={990}
+              cols={[
+                { l: 'Person', w: 180, f: 1.6 },
+                { l: 'Type', w: 130, f: 0 },
+                { l: 'Principal', w: 100, f: 0 },
+                { l: 'EMI', w: 90, f: 0 },
+                { l: 'Balance', w: 100, f: 0 },
+                { l: 'Next', w: 90, f: 0 },
+                { l: 'Status', w: 110, f: 0 },
+                { l: '', w: 190, f: 0, sort: false },
+              ]}
+              rows={loanRows(sorted, staff, payments).map(({ l, person, balance, next, month }) => ({
+                id: l.id,
+                onClick: () => go({ to: '/loans/$loanId', params: { loanId: l.id } }),
+                c: [
+                  {
+                    raw: (
+                      <Inline gap={8}>
+                        <Avatar name={person?.n ?? whoName(l.who)} />
+                        <div>
+                          <div className="v">{person?.n ?? whoName(l.who)}</div>
+                          {person?.dep.length ? <div className="s">{stageName(person.dep[0] ?? '')}</div> : null}
+                        </div>
+                      </Inline>
+                    ),
+                    sort: person?.n ?? whoName(l.who),
+                  },
+                  { v: labelOf(LNKIND, l.kind)[0], small: true },
+                  { v: inr(l.amt), mono: true, sort: l.amt },
+                  { v: inr(l.emi), mono: true, sort: l.emi },
+                  { v: inr(balance), mono: true, sort: balance },
+                  { v: next ?? '—', small: true, sort: month },
+                  { v: labelOf(LNSTATUS, l.st)[0], chip: labelOf(LNSTATUS, l.st)[1] },
+                  {
+                    raw:
+                      canAll && l.st === 'requested' && l.who !== me.id ? (
+                        <span className="flex gap-1.5">
+                          <Btn variant="ghost" small onClick={() => confirm('reject', l)}>
+                            Reject
+                          </Btn>
+                          <Btn small onClick={() => confirm('approve', l)}>
+                            Approve
+                          </Btn>
+                        </span>
+                      ) : canAll && l.st === 'active' ? (
+                        <Btn variant="ghost" small onClick={() => confirm('pause', l)}>
+                          Pause
+                        </Btn>
+                      ) : canAll && l.st === 'paused' ? (
+                        <Btn small onClick={() => confirm('resume', l)}>
+                          Resume
+                        </Btn>
+                      ) : null,
+                  },
+                ],
+              }))}
+              emptyText={
+                q || tab !== 'all'
+                  ? 'No loan or advance matches this filter. Choose All or clear the search.'
+                  : 'No loans or advances yet. A request made with + New request appears here for whoever holds pricing to decide.'
+              }
+              emptyAction={
+                <Btn small onClick={() => go({ to: '/loans/new' })}>
+                  + New request
+                </Btn>
+              }
+            />
+          </Card>
         </div>
       </div>
 

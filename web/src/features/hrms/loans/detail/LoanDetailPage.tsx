@@ -19,7 +19,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { activityFor, outstanding, scheduleFor } from '@/domain/loans/loans'
 import { useLoanConfirm } from '@/features/hrms/loans/useLoanConfirm'
 import { useLoans } from '@/domain/loans/loanStore'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 
 const TABS = ['Overview', 'Schedule', 'Activity'] as const
@@ -130,37 +130,26 @@ export default function LoanDetail() {
 
         {tab === 'Schedule' ? (
           <Card top={14}>
-            {schedule.length ? (
-              <FlexTable
-                cols="60px 1fr 140px 120px"
-                min={500}
-                head={['#', 'Due', 'Amount', 'Status']}
-                wrap="none"
-              >
-                {schedule.map((r) => (
-                  <FlexRow key={r.seq}>
-                    <Cell>
-                      <div className="v mono">{r.seq}</div>
-                    </Cell>
-                    <Cell>
-                      <div className="v">{r.due}</div>
-                    </Cell>
-                    <Cell>
-                      <div className="v mono">{inr(r.amount)}</div>
-                    </Cell>
-                    <Cell>
-                      <Chip kind={r.status === 'paid' ? 'v' : r.status === 'due' ? 'r' : 'n'}>
-                        {r.status === 'paid' ? 'Paid' : r.status === 'due' ? 'Due next' : 'Upcoming'}
-                      </Chip>
-                    </Cell>
-                  </FlexRow>
-                ))}
-              </FlexTable>
-            ) : (
-              <p className="gr text-small p-4 m-0">
-                No schedule until this request is approved.
-              </p>
-            )}
+            <DataTable
+              frame={false}
+              noun="instalments"
+              min={500}
+              cols={[{ l: '#', w: 60, f: 0 }, { l: 'Due' }, { l: 'Amount', w: 140, f: 0 }, { l: 'Status', w: 120, f: 0 }]}
+              rows={schedule.map((r) => ({
+                id: String(r.seq),
+                c: [
+                  { v: r.seq, mono: true },
+                  { v: r.due, sort: r.seq },
+                  { v: inr(r.amount), mono: true, sort: r.amount },
+                  {
+                    v: r.status === 'paid' ? 'Paid' : r.status === 'due' ? 'Due next' : 'Upcoming',
+                    chip: r.status === 'paid' ? 'v' : r.status === 'due' ? 'r' : 'n',
+                    sort: r.seq,
+                  },
+                ],
+              }))}
+              emptyText="No schedule until this request is approved. Once it is, each month’s instalment is listed here."
+            />
           </Card>
         ) : null}
 

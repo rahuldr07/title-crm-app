@@ -1,137 +1,139 @@
-import { useStageName } from '@/domain/company/naming'
 import { whoName, findPerson } from '@/domain/people/roster'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
+import type { DataRow } from '@/shared/ui/DataTable'
 import { LVSTATUS } from '@/data/hrms'
-import { useLeaveTypes } from '@/domain/leave/leaveStore'
 import { managerOf } from '@/domain/leave/leave'
 import { decidesOwn } from '@/domain/auth/permissions'
 import { fmtDate, labelOf, r2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
-import type { Leave, Person } from '@/data/types'
-import { Cell, FlexRow } from '@/shared/ui/FlexTable'
+import type { Leave, LeaveType, Person } from '@/data/types'
 import { Inline } from '@/shared/ui/Layout'
 
-export const COLS = '170px 140px 190px 70px 1fr 210px'
-
-export function LeaveRow({
-  l,
-  mine,
-  staff,
-  meId,
-  canAssign,
-  onDecide,
-  onCancel,
-}: {
-  l: Leave
+export interface LeaveRowContext {
   mine: boolean
   staff: Person[]
+  types: LeaveType[]
   meId: string
   canAssign: boolean
+  stageName: (k: string) => string
   onDecide: (id: string, st: 'approved' | 'rejected') => void
   onCancel: (l: Leave) => void
-}) {
-  const t = useLeaveTypes().find((x) => x.k === l.type)
-  const stageName = useStageName()
-  const chip = t ? <Chip kind={t.c}>{t.n}</Chip> : <Chip>{l.type}</Chip>
-  const owner = findPerson(staff, l.who)
-  const approver = managerOf(owner)
+}
+
+function Notes({ l, stageName }: { l: Leave; stageName: (k: string) => string }) {
   return (
-    <FlexRow cols={COLS}>
-      <Cell>
-        {mine ? (
-          chip
-        ) : (
-          <Inline gap={8}>
-            <Avatar name={whoName(l.who)} />
-            <div className="v">{whoName(l.who)}</div>
-          </Inline>
-        )}
-      </Cell>
-      <Cell>
-        {mine ? (
-          <div className="v mono text-small">
-            {fmtDate(l.from)}
+    <>
+      {l.clash ? (
+        <>
+          <div className="s bad">
+            {stageName(l.clash.dep)} down to {l.clash.left} of {l.clash.team}
+            {l.clash.who.length ? ` · with ${l.clash.who.join(', ')}` : ''}
           </div>
-        ) : (
-          chip
-        )}
-      </Cell>
-      <Cell>
-        <div className="v text-small">
-          {mine ? l.reason : `${fmtDate(l.from)} → ${fmtDate(l.to)}`}
+          {l.clash.cover ? <div className="s">They say: {l.clash.cover}</div> : null}
+        </>
+      ) : null}
+      {l.shortNotice !== null && l.shortNotice !== undefined ? (
+        <div className="s warn">
+          {l.shortNotice === 0 ? 'starting today' : `${l.shortNotice} days notice`}
         </div>
-      </Cell>
-      <Cell>
-        <div className="v mono">{l.days}</div>
-      </Cell>
-      <Cell>
-        {mine ? (
-          <Chip kind={labelOf(LVSTATUS, l.st)[1]}>{labelOf(LVSTATUS, l.st)[0]}</Chip>
-        ) : (
-          <div className="v text-small">
-            {l.reason}
-          </div>
-        )}
-        {l.clash ? (
-          <>
-            <div className="s bad">
-              {stageName(l.clash.dep)} down to {l.clash.left} of {l.clash.team}
-              {l.clash.who.length ? ` · with ${l.clash.who.join(', ')}` : ''}
-            </div>
-            {l.clash.cover ? <div className="s">They say: {l.clash.cover}</div> : null}
-          </>
-        ) : null}
-        {l.shortNotice !== null && l.shortNotice !== undefined ? (
-          <div className="s warn">
-            {l.shortNotice === 0 ? 'starting today' : `${l.shortNotice} days notice`}
-          </div>
-        ) : null}
-        {l.overBalance ? (
-          <div className="s warn">{r2(l.overBalance)} beyond balance — unpaid</div>
-        ) : null}
-      </Cell>
-      <Cell>
-        {l.st === 'pending' ? (
-          canAssign && !decidesOwn([l.who], meId) ? (
-            <span className="flex flex-wrap gap-1.5 items-center">
-              {approver?.id === meId ? null : (
-                <span className="gr text-label">
-                  {approver?.n ?? '—'}
-                </span>
-              )}
-              <Btn variant="ghost" small onClick={() => onDecide(l.id, 'rejected')}>
-                Decline
-              </Btn>
-              <Btn small onClick={() => onDecide(l.id, 'approved')}>
-                Approve
-              </Btn>
-            </span>
-          ) : (
-            <span className="flex flex-wrap gap-1.5 items-center">
-              <Chip kind="r">Awaiting approval</Chip>
-              <Btn variant="ghost" small onClick={() => onCancel(l)}>
-                Cancel
-              </Btn>
-            </span>
-          )
-        ) : l.st === 'approved' && l.who === meId && l.from > now() ? (
-          <span className="flex flex-wrap gap-1.5 items-center">
-            <Chip kind="v">Approved</Chip>
-            <Btn variant="ghost" small onClick={() => onCancel(l)}>
-              Cancel
-            </Btn>
-          </span>
-        ) : (
-          <>
-            <div className="v text-small">
-              <Chip kind={labelOf(LVSTATUS, l.st)[1]}>{labelOf(LVSTATUS, l.st)[0]}</Chip>
-            </div>
-            {l.by ? <div className="s">{l.by}</div> : null}
-          </>
-        )}
-      </Cell>
-    </FlexRow>
+      ) : null}
+      {l.overBalance ? <div className="s warn">{r2(l.overBalance)} beyond balance — unpaid</div> : null}
+    </>
   )
+}
+
+function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
+  if (l.st === 'pending') {
+    const approver = managerOf(findPerson(x.staff, l.who))
+    return x.canAssign && !decidesOwn([l.who], x.meId) ? (
+      <span className="flex flex-wrap gap-1.5 items-center">
+        {approver?.id === x.meId ? null : <span className="gr text-label">{approver?.n ?? '—'}</span>}
+        <Btn variant="ghost" small onClick={() => x.onDecide(l.id, 'rejected')}>
+          Decline
+        </Btn>
+        <Btn small onClick={() => x.onDecide(l.id, 'approved')}>
+          Approve
+        </Btn>
+      </span>
+    ) : (
+      <span className="flex flex-wrap gap-1.5 items-center">
+        <Chip kind="r">Awaiting approval</Chip>
+        <Btn variant="ghost" small onClick={() => x.onCancel(l)}>
+          Cancel
+        </Btn>
+      </span>
+    )
+  }
+  if (l.st === 'approved' && l.who === x.meId && l.from > now()) {
+    return (
+      <span className="flex flex-wrap gap-1.5 items-center">
+        <Chip kind="v">Approved</Chip>
+        <Btn variant="ghost" small onClick={() => x.onCancel(l)}>
+          Cancel
+        </Btn>
+      </span>
+    )
+  }
+  return (
+    <>
+      <div className="v text-small">
+        <Chip kind={labelOf(LVSTATUS, l.st)[1]}>{labelOf(LVSTATUS, l.st)[0]}</Chip>
+      </div>
+      {l.by ? <div className="s">{l.by}</div> : null}
+    </>
+  )
+}
+
+export function leaveRow(l: Leave, x: LeaveRowContext): DataRow {
+  const t = x.types.find((y) => y.k === l.type)
+  const type = t ? { v: t.n, chip: t.c } : { v: l.type, chip: 'n' as const }
+  const status = labelOf(LVSTATUS, l.st)
+  const notes = <Notes l={l} stageName={x.stageName} />
+  const decision = { raw: <Decision l={l} x={x} />, sort: status[0] }
+  return {
+    id: l.id,
+    c: x.mine
+      ? [
+          type,
+          { v: fmtDate(l.from), mono: true, small: true, sort: +l.from },
+          { v: l.reason, small: true },
+          { v: l.days, mono: true },
+          {
+            raw: (
+              <>
+                <Chip kind={status[1]}>{status[0]}</Chip>
+                {notes}
+              </>
+            ),
+            sort: status[0],
+          },
+          decision,
+        ]
+      : [
+          {
+            raw: (
+              <Inline gap={8}>
+                <Avatar name={whoName(l.who)} />
+                <div className="v">{whoName(l.who)}</div>
+              </Inline>
+            ),
+            sort: whoName(l.who),
+          },
+          type,
+          { v: `${fmtDate(l.from)} → ${fmtDate(l.to)}`, small: true, sort: +l.from },
+          { v: l.days, mono: true },
+          {
+            raw: (
+              <>
+                <div className="v text-small">{l.reason}</div>
+                {notes}
+              </>
+            ),
+            sort: l.reason,
+          },
+          decision,
+        ],
+  }
 }

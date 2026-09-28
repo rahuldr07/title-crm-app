@@ -1,7 +1,7 @@
 import { useState } from 'react'
+import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Seg } from '@/shared/ui/Tabs'
@@ -15,17 +15,16 @@ import { now } from '@/shared/lib/clock'
 import { LeaveForm } from '@/features/hrms/leave/forms/LeaveForm'
 import { LeaveAlerts } from './LeaveAlerts'
 import { LeavePolicy } from './LeavePolicy'
-import { COLS, LeaveRow } from './LeaveRow'
+import { leaveRow } from './LeaveRow'
 import { LeaveTypesCard } from './LeaveTypesCard'
 import type { Leave } from '@/data/types'
 import { whoName, useStaff } from '@/domain/people/roster'
-import { FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-
-const PAGE = 40
 
 function LeaveScreen() {
   const staff = useStaff()
+  const stageName = useStageName()
   const navigate = useGo()
   const { me, can } = useSession()
   const { toast, openModal, closeModal } = useUi()
@@ -227,46 +226,35 @@ function LeaveScreen() {
         ))}
       </div>
 
-      {rows.length ? (
-        <>
-          <FlexTable
-            cols={COLS}
-            min={900}
-            head={[
-              mine ? 'Type' : 'Who',
-              mine ? 'Dates' : 'Type',
-              mine ? 'Reason' : 'Dates',
-              'Days',
-              mine ? 'Status' : 'Reason',
-              'Decision',
-            ]}
-          >
-            {rows.slice(0, PAGE).map((l) => (
-              <LeaveRow
-                key={l.id}
-                l={l}
-                mine={mine}
-                staff={staff}
-                meId={me.id}
-                canAssign={can('assign')}
-                onDecide={decide}
-                onCancel={cancel}
-              />
-            ))}
-          </FlexTable>
-          {rows.length > PAGE ? (
-            <Note top={10}>
-              Showing the {PAGE} most recent of {rows.length}.
-            </Note>
-          ) : null}
-        </>
-      ) : (
-        <Card padded>
-          <Note margin={0}>
-            Nothing {filter === 'all' ? 'at all' : 'in this state'}.
-          </Note>
-        </Card>
-      )}
+      <DataTable
+        noun="requests"
+        min={900}
+        cols={[
+          { l: mine ? 'Type' : 'Who', w: 170, f: 0 },
+          { l: mine ? 'Dates' : 'Type', w: 140, f: 0 },
+          { l: mine ? 'Reason' : 'Dates', w: 190, f: 0 },
+          { l: 'Days', w: 70, f: 0 },
+          { l: mine ? 'Status' : 'Reason' },
+          { l: 'Decision', w: 210, f: 0 },
+        ]}
+        rows={rows.map((l) =>
+          leaveRow(l, {
+            mine,
+            staff,
+            types,
+            meId: me.id,
+            canAssign: can('assign'),
+            stageName,
+            onDecide: decide,
+            onCancel: cancel,
+          }),
+        )}
+        emptyText={
+          filter === 'all'
+            ? 'No leave has been asked for yet. Apply for leave starts a request, and it appears here.'
+            : `No request is ${filters.find(([k]) => k === filter)?.[1].toLowerCase() ?? 'in this state'} right now. Choose All to see every request.`
+        }
+      />
 
       <LeaveTypesCard />
     </>

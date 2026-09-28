@@ -1,13 +1,13 @@
 import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
-import { Chip } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { ATT, PAYMONTHS } from '@/data/hrms'
 import { whoName } from '@/domain/people/roster'
 import type { Person } from '@/data/types'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
+import { monthRows, punchRows } from '@/features/hrms/attendance/attendance'
 import { fmtUsDate } from '@/shared/lib/format'
 import { ist } from '@/domain/attendance/workingDay'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -64,49 +64,48 @@ export function MonthTab({
       </Kpis>
 
       <SectionHead>Person by person</SectionHead>
-      <FlexTable
-        cols="190px 130px 100px 100px 100px 1fr"
+      <DataTable
+        noun="people"
         min={920}
-        head={['Name', 'Department', 'Present', 'Leave', 'Unpaid', 'Of the working days']}
-      >
-        {list.map((p) => {
-          const x = A[p.id] ?? { present: 0, lop: 0, paidLeave: 0, working: 0 }
-          const pct = x.working ? Math.round((x.present / x.working) * 100) : 0
-          return (
-            <FlexRow key={p.id} onClick={() => openPerson(p.id)}>
-              <Cell>
+        cols={[
+          { l: 'Name', w: 190, f: 0 },
+          { l: 'Department', w: 130, f: 0 },
+          { l: 'Present', w: 100, f: 0 },
+          { l: 'Leave', w: 100, f: 0 },
+          { l: 'Unpaid', w: 100, f: 0 },
+          { l: 'Of the working days' },
+        ]}
+        rows={monthRows(list, A).map(({ p, x, pct }) => ({
+          id: p.id,
+          onClick: () => openPerson(p.id),
+          c: [
+            {
+              raw: (
                 <Inline gap={8}>
                   <Avatar name={p.n} />
                   <div className="v">{p.n}</div>
                 </Inline>
-              </Cell>
-              <Cell>
-                <div className="v gr text-small">
-                  {stageName(p.dep[0] ?? '—')}
-                </div>
-              </Cell>
-              <Cell>
-                <div className="v mono">{x.present}</div>
-              </Cell>
-              <Cell>
-                <div className={`v mono ${x.paidLeave ? '' : 'gr'}`}>{x.paidLeave || '—'}</div>
-              </Cell>
-              <Cell>
-                <div className={`v mono ${x.lop ? 'warn' : 'gr'}`}>{x.lop || '—'}</div>
-              </Cell>
-              <Cell>
+              ),
+              sort: p.n,
+            },
+            { v: stageName(p.dep[0] ?? '—'), tone: 'gr', small: true },
+            { v: x.present, mono: true },
+            { v: x.paidLeave || '—', mono: true, tone: x.paidLeave ? undefined : 'gr', sort: x.paidLeave },
+            { v: x.lop || '—', mono: true, tone: x.lop ? 'warn' : 'gr', sort: x.lop },
+            {
+              raw: (
                 <span className="split">
                   <span className="bg-ok" style={{ width: `${pct}%` }} />
                   <span className="bg-warn" style={{ width: `${100 - pct}%` }} />
                 </span>
-                <div className="s">
-                  {pct}% of {x.working}
-                </div>
-              </Cell>
-            </FlexRow>
-          )
-        })}
-      </FlexTable>
+              ),
+              s: `${pct}% of ${x.working}`,
+              sort: pct,
+            },
+          ],
+        }))}
+        emptyText="Nobody is on the team in this view, so there is no attendance to show. Add people under Company › Staff, or pick another month."
+      />
       <Note top={10}>
         This is the same attendance the payroll run reads — there is no second set of numbers. An
         approved correction is kept beside the punches for the day; it does not change these totals.
@@ -115,39 +114,32 @@ export function MonthTab({
       {clock.punches.length ? (
         <>
           <SectionHead>Punch log — {clock.punches.length}</SectionHead>
-          <FlexTable
-            cols="110px 180px 90px 100px 1fr"
+          <DataTable
+            noun="punches"
             min={720}
-            head={['Date', 'Who', 'Time', 'In or out', 'Where']}
-          >
-            {clock.punches.slice(0, 25).map((l, i) => (
-              <FlexRow key={`${l.who}-${l.t}-${i}`}>
-                <Cell>
-                  <div className="v mono text-small">
-                    {fmtUsDate(l.d)}
-                  </div>
-                </Cell>
-                <Cell>
-                  <div className="v text-small">
-                    {whoName(l.who)}
-                  </div>
-                </Cell>
-                <Cell>
-                  <div className="v mono">{ist(l.t)}</div>
-                </Cell>
-                <Cell>
-                  <Chip kind={l.kind === 'in' ? 'v' : 'n'}>{l.kind === 'in' ? 'In' : 'Out'}</Chip>
-                </Cell>
-                <Cell>
-                  <div className={`v ${l.inside ? '' : 'warn'} text-small`}>
-                    {l.inside ? '✓ ' : '◷ '}
-                    {l.where}
-                    {l.acc ? ` · ±${l.acc} m` : ''}
-                  </div>
-                </Cell>
-              </FlexRow>
-            ))}
-          </FlexTable>
+            cols={[
+              { l: 'Date', w: 110, f: 0 },
+              { l: 'Who', w: 180, f: 0 },
+              { l: 'Time', w: 90, f: 0 },
+              { l: 'In or out', w: 100, f: 0 },
+              { l: 'Where' },
+            ]}
+            rows={punchRows(clock.punches).map(({ l, id, day }) => ({
+              id,
+              c: [
+                { v: fmtUsDate(l.d), mono: true, small: true, sort: day },
+                { v: whoName(l.who), small: true },
+                { v: ist(l.t), mono: true, sort: l.t },
+                { v: l.kind === 'in' ? 'In' : 'Out', chip: l.kind === 'in' ? 'v' : 'n' },
+                {
+                  v: `${l.inside ? '✓ ' : '◷ '}${l.where}${l.acc ? ` · ±${l.acc} m` : ''}`,
+                  tone: l.inside ? undefined : 'warn',
+                  small: true,
+                },
+              ],
+            }))}
+            emptyText="Nobody has punched in yet. Punches appear here as people clock in and out."
+          />
           <Note top={10}>
             Every punch is kept with where it was made. A correction cannot delete one — it adds an
             approved change on top, so the original is still there.
