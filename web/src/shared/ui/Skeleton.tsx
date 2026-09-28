@@ -30,9 +30,13 @@ export function SkeletonValue({ className }: { className?: string }) {
 
 export function Loading({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div aria-busy="true" className={className}>
-      <span className="sr-only">Loading…</span>
-      {children}
-    </div>
+    <>
+      <span role="status" className="sr-only">
+        Loading…
+      </span>
+      <div aria-busy="true" className={className}>
+        {children}
+      </div>
+    </>
   )
 }
