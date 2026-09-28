@@ -33,10 +33,12 @@ export function RatingsTable({
   rows,
   legend,
   highlightDefectsOnly,
+  loading = false,
 }: {
   rows: QcEntry[]
   legend?: boolean | undefined
   highlightDefectsOnly?: boolean | undefined
+  loading?: boolean
 }) {
   const stageName = useStageName()
   const [date, order, stage, marks, by] = legend
@@ -46,6 +48,7 @@ export function RatingsTable({
   return (
     <DataTable
       noun="ratings"
+      loading={loading}
       min={legend ? 1000 : 920}
       cols={[
         { l: '#', w: 40, f: 0, sort: false },

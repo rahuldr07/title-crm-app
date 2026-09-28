@@ -9,6 +9,7 @@ import {
 import { AppShell } from './AppShell'
 import { RouteError } from './RouteError'
 import { NotFound } from './NotFound'
+import { RoutePending } from './RoutePending'
 import { useDateFormat } from '@/shared/hooks/useDateFormat'
 
 const rootRoute = createRootRoute({
@@ -178,6 +179,8 @@ const routeTree = rootRoute.addChildren([
 export const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
+  defaultPendingComponent: RoutePending,
+  defaultPendingMs: 300,
   scrollRestoration: false,
 })
 

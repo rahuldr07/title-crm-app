@@ -21,11 +21,20 @@ import type { QcEntry } from '@/data/quality'
 import { useStaff } from '@/domain/people/roster'
 import { pressable } from '@/shared/ui/pressable'
 import { QcScoringConfig } from './QcScoringConfig'
+import { ReportLoading } from '@/features/insight/reports/ReportLoading'
 import { teamSummary, weakDepartments } from './qcStats'
 import { Note } from '@/shared/ui/Layout'
 import { ratioText } from '@/shared/lib/format'
 
-export function Quality({ deliveries, log }: { deliveries: Delivery[]; log: QcEntry[] }) {
+export function Quality({
+  deliveries,
+  log,
+  loading,
+}: {
+  deliveries: Delivery[]
+  log: QcEntry[]
+  loading: boolean
+}) {
   const [sub, setSub] = useState<'The scores' | 'How scoring works'>('The scores')
 
   return (
@@ -40,7 +49,12 @@ export function Quality({ deliveries, log }: { deliveries: Delivery[]; log: QcEn
       {sub === 'How scoring works' ? (
         <QcScoringConfig />
       ) : (
-        <Scores deliveries={deliveries} log={log} onOpenRules={() => setSub('How scoring works')} />
+        <Scores
+          deliveries={deliveries}
+          log={log}
+          loading={loading}
+          onOpenRules={() => setSub('How scoring works')}
+        />
       )}
     </>
   )
@@ -49,10 +63,12 @@ export function Quality({ deliveries, log }: { deliveries: Delivery[]; log: QcEn
 function Scores({
   deliveries,
   log,
+  loading,
   onOpenRules,
 }: {
   deliveries: Delivery[]
   log: QcEntry[]
+  loading: boolean
   onOpenRules: () => void
 }) {
   const everyone = useStaff()
@@ -75,6 +91,21 @@ function Scores({
   const tw = useMemo(() => stageWorkOf(dels), [dels])
   const people = useMemo(() => ratedPeople(rows, tw), [rows, tw])
   const twp = Object.values(tw.people)
+
+  if (loading) {
+    return (
+      <>
+        <RangeBar id="q" value={range} onChange={setRange} />
+        <ReportLoading
+          banner
+          titles={['Delivered', 'Rated', 'Average score', 'Defects logged']}
+          detailLines={2}
+          lines={24}
+          height="h-[993px]"
+        />
+      </>
+    )
+  }
 
   if (!dels.length) {
     return (

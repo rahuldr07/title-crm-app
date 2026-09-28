@@ -6,7 +6,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { DetailList } from '@/shared/ui/DetailList'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { SkeletonValue } from '@/shared/ui/Skeleton'
+import { Loading, Skeleton, SkeletonText, SkeletonValue } from '@/shared/ui/Skeleton'
 import type { Person } from '@/data/types'
 import { COVSTAGES } from '@/data/org'
 import type { LiveWork } from '@/domain/orders/liveWork'
@@ -94,14 +94,28 @@ export function PersonOverview({
         />
         <Kpi
           title="Quality"
-          value={withheld ? '—' : loading ? <SkeletonValue width={64} /> : averageText(qavg)}
-          detail={withheld ? 'a personal record — why it is not shown' : `${ratedCount} rating${ratedCount === 1 ? '' : 's'} · ${rangeLabel}`}
+          value={withheld ? '—' : loading ? <SkeletonValue className="w-16" /> : averageText(qavg)}
+          detail={
+            withheld ? (
+              'a personal record — why it is not shown'
+            ) : loading ? (
+              <SkeletonText className="w-4/5" />
+            ) : (
+              `${ratedCount} rating${ratedCount === 1 ? '' : 's'} · ${rangeLabel}`
+            )
+          }
           hint={withheld ? 'Who can see it' : 'Every rating and why marks came off'}
           onClick={() => onTab('Quality')}
         />
       </Kpis>
 
-      {sd && qavg !== null && t ? (
+      {loading && !withheld && person.dep.length ? (
+        <Card padded top={16}>
+          <Loading>
+            <Skeleton className="h-[69px] rounded-[9px]" />
+          </Loading>
+        </Card>
+      ) : sd && qavg !== null && t ? (
         <Card padded top={16}>
           <div
             className="rw tagged rounded-[9px] py-3.25 px-3.75"

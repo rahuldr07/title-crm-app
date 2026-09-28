@@ -10,7 +10,7 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { focusSection } from '@/shared/ui/focus'
 import { RangeBar } from '@/shared/ui/RangeBar'
-import { SkeletonRows, SkeletonValue } from '@/shared/ui/Skeleton'
+import { Loading, Skeleton, SkeletonLines, SkeletonText, SkeletonValue } from '@/shared/ui/Skeleton'
 import { useBudgetHelp } from '@/shared/hooks/useBudgetHelp'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -175,13 +175,17 @@ export default function MyPerformance() {
             )
           }
           detail={
-            mineAvg === null || !spread
-              ? 'out of 5'
-              : mineAvg < spread.lo
-                ? 'out of 5 — just below the usual range here'
-                : mineAvg > spread.hi
-                  ? 'out of 5 — at the top of the range here'
-                  : 'out of 5 — in line with everyone here'
+            qcLog.isPending ? (
+              <SkeletonText className="w-4/5" />
+            ) : mineAvg === null || !spread ? (
+              'out of 5'
+            ) : mineAvg < spread.lo ? (
+              'out of 5 — just below the usual range here'
+            ) : mineAvg > spread.hi ? (
+              'out of 5 — at the top of the range here'
+            ) : (
+              'out of 5 — in line with everyone here'
+            )
           }
           hint={
             spread
@@ -202,7 +206,13 @@ export default function MyPerformance() {
         <Kpi
           title="No issues found"
           value={qcLog.isPending ? <SkeletonValue /> : <span className="ok">{clean}</span>}
-          detail={`${rows.length ? Math.round((clean / rows.length) * 100) : 0}% of the checks`}
+          detail={
+            qcLog.isPending ? (
+              <SkeletonText className="w-4/5" />
+            ) : (
+              `${rows.length ? Math.round((clean / rows.length) * 100) : 0}% of the checks`
+            )
+          }
           chevron
           hint="The ones with nothing raised"
           onClick={() => showChecks('clean')}
@@ -217,7 +227,15 @@ export default function MyPerformance() {
             )
           }
           tone={habits.length ? 'warn' : undefined}
-          detail={habits.length ? 'the same issue more than once' : 'nothing came up twice'}
+          detail={
+            qcLog.isPending ? (
+              <SkeletonText className="w-4/5" />
+            ) : habits.length ? (
+              'the same issue more than once'
+            ) : (
+              'nothing came up twice'
+            )
+          }
           chevron
           hint="The ones worth changing a habit for"
           onClick={showHabits}
@@ -227,7 +245,15 @@ export default function MyPerformance() {
           value={history.isPending ? <SkeletonValue /> : t ? `${t.onBudget}%` : '—'}
           valueTone={t ? (t.vsPeers >= -5 ? 'ok' : 'warn') : undefined}
           tone={t && t.vsPeers < -5 ? 'warn' : undefined}
-          detail={t ? `of your work — others doing the same: ${t.expected}%` : 'no timed work in range'}
+          detail={
+            history.isPending ? (
+              <SkeletonText className="w-4/5" />
+            ) : t ? (
+              `of your work — others doing the same: ${t.expected}%`
+            ) : (
+              'no timed work in range'
+            )
+          }
           chevron
           hint="How often you finish inside the time allowed for the stage"
           onClick={can('assign') && dept ? () => focusSection('mfDept') : budgetHelp}
@@ -236,7 +262,14 @@ export default function MyPerformance() {
 
       <Card padded top={16}>
         <Label>Your score, week by week</Label>
-        {chartedWeeks > 1 ? (
+        {qcLog.isPending ? (
+          <Loading>
+            <Skeleton className="h-[178px] rounded-md" />
+            <Note top={6}>
+              <SkeletonText className="w-3/5" />
+            </Note>
+          </Loading>
+        ) : chartedWeeks > 1 ? (
           <>
             <LineChart
               label="Your average quality score by week"
@@ -258,11 +291,20 @@ export default function MyPerformance() {
       </Card>
 
       {loading ? (
-        <Card top={16}>
-          <div className="cb">
-            <SkeletonRows rows={4} cols={3} />
+        <Loading>
+          <SkeletonText className="mx-0.5 mt-6.5 mb-2.75 w-80 text-eyebrow" />
+          <Card padded>
+            <SkeletonLines lines={5} className="h-[155px]" />
+          </Card>
+          <div className="two mt-4.5">
+            <Card padded>
+              <SkeletonLines lines={7} className="h-[235px]" />
+            </Card>
+            <Card padded>
+              <SkeletonLines lines={7} className="h-[235px]" />
+            </Card>
           </div>
-        </Card>
+        </Loading>
       ) : (
         <>
           <HabitCards

@@ -16,8 +16,9 @@ import type { Delivery } from '@/data/deliveries'
 import { stageRows } from './deliveryStats'
 import { TurnaroundOutcomeFocus, TurnaroundSpreadFocus, TurnaroundWorstFocus } from './TurnaroundFocus'
 import { TurnaroundOverview } from './TurnaroundOverview'
+import { ReportLoading } from '@/features/insight/reports/ReportLoading'
 
-export function Turnaround({ deliveries }: { deliveries: Delivery[] }) {
+export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; loading: boolean }) {
   const navigate = useGo()
   const stageName = useStageName()
   const [range, setRange] = useState<RangeState>(DEFAULT_RANGE)
@@ -31,6 +32,19 @@ export function Turnaround({ deliveries }: { deliveries: Delivery[] }) {
   useReportExport(() => turnaroundCsv(d))
 
   const stages = useMemo(() => stageRows(d), [d])
+
+  if (loading) {
+    return (
+      <>
+        <RangeBar id="t" value={range} onChange={setRange} showCustom={false} />
+        <ReportLoading
+          titles={['On time', 'Late', 'Median turnaround', 'Worst stage']}
+          lines={9}
+          height="h-[369px]"
+        />
+      </>
+    )
+  }
 
   if (!d.length) {
     return (

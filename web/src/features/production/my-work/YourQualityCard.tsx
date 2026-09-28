@@ -1,7 +1,7 @@
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Rows } from '@/shared/ui/DetailList'
-import { SkeletonRows } from '@/shared/ui/Skeleton'
+import { Loading, Skeleton, SkeletonLines, SkeletonText } from '@/shared/ui/Skeleton'
 import { ScoreGauge } from './ScoreGauge'
 import type { QcEntry } from '@/data/quality'
 import { fmtDate } from '@/shared/lib/format'
@@ -37,7 +37,13 @@ export function YourQualityCard({
           </Note>
         </>
       ) : pending ? (
-        <SkeletonRows rows={3} cols={2} />
+        <Loading>
+          <Inline gap={12} className="mt-2 mb-2.5 mx-0">
+            <Skeleton className="h-[84px] w-[120px] rounded-t-full" />
+            <SkeletonText className="w-40" />
+          </Inline>
+          <SkeletonLines lines={8} className="h-[298px]" />
+        </Loading>
       ) : rated.length && qavg !== null ? (
         <>
           <Inline gap={12} className="mt-2 mb-2.5 mx-0">

@@ -1,36 +1,38 @@
+import type { ReactNode } from 'react'
+import { cn } from '@/shared/lib/cn'
 import { Skeleton as Shimmer } from './primitives/skeleton'
 
-export function Skeleton({
-  width = '100%',
-  height = 14,
-  radius = 4,
-  style,
-}: {
-  width?: number | string
-  height?: number | string
-  radius?: number
-  style?: React.CSSProperties
-}) {
-  return <Shimmer aria-hidden="true" style={{ width, height, borderRadius: radius, ...style }} />
+export function Skeleton({ className }: { className?: string }) {
+  return <Shimmer aria-hidden="true" className={cn('block h-3.5 w-full rounded-sm', className)} />
 }
 
-export function SkeletonValue({ width = 72 }: { width?: number }) {
-  return <Skeleton width={width} height={26} radius={5} style={{ verticalAlign: '-4px' }} />
-}
-
-export function SkeletonRows({ rows = 6, cols = 4 }: { rows?: number; cols?: number }) {
+export function SkeletonText({ className }: { className?: string | undefined }) {
   return (
-    <div className="flex flex-col gap-px" role="status" aria-live="polite" aria-label="Loading">
-      {Array.from({ length: rows }, (_, r) => (
-        <div
-          key={r}
-          className="grid grid-cols-[2fr_1fr_1fr_1fr] items-center gap-4 border-b border-hair px-3.5 py-[13px] last:border-b-0"
-        >
-          {Array.from({ length: cols }, (_, c) => (
-            <Skeleton key={c} width={c === 0 ? '60%' : '40%'} />
-          ))}
-        </div>
+    <span aria-hidden="true" className={cn('flex h-[1lh] items-center', className)}>
+      <Shimmer className="h-[0.7lh] w-full rounded-sm" />
+    </span>
+  )
+}
+
+export function SkeletonLines({ lines, className }: { lines: number; className?: string }) {
+  return (
+    <span aria-hidden="true" className={cn('flex flex-col justify-between gap-3', className)}>
+      {Array.from({ length: lines }, (_, i) => (
+        <SkeletonText key={i} className={i % 3 === 2 ? 'w-3/5' : undefined} />
       ))}
+    </span>
+  )
+}
+
+export function SkeletonValue({ className }: { className?: string }) {
+  return <Shimmer aria-hidden="true" className={cn('block h-[1lh] w-18 rounded-[5px]', className)} />
+}
+
+export function Loading({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div aria-busy="true" className={className}>
+      <span className="sr-only">Loading…</span>
+      {children}
     </div>
   )
 }

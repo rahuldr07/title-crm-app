@@ -19,7 +19,7 @@ import { Chip } from './Chip'
 import { Empty } from './Banner'
 import { Btn } from './Button'
 import { pressable } from './pressable'
-import { Skeleton } from './Skeleton'
+import { SkeletonText } from './Skeleton'
 import { TableBar, type DateFilter, type Pill, type SelectFilter } from './TableBar'
 import { setShown, useTablePrefs } from './tablePrefs'
 
@@ -278,7 +278,7 @@ export function DataTable({
                 {numbered ? <div role="cell" className="cell" /> : null}
                 {shownCols.map(({ c }, n) => (
                   <div key={c.id} role="cell" className="cell">
-                    <Skeleton width={n === 0 ? '60%' : '40%'} />
+                    <SkeletonText className={n === 0 ? 'w-3/5' : 'w-2/5'} />
                   </div>
                 ))}
               </div>

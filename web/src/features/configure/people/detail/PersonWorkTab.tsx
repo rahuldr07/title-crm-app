@@ -4,7 +4,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { SkeletonRows, SkeletonValue } from '@/shared/ui/Skeleton'
+import { Loading, SkeletonText, SkeletonValue } from '@/shared/ui/Skeleton'
 import { AVAIL } from '@/data/people'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { Person } from '@/data/types'
@@ -54,16 +54,16 @@ export function PersonWorkTab({
           <>
         <Kpi
           title="Inside budget"
-          value={loading ? <SkeletonValue width={64} /> : t ? `${t.onBudget}%` : '—'}
+          value={loading ? <SkeletonValue className="w-16" /> : t ? `${t.onBudget}%` : '—'}
           valueTone={t ? (t.vsPeers >= -5 ? 'ok' : 'warn') : undefined}
           tone={t && t.vsPeers < -5 ? 'warn' : undefined}
-          detail={t ? `peers ${t.expected}%` : 'no history in range'}
+          detail={loading ? <SkeletonText className="w-4/5" /> : t ? `peers ${t.expected}%` : 'no history in range'}
           hint="What this is measured against"
           onClick={onBudgetHelp}
         />
         <Kpi
           title="Median time used"
-          value={loading ? <SkeletonValue width={64} /> : t ? ratioText(t.ratio) : '—'}
+          value={loading ? <SkeletonValue className="w-16" /> : t ? ratioText(t.ratio) : '—'}
           detail="of the budget allowed"
           hint="What this is measured against"
           onClick={onBudgetHelp}
@@ -72,7 +72,7 @@ export function PersonWorkTab({
           title="Late orders they overran"
           value={
             loading ? (
-              <SkeletonValue width={48} />
+              <SkeletonValue className="w-12" />
             ) : (
               <span className={t?.causedLate ? 'bad' : 'ok'}>{t ? t.causedLate : '—'}</span>
             )
@@ -91,41 +91,43 @@ export function PersonWorkTab({
         </Note>
       ) : null}
 
-      {loading ? (
-        <Card top={16}>
-          <div className="cb">
-            <SkeletonRows rows={4} cols={3} />
-          </div>
-        </Card>
-      ) : t ? (
+      {loading || t ? (
         <Card padded top={16}>
           <Label>Time against budget, by department — {rangeLabel}</Label>
-          {ASSIGN_STAGES.map((st) => {
-            const l = t.stages[st]
-            if (!l?.length) return null
-            const md = median(l.map((x) => x.ratio))
-            const ov = l.filter((x) => x.over).length
-            return (
-              <BarRow
-                key={st}
-                cols="120px 1fr 200px"
-                padding="7px 0"
-                label={stageName(st)}
-                value={md}
-                max={2}
-                budget={{ value: 1, max: 2 }}
-                color={md > 1 ? 'var(--warn)' : 'var(--brand2)'}
-                right={
-                  <>
-                    {ratioText(md)}{' '}
-                    <span className={ov / l.length > 0.3 ? 'warn' : 'gr'}>
-                      · over on {ov} of {l.length}
-                    </span>
-                  </>
-                }
-              />
-            )
-          })}
+          {loading || !t ? (
+            <Loading>
+              {Array.from({ length: Math.max(person.dep.length, 1) }, (_, i) => (
+                <SkeletonText key={i} className="box-content py-[7px]" />
+              ))}
+            </Loading>
+          ) : (
+            ASSIGN_STAGES.map((st) => {
+              const l = t.stages[st]
+              if (!l?.length) return null
+              const md = median(l.map((x) => x.ratio))
+              const ov = l.filter((x) => x.over).length
+              return (
+                <BarRow
+                  key={st}
+                  cols="120px 1fr 200px"
+                  padding="7px 0"
+                  label={stageName(st)}
+                  value={md}
+                  max={2}
+                  budget={{ value: 1, max: 2 }}
+                  color={md > 1 ? 'var(--warn)' : 'var(--brand2)'}
+                  right={
+                    <>
+                      {ratioText(md)}{' '}
+                      <span className={ov / l.length > 0.3 ? 'warn' : 'gr'}>
+                        · over on {ov} of {l.length}
+                      </span>
+                    </>
+                  }
+                />
+              )
+            })
+          )}
           <Note top={12}>
             Pale bar is the budget, solid is their median. Judged against people doing the same
             stages, not against the whole company.

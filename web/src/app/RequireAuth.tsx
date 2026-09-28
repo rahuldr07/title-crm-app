@@ -19,7 +19,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (authState === 'loading') {
     return (
       <div className="boot" role="status" aria-live="polite">
-        <Skeleton width={180} height={12} radius={6} />
+        <Skeleton className="h-3 w-45 rounded-md" />
         Opening your workspace…
       </div>
     )

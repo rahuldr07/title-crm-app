@@ -18,7 +18,6 @@ import { Quality } from './quality/Quality'
 import { MoneyTab } from './money/MoneyTab'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useReportExporter } from './reportExport'
-import { Note } from '@/shared/ui/Layout'
 
 const TABS = ['Received', 'Assigned', 'Turnaround', 'By staff', 'By department', 'Quality', 'Money'] as const
 type Tab = (typeof TABS)[number]
@@ -108,26 +107,12 @@ function Reports() {
           />
         ) : null}
 
-        {tab === 'Turnaround' ? (
-          loading ? (
-            <Note size="body">
-              Loading the delivery history…
-            </Note>
-          ) : (
-            <Turnaround deliveries={history.data ?? []} />
-          )
-        ) : null}
+        {tab === 'Turnaround' ? <Turnaround deliveries={history.data ?? []} loading={loading} /> : null}
 
         {tab === 'Money' && can('pricing') ? <MoneyTab /> : null}
 
         {tab === 'Quality' ? (
-          loading ? (
-            <Note size="body">
-              Loading the delivery history and QC log…
-            </Note>
-          ) : (
-            <Quality deliveries={history.data ?? []} log={qc.data ?? []} />
-          )
+          <Quality deliveries={history.data ?? []} log={qc.data ?? []} loading={loading} />
         ) : null}
       </Tabs>
     </>
