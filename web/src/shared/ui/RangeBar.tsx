@@ -10,7 +10,7 @@ import {
 } from '@/shared/lib/range'
 import { now } from '@/shared/lib/clock'
 import { Pill } from './Button'
-import { DatePicker } from './DatePicker'
+import { DatePicker, type Zone } from './DatePicker'
 import { Field } from './Form'
 
 export function RangeBar({
@@ -19,12 +19,14 @@ export function RangeBar({
   onChange,
   note,
   showCustom = true,
+  zone = TZ,
 }: {
   id: string
   value: RangeState
   onChange: (next: RangeState) => void
   note?: string
   showCustom?: boolean
+  zone?: Zone
 }) {
   const r = resolveRange(value)
   const lo = rangeFloor()
@@ -47,7 +49,7 @@ export function RangeBar({
               <Field layout="bare" label="From" id={`${id}f`} className="gr" style={{ fontSize: 'var(--t-label)' }}>
                 <DatePicker
                   field
-                  zone={TZ}
+                  zone={zone}
                   className="w-[150px]"
                   value={r.from}
                   min={lo}
@@ -58,7 +60,7 @@ export function RangeBar({
               <Field layout="bare" label="to" id={`${id}t`} className="gr" style={{ fontSize: 'var(--t-label)' }}>
                 <DatePicker
                   field
-                  zone={TZ}
+                  zone={zone}
                   className="w-[150px]"
                   value={r.to}
                   min={lo}

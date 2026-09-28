@@ -31,6 +31,7 @@ import { weekPoints, weeklyAverages } from './weekly'
 import { scoreSpread } from './performance'
 import { Note } from '@/shared/ui/Layout'
 import { LineChart } from '@/shared/ui/Chart'
+import { TZ2 } from '@/shared/lib/format'
 
 export default function MyPerformance() {
   const everyone = useStaff()
@@ -143,12 +144,7 @@ export default function MyPerformance() {
         }
       />
 
-      <RangeBar
-        id="mf"
-        value={rangeState}
-        onChange={setRangeState}
-        note="these figures follow it"
-      />
+      <RangeBar id="mf" value={rangeState} onChange={setRangeState} zone={TZ2} note="these figures follow it" />
 
       <Kpis>
         <Kpi
