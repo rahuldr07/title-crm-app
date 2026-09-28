@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "vite",
@@ -22,7 +22,6 @@
     "server": "tsx watch server/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage",
     "smoke": "node scripts/smoke.mjs",
     "check:pricing": "node scripts/pricing.mjs",
     "profile": "node scripts/profile.mjs",
@@ -59,7 +58,6 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
-    "@vitest/coverage-v8": "^3.2.7",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.11.0",
     "eslint-plugin-react-hooks": "^7.1.1",
