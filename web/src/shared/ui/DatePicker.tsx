@@ -37,6 +37,7 @@ function CalendarIcon() {
 
 export function DatePicker({ label, field, zone, value, onChange, min, max, id, placeholder, disabled, className }: DatePickerProps) {
   const zoneId = useId()
+  const buttonId = useId()
   const bound = useBound(field, { value, onChange })
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<{ text: string; key: string; was: string } | null>(null)
@@ -50,6 +51,7 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
         : ''
   const typed = read(text)
   const name = useName({ label, field }, id, undefined, !!typed && !isDate(typed))
+  const labelId = !label && name.id ? `${name.id}-label` : undefined
   const today = midnight(zone === TZ2 ? toIst(now()) : now())
 
   const type = (next: string) => {
@@ -88,7 +90,9 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
             <PopoverTrigger asChild>
               <button
                 type="button"
-                aria-label="Open calendar"
+                id={buttonId}
+                aria-label={label ? `Open calendar for ${label}` : labelId ? 'Open calendar for' : 'Open calendar'}
+                aria-labelledby={labelId && `${buttonId} ${labelId}`}
                 disabled={disabled}
                 className="absolute inset-y-[3px] right-[3px] inline-flex w-[32px] items-center justify-center rounded-[7px] text-ink hover:bg-tint2 focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-40"
               >

@@ -74,7 +74,7 @@ const staff = async () => {
   const day = swap.getByRole('textbox', { name: 'Which day' })
   const typed = await day.inputValue()
   await expect('the swap day names its zone', async () => (await swap.innerText()).includes('IST'))
-  await swap.getByRole('button', { name: 'Open calendar' }).press('Enter')
+  await swap.getByRole('button', { name: 'Open calendar for Which day' }).press('Enter')
   await expect('the calendar opens on the day in the box', async () =>
     /selected/.test((await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) ?? ''),
   )
