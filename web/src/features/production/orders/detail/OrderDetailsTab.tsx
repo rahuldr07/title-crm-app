@@ -3,13 +3,14 @@ import { Banner } from '@/shared/ui/Banner'
 import { Card, Label } from '@/shared/ui/Card'
 import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
+import { DatePicker } from '@/shared/ui/DatePicker'
 import { LinkButton } from '@/shared/ui/Button'
 import { Rows } from '@/shared/ui/DetailList'
 import type { Go } from '@/shared/hooks/useGo'
 import { PRODUCTS } from '@/data/catalog'
 import type { EditedOrder, OrderEdits, OrderParties } from '@/domain/orders/orders'
 import { hh, type OrderPlan } from '@/domain/assignment/sla'
-import { currentDateFormat, fmtDT, toIst, TZ, TZ2 } from '@/shared/lib/format'
+import { currentDateFormat, fmtDT, isDate, parseUsDate, toIst, TZ, TZ2, usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { isStatus } from './orderDetail'
 import { statusName, useStatuses } from '@/domain/company/statuses'
@@ -83,23 +84,27 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             />
           </Field>
           <Field label="Effective date">
-            <Input
+            <DatePicker
               field
-              mono
+              zone={TZ}
               placeholder={`${currentDateFormat()} — not captured`}
-              value={parties.effective}
+              value={parties.effective ? parseUsDate(parties.effective) : null}
               disabled={!!locks.findings}
-              onChange={(e) => field('ef', e.target.value)}
+              onChange={(d) => {
+                if (!d || isDate(d)) field('ef', d ? usDate(d) : '')
+              }}
             />
           </Field>
           <Field label="Prior effective date" hint="Update searches run forward from here.">
-            <Input
+            <DatePicker
               field
-              mono
+              zone={TZ}
               placeholder={`${currentDateFormat()} — not captured`}
-              value={parties.priorEffective}
+              value={parties.priorEffective ? parseUsDate(parties.priorEffective) : null}
               disabled={!!locks.findings}
-              onChange={(e) => field('oe', e.target.value)}
+              onChange={(d) => {
+                if (!d || isDate(d)) field('oe', d ? usDate(d) : '')
+              }}
             />
           </Field>
           <Field label="Parcel ID">

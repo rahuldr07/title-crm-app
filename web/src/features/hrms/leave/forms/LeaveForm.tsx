@@ -4,13 +4,14 @@ import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { Input, Select } from '@/shared/ui/Controls'
+import { DatePicker } from '@/shared/ui/DatePicker'
 import { fileLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLeaveBalance } from '@/domain/leave/balance'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { leaveCheck, type Note } from '@/domain/leave/leave'
 import { whoName } from '@/domain/people/roster'
 import { now } from '@/shared/lib/clock'
-import { iso, parseIso } from '@/shared/lib/format'
+import { currentDateFormat, isDate, midnight, parseIso, toIst, TZ2 } from '@/shared/lib/format'
 
 const LENGTHS = Array.from({ length: 30 }, (_, i) => i + 1)
 
@@ -54,15 +55,14 @@ export function LeaveForm({
 
   const [type, setType] = useState(types[0]?.k ?? 'pl')
   const [days, setDays] = useState(1)
-  const [from, setFrom] = useState(
-    () =>
-      startOn ?? iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() + policy.noticeDays)),
+  const [from, setFrom] = useState<Date | null>(() =>
+    startOn ? parseIso(startOn) : new Date(today.getFullYear(), today.getMonth(), today.getDate() + policy.noticeDays),
   )
   const [reason, setReason] = useState('')
   const [cover, setCover] = useState('')
   const alert = useFormAlert<'days' | 'from' | 'cover' | 'reason'>()
 
-  const start = useMemo(() => (from ? parseIso(from) : today), [from, today])
+  const start = useMemo(() => (isDate(from) ? from : today), [from, today])
   const end = useMemo(
     () => new Date(start.getFullYear(), start.getMonth(), start.getDate() + Math.ceil(days) - 1),
     [start, days],
@@ -74,6 +74,7 @@ export function LeaveForm({
 
   const send = () => {
     if (!(days > 0)) return alert.fail('How long?', 'days')
+    if (from && !isDate(from)) return alert.fail(`Write the first day as ${currentDateFormat()}.`, 'from')
     if (check.blocked) {
       return alert.fail(
         `This cannot be sent as it stands. ${stageName(check.cover?.dep ?? '')} would be left below the cover the policy requires. Pick different dates, or agree with someone to swap.`,
@@ -152,15 +153,7 @@ export function LeaveForm({
       </Fields>
 
       <Field label="Starting" error={alert.on('from')}>
-        <Input
-          field
-          mono
-          id="lvFrom"
-          type="date"
-          value={from}
-          min={iso(today)}
-          onChange={(e) => setFrom(e.target.value)}
-        />
+        <DatePicker field id="lvFrom" zone={TZ2} value={from} min={midnight(toIst(today))} onChange={setFrom} />
       </Field>
 
       <Field label="Reason" error={alert.on('reason')}>

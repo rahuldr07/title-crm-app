@@ -6,12 +6,13 @@ import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { Checkbox, Input, Select } from '@/shared/ui/Controls'
+import { DatePicker } from '@/shared/ui/DatePicker'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Label } from '@/shared/ui/Card'
 import { AVAIL } from '@/data/people'
 import { STAGES } from '@/data/org'
 import { inr } from '@/domain/company/money'
-import { currentDateFormat, fmtDate, fmtUsDate, parseDate, usDate } from '@/shared/lib/format'
+import { currentDateFormat, fmtDate, isDate, parseUsDate, TZ2, usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { saveStaff, useStaff, findPerson } from '@/domain/people/roster'
 import { useRoles } from '@/domain/auth/roles'
@@ -56,7 +57,7 @@ export function StaffForm({
   const [emgRel, setEmgRel] = useState(s.emg?.rel ?? '')
   const [emgMob, setEmgMob] = useState(s.emg?.mob ?? '')
   const [ctc, setCtc] = useState(s.ctc ? String(s.ctc) : '')
-  const [doj, setDoj] = useState(s.doj ? fmtUsDate(s.doj) : '')
+  const [joined, setJoined] = useState<Date | null>(s.doj ? parseUsDate(s.doj) : null)
   const [acct, setAcct] = useState(s.bank?.acct ?? '')
   const [ifsc, setIfsc] = useState(s.bank?.ifsc ?? '')
   const [pan, setPan] = useState(s.pan ?? '')
@@ -78,8 +79,7 @@ export function StaffForm({
   const submit = () => {
     const name = n.trim()
     const mail = email.trim().toLowerCase()
-    const joined = doj.trim() ? parseDate(doj) : null
-    if (joined && Number.isNaN(joined.getTime())) return alert.fail(`Write the date of joining as ${currentDateFormat()}.`, 'doj')
+    if (joined && !isDate(joined)) return alert.fail(`Write the date of joining as ${currentDateFormat()}.`, 'doj')
     const saved = saveStaff(
       me,
       {
@@ -281,15 +281,14 @@ export function StaffForm({
           </Inline>
         </Field>
         <Field label="Date of joining" error={alert.on('doj')} hint="Drives the first month’s pro-rata, leave accrual and gratuity.">
-          <Input
+          <DatePicker
             field
-            mono
             id="s-doj"
+            zone={TZ2}
             placeholder={fmtDate(now())}
-            autoComplete="off"
-            value={doj}
-            onChange={(e) => {
-              setDoj(e.target.value)
+            value={joined}
+            onChange={(d) => {
+              setJoined(d)
               alert.clear()
             }}
           />

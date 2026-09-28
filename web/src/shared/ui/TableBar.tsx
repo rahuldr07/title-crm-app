@@ -1,5 +1,7 @@
 import { LinkButton, Pill } from './Button'
+import { isDate, iso, parseIso } from '@/shared/lib/format'
 import { Input, Select } from './Controls'
+import { DatePicker, type Zone } from './DatePicker'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -28,6 +30,7 @@ export interface SelectFilter {
 
 export interface DateFilter {
   label: string
+  zone: Zone
   value: string
   onChange: (v: string) => void
 }
@@ -133,12 +136,14 @@ export function TableBar({
             <Select key={f.label} label={f.label} value={f.value} options={f.options} onChange={f.onChange} />
           ))}
           {dateFilter ? (
-            <input
-              type="date"
-              className="inp"
-              aria-label={dateFilter.label}
-              value={dateFilter.value === 'all' ? '' : dateFilter.value}
-              onChange={(e) => dateFilter.onChange(e.target.value || 'all')}
+            <DatePicker
+              label={dateFilter.label}
+              zone={dateFilter.zone}
+              className="w-[170px]"
+              value={dateFilter.value === 'all' ? null : parseIso(dateFilter.value)}
+              onChange={(d) => {
+                if (!d || isDate(d)) dateFilter.onChange(d ? iso(d) : 'all')
+              }}
             />
           ) : null}
           {!wideFilters && searchBox ? searchBox : null}

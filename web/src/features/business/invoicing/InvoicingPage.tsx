@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/Form'
 import { Combobox } from '@/shared/ui/Combobox'
-import { Input, Select } from '@/shared/ui/Controls'
+import { Select } from '@/shared/ui/Controls'
+import { DatePicker } from '@/shared/ui/DatePicker'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
@@ -10,7 +11,7 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ISTATUS } from '@/data/business'
 import { useClients } from '@/domain/company/clients'
-import { fmtDate, labelOf, money } from '@/shared/lib/format'
+import { fmtDate, isDate, iso, labelOf, money, parseIso, TZ } from '@/shared/lib/format'
 import { useGo } from '@/shared/hooks/useGo'
 import { usePayments } from '@/domain/invoices/payments'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -173,28 +174,30 @@ function Invoicing() {
           style={{ fontSize: 'var(--t-small)', fontWeight: 600 }}
           label="Issued"
         >
-          <Input
+          <DatePicker
             field
             label="Invoices issued from"
-            mono
             id="iv-from"
-            type="date"
-            style={{ width: 158 }}
-            value={range.from ?? ''}
-            onChange={(e) => setRange((r) => normalise({ ...r, from: e.target.value || null }))}
+            zone={TZ}
+            className="w-[158px]"
+            value={range.from ? parseIso(range.from) : null}
+            onChange={(d) => {
+              if (!d || isDate(d)) setRange((r) => normalise({ ...r, from: d && iso(d) }))
+            }}
           />
         </Field>
         <span className="gr text-small">
           to
         </span>
-        <Input
+        <DatePicker
           label="Invoices issued to"
-          mono
           id="iv-to"
-          type="date"
-          style={{ width: 158 }}
-          value={range.to ?? ''}
-          onChange={(e) => setRange((r) => normalise({ ...r, to: e.target.value || null }))}
+          zone={TZ}
+          className="w-[158px]"
+          value={range.to ? parseIso(range.to) : null}
+          onChange={(d) => {
+            if (!d || isDate(d)) setRange((r) => normalise({ ...r, to: d && iso(d) }))
+          }}
         />
         <div className="sp">
           {RANGE_PRESETS.map(([label, preset]) => {

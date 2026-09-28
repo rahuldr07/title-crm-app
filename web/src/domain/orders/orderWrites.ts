@@ -2,6 +2,7 @@ import { stageName } from '@/domain/company/naming'
 import { STAGE_STATUS, curIdx, curStageOf, slaRuleFor, slaText } from '@/domain/assignment/sla'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
 import { now } from '@/shared/lib/clock'
+import { fmtUsDate } from '@/shared/lib/format'
 import { personById, whoName } from '@/domain/people/roster'
 import { statusName } from '@/domain/company/statuses'
 import { ASSIGN_STAGES, PAIRS } from '@/data/org'
@@ -107,7 +108,15 @@ function productDetail(id: string, pr: string): string {
 }
 
 const fieldDetail = (id: string, key: keyof OrderEdits, value: unknown): string =>
-  key === 'la' ? '' : key === 'stt' ? statusName(String(value)) : key === 'pr' ? productDetail(id, String(value)) : String(value ?? '')
+  key === 'la'
+    ? ''
+    : key === 'stt'
+      ? statusName(String(value))
+      : key === 'pr'
+        ? productDetail(id, String(value))
+        : key === 'ef' || key === 'oe'
+          ? fmtUsDate(String(value ?? ''))
+          : String(value ?? '')
 
 const TYPED: readonly (keyof OrderEdits)[] = ['bw', 'ef', 'oe', 'pi', 'la', 'ad', 'nr', 'vs', 'ld']
 

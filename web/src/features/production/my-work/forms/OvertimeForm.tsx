@@ -3,10 +3,11 @@ import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
+import { DatePicker } from '@/shared/ui/DatePicker'
 import { Input, Textarea } from '@/shared/ui/Controls'
 import { useTimeRules } from '@/domain/attendance/timeRules'
 import { hm } from '@/domain/attendance/workingDay'
-import { fmtDate } from '@/shared/lib/format'
+import { fmtDate, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { MIN_MINUTES, overtimeSchema } from './overtimeSchema'
 
@@ -34,7 +35,7 @@ export function OvertimeForm({
     >
       <Fields>
         <Field label="Date" name="date">
-          <Input field mono />
+          <DatePicker field zone={TZ2} />
         </Field>
         <Field label="Minutes" name="minutes">
           <Input field mono type="number" min={MIN_MINUTES} max={480} step={15} />

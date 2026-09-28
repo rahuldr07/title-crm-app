@@ -2,7 +2,7 @@ import { STAGES } from '@/data/org'
 import type { Order } from '@/data/types'
 import { currentClients } from '@/domain/company/clients'
 import { now } from '@/shared/lib/clock'
-import { fmtDate } from '@/shared/lib/format'
+import { usDate } from '@/shared/lib/format'
 import type { Draft } from './fromMail'
 
 export const blankOrder = (): Draft => ({
@@ -13,7 +13,7 @@ export const blankOrder = (): Draft => ({
   client: currentClients().filter((c) => c.active !== false)[0]?.n ?? '',
   product: 'PRLP',
   ref: '',
-  eff: fmtDate(now()),
+  eff: usDate(now()),
   buyer: '',
   seller: '',
   instr: '',

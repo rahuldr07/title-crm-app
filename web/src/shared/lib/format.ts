@@ -50,6 +50,8 @@ export const parseDate = (v: string): Date => {
   return d.getMonth() === month - 1 && d.getDate() === day ? d : new Date(NaN)
 }
 
+export const isDate = (d: Date | null | undefined): d is Date => !!d && !Number.isNaN(d.getTime())
+
 export const MONTHS: readonly string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export const monthLabel = (d: Date): string => `${MONTHS[d.getMonth()] ?? ''} ${d.getFullYear()}`

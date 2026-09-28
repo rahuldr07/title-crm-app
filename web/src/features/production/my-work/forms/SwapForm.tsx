@@ -3,10 +3,11 @@ import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
+import { DatePicker } from '@/shared/ui/DatePicker'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Input } from '@/shared/ui/Controls'
 import { shiftOf } from '@/domain/attendance/workingDay'
-import { fmtDate } from '@/shared/lib/format'
+import { fmtDate, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import type { Person } from '@/data/types'
 import { swapSchema } from './swapSchema'
@@ -34,7 +35,7 @@ export function SwapForm({
     >
       <Fields>
         <Field label="Which day" name="date">
-          <Input field mono />
+          <DatePicker field zone={TZ2} />
         </Field>
         <Field label="Who" name="to">
           <Combobox field options={peers.map((p) => [p.id, `${p.n} — ${shiftOf(p).n}`] as const)} />

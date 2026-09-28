@@ -2,13 +2,14 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
+import { DatePicker } from '@/shared/ui/DatePicker'
 import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
 import { PRODUCTS, US_STATES } from '@/data/catalog'
 import { useCoverage } from '@/domain/counties/counties'
 import type { Client } from '@/data/types'
 import { TIERS } from '@/domain/assignment/sla'
-import { money } from '@/shared/lib/format'
+import { isDate, money, parseUsDate, TZ, usDate } from '@/shared/lib/format'
 import type { Draft } from './fromMail'
 import type { DraftField } from './newOrder'
 
@@ -75,7 +76,15 @@ export function NewOrderForm({ f, set, clients, pricing, errorOn }: Props) {
             />
           </Field>
           <Field label="Effective date">
-            <Input field mono id="n-ef" value={f.eff} onChange={(e) => set('eff', e.target.value)} />
+            <DatePicker
+              field
+              id="n-ef"
+              zone={TZ}
+              value={f.eff ? parseUsDate(f.eff) : null}
+              onChange={(d) => {
+                if (!d || isDate(d)) set('eff', d ? usDate(d) : '')
+              }}
+            />
           </Field>
           <Field
             label="Turnaround"

@@ -287,7 +287,7 @@ export default function Orders() {
           },
           ...peopleFilters,
         ]}
-        dateFilter={{ label: 'Due date', value: dueDate, onChange: setDueDate }}
+        dateFilter={{ label: 'Due date', zone: TZ, value: dueDate, onChange: setDueDate }}
         cols={[
           { l: 'Order', w: 120 },
           { l: 'Product', w: 95 },

@@ -69,6 +69,22 @@ const staff = async () => {
   await page.getByRole('heading', { name: /^Your queue/ }).waitFor({ timeout: 10_000 })
   await noDollar(page, 'my work')
 
+  await page.getByRole('button', { name: 'Swap a shift' }).click()
+  const swap = page.getByRole('dialog')
+  const day = swap.getByRole('textbox', { name: 'Which day' })
+  const typed = await day.inputValue()
+  await expect('the swap day names its zone', async () => (await swap.innerText()).includes('IST'))
+  await swap.getByRole('button', { name: 'Open calendar' }).press('Enter')
+  await expect('the calendar opens on the day in the box', async () =>
+    /selected/.test((await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) ?? ''),
+  )
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
+  await expect('a day picked with the keyboard fills the box', async () => (await day.inputValue()) !== typed && (await page.getByRole('grid').count()) === 0)
+  await swap.getByRole('textbox', { name: 'Why' }).fill('Family function')
+  await swap.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect('the swap is sent', async () => (await page.getByRole('dialog').count()) === 0)
+
   await page.getByRole('button', { name: 'Open', exact: true }).first().click()
   await expect('a queued order opens', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
   const tabs = page.getByRole('main').getByRole('tab')

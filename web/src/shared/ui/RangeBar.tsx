@@ -1,5 +1,5 @@
 import { QC_DAYS } from '@/data/quality'
-import { fmtDate, iso } from '@/shared/lib/format'
+import { fmtDate, isDate, iso, TZ } from '@/shared/lib/format'
 import {
   RANGE_PRESETS,
   rangeFloor,
@@ -10,7 +10,7 @@ import {
 } from '@/shared/lib/range'
 import { now } from '@/shared/lib/clock'
 import { Pill } from './Button'
-import { Input } from './Controls'
+import { DatePicker } from './DatePicker'
 import { Field } from './Form'
 
 export function RangeBar({
@@ -27,8 +27,8 @@ export function RangeBar({
   showCustom?: boolean
 }) {
   const r = resolveRange(value)
-  const lo = iso(rangeFloor())
-  const hi = iso(now())
+  const lo = rangeFloor()
+  const hi = now()
 
   return (
     <>
@@ -45,27 +45,25 @@ export function RangeBar({
             </Pill>
             <div className="sp" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
               <Field layout="bare" label="From" id={`${id}f`} className="gr" style={{ fontSize: 'var(--t-label)' }}>
-                <Input
+                <DatePicker
                   field
-                  mono
-                  type="date"
-                  style={{ width: 150 }}
-                  value={iso(r.from)}
+                  zone={TZ}
+                  className="w-[150px]"
+                  value={r.from}
                   min={lo}
                   max={hi}
-                  onChange={(e) => onChange(setRangeEnd(value, 'from', e.target.value))}
+                  onChange={(d) => isDate(d) && onChange(setRangeEnd(value, 'from', iso(d)))}
                 />
               </Field>
               <Field layout="bare" label="to" id={`${id}t`} className="gr" style={{ fontSize: 'var(--t-label)' }}>
-                <Input
+                <DatePicker
                   field
-                  mono
-                  type="date"
-                  style={{ width: 150 }}
-                  value={iso(r.to)}
+                  zone={TZ}
+                  className="w-[150px]"
+                  value={r.to}
                   min={lo}
                   max={hi}
-                  onChange={(e) => onChange(setRangeEnd(value, 'to', e.target.value))}
+                  onChange={(d) => isDate(d) && onChange(setRangeEnd(value, 'to', iso(d)))}
                 />
               </Field>
             </div>

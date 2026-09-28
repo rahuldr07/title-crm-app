@@ -10,7 +10,7 @@ import { Textarea as TextareaBox } from './primitives/textarea'
 
 type Own<P> = Omit<P, 'aria-label' | 'aria-labelledby' | 'aria-invalid' | 'className' | 'type'> & { 'aria-invalid'?: boolean }
 
-type TextType = 'text' | 'email' | 'password' | 'search' | 'number' | 'date' | 'tel' | 'color' | 'range'
+type TextType = 'text' | 'email' | 'password' | 'search' | 'number' | 'tel' | 'color' | 'range'
 
 export type InputProps = Own<ComponentProps<'input'>> &
   Named & {
