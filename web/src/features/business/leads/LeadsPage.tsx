@@ -70,6 +70,7 @@ function Leads() {
       c: [
         {
           v: <b>{l.co}</b>,
+          sort: l.co,
           s: `${l.contacts.length} contact${l.contacts.length === 1 ? '' : 's'} · ${l.notes.length} note${l.notes.length === 1 ? '' : 's'}`,
         },
         { v: main?.n ?? '—', s: main?.e },
@@ -77,6 +78,7 @@ function Leads() {
         { v: labelOf(LSTATUS, l.st)[0], chip: labelOf(LSTATUS, l.st)[1] },
         {
           v: fmtDate(lastTouch(l)),
+          sort: +lastTouch(l),
           mono: true,
           s: (
             <span className={tone === 'bad' ? 'bad' : tone === 'warn' ? 'warn' : undefined}>
