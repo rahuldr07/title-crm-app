@@ -232,7 +232,7 @@ export default function SignIn() {
           <h2 className="si-welcome">Welcome back</h2>
           <p className="si-sub">Sign in to your {COMPANY_NAME} Portal</p>
 
-          <Form form={form} onSubmit={handled(submit)} className="si-form">
+          <Form form={form} onSubmit={handled(submit)} className="si-form" guard={false}>
             <Field label="Work Email" id="si-email" name="email">
               <div className="si-inp">
                 <MailIcon />

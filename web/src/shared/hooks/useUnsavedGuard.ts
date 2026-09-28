@@ -5,7 +5,7 @@ import { ModalGuard, useUi } from '@/shared/ui/UiProvider'
 import { now } from '@/shared/lib/clock'
 import { refusalCount } from './useFormAlert'
 
-export function useUnsavedGuard<I extends FieldValues, O extends FieldValues>(form: UseFormReturn<I, unknown, O>) {
+export function useUnsavedGuard<I extends FieldValues, O extends FieldValues>(form: UseFormReturn<I, unknown, O>, on: boolean) {
   const { isDirty } = form.formState
   const { confirmLeave } = useUi()
   const guardRef = use(ModalGuard)
@@ -23,15 +23,15 @@ export function useUnsavedGuard<I extends FieldValues, O extends FieldValues>(fo
     () => (unsaved() ? confirmLeave().then((leave) => !leave) : false),
     [unsaved, confirmLeave],
   )
-  useBlocker({ shouldBlockFn, enableBeforeUnload: unsaved })
+  useBlocker({ shouldBlockFn, enableBeforeUnload: unsaved, disabled: !on })
 
   useEffect(() => {
-    if (!guardRef) return
+    if (!guardRef || !on) return
     guardRef.current = unsaved
     return () => {
       if (guardRef.current === unsaved) guardRef.current = null
     }
-  }, [guardRef, unsaved])
+  }, [guardRef, unsaved, on])
 
   const saving = (onSubmit: (values: O) => void) => (values: O) => {
     const before = refusalCount()

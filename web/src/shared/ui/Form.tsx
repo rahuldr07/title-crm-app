@@ -23,6 +23,7 @@ export function Form<I extends FieldValues, O extends FieldValues>({
   id,
   className,
   style,
+  guard = true,
 }: {
   form: UseFormReturn<I, unknown, O>
   onSubmit: (values: O) => void
@@ -30,8 +31,9 @@ export function Form<I extends FieldValues, O extends FieldValues>({
   id?: string
   className?: string
   style?: CSSProperties
+  guard?: boolean
 }) {
-  const { unsaved, savedAt, saving } = useUnsavedGuard(form)
+  const { unsaved, savedAt, saving } = useUnsavedGuard(form, guard)
   return (
     <FormProvider {...form}>
       <Saved value={{ unsaved, savedAt }}>
