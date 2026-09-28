@@ -3,7 +3,7 @@ import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import { CommandPalette } from './CommandPalette'
-import { useUi, type ModalSpec } from '@/shared/ui/UiProvider'
+import { ModalGuard, useUi, type ModalSpec } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { RequireAuth } from './RequireAuth'
 import { TenantScope } from './TenantScope'
@@ -70,10 +70,21 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
 }
 
 function Modals() {
-  const { modal, closeModal } = useUi()
+  const { modal, layers, guard, closeModal } = useUi()
   const [shown, setShown] = useState(modal)
   if (modal && modal !== shown) setShown(modal)
-  return shown ? <Modal spec={shown} open={modal !== null} onClose={closeModal} /> : null
+  return (
+    <>
+      {shown ? (
+        <ModalGuard value={guard}>
+          <Modal spec={shown} open={modal !== null} onClose={closeModal} />
+        </ModalGuard>
+      ) : null}
+      {layers.map((layer, i) => (
+        <Modal key={i} spec={layer} open onClose={layer.close} />
+      ))}
+    </>
+  )
 }
 
 export function AppShell() {

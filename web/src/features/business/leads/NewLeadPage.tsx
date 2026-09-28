@@ -3,7 +3,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
+import { Field, Fields, Form, FormAlert, SaveState } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Combobox } from '@/shared/ui/Combobox'
@@ -16,7 +16,7 @@ import { STALE_BAD, STALE_WARN } from '@/data/business'
 import { LSTATUS } from '@/data/budget'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { useClients } from '@/domain/company/clients'
-import { labelOf, money } from '@/shared/lib/format'
+import { labelOf, money, TZ } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { addLead, leadAge, useLeads } from '@/domain/leads/leads'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -307,6 +307,7 @@ function NewLead() {
             >
               Cancel
             </Btn>
+            <SaveState zone={TZ} className="mt-2.5 text-center" />
           </Card>
         </aside>
       </Form>

@@ -3,10 +3,13 @@ import {
   use,
   useCallback,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import { toast } from 'sonner'
+import { Btn } from './Button'
 
 export interface ModalSpec {
   title: string
@@ -14,27 +17,75 @@ export interface ModalSpec {
   footer?: ReactNode
 }
 
+interface Layer extends ModalSpec {
+  close: () => void
+}
+
+type Guard = RefObject<(() => boolean) | null>
+
 interface UiValue {
   modal: ModalSpec | null
+  layers: Layer[]
+  guard: Guard
   openModal: (spec: ModalSpec) => void
   closeModal: () => void
+  confirmLeave: () => Promise<boolean>
   toast: (message: string) => void
 }
 
 const UiContext = createContext<UiValue | null>(null)
 
+export const ModalGuard = createContext<Guard | null>(null)
+
 export function UiProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<ModalSpec | null>(null)
-  const closeModal = useCallback(() => setModal(null), [])
+  const [layers, setLayers] = useState<Layer[]>([])
+  const guard = useRef<(() => boolean) | null>(null)
+
+  const confirmLeave = useCallback(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const layer: Layer = {
+          title: 'Leave without saving?',
+          body: (
+            <>
+              <p>What you changed here has not been saved, and leaving drops it.</p>
+              <div className="mt-4.5 flex justify-end gap-[9px]">
+                <Btn variant="ghost" onClick={() => layer.close()}>
+                  Stay
+                </Btn>
+                <Btn
+                  variant="danger"
+                  onClick={() => {
+                    setLayers((all) => all.filter((l) => l !== layer))
+                    resolve(true)
+                  }}
+                >
+                  Leave
+                </Btn>
+              </div>
+            </>
+          ),
+          close: () => {
+            setLayers((all) => all.filter((l) => l !== layer))
+            resolve(false)
+          },
+        }
+        setLayers((all) => [...all, layer])
+      }),
+    [],
+  )
+
+  const closeModal = useCallback(() => {
+    if (!guard.current?.()) return setModal(null)
+    void confirmLeave().then((leave) => {
+      if (leave) setModal(null)
+    })
+  }, [confirmLeave])
 
   const value = useMemo<UiValue>(
-    () => ({
-      modal,
-      openModal: setModal,
-      closeModal,
-      toast,
-    }),
-    [modal, closeModal],
+    () => ({ modal, layers, guard, openModal: setModal, closeModal, confirmLeave, toast }),
+    [modal, layers, closeModal, confirmLeave],
   )
 
   return <UiContext value={value}>{children}</UiContext>

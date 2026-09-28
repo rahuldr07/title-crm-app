@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useWatch } from 'react-hook-form'
 import { useParams } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
@@ -12,11 +12,13 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { LSTATUS } from '@/data/budget'
 import { whoName } from '@/domain/people/roster'
-import { daysSince, fmtDate, initials, labelOf } from '@/shared/lib/format'
+import { daysSince, fmtDate, initials, labelOf, TZ } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { isStale, lastTouch, leadAge, leadById, updateLead, useLeads } from '@/domain/leads/leads'
 import type { Lead } from '@/data/types'
-import { Field, Form } from '@/shared/ui/Form'
+import { Field, Form, FormAlert, SaveState } from '@/shared/ui/Form'
+import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Checkbox, Select, Textarea } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { ContactForm } from './ContactForm'
@@ -24,6 +26,7 @@ import { LeadBanner } from './LeadBanner'
 import { LeadContacts } from './LeadContacts'
 import { LeadForm } from './LeadForm'
 import { firstContact as firstOf, newestFirst } from './leadDetail'
+import { noteSchema } from './leadForms'
 
 function LeadDetail() {
   const { leadId } = useParams({ from: '/leads/$leadId' })
@@ -32,7 +35,9 @@ function LeadDetail() {
   const { toast, openModal, closeModal } = useUi()
 
   const leads = useLeads()
-  const [draft, setDraft] = useState('')
+  const note = useZodForm(noteSchema, { t: '' })
+  const draft = useWatch({ control: note.control, name: 't' })
+  const alert = useFormAlert()
 
   const edit = (fn: (l: Lead) => Lead): boolean => {
     const refused = updateLead(me, leadId, fn)
@@ -58,14 +63,11 @@ function LeadDetail() {
     if (edit((l) => ({ ...l, flag: on }))) toast(on ? 'Flagged for follow-up' : 'Flag cleared')
   }
 
-  const addNote = () => {
-    const t = draft.trim()
-    if (!t) {
-      toast('A note needs something in it')
-      return
-    }
-    if (!edit((l) => ({ ...l, notes: [...l.notes, { w: me.id, at: now(), t }] }))) return
-    setDraft('')
+  const addNote = ({ t }: { t: string }) => {
+    if (!t) return alert.fail('A note needs something in it')
+    const refused = updateLead(me, leadId, (l) => ({ ...l, notes: [...l.notes, { w: me.id, at: now(), t }] }))
+    if (refused) return alert.fail(refused)
+    note.reset({ t: '' })
     toast('Note added — the quiet clock resets')
   }
 
@@ -221,17 +223,18 @@ function LeadDetail() {
               </div>
             </div>
             <CardBody>
-              <Form onSubmit={addNote}>
+              <Form form={note} onSubmit={addNote}>
+                <FormAlert alert={alert} bottom={10} />
                 <Textarea
                   label="Add a note"
                   id="lead-note"
                   placeholder="What happened — what they said, what you quoted, what you agreed"
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => note.setValue('t', e.target.value, { shouldDirty: true })}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
                       e.preventDefault()
-                      addNote()
+                      e.currentTarget.form?.requestSubmit()
                     }
                   }}
                 />
@@ -251,6 +254,7 @@ function LeadDetail() {
                     Adding a note resets the quiet clock
                   </span>
                 </Inline>
+                <SaveState zone={TZ} className="mt-2" />
               </Form>
             </CardBody>
             <Rows bare>

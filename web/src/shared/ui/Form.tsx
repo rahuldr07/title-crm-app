@@ -1,14 +1,14 @@
-import { isValidElement, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { createContext, isValidElement, use, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { FormProvider, useController, type ControllerRenderProps, type FieldValues, type UseFormReturn } from 'react-hook-form'
 import { Banner } from './Banner'
 import { FieldContext } from './fieldContext'
 import type { FormAlertState } from '@/shared/hooks/useFormAlert'
+import { useUnsavedGuard } from '@/shared/hooks/useUnsavedGuard'
+import { fmtTime, toIst, TZ2, type TZ } from '@/shared/lib/format'
 import { bindingOf, type FieldRole } from './naming'
 import { cx, type Space } from './style'
 
-type Submits<I extends FieldValues, O extends FieldValues> =
-  | { form?: undefined; onSubmit: () => void }
-  | { form: UseFormReturn<I, unknown, O>; onSubmit: (values: O) => void }
+const Saved = createContext<{ unsaved: boolean; savedAt: Date | null }>({ unsaved: false, savedAt: null })
 
 const reveal = (form: HTMLFormElement) => () =>
   setTimeout(() => {
@@ -16,25 +16,50 @@ const reveal = (form: HTMLFormElement) => () =>
     if (at && form.contains(at)) at.scrollIntoView({ block: 'center' })
   })
 
-export function Form<I extends FieldValues, O extends FieldValues>(
-  props: { children: ReactNode; id?: string; className?: string; style?: CSSProperties } & Submits<I, O>,
-) {
-  const form = (
-    <form
-      noValidate
-      id={props.id}
-      className={props.className}
-      style={props.style}
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (props.form) void props.form.handleSubmit(props.onSubmit, reveal(e.currentTarget))(e)
-        else props.onSubmit()
-      }}
-    >
-      {props.children}
-    </form>
+export function Form<I extends FieldValues, O extends FieldValues>({
+  form,
+  onSubmit,
+  children,
+  id,
+  className,
+  style,
+}: {
+  form: UseFormReturn<I, unknown, O>
+  onSubmit: (values: O) => void
+  children: ReactNode
+  id?: string
+  className?: string
+  style?: CSSProperties
+}) {
+  const { unsaved, savedAt, saving } = useUnsavedGuard(form)
+  return (
+    <FormProvider {...form}>
+      <Saved value={{ unsaved, savedAt }}>
+        <form
+          noValidate
+          id={id}
+          className={className}
+          style={style}
+          onSubmit={(e) => {
+            e.preventDefault()
+            void form.handleSubmit(saving(onSubmit), reveal(e.currentTarget))(e)
+          }}
+        >
+          {children}
+        </form>
+      </Saved>
+    </FormProvider>
   )
-  return props.form ? <FormProvider {...props.form}>{form}</FormProvider> : form
+}
+
+export function SaveState({ zone, className }: { zone: typeof TZ | typeof TZ2; className?: string }) {
+  const { unsaved, savedAt } = use(Saved)
+  const at = savedAt && (zone === TZ2 ? toIst(savedAt) : savedAt)
+  return (
+    <div role="status" className={cx('min-h-[1lh] text-label', className)}>
+      {unsaved ? 'Unsaved changes' : at ? `Saved · ${fmtTime(at)} ${zone}` : null}
+    </div>
+  )
 }
 
 export function Fields({ children, style }: { children: ReactNode; style?: CSSProperties }) {

@@ -1,7 +1,8 @@
 import { useWatch } from 'react-hook-form'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
+import { Field, Fields, Form, FormAlert, SaveState } from '@/shared/ui/Form'
+import { TZ2 } from '@/shared/lib/format'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Banner } from '@/shared/ui/Banner'
@@ -131,6 +132,7 @@ function NewLoan() {
               <Btn variant="ghost" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>
                 Cancel
               </Btn>
+              <SaveState zone={TZ2} className="mt-2.5 text-center" />
             </Card>
           </aside>
         </div>

@@ -1,0 +1,47 @@
+import { use, useCallback, useEffect, useRef, useState } from 'react'
+import { useBlocker } from '@tanstack/react-router'
+import type { FieldValues, UseFormReturn } from 'react-hook-form'
+import { ModalGuard, useUi } from '@/shared/ui/UiProvider'
+import { now } from '@/shared/lib/clock'
+import { refusalCount } from './useFormAlert'
+
+export function useUnsavedGuard<I extends FieldValues, O extends FieldValues>(form: UseFormReturn<I, unknown, O>) {
+  const { isDirty } = form.formState
+  const { confirmLeave } = useUi()
+  const guardRef = use(ModalGuard)
+  const dirty = useRef(isDirty)
+  const quiet = useRef(false)
+  const [savedAt, setSavedAt] = useState<Date | null>(null)
+
+  useEffect(() => {
+    dirty.current = isDirty
+    if (!isDirty) quiet.current = false
+  })
+
+  const unsaved = useCallback(() => dirty.current && !quiet.current, [])
+  const shouldBlockFn = useCallback(
+    () => (unsaved() ? confirmLeave().then((leave) => !leave) : false),
+    [unsaved, confirmLeave],
+  )
+  useBlocker({ shouldBlockFn, enableBeforeUnload: unsaved })
+
+  useEffect(() => {
+    if (!guardRef) return
+    guardRef.current = unsaved
+    return () => {
+      if (guardRef.current === unsaved) guardRef.current = null
+    }
+  }, [guardRef, unsaved])
+
+  const saving = (onSubmit: (values: O) => void) => (values: O) => {
+    const before = refusalCount()
+    quiet.current = true
+    onSubmit(values)
+    quiet.current = refusalCount() === before
+    if (!quiet.current) return
+    form.reset(form.getValues())
+    setSavedAt(now())
+  }
+
+  return { unsaved: isDirty, savedAt, saving }
+}
