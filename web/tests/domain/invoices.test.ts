@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   EMPTY_RANGE,
-  INVOICE_MONTHS,
+  invoiceMonths,
   balance,
   inRange,
   invoicesNow,
@@ -17,11 +17,12 @@ import { parseIso } from '@/shared/lib/format'
 import { INVOICES } from '@/data/business'
 import { CLIENTS } from '@/data/catalog'
 import { saveClient } from '@/domain/company/clients'
-import { recordPayment } from '@/domain/invoices/payments'
+import { recordPayment } from '@/domain/invoices/invoiceWrites'
 import { must } from './must'
 import { setClock } from './clock'
 
 const BILLING = { id: 'hw', r: 'admin' }
+const INVOICE_MONTHS = invoiceMonths(INVOICES)
 
 describe('a month’s bounds', () => {
   it('reads the label rather than the month’s position in the register', () => {
@@ -50,12 +51,12 @@ describe('a month’s bounds', () => {
 
 describe('the two faces of the filter', () => {
   it('round-trips every month through its range and back', () => {
-    for (const m of INVOICE_MONTHS) expect(rangeMonth(rangeForMonth(m))).toBe(m)
+    for (const m of INVOICE_MONTHS) expect(rangeMonth(rangeForMonth(m), INVOICE_MONTHS)).toBe(m)
   })
 
   it('calls no dates “all”, and dates matching no month “custom”', () => {
-    expect(rangeMonth(EMPTY_RANGE)).toBe('all')
-    expect(rangeMonth({ from: '2026-03-04', to: '2026-03-09' })).toBe('custom')
+    expect(rangeMonth(EMPTY_RANGE, INVOICE_MONTHS)).toBe('all')
+    expect(rangeMonth({ from: '2026-03-04', to: '2026-03-09' }, INVOICE_MONTHS)).toBe('custom')
   })
 
   it('clears the dates for “all” rather than widening them to cover everything', () => {
