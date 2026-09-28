@@ -48,6 +48,7 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
   const rows: DataRow[] = list.map((s) => ({
     id: s.id,
     onClick: () => navigate({ to: '/staff/$personId', params: { personId: s.id } }),
+    label: `Open ${s.n}’s record`,
     search: `${s.n} ${s.e ?? ''} ${s.dep.map(stageName).join(' ')}`,
     c: [
       {

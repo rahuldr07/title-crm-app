@@ -65,6 +65,7 @@ function Leads() {
         ...(['won', 'lost'].includes(l.st) ? [] : ['open']),
       ],
       onClick: () => navigate({ to: '/leads/$leadId', params: { leadId: l.id } }),
+      label: `Open the ${l.co} lead`,
       search: `${l.co} ${l.loc} ${l.contacts.map((c) => `${c.n} ${c.e}`).join(' ')}`,
       c: [
         {

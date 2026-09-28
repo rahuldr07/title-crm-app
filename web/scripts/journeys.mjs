@@ -148,7 +148,7 @@ const admin = async () => {
   console.log('\nregister rows reach their detail screen')
   await open(page, '/company')
   await tab(page, 'Staff')
-  await page.getByRole('row', { name: /^Uma Sankar / }).click()
+  await page.getByRole('row', { name: 'Open Uma Sankar’s record' }).click()
   await expect('a roster row opens the person', async () => /\/staff\//.test(page.url()))
 
   console.log('\nperson detail')
@@ -236,10 +236,9 @@ const admin = async () => {
   await expect(
     'and it heads the order register',
     async () =>
-      (await page
-        .getByRole('main')
-        .getByRole('row', { name: new RegExp(`^1 ${number} .*12 Journey St, Johnstown Cambria, PA`) })
-        .count()) === 1,
+      new RegExp(`^1\\s+${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
+        await page.getByRole('main').getByRole('row', { name: `Open order ${number}`, exact: true }).innerText({ timeout: 500 }),
+      ),
   )
 
   console.log('\nmissing records')

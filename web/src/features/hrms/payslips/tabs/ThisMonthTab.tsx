@@ -198,6 +198,7 @@ export function ThisMonthTab({
               rows={rows.map((x) => ({
                 id: x.p.id,
                 onClick: () => openPayslip(x.p.id),
+                label: `Open ${x.p.n}’s payslip for ${month}`,
                 c: [
                   {
                     raw: (

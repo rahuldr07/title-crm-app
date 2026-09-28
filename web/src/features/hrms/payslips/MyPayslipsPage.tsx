@@ -113,6 +113,7 @@ export default function MyPayslips() {
           return {
             id: m,
             onClick: () => openPayslip(m),
+            label: `Open the ${m} payslip`,
             c: [
               {
                 v: m,

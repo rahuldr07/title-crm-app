@@ -29,6 +29,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
           return {
             id: x.p.id,
             onClick: () => openPayslip(x.p.id),
+            label: `Open ${x.p.n}’s payslip`,
             c: [
               {
                 raw: (

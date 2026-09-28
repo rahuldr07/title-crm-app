@@ -50,6 +50,7 @@ export interface DataRow {
   k?: string | string[]
   c: Cell[]
   onClick?: () => void
+  label?: string | undefined
   search?: string
   className?: string | undefined
 }
@@ -265,9 +266,7 @@ export function DataTable({
                 </button>
               </span>
             ) : (
-              <span key={c.id} role="columnheader">
-                {label}
-              </span>
+              <span key={c.id} role="columnheader">{label}</span>
             )
           })}
         </div>
@@ -291,7 +290,7 @@ export function DataTable({
                   key={r.id}
                   className={cn(rowClass, r.className)}
                   style={{ gridTemplateColumns: tm }}
-                  {...(r.onClick ? pressable(r.onClick) : {})}
+                  {...(r.onClick ? { ...pressable(r.onClick), 'aria-label': r.label } : {})}
                   role="row"
                 >
                   {numbered ? (

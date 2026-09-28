@@ -168,6 +168,7 @@ function Loans() {
               rows={loanRows(sorted, staff, payments).map(({ l, person, balance, next, month }) => ({
                 id: l.id,
                 onClick: () => go({ to: '/loans/$loanId', params: { loanId: l.id } }),
+                label: `Open ${person?.n ?? whoName(l.who)}’s ${labelOf(LNKIND, l.kind)[0].toLowerCase()}`,
                 c: [
                   {
                     raw: (

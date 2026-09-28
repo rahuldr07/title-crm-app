@@ -156,6 +156,7 @@ export function OnePersonTab({
             rows={rows.map((r, i) => ({
               id: r.m,
               onClick: () => openPayslip(r.m),
+              label: `Open the ${r.m} payslip`,
               c: [
                 { v: r.m, sort: i },
                 { v: inr(r.s.gross), mono: true, sort: r.s.gross },

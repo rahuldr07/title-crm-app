@@ -90,6 +90,7 @@ export default function Orders() {
       id: o.id,
       k: stateOf(o),
       onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
+      label: `Open order ${o.id}`,
       search: `${o.id} ${o.prop} ${o.cl} ${o.co} ${o.st} ${o.pr}`,
       c: [
         { v: o.id, mono: true, s: o.cl },
