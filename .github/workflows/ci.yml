@@ -107,6 +107,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Budget
+        run: npm run budget
+
       - name: Create schema
         run: npm run db:push -- --force
 

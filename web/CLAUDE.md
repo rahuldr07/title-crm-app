@@ -67,7 +67,9 @@ All five must pass. CI runs the same five scripts rather than the commands
 behind them, so a script and CI cannot drift apart
 ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml), which runs from `web/`).
 
-CI's browser job then serves the build (`npm run preview`, :4173) and runs three
+CI's browser job first holds the build to the bundle and lab-vitals budget in
+`scripts/budget.mjs` (`npm run budget`). It then serves the build
+(`npm run preview`, :4173) and runs three
 scripts against it: `npm run smoke` (every route, as an admin),
 `npm run check:pricing` (invariant 6) and `npm run journeys`
 (`scripts/journeys.mjs`), a journey per role — staff open an order from their
