@@ -10,7 +10,7 @@ import type { Go } from '@/shared/hooks/useGo'
 import { PRODUCTS } from '@/data/catalog'
 import type { EditedOrder, OrderEdits, OrderParties } from '@/domain/orders/orders'
 import { hh, type OrderPlan } from '@/domain/assignment/sla'
-import { currentDateFormat, fmtDT, isDate, parseUsDate, toIst, TZ, TZ2, usDate } from '@/shared/lib/format'
+import { fmtDT, isDate, parseUsDate, toIst, TZ, TZ2, usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { isStatus } from './orderDetail'
 import { statusName, useStatuses } from '@/domain/company/statuses'
@@ -87,7 +87,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             <DatePicker
               field
               zone={TZ}
-              placeholder={`${currentDateFormat()} — not captured`}
+              placeholder="not captured"
               value={parties.effective ? parseUsDate(parties.effective) : null}
               disabled={!!locks.findings}
               onChange={(d) => {
@@ -99,7 +99,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             <DatePicker
               field
               zone={TZ}
-              placeholder={`${currentDateFormat()} — not captured`}
+              placeholder="not captured"
               value={parties.priorEffective ? parseUsDate(parties.priorEffective) : null}
               disabled={!!locks.findings}
               onChange={(d) => {
