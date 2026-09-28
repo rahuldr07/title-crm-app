@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Btn } from '@/shared/ui/Button'
+import { RowActions } from '@/shared/ui/RowActions'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Checkbox, Radio } from '@/shared/ui/Controls'
 import { Card, Label } from '@/shared/ui/Card'
@@ -11,6 +12,7 @@ import {
   removeLeaveType,
   saveLeaveType,
   setLeavePolicy,
+  typeInUse,
   useLeave,
   useLeavePolicy,
   useLeaveTypes,
@@ -112,7 +114,7 @@ export function LeavePolicy() {
             { l: 'Carries over', w: 110, f: 0, sort: false },
             { l: 'Encashable', w: 120, f: 0 },
             { l: 'How it behaves' },
-            { l: '', w: 110, f: 0, sort: false },
+            { l: '', w: 64, f: 0, sort: false },
           ]}
           rows={types.map((t) => ({
             id: t.k,
@@ -124,16 +126,13 @@ export function LeavePolicy() {
               { v: t.d, tone: 'gr', small: true },
               {
                 raw: (
-                  <span className="flex gap-1.5">
-                    <Btn variant="ghost" small onClick={() => editType(t)}>
-                      Edit
-                    </Btn>
-                    {requests.some((l) => l.type === t.k) ? null : (
-                      <Btn variant="danger" small onClick={() => removeType(t)}>
-                        Remove
-                      </Btn>
-                    )}
-                  </span>
+                  <RowActions
+                    name={t.n}
+                    actions={[
+                      { label: 'Edit', onSelect: () => editType(t) },
+                      { label: 'Remove', danger: true, refused: typeInUse(requests, t.k), onSelect: () => removeType(t) },
+                    ]}
+                  />
                 ),
               },
             ],

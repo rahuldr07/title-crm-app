@@ -60,7 +60,10 @@ export function ruleEffectParts(
 
 const UNREMOVABLE = ['r2', 'r3', 'r5', 'r6', 'r7']
 
-export const canRemove = (r: Rule) => !r.lock && !UNREMOVABLE.includes(r.id)
+export const toggleProblem = (r: Rule): string | null => (r.lock ? `${r.n} cannot be switched off.` : null)
+
+export const removeProblem = (r: Rule): string | null =>
+  r.lock || UNREMOVABLE.includes(r.id) ? `${r.n} cannot be removed — the engine depends on it.` : null
 
 export const covOK = (id: string, e: Exception): boolean =>
   !COVSTAGES.includes(e.stage) ||

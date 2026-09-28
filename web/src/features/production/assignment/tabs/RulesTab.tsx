@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
+import { RowActions } from '@/shared/ui/RowActions'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Rows } from '@/shared/ui/DetailList'
@@ -7,7 +8,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { placementOf } from '@/domain/orders/orders'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
-import { RULE_KIND, canRemove, ruleEffectParts, ruleProblem, ruleThen, ruleWhen, type RuleDraft } from '@/domain/assignment/ruleText'
+import { RULE_KIND, removeProblem, ruleEffectParts, ruleProblem, ruleThen, ruleWhen, toggleProblem, type RuleDraft } from '@/domain/assignment/ruleText'
 import type { Rule } from '@/data/types'
 import { useStaff } from '@/domain/people/roster'
 import { DryRunResult } from '@/features/production/assignment/DryRunResult'
@@ -198,36 +199,28 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                     })()}
                   </div>
                 </span>
-                <span className="flex gap-1.5 whitespace-nowrap">
-                  <Btn
-                    variant="ghost"
-                    small
-                    onClick={() => (r.k === 'cover' ? onTab('Levels') : startEdit(r))}
-                  >
-                    {r.k === 'cover' ? 'Levels' : 'Edit'}
-                  </Btn>
-                  {r.lock ? null : (
-                    <Btn variant="ghost" small onClick={() => {
-                      const refused = toggle(r.id)
-                      if (refused) toast(refused)
-                    }}>
-                      {r.on ? 'Turn off' : 'Turn on'}
-                    </Btn>
-                  )}
-                  {canRemove(r) ? (
-                    <Btn
-                      variant="ghost"
-                      small
-                      title={`Remove ${r.n}`}
-                      aria-label={`Remove ${r.n}`}
-                      onClick={() => {
-                        toast(remove(r.id) ?? `${r.n} removed`)
-                      }}
-                    >
-                      ×
-                    </Btn>
-                  ) : null}
-                </span>
+                <RowActions
+                  name={r.n}
+                  actions={[
+                    r.k === 'cover'
+                      ? { label: 'Edit levels', onSelect: () => onTab('Levels') }
+                      : { label: 'Edit', onSelect: () => startEdit(r) },
+                    {
+                      label: r.on ? 'Turn off' : 'Turn on',
+                      refused: toggleProblem(r),
+                      onSelect: () => {
+                        const refused = toggle(r.id)
+                        if (refused) toast(refused)
+                      },
+                    },
+                    {
+                      label: 'Remove',
+                      danger: true,
+                      refused: removeProblem(r),
+                      onSelect: () => toast(remove(r.id) ?? `${r.n} removed`),
+                    },
+                  ]}
+                />
               </div>
             )
           })}

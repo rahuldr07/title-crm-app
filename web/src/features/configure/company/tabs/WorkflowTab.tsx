@@ -2,6 +2,7 @@ import { moveStatus, useStatuses } from '@/domain/company/statuses'
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
+import { RowActions, moveActions } from '@/shared/ui/RowActions'
 import { Card, CardHead, Label } from '@/shared/ui/Card'
 import { Rows } from '@/shared/ui/DetailList'
 import { SecHead } from '@/shared/ui/PageHead'
@@ -116,40 +117,14 @@ export function WorkflowTab() {
                           {used ? ` · ${used} order${used === 1 ? '' : 's'} here now` : ''}
                         </div>
                       </span>
-                      <span className="flex gap-1.25">
-                        <Btn
-                          variant="ghost"
-                          small
-                          disabled={i === 0}
-                          aria-label={`Move ${v[0]} up`}
-                          onClick={() => refuse(moveStatus(me, k, -1))}
-                        >
-                          ↑
-                        </Btn>
-                        <Btn
-                          variant="ghost"
-                          small
-                          disabled={i === statuses.length - 1}
-                          aria-label={`Move ${v[0]} down`}
-                          onClick={() => refuse(moveStatus(me, k, 1))}
-                        >
-                          ↓
-                        </Btn>
-                        <Btn
-                          variant="ghost"
-                          small
-                          onClick={() => editStatus(k)}
-                        >
-                          Edit
-                        </Btn>
-                        <Btn
-                          variant="danger"
-                          small
-                          onClick={() => deleteStatus(k, v[0], used)}
-                        >
-                          Delete
-                        </Btn>
-                      </span>
+                      <RowActions
+                        name={v[0]}
+                        actions={[
+                          ...moveActions(v[0], i, statuses.length, (dir) => refuse(moveStatus(me, k, dir))),
+                          { label: 'Edit', onSelect: () => editStatus(k) },
+                          { label: 'Delete', danger: true, onSelect: () => deleteStatus(k, v[0], used) },
+                        ]}
+                      />
                     </div>
                   )
                 })}

@@ -27,7 +27,7 @@ export function Press({ submit, label, ...rest }: ButtonBase & Spoken & { submit
   return <Button type={submit ? 'submit' : 'button'} {...spoken(label)} {...rest} />
 }
 
-export function IconButton({ label, ...rest }: Omit<ComponentProps<'button'>, 'aria-label'> & { label: string }) {
+export function IconButton({ label, ...rest }: Omit<ComponentProps<typeof Button>, 'aria-label'> & { label: string }) {
   return (
     <Tip text={label}>
       <Button aria-label={label} {...rest} />

@@ -94,12 +94,16 @@ export function saveLeaveType(actor: Actor, next: LeaveType, k?: string): string
   return null
 }
 
-const leaveTypeInUse = (k: string): boolean => currentLeave().some((l) => l.type === k)
+export const typeInUse = (requests: readonly Leave[], k: string): string | null =>
+  requests.some((l) => l.type === k)
+    ? 'Somebody has already used that type, so it cannot be removed — the history would stop making sense.'
+    : null
 
 export function removeLeaveType(actor: Actor, k: string): string | null {
   const refused = refusal(actor, LEAVE_POLICY_EDITOR, 'Changing the leave types')
   if (refused) return refused
-  if (leaveTypeInUse(k)) return 'Somebody has already used that type, so it cannot be removed — the history would stop making sense.'
+  const used = typeInUse(currentLeave(), k)
+  if (used) return used
   store.update((s) => ({ ...s, types: s.types.filter((t) => t.k !== k) }))
   return null
 }

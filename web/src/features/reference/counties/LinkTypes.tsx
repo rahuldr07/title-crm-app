@@ -1,5 +1,6 @@
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
+import { RowActions, moveActions } from '@/shared/ui/RowActions'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
@@ -106,29 +107,13 @@ export function LinkTypes({
                   {u.missing ? ` · ${u.missing} missing` : ''}
                 </div>
               </span>
-              <span className="flex gap-1.25">
-                <Btn
-                  variant="ghost"
-                  small
-                  disabled={i === 0}
-                  aria-label={`Move ${t.n} up`}
-                  onClick={() => refuse(moveLinkType(me, t.k, -1))}
-                >
-                  ↑
-                </Btn>
-                <Btn
-                  variant="ghost"
-                  small
-                  disabled={i === linkTypes.length - 1}
-                  aria-label={`Move ${t.n} down`}
-                  onClick={() => refuse(moveLinkType(me, t.k, 1))}
-                >
-                  ↓
-                </Btn>
-                <Btn variant="ghost" small onClick={() => onView({ at: 'edit', k: t.k })}>
-                  Edit
-                </Btn>
-              </span>
+              <RowActions
+                name={t.n}
+                actions={[
+                  ...moveActions(t.n, i, linkTypes.length, (dir) => refuse(moveLinkType(me, t.k, dir))),
+                  { label: 'Edit', onSelect: () => onView({ at: 'edit', k: t.k }) },
+                ]}
+              />
             </div>
           )
         })}

@@ -48,6 +48,10 @@ function Tick() {
   )
 }
 
+export function DropdownMenuItem({ className, ...props }: ComponentProps<typeof Menu.Item>) {
+  return <Menu.Item data-slot="dropdown-menu-item" className={cn(item, className)} {...props} />
+}
+
 export function DropdownMenuCheckboxItem({ className, children, ...props }: ComponentProps<typeof Menu.CheckboxItem>) {
   return (
     <Menu.CheckboxItem data-slot="dropdown-menu-checkbox-item" className={cn(item, className)} {...props}>

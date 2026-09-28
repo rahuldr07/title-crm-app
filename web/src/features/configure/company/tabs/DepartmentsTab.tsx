@@ -1,6 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
+import { RowActions, moveActions } from '@/shared/ui/RowActions'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { SecHead } from '@/shared/ui/PageHead'
@@ -143,7 +144,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
             { l: 'People', w: 110, f: 0, sort: false },
             { l: 'Available', w: 110, f: 0, sort: false },
             { l: 'Today’s work', w: 120, f: 0, sort: false },
-            { l: '', w: 140, f: 0 },
+            { l: '', w: 64, f: 0 },
           ]}
           rows={depts.map((d, i) => {
             const h = head(d.n)
@@ -163,29 +164,13 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
                 { v: h.load || '—', mono: true },
                 {
                   raw: (
-                    <div className="flex flex-wrap gap-1.25">
-                      <Btn
-                        variant="ghost"
-                        small
-                        disabled={i === 0}
-                        aria-label={`Move ${stageName(d.n)} up`}
-                        onClick={() => refuse(moveDept(me, d.id, -1))}
-                      >
-                        ↑
-                      </Btn>
-                      <Btn
-                        variant="ghost"
-                        small
-                        disabled={i === depts.length - 1}
-                        aria-label={`Move ${stageName(d.n)} down`}
-                        onClick={() => refuse(moveDept(me, d.id, 1))}
-                      >
-                        ↓
-                      </Btn>
-                      <Btn variant="ghost" small onClick={() => editDept(d.id)}>
-                        Edit
-                      </Btn>
-                    </div>
+                    <RowActions
+                      name={stageName(d.n)}
+                      actions={[
+                        ...moveActions(stageName(d.n), i, depts.length, (dir) => refuse(moveDept(me, d.id, dir))),
+                        { label: 'Edit', onSelect: () => editDept(d.id) },
+                      ]}
+                    />
                   ),
                 },
               ],

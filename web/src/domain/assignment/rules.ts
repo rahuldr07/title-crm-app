@@ -1,7 +1,7 @@
 import { ENGINE, ENGINEOPTS, RULES } from '@/data/org'
 import { createStore, useStore } from '@/shared/lib/store'
 import { refusal, type Actor } from '@/domain/auth/permissions'
-import { canRemove, ruleProblem, type RuleDraft } from './ruleText'
+import { removeProblem, ruleProblem, toggleProblem, type RuleDraft } from './ruleText'
 import type { EngineConfig, Rule } from '@/data/types'
 
 interface RuleBook {
@@ -28,7 +28,8 @@ export function toggleRule(actor: Actor, id: string): string | null {
   if (refused) return refused
   const r = currentRules().find((x) => x.id === id)
   if (!r) return 'That rule is no longer in the list.'
-  if (r.lock) return `${r.n} cannot be switched off.`
+  const locked = toggleProblem(r)
+  if (locked) return locked
   store.update((s) => ({ ...s, rules: s.rules.map((x) => (x.id === id ? { ...x, on: !x.on } : x)) }))
   return null
 }
@@ -64,7 +65,8 @@ export function removeRule(actor: Actor, id: string): string | null {
   if (refused) return refused
   const gone = currentRules().find((x) => x.id === id)
   if (!gone) return 'That rule is no longer in the list.'
-  if (!canRemove(gone)) return `${gone.n} cannot be removed — the engine depends on it.`
+  const kept = removeProblem(gone)
+  if (kept) return kept
   store.update((s) => ({ ...s, rules: s.rules.filter((x) => x.id !== id) }))
   return null
 }
