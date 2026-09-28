@@ -1,9 +1,13 @@
 import { chromium } from 'playwright'
 import axe from 'axe-core'
+import { readFileSync } from 'node:fs'
 
 const BASE = process.env.SMOKE_URL ?? 'http://localhost:4173'
 const DEMO = process.env.SMOKE_DEMO === 'true'
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']
+const CSP = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+  .headers.flatMap((h) => h.headers)
+  .find((h) => h.key === 'Content-Security-Policy').value
 
 const routes = [
   '/dash', '/orders', '/assign', '/attend', '/payroll', '/counties', '/linkcheck',
@@ -82,11 +86,17 @@ for (const route of routes) {
   const browser = await chromium.launch(launchOptions)
   try {
     const context = await browser.newContext({ storageState })
+    await context.route(BASE + '/**', async (r) => {
+      if (r.request().resourceType() !== 'document') return r.fallback()
+      const response = await r.fetch()
+      await r.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': CSP } })
+    })
+    await context.addInitScript(() =>
+      document.addEventListener('securitypolicyviolation', (e) =>
+        console.error(`CSP violation ${e.violatedDirective} ${e.blockedURI}`),
+      ),
+    )
     const page = await context.newPage()
-    if (DEMO) {
-      await context.route('**/api/**', (r) => r.abort())
-      await fillSignIn(page)
-    }
     page.on('pageerror', (e) => problems.push(`${route} threw :: ${e.message}`))
     page.on('console', (m) => {
       const text = m.text()
@@ -94,6 +104,10 @@ for (const route of routes) {
         problems.push(`${route} logged :: ${text}`)
       }
     })
+    if (DEMO) {
+      await context.route('**/api/**', (r) => r.abort())
+      await fillSignIn(page)
+    }
 
     await page.goto(BASE + route, { waitUntil: 'domcontentloaded', timeout: 15_000 })
     await page.waitForSelector('main', { timeout: 10_000 })

@@ -96,4 +96,18 @@ describe('the repository', () => {
     const documents = files.filter((f) => /\.(md|pdf|docx?|txt)$/i.test(f) && !/(^|\/)LICENSE[^/]*$/.test(f))
     expect(documents).toEqual(['CLAUDE.md'])
   })
+
+  it('never writes raw HTML into the page', () => {
+    const offenders = files.filter(
+      (f) => f.startsWith('src/') && /dangerouslySetInnerHTML|\.innerHTML\b/.test(readFileSync(join(ROOT, f), 'utf8')),
+    )
+    expect(offenders).toEqual([])
+  })
+
+  it('names no secret in a VITE_ variable', () => {
+    const offenders = files
+      .filter((f) => f.startsWith('src/') || f === '.env.example' || f === '.env.production')
+      .flatMap((f) => readFileSync(join(ROOT, f), 'utf8').match(/VITE_\w*(SECRET|TOKEN|KEY|PASSWORD|PRIVATE)\w*/g) ?? [])
+    expect(offenders).toEqual([])
+  })
 })
