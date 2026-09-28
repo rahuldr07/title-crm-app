@@ -1,6 +1,6 @@
 import { z } from 'zod/mini'
 import type { Lead } from '@/data/types'
-import { EMAIL_ERROR, filled, isEmail } from '@/shared/lib/forms'
+import { EMAIL_ERROR, filled, isEmail, numberFrom } from '@/shared/lib/forms'
 
 const text = () => z.string().check(z.trim())
 
@@ -10,6 +10,7 @@ export const newLeadSchema = z
     loc: text(),
     st: z.custom<Lead['st']>(),
     own: z.string(),
+    deal: numberFrom(parseFloat),
     cn: text(),
     crole: text(),
     ce: text().check(z.refine((v) => !v || isEmail(v), EMAIL_ERROR)),
@@ -31,6 +32,7 @@ export const blankLead = (): NewLeadInput => ({
   loc: '',
   st: 'new',
   own: 'hw',
+  deal: '',
   cn: '',
   crole: '',
   ce: '',

@@ -5,15 +5,13 @@ export function LeadBanner({
   lead,
   age,
   stale,
-  onCopy,
-  onClients,
+  onClient,
   onToggleFlag,
 }: {
   lead: Lead
   age: number
   stale: boolean
-  onCopy: () => void
-  onClients: () => void
+  onClient: () => void
   onToggleFlag: () => void
 }) {
   return lead.st === 'won' ? (
@@ -21,15 +19,14 @@ export function LeadBanner({
       <span className="bi">✓</span>
       <div>
         <div className="bt">Won</div>
-        Create the client record separately when you are ready — this lead stays here as the history
-        of how it was won.
+        {lead.client
+          ? `${lead.co} is the client ${lead.client}.`
+          : 'Make them a client — the form starts with the company, its main contact and the deal value.'}{' '}
+        This lead stays here as the history of how it was won.
       </div>
       <div className="ba">
-        <Btn variant="ghost" small onClick={onCopy}>
-          Copy details
-        </Btn>
-        <Btn small onClick={onClients}>
-          Go to clients
+        <Btn small onClick={onClient}>
+          {lead.client ? 'Open client' : 'Create client'}
         </Btn>
       </div>
     </div>

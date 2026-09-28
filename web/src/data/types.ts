@@ -153,6 +153,7 @@ export interface Client {
   p: string
   terms: string
   active: boolean
+  deal?: number | undefined
 }
 
 export type OrderStatus =
@@ -259,6 +260,8 @@ export interface Lead {
   st: 'new' | 'contacted' | 'interested' | 'notnow' | 'lost' | 'won'
   own: string
   flag?: boolean
+  deal?: number | undefined
+  client?: string
   contacts: LeadContact[]
   notes: LeadNote[]
 }

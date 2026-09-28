@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useWatch } from 'react-hook-form'
 import { useParams } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
@@ -12,27 +13,29 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { LSTATUS } from '@/data/budget'
 import { whoName } from '@/domain/people/roster'
-import { daysSince, fmtDate, initials, labelOf, TZ } from '@/shared/lib/format'
+import { daysSince, fmtDate, initials, labelOf, money, TZ } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
-import { isStale, lastTouch, leadAge, leadById, updateLead, useLeads } from '@/domain/leads/leads'
+import { convertLead, isStale, lastTouch, leadAge, leadById, updateLead, useLeads } from '@/domain/leads/leads'
+import { useClientEditor } from '@/shared/editors/useClientEditor'
 import type { Lead } from '@/data/types'
 import { Field, Form, FormAlert, SaveState } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Checkbox, Select, Textarea } from '@/shared/ui/Controls'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Inline } from '@/shared/ui/Layout'
 import { ContactForm } from './ContactForm'
 import { LeadBanner } from './LeadBanner'
 import { LeadContacts } from './LeadContacts'
 import { LeadForm } from './LeadForm'
-import { firstContact as firstOf, newestFirst } from './leadDetail'
+import { clientDraft, firstContact as firstOf, newestFirst } from './leadDetail'
 import { noteSchema } from './leadForms'
 
 function LeadDetail() {
   const { leadId } = useParams({ from: '/leads/$leadId' })
   const navigate = useGo()
-  const { me } = useSession()
+  const { me, can } = useSession()
   const { toast, openModal, closeModal } = useUi()
+  const { editClient } = useClientEditor()
 
   const leads = useLeads()
   const note = useZodForm(noteSchema, { t: '' })
@@ -71,43 +74,10 @@ function LeadDetail() {
     toast('Note added — the quiet clock resets')
   }
 
-  const copyDetails = () =>
-    openModal({
-      title: 'Details to carry over',
-      body: (
-        <>
-          <Note bottom={14}>
-            Create the client record under Clients, then paste these in.
-          </Note>
-          <Card padded className="font-mono text-label leading-[1.9]">
-            <div>Company&nbsp;&nbsp; {lead.co}</div>
-            <div>Location&nbsp; {lead.loc}</div>
-            {lead.contacts.map((c) => (
-              <div key={`${c.n}-${c.e}`}>
-                Contact&nbsp;&nbsp; {c.n} — {c.role} — {c.e}
-                {c.p ? ` — ${c.p}` : ''}
-              </div>
-            ))}
-            <div>Notes&nbsp;&nbsp;&nbsp;&nbsp; {lead.notes.length} on the lead record</div>
-          </Card>
-        </>
-      ),
-      footer: (
-        <>
-          <Btn variant="ghost" onClick={closeModal}>
-            Close
-          </Btn>
-          <Btn
-            onClick={() => {
-              closeModal()
-              navigate({ to: '/company' })
-            }}
-          >
-            Go to clients
-          </Btn>
-        </>
-      ),
-    })
+  const toClient = () =>
+    lead.client
+      ? navigate({ to: '/clients/$clientCode', params: { clientCode: lead.client } })
+      : editClient(undefined, clientDraft(lead), (next) => convertLead(me, leadId, next))
 
   const editContact = (index: number) => {
     const existing = index >= 0 ? lead.contacts[index] : undefined
@@ -151,7 +121,7 @@ function LeadDetail() {
       body: (
         <LeadForm
           id="ld-form"
-          initial={{ co: lead.co, loc: lead.loc, st: lead.st, own: lead.own }}
+          initial={{ co: lead.co, loc: lead.loc, st: lead.st, own: lead.own, deal: lead.deal ? String(lead.deal) : '' }}
           onSave={(held) => {
             const refused = updateLead(me, leadId, (l) => ({
               ...l,
@@ -159,6 +129,7 @@ function LeadDetail() {
               loc: held.loc || '—',
               st: held.st,
               own: held.own,
+              deal: held.deal || undefined,
               flag: ['won', 'lost'].includes(held.st) ? false : !!l.flag,
             }))
             if (refused) return refused
@@ -208,8 +179,7 @@ function LeadDetail() {
         lead={lead}
         age={age}
         stale={stale}
-        onCopy={copyDetails}
-        onClients={() => navigate({ to: '/company' })}
+        onClient={toClient}
         onToggleFlag={toggleFlag}
       />
 
@@ -294,6 +264,7 @@ function LeadDetail() {
                 ['Status', <Chip kind={kind}>{label}</Chip>],
                 ['Owner', whoName(lead.own)],
                 ['Location', lead.loc],
+                ...(can('pricing') ? [['Deal value', lead.deal ? <span className="mono">{money(lead.deal)}</span> : '—'] satisfies [ReactNode, ReactNode]] : []),
                 ['First contact', <span className="mono">{firstContact ? fmtDate(firstContact) : '—'}</span>],
                 ['Last contact', <span className="mono">{fmtDate(lastTouch(lead))}</span>],
                 ['Notes', String(lead.notes.length)],

@@ -1,8 +1,10 @@
 import { LEADS, STALE_BAD, STALE_WARN } from '@/data/business'
-import { daysSince } from '@/shared/lib/format'
+import { LSTATUS } from '@/data/budget'
+import { daysSince, labelOf } from '@/shared/lib/format'
 import { createStore, useStore } from '@/shared/lib/store'
 import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
-import type { Lead } from '@/data/types'
+import { saveClient } from '@/domain/company/clients'
+import type { Client, Lead } from '@/data/types'
 
 const store = createStore<Lead[]>(LEADS)
 
@@ -34,6 +36,19 @@ export function updateLead(actor: Actor, id: string, fn: (l: Lead) => Lead): str
   if (refused) return refused
   if (!leadById(id)) return 'That lead is no longer in the book.'
   store.update((all) => all.map((l) => (l.id === id ? fn(l) : l)))
+  return null
+}
+
+export function convertLead(actor: Actor, leadId: string, client: Client): string | null {
+  const refused = refusal(actor, LEAD_CAPABILITY, 'Turning a lead into a client')
+  if (refused) return refused
+  const lead = leadById(leadId)
+  if (!lead) return 'That lead is no longer in the book.'
+  if (lead.st !== 'won') return `Only a won lead becomes a client — ${lead.co} is ${labelOf(LSTATUS, lead.st)[0].toLowerCase()}.`
+  if (lead.client) return `${lead.co} is already the client ${lead.client}.`
+  const unsaved = saveClient(actor, client)
+  if (unsaved) return unsaved
+  store.update((all) => all.map((l) => (l.id === leadId ? { ...l, client: client.n } : l)))
   return null
 }
 

@@ -1,12 +1,13 @@
 import { z } from 'zod/mini'
 import type { Lead } from '@/data/types'
-import { filled } from '@/shared/lib/forms'
+import { filled, numberFrom } from '@/shared/lib/forms'
 
 export const leadSchema = z.object({
   co: filled('A company name is required.'),
   loc: z.string().check(z.trim()),
   st: z.custom<Lead['st']>(),
   own: z.string(),
+  deal: numberFrom(parseFloat),
 })
 
 export const noteSchema = z.object({ t: z.string().check(z.trim()) })

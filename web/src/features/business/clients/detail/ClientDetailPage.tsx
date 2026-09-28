@@ -11,7 +11,7 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
-import { DataTable, type DataRow } from '@/shared/ui/DataTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -19,11 +19,11 @@ import { CLIENT_CAPABILITY, useClients } from '@/domain/company/clients'
 import { useClock, useSla } from '@/domain/assignment/turnaround'
 import { usePayments } from '@/domain/invoices/payments'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
+import { ClientInvoices } from './ClientInvoices'
 import { PrefixForm } from './PrefixForm'
 import { removePrefix, usePrefixes } from './prefixes'
-import { ISTATUS } from '@/data/business'
 import { balance, invoicesNow, outstandingOf, unbilledOrders } from '@/domain/invoices/invoices'
-import { labelOf, money, r2 } from '@/shared/lib/format'
+import { money, r2 } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Inline, Note } from '@/shared/ui/Layout'
 
@@ -36,7 +36,7 @@ const CLOCK_RUN: Record<string, string> = {
 }
 
 function ClientDetail() {
-  const { me } = useSession()
+  const { me, can } = useSession()
   const { clientCode } = useParams({ from: '/clients/$clientCode' })
   const navigate = useGo()
   const { openModal, closeModal, toast } = useUi()
@@ -164,6 +164,9 @@ function ClientDetail() {
           hint="What is still owed"
           onClick={openOutstanding}
         />
+        {can('pricing') ? (
+          <Kpi title="Deal value" value={c.deal ? money(c.deal) : '—'} detail={c.deal ? 'agreed when won' : 'not recorded'} />
+        ) : null}
       </Kpis>
 
       {unbilled ? (
@@ -268,61 +271,6 @@ function ClientDetail() {
     </Card>
   )
 
-  const invoiceRows: DataRow[] = mine.map((x) => {
-    const bal = balance(x)
-    const [label, kind] = labelOf(ISTATUS, x.st)
-    return {
-      id: x.id,
-      k: [bal > 0 ? 'owing' : 'paid', ...(x.st === 'overdue' ? ['overdue'] : [])],
-      search: `${x.id} ${x.m}`,
-      c: [
-        { v: x.id, mono: true },
-        { v: x.m, sort: x.mi },
-        { v: x.orders.toLocaleString(), mono: true },
-        { v: money(x.amt), mono: true },
-        { v: x.paid ? money(x.paid) : '—', mono: true },
-        { v: bal > 0 ? money(bal) : '—', mono: true },
-        { v: label, chip: kind },
-      ],
-    }
-  })
-
-  const invoices = (
-    <DataTable
-      noun="invoices"
-      total={mine.length}
-      min={880}
-      search="Search by invoice or month"
-      pills={[
-        { key: 'all', label: 'All', count: mine.length },
-        {
-          key: 'owing',
-          label: 'Owing',
-          count: mine.filter((x) => balance(x) > 0).length,
-          urgent: true,
-        },
-        {
-          key: 'overdue',
-          label: 'Overdue',
-          count: mine.filter((x) => x.st === 'overdue').length,
-          urgent: true,
-        },
-        { key: 'paid', label: 'Settled', count: mine.filter((x) => balance(x) <= 0).length },
-      ]}
-      cols={[
-        { l: 'Invoice', w: 150 },
-        { l: 'Month', w: 110 },
-        { l: 'Orders', w: 90 },
-        { l: 'Amount', w: 120 },
-        { l: 'Received', w: 120 },
-        { l: 'Outstanding', w: 120 },
-        { l: 'Status', w: 120 },
-      ]}
-      rows={invoiceRows}
-      emptyText={`Nothing has been invoiced to ${c.n} yet.`}
-    />
-  )
-
   const prefixTab = (
     <Card>
       <CardHead
@@ -387,7 +335,7 @@ function ClientDetail() {
       <Tabs tabs={[...TABS]} value={tab} onChange={setTab}>
         {tab === 'Overview' ? overview : null}
         {tab === 'Turnaround' ? turnaround : null}
-        {tab === 'Invoices' ? invoices : null}
+        {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} /> : null}
         {tab === 'Order prefixes' ? prefixTab : null}
       </Tabs>
     </>

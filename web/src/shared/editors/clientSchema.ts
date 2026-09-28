@@ -1,5 +1,5 @@
 import { z } from 'zod/mini'
-import { EMAIL_ERROR, freshName, isDuplicateName, isEmail, yes } from '@/shared/lib/forms'
+import { EMAIL_ERROR, freshName, isDuplicateName, isEmail, numberFrom, yes } from '@/shared/lib/forms'
 import type { Client } from '@/data/types'
 
 export const clientSchema = (clients: readonly Client[], name: string | undefined) =>
@@ -23,4 +23,5 @@ export const clientSchema = (clients: readonly Client[], name: string | undefine
     p: z.string().check(z.trim()),
     terms: z.string(),
     active: yes,
+    deal: numberFrom(parseFloat),
   })

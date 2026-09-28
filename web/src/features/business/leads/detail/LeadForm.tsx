@@ -2,6 +2,7 @@ import type { z } from 'zod/mini'
 import { LSTATUS } from '@/data/budget'
 import type { Lead } from '@/data/types'
 import { useStaff } from '@/domain/people/roster'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
@@ -9,10 +10,17 @@ import { Combobox } from '@/shared/ui/Combobox'
 import { Input, Select } from '@/shared/ui/Controls'
 import { leadSchema } from './leadForms'
 
-type LeadFields = z.output<typeof leadSchema>
-
-export function LeadForm({ id, initial, onSave }: { id: string; initial: LeadFields; onSave: (d: LeadFields) => string | null }) {
+export function LeadForm({
+  id,
+  initial,
+  onSave,
+}: {
+  id: string
+  initial: z.input<typeof leadSchema>
+  onSave: (d: z.output<typeof leadSchema>) => string | null
+}) {
   const form = useZodForm(leadSchema, initial)
+  const { can } = useSession()
   const alert = useFormAlert()
   const staff = useStaff()
   return (
@@ -38,6 +46,11 @@ export function LeadForm({ id, initial, onSave }: { id: string; initial: LeadFie
         <Field label="Owner" wide name="own">
           <Combobox field id="ld-o" options={staff.filter((s) => s.active !== false).map((s) => [s.id, s.n] as const)} />
         </Field>
+        {can('pricing') ? (
+          <Field label="Deal value (USD)" name="deal">
+            <Input field mono id="ld-d" type="number" step="1" min="0" />
+          </Field>
+        ) : null}
       </Fields>
     </Form>
   )

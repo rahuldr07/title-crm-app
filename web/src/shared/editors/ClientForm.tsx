@@ -12,34 +12,43 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { clientSchema } from './clientSchema'
 
 const TERMS = ['Net 15', 'Net 30', 'Net 45', 'Per order', 'Prepaid']
+export type ClientSave = (next: Client) => string | null
+
 export function ClientForm({
   name,
+  draft,
+  save,
   onCancel,
   onDone,
   onRemove,
 }: {
   name?: string | undefined
+  draft?: Partial<Client> | undefined
+  save?: ClientSave | undefined
   onCancel: () => void
   onDone: (message: string) => void
   onRemove: (name: string) => void
 }) {
-  const { me } = useSession()
+  const { me, can } = useSession()
   const clients = useClients()
   const c = clients.find((x) => x.n === name)
+  const from = c ?? draft
+  const deal = from?.deal
 
   const form = useZodForm(clientSchema(clients, name), {
-    n: c?.n ?? '',
-    dn: c?.dn ?? '',
-    e: c?.e ?? '',
-    p: c?.p ?? '',
-    terms: c?.terms ?? 'Net 30',
-    active: c?.active === false ? '0' : '1',
+    n: from?.n ?? '',
+    dn: from?.dn ?? '',
+    e: from?.e ?? '',
+    p: from?.p ?? '',
+    terms: from?.terms ?? 'Net 30',
+    active: from?.active === false ? '0' : '1',
+    deal: deal ? String(deal) : '',
   })
   const alert = useFormAlert()
 
-  const submit = (typed: Pick<Client, 'n' | 'dn' | 'e' | 'p' | 'terms' | 'active'>) => {
-    const next: Client = { ...(c ?? { orders: 0, inv: 0, total: 0, paid: 0 }), ...typed }
-    const refused = saveClient(me, next, name)
+  const submit = ({ deal: typedDeal, ...typed }: Pick<Client, 'n' | 'dn' | 'e' | 'p' | 'terms' | 'active'> & { deal: number }) => {
+    const next: Client = { ...(c ?? { orders: 0, inv: 0, total: 0, paid: 0 }), ...typed, deal: typedDeal || undefined }
+    const refused = save ? save(next) : saveClient(me, next, name)
     if (refused) return alert.fail(refused)
     onDone(name ? `${next.n} saved` : `${next.n} added`)
   }
@@ -78,6 +87,11 @@ export function ClientForm({
             ]}
           />
         </Field>
+        {can('pricing') ? (
+          <Field label="Deal value (USD)" name="deal">
+            <Input field mono id="c-deal" type="number" step="1" min="0" autoComplete="off" />
+          </Field>
+        ) : null}
       </Fields>
 
       {c ? (

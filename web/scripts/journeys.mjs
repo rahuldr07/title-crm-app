@@ -188,6 +188,26 @@ const admin = async () => {
   await setStatus('Won')
   await expect('winning it drops the flag', async () => (await clearFlag.count()) === 0)
 
+  console.log('\nwon lead: it becomes a client with its deal value')
+  await page.getByRole('button', { name: 'Edit details' }).click()
+  const details = page.getByRole('dialog')
+  await details.getByRole('spinbutton', { name: 'Deal value (USD)' }).fill('12000')
+  await details.getByRole('button', { name: 'Save changes' }).click()
+  await expect('the deal value is kept on the lead', says(page, /deal value\s+\$12,000/))
+  await page.getByRole('button', { name: 'Create client' }).click()
+  const convert = page.getByRole('dialog', { name: 'Add a client' })
+  await expect('the client form starts from the lead', async () =>
+    (await convert.getByRole('textbox', { name: 'Client name' }).inputValue()) === 'Vanderbilt American Title' &&
+    (await convert.getByRole('textbox', { name: 'Email' }).inputValue()) === 'orders@vandytitle.com' &&
+    (await convert.getByRole('spinbutton', { name: 'Deal value (USD)' }).inputValue()) === '12000',
+  )
+  await convert.getByRole('textbox', { name: 'Code on orders' }).fill('VAT')
+  await convert.getByRole('button', { name: 'Add client' }).click()
+  await expect('the client is created and the dialog closes', async () => (await convert.count()) === 0)
+  await page.getByRole('button', { name: 'Open client' }).click()
+  await expect('the banner opens the new client', async () => decodeURIComponent(new URL(page.url()).pathname) === '/clients/Vanderbilt American Title')
+  await expect('which carries the deal value', says(page, /deal value\s+\$12,000/))
+
   console.log('\nnew lead')
   await open(page, '/leads/new')
   const add = page.getByRole('button', { name: 'Add lead' })

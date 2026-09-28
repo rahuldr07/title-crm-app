@@ -1,15 +1,18 @@
 import { useUi } from '@/shared/ui/UiProvider'
-import { ClientForm, ClientDelete } from './ClientForm'
+import type { Client } from '@/data/types'
+import { ClientForm, ClientDelete, type ClientSave } from './ClientForm'
 
 export function useClientEditor() {
   const { openModal, closeModal, toast } = useUi()
 
-  const editClient = (name?: string) =>
+  const editClient = (name?: string, draft?: Partial<Client>, save?: ClientSave) =>
     openModal({
       title: name ? `Edit ${name}` : 'Add a client',
       body: (
         <ClientForm
           name={name}
+          draft={draft}
+          save={save}
           onCancel={closeModal}
           onDone={(m) => {
             closeModal()

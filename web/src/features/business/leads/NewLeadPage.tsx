@@ -83,7 +83,7 @@ function NewLead() {
   const staff = useStaff()
   const navigate = useGo()
   const { toast } = useUi()
-  const { me } = useSession()
+  const { me, can } = useSession()
   const leads = useLeads()
   const form = useZodForm(newLeadSchema, blankLead())
   const f = useWatch({ control: form.control, compute: (v) => v })
@@ -180,6 +180,7 @@ function NewLead() {
             st: d.st,
             own: d.own,
             flag: d.flag,
+            deal: d.deal || undefined,
             contacts: [{ n: d.cn || '—', role: d.crole || 'Contact', e: d.ce, p: d.cp, main: true }],
             notes: [{ w: d.own, at: now(), t: d.note }],
           })
@@ -207,6 +208,11 @@ function NewLead() {
                     .map(([k, v]) => [k as Lead['st'], v[0]] as const)}
                 />
               </Field>
+              {can('pricing') ? (
+                <Field label="Deal value (USD)" name="deal">
+                  <Input field mono id="nl-deal" type="number" step="1" min="0" />
+                </Field>
+              ) : null}
             </Fields>
           </Card>
 
