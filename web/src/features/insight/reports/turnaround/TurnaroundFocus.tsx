@@ -2,12 +2,9 @@ import { useStageName } from '@/domain/company/naming'
 import { useMemo } from 'react'
 import { BarRow } from '@/shared/ui/Bar'
 import { Card, Label } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { Press } from '@/shared/ui/Button'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
-import { ShowAll } from '@/shared/ui/ShowAll'
-import { useCappedList } from '@/shared/hooks/useCappedList'
+import { DataTable } from '@/shared/ui/DataTable'
 import { hh } from '@/domain/assignment/sla'
 import type { Delivery } from '@/data/deliveries'
 import { FocusHead } from '@/features/insight/reports/FocusKpis'
@@ -36,8 +33,7 @@ export function TurnaroundOutcomeFocus({
 }) {
   const list = useMemo(() => outcomeList(d, focus === 'late'), [d, focus])
   const tight = useMemo(() => tightCount(list), [list])
-  const shown = useCappedList(list)
-  const lines = useMemo(() => withOverruns(shown.shown), [shown])
+  const lines = useMemo(() => withOverruns(list), [list])
   return (
     <>
       <FocusHead
@@ -51,8 +47,14 @@ export function TurnaroundOutcomeFocus({
           : 'Tightest first — the ones at the top cleared by the smallest margin and are the ones to watch.'}
       </FocusHead>
       <SectionHead>{focus === 'late' ? 'Late' : 'On time'}</SectionHead>
-      <DeliveryRows lines={lines} />
-      <ShowAll list={shown} noun={focus === 'late' ? 'late deliveries' : 'on-time deliveries'} />
+      <DeliveryRows
+        lines={lines}
+        emptyText={
+          focus === 'late'
+            ? 'Nothing was delivered late in this range. Pick a longer range above to look further back.'
+            : 'Nothing met its promise in this range. Pick a longer range above, or open Late to see what missed.'
+        }
+      />
       <Note top={10}>
         {focus === 'late'
           ? 'Attribution is by budget, not by who was holding it at the deadline.'
@@ -61,9 +63,6 @@ export function TurnaroundOutcomeFocus({
     </>
   )
 }
-
-const WORST_COLS = '40px 105px 150px 130px 105px 105px 130px 1fr'
-const WORST_HEAD = ['#', 'Delivered', 'Order', 'Client', 'Took', 'Budget', 'Over by', 'Outcome']
 
 export function TurnaroundWorstFocus({
   worst,
@@ -80,7 +79,6 @@ export function TurnaroundWorstFocus({
   const items = useMemo(() => stageOverruns(d, worst.st), [d, worst.st])
   const whoBy = useMemo(() => overranBy(items, worst.st), [items, worst.st])
   const peak = Math.max(1, ...Object.values(whoBy))
-  const shown = useCappedList(items)
   return (
     <>
       <FocusHead title={`${stageName(worst.st)} went over budget on ${items.length} of ${d.length} deliveries`} onBack={onBack}>
@@ -115,21 +113,34 @@ export function TurnaroundWorstFocus({
         </Note>
       </Card>
       <SectionHead>Every {stageName(worst.st)} overrun, worst first</SectionHead>
-      <FlexTable cols={WORST_COLS} min={920} head={WORST_HEAD}>
-        {shown.shown.map((i, ii) => (
-          <FlexRow cols={WORST_COLS} key={i.x.id}>
-            <Cell v={ii + 1} mono tone="gr" />
-            <Cell v={fmtDate(i.x.d)} mono />
-            <Cell v={i.x.id} mono s={i.x.pr} />
-            <Cell v={i.x.cl} />
-            <Cell v={hh(i.h)} mono tone="warn" />
-            <Cell v={hh(i.c)} mono tone="gr" />
-            <Cell v={ratioText(i.ratio)} mono tone={i.ratio > 2 ? 'bad' : 'warn'} />
-            <Cell>{i.x.late ? <Chip kind="d">Delivered late</Chip> : <Chip kind="v">Absorbed</Chip>}</Cell>
-          </FlexRow>
-        ))}
-      </FlexTable>
-      <ShowAll list={shown} noun={`${stageName(worst.st)} overruns`} />
+      <DataTable
+        noun="overruns"
+        min={920}
+        cols={[
+          { l: '#', w: 40, f: 0, sort: false },
+          { l: 'Delivered', w: 105, f: 0 },
+          { l: 'Order', w: 150, f: 0 },
+          { l: 'Client', w: 130, f: 0 },
+          { l: 'Took', w: 105, f: 0 },
+          { l: 'Budget', w: 105, f: 0 },
+          { l: 'Over by', w: 130, f: 0 },
+          { l: 'Outcome' },
+        ]}
+        rows={items.map((i, ii) => ({
+          id: i.x.id,
+          c: [
+            { v: ii + 1, mono: true, tone: 'gr' },
+            { v: fmtDate(i.x.d), mono: true, sort: +i.x.d },
+            { v: i.x.id, mono: true, s: i.x.pr },
+            { v: i.x.cl, small: true },
+            { v: hh(i.h), mono: true, tone: 'warn', sort: i.h },
+            { v: hh(i.c), mono: true, tone: 'gr', sort: i.c },
+            { v: ratioText(i.ratio), mono: true, tone: i.ratio > 2 ? 'bad' : 'warn', sort: i.ratio },
+            i.x.late ? { v: 'Delivered late', chip: 'd' } : { v: 'Absorbed', chip: 'v' },
+          ],
+        }))}
+        emptyText={`${stageName(worst.st)} stayed inside its budget on every delivery in this range. Pick a longer range above to look further back.`}
+      />
       <Note top={10}>
         {items.filter((i) => !i.x.late).length} of these were absorbed by the buffer and the other
         departments. Overrunning is not the same as being late — but it spends the slack that covers
@@ -151,8 +162,7 @@ export function TurnaroundSpreadFocus({
   onBack: () => void
 }) {
   const slowest = useMemo(() => slowestFirst(d), [d])
-  const shown = useCappedList(slowest)
-  const lines = useMemo(() => withOverruns(shown.shown), [shown])
+  const lines = useMemo(() => withOverruns(slowest), [slowest])
   return (
     <>
       <FocusHead title={`How the ${d.length} turnarounds are spread`} onBack={onBack}>
@@ -182,11 +192,13 @@ export function TurnaroundSpreadFocus({
         </Note>
       </Card>
       <SectionHead>Slowest first</SectionHead>
-      <DeliveryRows lines={lines} />
+      <DeliveryRows
+        lines={lines}
+        emptyText="Nothing was delivered in this range. Pick a longer range above to see how turnaround is spread."
+      />
       <Note top={10}>
         Ordered by share of the promise used.
       </Note>
-      <ShowAll list={shown} noun="deliveries" />
     </>
   )
 }

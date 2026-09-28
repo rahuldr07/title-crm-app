@@ -7,10 +7,10 @@ import { Select } from '@/shared/ui/Controls'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { EmbedHead, SectionHead } from '@/shared/ui/PageHead'
-import { WorkFilter, WorkRow, WorkTable, WORKCOLS, useWorkFilter } from './WorkRows'
+import { WorkFilter, WorkTable, useWorkFilter } from './WorkRows'
 import { workloadCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { WorkFocus } from './WorkFocus'
 import { useLiveWork } from '@/domain/orders/liveWork'
@@ -23,8 +23,6 @@ import { labelOf } from '@/shared/lib/format'
 import { loadOf, useDayLoads } from '@/domain/orders/dayLoad'
 import { Inline, Note } from '@/shared/ui/Layout'
 
-const COLS = '180px 150px 1fr 90px 90px 90px'
-
 export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined; onOpenDept: (d: string) => void }) {
   const everyone = useStaff()
   const loads = useDayLoads(everyone)
@@ -34,7 +32,7 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
   const stageName = useStageName()
   const [sel, setSel] = useState(initial ?? 'all')
   const [focus, setFocus] = useState('all')
-  const { filter, setFilter, query, setQuery, match } = useWorkFilter()
+  const { filter, setFilter, query, setQuery, match, empty } = useWorkFilter()
 
   const picker = (
     <Select
@@ -108,38 +106,57 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
         ) : (
           <>
         <SectionHead>Everyone — completed against pending</SectionHead>
-        <FlexTable
-          cols={COLS}
+        <DataTable
+          noun="people"
           min={900}
-          head={['Staff', 'Departments', 'Completed / pending', 'Done', 'Pending', 'Total']}
-        >
-          {worked.map((x) => (
-            <FlexRow cols={COLS} key={x.s.id} onClick={() => setSel(x.s.id)}>
-              <Cell>
-                <Inline gap={8}>
-                  <Avatar
-                    name={x.s.n}
-                    title={`Open ${x.s.n}`}
-                    onClick={() => navigate({ to: '/staff/$personId', params: { personId: x.s.id } })}
-                  />
-                  <div className="v">{x.s.n}</div>
-                </Inline>
-                {x.s.avail !== 'ok' ? <div className="s">{labelOf(AVAIL, x.s.avail)[0]}</div> : null}
-              </Cell>
-              <Cell v={x.s.dep.map(stageName).join(', ')} tone="gr" />
-              <Cell>
-                <div className="split">
-                  <span className="bg-ok" style={{ width: `${x.pct}%` }} />
-                  <span className="bg-warn" style={{ width: `${100 - x.pct}%` }} />
-                </div>
-                <div className="s">{x.pct}% complete</div>
-              </Cell>
-              <Cell v={x.done} mono tone="ok" />
-              <Cell v={x.pend} mono tone={x.pend ? 'warn' : 'gr'} />
-              <Cell v={x.tot} mono />
-            </FlexRow>
-          ))}
-        </FlexTable>
+          cols={[
+            { l: 'Staff', w: 180, f: 0 },
+            { l: 'Departments', w: 150, f: 0 },
+            { l: 'Completed / pending' },
+            { l: 'Done', w: 90, f: 0 },
+            { l: 'Pending', w: 90, f: 0 },
+            { l: 'Total', w: 90, f: 0 },
+          ]}
+          rows={worked.map((x) => ({
+            id: x.s.id,
+            onClick: () => setSel(x.s.id),
+            c: [
+              {
+                raw: (
+                  <>
+                    <Inline gap={8}>
+                      <Avatar
+                        name={x.s.n}
+                        title={`Open ${x.s.n}`}
+                        onClick={() => navigate({ to: '/staff/$personId', params: { personId: x.s.id } })}
+                      />
+                      <div className="v">{x.s.n}</div>
+                    </Inline>
+                    {x.s.avail !== 'ok' ? <div className="s">{labelOf(AVAIL, x.s.avail)[0]}</div> : null}
+                  </>
+                ),
+                sort: x.s.n,
+              },
+              { v: x.s.dep.map(stageName).join(', '), small: true, tone: 'gr' },
+              {
+                raw: (
+                  <>
+                    <div className="split">
+                      <span className="bg-ok" style={{ width: `${x.pct}%` }} />
+                      <span className="bg-warn" style={{ width: `${100 - x.pct}%` }} />
+                    </div>
+                    <div className="s">{x.pct}% complete</div>
+                  </>
+                ),
+                sort: x.pct,
+              },
+              { v: x.done, mono: true, tone: 'ok' },
+              { v: x.pend, mono: true, tone: x.pend ? 'warn' : 'gr' },
+              { v: x.tot, mono: true },
+            ],
+          }))}
+          emptyText="Nobody has stage work today. People appear here as soon as the engine assigns them an order."
+        />
         <Note top={12}>
           Green is completed, amber still pending. Click anyone for their orders.
         </Note>
@@ -252,22 +269,12 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
         total={r.tot}
       />
       <WorkTable
-        cols={WORKCOLS.stage}
+        items={items}
+        mode="stage"
         min={800}
-        head={['#', 'Order', 'Stage', 'Product', 'State', 'Arrived', 'Status']}
-        empty={
-          items.length
-            ? null
-            : {
-                icon: '✓',
-                text: `Nothing ${filter === 'done' ? 'completed' : 'pending'} for ${r.s.n}.`,
-              }
-        }
-      >
-        {items.map((i, idx) => (
-          <WorkRow key={`${i.o.id}-${idx}`} item={i} mode="stage" index={idx} onOpen={openOrder} />
-        ))}
-      </WorkTable>
+        emptyText={empty(`Nothing ${filter === 'done' ? 'completed' : filter === 'pend' ? 'pending' : 'assigned'} for ${r.s.n} today.`)}
+        onOpen={openOrder}
+      />
     </>
   )
 }

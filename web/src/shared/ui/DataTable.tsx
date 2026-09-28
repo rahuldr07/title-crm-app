@@ -41,6 +41,8 @@ interface Cell {
   chip?: ChipKind
   raw?: ReactNode
   sort?: string | number | undefined
+  tone?: 'ok' | 'warn' | 'bad' | 'gr' | undefined
+  small?: boolean
 }
 
 export interface DataRow {
@@ -298,7 +300,7 @@ export function DataTable({
                         ) : x.chip ? (
                           <Chip kind={x.chip}>{x.v}</Chip>
                         ) : (
-                          <div className={`v${x.mono ? ' mono' : ''}`}>{x.v}</div>
+                          <div className={cn('v', x.mono && 'mono', x.small && 'text-small', x.tone)}>{x.v}</div>
                         )}
                         {x.s ? <div className={`s${x.bad ? ' bad' : ''}`}>{x.s}</div> : null}
                       </div>

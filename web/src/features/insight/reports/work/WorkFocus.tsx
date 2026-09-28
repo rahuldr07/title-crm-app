@@ -2,12 +2,8 @@ import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
-import { Card } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
-import { ShowAll } from '@/shared/ui/ShowAll'
-import { useCappedList } from '@/shared/hooks/useCappedList'
+import { DataTable } from '@/shared/ui/DataTable'
 import { FocusHead } from '@/features/insight/reports/FocusKpis'
 import type { WorkTask } from '@/domain/assignment/workload'
 import { useLiveWork } from '@/domain/orders/liveWork'
@@ -82,21 +78,28 @@ export function WorkFocus({
                 <Banner kind="r" icon="◷" title="What would clear these">
                   {c[1]}
                 </Banner>
-                <FlexTable
-                  cols="40px 160px 140px 150px 1fr"
+                <DataTable
+                  noun="stages"
                   min={800}
-                  head={['#', 'Order', 'Stage', 'Client', 'What happened']}
-                >
-                  {list.map((e, i) => (
-                    <FlexRow cols="40px 160px 140px 150px 1fr" key={`${e.o.id}-${e.stage}-${i}`}>
-                      <Cell v={i + 1} mono tone="gr" />
-                      <Cell v={e.o.id} mono s={e.o.pr} />
-                      <Cell v={stageName(e.stage)} />
-                      <Cell v={e.o.cl} />
-                      <Cell v={e.t} />
-                    </FlexRow>
-                  ))}
-                </FlexTable>
+                  cols={[
+                    { l: '#', w: 40, f: 0, sort: false },
+                    { l: 'Order', w: 160, f: 0 },
+                    { l: 'Stage', w: 140, f: 0 },
+                    { l: 'Client', w: 150, f: 0 },
+                    { l: 'What happened' },
+                  ]}
+                  rows={list.map((e, i) => ({
+                    id: `${e.o.id}-${e.stage}-${i}`,
+                    c: [
+                      { v: i + 1, mono: true, tone: 'gr' },
+                      { v: e.o.id, mono: true, s: e.o.pr },
+                      { v: stageName(e.stage), small: true },
+                      { v: e.o.cl, small: true },
+                      { v: e.t, small: true },
+                    ],
+                  }))}
+                  emptyText="Every stage held for this reason has been placed. Nothing here needs a person."
+                />
               </div>
             )
           })}
@@ -121,13 +124,17 @@ export function WorkFocus({
         </FocusHead>
 
         <SectionHead>Nothing on their desk — {idle.length}</SectionHead>
-        {idle.length ? (
-          <FlexTable cols="200px 190px 130px 1fr" min={720} head={['Person', 'Departments', 'Today', 'Why']}>
-            {idle.map((x) => {
-              const wk = work[x.id] ?? { done: 0, tot: 0 }
-              return (
-                <FlexRow cols="200px 190px 130px 1fr" key={x.id}>
-                  <Cell>
+        <DataTable
+          noun="people"
+          min={720}
+          cols={[{ l: 'Person', w: 200, f: 0 }, { l: 'Departments', w: 190, f: 0 }, { l: 'Today', w: 130, f: 0 }, { l: 'Why' }]}
+          rows={idle.map((x) => {
+            const wk = work[x.id] ?? { done: 0, tot: 0 }
+            return {
+              id: x.id,
+              c: [
+                {
+                  raw: (
                     <Inline gap={8}>
                       <Avatar
                         name={x.n}
@@ -136,59 +143,65 @@ export function WorkFocus({
                       />
                       <div className="v">{x.n}</div>
                     </Inline>
-                  </Cell>
-                  <Cell v={x.dep.map(stageName).join(', ')} tone="gr" />
-                  <Cell v={wk.tot || 0} mono s={`${wk.done || 0} done`} />
-                  {x.avail !== 'ok' ? (
-                    <Cell v={`${labelOf(AVAIL, x.avail)[0]} — not eligible today`} tone="warn" />
-                  ) : wk.tot ? (
-                    <Cell v={`finished all ${wk.tot} of theirs`} tone="ok" />
-                  ) : (
-                    <Cell v="never given anything — capacity going unused" tone="bad" />
-                  )}
-                </FlexRow>
-              )
-            })}
-          </FlexTable>
-        ) : (
-          <Card padded>
-            <Note margin={0}>
-              Everyone has something in hand.
-            </Note>
-          </Card>
-        )}
+                  ),
+                  sort: x.n,
+                },
+                { v: x.dep.map(stageName).join(', '), small: true, tone: 'gr' },
+                { v: wk.tot || 0, mono: true, s: `${wk.done || 0} done` },
+                x.avail !== 'ok'
+                  ? { v: `${labelOf(AVAIL, x.avail)[0]} — not eligible today`, small: true, tone: 'warn' }
+                  : wk.tot
+                    ? { v: `finished all ${wk.tot} of theirs`, small: true, tone: 'ok' }
+                    : { v: 'never given anything — capacity going unused', small: true, tone: 'bad' },
+              ],
+            }
+          })}
+          emptyText="Everyone has something in hand. Anyone who clears their queue or is never given work shows up here."
+        />
 
         <SectionHead>Working now — {busy.length}</SectionHead>
-        <FlexTable cols="200px 190px 110px 1fr" min={680} head={['Person', 'Departments', 'In hand', 'Progress']}>
-          {busy
-            .slice()
-            .sort((a, b) => (work[b.id]?.pend ?? 0) - (work[a.id]?.pend ?? 0))
-            .map((x) => {
+        <DataTable
+          noun="people"
+          min={680}
+          cols={[{ l: 'Person', w: 200, f: 0 }, { l: 'Departments', w: 190, f: 0 }, { l: 'In hand', w: 110, f: 0 }, { l: 'Progress' }]}
+          rows={busy
+            .flatMap((x) => {
               const wk = work[x.id]
-              if (!wk) return null
-              return (
-                <FlexRow cols="200px 190px 110px 1fr" key={x.id}>
-                  <Cell>
+              return wk ? [{ x, wk }] : []
+            })
+            .sort((a, b) => b.wk.pend - a.wk.pend)
+            .map(({ x, wk }) => ({
+              id: x.id,
+              c: [
+                {
+                  raw: (
                     <Inline gap={8}>
                       <Avatar name={x.n} />
                       <div className="v">{x.n}</div>
                     </Inline>
-                  </Cell>
-                  <Cell v={x.dep.map(stageName).join(', ')} tone="gr" />
-                  <Cell v={wk.pend} mono tone="warn" />
-                  <Cell>
-                    <div className="split mt-1.25">
-                      <span className="bg-ok" style={{ width: `${wk.pct}%` }} />
-                      <span className="bg-warn" style={{ width: `${100 - wk.pct}%` }} />
-                    </div>
-                    <div className="s">
-                      {wk.pct}% of {wk.tot} complete
-                    </div>
-                  </Cell>
-                </FlexRow>
-              )
-            })}
-        </FlexTable>
+                  ),
+                  sort: x.n,
+                },
+                { v: x.dep.map(stageName).join(', '), small: true, tone: 'gr' },
+                { v: wk.pend, mono: true, tone: 'warn' },
+                {
+                  raw: (
+                    <>
+                      <div className="split mt-1.25">
+                        <span className="bg-ok" style={{ width: `${wk.pct}%` }} />
+                        <span className="bg-warn" style={{ width: `${100 - wk.pct}%` }} />
+                      </div>
+                      <div className="s">
+                        {wk.pct}% of {wk.tot} complete
+                      </div>
+                    </>
+                  ),
+                  sort: wk.pct,
+                },
+              ],
+            }))}
+          emptyText="Nobody is holding unfinished work right now. New orders are assigned as they arrive."
+        />
         <Note top={10}>
           "Nobody idle" counts people holding unfinished work. Somebody who cleared their queue is not idle in
           any way worth worrying about — somebody who was never given any is.
@@ -228,33 +241,38 @@ export function WorkFocus({
   )
 }
 
-const TASK_COLS = '40px 105px 150px 140px 160px 1fr'
-const TASK_HEAD = {
-  dept: ['#', 'Arrived', 'Order', 'Client', 'Who has it', 'Status'],
-  staff: ['#', 'Arrived', 'Order', 'Client', 'Stage', 'Status'],
-}
 
 function TaskGroup({ group, mode, tasks }: { group: string; mode: 'dept' | 'staff'; tasks: TodayTask[] }) {
   const stageName = useStageName()
-  const shown = useCappedList(tasks, { keyOf: (t) => `${t.o.id}-${t.stage}` })
   return (
     <div>
       <SectionHead>
         {mode === 'dept' ? stageName(group) : whoName(group)} — {tasks.length}
       </SectionHead>
-      <FlexTable cols={TASK_COLS} min={840} head={TASK_HEAD[mode]}>
-        {shown.shown.map((a, i) => (
-          <FlexRow cols={TASK_COLS} key={`${a.o.id}-${a.stage}-${i}`}>
-            <Cell v={i + 1} mono tone="gr" />
-            <Cell v={fmtHour(a.hr)} mono />
-            <Cell v={a.o.id} mono s={a.o.pr} />
-            <Cell v={a.o.cl} />
-            <Cell v={mode === 'dept' ? whoName(a.who) : stageName(a.stage)} />
-            <Cell>{a.fin ? <Chip kind="v">Completed</Chip> : <Chip kind="r">On their desk</Chip>}</Cell>
-          </FlexRow>
-        ))}
-      </FlexTable>
-      <ShowAll list={shown} noun="stage tasks" />
+      <DataTable
+        noun="stage tasks"
+        min={840}
+        cols={[
+          { l: '#', w: 40, f: 0, sort: false },
+          { l: 'Arrived', w: 105, f: 0 },
+          { l: 'Order', w: 150, f: 0 },
+          { l: 'Client', w: 140, f: 0 },
+          { l: mode === 'dept' ? 'Who has it' : 'Stage', w: 160, f: 0 },
+          { l: 'Status' },
+        ]}
+        rows={tasks.map((a, i) => ({
+          id: `${a.o.id}-${a.stage}-${i}`,
+          c: [
+            { v: i + 1, mono: true, tone: 'gr' },
+            { v: fmtHour(a.hr), mono: true, sort: a.hr },
+            { v: a.o.id, mono: true, s: a.o.pr },
+            { v: a.o.cl, small: true },
+            { v: mode === 'dept' ? whoName(a.who) : stageName(a.stage), small: true },
+            a.fin ? { v: 'Completed', chip: 'v' } : { v: 'On their desk', chip: 'r' },
+          ],
+        }))}
+        emptyText="Nothing in this group today. Go back to the report to pick another view."
+      />
     </div>
   )
 }

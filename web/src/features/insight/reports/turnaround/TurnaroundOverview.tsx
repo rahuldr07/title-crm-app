@@ -4,15 +4,12 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Press } from '@/shared/ui/Button'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { hh } from '@/domain/assignment/sla'
 import type { Delivery } from '@/data/deliveries'
 import { groupRows, worstLate, type StageRow } from './deliveryStats'
 import { fmtDate } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
-
-const LATE_COLS = '40px 130px 130px 110px 120px 130px 1fr'
-const LATE_HEAD = ['#', 'Delivered', 'Order', 'Promise', 'Took', 'Over by', 'Where it went']
 
 function TurnaroundGroup({
   d,
@@ -144,48 +141,58 @@ export function TurnaroundOverview({
         <TurnaroundGroup d={d} by="pr" label="product" pct={pct} late={late.length} med={med} />
       </div>
 
+      <SectionHead>
+        {late.length ? `The ${Math.min(late.length, 12)} worst overruns` : 'Worst overruns'}
+      </SectionHead>
+      <DataTable
+        noun="late deliveries"
+        min={860}
+        cols={[
+          { l: '#', w: 40, f: 0, sort: false },
+          { l: 'Delivered', w: 130, f: 0 },
+          { l: 'Order', w: 130, f: 0 },
+          { l: 'Promise', w: 110, f: 0 },
+          { l: 'Took', w: 120, f: 0 },
+          { l: 'Over by', w: 130, f: 0 },
+          { l: 'Where it went' },
+        ]}
+        rows={worstLate(late, 12).map(({ x, over: bad }, xi) => {
+          const [top] = bad
+          return {
+            id: x.id,
+            c: [
+              { v: xi + 1, mono: true, tone: 'gr' },
+              { v: fmtDate(x.d), mono: true, sort: +x.d },
+              { v: x.id, mono: true, s: `${x.cl} · ${x.pr}` },
+              { v: `${x.slaH}h`, mono: true, sort: x.slaH },
+              { v: hh(x.hrs), mono: true, tone: 'bad', sort: x.hrs },
+              { v: `+${hh(x.hrs - x.slaH)}`, mono: true, tone: 'warn', sort: x.hrs - x.slaH },
+              {
+                raw: (
+                  <div className="v text-small">
+                    {top ? (
+                      <>
+                        <b>{stageName(top.st)}</b> took {hh(top.h)} against {hh(top.c)}
+                        {bad.length > 1 ? <span className="gr"> +{bad.length - 1} more over</span> : null}
+                      </>
+                    ) : (
+                      <span className="gr">no single stage — a doc request held it</span>
+                    )}
+                  </div>
+                ),
+                sort: top ? top.h - top.c : 0,
+              },
+            ],
+          }
+        })}
+        emptyText="Nothing was late in this range. Pick a longer range above to look further back."
+      />
       {late.length ? (
-        <>
-          <SectionHead>The {Math.min(late.length, 12)} worst overruns</SectionHead>
-          <FlexTable cols={LATE_COLS} min={860} head={LATE_HEAD}>
-            {worstLate(late, 12).map(({ x, over: bad }, xi) => {
-              const [top] = bad
-              return (
-                <FlexRow cols={LATE_COLS} key={x.id}>
-                  <Cell v={xi + 1} mono tone="gr" />
-                  <Cell v={fmtDate(x.d)} mono />
-                  <Cell v={x.id} mono s={`${x.cl} · ${x.pr}`} />
-                  <Cell v={`${x.slaH}h`} mono />
-                  <Cell v={hh(x.hrs)} mono tone="bad" />
-                  <Cell v={`+${hh(x.hrs - x.slaH)}`} mono tone="warn" />
-                  <Cell>
-                    <div className="v text-small">
-                      {top ? (
-                        <>
-                          <b>{stageName(top.st)}</b> took {hh(top.h)} against {hh(top.c)}
-                          {bad.length > 1 ? <span className="gr"> +{bad.length - 1} more over</span> : null}
-                        </>
-                      ) : (
-                        <span className="gr">no single stage — a doc request held it</span>
-                      )}
-                    </div>
-                  </Cell>
-                </FlexRow>
-              )
-            })}
-          </FlexTable>
-          <Note top={10}>
-            Every late delivery is attributed to the stage that actually overran, not to whoever happened
-            to be holding it at the deadline.
-          </Note>
-        </>
-      ) : (
-        <Card padded top={18}>
-          <Note margin={0}>
-            Nothing was late in this range.
-          </Note>
-        </Card>
-      )}
+        <Note top={10}>
+          Every late delivery is attributed to the stage that actually overran, not to whoever happened
+          to be holding it at the deadline.
+        </Note>
+      ) : null}
     </>
   )
 }

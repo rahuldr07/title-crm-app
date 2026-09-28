@@ -2,11 +2,10 @@ import { useStageName } from '@/domain/company/naming'
 import { Banner } from '@/shared/ui/Banner'
 import { BarGrid, BarRow } from '@/shared/ui/Bar'
 import { Card, Label } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { Press } from '@/shared/ui/Button'
 import { Rows } from '@/shared/ui/DetailList'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { FocusHead } from '@/features/insight/reports/FocusKpis'
 import { RatingMarks } from '@/shared/ui/RatingsTable'
 import { MarkSpread } from './QcFocus'
@@ -71,40 +70,53 @@ export function QcTeamFocus({
         <SectionHead>
           Delivered — {dels.length}, of which {late.length} late
         </SectionHead>
-        <FlexTable
-          cols="40px 110px 150px 150px 110px 110px 130px 1fr"
+        <DataTable
+          noun="deliveries"
           min={940}
-          head={['#', 'Date', 'Order', 'Client', 'Promise', 'Took', 'Outcome', 'Rated']}
-        >
-          {dels
+          cols={[
+            { l: '#', w: 40, f: 0, sort: false },
+            { l: 'Date', w: 110, f: 0 },
+            { l: 'Order', w: 150, f: 0 },
+            { l: 'Client', w: 150, f: 0 },
+            { l: 'Promise', w: 110, f: 0 },
+            { l: 'Took', w: 110, f: 0 },
+            { l: 'Outcome', w: 130, f: 0 },
+            { l: 'Rated' },
+          ]}
+          rows={dels
             .slice()
             .sort((a, b) => +b.d - +a.d)
             .map((x, xi) => {
               const rated = rows.filter((y) => y.order === x.id)
-              return (
-                <FlexRow cols="40px 110px 150px 150px 110px 110px 130px 1fr" key={x.id}>
-                  <Cell v={xi + 1} mono tone="gr" />
-                  <Cell v={fmtDate(x.d)} mono />
-                  <Cell v={x.id} mono s={x.pr} />
-                  <Cell v={x.cl} />
-                  <Cell v={`${x.slaH}h`} mono />
-                  <Cell v={hh(x.hrs)} mono tone={x.late ? 'bad' : 'ok'} />
-                  <Cell>{x.late ? <Chip kind="d">Late</Chip> : <Chip kind="v">On time</Chip>}</Cell>
-                  <Cell>
-                    <div className="v text-small">
-                      {rated.length === 2 ? (
-                        <span className="ok">both checks rated</span>
-                      ) : rated.length === 1 && rated[0] ? (
-                        <span className="warn">1 of 2 — {stageName(rated[0].stage)} only</span>
-                      ) : (
-                        <span className="bad">neither check rated</span>
-                      )}
-                    </div>
-                  </Cell>
-                </FlexRow>
-              )
+              return {
+                id: x.id,
+                c: [
+                  { v: xi + 1, mono: true, tone: 'gr' },
+                  { v: fmtDate(x.d), mono: true, sort: +x.d },
+                  { v: x.id, mono: true, s: x.pr },
+                  { v: x.cl, small: true },
+                  { v: `${x.slaH}h`, mono: true, sort: x.slaH },
+                  { v: hh(x.hrs), mono: true, tone: x.late ? 'bad' : 'ok', sort: x.hrs },
+                  x.late ? { v: 'Late', chip: 'd' } : { v: 'On time', chip: 'v' },
+                  {
+                    raw: (
+                      <div className="v text-small">
+                        {rated.length === 2 ? (
+                          <span className="ok">both checks rated</span>
+                        ) : rated.length === 1 && rated[0] ? (
+                          <span className="warn">1 of 2 — {stageName(rated[0].stage)} only</span>
+                        ) : (
+                          <span className="bad">neither check rated</span>
+                        )}
+                      </div>
+                    ),
+                    sort: rated.length,
+                  },
+                ],
+              }
             })}
-        </FlexTable>
+          emptyText="Nothing was delivered in this range. Pick a longer range above to see what was delivered and rated."
+        />
         <Note top={10}>
           Two checks are expected on every delivery — one on the search, one on the typing. The right-hand
           column is where the {cover}% coverage figure comes from.
@@ -163,24 +175,32 @@ export function QcTeamFocus({
           </Note>
         </Card>
         <SectionHead>Every unrated check</SectionHead>
-        <FlexTable
-          cols="40px 110px 160px 150px 130px 1fr"
+        <DataTable
+          noun="checks"
           min={800}
-          head={['#', 'Delivered', 'Order', 'Client', 'Stage', 'Whose work']}
-        >
-          {gaps
+          cols={[
+            { l: '#', w: 40, f: 0, sort: false },
+            { l: 'Delivered', w: 110, f: 0 },
+            { l: 'Order', w: 160, f: 0 },
+            { l: 'Client', w: 150, f: 0 },
+            { l: 'Stage', w: 130, f: 0 },
+            { l: 'Whose work' },
+          ]}
+          rows={gaps
             .sort((a, b) => +b.d.d - +a.d.d)
-            .map((g, i) => (
-              <FlexRow cols="40px 110px 160px 150px 130px 1fr" key={`${g.d.id}-${g.st}-${i}`}>
-                <Cell v={i + 1} mono tone="gr" />
-                <Cell v={fmtDate(g.d.d)} mono />
-                <Cell v={g.d.id} mono s={g.d.pr} />
-                <Cell v={g.d.cl} />
-                <Cell v={stageName(g.st)} />
-                <Cell v={g.who} />
-              </FlexRow>
-            ))}
-        </FlexTable>
+            .map((g, i) => ({
+              id: `${g.d.id}-${g.st}-${i}`,
+              c: [
+                { v: i + 1, mono: true, tone: 'gr' },
+                { v: fmtDate(g.d.d), mono: true, sort: +g.d.d },
+                { v: g.d.id, mono: true, s: g.d.pr },
+                { v: g.d.cl, small: true },
+                { v: stageName(g.st), small: true },
+                { v: g.who, small: true },
+              ],
+            }))}
+          emptyText="Every check in this range has a rating. Pick a longer range above to look further back."
+        />
       </>
     )
   }
@@ -272,32 +292,42 @@ export function QcTeamFocus({
           </Rows>
         </Card>
       ) : null}
-      <FlexTable
-        cols="40px 105px 150px 140px 120px 110px 1fr"
+      <DataTable
+        noun="defects"
         min={940}
-        head={['#', 'Date', 'Order', 'Who', 'Stage', 'Marks', 'What the rater said']}
-      >
-        {list.map((x, i) => (
-          <FlexRow cols="40px 105px 150px 140px 120px 110px 1fr" key={`${x.order}-${i}`}>
-            <Cell v={i + 1} mono tone="gr" />
-            <Cell v={fmtDate(x.d)} mono />
-            <Cell v={x.order} mono s={`${x.cl} · ${x.pr}`} />
-            <Cell>
-              <Press
-                className="text-small"
-                style={{ color: 'var(--brand)' }}
-                onClick={() => onOpenPerson(x.onName)}
-              >
-                {x.onName}
-              </Press>
-              <div className="s">by {x.byName}</div>
-            </Cell>
-            <Cell v={stageName(x.stage)} />
-            <RatingMarks x={x} />
-            <Cell v={x.note ?? 'no reason recorded'} tone="bad" s={x.crit ?? undefined} />
-          </FlexRow>
-        ))}
-      </FlexTable>
+        cols={[
+          { l: '#', w: 40, f: 0, sort: false },
+          { l: 'Date', w: 105, f: 0 },
+          { l: 'Order', w: 150, f: 0 },
+          { l: 'Who', w: 140, f: 0 },
+          { l: 'Stage', w: 120, f: 0 },
+          { l: 'Marks', w: 110, f: 0 },
+          { l: 'What the rater said' },
+        ]}
+        rows={list.map((x, i) => ({
+          id: `${x.order}-${i}`,
+          c: [
+            { v: i + 1, mono: true, tone: 'gr' },
+            { v: fmtDate(x.d), mono: true, sort: +x.d },
+            { v: x.order, mono: true, s: `${x.cl} · ${x.pr}` },
+            {
+              raw: (
+                <>
+                  <Press className="text-small text-brand" onClick={() => onOpenPerson(x.onName)}>
+                    {x.onName}
+                  </Press>
+                  <div className="s">by {x.byName}</div>
+                </>
+              ),
+              sort: x.onName,
+            },
+            { v: stageName(x.stage), small: true },
+            { raw: <RatingMarks x={x} />, sort: x.acc + x.comp + x.fmt },
+            { v: x.note ?? 'no reason recorded', small: true, tone: 'bad', s: x.crit ?? undefined },
+          ],
+        }))}
+        emptyText="No defects were logged in this range — every mark was a 4 or 5. Pick a longer range above to look further back."
+      />
       <Note top={10}>
         Click a name to see everything about that person. A reason appearing more than once is a process
         problem — the same mistake made by different people is not a coincidence.

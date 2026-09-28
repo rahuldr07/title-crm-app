@@ -2,15 +2,13 @@ import { useStageName } from '@/domain/company/naming'
 import { BarRow } from '@/shared/ui/Bar'
 import { Card } from '@/shared/ui/Card'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { ASSIGN_STAGES } from '@/data/org'
 import { median } from '@/shared/lib/stats'
 import { hh } from '@/domain/assignment/sla'
 import type { StageWork } from '@/domain/quality/quality'
 import { fmtDate, ratioText } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
-
-const LATE_COLS = '40px 120px 140px 130px 130px 1fr'
 
 export function QcStaffBudget({ t }: { t: StageWork }) {
   const stageName = useStageName()
@@ -64,30 +62,41 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
       {t.causedLate ? (
         <>
           <SectionHead>Late deliveries where their stage overran</SectionHead>
-          <FlexTable
-            cols={LATE_COLS}
+          <DataTable
+            noun="late deliveries"
             min={800}
-            head={['#', 'Delivered', 'Order', 'Stage', 'Took', 'Against a budget of']}
-          >
-            {t.items
+            cols={[
+              { l: '#', w: 40, f: 0, sort: false },
+              { l: 'Delivered', w: 120, f: 0 },
+              { l: 'Order', w: 140, f: 0 },
+              { l: 'Stage', w: 130, f: 0 },
+              { l: 'Took', w: 130, f: 0 },
+              { l: 'Against a budget of' },
+            ]}
+            rows={t.items
               .filter((x) => x.over && x.d.late)
               .slice(0, 10)
-              .map((x, i) => (
-                <FlexRow cols={LATE_COLS} key={`${x.d.id}-${x.st}-${i}`}>
-                  <Cell v={i + 1} mono tone="gr" />
-                  <Cell v={fmtDate(x.d.d)} mono />
-                  <Cell v={x.d.id} mono s={`${x.d.cl} · ${x.d.pr}`} />
-                  <Cell v={stageName(x.st)} />
-                  <Cell v={hh(x.h)} mono tone="warn" />
-                  <Cell>
-                    <div className="v mono text-small">
-                      {hh(x.budget)}{' '}
-                      <span className={x.ratio > 2 ? 'bad' : 'warn'}>· {ratioText(x.ratio, 1)}</span>
-                    </div>
-                  </Cell>
-                </FlexRow>
-              ))}
-          </FlexTable>
+              .map((x, i) => ({
+                id: `${x.d.id}-${x.st}-${i}`,
+                c: [
+                  { v: i + 1, mono: true, tone: 'gr' },
+                  { v: fmtDate(x.d.d), mono: true, sort: +x.d.d },
+                  { v: x.d.id, mono: true, s: `${x.d.cl} · ${x.d.pr}` },
+                  { v: stageName(x.st), small: true },
+                  { v: hh(x.h), mono: true, tone: 'warn', sort: x.h },
+                  {
+                    raw: (
+                      <div className="v mono text-small">
+                        {hh(x.budget)}{' '}
+                        <span className={x.ratio > 2 ? 'bad' : 'warn'}>· {ratioText(x.ratio, 1)}</span>
+                      </div>
+                    ),
+                    sort: x.budget,
+                  },
+                ],
+              }))}
+            emptyText="None of their stages overran on a late delivery in this range. Pick a longer range above to look further back."
+          />
           <Note top={10}>
             An order can be late without this list growing — a stage that stayed inside its budget is not
             the reason the order missed.

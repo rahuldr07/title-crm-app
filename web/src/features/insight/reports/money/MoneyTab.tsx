@@ -1,4 +1,4 @@
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { invoicesNow } from '@/domain/invoices/invoices'
@@ -9,11 +9,15 @@ import { PAYMONTHS } from '@/data/hrms'
 import { useClients } from '@/domain/company/clients'
 import { usePayments } from '@/domain/invoices/payments'
 import { useReportExport } from '@/features/insight/reports/reportExport'
-import { moneyByClient, moneyByMonth, moneyCsv, moneyTotal } from './money'
+import { moneyByClient, moneyByMonth, moneyCsv, moneyTotal, type MoneyRow } from './money'
 import { Note } from '@/shared/ui/Layout'
 
-const MONTH_COLS = '120px 90px 90px 1fr 1fr 1fr 1fr 1fr'
-const CLIENT_COLS = '1.2fr 90px 90px 1fr 1fr 1fr 1fr'
+const moneyCells = (x: MoneyRow): DataRow['c'] => [
+  { v: money(x.billed), mono: true, sort: x.billed },
+  { v: money(x.paid), mono: true, tone: x.paid ? 'ok' : undefined, sort: x.paid },
+  { v: x.owed ? money(x.owed) : '—', mono: true, tone: x.owed ? 'warn' : undefined, sort: x.owed },
+  { v: x.overdue ? money(x.overdue) : '—', mono: true, tone: x.overdue ? 'bad' : undefined, sort: x.overdue },
+]
 
 export function MoneyTab() {
   const clients = useClients()
@@ -42,24 +46,31 @@ export function MoneyTab() {
       </Kpis>
 
       <SectionHead>By month</SectionHead>
-      <FlexTable
-        cols={MONTH_COLS}
+      <DataTable
+        noun="months"
         min={900}
-        head={['Month', 'Invoices', 'Orders', 'Billed', 'Paid against it', 'Still owed', 'Overdue', 'Payroll cost']}
-      >
-        {months.map((x) => (
-          <FlexRow cols={MONTH_COLS} key={x.m}>
-            <Cell v={x.m} />
-            <Cell v={x.invoices} mono />
-            <Cell v={x.orders.toLocaleString()} mono />
-            <Cell v={money(x.billed)} mono />
-            <Cell v={money(x.paid)} mono tone={x.paid ? 'ok' : undefined} />
-            <Cell v={x.owed ? money(x.owed) : '—'} mono tone={x.owed ? 'warn' : undefined} />
-            <Cell v={x.overdue ? money(x.overdue) : '—'} mono tone={x.overdue ? 'bad' : undefined} />
-            <Cell v={payrollCost(x.m)} mono />
-          </FlexRow>
-        ))}
-      </FlexTable>
+        cols={[
+          { l: 'Month', w: 120, f: 0 },
+          { l: 'Invoices', w: 90, f: 0 },
+          { l: 'Orders', w: 90, f: 0 },
+          { l: 'Billed' },
+          { l: 'Paid against it' },
+          { l: 'Still owed' },
+          { l: 'Overdue' },
+          { l: 'Payroll cost' },
+        ]}
+        rows={months.map((x, i) => ({
+          id: x.m,
+          c: [
+            { v: x.m, small: true, sort: i },
+            { v: x.invoices, mono: true },
+            { v: x.orders.toLocaleString(), mono: true },
+            ...moneyCells(x),
+            { v: payrollCost(x.m), mono: true },
+          ],
+        }))}
+        emptyText="No invoices have been raised yet, so there is nothing to total by month. Invoices raised on the Billing screen appear here."
+      />
       <Note plain top={10}>
         “Paid against it” is what has been paid on that month’s invoices, whenever it arrived — the register
         records how much of an invoice is paid, not the day the money came in. Payroll cost is in rupees and
@@ -67,19 +78,29 @@ export function MoneyTab() {
       </Note>
 
       <SectionHead>By client</SectionHead>
-      <FlexTable cols={CLIENT_COLS} min={820} head={['Client', 'Invoices', 'Orders', 'Billed', 'Paid', 'Still owed', 'Overdue']}>
-        {byClient.map((x) => (
-          <FlexRow cols={CLIENT_COLS} key={x.cl}>
-            <Cell v={x.cl} />
-            <Cell v={x.invoices} mono />
-            <Cell v={x.orders.toLocaleString()} mono />
-            <Cell v={money(x.billed)} mono />
-            <Cell v={money(x.paid)} mono tone={x.paid ? 'ok' : undefined} />
-            <Cell v={x.owed ? money(x.owed) : '—'} mono tone={x.owed ? 'warn' : undefined} />
-            <Cell v={x.overdue ? money(x.overdue) : '—'} mono tone={x.overdue ? 'bad' : undefined} />
-          </FlexRow>
-        ))}
-      </FlexTable>
+      <DataTable
+        noun="clients"
+        min={820}
+        cols={[
+          { l: 'Client', f: 1.2 },
+          { l: 'Invoices', w: 90, f: 0 },
+          { l: 'Orders', w: 90, f: 0 },
+          { l: 'Billed' },
+          { l: 'Paid' },
+          { l: 'Still owed' },
+          { l: 'Overdue' },
+        ]}
+        rows={byClient.map((x) => ({
+          id: x.cl,
+          c: [
+            { v: x.cl, small: true },
+            { v: x.invoices, mono: true },
+            { v: x.orders.toLocaleString(), mono: true },
+            ...moneyCells(x),
+          ],
+        }))}
+        emptyText="No client has been invoiced yet. Raise invoices on the Billing screen and each client's totals appear here."
+      />
     </>
   )
 }

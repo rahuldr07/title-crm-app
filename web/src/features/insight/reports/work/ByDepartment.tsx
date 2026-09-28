@@ -8,10 +8,10 @@ import { Btn } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Controls'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { EmbedHead, SectionHead } from '@/shared/ui/PageHead'
-import { WorkFilter, WorkRow, WorkTable, WORKCOLS, useWorkFilter } from './WorkRows'
+import { WorkFilter, WorkTable, useWorkFilter } from './WorkRows'
 import { workloadCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { WorkFocus } from './WorkFocus'
 import { useLiveWork } from '@/domain/orders/liveWork'
@@ -22,8 +22,7 @@ import { capacityTone } from '@/domain/orders/metrics'
 import { labelOf } from '@/shared/lib/format'
 import { loadOf, teamLoad, useDayLoads } from '@/domain/orders/dayLoad'
 import { Inline, Note } from '@/shared/ui/Layout'
-
-const PEOPLE_COLS = '190px 1fr 85px 85px 130px'
+import { deptLoadRows } from './workload'
 
 const FOCI = ['all', 'done', 'pend', 'exc']
 
@@ -46,7 +45,7 @@ export function ByDepartment({
   const stageName = useStageName()
   const [sel, setSel] = useState(initial ?? 'all')
   const [focus, setFocus] = useState(initialFocus && FOCI.includes(initialFocus) ? initialFocus : 'all')
-  const { filter, setFilter, query, setQuery, match } = useWorkFilter()
+  const { filter, setFilter, query, setQuery, match, empty } = useWorkFilter()
 
   const picker = (
     <Select
@@ -132,59 +131,66 @@ export function ByDepartment({
         ) : (
           <>
         <SectionHead>Every department — completed against pending</SectionHead>
-        <FlexTable
-          cols="150px 110px 1fr 85px 85px 85px 130px"
+        <DataTable
+          noun="departments"
           min={1000}
-          head={['Department', 'People', 'Completed / pending', 'Done', 'Pending', 'Unplaced', 'Capacity used']}
-        >
-          {depts.map((x) => {
-            const used = teamLoad(loads, x.free)
-            const cu = x.cap ? Math.round((used / x.cap) * 100) : 0
-            return (
-              <FlexRow
-                cols="150px 110px 1fr 85px 85px 85px 130px"
-                key={x.d}
-                onClick={() => setSel(x.d)}
-              >
-                <Cell v={<b>{stageName(x.d)}</b>} s={x.auto ? undefined : 'exception branch'} />
-                <Cell
-                  v={
-                    <>
-                      {x.avail}
-                      <span className="gr"> / {x.staff.length}</span>
-                    </>
-                  }
-                  s="available"
-                  mono
-                />
-                <Cell>
-                  {x.tot ? (
-                    <>
-                      <div className="split">
-                        <span className="bg-ok" style={{ width: `${x.pct}%` }} />
-                        <span className="bg-warn" style={{ width: `${100 - x.pct}%` }} />
-                      </div>
-                      <div className="s">{x.pct}% complete</div>
-                    </>
-                  ) : (
-                    <span className="gr text-small">
-                      not auto-assigned
-                    </span>
-                  )}
-                </Cell>
-                <Cell v={x.done || '—'} mono tone="ok" />
-                <Cell v={x.pend || '—'} mono tone={x.pend ? 'warn' : 'gr'} />
-                <Cell v={openIn(x.d) || '—'} mono tone={openIn(x.d) ? 'bad' : 'gr'} />
-                <Cell>
-                  <Bar value={used} max={x.cap} color={capacityTone(cu).fill} />
-                  <div className="s">
-                    {used} of {x.cap}
-                  </div>
-                </Cell>
-              </FlexRow>
-            )
-          })}
-        </FlexTable>
+          cols={[
+            { l: 'Department', w: 150, f: 0 },
+            { l: 'People', w: 110, f: 0 },
+            { l: 'Completed / pending' },
+            { l: 'Done', w: 85, f: 0 },
+            { l: 'Pending', w: 85, f: 0 },
+            { l: 'Unplaced', w: 85, f: 0 },
+            { l: 'Capacity used', w: 130, f: 0 },
+          ]}
+          rows={deptLoadRows(depts, loads, open).map(({ x, used, unplaced }) => ({
+            id: x.d,
+            onClick: () => setSel(x.d),
+            c: [
+              { v: <b>{stageName(x.d)}</b>, small: true, s: x.auto ? undefined : 'exception branch', sort: stageName(x.d) },
+              {
+                v: (
+                  <>
+                    {x.avail}
+                    <span className="gr"> / {x.staff.length}</span>
+                  </>
+                ),
+                s: 'available',
+                mono: true,
+                sort: x.avail,
+              },
+              {
+                raw: x.tot ? (
+                  <>
+                    <div className="split">
+                      <span className="bg-ok" style={{ width: `${x.pct}%` }} />
+                      <span className="bg-warn" style={{ width: `${100 - x.pct}%` }} />
+                    </div>
+                    <div className="s">{x.pct}% complete</div>
+                  </>
+                ) : (
+                  <span className="gr text-small">not auto-assigned</span>
+                ),
+                sort: x.tot ? x.pct : undefined,
+              },
+              { v: x.done || '—', mono: true, tone: 'ok' },
+              { v: x.pend || '—', mono: true, tone: x.pend ? 'warn' : 'gr' },
+              { v: unplaced || '—', mono: true, tone: unplaced ? 'bad' : 'gr' },
+              {
+                raw: (
+                  <>
+                    <Bar value={used} max={x.cap} color={capacityTone(x.cap ? Math.round((used / x.cap) * 100) : 0).fill} />
+                    <div className="s">
+                      {used} of {x.cap}
+                    </div>
+                  </>
+                ),
+                sort: x.cap ? used / x.cap : 0,
+              },
+            ],
+          }))}
+          emptyText="No department has been set up yet. Add departments under Company, and their work appears here."
+        />
         <Note top={12}>
           {stageName('Doc Req')} shows no tasks because it is an exception branch — work only enters it when an order needs a
           document, so it is never part of the automatic pass.
@@ -249,56 +255,68 @@ export function ByDepartment({
       </Kpis>
 
       <SectionHead>Who is in {stageName(r.d)}</SectionHead>
-      <FlexTable
-        cols={PEOPLE_COLS}
+      <DataTable
+        noun="people"
         min={700}
-        head={['Person', 'Completed / pending', 'Done', 'Pending', 'Load']}
-      >
-        {r.staff.map((s) => {
+        cols={[
+          { l: 'Person', w: 190, f: 0 },
+          { l: 'Completed / pending' },
+          { l: 'Done', w: 85, f: 0 },
+          { l: 'Pending', w: 85, f: 0 },
+          { l: 'Load', w: 130, f: 0 },
+        ]}
+        rows={r.staff.map((s) => {
           const v = r.people[s.id] ?? { done: 0, pend: 0 }
           const tt = v.done + v.pend
           const pct = tt ? Math.round((v.done / tt) * 100) : 0
-          return (
-            <FlexRow key={s.id} onClick={() => onOpenStaff(s.id)}>
-              <Cell>
-                <Inline gap={8}>
-                  <Avatar
-                    name={s.n}
-                    title={`Open ${s.n}`}
-                    onClick={() => navigate({ to: '/staff/$personId', params: { personId: s.id } })}
-                  />
-                  <div className="v">{s.n}</div>
-                </Inline>
-                {s.avail !== 'ok' ? <div className="s bad">{labelOf(AVAIL, s.avail)[0]}</div> : null}
-              </Cell>
-              <Cell>
-                {tt ? (
+          return {
+            id: s.id,
+            onClick: () => onOpenStaff(s.id),
+            c: [
+              {
+                raw: (
+                  <>
+                    <Inline gap={8}>
+                      <Avatar
+                        name={s.n}
+                        title={`Open ${s.n}`}
+                        onClick={() => navigate({ to: '/staff/$personId', params: { personId: s.id } })}
+                      />
+                      <div className="v">{s.n}</div>
+                    </Inline>
+                    {s.avail !== 'ok' ? <div className="s bad">{labelOf(AVAIL, s.avail)[0]}</div> : null}
+                  </>
+                ),
+                sort: s.n,
+              },
+              {
+                raw: tt ? (
                   <div className="split">
                     <span className="bg-ok" style={{ width: `${pct}%` }} />
                     <span className="bg-warn" style={{ width: `${100 - pct}%` }} />
                   </div>
                 ) : (
-                  <span className="gr text-small">
-                    {s.avail === 'ok' ? 'nothing assigned today' : 'unavailable'}
-                  </span>
-                )}
-              </Cell>
-              <Cell>
-                <div className="v mono ok">{v.done || '—'}</div>
-              </Cell>
-              <Cell>
-                <div className={`v mono ${v.pend ? 'warn' : 'gr'}`}>{v.pend || '—'}</div>
-              </Cell>
-              <Cell>
-                <div className="v mono">
-                  {loadOf(loads, s.id)}
-                  <span className="gr"> / {s.cap}</span>
-                </div>
-              </Cell>
-            </FlexRow>
-          )
+                  <span className="gr text-small">{s.avail === 'ok' ? 'nothing assigned today' : 'unavailable'}</span>
+                ),
+                sort: tt ? pct : undefined,
+              },
+              { v: v.done || '—', mono: true, tone: 'ok' },
+              { v: v.pend || '—', mono: true, tone: v.pend ? 'warn' : 'gr' },
+              {
+                v: (
+                  <>
+                    {loadOf(loads, s.id)}
+                    <span className="gr"> / {s.cap}</span>
+                  </>
+                ),
+                mono: true,
+                sort: loadOf(loads, s.id),
+              },
+            ],
+          }
         })}
-      </FlexTable>
+        emptyText={`Nobody belongs to ${stageName(r.d)} yet. Add people to it under Company → Staff so its stages can be assigned.`}
+      />
 
       <SectionHead>Orders at this stage</SectionHead>
       <WorkFilter
@@ -311,24 +329,16 @@ export function ByDepartment({
         total={r.tot}
       />
       <WorkTable
-        cols={WORKCOLS.who}
+        items={items}
+        mode="who"
         min={840}
-        head={['#', 'Order', 'Owner', 'Product', 'State', 'Arrived', 'Status']}
-        empty={
-          items.length
-            ? null
-            : {
-                icon: r.auto ? '✓' : '○',
-                text: r.auto
-                  ? `Nothing ${filter === 'done' ? 'completed' : 'pending'} in ${stageName(r.d)}.`
-                  : `${stageName(r.d)} is an exception branch — work only arrives when an order needs it.`,
-              }
+        emptyText={
+          r.auto
+            ? empty(`Nothing ${filter === 'done' ? 'completed' : filter === 'pend' ? 'pending' : 'assigned'} in ${stageName(r.d)} today.`)
+            : `${stageName(r.d)} is an exception branch — work only arrives when an order needs it. Raise a document request on an order to send it here.`
         }
-      >
-        {items.map((i, idx) => (
-          <WorkRow key={`${i.o.id}-${idx}`} item={i} mode="who" index={idx} onOpen={openOrder} />
-        ))}
-      </WorkTable>
+        onOpen={openOrder}
+      />
     </>
   )
 }

@@ -6,7 +6,7 @@ import { SectionHead } from '@/shared/ui/PageHead'
 import { QC_CRITERIA, QC_SCALE, type StageWork } from '@/domain/quality/quality'
 import { hh } from '@/domain/assignment/sla'
 import type { QcEntry } from '@/data/quality'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { ShowAll } from '@/shared/ui/ShowAll'
 import { useCappedList } from '@/shared/hooks/useCappedList'
 import { fmtDate, ratioText } from '@/shared/lib/format'
@@ -53,8 +53,8 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
             const failed = QC_CRITERIA.filter(([, field]) => x[field] <= 3)
             const severe = x.acc <= 2 || x.comp <= 2 || x.fmt <= 2
             return (
-              <FlexRow key={`${x.order}-${x.stage}-${i}`} whole style={{ padding: '15px 16px' }}>
-                <Cell style={{ display: 'block' }}>
+              <div key={`${x.order}-${x.stage}-${i}`} className="grid grid-cols-[1fr] items-center gap-3.25 border-t border-hair px-4 py-3.75">
+                <div className="block min-w-0">
                   <Inline align="flex-start" gap={12} wrap>
                     <span className={cx(severe ? 'bad' : 'warn', 'text-h3 leading-[1.2]')}>
                       ⚑
@@ -98,8 +98,8 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
                       </span>
                     ))}
                   </Inline>
-                </Cell>
-              </FlexRow>
+                </div>
+              </div>
             )
           })}
         </div>
@@ -114,15 +114,12 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
   )
 }
 
-const OVER_COLS = '40px 120px 165px 130px 105px 105px 1fr'
-
 export function QcOverBudget({ work, lateOnly }: { work: StageWork; lateOnly: boolean }) {
   const stageName = useStageName()
   const items = work.items
     .filter((x) => x.over && (!lateOnly || x.d.late))
     .sort((a, b) => b.ratio - a.ratio)
   const onTime = items.filter((x) => !x.d.late).length
-  const shown = useCappedList(items)
 
   return (
     <>
@@ -132,56 +129,46 @@ export function QcOverBudget({ work, lateOnly }: { work: StageWork; lateOnly: bo
           : `The ${items.length} stage${items.length === 1 ? '' : 's'} that went over budget`}
       </SectionHead>
 
-      <FlexTable
-        cols={OVER_COLS}
+      <DataTable
+        noun="overruns"
+        numbered
         min={860}
-        head={['#', 'Delivered', 'Order', 'Stage', 'Took', 'Budget', 'How far over']}
-      >
-        {shown.shown.map((x, i) => (
-          <FlexRow key={`${x.d.id}-${x.st}-${i}`}>
-            <Cell>
-              <div className="gr mono text-label">
-                {i + 1}
-              </div>
-            </Cell>
-            <Cell>
-              <div className="v mono text-small">
-                {fmtDate(x.d.d)}
-              </div>
-            </Cell>
-            <Cell>
-              <div className="v mono text-small">
-                {x.d.id}
-              </div>
-              <div className="s">
-                {x.d.cl} · {x.d.pr} · {x.d.slaH}h promise
-              </div>
-              {x.d.late ? (
-                <div className="s bad">delivered late</div>
-              ) : (
-                <div className="s ok">still delivered on time</div>
-              )}
-            </Cell>
-            <Cell>
-              <div className="v text-small">
-                {stageName(x.st)}
-              </div>
-            </Cell>
-            <Cell>
-              <div className="v mono warn">{hh(x.h)}</div>
-            </Cell>
-            <Cell>
-              <div className="v mono gr">{hh(x.budget)}</div>
-            </Cell>
-            <Cell>
-              <div className={`v mono ${x.ratio > 2 ? 'bad' : 'warn'}`}>
-                {ratioText(x.ratio)} · +{hh(x.h - x.budget)}
-              </div>
-            </Cell>
-          </FlexRow>
-        ))}
-      </FlexTable>
-      <ShowAll list={shown} noun="overruns" />
+        cols={[
+          { l: 'Delivered', w: 120, f: 0 },
+          { l: 'Order', w: 165, f: 0 },
+          { l: 'Stage', w: 130, f: 0 },
+          { l: 'Took', w: 105, f: 0 },
+          { l: 'Budget', w: 105, f: 0 },
+          { l: 'How far over' },
+        ]}
+        rows={items.map((x, i) => ({
+          id: `${x.d.id}-${x.st}-${i}`,
+          c: [
+            { v: fmtDate(x.d.d), mono: true, small: true, sort: +x.d.d },
+            {
+              raw: (
+                <>
+                  <div className="v mono text-small">{x.d.id}</div>
+                  <div className="s">
+                    {x.d.cl} · {x.d.pr} · {x.d.slaH}h promise
+                  </div>
+                  {x.d.late ? <div className="s bad">delivered late</div> : <div className="s ok">still delivered on time</div>}
+                </>
+              ),
+              sort: x.d.id,
+            },
+            { v: stageName(x.st), small: true },
+            { v: hh(x.h), mono: true, tone: 'warn', sort: x.h },
+            { v: hh(x.budget), mono: true, tone: 'gr', sort: x.budget },
+            { v: `${ratioText(x.ratio)} · +${hh(x.h - x.budget)}`, mono: true, tone: x.ratio > 2 ? 'bad' : 'warn', sort: x.ratio },
+          ],
+        }))}
+        emptyText={
+          lateOnly
+            ? 'None of their stages overran on a late delivery in this range. Pick a longer range above to look further back.'
+            : 'Every stage they worked in this range finished inside its budget. Pick a longer range above to look further back.'
+        }
+      />
 
       <Note top={10}>
         Worst first.{' '}

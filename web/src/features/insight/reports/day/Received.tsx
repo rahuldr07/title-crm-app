@@ -7,20 +7,22 @@ import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Card, Label } from '@/shared/ui/Card'
 import { Rows } from '@/shared/ui/DetailList'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { FocusHead, FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { DayPicker } from './DayPicker'
+import { ReceivedOrders } from './ReceivedOrders'
 import { curStageOf } from '@/domain/assignment/sla'
 import { useOrders, type EditedOrder } from '@/domain/orders/orders'
 import { receivedDays, receivedOn } from '@/domain/orders/received'
 import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
-import { fmtDate, fmtHour, iso, money, parseIso } from '@/shared/lib/format'
+import { fmtDate, iso, money, parseIso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { receivedCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useClients } from '@/domain/company/clients'
+import { intakeByClient } from './intake'
 import { Note } from '@/shared/ui/Layout'
 
 const val = (n: number) => (n ? <b className="mono">{n}</b> : <span className="gr">—</span>)
@@ -33,7 +35,6 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
   const navigate = useGo()
   const { can } = useSession()
   const pricing = can('pricing')
-  const clientCols = pricing ? '190px 120px 1fr 130px 140px' : '190px 120px 1fr 140px'
   const orders = useOrders()
   const [day, setDay] = useState(() => iso(now()))
   const [focus, setFocus] = useState(initialFocus && FOCI.includes(initialFocus) ? initialFocus : 'all')
@@ -48,34 +49,6 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
   const clients = [...new Set(os.map((o) => o.cl))].sort()
   const products = PRODUCTS.map((p) => p.id).filter((id) => os.some((o) => o.pr === id))
   const cell = (c: string, st: string) => os.filter((o) => o.cl === c && stageOf(o) === st).length
-
-  const COLS = '40px 110px 150px 130px 150px 1fr 130px'
-  const orderRows = (list: EditedOrder[]) => (
-    <FlexTable
-      cols={COLS}
-      min={920}
-      head={['#', 'Arrived', 'Order', 'Client', 'Product', 'Where it is now', 'County']}
-    >
-      {list.map((o, oi) => {
-        const st = stageOf(o)
-        return (
-          <FlexRow cols={COLS} key={o.id}>
-            <Cell v={oi + 1} mono tone="gr" />
-            <Cell v={fmtHour(o.recv.getHours())} s={fmtDate(o.recv)} mono />
-            <Cell v={o.id} mono />
-            <Cell v={o.cl} />
-            <Cell v={o.pr} />
-            {st ? (
-              <Cell v={stageName(st)} s={`stage ${ASSIGN_STAGES.indexOf(st) + 1} of ${ASSIGN_STAGES.length}`} />
-            ) : (
-              <Cell v="Completed" tone="ok" s={`all ${ASSIGN_STAGES.length} stages done`} />
-            )}
-            <Cell v={o.co || o.st} />
-          </FlexRow>
-        )
-      })}
-    </FlexTable>
-  )
 
   const quiet = books.filter((c) => !clients.includes(c.n))
 
@@ -126,32 +99,38 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
           </FocusHead>
 
           <SectionHead>Who ordered</SectionHead>
-          <FlexTable
-            cols={clientCols}
+          <DataTable
+            noun="clients"
             min={pricing ? 760 : 630}
-            head={['Client', 'Orders', 'Share of intake', ...(pricing ? ['Value'] : []), 'Terms']}
-          >
-            {clients.map((n) => {
-              const mine = os.filter((o) => o.cl === n)
-              const rec = books.find((c) => c.n === n)
-              const value = mine.reduce((a, o) => a + o.fee, 0)
-              const pct = Math.round((mine.length / os.length) * 100)
-              return (
-                <FlexRow cols={clientCols} key={n}>
-                  <Cell v={n} />
-                  <Cell v={mine.length} mono />
-                  <Cell>
-                    <span className="bar mt-1.25">
-                      <i style={{ width: `${pct}%`, background: 'var(--brand2)' }} />
-                    </span>
-                    <div className="s">{pct}%</div>
-                  </Cell>
-                  {pricing ? <Cell v={money(value)} mono /> : null}
-                  <Cell v={rec?.terms ?? '—'} tone="gr" />
-                </FlexRow>
-              )
-            })}
-          </FlexTable>
+            cols={[
+              { l: 'Client', w: 190, f: 0 },
+              { l: 'Orders', w: 120, f: 0 },
+              { l: 'Share of intake' },
+              ...(pricing ? [{ l: 'Value', w: 130, f: 0 }] : []),
+              { l: 'Terms', w: 140, f: 0 },
+            ]}
+            rows={intakeByClient(os, books).map((x) => ({
+              id: x.n,
+              c: [
+                { v: x.n, small: true },
+                { v: x.count, mono: true },
+                {
+                  raw: (
+                    <>
+                      <span className="bar mt-1.25">
+                        <i style={{ width: `${x.pct}%`, background: 'var(--brand2)' }} />
+                      </span>
+                      <div className="s">{x.pct}%</div>
+                    </>
+                  ),
+                  sort: x.count,
+                },
+                ...(pricing ? [{ v: money(x.value), mono: true, sort: x.value }] : []),
+                { v: x.terms, small: true, tone: 'gr' },
+              ],
+            }))}
+            emptyText={`No client ordered on ${scope}. Pick another day above to see who sent work.`}
+          />
 
           {quiet.length ? (
             <>
@@ -218,14 +197,17 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                           <SectionHead>
                             {stageName(st)} — {g.length}
                           </SectionHead>
-                          {orderRows(g)}
+                          <ReceivedOrders list={g} emptyText={`Nothing is sitting in ${stageName(st)} right now.`} />
                         </div>
                       )
                     })
                   : (
                       <>
                         <SectionHead>Completed</SectionHead>
-                        {orderRows(list)}
+                        <ReceivedOrders
+                          list={list}
+                          emptyText={`Nothing received on ${scope} has been completed yet. Open Work in progress above to see where it is sitting.`}
+                        />
                       </>
                     )}
               </>

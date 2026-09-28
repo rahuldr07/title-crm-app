@@ -1,14 +1,12 @@
 import { useStageName } from '@/domain/company/naming'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
-import { Chip } from '@/shared/ui/Chip'
-import { Empty } from '@/shared/ui/Banner'
 import { Pill } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Controls'
 import { whoName } from '@/domain/people/roster'
 import type { Arrival } from '@/domain/assignment/day'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { fmtHour } from '@/shared/lib/format'
 import { Inline } from '@/shared/ui/Layout'
 
@@ -20,69 +18,71 @@ export interface WorkItem {
   stage?: string
 }
 
-export const WORKCOLS = {
-  who: '40px 150px 170px 100px 90px 120px 1fr',
-  stage: '40px 150px 140px 100px 90px 130px 1fr',
-} as const
+const HEAD = {
+  who: { l: 'Owner', w: 170, f: 0 },
+  stage: { l: 'Stage', w: 140, f: 0 },
+}
 
-export function WorkRow({
-  item,
+export function WorkTable({
+  items,
   mode,
-  index,
+  min,
+  emptyText,
   onOpen,
 }: {
-  item: WorkItem
-  mode: keyof typeof WORKCOLS
-  index: number
+  items: WorkItem[]
+  mode: keyof typeof HEAD
+  min: number
+  emptyText: string
   onOpen: (orderId: string) => void
 }) {
   const navigate = useGo()
   const stageName = useStageName()
-  const owner = whoName(item.who ?? '')
-
   return (
-    <FlexRow onClick={() => onOpen(item.o.id)} cols={WORKCOLS[mode]}>
-      <Cell>
-        <div className="gr mono text-label">
-          {index + 1}
-        </div>
-      </Cell>
-      <Cell>
-        <div className="v mono">{item.o.id}</div>
-        <div className="s">{item.o.cl}</div>
-      </Cell>
-      <Cell>
-        {mode === 'who' ? (
-          <Inline gap={7}>
-            <Avatar
-              name={owner}
-              title={`Open ${owner}`}
-              style={{ width: 21, height: 21, fontSize: 'var(--t-mini)' }}
-              onClick={() =>
-                item.who && navigate({ to: '/staff/$personId', params: { personId: item.who } })
-              }
-            />
-            <div className="v text-small">
-              {owner}
-            </div>
-          </Inline>
-        ) : (
-          <div className="v">{stageName(item.stage ?? '')}</div>
-        )}
-      </Cell>
-      <Cell>
-        <div className="v">{item.o.pr}</div>
-      </Cell>
-      <Cell>
-        <div className="v mono">{item.o.st}</div>
-      </Cell>
-      <Cell>
-        <div className="v mono">{fmtHour(item.hr)}</div>
-      </Cell>
-      <Cell>
-        {item.fin ? <Chip kind="v">Completed</Chip> : <Chip kind="r">Pending</Chip>}
-      </Cell>
-    </FlexRow>
+    <DataTable
+      noun="stage tasks"
+      numbered
+      min={min}
+      cols={[
+        { l: 'Order', w: 150, f: 0 },
+        HEAD[mode],
+        { l: 'Product', w: 100, f: 0 },
+        { l: 'State', w: 90, f: 0 },
+        { l: 'Arrived', w: mode === 'who' ? 120 : 130, f: 0 },
+        { l: 'Status' },
+      ]}
+      rows={items.map((item, idx) => {
+        const owner = whoName(item.who ?? '')
+        return {
+          id: `${item.o.id}-${idx}`,
+          onClick: () => onOpen(item.o.id),
+          c: [
+            { v: item.o.id, mono: true, s: item.o.cl },
+            mode === 'who'
+              ? {
+                  raw: (
+                    <Inline gap={7}>
+                      <Avatar
+                        name={owner}
+                        title={`Open ${owner}`}
+                        style={{ width: 21, height: 21, fontSize: 'var(--t-mini)' }}
+                        onClick={() => item.who && navigate({ to: '/staff/$personId', params: { personId: item.who } })}
+                      />
+                      <div className="v text-small">{owner}</div>
+                    </Inline>
+                  ),
+                  sort: owner,
+                }
+              : { v: stageName(item.stage ?? '') },
+            { v: item.o.pr },
+            { v: item.o.st, mono: true },
+            { v: fmtHour(item.hr), mono: true, sort: item.hr },
+            item.fin ? { v: 'Completed', chip: 'v' } : { v: 'Pending', chip: 'r' },
+          ],
+        }
+      })}
+      emptyText={emptyText}
+    />
   )
 }
 
@@ -132,26 +132,6 @@ export function WorkFilter({
   )
 }
 
-export function WorkTable({
-  cols,
-  min,
-  head,
-  children,
-  empty,
-}: {
-  cols: string
-  min: number
-  head: string[]
-  children: ReactNode
-  empty: { icon: string; text: string } | null
-}) {
-  return (
-    <FlexTable cols={cols} min={min} head={head} wrap="tbl">
-      {empty ? <Empty icon={empty.icon}>{empty.text}</Empty> : children}
-    </FlexTable>
-  )
-}
-
 export function useWorkFilter() {
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
@@ -163,5 +143,9 @@ export function useWorkFilter() {
       return !q || i.o.id.toLowerCase().includes(q)
     })
   }
-  return { filter, setFilter, query, setQuery, match }
+  const empty = (base: string) =>
+    filter !== 'all' || query.trim()
+      ? `${base} Pick All or clear the search to see every stage task.`
+      : `${base} Stage tasks appear here as soon as the engine assigns them.`
+  return { filter, setFilter, query, setQuery, match, empty }
 }

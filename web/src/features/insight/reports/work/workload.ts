@@ -1,0 +1,14 @@
+import type { DeptRow } from '@/domain/assignment/workload'
+import type { Exception } from '@/domain/assignment/engine'
+import { teamLoad, type DayLoad } from '@/domain/orders/dayLoad'
+
+export const deptLoadRows = (
+  depts: readonly DeptRow[],
+  loads: Readonly<Record<string, DayLoad>>,
+  open: readonly Exception[],
+) =>
+  depts.map((x) => ({
+    x,
+    used: teamLoad(loads, x.free),
+    unplaced: open.filter((e) => e.stage === x.d).length,
+  }))
