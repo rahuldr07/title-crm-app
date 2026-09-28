@@ -177,18 +177,20 @@ export function DataTable({
     [rows, active],
   )
 
+  const ids = cols.map(colId).join('\n')
+  const sorts = cols.map((c, i) => (c.sort !== false && rows.some((r) => sortValue(r.c[i]) !== undefined) ? 1 : 0)).join('')
   const columns = useMemo(
     () =>
-      cols.map((c, i) => ({
-        id: colId(c, i),
+      ids.split('\n').map((id, i) => ({
+        id,
         accessorFn: (r: DataRow) => sortValue(r.c[i]),
-        enableSorting: c.sort !== false && rows.some((r) => sortValue(r.c[i]) !== undefined),
-        enableHiding: i > 0 && !!c.l,
+        enableSorting: sorts[i] === '1',
+        enableHiding: i > 0 && id !== `#${i}`,
         sortFn: (a: { original: DataRow }, b: { original: DataRow }) =>
           bySortValue(sortValue(a.original.c[i]), sortValue(b.original.c[i])),
         sortUndefined: 'last' as const,
       })),
-    [cols, rows],
+    [ids, sorts],
   )
 
   const prefsKey = `${noun}:${cols.map((c) => c.l).join('|')}`
