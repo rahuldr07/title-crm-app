@@ -1,9 +1,9 @@
-import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input, Select } from '@/shared/ui/Controls'
 import { Rows } from '@/shared/ui/DetailList'
 import { isDuplicateName } from '@/shared/lib/forms'
@@ -17,6 +17,7 @@ import { typeUsage } from '@/domain/counties/links'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { Note } from '@/shared/ui/Layout'
+import { linkTypeSchema } from './linkTypeSchema'
 
 export type LtView = { at: 'list' } | { at: 'edit'; k?: string } | { at: 'confirm'; k: string }
 
@@ -146,62 +147,41 @@ function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) =
   const { linkTypes, counties } = useCoverage()
   const { me } = useSession()
   const existing = linkTypes.find((x) => x.k === k)
-  const [name, setName] = useState(existing?.n ?? '')
-  const [note, setNote] = useState(existing?.note ?? '')
-  const [req, setReq] = useState(existing?.req ?? false)
-  const alert = useFormAlert<'name'>()
+  const form = useZodForm(
+    linkTypeSchema((n) => isDuplicateName(linkTypes, n, (x) => x.n, (x) => x.k === k)),
+    { n: existing?.n ?? '', req: existing?.req ? '1' : '0', note: existing?.note ?? '' },
+  )
+  const alert = useFormAlert()
 
   const usage = k ? typeUsage(k) : null
 
-  const submit = () => {
-    const n = name.trim()
-    if (!n) return alert.fail('A name is required.', 'name')
-    if (isDuplicateName(linkTypes, n, (x) => x.n, (x) => x.k === k))
-      return alert.fail(`There is already a link type called ${n}.`, 'name')
-    const refused = saveLinkType(me, { n, note: note.trim(), req }, k)
-    if (refused) return alert.fail(refused)
-    onView({ at: 'list' })
-  }
-
   return (
-    <Form onSubmit={submit}>
+    <Form
+      form={form}
+      onSubmit={(next) => {
+        const refused = saveLinkType(me, next, k)
+        if (refused) return alert.fail(refused)
+        onView({ at: 'list' })
+      }}
+    >
       <FormAlert alert={alert} bottom={14} />
 
       <Fields>
-        <Field label="Name" error={alert.on('name')}>
-          <Input
-            field
-            id="lt-n"
-            placeholder="e.g. Municipal lien"
-            autoComplete="off"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value)
-              alert.clear()
-            }}
-          />
+        <Field label="Name" name="n">
+          <Input field id="lt-n" placeholder="e.g. Municipal lien" autoComplete="off" />
         </Field>
-        <Field label="Required">
+        <Field label="Required" name="req">
           <Select
             field
             id="lt-r"
-            value={req ? '1' : '0'}
-            onChange={(v) => setReq(v === '1')}
             options={[
               ['1', 'Yes — a county without it counts as a gap'],
               ['0', 'No — nice to have'],
             ]}
           />
         </Field>
-        <Field label="What it is for" wide>
-          <Input
-            field
-            id="lt-d"
-            placeholder="One line, shown to whoever fills it in"
-            autoComplete="off"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
+        <Field label="What it is for" wide name="note">
+          <Input field id="lt-d" placeholder="One line, shown to whoever fills it in" autoComplete="off" />
         </Field>
       </Fields>
 

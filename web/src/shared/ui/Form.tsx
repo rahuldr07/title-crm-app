@@ -2,13 +2,19 @@ import { isValidElement, useEffect, useId, useRef, type CSSProperties, type Reac
 import { FormProvider, useController, type ControllerRenderProps, type FieldValues, type UseFormReturn } from 'react-hook-form'
 import { Banner } from './Banner'
 import { FieldContext } from './fieldContext'
-import type { FormAlertState } from './formAlert'
+import type { FormAlertState } from '@/shared/hooks/useFormAlert'
 import { bindingOf, type FieldRole } from './naming'
 import { cx, type Space } from './style'
 
 type Submits<I extends FieldValues, O extends FieldValues> =
   | { form?: undefined; onSubmit: () => void }
   | { form: UseFormReturn<I, unknown, O>; onSubmit: (values: O) => void }
+
+const reveal = (form: HTMLFormElement) => () =>
+  setTimeout(() => {
+    const at = document.activeElement
+    if (at && form.contains(at)) at.scrollIntoView({ block: 'center' })
+  })
 
 export function Form<I extends FieldValues, O extends FieldValues>(
   props: { children: ReactNode; id?: string; className?: string; style?: CSSProperties } & Submits<I, O>,
@@ -21,7 +27,7 @@ export function Form<I extends FieldValues, O extends FieldValues>(
       style={props.style}
       onSubmit={(e) => {
         e.preventDefault()
-        if (props.form) void props.form.handleSubmit(props.onSubmit)(e)
+        if (props.form) void props.form.handleSubmit(props.onSubmit, reveal(e.currentTarget))(e)
         else props.onSubmit()
       }}
     >
@@ -43,7 +49,7 @@ export function FormAlert({
   alert,
   title,
   ...space
-}: { alert: Pick<FormAlertState, 'id' | 'fault'>; title?: ReactNode } & Space) {
+}: { alert: Pick<FormAlertState, 'fault'>; title?: ReactNode } & Space) {
   const box = useRef<HTMLDivElement>(null)
   const n = alert.fault?.n
   useEffect(() => {
@@ -51,7 +57,7 @@ export function FormAlert({
   }, [n])
   if (!alert.fault) return null
   return (
-    <div id={alert.id} ref={box} role="alert" tabIndex={-1}>
+    <div ref={box} role="alert" tabIndex={-1}>
       <Banner kind="d" icon="⚑" title={title} {...space}>
         {alert.fault.message}
       </Banner>
@@ -64,7 +70,6 @@ type FieldLayout = 'field' | 'bare' | 'wrap'
 interface FieldProps {
   label: ReactNode
   hint?: ReactNode
-  error?: string | undefined
   children: ReactNode
   id?: string
   wide?: boolean
@@ -93,7 +98,6 @@ function FieldBody({
   layout = 'field',
   className,
   style,
-  error,
   control,
   message,
 }: FieldProps & { control?: ControllerRenderProps; message?: string | undefined }) {
@@ -102,7 +106,7 @@ function FieldBody({
   const id = own ?? given ?? auto
   const hintId = hint && layout === 'field' ? `${id}-hint` : undefined
   const messageId = message && layout !== 'wrap' ? `${id}-error` : undefined
-  const binding = { ...bindingOf(as, layout === 'wrap', id, hintId, messageId ?? error), control }
+  const binding = { ...bindingOf(as, layout === 'wrap', id, hintId, messageId), control }
   const tag = as === 'control' && layout !== 'wrap' ? { htmlFor: id } : as === 'group' ? { id } : {}
 
   if (layout === 'wrap') {

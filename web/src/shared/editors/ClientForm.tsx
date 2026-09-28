@@ -1,15 +1,15 @@
-import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input, Select } from '@/shared/ui/Controls'
 import { Note } from '@/shared/ui/Layout'
 import { money } from '@/shared/lib/format'
 import { removeClient, saveClient, useClients } from '@/domain/company/clients'
 import type { Client } from '@/data/types'
-import { EMAIL_ERROR, isDuplicateName, isEmail } from '@/shared/lib/forms'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { clientSchema } from './clientSchema'
 
 const TERMS = ['Net 15', 'Net 30', 'Net 45', 'Per order', 'Prepaid']
 export function ClientForm({
@@ -27,103 +27,51 @@ export function ClientForm({
   const clients = useClients()
   const c = clients.find((x) => x.n === name)
 
-  const [n, setN] = useState(c?.n ?? '')
-  const [dn, setDn] = useState(c?.dn ?? '')
-  const [email, setEmail] = useState(c?.e ?? '')
-  const [phone, setPhone] = useState(c?.p ?? '')
-  const [terms, setTerms] = useState(c?.terms ?? 'Net 30')
-  const [active, setActive] = useState(c?.active !== false)
-  const alert = useFormAlert<'name' | 'code' | 'email'>()
+  const form = useZodForm(clientSchema(clients, name), {
+    n: c?.n ?? '',
+    dn: c?.dn ?? '',
+    e: c?.e ?? '',
+    p: c?.p ?? '',
+    terms: c?.terms ?? 'Net 30',
+    active: c?.active === false ? '0' : '1',
+  })
+  const alert = useFormAlert()
 
-  const submit = () => {
-    const client = c ? c.n : n.trim()
-    const code = dn.trim().toUpperCase()
-    if (!client) return alert.fail('A client name is required.', 'name')
-    if (!code) return alert.fail('A short code is required — it is what appears on orders.', 'code')
-    if (!/^[A-Z0-9]{2,6}$/.test(code))
-      return alert.fail('The code should be 2–6 letters or numbers, no spaces.', 'code')
-    if (isDuplicateName(clients, client, (x) => x.n, (x) => x.n === name))
-      return alert.fail(`There is already a client called ${client}.`, 'name')
-    const clash = clients.find((x) => x.n !== name && x.dn === code)
-    if (clash) return alert.fail(`${code} is already used by ${clash.n}.`, 'code')
-    if (email && !isEmail(email)) return alert.fail(EMAIL_ERROR, 'email')
-
-    const next: Client = {
-      ...(c ?? { orders: 0, inv: 0, total: 0, paid: 0 }),
-      n: client,
-      dn: code,
-      e: email.trim(),
-      p: phone.trim(),
-      terms,
-      active,
-    }
+  const submit = (typed: Pick<Client, 'n' | 'dn' | 'e' | 'p' | 'terms' | 'active'>) => {
+    const next: Client = { ...(c ?? { orders: 0, inv: 0, total: 0, paid: 0 }), ...typed }
     const refused = saveClient(me, next, name)
     if (refused) return alert.fail(refused)
-    onDone(name ? `${client} saved` : `${client} added`)
+    onDone(name ? `${next.n} saved` : `${next.n} added`)
   }
 
-  const change =
-    <T,>(set: (v: T) => void) =>
-    (v: T) => {
-      set(v)
-      alert.clear()
-    }
-
   return (
-    <Form onSubmit={submit}>
+    <Form form={form} onSubmit={submit}>
       <FormAlert alert={alert} bottom={14} />
 
       <Fields>
         <Field
           label="Client name"
-          error={alert.on('name')}
+          name="n"
           hint={c ? 'Fixed once the client exists — invoices, turnaround promises and order prefixes are filed under it.' : undefined}
         >
-          <Input
-            field
-            id="c-n"
-            placeholder="e.g. Ridgeline Title"
-            autoComplete="off"
-            value={n}
-            readOnly={!!c}
-            onChange={(e) => change(setN)(e.target.value)}
-          />
+          <Input field id="c-n" placeholder="e.g. Ridgeline Title" autoComplete="off" readOnly={!!c} />
         </Field>
-        <Field label="Code on orders" error={alert.on('code')} hint="Short code shown instead of the full name on internal screens and order numbers.">
-          <Input
-            field
-            mono
-            id="c-dn"
-            maxLength={6}
-            placeholder="RDG"
-            autoComplete="off"
-            value={dn}
-            onChange={(e) => change(setDn)(e.target.value)}
-          />
+        <Field label="Code on orders" name="dn" hint="Short code shown instead of the full name on internal screens and order numbers.">
+          <Input field mono id="c-dn" maxLength={6} placeholder="RDG" autoComplete="off" />
         </Field>
-        <Field label="Email" error={alert.on('email')}>
-          <Input
-            field
-            id="c-e"
-            type="email"
-            placeholder="orders@client.com"
-            autoComplete="off"
-            value={email}
-            onChange={(e) => change(setEmail)(e.target.value)}
-          />
+        <Field label="Email" name="e">
+          <Input field id="c-e" type="email" placeholder="orders@client.com" autoComplete="off" />
         </Field>
-        <Field label="Phone">
-          <Input field id="c-p" type="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <Field label="Phone" name="p">
+          <Input field id="c-p" type="tel" autoComplete="off" />
         </Field>
-        <Field label="Payment terms">
-          <Select field id="c-t" value={terms} onChange={setTerms} options={TERMS.map((t) => [t, t] as const)} />
+        <Field label="Payment terms" name="terms">
+          <Select field id="c-t" options={TERMS.map((t) => [t, t] as const)} />
         </Field>
-        <Field label="Status">
+        <Field label="Status" name="active">
           <Select
             field
             id="c-a"
-            value={active ? '1' : '0'}
-            onChange={(v) => setActive(v === '1')}
             options={[
               ['1', 'Active'],
               ['0', 'Inactive — no new orders'],

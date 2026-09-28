@@ -1,5 +1,5 @@
 import type { Bank, Person } from '@/data/types'
-import { EMAIL_ERROR, bankProblem, idProblem, isDuplicateName, isEmail } from '@/shared/lib/forms'
+import { EMAIL_ERROR, bankIssue, idProblem, isDuplicateName, isEmail } from '@/shared/lib/forms'
 
 export const suggestedEmail = (name: string | undefined): string =>
   name ? `${name.toLowerCase().replace(/\s+/g, '.')}@keystoneabstract.com` : ''
@@ -14,22 +14,23 @@ export interface StaffTyped {
   aadhaar: string
 }
 
-export function staffProblem(
+export function staffIssues(
   typed: StaffTyped,
   staff: readonly Person[],
   id: string | undefined,
   rec: Person | undefined,
-): string | null {
+): [keyof StaffTyped, string][] {
   const { name, mail, acct, ifsc, pan, uan, aadhaar } = typed
-  if (!name) return 'A name is required.'
-  if (!isEmail(mail)) return EMAIL_ERROR
-  if (isDuplicateName(staff, mail, (x) => x.e ?? '', (x) => x.id === id))
-    return `${mail} already belongs to someone here.`
+  const issues: [keyof StaffTyped, string][] = []
+  if (!name) issues.push(['name', 'A name is required.'])
+  if (!isEmail(mail)) issues.push(['mail', EMAIL_ERROR])
+  else if (isDuplicateName(staff, mail, (x) => x.e ?? '', (x) => x.id === id))
+    issues.push(['mail', `${mail} already belongs to someone here.`])
 
   const changed = (now: string, was: string | undefined) => now.trim() !== (was ?? '').trim()
   if ((changed(acct, rec?.bank?.acct) || changed(ifsc, rec?.bank?.ifsc)) && (acct.trim() || ifsc.trim())) {
-    const bad = bankProblem({ acct, ifsc })
-    if (bad) return `${bad}. A salary sent to it would bounce.`
+    const bad = bankIssue({ acct, ifsc })
+    if (bad) issues.push([bad.field, `${bad.message}. A salary sent to it would bounce.`])
   }
   const ids = [
     ['pan', pan, rec?.pan],
@@ -38,10 +39,12 @@ export function staffProblem(
   ] as const
   for (const [kind, now, was] of ids) {
     const bad = changed(now, was) ? idProblem(kind, now) : null
-    if (bad) return `${bad}.`
+    if (bad) issues.push([kind, `${bad}.`])
   }
-  return null
+  return issues
 }
+
+export const staffProblem = (...args: Parameters<typeof staffIssues>): string | null => staffIssues(...args)[0]?.[1] ?? null
 
 export const newPerson = (): Person => ({
   id: '',

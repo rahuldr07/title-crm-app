@@ -33,9 +33,8 @@ export type FieldRole = 'control' | 'group' | 'text'
 const joinIds = (...ids: (string | undefined)[]): string | undefined => ids.filter(Boolean).join(' ') || undefined
 
 export function bindingOf(as: FieldRole, wraps: boolean, id: string, hintId?: string, errorId?: string): FieldBinding {
-  if (as === 'text') return {}
+  if (as === 'text' || wraps) return {}
   const fault = errorId ? { invalid: true } : {}
-  if (wraps) return errorId ? { describedBy: errorId, ...fault } : {}
   const describedBy = joinIds(hintId, errorId)
   if (as === 'group') return { labelId: id, describedBy, ...fault }
   return { id, describedBy, ...fault }

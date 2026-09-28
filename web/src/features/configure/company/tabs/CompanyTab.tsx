@@ -9,11 +9,12 @@ import { setDateFormat, setProfile, useProfile } from '@/domain/company/company'
 import { useStaff } from '@/domain/people/roster'
 import { fmtDate, type DateFormat } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
-import { useState } from 'react'
 import { exportEverything } from '@/features/configure/company/exportAll'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
+import { closeSchema } from './closeSchema'
 
 const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 
@@ -156,35 +157,24 @@ function CloseWorkspace({
   onCancel: () => void
   onExport: () => unknown[]
 }) {
-  const [typed, setTyped] = useState('')
-  const alert = useFormAlert<'name'>()
-  const matches = typed.trim() === name
-
-  const submit = () => {
-    if (!matches) return alert.fail('The name does not match. This is deliberately awkward.', 'name')
-    alert.fail(
-      'Closing a workspace needs the server, which is not connected yet — access cannot be revoked from here, and this dialog will not pretend it was.',
-    )
-  }
+  const form = useZodForm(closeSchema(name), { typed: '' })
+  const alert = useFormAlert()
 
   return (
-    <Form onSubmit={submit}>
+    <Form
+      form={form}
+      onSubmit={() =>
+        alert.fail(
+          'Closing a workspace needs the server, which is not connected yet — access cannot be revoked from here, and this dialog will not pretend it was.',
+        )
+      }
+    >
       <Banner kind="d" icon="⚠" title={`Every user in ${name} loses access immediately`}>
         Export first. Once this is done there is nothing to come back to.
       </Banner>
 
-      <Field label={`Type ${name} to confirm`} style={{ marginTop: 14 }} error={alert.on('name')}>
-        <Input
-          field
-          id="cw-n"
-          autoComplete="off"
-          placeholder={name}
-          value={typed}
-          onChange={(e) => {
-            setTyped(e.target.value)
-            alert.clear()
-          }}
-        />
+      <Field label={`Type ${name} to confirm`} style={{ marginTop: 14 }} name="typed">
+        <Input field id="cw-n" autoComplete="off" placeholder={name} />
       </Field>
 
       <FormAlert alert={alert} margin="12px 0 0" />

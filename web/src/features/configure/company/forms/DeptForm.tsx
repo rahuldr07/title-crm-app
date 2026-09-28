@@ -1,9 +1,9 @@
 import { useStageName } from '@/domain/company/naming'
-import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input, Select } from '@/shared/ui/Controls'
 import { useLiveWork } from '@/domain/orders/liveWork'
 import { isDuplicateName } from '@/shared/lib/forms'
@@ -11,6 +11,7 @@ import { removeDept, saveDept, useDepartments } from '@/domain/company/departmen
 import { useStaff } from '@/domain/people/roster'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Note } from '@/shared/ui/Layout'
+import { deptSchema } from './deptSchema'
 
 export function DeptForm({
   id,
@@ -30,76 +31,53 @@ export function DeptForm({
   const stageName = useStageName()
 
   const d = depts.find((x) => x.id === id)
-  const [n, setN] = useState(d ? stageName(d.n) : '')
-  const [desc, setDesc] = useState(d?.desc ?? '')
-  const [auto, setAuto] = useState(d?.auto ?? true)
-  const [pair, setPair] = useState(d?.pair ?? '')
-  const alert = useFormAlert<'name'>()
+  const form = useZodForm(
+    deptSchema((name) => isDuplicateName(depts, name, (x) => stageName(x.n), (x) => x.id === id)),
+    { n: d ? stageName(d.n) : '', desc: d?.desc ?? '', auto: d?.auto === false ? '0' : '1', pair: d?.pair ?? '' },
+  )
+  const alert = useFormAlert()
 
   const others = depts.filter((x) => x.id !== id && !x.pair)
-
-  const submit = () => {
-    const name = n.trim()
-    if (!name) return alert.fail('A name is required.', 'name')
-    if (isDuplicateName(depts, name, (x) => stageName(x.n), (x) => x.id === id))
-      return alert.fail(`There is already a department called ${name}.`, 'name')
-    const refused = saveDept(me, { n: name, desc: desc.trim(), auto, pair: pair || null, qc: !!pair }, id)
-    if (refused) return alert.fail(refused)
-    onDone(id ? `${name} saved` : `${name} added`)
-  }
 
   const people = d ? staff.filter((s) => s.dep.includes(d.n) && s.active !== false).length : 0
   const load = d ? (dwork[d.n]?.tot ?? 0) : 0
 
   return (
-    <Form onSubmit={submit}>
+    <Form
+      form={form}
+      onSubmit={({ n, desc, auto, pair }) => {
+        const refused = saveDept(me, { n, desc, auto, pair: pair || null, qc: !!pair }, id)
+        if (refused) return alert.fail(refused)
+        onDone(id ? `${n} saved` : `${n} added`)
+      }}
+    >
       <FormAlert alert={alert} bottom={14} />
 
       <Fields>
-        <Field label="Name" wide error={alert.on('name')}>
-          <Input
-            field
-            id="d-n"
-            placeholder="e.g. Municipal search"
-            autoComplete="off"
-            value={n}
-            onChange={(e) => {
-              setN(e.target.value)
-              alert.clear()
-            }}
-          />
+        <Field label="Name" wide name="n">
+          <Input field id="d-n" placeholder="e.g. Municipal search" autoComplete="off" />
         </Field>
-        <Field label="What it does" wide>
-          <Input
-            field
-            id="d-d"
-            placeholder="One line, shown on the departments list"
-            autoComplete="off"
-            value={desc}
-            onChange={(e) => setDesc(e.target.value)}
-          />
+        <Field label="What it does" wide name="desc">
+          <Input field id="d-d" placeholder="One line, shown on the departments list" autoComplete="off" />
         </Field>
         <Field
           label="How work reaches it"
+          name="auto"
           hint="Pipeline stages are assigned automatically. An exception branch is only used when an order needs it."
         >
           <Select
             field
             id="d-a"
-            value={auto ? '1' : '0'}
-            onChange={(v) => setAuto(v === '1')}
             options={[
               ['1', 'Every order, in pipeline order'],
               ['0', 'On demand — an exception branch'],
             ]}
           />
         </Field>
-        <Field label="Is it a QC of another stage?" hint="A QC stage never goes to whoever did the stage it checks.">
+        <Field label="Is it a QC of another stage?" name="pair" hint="A QC stage never goes to whoever did the stage it checks.">
           <Select
             field
             id="d-p"
-            value={pair}
-            onChange={setPair}
             options={[
               ['', 'No — it does its own work'] as const,
               ...others.map((x) => [x.n, `Yes — it checks ${stageName(x.n)}`] as const),

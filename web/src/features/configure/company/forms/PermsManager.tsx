@@ -1,9 +1,9 @@
-import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input } from '@/shared/ui/Controls'
 import { Rows } from '@/shared/ui/DetailList'
 import { isDuplicateName } from '@/shared/lib/forms'
@@ -11,6 +11,7 @@ import { removePerm, savePerm, usePerms, useRoles } from '@/domain/auth/roles'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { rewordRefusal } from '@/domain/auth/permissions'
 import { Note } from '@/shared/ui/Layout'
+import { permSchema } from './permSchema'
 
 export type PermView = { at: 'list' } | { at: 'edit'; k?: string } | { at: 'confirm'; k: string }
 
@@ -121,47 +122,37 @@ function EditPerm({
   const perms = usePerms()
   const roles = useRoles()
   const p = perms.find((x) => x.k === k)
-  const [n, setN] = useState(p?.n ?? '')
-  const alert = useFormAlert<'wording'>()
+  const form = useZodForm(
+    permSchema((w) => isDuplicateName(perms, w, (x) => x.n, (x) => x.k === k)),
+    { n: p?.n ?? '' },
+  )
+  const alert = useFormAlert()
   const held = k ? roles.filter((r) => r.p.includes(k)).map((r) => r.n) : []
 
-  const submit = () => {
-    const wording = n.trim()
-    if (!wording) return alert.fail('Some wording is required.', 'wording')
-    if (isDuplicateName(perms, wording, (x) => x.n, (x) => x.k === k))
-      return alert.fail(`There is already a permission worded “${wording}”.`, 'wording')
-    const refused = savePerm(me, wording, k)
-    if (refused) return alert.fail(refused)
-    onView({ at: 'list' })
-    onDone(k ? `“${wording}” saved` : `“${wording}” added`)
-  }
-
   return (
-    <Form onSubmit={submit}>
+    <Form
+      form={form}
+      onSubmit={({ n }) => {
+        const refused = savePerm(me, n, k)
+        if (refused) return alert.fail(refused)
+        onView({ at: 'list' })
+        onDone(k ? `“${n}” saved` : `“${n}” added`)
+      }}
+    >
       <FormAlert alert={alert} bottom={14} />
 
       <Fields>
         <Field
           label="Wording"
           wide
-          error={alert.on('wording')}
+          name="n"
           hint={
             p?.sys
               ? 'Renaming changes how it reads everywhere. What it controls stays the same.'
               : 'Shown on the roles matrix and in the role editor.'
           }
         >
-          <Input
-            field
-            id="pm-n"
-            placeholder="e.g. Approve a rush order"
-            autoComplete="off"
-            value={n}
-            onChange={(e) => {
-              setN(e.target.value)
-              alert.clear()
-            }}
-          />
+          <Input field id="pm-n" placeholder="e.g. Approve a rush order" autoComplete="off" />
         </Field>
       </Fields>
 

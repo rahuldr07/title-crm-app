@@ -1,10 +1,14 @@
-import { useCallback, useId, useState } from 'react'
-import { faultIdFor, faulted, type Fault, type FormAlertState } from '@/shared/ui/formAlert'
+import { useCallback, useState } from 'react'
 
-export function useFormAlert<K extends string = never>(): FormAlertState<K> {
-  const id = useId()
-  const [fault, setFault] = useState<Fault<K> | null>(null)
-  const fail = useCallback((message: string, field?: K) => setFault((prev) => faulted(prev, message, field)), [])
+export interface FormAlertState {
+  fault: { message: string; n: number } | null
+  fail: (message: string) => void
+  clear: () => void
+}
+
+export function useFormAlert(): FormAlertState {
+  const [fault, setFault] = useState<FormAlertState['fault']>(null)
+  const fail = useCallback((message: string) => setFault((prev) => ({ message, n: (prev?.n ?? 0) + 1 })), [])
   const clear = useCallback(() => setFault(null), [])
-  return { id, fault, fail, clear, on: (field: K) => faultIdFor(fault, id, field) }
+  return { fault, fail, clear }
 }

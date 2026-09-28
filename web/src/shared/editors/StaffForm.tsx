@@ -1,10 +1,11 @@
 import { useStageName } from '@/domain/company/naming'
 import { usePayCfg } from '@/domain/company/company'
-import { useState } from 'react'
+import { useController, useWatch } from 'react-hook-form'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Checkbox, Input, Select } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -12,13 +13,14 @@ import { Label } from '@/shared/ui/Card'
 import { AVAIL } from '@/data/people'
 import { STAGES } from '@/data/org'
 import { inr } from '@/domain/company/money'
-import { currentDateFormat, fmtDate, isDate, parseUsDate, TZ2, usDate } from '@/shared/lib/format'
+import { fmtDate, fmtUsDate, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { saveStaff, useStaff, findPerson } from '@/domain/people/roster'
 import { useRoles } from '@/domain/auth/roles'
 import { useSession } from '@/domain/auth/SessionProvider'
 import type { Person } from '@/data/types'
 import { bankFor, newPerson, suggestedEmail } from '@/domain/people/people'
+import { staffSchema, type StaffValues } from './staffSchema'
 
 export function StaffForm({
   id,
@@ -44,64 +46,49 @@ export function StaffForm({
   const rec = findPerson(staff, id)
   const s = { ...(rec ?? {}), ...(draft ?? {}) } as Partial<Person>
 
-  const [n, setN] = useState(s.n ?? '')
-  const [email, setEmail] = useState(s.e ?? suggestedEmail(s.n))
-  const [role, setRole] = useState(s.r ?? 'staff')
-  const [cap, setCap] = useState(String(s.cap ?? 16))
-  const [avail, setAvail] = useState(s.avail ?? 'ok')
-  const [active, setActive] = useState(s.active !== false)
-  const [dep, setDep] = useState<string[]>(s.dep ?? [])
-  const [mob, setMob] = useState(s.mob ?? '')
-  const [addr, setAddr] = useState(s.addr ?? '')
-  const [emgN, setEmgN] = useState(s.emg?.n ?? '')
-  const [emgRel, setEmgRel] = useState(s.emg?.rel ?? '')
-  const [emgMob, setEmgMob] = useState(s.emg?.mob ?? '')
-  const [ctc, setCtc] = useState(s.ctc ? String(s.ctc) : '')
-  const [joined, setJoined] = useState<Date | null>(s.doj ? parseUsDate(s.doj) : null)
-  const [acct, setAcct] = useState(s.bank?.acct ?? '')
-  const [ifsc, setIfsc] = useState(s.bank?.ifsc ?? '')
-  const [pan, setPan] = useState(s.pan ?? '')
-  const [uan, setUan] = useState(s.uan ?? '')
-  const [esicNo, setEsicNo] = useState(s.esicNo ?? '')
-  const [aadhaar, setAadhaar] = useState(s.aadhaar ?? '')
-  const alert = useFormAlert<'doj'>()
-
-  const typed = (): Partial<Person> => ({
-    n,
-    e: email,
-    r: role,
-    cap: Math.max(0, parseInt(cap, 10) || 0),
-    avail,
-    active,
-    dep,
+  const form = useZodForm(staffSchema(staff, id, rec), {
+    name: s.n ?? '',
+    mail: s.e ?? suggestedEmail(s.n),
+    r: s.r ?? 'staff',
+    cap: String(s.cap ?? 16),
+    avail: s.avail ?? 'ok',
+    active: s.active === false ? '0' : '1',
+    dep: s.dep ?? [],
+    mob: s.mob ?? '',
+    addr: s.addr ?? '',
+    emgN: s.emg?.n ?? '',
+    emgRel: s.emg?.rel ?? '',
+    emgMob: s.emg?.mob ?? '',
+    ctc: s.ctc ? String(s.ctc) : '',
+    doj: s.doj ? fmtUsDate(s.doj) : '',
+    acct: s.bank?.acct ?? '',
+    ifsc: s.bank?.ifsc ?? '',
+    pan: s.pan ?? '',
+    uan: s.uan ?? '',
+    esicNo: s.esicNo ?? '',
+    aadhaar: s.aadhaar ?? '',
   })
+  const { field: dep } = useController({ control: form.control, name: 'dep' })
+  const role = useWatch({ control: form.control, name: 'r' })
+  const alert = useFormAlert()
 
-  const submit = () => {
-    const name = n.trim()
-    const mail = email.trim().toLowerCase()
-    if (joined && !isDate(joined)) return alert.fail(`Write the date of joining as ${currentDateFormat()}.`, 'doj')
+  const typed = (): Partial<Person> => {
+    const v = form.getValues()
+    return { n: v.name, e: v.mail, r: v.r, cap: Math.max(0, parseInt(v.cap, 10) || 0), avail: v.avail, active: v.active === '1', dep: v.dep }
+  }
+
+  const submit = ({ name, mail, emgN, emgRel, emgMob, ctc, acct, ifsc, ...v }: StaffValues) => {
     const saved = saveStaff(
       me,
       {
         ...(rec ?? newPerson()),
+        ...v,
         n: name,
         e: mail,
-        r: role,
-        cap: Math.max(0, parseInt(cap, 10) || 0),
-        avail,
-        active,
-        dep,
-        mob: mob.trim(),
-        addr: addr.trim(),
-        emg: { n: emgN.trim(), rel: emgRel.trim(), mob: emgMob.trim() },
+        emg: { n: emgN, rel: emgRel, mob: emgMob },
         ctc: ctc ? Number(ctc) : undefined,
-        doj: joined ? usDate(joined) : '',
         bank: bankFor(name, acct, ifsc, rec?.bank),
-        pan: pan.trim().toUpperCase(),
-        uan: uan.trim(),
-        esicNo: esicNo.trim(),
-        aadhaar: aadhaar.trim(),
-        conflict: dep.includes('Typing') && dep.includes('Typing QC'),
+        conflict: v.dep.includes('Typing') && v.dep.includes('Typing QC'),
       },
       id,
     )
@@ -112,46 +99,19 @@ export function StaffForm({
   const roleDesc = roles.find((r) => r.id === role)?.desc ?? ''
 
   return (
-    <Form onSubmit={submit}>
+    <Form form={form} onSubmit={submit}>
       <FormAlert alert={alert} bottom={14} />
 
       <Fields>
-        <Field label="Full name">
-          <Input
-            field
-            id="s-n"
-            placeholder="e.g. Meera Nair"
-            autoComplete="off"
-            value={n}
-            onChange={(e) => {
-              setN(e.target.value)
-              alert.clear()
-            }}
-          />
+        <Field label="Full name" name="name">
+          <Input field id="s-n" placeholder="e.g. Meera Nair" autoComplete="off" />
         </Field>
-        <Field label="Email">
-          <Input
-            field
-            id="s-e"
-            type="email"
-            placeholder="name@company.com"
-            autoComplete="off"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value)
-              alert.clear()
-            }}
-          />
+        <Field label="Email" name="mail">
+          <Input field id="s-e" type="email" placeholder="name@company.com" autoComplete="off" />
         </Field>
-        <Field label="Role" id="s-r" hint={roleDesc}>
+        <Field label="Role" id="s-r" name="r" hint={roleDesc}>
           <Inline align={false} gap={7}>
-            <Select
-              field
-              style={{ flex: 1 }}
-              value={role}
-              onChange={setRole}
-              options={roles.map((r) => [r.id, r.n] as const)}
-            />
+            <Select field style={{ flex: 1 }} options={roles.map((r) => [r.id, r.n] as const)} />
             <Btn
               variant="ghost"
               small
@@ -163,24 +123,16 @@ export function StaffForm({
             </Btn>
           </Inline>
         </Field>
-        <Field label="Daily target" hint="How many stage tasks they can hold. Assignment never fills anyone past this.">
-          <Input field mono id="s-c" type="number" min={0} max={99} value={cap} onChange={(e) => setCap(e.target.value)} />
+        <Field label="Daily target" name="cap" hint="How many stage tasks they can hold. Assignment never fills anyone past this.">
+          <Input field mono id="s-c" type="number" min={0} max={99} />
         </Field>
-        <Field label="Today">
-          <Select
-            field
-            id="s-av"
-            value={avail}
-            onChange={setAvail}
-            options={Object.entries(AVAIL).map(([k, v]) => [k as Person['avail'], v[0]] as const)}
-          />
+        <Field label="Today" name="avail">
+          <Select field id="s-av" options={Object.entries(AVAIL).map(([k, v]) => [k as Person['avail'], v[0]] as const)} />
         </Field>
-        <Field label="Employment">
+        <Field label="Employment" name="active">
           <Select
             field
             id="s-ac"
-            value={active ? '1' : '0'}
-            onChange={(v) => setActive(v === '1')}
             options={[
               ['1', 'Active'],
               ['0', 'Disabled'],
@@ -216,8 +168,8 @@ export function StaffForm({
           >
             <Checkbox
               field
-              checked={dep.includes(x)}
-              onChange={(e) => setDep((d) => (e.target.checked ? [...d, x] : d.filter((y) => y !== x)))}
+              checked={dep.value.includes(x)}
+              onChange={(e) => dep.onChange(e.target.checked ? [...dep.value, x] : dep.value.filter((y) => y !== x))}
             />
           </Field>
         ))}
@@ -239,11 +191,11 @@ export function StaffForm({
         <Label>Contact</Label>
       </div>
       <Fields>
-        <Field label="Mobile">
-          <Input field mono id="s-mob" placeholder="+91 98765 43210" autoComplete="off" value={mob} onChange={(e) => setMob(e.target.value)} />
+        <Field label="Mobile" name="mob">
+          <Input field mono id="s-mob" placeholder="+91 98765 43210" autoComplete="off" />
         </Field>
-        <Field label="Address" wide>
-          <Input field id="s-addr" placeholder="Street, area, city, PIN" autoComplete="off" value={addr} onChange={(e) => setAddr(e.target.value)} />
+        <Field label="Address" wide name="addr">
+          <Input field id="s-addr" placeholder="Street, area, city, PIN" autoComplete="off" />
         </Field>
       </Fields>
 
@@ -255,14 +207,14 @@ export function StaffForm({
         before.
       </Note>
       <Fields>
-        <Field label="Who to call">
-          <Input field id="s-en" placeholder="Full name" autoComplete="off" value={emgN} onChange={(e) => setEmgN(e.target.value)} />
+        <Field label="Who to call" name="emgN">
+          <Input field id="s-en" placeholder="Full name" autoComplete="off" />
         </Field>
-        <Field label="Relationship">
-          <Input field id="s-er" placeholder="Spouse" autoComplete="off" value={emgRel} onChange={(e) => setEmgRel(e.target.value)} />
+        <Field label="Relationship" name="emgRel">
+          <Input field id="s-er" placeholder="Spouse" autoComplete="off" />
         </Field>
-        <Field label="Their number">
-          <Input field mono id="s-em" placeholder="+91 98765 43210" autoComplete="off" value={emgMob} onChange={(e) => setEmgMob(e.target.value)} />
+        <Field label="Their number" name="emgMob">
+          <Input field mono id="s-em" placeholder="+91 98765 43210" autoComplete="off" />
         </Field>
       </Fields>
 
@@ -274,45 +226,36 @@ export function StaffForm({
         no account number means the bank file has nowhere to send the money.
       </Note>
       <Fields>
-        <Field label="Cost to company" id="s-ctc" hint="A year. Basic, HRA, PF and gratuity are all derived from it.">
+        <Field label="Cost to company" id="s-ctc" name="ctc" hint="A year. Basic, HRA, PF and gratuity are all derived from it.">
           <Inline gap={8}>
             <span className="gr">{pay.sym}</span>
-            <Input field mono type="number" min={0} step={1000} placeholder="360000" value={ctc} onChange={(e) => setCtc(e.target.value)} />
+            <Input field mono type="number" min={0} step={1000} placeholder="360000" />
           </Inline>
         </Field>
-        <Field label="Date of joining" error={alert.on('doj')} hint="Drives the first month’s pro-rata, leave accrual and gratuity.">
-          <DatePicker
-            field
-            id="s-doj"
-            zone={TZ2}
-            placeholder={fmtDate(now())}
-            value={joined}
-            onChange={(d) => {
-              setJoined(d)
-              alert.clear()
-            }}
-          />
+        <Field label="Date of joining" name="doj" hint="Drives the first month’s pro-rata, leave accrual and gratuity.">
+          <DatePicker field id="s-doj" zone={TZ2} placeholder={fmtDate(now())} />
         </Field>
-        <Field label="Bank account">
-          <Input field mono id="s-acct" placeholder="50100012345678" autoComplete="off" value={acct} onChange={(e) => setAcct(e.target.value)} />
+        <Field label="Bank account" name="acct" deps={['ifsc']}>
+          <Input field mono id="s-acct" placeholder="50100012345678" autoComplete="off" />
         </Field>
-        <Field label="IFSC">
-          <Input field mono id="s-ifsc" placeholder="HDFC0000123" autoComplete="off" value={ifsc} onChange={(e) => setIfsc(e.target.value)} />
+        <Field label="IFSC" name="ifsc" deps={['acct']}>
+          <Input field mono id="s-ifsc" placeholder="HDFC0000123" autoComplete="off" />
         </Field>
-        <Field label="PAN" hint="Without it TDS comes off at the higher rate and Form 16 cannot be issued.">
-          <Input field mono id="s-pan" placeholder="ABCPS1234D" autoComplete="off" value={pan} onChange={(e) => setPan(e.target.value)} />
+        <Field label="PAN" name="pan" hint="Without it TDS comes off at the higher rate and Form 16 cannot be issued.">
+          <Input field mono id="s-pan" placeholder="ABCPS1234D" autoComplete="off" />
         </Field>
-        <Field label="UAN" hint="Their provident fund number, which follows them between employers.">
-          <Input field mono id="s-uan" placeholder="100123456789" autoComplete="off" value={uan} onChange={(e) => setUan(e.target.value)} />
+        <Field label="UAN" name="uan" hint="Their provident fund number, which follows them between employers.">
+          <Input field mono id="s-uan" placeholder="100123456789" autoComplete="off" />
         </Field>
         <Field
           label="ESIC number"
+          name="esicNo"
           hint={`Only applies below the ${inr(pay.esiGrossLimit)} gross limit, but keep it on file either way.`}
         >
-          <Input field mono id="s-esic" placeholder="3100123456789" autoComplete="off" value={esicNo} onChange={(e) => setEsicNo(e.target.value)} />
+          <Input field mono id="s-esic" placeholder="3100123456789" autoComplete="off" />
         </Field>
-        <Field label="Aadhaar" hint="Held because PF and ESIC filings ask for it. Shown masked everywhere else.">
-          <Input field mono id="s-aad" placeholder="1234 5678 9012" autoComplete="off" value={aadhaar} onChange={(e) => setAadhaar(e.target.value)} />
+        <Field label="Aadhaar" name="aadhaar" hint="Held because PF and ESIC filings ask for it. Shown masked everywhere else.">
+          <Input field mono id="s-aad" placeholder="1234 5678 9012" autoComplete="off" />
         </Field>
       </Fields>
 

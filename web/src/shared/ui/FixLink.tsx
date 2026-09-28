@@ -1,13 +1,17 @@
-import { useState } from 'react'
+import { z } from 'zod/mini'
 import { Banner } from './Banner'
 import { Btn } from './Button'
-import { Field, Fields, Form, FormActions } from './Form'
+import { Field, Fields, Form, FormActions, FormAlert } from './Form'
 import { Input } from './Controls'
 import { LSTATE, isBrokenLink, nextLinkCheck } from '@/domain/counties/links'
 import { daysSince, fmtDate } from '@/shared/lib/format'
 import { saveLink, useCoverage } from '@/domain/counties/counties'
 import type { County, LinkType } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
+
+const schema = z.object({ url: z.string() })
 
 export function FixLink({
   county,
@@ -23,32 +27,27 @@ export function FixLink({
   const { check } = useCoverage()
   const { me } = useSession()
   const l = county.links[type.k] ?? { u: '', s: 'none' as const }
-  const [url, setUrl] = useState(l.u)
+  const form = useZodForm(schema, { url: l.u })
+  const alert = useFormAlert()
   const failing = isBrokenLink(l)
   const since = daysSince(check.last)
 
-  const save = () => {
-    const refused = saveLink(me, county.n, county.st, type.k, { url })
-    onDone(
-      refused ??
-        (url.trim() ? `${type.n} — ${county.n} saved, awaiting a check` : `${type.n} — ${county.n} link removed`),
-    )
-  }
+  const done = (refused: string | null, message: string) => (refused ? alert.fail(refused) : onDone(message))
 
   return (
-    <Form onSubmit={save}>
+    <Form
+      form={form}
+      onSubmit={({ url }) =>
+        done(
+          saveLink(me, county.n, county.st, type.k, { url }),
+          url.trim() ? `${type.n} — ${county.n} saved, awaiting a check` : `${type.n} — ${county.n} link removed`,
+        )
+      }
+    >
+      <FormAlert alert={alert} bottom={14} />
       <Fields>
-        <Field label="Address" wide>
-          <Input
-            field
-            mono
-            id="lk-u"
-            placeholder="no link on file"
-            autoComplete="off"
-            style={{ fontSize: 'var(--t-small)' }}
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-          />
+        <Field label="Address" wide name="url">
+          <Input field mono id="lk-u" placeholder="no link on file" autoComplete="off" style={{ fontSize: 'var(--t-small)' }} />
         </Field>
       </Fields>
 
@@ -79,9 +78,7 @@ export function FixLink({
         </Btn>
         <Btn
           variant="ghost"
-          onClick={() => {
-            onDone(saveLink(me, county.n, county.st, type.k, { markOk: true }) ?? `${type.n} — ${county.n} marked working`)
-          }}
+          onClick={() => done(saveLink(me, county.n, county.st, type.k, { markOk: true }), `${type.n} — ${county.n} marked working`)}
         >
           Mark working
         </Btn>

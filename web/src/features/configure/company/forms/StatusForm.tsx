@@ -1,12 +1,13 @@
-import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input } from '@/shared/ui/Controls'
 import { isDuplicateName } from '@/shared/lib/forms'
 import { removeStatus, saveStatus, useStatuses } from '@/domain/company/statuses'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Note } from '@/shared/ui/Layout'
+import { statusSchema } from './statusSchema'
 
 export function StatusForm({
   statusKey,
@@ -20,53 +21,33 @@ export function StatusForm({
   const { me } = useSession()
   const statuses = useStatuses()
   const cur = statusKey ? statuses.find(([k]) => k === statusKey)?.[1] : null
-  const [name, setName] = useState(cur?.[0] ?? '')
-  const [colour, setColour] = useState(cur?.[1] ?? '#6366F1')
-  const alert = useFormAlert<'name'>()
-
-  const submit = () => {
-    const n = name.trim()
-    if (!n) return alert.fail('A status needs a name.', 'name')
-    if (isDuplicateName(statuses, n, ([, v]) => v[0], ([k]) => k === statusKey))
-      return alert.fail(
-        `${n} already exists. Two statuses with the same name is how an order ends up in neither.`,
-        'name',
-      )
-    const refused = saveStatus(me, n, colour, statusKey)
-    if (refused) return alert.fail(refused)
-    onDone(statusKey ? `${n} saved` : `${n} added`)
-  }
+  const form = useZodForm(
+    statusSchema((n) => isDuplicateName(statuses, n, ([, v]) => v[0], ([k]) => k === statusKey)),
+    { name: cur?.[0] ?? '', colour: cur?.[1] ?? '#6366F1' },
+  )
+  const alert = useFormAlert()
 
   return (
-    <Form onSubmit={submit}>
+    <Form
+      form={form}
+      onSubmit={({ name, colour }) => {
+        const refused = saveStatus(me, name, colour, statusKey)
+        if (refused) return alert.fail(refused)
+        onDone(statusKey ? `${name} saved` : `${name} added`)
+      }}
+    >
       <FormAlert alert={alert} bottom={14} />
 
-      <Field label="Name" error={alert.on('name')}>
-        <Input
-          field
-          id="stName"
-          placeholder="e.g. Awaiting county"
-          autoComplete="off"
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value)
-            alert.clear()
-          }}
-        />
+      <Field label="Name" name="name">
+        <Input field id="stName" placeholder="e.g. Awaiting county" autoComplete="off" />
       </Field>
 
       <Field
         label="Colour"
+        name="colour"
         hint="Used on the board and in every status chip. Colour is never the only signal — the name is always shown beside it."
       >
-        <Input
-          field
-          id="stCol"
-          type="color"
-          style={{ width: 90, padding: 4 }}
-          value={colour}
-          onChange={(e) => setColour(e.target.value)}
-        />
+        <Input field id="stCol" type="color" style={{ width: 90, padding: 4 }} />
       </Field>
 
       <FormActions>

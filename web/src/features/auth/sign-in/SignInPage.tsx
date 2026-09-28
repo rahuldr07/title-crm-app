@@ -7,6 +7,7 @@ import { IconButton, Press } from '@/shared/ui/Button'
 import { Checkbox, Input } from '@/shared/ui/Controls'
 import { Field, Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -32,6 +33,7 @@ import {
   Street,
 } from './SignInArt'
 import { personById } from '@/domain/people/roster'
+import { signInSchema } from './signInSchema'
 
 const handled =
   <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
@@ -89,12 +91,10 @@ export default function SignIn() {
     select: (s) => (s.location.search as { next?: string }).next,
   })
 
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const alert = useFormAlert<'email' | 'password'>()
-  const [busy, setBusy] = useState(false)
+  const form = useZodForm(signInSchema, { email: '', password: '', remember: true })
+  const busy = form.formState.isSubmitting
+  const alert = useFormAlert()
   const [showPassword, setShowPassword] = useState(false)
-  const [remember, setRemember] = useState(true)
   const [note, setNote] = useState<keyof typeof NOTES | null>(null)
   const [leaving, setLeaving] = useState(false)
 
@@ -108,40 +108,22 @@ export default function SignIn() {
   const noServiceBehind = (e: unknown) =>
     !(e instanceof AppError) || ['network', 'timeout', 'notFound', 'server'].includes(e.kind)
 
-  const submit = async () => {
-    if (!email.trim()) return alert.fail('Enter your work email.', 'email')
-    if (!password) return alert.fail('Enter your password.', 'password')
+  const submit = async ({ email, password, remember }: { email: string; password: string; remember: boolean }) => {
     alert.clear()
     setNote(null)
-    setBusy(true)
     try {
       await startSession(email, password, remember)
       await queryClient.resetQueries()
       navigate({ to: next ?? '/dash', replace: true })
     } catch (err) {
-      if (!noServiceBehind(err)) {
-        alert.fail(err instanceof AppError ? err.message : 'That email and password did not match.')
-        setBusy(false)
-        return
-      }
-
-      if (!DEMO_IDENTITY) {
-        alert.fail('This build signs in against the database. The sign-in service is not reachable.')
-        setBusy(false)
-        return
-      }
+      if (!noServiceBehind(err)) return alert.fail(err instanceof AppError ? err.message : 'That email and password did not match.')
+      if (!DEMO_IDENTITY) return alert.fail('This build signs in against the database. The sign-in service is not reachable.')
 
       const check = signInOnSeed(email, password)
-      if (!check.ok) {
-        alert.fail(check.error)
-        setBusy(false)
-        return
-      }
+      if (!check.ok) return alert.fail(check.error)
       signInAs(check.person.id)
       toast(`Signed in as ${check.person.n} — ${roleName(check.person.r)}`)
       navigate({ to: landing(check.person.id), replace: true })
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -181,8 +163,7 @@ export default function SignIn() {
               setLeaving(true)
               try {
                 await signOut()
-                setEmail('')
-                setPassword('')
+                form.reset()
                 navigate({ to: '/signin', replace: true })
               } finally {
                 setLeaving(false)
@@ -251,8 +232,8 @@ export default function SignIn() {
           <h2 className="si-welcome">Welcome back</h2>
           <p className="si-sub">Sign in to your {COMPANY_NAME} Portal</p>
 
-          <Form onSubmit={handled(submit)} className="si-form">
-            <Field label="Work Email" id="si-email" error={alert.on('email')}>
+          <Form form={form} onSubmit={handled(submit)} className="si-form">
+            <Field label="Work Email" id="si-email" name="email">
               <div className="si-inp">
                 <MailIcon />
                 <Input
@@ -262,16 +243,11 @@ export default function SignIn() {
                   required
                   autoFocus
                   placeholder="name@firstkeytitle.com"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value)
-                    alert.clear()
-                  }}
                 />
               </div>
             </Field>
 
-            <Field label="Password" id="si-password" error={alert.on('password')}>
+            <Field label="Password" id="si-password" name="password">
               <div className="si-inp">
                 <LockIcon />
                 <Input
@@ -280,11 +256,6 @@ export default function SignIn() {
                   autoComplete="current-password"
                   required
                   placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value)
-                    alert.clear()
-                  }}
                 />
                 <IconButton
                   className="si-eye"
@@ -298,8 +269,8 @@ export default function SignIn() {
             </Field>
 
             <div className="si-row">
-              <Field layout="wrap" className="si-check" label="Remember me">
-                <Checkbox field checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              <Field layout="wrap" className="si-check" label="Remember me" name="remember">
+                <Checkbox field />
               </Field>
               <Press
                 className="si-link"

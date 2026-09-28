@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useController } from 'react-hook-form'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Checkbox, Input } from '@/shared/ui/Controls'
 import { Note } from '@/shared/ui/Layout'
 import { Label } from '@/shared/ui/Card'
@@ -11,6 +12,7 @@ import { ADMIN_FLOOR, removeRole, saveRole, usePerms, useRoles } from '@/domain/
 import { useStaff } from '@/domain/people/roster'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { mayGrant } from '@/domain/auth/permissions'
+import { roleSchema } from './roleSchema'
 
 export function RoleForm({
   id,
@@ -33,50 +35,35 @@ export function RoleForm({
   const { me } = useSession()
 
   const r = roles.find((x) => x.id === id)
-  const [n, setN] = useState(r?.n ?? '')
-  const [desc, setDesc] = useState(r?.desc ?? '')
-  const [picked, setPicked] = useState<string[]>(r?.p ?? ['own'])
-  const alert = useFormAlert<'name'>()
+  const form = useZodForm(
+    roleSchema((name) => isDuplicateName(roles, name, (x) => x.n, (x) => x.id === id)),
+    { n: r?.n ?? '', desc: r?.desc ?? '', p: r?.p ?? ['own'] },
+  )
+  const { field: picked, fieldState } = useController({ control: form.control, name: 'p' })
+  const alert = useFormAlert()
 
   const held = id ? staff.filter((s) => s.r === id && s.active !== false).length : 0
 
-  const toggle = (k: string, on: boolean) => {
-    setPicked((p) => (on ? [...new Set([...p, k])] : p.filter((x) => x !== k)))
-    alert.clear()
-  }
-
-  const submit = () => {
-    const name = n.trim()
-    if (!name) return alert.fail('A name is required.', 'name')
-    if (isDuplicateName(roles, name, (x) => x.n, (x) => x.id === id))
-      return alert.fail(`There is already a role called ${name}.`, 'name')
-    if (!picked.length)
-      return alert.fail('A role that can do nothing is not much use — pick at least one permission.')
-    const saved = saveRole(me, { n: name, desc: desc.trim(), p: [...picked], lock: r?.lock }, id)
-    if (saved.id === null) return alert.fail(saved.refused)
-    onDone(id ? `${name} saved` : `${name} added`, saved.id)
-  }
+  const toggle = (k: string, on: boolean) =>
+    picked.onChange(on ? [...new Set([...picked.value, k])] : picked.value.filter((x) => x !== k))
 
   return (
-    <Form onSubmit={submit}>
+    <Form
+      form={form}
+      onSubmit={({ n, desc, p }) => {
+        const saved = saveRole(me, { n, desc, p, lock: r?.lock }, id)
+        if (saved.id === null) return alert.fail(saved.refused)
+        onDone(id ? `${n} saved` : `${n} added`, saved.id)
+      }}
+    >
       <FormAlert alert={alert} bottom={14} />
 
       <Fields>
-        <Field label="Name" error={alert.on('name')} hint={r?.lock ? 'Call it whatever suits you. It cannot be deleted.' : undefined}>
-          <Input
-            field
-            id="r-n"
-            placeholder="e.g. Billing clerk"
-            autoComplete="off"
-            value={n}
-            onChange={(e) => {
-              setN(e.target.value)
-              alert.clear()
-            }}
-          />
+        <Field label="Name" name="n" hint={r?.lock ? 'Call it whatever suits you. It cannot be deleted.' : undefined}>
+          <Input field id="r-n" placeholder="e.g. Billing clerk" autoComplete="off" />
         </Field>
-        <Field label="What it is for">
-          <Input field id="r-d" placeholder="One line" autoComplete="off" value={desc} onChange={(e) => setDesc(e.target.value)} />
+        <Field label="What it is for" name="desc">
+          <Input field id="r-d" placeholder="One line" autoComplete="off" />
         </Field>
       </Fields>
 
@@ -85,7 +72,7 @@ export function RoleForm({
       </div>
       <div className="grid gap-1.75">
         {perms.map((p) => {
-          const on = picked.includes(p.k)
+          const on = picked.value.includes(p.k)
           const block = !!p.never
           const floor = id === 'admin' && ADMIN_FLOOR.includes(p.k)
           const withheld = !block && !floor && !mayGrant(me, p.k)
@@ -138,6 +125,11 @@ export function RoleForm({
           )
         })}
       </div>
+      {fieldState.error ? (
+        <div className="hint text-bad" role="alert">
+          {fieldState.error.message}
+        </div>
+      ) : null}
 
       {isAdmin ? (
         <Btn variant="ghost" small className="mt-3" onClick={onManagePerms}>

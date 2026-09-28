@@ -5,13 +5,14 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
+import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input } from '@/shared/ui/Controls'
 import { Label } from '@/shared/ui/Card'
 import { LSTATE, isBrokenLink } from '@/domain/counties/links'
-import { isDuplicateName } from '@/shared/lib/forms'
 import type { County, CountyLink } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Note } from '@/shared/ui/Layout'
+import { countySchema } from './countySchema'
 
 export function CountyForm({
   county,
@@ -23,30 +24,20 @@ export function CountyForm({
   onCancel: () => void
 }) {
   const { counties, linkTypes, check } = useCoverage()
-  const [n, setN] = useState(county?.n ?? '')
-  const [st, setSt] = useState(county?.st ?? '')
-  const [idx, setIdx] = useState(county?.idx ? String(county.idx) : '')
-  const [urls, setUrls] = useState<Record<string, string>>(() =>
-    Object.fromEntries(linkTypes.map((t) => [t.k, county?.links[t.k]?.u ?? ''])),
-  )
-  const alert = useFormAlert<'name' | 'state'>()
+  const form = useZodForm(countySchema(counties, county), {
+    n: county?.n ?? '',
+    st: county?.st ?? '',
+    idx: county?.idx ? String(county.idx) : '',
+    urls: linkTypes.map((t) => county?.links[t.k]?.u ?? ''),
+  })
+  const alert = useFormAlert()
   const { me } = useSession()
   const [confirming, setConfirming] = useState(false)
 
-  const submit = () => {
-    const name = n.trim()
-    const state = st.trim().toUpperCase()
-    if (!name) return alert.fail('A county name is required.', 'name')
-    if (!/^[A-Z]{2}$/.test(state)) return alert.fail('Use a two-letter state code.', 'state')
-
-    const inState = counties.filter((c) => c.st === state)
-    const isEdited = (c: County) => !!county && c.n === county.n && c.st === county.st
-    if (isDuplicateName(inState, name, (c) => c.n, isEdited))
-      return alert.fail(`${name}, ${state} is already on file.`, 'name')
-
+  const submit = ({ n, st, idx, urls }: { n: string; st: string; idx: string; urls: string[] }) => {
     const links: Record<string, CountyLink> = {}
-    for (const t of linkTypes) {
-      const u = (urls[t.k] ?? '').trim()
+    for (const [i, t] of linkTypes.entries()) {
+      const u = urls[i] ?? ''
       const prev = county?.links[t.k] ?? null
       links[t.k] = !u
         ? { u: '', s: 'none' }
@@ -58,7 +49,7 @@ export function CountyForm({
     const parsed = parseInt(idx, 10)
     const refused = saveCounty(
       me,
-      { n: name, st: state, idx: Number.isFinite(parsed) ? parsed : null, links },
+      { n, st, idx: Number.isFinite(parsed) ? parsed : null, links },
       county ? { n: county.n, st: county.st } : undefined,
     )
     if (refused) return alert.fail(refused)
@@ -102,50 +93,23 @@ export function CountyForm({
   }
 
   return (
-    <Form onSubmit={submit}>
+    <Form form={form} onSubmit={submit}>
       <FormAlert alert={alert} bottom={14} />
 
       <Fields>
-        <Field label="County" error={alert.on('name')}>
-          <Input
-            field
-            id="cy-n"
-            autoComplete="off"
-            value={n}
-            onChange={(e) => {
-              setN(e.target.value)
-              alert.clear()
-            }}
-          />
+        <Field label="County" name="n">
+          <Input field id="cy-n" autoComplete="off" />
         </Field>
-        <Field label="State" error={alert.on('state')}>
-          <Input
-            field
-            id="cy-s"
-            maxLength={2}
-            placeholder="PA"
-            autoComplete="off"
-            value={st}
-            onChange={(e) => {
-              setSt(e.target.value)
-              alert.clear()
-            }}
-          />
+        <Field label="State" name="st" deps={['n']}>
+          <Input field id="cy-s" maxLength={2} placeholder="PA" autoComplete="off" />
         </Field>
         <Field
           label="Recorder index starts"
           wide
+          name="idx"
           hint="A search that has to go deeper than this needs a courthouse trip. Quoting uses it."
         >
-          <Input
-            field
-            mono
-            id="cy-i"
-            placeholder="leave blank if manual"
-            autoComplete="off"
-            value={idx}
-            onChange={(e) => setIdx(e.target.value)}
-          />
+          <Input field mono id="cy-i" placeholder="leave blank if manual" autoComplete="off" />
         </Field>
       </Fields>
 
@@ -153,13 +117,14 @@ export function CountyForm({
         <Label>Links</Label>
       </div>
       <div className="grid gap-2.25">
-        {linkTypes.map((t) => {
+        {linkTypes.map((t, i) => {
           const l = county?.links[t.k] ?? { u: '', s: 'none' as const }
           const flagged = isBrokenLink(l)
           return (
             <Field
               key={t.k}
               id={`cy-${t.k}`}
+              name={`urls.${i}`}
               label={
                 <>
                   {t.n}
@@ -185,8 +150,6 @@ export function CountyForm({
                     ? { borderColor: 'var(--flagline)', background: 'var(--flag)' }
                     : {}),
                 }}
-                value={urls[t.k] ?? ''}
-                onChange={(e) => setUrls((u) => ({ ...u, [t.k]: e.target.value }))}
               />
               {l.err ? (
                 <div className="hint bad">

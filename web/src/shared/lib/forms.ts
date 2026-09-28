@@ -13,6 +13,9 @@ export const filled = (message: string) => z.string().check(z.trim(), z.minLengt
 
 export const numberFrom = (read: (text: string) => number) => z.pipe(z.string(), z.transform((v) => read(v) || 0))
 
+export const freshName = (required: string, taken: (name: string) => boolean, clash: (name: string) => string) =>
+  filled(required).check(z.refine((v) => !taken(v), { error: (issue) => clash(String(issue.input)) }))
+
 export function isDuplicateName<T>(
   existing: readonly T[],
   candidate: string,
@@ -42,8 +45,12 @@ const bank = z.object({
     ),
 })
 
-export const bankProblem = (b: { acct?: string; ifsc?: string } | undefined): string | null =>
-  firstProblem(bank, { acct: b?.acct ?? '', ifsc: b?.ifsc ?? '' })
+export function bankIssue(b: { acct?: string; ifsc?: string } | undefined): { field: 'acct' | 'ifsc'; message: string } | null {
+  const issue = bank.safeParse({ acct: b?.acct ?? '', ifsc: b?.ifsc ?? '' }).error?.issues[0]
+  return issue ? { field: issue.path[0] === 'ifsc' ? 'ifsc' : 'acct', message: issue.message } : null
+}
+
+export const bankProblem = (b: { acct?: string; ifsc?: string } | undefined): string | null => bankIssue(b)?.message ?? null
 
 const IDS = {
   pan: z.string().check(z.regex(/^[A-Z]{5}\d{4}[A-Z]$/, 'PAN is five letters, four digits and a letter')),
@@ -55,3 +62,5 @@ export function idProblem(kind: keyof typeof IDS, value: string): string | null 
   const v = value.trim().toUpperCase()
   return v ? firstProblem(IDS[kind], v) : null
 }
+
+export const yes = z.pipe(z.string(), z.transform((v) => v === '1'))
