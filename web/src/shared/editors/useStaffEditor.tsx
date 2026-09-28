@@ -1,6 +1,6 @@
 import { useUi } from '@/shared/ui/UiProvider'
 import { useStaff, findPerson } from '@/domain/people/roster'
-import { StaffForm } from './StaffForm'
+import { StaffForm, type StaffSave } from './StaffForm'
 import { StaffDelete } from './StaffDelete'
 import { RoleForm } from './RoleForm'
 import type { Person } from '@/data/types'
@@ -11,20 +11,21 @@ export function useStaffEditor() {
 
   const nameOf = (id: string) => findPerson(staff, id)?.n ?? ''
 
-  const editStaff = (id?: string, draft?: Partial<Person> | null) =>
+  const editStaff = (id?: string, draft?: Partial<Person> | null, save?: StaffSave) =>
     openModal({
       title: id ? `Edit ${nameOf(id)}` : 'Add staff',
       body: (
         <StaffForm
           id={id}
           draft={draft}
+          save={save}
           onCancel={closeModal}
           onDone={(m) => {
             closeModal()
             toast(m)
           }}
           onRemove={(rid) => confirmRemove(rid)}
-          onNewRole={(typed) => newRoleFor(id, typed)}
+          onNewRole={(typed) => newRoleFor(id, typed, save)}
         />
       ),
     })
@@ -44,18 +45,18 @@ export function useStaffEditor() {
       ),
     })
 
-  const newRoleFor = (id: string | undefined, typed: Partial<Person>) =>
+  const newRoleFor = (id: string | undefined, typed: Partial<Person>, save: StaffSave | undefined) =>
     openModal({
       title: 'Add a role',
       body: (
         <RoleForm
           isAdmin
-          onCancel={() => editStaff(id, typed)}
-          onManagePerms={() => editStaff(id, typed)}
-          onRemove={() => editStaff(id, typed)}
+          onCancel={() => editStaff(id, typed, save)}
+          onManagePerms={() => editStaff(id, typed, save)}
+          onRemove={() => editStaff(id, typed, save)}
           onDone={(m, roleId) => {
             toast(m)
-            editStaff(id, { ...typed, r: roleId })
+            editStaff(id, { ...typed, r: roleId }, save)
           }}
         />
       ),

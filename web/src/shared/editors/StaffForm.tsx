@@ -18,13 +18,17 @@ import { now } from '@/shared/lib/clock'
 import { saveStaff, useStaff, findPerson } from '@/domain/people/roster'
 import { useRoles } from '@/domain/auth/roles'
 import { useSession } from '@/domain/auth/SessionProvider'
+import type { Saved } from '@/domain/auth/permissions'
 import type { Person } from '@/data/types'
 import { bankFor, newPerson, suggestedEmail } from '@/domain/people/people'
 import { staffSchema, type StaffValues } from './staffSchema'
 
+export type StaffSave = (next: Person) => Saved
+
 export function StaffForm({
   id,
   draft,
+  save,
   onCancel,
   onDone,
   onRemove,
@@ -32,6 +36,7 @@ export function StaffForm({
 }: {
   id?: string | undefined
   draft?: Partial<Person> | null | undefined
+  save?: StaffSave | undefined
   onCancel: () => void
   onDone: (message: string) => void
   onRemove: (id: string) => void
@@ -78,20 +83,17 @@ export function StaffForm({
   }
 
   const submit = ({ name, mail, emgN, emgRel, emgMob, ctc, acct, ifsc, ...v }: StaffValues) => {
-    const saved = saveStaff(
-      me,
-      {
-        ...(rec ?? newPerson()),
-        ...v,
-        n: name,
-        e: mail,
-        emg: { n: emgN, rel: emgRel, mob: emgMob },
-        ctc: ctc ? Number(ctc) : undefined,
-        bank: bankFor(name, acct, ifsc, rec?.bank),
-        conflict: v.dep.includes('Typing') && v.dep.includes('Typing QC'),
-      },
-      id,
-    )
+    const next: Person = {
+      ...(rec ?? newPerson()),
+      ...v,
+      n: name,
+      e: mail,
+      emg: { n: emgN, rel: emgRel, mob: emgMob },
+      ctc: ctc ? Number(ctc) : undefined,
+      bank: bankFor(name, acct, ifsc, rec?.bank),
+      conflict: v.dep.includes('Typing') && v.dep.includes('Typing QC'),
+    }
+    const saved = save ? save(next) : saveStaff(me, next, id)
     if (saved.id === null) return alert.fail(saved.refused)
     onDone(id ? `${name} saved` : `${name} added`)
   }

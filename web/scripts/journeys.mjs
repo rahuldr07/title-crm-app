@@ -261,6 +261,21 @@ const admin = async () => {
   await expect('the banner opens the new client', async () => decodeURIComponent(new URL(page.url()).pathname) === '/clients/Vanderbilt American Title')
   await expect('which carries the deal value', says(page, /deal value\s+\$12,000/))
 
+  console.log('\nrecruit joins: the staff record is created and linked')
+  await open(page, '/hiring')
+  await page.getByRole('button', { name: /^Anitha Shetty, .* Mark joined$/ }).click()
+  const join = page.getByRole('dialog', { name: 'Add staff' })
+  await expect('the staff form starts from the candidate, the opening and today', async () =>
+    (await join.getByRole('textbox', { name: 'Full name' }).inputValue()) === 'Anitha Shetty' &&
+    (await join.getByRole('checkbox', { name: 'Typing', exact: true }).isChecked()) &&
+    (await join.getByRole('textbox', { name: 'Date of joining' }).inputValue()) === '08/04/2026',
+  )
+  await join.getByRole('button', { name: 'Add staff' }).click()
+  await expect('the recruit joins and the dialog closes', async () => (await join.count()) === 0)
+  await page.getByRole('button', { name: /^Anitha Shetty, .* Open staff record$/ }).click()
+  await expect('the card opens the new staff record', async () => /^\/staff\/[^/]+$/.test(new URL(page.url()).pathname))
+  await expect('under the recruit’s name', async () => (await page.getByRole('heading', { level: 1 }).innerText()) === 'Anitha Shetty')
+
   console.log('\nnew lead')
   await open(page, '/leads/new')
   const add = page.getByRole('button', { name: 'Add lead' })

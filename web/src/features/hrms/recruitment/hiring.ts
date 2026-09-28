@@ -1,9 +1,11 @@
 import { CANDIDATES, HIRESTAGES, OPENINGS } from '@/data/hrms'
 import { createStore, useStore } from '@/shared/lib/store'
-import type { Candidate, HireStage, Opening } from '@/data/types'
+import type { Candidate, HireStage, Opening, Person } from '@/data/types'
 import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
+import { saveStaff, whoName } from '@/domain/people/roster'
 import { nextId } from '@/shared/lib/ids'
 import { now } from '@/shared/lib/clock'
+import { toIst, usDate } from '@/shared/lib/format'
 
 const HIRING_CAPABILITY = 'people'
 
@@ -17,6 +19,7 @@ interface Board {
 const store = createStore<Board>({ candidates: CANDIDATES, openings: OPENINGS })
 
 export const useBoard = (): Board => useStore(store)
+export const currentBoard = (): Board => store.get()
 
 export const nextStage = (stage: HireStage): HireStage | null =>
   HIRESTAGES[HIRESTAGES.indexOf(stage) + 1] ?? null
@@ -24,6 +27,8 @@ export const nextStage = (stage: HireStage): HireStage | null =>
 export function moveCandidate(actor: Actor, id: string): string | null {
   const refused = hiringRefusal(actor)
   if (refused) return refused
+  const c = currentBoard().candidates.find((x) => x.id === id)
+  if (c && nextStage(c.stage) === 'Joined') return 'Joining creates a staff record — use Mark joined.'
   store.update((board) => ({
     ...board,
     candidates: board.candidates.map((c) => {
@@ -34,6 +39,34 @@ export function moveCandidate(actor: Actor, id: string): string | null {
   }))
   return null
 }
+
+const joinProblem = (c: Candidate | undefined): string | null =>
+  !c
+    ? 'That candidate is no longer on the board.'
+    : c.staff
+      ? `${c.n} already joined as ${whoName(c.staff)}.`
+      : c.stage === 'Verification'
+        ? null
+        : `Only a candidate past Verification can join — ${c.n} is at ${c.stage}.`
+
+export function joinCandidate(actor: Actor, id: string, person: Person): Saved {
+  const refused = hiringRefusal(actor) ?? joinProblem(currentBoard().candidates.find((c) => c.id === id))
+  if (refused) return { id: null, refused }
+  const saved = saveStaff(actor, person)
+  if (saved.id === null) return saved
+  const staff = saved.id
+  store.update((board) => ({
+    ...board,
+    candidates: board.candidates.map((c) => (c.id === id ? { ...c, stage: 'Joined', staff } : c)),
+  }))
+  return saved
+}
+
+export const joinDraft = (c: Candidate, openings: readonly Opening[]): Partial<Person> => ({
+  n: c.n,
+  dep: openings.filter((o) => o.id === c.job).map((o) => o.dep),
+  doj: usDate(toIst(now())),
+})
 
 export type OpeningDraft = Omit<Opening, 'id' | 'open'>
 

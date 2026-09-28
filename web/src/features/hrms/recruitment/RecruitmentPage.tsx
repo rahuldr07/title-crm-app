@@ -1,6 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
-import { Banner } from '@/shared/ui/Banner'
 import { Btn, Pill, Press } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
@@ -9,10 +8,12 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useGo } from '@/shared/hooks/useGo'
+import { useStaffEditor } from '@/shared/editors/useStaffEditor'
 import { HIRESTAGES } from '@/data/hrms'
 import { fmtDate } from '@/shared/lib/format'
 import { OpeningForm } from '@/features/hrms/recruitment/forms/OpeningForm'
-import { addOpening, moveCandidate, nextStage, useBoard } from './hiring'
+import { addOpening, joinCandidate, joinDraft, moveCandidate, nextStage, useBoard } from './hiring'
 import type { Candidate, HireStage, Opening } from '@/data/types'
 import { Inline, Note } from '@/shared/ui/Layout'
 
@@ -20,12 +21,16 @@ const COLUMN_MIN = 168
 
 const SHOWN_PER_STAGE = 5
 
-function CandidateCard({ c, onMove }: { c: Candidate; onMove: (c: Candidate) => void }) {
+const cueOf = (c: Candidate) => (c.staff ? 'Open staff record' : c.stage === 'Verification' ? 'Mark joined' : null)
+
+function CandidateCard({ c, onOpen }: { c: Candidate; onOpen: (c: Candidate) => void }) {
+  const cue = cueOf(c)
+  const details = `${c.n}, ${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}${c.note ? ` — ${c.note}` : ''}`
   return (
     <Press
-      onClick={() => onMove(c)}
-      label={`${c.n}, ${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}${c.note ? ` — ${c.note}` : ''}`}
-      title={`Move ${c.n} on`}
+      onClick={() => onOpen(c)}
+      label={cue ? `${details} · ${cue}` : details}
+      title={cue ? `${cue} — ${c.n}` : `Move ${c.n} on`}
       className="text-left rounded-[9px] py-2.25 px-2.75 w-full"
       style={{ background: 'var(--tint)', border: '1px solid var(--hair)' }}
     >
@@ -38,6 +43,7 @@ function CandidateCard({ c, onMove }: { c: Candidate; onMove: (c: Candidate) => 
           {c.note}
         </div>
       ) : null}
+      {cue ? <div className="br text-label font-[650] mt-0.75">{cue}</div> : null}
     </Press>
   )
 }
@@ -45,11 +51,11 @@ function CandidateCard({ c, onMove }: { c: Candidate; onMove: (c: Candidate) => 
 function StageColumn({
   stage,
   list,
-  onMove,
+  onOpen,
 }: {
   stage: HireStage
   list: Candidate[]
-  onMove: (c: Candidate) => void
+  onOpen: (c: Candidate) => void
 }) {
   return (
     <div className="flex-1" style={{ minWidth: COLUMN_MIN }}>
@@ -63,7 +69,7 @@ function StageColumn({
         {list.length ? (
           list
             .slice(0, SHOWN_PER_STAGE)
-            .map((c) => <CandidateCard key={c.id} c={c} onMove={onMove} />)
+            .map((c) => <CandidateCard key={c.id} c={c} onOpen={onOpen} />)
         ) : (
           <div className="gr text-label py-2 px-0">
             nobody
@@ -83,6 +89,8 @@ function Recruitment() {
   const stageName = useStageName()
   const { me } = useSession()
   const { openModal, closeModal, toast } = useUi()
+  const navigate = useGo()
+  const { editStaff } = useStaffEditor()
   const { candidates, openings } = useBoard()
   const [job, setJob] = useState('all')
 
@@ -93,26 +101,19 @@ function Recruitment() {
   const pillLabel = (o: Opening) =>
     openings.filter((x) => x.dep === o.dep).length > 1 ? o.title : stageName(o.dep)
 
-  const askMove = (c: Candidate) => {
+  const openCandidate = (c: Candidate) => {
+    if (c.staff) return navigate({ to: '/staff/$personId', params: { personId: c.staff } })
+    if (c.stage === 'Verification') return editStaff(undefined, joinDraft(c, openings), (person) => joinCandidate(me, c.id, person))
     const next = nextStage(c.stage)
     if (!next) return toast(`${c.n} has already joined`)
 
     openModal({
       title: `Move ${c.n} to ${next}?`,
       body: (
-        <>
-          <Note plain size="body">
-            {c.n} · {c.exp} year{c.exp === 1 ? '' : 's'} · from {c.src}
-            {c.note ? ` · ${c.note}` : ''}
-          </Note>
-          {next === 'Joined' ? (
-            <Banner kind="b" icon="◔" margin="12px 0 0">
-              Marking someone joined would create their staff record, department and salary.{' '}
-              <b>That step is not available yet</b> — it needs the offer figures, which live outside
-              this screen.
-            </Banner>
-          ) : null}
-        </>
+        <Note plain size="body">
+          {c.n} · {c.exp} year{c.exp === 1 ? '' : 's'} · from {c.src}
+          {c.note ? ` · ${c.note}` : ''}
+        </Note>
       ),
       footer: (
         <>
@@ -187,7 +188,7 @@ function Recruitment() {
                 key={st}
                 stage={st}
                 list={shown.filter((c) => c.stage === st)}
-                onMove={askMove}
+                onOpen={openCandidate}
               />
             ))}
           </Inline>
@@ -198,8 +199,8 @@ function Recruitment() {
           </Note>
         )}
         <Note top={12}>
-          Click anyone to move them a stage on. Marking someone joined does not create their staff
-          record yet — add them under Company → Staff once the offer is signed.
+          Click anyone to move them a stage on. Marking someone joined creates their staff record,
+          and their card then opens it.
         </Note>
       </Card>
 

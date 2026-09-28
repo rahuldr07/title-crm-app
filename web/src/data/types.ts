@@ -528,6 +528,7 @@ export interface Candidate {
   src: string
   at: Date
   note: string
+  staff?: string
 }
 
 export interface Site {
