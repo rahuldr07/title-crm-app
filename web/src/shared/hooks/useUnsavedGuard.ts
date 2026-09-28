@@ -35,10 +35,15 @@ export function useUnsavedGuard<I extends FieldValues, O extends FieldValues>(fo
 
   const saving = (onSubmit: (values: O) => void) => (values: O) => {
     const before = refusalCount()
+    let saved = false
     quiet.current = true
-    onSubmit(values)
-    quiet.current = refusalCount() === before
-    if (!quiet.current) return
+    try {
+      onSubmit(values)
+      saved = refusalCount() === before
+    } finally {
+      quiet.current = saved
+    }
+    if (!saved) return
     form.reset(form.getValues())
     setSavedAt(now())
   }
