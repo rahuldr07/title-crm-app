@@ -622,7 +622,8 @@ the app shell (`src/app/AppShell.tsx`), which renders the `Toaster`, the
 `TooltipProvider`, the navigation `Sheet` and the modal `Dialog` itself; `tests/repo/paths.test.ts`
 fails on any other module under `src/features` or `src/app` that imports a
 primitive. The shell's dialog takes a spec with a new title as a new dialog and
-focuses its first control; one opened again under the same title keeps focus
+focuses its first control, or the dialog itself when its body has none (focusing
+× would open its tooltip, and the first Escape would close only that); one opened again under the same title keeps focus
 where it is, because the rule editor reopens itself to show a refusal. The rule
 editor reads its draft from a store rather than being reopened as it is typed
 into, so a controlled field keeps every keystroke.

@@ -30,7 +30,7 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
     shown.current = spec.title
     const box = body.current
     const content = box?.parentElement
-    if (box && content) (focusablesIn(box)[0] ?? focusablesIn(content)[0])?.focus()
+    if (box && content) (focusablesIn(box)[0] ?? content).focus()
   }, [spec.title])
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -38,10 +38,9 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
         aria-describedby={undefined}
         onOpenAutoFocus={(e) => {
           opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-          const first = body.current && focusablesIn(body.current)[0]
-          if (!first) return
           e.preventDefault()
-          first.focus()
+          const box = body.current
+          if (box) (focusablesIn(box)[0] ?? box.parentElement)?.focus()
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault()
