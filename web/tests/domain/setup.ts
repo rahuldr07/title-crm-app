@@ -1,4 +1,5 @@
 import { afterEach, vi } from 'vitest'
+import { resetClock } from './clock'
 
 const stores = vi.hoisted(() => new Set<{ reset(): void }>())
 
@@ -14,6 +15,13 @@ vi.mock('@/shared/lib/store', async (load) => {
   }
 })
 
+vi.mock('@/shared/lib/clock', async (load) => {
+  const real = await load<typeof import('@/shared/lib/clock')>()
+  const { heldClock } = await import('./clock')
+  return { now: (): Date => heldClock() ?? real.now() }
+})
+
 afterEach(() => {
+  resetClock()
   for (const store of stores) store.reset()
 })

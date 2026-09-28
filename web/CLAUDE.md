@@ -512,10 +512,12 @@ A module imports only from its own layer or the ones below it.
 - Tests live in two folders: `tests/repo` holds the repository rules (comments
   and documents, seed writes, path collisions, date formatting) and
   `tests/domain` the domain rules (permissions, roles, status moves, ratings,
-  order writes, leads). There are no tests of features, and
-  `tests/repo/paths.test.ts` fails on a `*.test.ts` anywhere else.
-  `tests/domain/setup.ts` puts every store back to its seed after each test.
-  They are type-checked as strictly as the app (`tsconfig.test.json`).
+  order writes, leads, money, invoices, payroll, pay runs). There are no tests
+  of features, and `tests/repo/paths.test.ts` fails on a `*.test.ts` anywhere
+  else. `tests/domain/setup.ts` puts every store back to its seed and the clock
+  back on `SEED_NOW` after each test; a test that needs another instant calls
+  `setClock()` from `tests/domain/clock.ts`. They are type-checked as strictly
+  as the app (`tsconfig.test.json`).
 - A component file stays under 400 lines and a hand-written `.ts` module under
   300 (`max-lines` in `eslint.config.js`, blank lines not counted; `src/data` is
   exempt). A longer screen splits by section into files beside
