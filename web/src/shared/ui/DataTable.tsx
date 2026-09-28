@@ -18,6 +18,7 @@ import { cn } from '@/shared/lib/cn'
 import { Chip } from './Chip'
 import { Empty } from './Banner'
 import { Btn } from './Button'
+import { Pager } from './Pager'
 import { pressable } from './pressable'
 import { SkeletonText } from './Skeleton'
 import { TableBar, type DateFilter, type Pill, type SelectFilter } from './TableBar'
@@ -377,56 +378,7 @@ export function DataTable({
 
       {frame ? <div className="tbl">{grid}</div> : grid}
 
-      <Pager index={pageIndex} count={table.getPageCount()} total={matched} noun={noun} onPage={(i) => table.setPageIndex(i)} />
+      <Pager index={pageIndex} size={PAGE} count={table.getPageCount()} total={matched} noun={noun} onPage={(i) => table.setPageIndex(i)} />
     </>
-  )
-}
-
-function Pager({
-  index,
-  count,
-  total,
-  noun,
-  onPage,
-}: {
-  index: number
-  count: number
-  total: number
-  noun: string
-  onPage: (i: number) => void
-}) {
-  if (count < 2) return null
-  const from = index * PAGE + 1
-  const to = Math.min(total, from + PAGE - 1)
-  const step = (target: number, label: string) => {
-    const off = target < 0 || target >= count
-    return (
-      <Btn
-        small
-        variant="ghost"
-        aria-disabled={off}
-        className="aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:translate-none"
-        onClick={() => {
-          if (!off) onPage(target)
-        }}
-      >
-        {label}
-      </Btn>
-    )
-  }
-  return (
-    <nav aria-label={`Pages of ${noun}`} className="mt-3 flex flex-wrap items-center gap-2.5 text-small">
-      <p aria-live="polite" className="mr-auto">
-        {noun.charAt(0).toUpperCase() + noun.slice(1)}{' '}
-        <b className="font-mono font-semibold">
-          {from}–{to}
-        </b>{' '}
-        of <b className="font-mono font-semibold">{total}</b> · page {index + 1} of {count}
-      </p>
-      <div className="flex gap-2.5">
-        {step(index - 1, '← Previous')}
-        {step(index + 1, 'Next →')}
-      </div>
-    </nav>
   )
 }
