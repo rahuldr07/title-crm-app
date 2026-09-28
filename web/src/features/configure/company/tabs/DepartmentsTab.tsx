@@ -10,12 +10,10 @@ import { useStaff } from '@/domain/people/roster'
 import { moveDept, useDepartments } from '@/domain/company/departments'
 import { useLiveWork } from '@/domain/orders/liveWork'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Inline, Note } from '@/shared/ui/Layout'
-
-const COLS = '170px 1fr 130px 110px 110px 120px 140px'
 
 export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
   const { me } = useSession()
@@ -134,79 +132,67 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
       </Card>
 
       <Card top={18}>
-        <FlexTable
-          cols={COLS}
+        <DataTable
+          frame={false}
+          noun="departments"
           min={940}
-          head={['Department', 'What it does', 'In the pipeline', 'People', 'Available', 'Today’s work', '']}
-          wrap="none"
-        >
-          {depts.map((d, i) => {
+          cols={[
+            { l: 'Department', w: 170, f: 0, sort: false },
+            { l: 'What it does', sort: false },
+            { l: 'In the pipeline', w: 130, f: 0, sort: false },
+            { l: 'People', w: 110, f: 0, sort: false },
+            { l: 'Available', w: 110, f: 0, sort: false },
+            { l: 'Today’s work', w: 120, f: 0, sort: false },
+            { l: '', w: 140, f: 0 },
+          ]}
+          rows={depts.map((d, i) => {
             const h = head(d.n)
-            return (
-              <FlexRow key={d.id}>
-                <Cell>
-                  <div className="v">
-                    <b>{stageName(d.n)}</b>
-                  </div>
-                  {d.pair ? <div className="s">checks {stageName(d.pair)}</div> : null}
-                </Cell>
-                <Cell>
-                  <div className="v gr text-small">
-                    {d.desc || '—'}
-                  </div>
-                </Cell>
-                <Cell>
-                  {d.auto ? (
-                    <Chip kind="b">Step {auto.indexOf(d) + 1}</Chip>
-                  ) : (
-                    <Chip kind="n">On demand</Chip>
-                  )}
-                </Cell>
-                <Cell>
-                  <div className={`v mono ${h.n === 0 ? 'bad' : h.n === 1 ? 'warn' : ''}`}>
-                    {h.n}
-                  </div>
-                  {h.n <= 1 ? (
-                    <div className={`s ${h.n ? '' : 'bad'}`}>{h.n ? 'single point' : 'nobody'}</div>
-                  ) : null}
-                </Cell>
-                <Cell>
-                  <div className={`v mono ${h.avail === 0 ? 'bad' : ''}`}>{h.avail}</div>
-                </Cell>
-                <Cell>
-                  <div className="v mono">{h.load || '—'}</div>
-                </Cell>
-                <Cell style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                  <Btn
-                    variant="ghost"
-                    small
-                    disabled={i === 0}
-                    aria-label={`Move ${stageName(d.n)} up`}
-                    onClick={() => refuse(moveDept(me, d.id, -1))}
-                  >
-                    ↑
-                  </Btn>
-                  <Btn
-                    variant="ghost"
-                    small
-                    disabled={i === depts.length - 1}
-                    aria-label={`Move ${stageName(d.n)} down`}
-                    onClick={() => refuse(moveDept(me, d.id, 1))}
-                  >
-                    ↓
-                  </Btn>
-                  <Btn
-                    variant="ghost"
-                    small
-                    onClick={() => editDept(d.id)}
-                  >
-                    Edit
-                  </Btn>
-                </Cell>
-              </FlexRow>
-            )
+            return {
+              id: d.id,
+              c: [
+                { v: <b>{stageName(d.n)}</b>, s: d.pair ? `checks ${stageName(d.pair)}` : undefined },
+                { raw: <div className="v gr text-small">{d.desc || '—'}</div> },
+                d.auto ? { v: `Step ${auto.indexOf(d) + 1}`, chip: 'b' as const } : { v: 'On demand', chip: 'n' as const },
+                {
+                  v: <span className={h.n === 0 ? 'bad' : h.n === 1 ? 'warn' : undefined}>{h.n}</span>,
+                  mono: true,
+                  s: h.n <= 1 ? (h.n ? 'single point' : 'nobody') : undefined,
+                  bad: !h.n,
+                },
+                { v: <span className={h.avail === 0 ? 'bad' : undefined}>{h.avail}</span>, mono: true },
+                { v: h.load || '—', mono: true },
+                {
+                  raw: (
+                    <div className="flex flex-wrap gap-1.25">
+                      <Btn
+                        variant="ghost"
+                        small
+                        disabled={i === 0}
+                        aria-label={`Move ${stageName(d.n)} up`}
+                        onClick={() => refuse(moveDept(me, d.id, -1))}
+                      >
+                        ↑
+                      </Btn>
+                      <Btn
+                        variant="ghost"
+                        small
+                        disabled={i === depts.length - 1}
+                        aria-label={`Move ${stageName(d.n)} down`}
+                        onClick={() => refuse(moveDept(me, d.id, 1))}
+                      >
+                        ↓
+                      </Btn>
+                      <Btn variant="ghost" small onClick={() => editDept(d.id)}>
+                        Edit
+                      </Btn>
+                    </div>
+                  ),
+                },
+              ],
+            }
           })}
-        </FlexTable>
+          emptyText="No departments yet, so orders have no stages to move through. Add one with ＋ Add department."
+        />
       </Card>
 
       {thin.length ? (

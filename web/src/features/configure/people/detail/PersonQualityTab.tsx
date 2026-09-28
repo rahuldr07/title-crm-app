@@ -125,7 +125,7 @@ export function PersonQualityTab({
           )}
 
           <SectionHead>Every rating — {rangeLabel}</SectionHead>
-          <RatingsTable rows={rated} cols="40px 105px 150px 130px 110px 1fr 140px" min={920} />
+          <RatingsTable rows={rated} />
         </>
       ) : (
         <Card padded top={16}>

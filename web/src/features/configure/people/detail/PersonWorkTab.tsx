@@ -1,8 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import { BarRow } from '@/shared/ui/Bar'
 import { Card, Label } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { SkeletonRows, SkeletonValue } from '@/shared/ui/Skeleton'
@@ -135,39 +134,35 @@ export function PersonWorkTab({
       ) : null}
 
       <SectionHead>Today, stage by stage</SectionHead>
-      {dayItems.length ? (
-        <FlexTable
-          cols="40px 105px 160px 150px 150px 1fr"
-          min={800}
-          head={['#', 'Arrived', 'Order', 'Client', 'Stage', 'Status']}
-        >
-          {dayItems.map((i, idx) => (
-            <FlexRow
-              key={`${i.o.id}-${i.stage}-${idx}`}
-              cols="40px 105px 160px 150px 150px 1fr"
-              onClick={() => onOpenOrder(i.o.id)}
-            >
-              <Cell v={idx + 1} mono tone="gr" />
-              <Cell v={fmtHour(i.hr)} mono />
-              <Cell v={i.o.id} s={i.o.pr} mono />
-              <Cell v={i.o.cl} />
-              <Cell v={stageName(i.stage)} />
-              <Cell>
-                <Chip kind={i.fin ? 'v' : 'r'}>{i.fin ? 'Completed' : 'On their desk'}</Chip>
-              </Cell>
-            </FlexRow>
-          ))}
-        </FlexTable>
-      ) : (
-        <Card padded>
-          <Note margin={0}>
-            Nothing assigned today.
-            {person.avail !== 'ok'
-              ? ` They are ${labelOf(AVAIL, person.avail)[0].toLowerCase()}.`
-              : ' The engine had work but did not need them.'}
-          </Note>
-        </Card>
-      )}
+      <DataTable
+        noun="stages"
+        min={800}
+        cols={[
+          { l: '#', w: 40, f: 0, sort: false },
+          { l: 'Arrived', w: 105, f: 0 },
+          { l: 'Order', w: 160, f: 0 },
+          { l: 'Client', w: 150, f: 0 },
+          { l: 'Stage', w: 150, f: 0 },
+          { l: 'Status' },
+        ]}
+        rows={dayItems.map((i, idx) => ({
+          id: `${i.o.id}-${i.stage}-${idx}`,
+          onClick: () => onOpenOrder(i.o.id),
+          c: [
+            { v: <span className="gr">{idx + 1}</span>, mono: true },
+            { v: fmtHour(i.hr), mono: true, sort: i.hr },
+            { v: i.o.id, s: i.o.pr, mono: true },
+            { raw: <div className="v text-small">{i.o.cl}</div>, sort: i.o.cl },
+            { raw: <div className="v text-small">{stageName(i.stage)}</div>, sort: stageName(i.stage) },
+            i.fin ? { v: 'Completed', chip: 'v' as const } : { v: 'On their desk', chip: 'r' as const },
+          ],
+        }))}
+        emptyText={
+          person.avail !== 'ok'
+            ? `Nothing assigned today. They are ${labelOf(AVAIL, person.avail)[0].toLowerCase()}, so the engine passes them over until they are available again.`
+            : 'Nothing assigned today. The engine had work but did not need them — widen their departments with Edit details if they should take more.'
+        }
+      />
     </>
   )
 }

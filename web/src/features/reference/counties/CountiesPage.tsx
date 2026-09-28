@@ -21,7 +21,7 @@ import { CountyForm } from '@/features/reference/counties/forms/CountyForm'
 import { FixLink } from '@/shared/ui/FixLink'
 import { LinkTypes, type LtView } from './LinkTypes'
 import type { County } from '@/data/types'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 
 type Filter = 'all' | 'bad' | 'gap' | 'ok'
@@ -73,8 +73,6 @@ function Counties() {
 
   const stats = linkStats()
   const bad = brokenLinks()
-
-  const cols = `150px 70px 120px repeat(${linkTypes.length}, minmax(120px, 1fr)) 100px`
 
   const exportCounties = () =>
     downloadCSV(csvName('counties'), [
@@ -254,30 +252,34 @@ function Counties() {
         <span>ⓘ</span> Showing <b>{rows.length}</b> of <b>{counties.length}</b> counties
       </p>
 
-      <FlexTable
-        cols={cols}
+      <DataTable
+        noun="counties"
         min={1000}
-        head={['County', 'State', 'Index from', ...linkTypes.map((t) => t.n), '']}
-        wrap="tbl"
-      >
-        {rows.length ? (
-          rows.map((c) => (
-            <FlexRow key={`${c.st}-${c.n}`}>
-              <Cell>
-                <div className="v">
-                  <b>{c.n}</b>
-                </div>
-              </Cell>
-              <Cell>
-                <div className="v mono">{c.st}</div>
-              </Cell>
-              <Cell>
-                <div className={`v mono ${c.idx ? '' : 'warn'}`}>{c.idx ?? 'manual'}</div>
-              </Cell>
-              {linkTypes.map((t) => {
-                const l = linkOf(c, t.k)
-                return (
-                  <Cell key={t.k}>
+        cols={[
+          { l: 'County', w: 150, f: 0 },
+          { l: 'State', w: 70, f: 0 },
+          { l: 'Index from', w: 120, f: 0 },
+          ...linkTypes.map((t) => ({ l: t.n, w: 120 })),
+          { l: '', w: 100, f: 0 },
+        ]}
+        rows={rows.map((c) => ({
+          id: `${c.st}-${c.n}`,
+          c: [
+            { v: <b>{c.n}</b>, sort: c.n },
+            { v: c.st, mono: true },
+            { v: c.idx ?? <span className="warn">manual</span>, mono: true, sort: c.idx ?? 'manual' },
+            ...linkTypes.map((t) => {
+              const l = linkOf(c, t.k)
+              const status = (
+                <>
+                  <Chip kind={LSTATE[l.s][1]}>{LSTATE[l.s][0]}</Chip>
+                  {l.since ? <div className="s bad">{daysSince(l.since)}d</div> : null}
+                </>
+              )
+              return {
+                sort: LSTATE[l.s][0],
+                raw: (
+                  <>
                     {isAdmin ? (
                       <Press
                         className="text-left"
@@ -286,14 +288,10 @@ function Counties() {
                         label={`${LSTATE[l.s][0]} — ${t.n} for ${c.n}`}
                         onClick={() => fixLink(c, t.k)}
                       >
-                        <Chip kind={LSTATE[l.s][1]}>{LSTATE[l.s][0]}</Chip>
-                        {l.since ? <div className="s bad">{daysSince(l.since)}d</div> : null}
+                        {status}
                       </Press>
                     ) : (
-                      <>
-                        <Chip kind={LSTATE[l.s][1]}>{LSTATE[l.s][0]}</Chip>
-                        {l.since ? <div className="s bad">{daysSince(l.since)}d</div> : null}
-                      </>
+                      status
                     )}
                     {webHref(l.u) ? (
                       <div className="s">
@@ -302,49 +300,46 @@ function Counties() {
                         </WebLink>
                       </div>
                     ) : null}
-                  </Cell>
-                )
-              })}
-              <Cell>
-                {isAdmin ? (
-                  <Btn
-                    variant="ghost"
-                    small
-                    aria-label={`Edit ${c.n}, ${c.st}`}
-                    onClick={() => editCounty(c)}
-                  >
-                    Edit
-                  </Btn>
-                ) : null}
-              </Cell>
-            </FlexRow>
-          ))
-        ) : (
-          <div className="empty">
-            <span className="ei">◈</span>
-            <p>
-              {query.trim()
-                ? `No county matches “${query.trim()}” under this filter.`
-                : 'No counties match this filter.'}
-            </p>
-            {filter !== 'all' || query.trim() ? (
-              <Btn
-                small
-                onClick={() => {
-                  setFilter('all')
-                  setQuery('')
-                }}
-              >
-                Show every county
-              </Btn>
-            ) : (
-              <Btn small onClick={() => editCounty(null)}>
-                ＋ Add the first county
-              </Btn>
-            )}
-          </div>
-        )}
-      </FlexTable>
+                  </>
+                ),
+              }
+            }),
+            {
+              raw: isAdmin ? (
+                <Btn variant="ghost" small aria-label={`Edit ${c.n}, ${c.st}`} onClick={() => editCounty(c)}>
+                  Edit
+                </Btn>
+              ) : null,
+            },
+          ],
+        }))}
+        emptyText={
+          query.trim()
+            ? `No county matches “${query.trim()}” under this filter. Check the spelling, or show every county.`
+            : filter !== 'all'
+              ? 'No counties match this filter. Show every county to see the rest.'
+              : isAdmin
+                ? 'No counties on file yet. Add the first county your searchers work in.'
+                : 'No counties on file yet. An admin adds the counties your searchers work in.'
+        }
+        emptyAction={
+          filter !== 'all' || query.trim() ? (
+            <Btn
+              small
+              onClick={() => {
+                setFilter('all')
+                setQuery('')
+              }}
+            >
+              Show every county
+            </Btn>
+          ) : isAdmin ? (
+            <Btn small onClick={() => editCounty(null)}>
+              ＋ Add the first county
+            </Btn>
+          ) : undefined
+        }
+      />
 
       <Note top={12}>
         {isAdmin ? 'Click any status to see the address and fix it. ' : ''}All {linkTypes.length} types are checked

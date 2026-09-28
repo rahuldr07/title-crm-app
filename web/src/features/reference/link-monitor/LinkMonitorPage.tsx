@@ -21,10 +21,8 @@ import { linkCheckRefusal, runLinkCheck, setCheckEvery, setCheckNotify, useCover
 import { FixLink } from '@/shared/ui/FixLink'
 import type { LinkStatus } from '@/data/types'
 import { useStaff } from '@/domain/people/roster'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-
-const BROKEN_COLS = '160px 120px 1fr 130px 120px'
 
 const EVERY = [1, 2, 3, 7, 14]
 
@@ -193,53 +191,61 @@ function LinkMonitor() {
                   </Chip>
                 }
               />
-              <FlexTable
-                cols={BROKEN_COLS}
+              <DataTable
+                frame={false}
+                noun="links"
                 min={820}
-                head={['County', 'Link', 'What happened', 'Broken for', '']}
-                wrap="none"
-              >
-                {list.map((x) => (
-                  <FlexRow key={`${x.c.st}-${x.c.n}-${x.k}`}>
-                    <Cell>
-                      <div className="v">
-                        <b>{x.c.n}</b>
-                      </div>
-                      <div className="s">{x.c.st}</div>
-                    </Cell>
-                    <Cell>
-                      <div className="v">{x.lbl}</div>
-                    </Cell>
-                    <Cell>
-                      <div className="v text-small">
-                        {x.l.err || '—'}
-                      </div>
-                      <div className="s mono text-label">
-                        {x.l.u ? <WebLink address={x.l.u} /> : 'no address'}
-                      </div>
-                    </Cell>
-                    <Cell>
-                      <div
-                        className={`v mono ${x.l.since && daysSince(x.l.since) > 7 ? 'bad' : 'warn'}`}
-                      >
-                        {x.l.since ? `${daysSince(x.l.since)} days` : '—'}
-                      </div>
-                    </Cell>
-                    <Cell>
-                      {mayEdit ? (
-                        <Btn
-                          variant="ghost"
-                          small
-                          aria-label={`Fix the ${x.lbl} link for ${x.c.n}`}
-                          onClick={() => fix(x)}
-                        >
-                          Fix
-                        </Btn>
-                      ) : null}
-                    </Cell>
-                  </FlexRow>
-                ))}
-              </FlexTable>
+                cols={[
+                  { l: 'County', w: 160, f: 0 },
+                  { l: 'Link', w: 120, f: 0 },
+                  { l: 'What happened' },
+                  { l: 'Broken for', w: 130, f: 0 },
+                  { l: '', w: 120, f: 0 },
+                ]}
+                rows={list.map((x) => {
+                  const days = x.l.since ? daysSince(x.l.since) : null
+                  return {
+                    id: `${x.c.st}-${x.c.n}-${x.k}`,
+                    c: [
+                      { v: <b>{x.c.n}</b>, s: x.c.st, sort: x.c.n },
+                      { v: x.lbl },
+                      {
+                        raw: (
+                          <>
+                            <div className="v text-small">{x.l.err || '—'}</div>
+                            <div className="s mono text-label">
+                              {x.l.u ? <WebLink address={x.l.u} /> : 'no address'}
+                            </div>
+                          </>
+                        ),
+                        sort: x.l.err || undefined,
+                      },
+                      {
+                        v: (
+                          <span className={days !== null && days > 7 ? 'bad' : 'warn'}>
+                            {days !== null ? `${days} days` : '—'}
+                          </span>
+                        ),
+                        mono: true,
+                        sort: days ?? undefined,
+                      },
+                      {
+                        raw: mayEdit ? (
+                          <Btn
+                            variant="ghost"
+                            small
+                            aria-label={`Fix the ${x.lbl} link for ${x.c.n}`}
+                            onClick={() => fix(x)}
+                          >
+                            Fix
+                          </Btn>
+                        ) : null,
+                      },
+                    ],
+                  }
+                })}
+                emptyText="Every link that failed this way has been fixed. Run the check again to confirm."
+              />
             </Card>
           ))}
         </>

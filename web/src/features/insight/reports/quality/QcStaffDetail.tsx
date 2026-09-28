@@ -317,13 +317,7 @@ export function QcStaffDetail({
       {t ? <QcStaffBudget t={t} /> : null}
 
       <SectionHead>Every rating in range</SectionHead>
-      <RatingsTable
-        rows={mine}
-        cols="40px 110px 140px 130px 120px 1fr 150px"
-        min={1000}
-        legend
-        highlightDefectsOnly
-      />
+      <RatingsTable rows={mine} legend highlightDefectsOnly />
         </>
       )}
     </>

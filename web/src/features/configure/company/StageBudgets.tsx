@@ -8,13 +8,11 @@ import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
-import { allOrders } from '@/domain/orders/orders'
-import { budgetOK, curStageOf, hh, orderPlan, shareTotal, stageWindows } from '@/domain/assignment/sla'
-import { deliveryOf } from '@/domain/orders/orderState'
+import { budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
 import { Due } from '@/shared/ui/Chip'
 import { r2 } from '@/shared/lib/format'
 import { addOverride, removeOverride, setBuffer, setShare, useBudget } from '@/domain/assignment/turnaround'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -22,6 +20,7 @@ import { Field } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { cx } from '@/shared/ui/style'
+import { riskyOrders } from '@/features/configure/company/slaRules'
 
 export function StageBudgets() {
   const { me } = useSession()
@@ -43,11 +42,7 @@ export function StageBudgets() {
 
   const spare = PRODUCTS.map((p) => p.id).filter((id) => !budget.over.some((o) => o.pr === id))
 
-  const risky = allOrders().filter((o) => !o.done)
-    .map((o) => ({ o, p: orderPlan(o) }))
-    .filter((x) => x.p.behind || x.p.doomed)
-
-  const RCOLS = '40px 150px 130px 150px 1fr 150px'
+  const risky = riskyOrders()
 
   return (
     <>
@@ -301,61 +296,46 @@ export function StageBudgets() {
       </div>
 
       <h2 className="sec">What this catches right now</h2>
+      <DataTable
+        noun="orders"
+        numbered
+        min={820}
+        cols={[
+          { l: 'Order', w: 150, f: 0 },
+          { l: 'Client', w: 130, f: 0 },
+          { l: 'Stage', w: 150, f: 0 },
+          { l: 'Why it is flagged' },
+          { l: 'Deadline', w: 150, f: 0 },
+        ]}
+        rows={risky.map(({ o, p, stage, sent }) => ({
+          id: o.id,
+          onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
+          c: [
+            { v: o.id, mono: true },
+            { v: o.cl, s: o.pr },
+            { v: stageName(stage ?? '—') },
+            {
+              raw: (
+                <div className={`v ${p.doomed ? 'bad' : 'warn'} text-small`}>
+                  {p.doomed
+                    ? `The stages still to run need ${hh(p.needs)} and only ${
+                        p.remaining > 0 ? hh(p.remaining) : '0h'
+                      } remains — short by ${hh(p.short)}`
+                    : `Past its ${stageName(p.rows.find((r) => r.behind)?.stage ?? '')} checkpoint`}
+                </div>
+              ),
+            },
+            { raw: <Due at={o.due} sent={sent} />, sort: +o.due },
+          ],
+        }))}
+        emptyText="No open order has missed a departmental checkpoint. Raise a share above and this list will fill — it is computed, not stored."
+      />
       {risky.length ? (
-        <>
-          <FlexTable
-            cols={RCOLS}
-            min={820}
-            head={['#', 'Order', 'Client', 'Stage', 'Why it is flagged', 'Deadline']}
-          >
-            {risky.map(({ o, p }, ri) => (
-              <FlexRow
-                key={o.id}
-                onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })}
-              >
-                <Cell>
-                  <div className="gr mono text-label">
-                    {ri + 1}
-                  </div>
-                </Cell>
-                <Cell>
-                  <div className="v mono">{o.id}</div>
-                </Cell>
-                <Cell>
-                  <div className="v">{o.cl}</div>
-                  <div className="s">{o.pr}</div>
-                </Cell>
-                <Cell>
-                  <div className="v">{stageName(curStageOf(o) ?? '—')}</div>
-                </Cell>
-                <Cell>
-                  <div className={`v ${p.doomed ? 'bad' : 'warn'} text-small`}>
-                    {p.doomed
-                      ? `The stages still to run need ${hh(p.needs)} and only ${
-                          p.remaining > 0 ? hh(p.remaining) : '0h'
-                        } remains — short by ${hh(p.short)}`
-                      : `Past its ${stageName(p.rows.find((r) => r.behind)?.stage ?? '')} checkpoint`}
-                  </div>
-                </Cell>
-                <Cell>
-                  <Due at={o.due} sent={deliveryOf(o)} />
-                </Cell>
-              </FlexRow>
-            ))}
-          </FlexTable>
-          <Note top={10}>
-            Every one of these was knowable hours ago. Without stage budgets none of them is visible
-            until the client deadline itself passes.
-          </Note>
-        </>
-      ) : (
-        <Card padded>
-          <Note margin={0}>
-            No open order has missed a departmental checkpoint. Raise a share above and this list
-            will fill — it is computed, not stored.
-          </Note>
-        </Card>
-      )}
+        <Note top={10}>
+          Every one of these was knowable hours ago. Without stage budgets none of them is visible
+          until the client deadline itself passes.
+        </Note>
+      ) : null}
     </>
   )
 }

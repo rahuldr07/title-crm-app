@@ -24,7 +24,6 @@ import { removePrefix, usePrefixes } from './prefixes'
 import { ISTATUS } from '@/data/business'
 import { balance, invoicesNow, outstandingOf, unbilledOrders } from '@/domain/invoices/invoices'
 import { labelOf, money, r2 } from '@/shared/lib/format'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Inline, Note } from '@/shared/ui/Layout'
 
@@ -224,8 +223,6 @@ function ClientDetail() {
     </>
   )
 
-  const TCOLS = '1fr 130px 150px 160px'
-
   const turnaround = (
     <Card>
       <CardHead
@@ -236,41 +233,38 @@ function ClientDetail() {
           </Btn>
         }
       />
-      <FlexTable cols={TCOLS} min={640} head={['Product', 'Turnaround', 'Clock', '']} wrap="none">
-        {theirSla.length ? (
-          theirSla.map((s, i) => (
-            <FlexRow key={`${s.pr}-${i}`}>
-              <Cell>
-                <div className="v">{s.pr}</div>
-              </Cell>
-              <Cell>
-                <div className="v mono">{s.h}h</div>
-              </Cell>
-              <Cell>
-                <div className="v gr text-small">
-                  {CLOCK_RUN[clock.run] ?? clock.run}
-                </div>
-              </Cell>
-              <Cell>
+      <DataTable
+        frame={false}
+        noun="products"
+        min={640}
+        cols={[
+          { l: 'Product' },
+          { l: 'Turnaround', w: 130, f: 0 },
+          { l: 'Clock', w: 150, f: 0 },
+          { l: '', w: 160, f: 0 },
+        ]}
+        rows={theirSla.map((s, i) => ({
+          id: `${s.pr}-${i}`,
+          c: [
+            { v: s.pr },
+            { v: `${s.h}h`, mono: true, sort: s.h },
+            { raw: <div className="v gr text-small">{CLOCK_RUN[clock.run] ?? clock.run}</div> },
+            {
+              raw: (
                 <Btn variant="ghost" small onClick={openSla}>
                   Edit
                 </Btn>
-              </Cell>
-            </FlexRow>
-          ))
-        ) : (
-          <Empty
-            icon="◷"
-            action={
-              <Btn small onClick={openSla}>
-                Set turnaround
-              </Btn>
-            }
-          >
-            No SLA set — orders for {c.n} fall back to the 24h default.
-          </Empty>
-        )}
-      </FlexTable>
+              ),
+            },
+          ],
+        }))}
+        emptyText={`No SLA set — orders for ${c.n} fall back to the 24h default. Set a turnaround for each product you have promised them.`}
+        emptyAction={
+          <Btn small onClick={openSla}>
+            Set turnaround
+          </Btn>
+        }
+      />
     </Card>
   )
 
@@ -283,7 +277,7 @@ function ClientDetail() {
       search: `${x.id} ${x.m}`,
       c: [
         { v: x.id, mono: true },
-        { v: x.m },
+        { v: x.m, sort: x.mi },
         { v: x.orders.toLocaleString(), mono: true },
         { v: money(x.amt), mono: true },
         { v: x.paid ? money(x.paid) : '—', mono: true },

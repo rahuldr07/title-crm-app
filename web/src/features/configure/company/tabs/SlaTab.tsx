@@ -12,7 +12,7 @@ import { AddSlaForm } from '@/features/configure/company/forms/AddSlaForm'
 import { ClockRuns } from '@/features/configure/company/ClockRuns'
 import { StageBudgets } from '@/features/configure/company/StageBudgets'
 import { underPromised } from '@/features/configure/company/slaRules'
-import { Cell, FlexRow, FlexTable } from '@/shared/ui/FlexTable'
+import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Note } from '@/shared/ui/Layout'
@@ -85,8 +85,6 @@ function ClientPromise() {
     })
   }
 
-  const COLS = '170px 150px 150px 1fr 110px'
-
   return (
     <>
       <SecHead
@@ -132,57 +130,60 @@ function ClientPromise() {
             </span>
           }
         />
-        <FlexTable
-          cols={COLS}
+        <DataTable
+          frame={false}
+          noun="rules"
           min={800}
-          head={['Client', 'Product', 'Turnaround', 'Applies to', '']}
-          wrap="none"
-        >
-          {sla.map((s, i) => (
-            <FlexRow key={`${s.cl}-${s.pr}-${i}`}>
-              <Cell>
-                <div className={`v ${isDefaultRule(s) ? 'gr' : ''}`}>{s.cl}</div>
-              </Cell>
-              <Cell>
-                <div className="v">{s.pr}</div>
-              </Cell>
-              <Cell>
-                <Input
-                  mono
-                  type="number"
-                  min={1}
-                  max={336}
-                  style={{ width: 82 }}
-                  label={`Turnaround hours for ${s.cl} ${s.pr}`}
-                  defaultValue={s.h}
-                  key={`h-${i}-${s.h}`}
-                  onBlur={(e) => refuse(setSlaHours(me, i, e.target.value))}
-                />{' '}
-                <span className="gr text-label">
-                  hours
-                </span>
-              </Cell>
-              <Cell>
-                <div className="v gr text-small">
-                  {isDefaultRule(s)
-                    ? 'anything without a specific rule'
-                    : `${s.cl} orders for ${s.pr}`}
-                </div>
-              </Cell>
-              <Cell {...(isDefaultRule(s) ? { label: 'Rule' } : {})}>
-                {isDefaultRule(s) ? (
-                  <span className="gr text-label">
-                    the fallback
-                  </span>
+          cols={[
+            { l: 'Client', w: 170, f: 0, sort: false },
+            { l: 'Product', w: 150, f: 0, sort: false },
+            { l: 'Turnaround', w: 150, f: 0, sort: false },
+            { l: 'Applies to', sort: false },
+            { l: '', w: 110, f: 0 },
+          ]}
+          rows={sla.map((s, i) => ({
+            id: `${s.cl}-${s.pr}-${i}`,
+            c: [
+              { v: isDefaultRule(s) ? <span className="gr">{s.cl}</span> : s.cl },
+              { v: s.pr },
+              {
+                raw: (
+                  <>
+                    <Input
+                      mono
+                      type="number"
+                      min={1}
+                      max={336}
+                      style={{ width: 82 }}
+                      label={`Turnaround hours for ${s.cl} ${s.pr}`}
+                      defaultValue={s.h}
+                      key={`h-${i}-${s.h}`}
+                      onBlur={(e) => refuse(setSlaHours(me, i, e.target.value))}
+                    />{' '}
+                    <span className="gr text-label">hours</span>
+                  </>
+                ),
+              },
+              {
+                raw: (
+                  <div className="v gr text-small">
+                    {isDefaultRule(s) ? 'anything without a specific rule' : `${s.cl} orders for ${s.pr}`}
+                  </div>
+                ),
+              },
+              {
+                raw: isDefaultRule(s) ? (
+                  <span className="gr text-label">the fallback</span>
                 ) : (
                   <Btn variant="ghost" small onClick={() => confirmRemove(i)}>
                     Remove
                   </Btn>
-                )}
-              </Cell>
-            </FlexRow>
-          ))}
-        </FlexTable>
+                ),
+              },
+            ],
+          }))}
+          emptyText="No turnaround rules, so no order can be given a due date. Add a rule with ＋ Add rule."
+        />
       </Card>
 
       <Note top={10}>
