@@ -184,6 +184,48 @@ const admin = async () => {
   await tab(page, 'Order prefixes')
   await expect('prefixes say what they route', says(page, /incoming mail/))
 
+  console.log('\ninvoice: issue it, then send it')
+  await open(page, '/billing')
+  await page.getByRole('button', { name: 'New invoice' }).click()
+  const draft = page.getByRole('dialog', { name: 'New invoice' })
+  const orders = draft.getByRole('spinbutton', { name: 'Orders' })
+  await expect('the draft bills a client with unbilled orders', async () => (await draft.getByRole('combobox', { name: 'Client' }).innerText()).trim() === 'NTC')
+  await expect('for the orders not yet billed', async () => (await orders.inputValue()) === '1')
+  await orders.fill('2')
+  await draft.getByRole('button', { name: 'Issue invoice' }).click()
+  await expect('billing more orders than are unbilled is refused, with a reason', async () => /more orders than ntc has unbilled \(1\)/i.test(await draft.innerText()))
+  await orders.fill('1')
+  await draft.getByRole('button', { name: 'Issue invoice' }).click()
+  await expect('a valid invoice is issued', async () => (await page.getByRole('dialog').count()) === 0)
+  const issued = page.getByRole('main').getByRole('row', { name: /^INV-2026-0901 / })
+  await expect('and heads the register, not yet sent', async () => /not sent/i.test(await issued.innerText()))
+  await issued.getByRole('button', { name: 'Send', exact: true }).click()
+  const sending = page.getByRole('dialog', { name: /^Send INV-2026-0901/ })
+  await expect('sending without a billing email is refused, with the fix', async () => /ntc has no billing email — add one on the client first/i.test(await sending.innerText()))
+  await sending.getByRole('button', { name: 'Open NTC' }).click()
+  await expect('which opens the client', async () => new URL(page.url()).pathname === '/clients/NTC')
+  await page.getByRole('main').getByRole('button', { name: 'Edit client' }).first().click()
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Email' }).fill('billing@ntc.example')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save changes' }).click()
+  await expect('the billing email saves', async () => (await page.getByRole('dialog').count()) === 0)
+  await page.goBack()
+  await issued.getByRole('button', { name: 'Send', exact: true }).click()
+  const mail = page.getByRole('dialog').getByRole('link', { name: 'Send', exact: true })
+  await expect('send opens an email to the billing address with the invoice filled in', async () =>
+    (await mail.getAttribute('href'))?.startsWith('mailto:billing@ntc.example?subject=Invoice%20INV-2026-0901%20%E2%80%94%20Sep%202026&body='),
+  )
+  await page.evaluate(() =>
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (e.target instanceof Element && e.target.closest('a[href^="mailto:"]')) e.preventDefault()
+      },
+      true,
+    ),
+  )
+  await mail.click()
+  await expect('and marks it sent', async () => (await page.getByRole('dialog').count()) === 0 && !/not sent/i.test(await issued.innerText()))
+
   console.log('\nlead detail: the status moves, and winning it drops the flag')
   await open(page, '/leads/l1')
   const status = page.getByRole('main').getByRole('combobox', { name: 'Status' })

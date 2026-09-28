@@ -314,13 +314,13 @@ below now has one reader, and a screen that reaches past it is the bug.
 | A stage's or department's name on screen | `stageName()` / `useStageName()` in `src/domain/company/naming.ts`, over the naming Company › Workflow edits. The keys in `STAGES`, `person.dep`, `a.stage`, a department's `n` and its `pair` stay identifiers and never change; only what is printed goes through the reader. Renaming a department (`saveDept()`) writes its naming row, and a new department whose name was once another's key gets a fresh key. Every pipeline stage has a row, and the status an order is in while on it (`search`, `sq`, `typing`, `tqc`, `rts`, `docreq`, and `sent`) takes its name from the same row, so `statusName()`, a status edit and a department rename agree | printing a key from `STAGES` or `.stage`, or rewriting `dep`/`n` on a rename — which orphaned every Search assignment (exceptions 32 → 121) |
 | Whether a county link is broken or missing | `isBrokenLink()` (a check found it failing) / `isMissingLink()` (nothing on file) / `linkGaps()` in `src/domain/counties/links.ts` — the link monitor's badge counts broken; an order's County links tab names both | `BADSTATES.includes(...)` inline, which one screen counted with `'none'` and the badge without |
 | Stages waiting on a person | `openExceptions()` | `run.exc`, which a hand assignment never lowers |
-| An invoice's status | `invoicesNow()` / `statusOf()` in `src/domain/invoices/invoices.ts` | `INVOICES[].st`, a stored status that did not move when terms ran out |
+| An invoice, and its status | `invoicesNow()` / `statusOf()` in `src/domain/invoices/invoices.ts` — the seed plus what `src/domain/invoices/invoiceStore.ts` holds: invoices issued on screen, sent marks and payments | `INVOICES[].st`, a stored status that did not move when terms ran out |
 | A closed pay run | `runOf(mn).kept` in `src/domain/payroll/payruns.ts` — the settings, roster and overtime it was approved with | today's `currentPayCfg()`, which rewrote a month already paid |
 | Who is on the roster, and one person | `currentStaff()` / `useStaff()` / `personById()` / `findPerson()` / `whoName()` in `src/domain/people/roster.ts` | `STAFF`, which the staff form's edits never reach, or a hand-written `staff.find((s) => s.id === id)` |
 | Who holds a capability | `can()` in `src/domain/auth/permissions.ts` — the server's answer for the signed-in person once `/api/me` has given one, otherwise the company's roles (`src/domain/auth/roles.ts`); `useSession().can` is the same function | `ROLELIST`, which a role edited on screen never changes, or `ADMIN_FLOOR` from `@/data/org`, which leaves out “all” (a lint error; read it from `roles.ts`) |
 | An order's history | the order's events, each written with the values it describes at the time (a product change carries was → now and the SLA it re-read), opened by `historyRows()` from the order as received (`orderById()`, not as edited) | recomputing a past row from the order as it stands, which turned “MGR · LIEN” into “· FS+” |
 | Whether an order is late | `dueMeta(due, deliveryOf(o))` / `<Due at sent>` — a delivered order is measured to when it was sent (`sentAt`, set by the write that sent it, or the run's finish time) and reads “delivered 3h late” or “on time” | `dueMeta(o.due)` on a sent order, which measured to now and called 337 of 364 delivered orders “overdue” |
-| A new record's id | `nextId(prefix, taken)` in `src/shared/lib/ids.ts` — one past the highest number used under that prefix, so a removed id is never handed out again | a counter written by hand in a store or a form |
+| A new record's id | `nextId(prefix, taken, width?)` in `src/shared/lib/ids.ts` — one past the highest number used under that prefix, zero-padded to `width`, so a removed id is never handed out again | a counter written by hand in a store or a form |
 | Who is free on a day | `availOn()` / `onLeaveOn()` in `src/domain/leave/leave.ts` | `person.avail` alone, which ignores approved leave |
 | Leave requests, policy, types and balances | `useLeave()` / `useLeavePolicy()` / `useLeaveTypes()` in `src/domain/leave/leaveStore.ts`; `leaveBalance()` / `useLeaveBalance()` in `src/domain/leave/balance.ts` | `LEAVE`, `LEAVEPOLICY`, `LEAVETYPES`, which a decision or a policy edit never reaches |
 | A comp-off balance | `leaveBalance()` — earned is fixed by the seed (one per approved comp-off, plus two in hand); a request only holds or spends it | counting requests as earnings, which made a declined or cancelled request raise the balance |
@@ -402,6 +402,16 @@ screen offers:
 - **A new order** is placed by `addOrder()` through `previewAssign()` against
   `pipelineLoad()`, the same call the new-order preview makes; a stage it cannot
   place becomes an exception with the engine's reason.
+- **An invoice** — `issueInvoice()` in `src/domain/invoices/invoiceWrites.ts` refuses a
+  second invoice for a client in the same month (naming the one on file), fewer
+  than one order or more than the client has unbilled (`unbilledOrders()`), and an
+  amount of zero; the New invoice form drafts the unbilled count at the client's
+  average per-order rate (`draftFor()`), and the id is `INV-<year>-<month>` plus a
+  two-digit number (`nextId(prefix, taken, 2)`). `sendRefusal()` refuses one
+  already sent and a client with no billing email, and `sendInvoice()` records
+  `sent`; the screen then opens a prefilled `mailto:` until the server mails it.
+  Seed invoices count as sent when issued, and a payment finds its invoice
+  through `invoicesNow()`, so it can be recorded on one issued on screen.
 - **An opening** — `openingProblem()` in `src/features/hrms/recruitment/hiring.ts`,
   called by `addOpening()`, which also numbers it.
 - **A permission's wording** — `rewordRefusal()`: a built-in one only by someone
@@ -427,7 +437,7 @@ do. A route guard or a hidden button is presentation, not the rule. The
 capabilities: `people` for staff, roles, departments, the company profile, the
 leave policy, the time rules and hiring; `config` for SLA, budgets, the SLA
 clock, statuses, naming and link types; `pricing` for pay settings, pay runs,
-loans, payments, clients, prefixes, leads, petty cash, order costs and payroll
+loans, invoices and payments, clients, prefixes, leads, petty cash, order costs and payroll
 files (with `people` too where a file carries identifiers); `assign` for
 assignment, assignment rules, levels and leave decisions, and for reading a
 colleague's performance record (as does `people`); `all` for county records, the

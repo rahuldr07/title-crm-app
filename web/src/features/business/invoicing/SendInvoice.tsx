@@ -1,0 +1,78 @@
+import { useState } from 'react'
+import { MailButton } from '@/shared/ui/Anchor'
+import { Banner } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
+import { KeyValues } from '@/shared/ui/DetailList'
+import { FormActions } from '@/shared/ui/Form'
+import { Note } from '@/shared/ui/Layout'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { useClients } from '@/domain/company/clients'
+import { sendInvoice, sendRefusal } from '@/domain/invoices/invoiceWrites'
+import type { Invoice } from '@/data/types'
+import { invoiceMail } from './invoiceView'
+
+export function SendInvoice({
+  invoice,
+  onCancel,
+  onClient,
+  onDone,
+}: {
+  invoice: Invoice
+  onCancel: () => void
+  onClient: () => void
+  onDone: (message: string) => void
+}) {
+  const { me } = useSession()
+  const clients = useClients()
+  const client = clients.find((c) => c.n === invoice.cl)
+  const [refused, setRefused] = useState<string | null>(null)
+  const why = refused ?? sendRefusal(me, invoice, clients)
+  const mail = client ? invoiceMail(invoice, client) : null
+
+  return (
+    <>
+      {mail ? (
+        <KeyValues
+          rows={[
+            ['To', mail.to || '—'],
+            ['Subject', mail.subject],
+            ['Message', <span className="whitespace-pre-line">{mail.body}</span>],
+          ]}
+        />
+      ) : null}
+      <Note top={14}>
+        Send marks the invoice sent and opens your mail app with this filled in, until the server mails invoices itself.
+      </Note>
+      {why ? (
+        <div role="alert">
+          <Banner kind="d" icon="⚑" margin="12px 0 0">
+            {why}
+          </Banner>
+        </div>
+      ) : null}
+      <FormActions>
+        <Btn variant="ghost" onClick={onCancel}>
+          {why ? 'Close' : 'Cancel'}
+        </Btn>
+        {mail && !mail.to ? (
+          <Btn variant="ghost" onClick={onClient}>
+            Open {invoice.cl}
+          </Btn>
+        ) : null}
+        {mail && !why ? (
+          <MailButton
+            href={mail.href}
+            onClick={(e) => {
+              const failed = sendInvoice(me, invoice.id)
+              if (!failed) return onDone(`${invoice.id} marked sent — finish it in your mail app`)
+              e.preventDefault()
+              setRefused(failed)
+            }}
+          >
+            Send
+          </MailButton>
+        ) : null}
+      </FormActions>
+    </>
+  )
+}

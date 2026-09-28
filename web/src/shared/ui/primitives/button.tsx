@@ -8,7 +8,7 @@ const btn =
 const pill =
   'pill flex items-center gap-[7px] rounded-[9px] px-3 py-1.5 text-small font-medium text-ink transition-[background,color] duration-130 ease-[ease] hover:bg-bg aria-pressed:bg-brandsoft aria-pressed:font-semibold aria-pressed:text-brand'
 
-const variants = cva('', {
+export const buttonVariants = cva('', {
   variants: {
     variant: {
       primary: `${btn} bg-[linear-gradient(135deg,var(--brand),var(--brand2))] text-white shadow-[0_1px_2px_rgba(15,23,42,0.16),0_3px_10px_rgba(79,70,229,0.24)] hover:brightness-[1.06] hover:shadow-[0_2px_4px_rgba(15,23,42,0.16),0_7px_18px_rgba(79,70,229,0.3)]`,
@@ -30,6 +30,6 @@ export function Button({
   small,
   type = 'button',
   ...props
-}: ComponentProps<'button'> & VariantProps<typeof variants>) {
-  return <button type={type} className={cn(variants({ variant, small }), className)} {...props} />
+}: ComponentProps<'button'> & VariantProps<typeof buttonVariants>) {
+  return <button type={type} className={cn(buttonVariants({ variant, small }), className)} {...props} />
 }

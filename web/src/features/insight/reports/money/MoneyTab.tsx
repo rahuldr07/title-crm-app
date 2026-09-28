@@ -7,7 +7,7 @@ import { companyCost, payTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
 import { PAYMONTHS } from '@/data/hrms'
 import { useClients } from '@/domain/company/clients'
-import { usePayments } from '@/domain/invoices/payments'
+import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { moneyByClient, moneyByMonth, moneyCsv, moneyTotal, type MoneyRow } from './money'
 import { Note } from '@/shared/ui/Layout'
@@ -21,7 +21,7 @@ const moneyCells = (x: MoneyRow): DataRow['c'] => [
 
 export function MoneyTab() {
   const clients = useClients()
-  usePayments()
+  useInvoiceStore()
   const inv = invoicesNow(clients)
   const months = moneyByMonth(inv)
   const byClient = moneyByClient(inv)

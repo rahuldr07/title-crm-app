@@ -1,15 +1,15 @@
 import { INVOICES } from '@/data/business'
-import { MONTHS, iso, parseIso, r2 } from '@/shared/lib/format'
+import { MONTHS, iso, midnight, monthLabel, parseIso, r2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { currentClients } from '@/domain/company/clients'
-import { paidSince } from './payments'
+import { invoiceStore } from './invoiceStore'
 import type { Client, Invoice } from '@/data/types'
 
-export const INVOICE_MONTHS: string[] = [
-  ...new Map(
-    [...INVOICES].sort((a, b) => a.mi - b.mi).map((i) => [i.m, i.mi] as const),
-  ).keys(),
+export const invoiceMonths = (list: readonly Invoice[]): string[] => [
+  ...new Map([...list].sort((a, b) => a.mi - b.mi).map((i) => [i.m, i.mi] as const)).keys(),
 ]
+
+const INVOICE_MONTHS = invoiceMonths(INVOICES)
 
 function monthBounds(month: string): [string, string] {
   const [mon, year] = month.split(' ')
@@ -37,9 +37,9 @@ export function inRange(i: Invoice, { from, to }: DateRange): boolean {
   return true
 }
 
-export function rangeMonth({ from, to }: DateRange): string {
+export function rangeMonth({ from, to }: DateRange, months: readonly string[]): string {
   if (!from && !to) return 'all'
-  for (const m of INVOICE_MONTHS) {
+  for (const m of months) {
     const [a, b] = monthBounds(m)
     if (a === from && b === to) return m
   }
@@ -108,10 +108,14 @@ function statusOf(i: Invoice, terms: string, today: Date = now()): InvoiceStatus
   return i.paid > 0 ? 'part' : 'open'
 }
 
+const SENT_ON_ISSUE = INVOICES.map((i) => ({ ...i, sent: i.issued }))
+
 export function invoicesNow(clients: Client[] = currentClients()): Invoice[] {
   const terms = new Map(clients.map((c) => [c.n, c.terms]))
-  return INVOICES.map((seed) => {
-    const i = { ...seed, paid: r2(seed.paid + paidSince(seed.id)) }
+  const { issued, sent, paid } = invoiceStore.get()
+  return [...issued, ...SENT_ON_ISSUE].map((kept) => {
+    const on = sent[kept.id] ?? kept.sent
+    const i = { ...kept, ...(on ? { sent: on } : {}), paid: r2(kept.paid + (paid[kept.id] ?? 0)) }
     return { ...i, st: statusOf(i, terms.get(i.cl) ?? '') }
   })
 }
@@ -119,4 +123,36 @@ export function invoicesNow(clients: Client[] = currentClients()): Invoice[] {
 export function unbilledOrders(client: Pick<Client, 'n' | 'orders'>, invoices: Invoice[]): number {
   const billed = invoices.filter((i) => i.cl === client.n).reduce((a, i) => a + i.orders, 0)
   return Math.max(0, client.orders - billed)
+}
+
+const monthNo = (d: Date) => d.getFullYear() * 12 + d.getMonth()
+
+const [FIRST] = INVOICES
+const MI_BASE = FIRST ? monthNo(FIRST.issued) - FIRST.mi : 0
+
+export const monthIndex = (issued: Date): number => monthNo(issued) - MI_BASE
+
+export interface InvoiceDraft {
+  cl: string
+  issued: Date
+  orders: number
+  amt: number
+}
+
+export const perOrderRate = (cl: string, list: Invoice[]): number => {
+  const mine = list.filter((i) => i.cl === cl)
+  const n = mine.reduce((a, i) => a + i.orders, 0)
+  return n ? sumBy(mine, 'amt') / n : 0
+}
+
+function firstFreeDay(cl: string, list: Invoice[]): Date {
+  const taken = new Set(list.filter((i) => i.cl === cl).map((i) => i.m))
+  let d = midnight(now())
+  while (taken.has(monthLabel(d))) d = new Date(d.getFullYear(), d.getMonth() + 1, 1)
+  return d
+}
+
+export function draftFor(client: Client, list: Invoice[]): InvoiceDraft {
+  const orders = unbilledOrders(client, list)
+  return { cl: client.n, issued: firstFreeDay(client.n, list), orders, amt: r2(orders * perOrderRate(client.n, list)) }
 }

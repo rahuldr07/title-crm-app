@@ -13,11 +13,11 @@ import { ISTATUS } from '@/data/business'
 import { useClients } from '@/domain/company/clients'
 import { fmtDate, isDate, iso, labelOf, money, parseIso, TZ } from '@/shared/lib/format'
 import { useGo } from '@/shared/hooks/useGo'
-import { usePayments } from '@/domain/invoices/payments'
+import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import {
   EMPTY_RANGE,
-  INVOICE_MONTHS,
+  invoiceMonths,
   RANGE_PRESETS,
   balance,
   inRange,
@@ -35,6 +35,8 @@ import { InvoiceMatrix } from './InvoiceMatrix'
 import { InvoiceTable } from './InvoiceTable'
 import { OutstandingList } from './OutstandingList'
 import { PaymentForm } from '@/features/business/invoicing/forms/PaymentForm'
+import { InvoiceForm } from '@/features/business/invoicing/forms/InvoiceForm'
+import { SendInvoice } from './SendInvoice'
 import { rangeLabelOf, scopeLabel, statusPills as pillsOf } from './invoiceView'
 
 function Invoicing() {
@@ -43,26 +45,43 @@ function Invoicing() {
   const [range, setRange] = useState<DateRange>(EMPTY_RANGE)
   const [status, setStatus] = useState('all')
   const clients = useClients()
-  usePayments()
+  useInvoiceStore()
   const all = invoicesNow(clients)
   const navigate = useGo()
+  const openClient = (code: string) => navigate({ to: '/clients/$clientCode', params: { clientCode: code } })
+  const done = (msg: string) => {
+    closeModal()
+    toast(msg)
+  }
 
-  const takePayment = (i: Invoice) =>
+  const newInvoice = () =>
     openModal({
-      title: `Record a payment on ${i.id}`,
+      title: 'New invoice',
+      body: <InvoiceForm client={client} onCancel={closeModal} onDone={done} />,
+    })
+
+  const send = (i: Invoice) =>
+    openModal({
+      title: `Send ${i.id} to ${i.cl}`,
       body: (
-        <PaymentForm
+        <SendInvoice
           invoice={i}
           onCancel={closeModal}
-          onDone={(msg) => {
+          onClient={() => {
             closeModal()
-            toast(msg)
+            openClient(i.cl)
           }}
+          onDone={done}
         />
       ),
     })
 
-  const month = rangeMonth(range)
+  const takePayment = (i: Invoice) =>
+    openModal({
+      title: `Record a payment on ${i.id}`,
+      body: <PaymentForm invoice={i} onCancel={closeModal} onDone={done} />,
+    })
+
   const filtered = client !== 'all' || !!range.from || !!range.to || status !== 'all'
 
   const inScope = useMemo(
@@ -73,6 +92,8 @@ function Invoicing() {
     () => inScope.filter((i) => status === 'all' || i.st === status),
     [inScope, status],
   )
+  const months = invoiceMonths(all)
+  const month = rangeMonth(range, months)
 
   const invoiced = sumBy(rows, 'amt')
   const paid = sumBy(rows, 'paid')
@@ -156,13 +177,14 @@ function Invoicing() {
               onChange={setMonth}
               options={[
                 ['all', 'All months'] as const,
-                ...INVOICE_MONTHS.map((m) => [m, m] as const),
+                ...months.map((m) => [m, m] as const),
                 ...(month === 'custom' ? [['custom', 'Custom range'] as const] : []),
               ]}
             />
             <Btn variant="ghost" onClick={exportInvoices}>
               Export
             </Btn>
+            <Btn onClick={newInvoice}>New invoice</Btn>
           </>
         }
       />
@@ -276,6 +298,7 @@ function Invoicing() {
       <SectionHead>By client and month — click any figure to filter to it</SectionHead>
       <InvoiceMatrix
         all={all}
+        months={months}
         clients={clients}
         client={client}
         month={month}
@@ -293,8 +316,9 @@ function Invoicing() {
         rows={rows}
         scope={scope}
         onPay={takePayment}
+        onSend={send}
         onClear={clear}
-        onClient={(code) => navigate({ to: '/clients/$clientCode', params: { clientCode: code } })}
+        onClient={openClient}
       />
 
       {rows.length ? (

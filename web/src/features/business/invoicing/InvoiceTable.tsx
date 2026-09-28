@@ -4,17 +4,20 @@ import { fmtDate, labelOf, money } from '@/shared/lib/format'
 import { balance } from '@/domain/invoices/invoices'
 import type { Invoice } from '@/data/types'
 import { DataTable } from '@/shared/ui/DataTable'
+import { Chip } from '@/shared/ui/Chip'
 
 export function InvoiceTable({
   rows,
   scope,
   onPay,
+  onSend,
   onClear,
   onClient,
 }: {
   rows: Invoice[]
   scope: string
   onPay: (i: Invoice) => void
+  onSend: (i: Invoice) => void
   onClear: () => void
   onClient: (code: string) => void
 }) {
@@ -54,9 +57,23 @@ export function InvoiceTable({
               mono: true,
               sort: bal,
             },
-            { v: label, chip: kind },
+            i.sent
+              ? { v: label, chip: kind }
+              : {
+                  raw: (
+                    <span className="flex flex-wrap gap-1">
+                      <Chip kind={kind}>{label}</Chip>
+                      <Chip kind="r">Not sent</Chip>
+                    </span>
+                  ),
+                  sort: label,
+                },
             {
-              raw: bal > 0 ? (
+              raw: !i.sent ? (
+                <Btn small variant="ghost" onClick={() => onSend(i)}>
+                  Send
+                </Btn>
+              ) : bal > 0 ? (
                 <Btn small variant="ghost" onClick={() => onPay(i)}>
                   Record payment
                 </Btn>

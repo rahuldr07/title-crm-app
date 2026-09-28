@@ -17,7 +17,7 @@ import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { useUi } from '@/shared/ui/UiProvider'
 import { CLIENT_CAPABILITY, useClients } from '@/domain/company/clients'
 import { useClock, useSla } from '@/domain/assignment/turnaround'
-import { usePayments } from '@/domain/invoices/payments'
+import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
 import { ClientInvoices } from './ClientInvoices'
 import { PrefixForm } from './PrefixForm'
@@ -43,7 +43,7 @@ function ClientDetail() {
   const notBuilt = useNotBuilt()
   const { editClient } = useClientEditor()
   const clients = useClients()
-  usePayments()
+  useInvoiceStore()
   const sla = useSla()
   const clock = useClock()
   const prefixMap = usePrefixes()

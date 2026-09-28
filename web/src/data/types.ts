@@ -236,6 +236,7 @@ export interface Invoice {
   orders: number
   issued: Date
   st: 'open' | 'part' | 'overdue' | 'paid'
+  sent?: Date
 }
 
 export interface LeadContact {

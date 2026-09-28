@@ -3,12 +3,13 @@ import { CellButton, MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Note } from '@/shared/ui/Layout'
 import { ISTATUS } from '@/data/business'
 import { labelOf } from '@/shared/lib/format'
-import { INVOICE_MONTHS, monthInRange, type DateRange } from '@/domain/invoices/invoices'
+import { monthInRange, type DateRange } from '@/domain/invoices/invoices'
 import type { Client, Invoice } from '@/data/types'
 import { bare, cellFor, grandTotal, monthTotal } from './invoiceView'
 
 export function InvoiceMatrix({
   all,
+  months,
   clients,
   client,
   month,
@@ -18,6 +19,7 @@ export function InvoiceMatrix({
   setMonth,
 }: {
   all: Invoice[]
+  months: string[]
   clients: Client[]
   client: string
   month: string
@@ -34,7 +36,7 @@ export function InvoiceMatrix({
             <thead>
               <tr>
                 <Th>Client</Th>
-                {INVOICE_MONTHS.map((m) => {
+                {months.map((m) => {
                   const on = monthInRange(m, range)
                   return (
                     <Th
@@ -61,7 +63,7 @@ export function InvoiceMatrix({
             </thead>
             <tbody>
               {clients.map((c) => {
-                const total = INVOICE_MONTHS.reduce((a, m) => a + cellFor(all, c.n, m, status, range).amt, 0)
+                const total = months.reduce((a, m) => a + cellFor(all, c.n, m, status, range).amt, 0)
                 return (
                   <tr key={c.n} style={client === c.n ? { background: 'var(--brandsoft)' } : undefined}>
                     <td>
@@ -72,7 +74,7 @@ export function InvoiceMatrix({
                         {c.n}
                       </CellButton>
                     </td>
-                    {INVOICE_MONTHS.map((m) => {
+                    {months.map((m) => {
                       const v = cellFor(all, c.n, m, status, range)
                       const on = monthInRange(m, range)
                       return (
@@ -96,7 +98,7 @@ export function InvoiceMatrix({
               })}
               <tr>
                 <td className="font-bold">All clients</td>
-                {INVOICE_MONTHS.map((m) => (
+                {months.map((m) => (
                   <td
                     className="tot"
                     key={m}

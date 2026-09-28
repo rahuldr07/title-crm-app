@@ -1,7 +1,7 @@
 import { ISTATUS } from '@/data/business'
 import { fmtDate, labelOf, money } from '@/shared/lib/format'
 import { inRange, sumBy, type DateRange } from '@/domain/invoices/invoices'
-import type { Invoice } from '@/data/types'
+import type { Client, Invoice } from '@/data/types'
 
 export const bare = (n: number) => money(n).replace('$', '')
 
@@ -46,4 +46,17 @@ export function statusPills(inScope: Invoice[]): [key: string, label: string, co
       ([k, v]) => [k, v[0], inScope.filter((i) => i.st === k).length] as [string, string, number],
     ),
   ]
+}
+
+export function invoiceMail(i: Invoice, client: Client) {
+  const subject = `Invoice ${i.id} — ${i.m}`
+  const body = [
+    'Hello,',
+    '',
+    `Invoice ${i.id} covers ${i.orders.toLocaleString()} order${i.orders === 1 ? '' : 's'} in ${i.m}: ${money(i.amt)}, issued ${fmtDate(i.issued)}. Terms: ${client.terms}.`,
+    '',
+    'Thank you.',
+  ].join('\n')
+  const to = client.e.trim()
+  return { to, subject, body, href: `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` }
 }
