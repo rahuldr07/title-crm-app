@@ -22,6 +22,7 @@ if found is not None and found.environment in {"staging", "production"}:
 configure_logging(json=found is not None and found.environment in {"staging", "production"})
 if found is not None and found.sentry_dsn is not None:
     configure_sentry(found.sentry_dsn.get_secret_value(), found.environment)
+load("models")
 load("jobs")
 
 __all__ = ["app", "inbound", "schedules"]

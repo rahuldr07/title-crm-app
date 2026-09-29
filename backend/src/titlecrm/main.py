@@ -87,6 +87,7 @@ def operation_id(route: APIRoute) -> str:
 
 
 def create_app() -> FastAPI:
+    load("models")
     load("jobs")
     app = FastAPI(
         title="Title CRM",
