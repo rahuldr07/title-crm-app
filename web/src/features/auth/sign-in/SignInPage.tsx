@@ -51,7 +51,7 @@ const FEATURES = [
 ] as const
 
 const signInBox =
-  'h-[50px] border-(--si-line) bg-card px-12 py-0 focus:border-(--si-teal) focus:bg-card focus:shadow-[0_0_0_3px_var(--si-ring)]'
+  'h-[50px] border-(--si-line) bg-card px-12 py-0 focus:border-(--si-teal) focus:bg-card'
 
 const NOTES = {
   forgot: `Password reset by email is not set up yet. Ask your ${COMPANY_NAME} administrator for a new password.`,

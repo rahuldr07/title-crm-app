@@ -19,7 +19,7 @@ const VERB: Record<string, string> = {
 function ConnectorIcon({ children }: { children: string }) {
   return (
     <span
-      className="w-8 h-8 rounded-[9px] bg-brandsoft text-brand grid place-items-center text-lead flex-none"
+      className="w-8 h-8 rounded-md bg-brandsoft text-brand grid place-items-center text-lead flex-none"
     >
       {children}
     </span>
@@ -42,7 +42,7 @@ function Integrations() {
       <div className="kpis grid-cols-[repeat(auto-fit,minmax(250px,1fr))]">
         {CONNECTORS.map((c) => (
           <Card padded key={c.k}>
-            <Inline gap={10} className="mb-2.25">
+            <Inline gap={10} className="mb-2">
               <ConnectorIcon>{c.icon}</ConnectorIcon>
               <b className="text-lead">{c.n}</b>
               {c.connected ? <Chip kind="v">Connected</Chip> : null}

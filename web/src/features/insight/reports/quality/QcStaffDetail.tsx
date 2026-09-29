@@ -116,7 +116,7 @@ export function QcStaffDetail({
 
         {sd && t ? (
           <div
-            className="rw rounded-[9px] py-3 px-3.5 mb-2.5"
+            className="rw rounded-md py-3 px-3.5 mb-2.5"
             style={{ background:
                 sd[1] === 'v' ? 'var(--oktint)' : sd[1] === 'd' ? 'var(--badtint)' : 'var(--warntint)' }}
           >
@@ -134,7 +134,7 @@ export function QcStaffDetail({
           </div>
         ) : null}
 
-        <div className="rw rounded-[9px] py-3 px-3.5" style={{ background: gapBg }}>
+        <div className="rw rounded-md py-3 px-3.5" style={{ background: gapBg }}>
           <span
             className={cx(Math.abs(gap) < 0.05 ? 'gr' : gap < 0 ? 'warn' : 'ok', 'text-lead')}
           >

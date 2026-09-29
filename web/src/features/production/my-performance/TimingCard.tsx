@@ -26,7 +26,7 @@ export function TimingCard({ t }: { t: StageWork | null }) {
             </div>
             <span
               aria-hidden="true"
-              className="absolute left-[70%] -top-0.75 h-4.5 w-0.5 rounded-[1px] bg-ink"
+              className="absolute left-[70%] -top-1 h-4.5 w-0.5 rounded-full bg-ink"
             />
           </div>
           <Note plain size="label" margin="6px 0 0">

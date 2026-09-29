@@ -72,7 +72,7 @@ export function TodayTab({
             const off = people.filter((p) => stateOf(p)[0] === 'On leave').length
             return (
               <div key={dept} className="min-w-0">
-                <Inline justify="space-between" className="mb-2.25">
+                <Inline justify="space-between" className="mb-2">
                   <b className="text-body">{stageName(dept)}</b>
                   <span
                     className={`mono ${din === 0 ? 'bad' : off ? 'warn' : 'gr'} text-label`}
@@ -90,7 +90,7 @@ export function TodayTab({
                         onClick={() => openPerson(p.id)}
                         label={`${p.n}, ${label}`}
                         title={`${sh.n} · ${shiftHours(sh)}`}
-                        className="flex items-center gap-2 text-left rounded-[9px] py-1.75 px-2.25 w-full"
+                        className="flex items-center gap-2 text-left rounded-md p-2 w-full"
                         style={{ background: 'var(--tint)', border: '1px solid var(--hair)' }}
                       >
                         <span className="ava w-5.5 h-5.5 text-mini">
@@ -111,7 +111,7 @@ export function TodayTab({
                   })}
                 </Inline>
                 {din === 0 ? (
-                  <div className="bad text-label mt-1.75">
+                  <div className="bad text-label mt-2">
                     Nobody in yet
                   </div>
                 ) : null}

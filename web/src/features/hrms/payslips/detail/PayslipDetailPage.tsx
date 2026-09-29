@@ -26,7 +26,7 @@ function Row({ label, value, tone }: { label: string; value: number; tone?: 'war
 
 function Total({ label, value, tone }: { label: string; value: number; tone?: 'warn' | 'ok' }) {
   return (
-    <Inline align={false} justify="space-between" className="pt-2.75 pb-0 px-0 text-lead">
+    <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
       <b>{label}</b>
       <b className={`mono ${tone ?? ''}`}>{inr2(value)}</b>
     </Inline>
@@ -188,7 +188,7 @@ export default function PayslipDetail() {
               <Row key={label} label={label} value={v} />
             ))}
             {s.a.lop ? (
-              <Inline align={false} justify="space-between" className="py-1.75 px-0 text-small text-warn">
+              <Inline align={false} justify="space-between" className="py-2 px-0 text-small text-warn">
                 <span>
                   Reduced for {s.a.lop} unpaid day{s.a.lop === 1 ? '' : 's'} at {inr2(s.perDay)} a day
                 </span>
@@ -220,7 +220,7 @@ export default function PayslipDetail() {
         ) : null}
 
         <div
-          className="rw rounded-[9px] py-3.5 px-4 mt-4.5"
+          className="rw rounded-md py-3.5 px-4 mt-4.5"
           style={{ background: 'var(--oktint)' }}
         >
           <span className="ok text-lead">

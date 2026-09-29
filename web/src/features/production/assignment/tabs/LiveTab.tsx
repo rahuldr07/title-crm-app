@@ -92,7 +92,7 @@ export function LiveTab({
             const who = assigneeOn(o.id, s)
             return (
               <Card key={s} bottom={11}>
-                <div className="ch py-2.75 px-3.75">
+                <div className="ch py-3 px-4">
                   <h2 className="text-body m-0">{stageName(s)}</h2>
                   <div className="r">
                     {who ? (
@@ -107,16 +107,16 @@ export function LiveTab({
                     )}
                   </div>
                 </div>
-                <div className="cb py-2.75 px-3.75">
+                <div className="cb py-3 px-4">
                   {steps.map((tr, i) => {
                     const rule = rules.find((r) => r.id === tr.r)
                     return (
                       <div
                         key={`${tr.r}-${i}`}
-                        className="grid grid-cols-[34px_1fr_60px] gap-2.5 items-center py-1.25 px-0 text-small"
+                        className="grid grid-cols-[34px_1fr_60px] gap-2.5 items-center py-1 px-0 text-small"
                       >
                         <span
-                          className={`chip ${rule ? RULE_KIND[rule.k][1] : 'n'} text-mini py-0.25 px-1.5`}
+                          className={`chip ${rule ? RULE_KIND[rule.k][1] : 'n'} text-mini py-0.5 px-1.5`}
                         >
                           {tr.r}
                         </span>
@@ -131,7 +131,7 @@ export function LiveTab({
                   })}
                   {e ? (
                     <div
-                      className={`bnr ${who ? 'v' : 'd'} mt-2.25 mb-0 mx-0 py-2.25 px-3 text-small`}
+                      className={`bnr ${who ? 'v' : 'd'} mt-2 mb-0 mx-0 py-2 px-3 text-small`}
                     >
                       <span className="bi">{who ? '✓' : '⚑'}</span>
                       <div>

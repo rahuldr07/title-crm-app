@@ -236,7 +236,7 @@ export function QcTeamFocus({
               <BarGrid key={p.n} cols="170px 1fr 70px" gap={12} padding="5px 0">
                 <span>{p.n}</span>
                 <span
-                  className="relative h-3.5 rounded-[5px]"
+                  className="relative h-3.5 rounded-sm"
                   style={{ background: 'var(--rail)' }}
                 >
                   <span

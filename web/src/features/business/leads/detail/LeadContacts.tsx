@@ -12,7 +12,7 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
       {contacts.map((c, i) => (
         <div
           key={`${c.n}-${c.e}-${i}`}
-          className="py-2.75 px-0"
+          className="py-3 px-0"
           style={{ borderTop: i ? '1px solid var(--hair)' : undefined }}
         >
           <Inline gap={8}>
@@ -21,13 +21,13 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
             <Btn
               variant="ghost"
               small
-              className="ml-auto py-1 px-2.25"
+              className="ml-auto py-1 px-2"
               onClick={() => onEdit(i)}
             >
               Edit
             </Btn>
           </Inline>
-          <div className="gr text-small mt-0.75">
+          <div className="gr text-small mt-1">
             {c.role}
           </div>
           {c.e ? (

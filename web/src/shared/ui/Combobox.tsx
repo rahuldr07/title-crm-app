@@ -93,7 +93,7 @@ export function Combobox<T extends string>({
             ))}
             {at < 0 ? <span className={cn(layer, !current && 'text-ink/70')}>{String(current ?? '') || placeholder}</span> : null}
           </span>
-          <Chevron className="ml-[14px] shrink-0" />
+          <Chevron className="ml-3.5 shrink-0" />
         </button>
       </PopoverTrigger>
       <PopoverContent

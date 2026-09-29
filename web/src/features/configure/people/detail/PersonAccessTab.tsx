@@ -85,7 +85,7 @@ export function PersonAccessTab({
           {STAGES.map((d) => {
             const inIt = person.dep.includes(d)
             return (
-              <div className="rw py-2.25 px-0" key={d}>
+              <div className="rw py-2 px-0" key={d}>
                 <span className={cx(inIt ? 'ok' : 'gr', 'text-body')}>
                   {inIt ? '✓' : '·'}
                 </span>

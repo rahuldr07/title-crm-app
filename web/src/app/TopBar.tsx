@@ -87,7 +87,7 @@ export function TopBar({
           <path d="m9.5 9.5 3.5 3.5" />
         </svg>
         <span className="max-[820px]:hidden">Search</span>
-        <kbd className="rounded-[5px] border border-hair px-[5px] font-mono text-mini font-medium max-[820px]:hidden pointer-coarse:hidden" aria-hidden>
+        <kbd className="rounded-sm border border-hair px-1 font-mono text-mini font-medium max-[820px]:hidden pointer-coarse:hidden" aria-hidden>
           Ctrl K
         </kbd>
       </Btn>

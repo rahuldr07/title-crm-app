@@ -42,7 +42,7 @@ export function PersonStatutory({
             center
             label="Aadhaar"
             value={
-              <span className="flex items-center gap-2.25">
+              <span className="flex items-center gap-2">
                 <b className="mono">
                   {person.aadhaar
                     ? aadhaarShown

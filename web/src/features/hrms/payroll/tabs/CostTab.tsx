@@ -35,7 +35,7 @@ export function CostTab({
         ).map(([label, v]) => (
           <Line key={label} label={label} value={inr(v)} />
         ))}
-        <Inline align={false} justify="space-between" className="pt-2.75 pb-0 px-0 text-lead">
+        <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
           <b>Total cost</b>
           <b className="mono">{inr(companyCost(totals))}</b>
         </Inline>
@@ -55,7 +55,7 @@ export function CostTab({
             ['TDS on salary', totals.tds, 'by the 7th of next month'],
           ] as [string, number, string][]
         ).map(([label, v, when]) => (
-          <div className="rw py-2.25 px-0" key={label}>
+          <div className="rw py-2 px-0" key={label}>
             <span className="gr">·</span>
             <span>
               <b>{label}</b>

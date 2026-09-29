@@ -78,7 +78,7 @@ export function EntryForm({
       </Fields>
 
       <div
-        className="rw bg-tint rounded-[9px] py-3 px-3.5 mt-1.5"
+        className="rw bg-tint rounded-md py-3 px-3.5 mt-1.5"
       >
         <span className="gr">=</span>
         <span>

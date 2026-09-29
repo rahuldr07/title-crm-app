@@ -98,7 +98,7 @@ function PayrollSettings() {
 
   return (
     <>
-      <div className="ch border-none pt-0.5 pb-3.75 px-0 items-start">
+      <div className="ch border-none pt-0.5 pb-4 px-0 items-start">
         <div className="gr text-small max-w-[70ch]">
           One set of rules, applied to every payslip. Change a number here and the whole register
           moves — nothing is stored per person except the CTC.

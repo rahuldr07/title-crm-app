@@ -98,7 +98,7 @@ export function PersonQualityTab({
       {loading ? (
         <>
           <Loading>
-            <SkeletonText className="mx-0.5 mt-6.5 mb-2.75 w-48 text-eyebrow" />
+            <SkeletonText className="mx-0.5 mt-6.5 mb-3 w-48 text-eyebrow" />
             <Card padded>
               <SkeletonLines lines={4} className="h-[127px]" />
             </Card>

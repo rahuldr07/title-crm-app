@@ -27,7 +27,7 @@ export function PettyCounts({
               const should = expectedAt(entries, x.d)
               const drift = countDrift(x, entries)
               return (
-                <div className="rw py-2.25 px-0" key={x.id}>
+                <div className="rw py-2 px-0" key={x.id}>
                   <span className={cx(drift === 0 ? 'ok' : 'bad', 'text-lead')}>
                     {drift === 0 ? '✓' : '⚑'}
                   </span>

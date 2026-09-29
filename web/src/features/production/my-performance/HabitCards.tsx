@@ -50,7 +50,7 @@ export function HabitCards({
                   ) : null}
                 </div>
                 <div
-                  className="rw bg-brandsoft rounded-[9px] py-3 px-3.5 mt-2.75"
+                  className="rw bg-brandsoft rounded-md py-3 px-3.5 mt-3"
                   style={{ border: '1px solid color-mix(in srgb, var(--brand) 22%, transparent)' }}
                 >
                   <span className="brand text-lead">
@@ -64,7 +64,7 @@ export function HabitCards({
                   </span>
                   <span />
                 </div>
-                <div className="gr text-label mt-2.25">
+                <div className="gr text-label mt-2">
                   On {below.filter((x) => x.note === reason).map((x) => x.order).join(', ')}
                 </div>
               </div>

@@ -154,7 +154,7 @@ function FieldBody({
         </label>
         {children}
         {messageId ? (
-          <div className="mt-[5px] text-label text-bad" id={messageId}>
+          <div className="mt-1 text-label text-bad" id={messageId}>
             {message}
           </div>
         ) : null}

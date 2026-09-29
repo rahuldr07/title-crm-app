@@ -32,7 +32,7 @@ export function TodayCard({
           </div>
           {mark ? (
             <>
-              <div className="gr text-small mt-1.75">
+              <div className="gr text-small mt-2">
                 In at <b className="mono">{ist(mark.in)}</b>
                 {mark.out ? (
                   <>
@@ -44,14 +44,14 @@ export function TodayCard({
                 )}
                 {mark.late ? <span className="warn"> · {mark.late} minutes late</span> : null}
               </div>
-              <div className="gr text-label mt-0.75">
+              <div className="gr text-label mt-1">
                 {mark.inside ? <span className="ok">✓</span> : <span className="warn">◷</span>}{' '}
                 {mark.where}
                 {mark.acc ? ` · accurate to ${mark.acc} m` : ''}
               </div>
             </>
           ) : (
-            <div className="gr text-small mt-1.75">
+            <div className="gr text-small mt-2">
               Not marked yet. Checking in asks the browser where you are.
             </div>
           )}
@@ -61,7 +61,7 @@ export function TodayCard({
 
       {rest ? (
         <div
-          className="rw rounded-[9px] py-2.75 px-3.25 mt-3"
+          className="rw rounded-md p-3 mt-3"
           style={{ background: rest.ok ? 'var(--oktint)' : 'var(--warntint)' }}
         >
           <span className={cx(rest.ok ? 'ok' : 'warn', 'text-lead')}>

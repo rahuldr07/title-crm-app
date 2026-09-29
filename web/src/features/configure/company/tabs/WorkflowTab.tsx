@@ -106,7 +106,7 @@ export function WorkflowTab() {
                   return (
                     <div className="rw" key={k}>
                       <span
-                        className="w-3 h-3 rounded-[5px]"
+                        className="w-3 h-3 rounded-sm"
                         style={{ background: v[1] }}
                         aria-hidden="true"
                       />

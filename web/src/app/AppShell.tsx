@@ -48,21 +48,21 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
           opener.current?.focus()
         }}
       >
-        <div className="flex items-center border-b border-hair px-[22px] py-[19px]">
+        <div className="flex items-center border-b border-hair px-5.5 py-5">
           <DialogTitle>{spec.title}</DialogTitle>
           <IconButton
-            className="ml-auto grid size-[30px] place-items-center rounded-[9px] text-h2 text-ink hover:bg-bg"
+            className="ml-auto grid size-[30px] place-items-center rounded-md text-h2 text-ink hover:bg-bg"
             onClick={onClose}
             label="Close"
           >
             ×
           </IconButton>
         </div>
-        <div className="px-[22px] py-[21px]" ref={body}>
+        <div className="px-5.5 py-5" ref={body}>
           {spec.body}
         </div>
         {spec.footer ? (
-          <div className="flex justify-end gap-[9px] rounded-b-[15px] border-t border-hair bg-tint px-[22px] py-[15px]">
+          <div className="flex justify-end gap-2 rounded-b-lg border-t border-hair bg-tint px-5.5 py-4">
             {spec.footer}
           </div>
         ) : null}
@@ -168,7 +168,7 @@ export function AppShell() {
                 onSearch={() => setPalette(true)}
               />
               <main
-                className={bottomNav ? 'wrap anim pb-[calc(108px+env(safe-area-inset-bottom))]' : 'wrap anim'}
+                className={bottomNav ? 'wrap anim pb-[calc(--spacing(27)+env(safe-area-inset-bottom))]' : 'wrap anim'}
                 id="main"
                 ref={main}
                 tabIndex={-1}

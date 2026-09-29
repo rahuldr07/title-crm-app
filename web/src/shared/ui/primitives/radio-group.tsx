@@ -5,7 +5,7 @@ import { cn } from '@/shared/lib/cn'
 export function RadioGroup({ className, ...props }: ComponentProps<typeof RadioGroupPrimitive.Root>) {
   return (
     <RadioGroupPrimitive.Root
-      className={cn('inline-flex gap-0.5 rounded-[9px] bg-tint2 p-[3px]', className)}
+      className={cn('inline-flex gap-0.5 rounded-md bg-tint2 p-1', className)}
       {...props}
     />
   )
@@ -15,7 +15,7 @@ export function RadioGroupItem({ className, ...props }: ComponentProps<typeof Ra
   return (
     <RadioGroupPrimitive.Item
       className={cn(
-        'rounded-[5px] px-[13px] py-1.5 text-small font-medium text-ink transition-[background,color] duration-150 ease-[ease] data-[state=checked]:bg-card data-[state=checked]:font-semibold data-[state=checked]:shadow-[0_1px_3px_rgba(15,23,42,0.1)]',
+        'rounded-sm px-3 py-1.5 text-small font-medium text-ink transition-[background,color] duration-150 ease-[ease] data-[state=checked]:bg-card data-[state=checked]:font-semibold data-[state=checked]:shadow-sh1',
         className,
       )}
       {...props}

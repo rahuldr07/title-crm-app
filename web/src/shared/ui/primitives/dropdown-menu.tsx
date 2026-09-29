@@ -14,7 +14,7 @@ export function DropdownMenuContent({ className, ...props }: ComponentProps<type
         sideOffset={4}
         align="end"
         className={cn(
-          'z-100 min-w-[190px] overflow-hidden rounded-[9px] border border-hair bg-card p-1 text-small text-ink shadow-[var(--sh2)]',
+          'z-100 min-w-[190px] overflow-hidden rounded-md border border-hair bg-card p-1 text-small text-ink shadow-sh2',
           className,
         )}
         {...props}
@@ -27,7 +27,7 @@ export function DropdownMenuLabel({ className, ...props }: ComponentProps<typeof
   return (
     <Menu.Label
       data-slot="dropdown-menu-label"
-      className={cn('px-[10px] pt-[6px] pb-1 text-mini font-semibold tracking-[0.04em] uppercase', className)}
+      className={cn('px-2.5 pt-1.5 pb-1 text-mini font-semibold tracking-[0.04em] uppercase', className)}
       {...props}
     />
   )
@@ -38,7 +38,7 @@ export function DropdownMenuSeparator({ className, ...props }: ComponentProps<ty
 }
 
 const item =
-  'relative flex cursor-default items-center rounded-[6px] py-[6px] pr-[10px] pl-7 whitespace-nowrap outline-none select-none data-disabled:opacity-45 data-highlighted:bg-brandsoft'
+  'relative flex cursor-default items-center rounded-sm py-1.5 pr-2.5 pl-7 whitespace-nowrap outline-none select-none data-disabled:opacity-45 data-highlighted:bg-brandsoft'
 
 function Tick() {
   return (

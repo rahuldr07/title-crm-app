@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/shared/lib/cn'
 
 const chip =
-  'inline-flex items-center gap-1.5 rounded-full px-[9px] py-[3px] text-label font-semibold whitespace-nowrap max-[561px]:whitespace-normal before:size-1.5 before:flex-none before:rounded-full before:bg-current'
+  'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-label font-semibold whitespace-nowrap max-[561px]:whitespace-normal before:size-1.5 before:flex-none before:rounded-full before:bg-current'
 
 const due = 'inline-flex flex-col items-start gap-px font-mono text-small leading-[1.35] font-semibold'
 

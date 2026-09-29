@@ -82,7 +82,7 @@ export function OrderQualityTab({
         {worked.length ? (
           <Rows bare>
             {worked.map((s) => (
-              <div className="rw grid-cols-[1fr] gap-2.75" key={s}>
+              <div className="rw grid-cols-[1fr] gap-3" key={s}>
                 <Inline wrap gap={11}>
                   <Avatar name={whoName(assign[s])} />
                   <span>

@@ -35,7 +35,7 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
       {Object.keys(byCrit).length ? (
         <Card padded bottom={14}>
           <Label>By criterion</Label>
-          <Inline align={false} gap={9} wrap className="mt-2.25">
+          <Inline align={false} gap={9} wrap className="mt-2">
             {Object.entries(byCrit)
               .sort((a, b) => b[1] - a[1])
               .map(([c, n]) => (
@@ -53,14 +53,14 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
             const failed = QC_CRITERIA.filter(([, field]) => x[field] <= 3)
             const severe = x.acc <= 2 || x.comp <= 2 || x.fmt <= 2
             return (
-              <div key={`${x.order}-${x.stage}-${i}`} className="grid grid-cols-[1fr] items-center gap-3.25 border-t border-hair px-4 py-3.75">
+              <div key={`${x.order}-${x.stage}-${i}`} className="grid grid-cols-[1fr] items-center gap-3 border-t border-hair p-4">
                 <div className="block min-w-0">
                   <Inline align="flex-start" gap={12} wrap>
                     <span className={cx(severe ? 'bad' : 'warn', 'text-h3 leading-[1.2]')}>
                       ⚑
                     </span>
                     <div className="flex-1 min-w-65">
-                      <div className="text-body font-[650] mb-0.75">
+                      <div className="text-body font-[650] mb-1">
                         {x.note || 'No reason was recorded'}
                       </div>
                       <div className="gr text-small">
@@ -86,12 +86,12 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
                       </div>
                     </div>
                   </Inline>
-                  <Inline align={false} gap={16} className="mt-2.75 pt-2.75 border-t border-t-hair text-small">
+                  <Inline align={false} gap={16} className="mt-3 pt-3 border-t border-t-hair text-small">
                     {QC_CRITERIA.map(([name, field]) => (
                       <span className="gr" key={name}>
                         {name}
                         <b
-                          className={`mono ${x[field] <= 2 ? 'bad' : x[field] <= 3 ? 'warn' : 'ok'} ml-1.25`}
+                          className={`mono ${x[field] <= 2 ? 'bad' : x[field] <= 3 ? 'warn' : 'ok'} ml-1`}
                         >
                           {x[field]}
                         </b>

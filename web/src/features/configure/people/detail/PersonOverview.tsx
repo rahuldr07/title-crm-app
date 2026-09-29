@@ -112,13 +112,13 @@ export function PersonOverview({
       {loading && !withheld && person.dep.length ? (
         <Card padded top={16}>
           <Loading>
-            <Skeleton className="h-[69px] rounded-[9px]" />
+            <Skeleton className="h-[69px] rounded-md" />
           </Loading>
         </Card>
       ) : sd && qavg !== null && t ? (
         <Card padded top={16}>
           <div
-            className="rw tagged rounded-[9px] py-3.25 px-3.75"
+            className="rw tagged rounded-md py-3 px-4"
             style={{ background: TINT[sd[1]] ?? 'var(--tint)' }}
           >
             <span>
@@ -152,7 +152,7 @@ export function PersonOverview({
           />
           {emergency.kind === 'known' ? (
             <div
-              className="rw rounded-[9px] py-3 px-3.5 mt-3"
+              className="rw rounded-md py-3 px-3.5 mt-3"
               style={{ background: 'var(--badtint)' }}
             >
               <span className="bad text-lead">

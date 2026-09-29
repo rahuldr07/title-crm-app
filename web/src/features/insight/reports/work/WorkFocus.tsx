@@ -187,7 +187,7 @@ export function WorkFocus({
                 {
                   raw: (
                     <>
-                      <div className="split mt-1.25">
+                      <div className="split mt-1">
                         <span className="bg-ok" style={{ width: `${wk.pct}%` }} />
                         <span className="bg-warn" style={{ width: `${100 - wk.pct}%` }} />
                       </div>

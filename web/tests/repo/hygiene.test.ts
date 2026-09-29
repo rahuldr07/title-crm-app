@@ -9,6 +9,13 @@ const ALLOWED = /eslint-disable\S* \S.* -- \S|@ts-expect-error|^\/\/\/\s*<refere
 const CODE = new Set(['.ts', '.tsx', '.mjs', '.js', '.css', '.html', '.svg', '.sql', '.yml', '.yaml'])
 const ROOT_CONFIGS = ['tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json', 'tsconfig.test.json', 'knip.json']
 const HASH_FILES = /^(\.env.*|\.gitignore|\.gitattributes|CODEOWNERS)$/
+const OFF_SCALE =
+  /^(?:rounded(?:-[a-z]+)?-\[|shadow-\[|-?(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|start|end)-(?:\[[^\]]*\d+px|\d+\.[27]5$))/
+const SCALE_EXCEPTIONS = [
+  'shadow-[0_1px_2px_rgba(15,23,42,0.16),0_3px_10px_rgba(79,70,229,0.24)]',
+  'hover:shadow-[0_2px_4px_rgba(15,23,42,0.16),0_7px_18px_rgba(79,70,229,0.3)]',
+  '[&_tr>:first-child]:shadow-[inset_-1px_0_0_var(--hair),6px_0_6px_-6px_color-mix(in_srgb,var(--ink)_30%,transparent)]',
+]
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -21,6 +28,17 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 const files = walk(ROOT)
+
+function utilityOf(token: string): string {
+  let depth = 0
+  let at = 0
+  for (const [i, c] of [...token].entries()) {
+    if (c === '[') depth++
+    else if (c === ']') depth--
+    else if (c === ':' && depth === 0) at = i + 1
+  }
+  return token.slice(at).replace(/^!/, '')
+}
 
 function tsComments(src: string, file: string): string[] {
   const kind = file.endsWith('.tsx')
@@ -98,6 +116,18 @@ describe('the repository', () => {
     const offenders = files.filter(
       (f) => f.startsWith('src/') && /dangerouslySetInnerHTML|\.innerHTML\b/.test(readFileSync(join(ROOT, f), 'utf8')),
     )
+    expect(offenders).toEqual([])
+  })
+
+  it('keeps spacing, radius and shadow on the scale', () => {
+    const offenders = files
+      .filter((f) => f.startsWith('src/') && /\.tsx?$/.test(f))
+      .flatMap((f) =>
+        readFileSync(join(ROOT, f), 'utf8')
+          .split(/[\s'"`{}]+/)
+          .filter((t) => OFF_SCALE.test(utilityOf(t)) && !SCALE_EXCEPTIONS.includes(t))
+          .map((t) => `${f}: ${t}`),
+      )
     expect(offenders).toEqual([])
   })
 

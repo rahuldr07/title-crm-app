@@ -25,7 +25,7 @@ export function SkeletonLines({ lines, className }: { lines: number; className?:
 }
 
 export function SkeletonValue({ className }: { className?: string }) {
-  return <Shimmer aria-hidden="true" className={cn('block h-[1lh] w-18 rounded-[5px]', className)} />
+  return <Shimmer aria-hidden="true" className={cn('block h-[1lh] w-18 rounded-sm', className)} />
 }
 
 export function Loading({ children, className }: { children: ReactNode; className?: string }) {

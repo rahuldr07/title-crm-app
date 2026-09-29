@@ -46,7 +46,7 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
           }
         />
       ))}
-      <Inline align={false} justify="space-between" className="pt-2.75 pb-0 px-0 text-lead">
+      <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
         <b>Payable</b>
         <b className="mono ok">{inr(f.total)}</b>
       </Inline>

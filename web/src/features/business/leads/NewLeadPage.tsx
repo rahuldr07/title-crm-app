@@ -55,7 +55,7 @@ function FirstNote() {
         {...register('note')}
       />
       {noteError ? (
-        <div id="nl-note-error" className="mt-1.25 text-label text-bad">
+        <div id="nl-note-error" className="mt-1 text-label text-bad">
           {noteError}
         </div>
       ) : null}

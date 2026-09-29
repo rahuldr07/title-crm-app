@@ -2,13 +2,13 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/shared/lib/cn'
 
 export function Card({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('rounded-[13px] border border-hair bg-card shadow-sh1', className)} {...props} />
+  return <div className={cn('rounded-lg border border-hair bg-card shadow-sh1', className)} {...props} />
 }
 
 export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
-      className={cn('flex flex-wrap items-center gap-[11px] border-b border-hair px-5 py-[15px]', className)}
+      className={cn('flex flex-wrap items-center gap-3 border-b border-hair px-5 py-4', className)}
       {...props}
     />
   )
@@ -23,7 +23,7 @@ export function CardAction({ className, ...props }: ComponentProps<'div'>) {
 }
 
 export function CardContent({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('px-[21px] py-[19px]', className)} {...props} />
+  return <div className={cn('p-5', className)} {...props} />
 }
 
 export function CardDescription({ className, ...props }: ComponentProps<'div'>) {

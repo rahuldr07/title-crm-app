@@ -67,7 +67,7 @@ export function NewOrderAside({
             {TZ}
           </span>
         </div>
-        <div className="gr mono text-label mt-0.75">
+        <div className="gr mono text-label mt-1">
           {fmtDT(toIst(due.at))} {TZ2}
         </div>
         <Note size="label" top={8}>
@@ -143,7 +143,7 @@ export function NewOrderAside({
           const a = preview[s]
           const who = a?.who
           return (
-            <Inline key={s} gap={8} className="py-1.25 px-0 text-small">
+            <Inline key={s} gap={8} className="py-1 px-0 text-small">
               <span className="gr w-20.5 flex-none">
                 {stageName(s)}
               </span>
@@ -165,7 +165,7 @@ export function NewOrderAside({
           )
         })}
         {unplaced ? (
-          <p className="warn text-label mt-1.75">
+          <p className="warn text-label mt-2">
             {unplaced} stage{unplaced === 1 ? '' : 's'} would land in the exception queue.
           </p>
         ) : (

@@ -42,7 +42,7 @@ function MailCard({ m }: { m: MailItem }) {
 
       {m.dupe ? (
         <div
-          className="py-2.75 px-5 bg-badsoft text-small text-bad font-medium"
+          className="py-3 px-5 bg-badsoft text-small text-bad font-medium"
           style={{ borderBottom: '1px solid color-mix(in srgb, var(--bad) 22%, transparent)' }}
         >
           ⚠ {m.dupe}
@@ -51,7 +51,7 @@ function MailCard({ m }: { m: MailItem }) {
 
       <CardBody>
         {m.at.length ? (
-          <Inline wrap gap={8} align={false} className="mb-3.25">
+          <Inline wrap gap={8} align={false} className="mb-3">
             {m.at.map((a) => (
               <span
                 key={a}
@@ -66,7 +66,7 @@ function MailCard({ m }: { m: MailItem }) {
         <Label>Read from the message</Label>
         <KeyValues rows={m.x.map(([k, v]) => [k, v])} />
 
-        <Inline wrap gap={8} align={false} className="mt-3.75">
+        <Inline wrap gap={8} align={false} className="mt-4">
           {m.st === 'ready' ? (
             <Btn
               onClick={() =>

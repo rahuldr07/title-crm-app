@@ -116,7 +116,7 @@ export function CountyForm({
       <div className="mt-4.5">
         <Label>Links</Label>
       </div>
-      <div className="grid gap-2.25">
+      <div className="grid gap-2">
         {linkTypes.map((t, i) => {
           const l = county?.links[t.k] ?? { u: '', s: 'none' as const }
           const flagged = isBrokenLink(l)
@@ -130,7 +130,7 @@ export function CountyForm({
                   {t.n}
                   {county ? (
                     <span
-                      className={`chip ${LSTATE[l.s][1]} text-mini py-0.25 px-1.75 ml-1.25`}
+                      className={`chip ${LSTATE[l.s][1]} text-mini py-0.5 px-2 ml-1`}
                     >
                       {LSTATE[l.s][0]}
                     </span>

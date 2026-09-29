@@ -47,7 +47,7 @@ export function PersonLevelCard({
         </Field>
       </div>
       {levelId && level ? (
-        <div className="rw py-2.75 px-0 mt-1.5">
+        <div className="rw py-3 px-0 mt-1.5">
           <span className="ok text-lead">
             ◈
           </span>

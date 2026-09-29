@@ -205,7 +205,7 @@ export function ExceptionsTab({
                       {
                         raw: (
                           <div
-                            className="flex gap-1.75 flex-wrap items-start"
+                            className="flex gap-2 flex-wrap items-start"
                           >
                             <div className="min-w-37.5">
                               <Select<string>
@@ -216,7 +216,7 @@ export function ExceptionsTab({
                                 options={[['', '— assign anyway —'], ...options]}
                               />
                               {e.why === 'coverage' && e.near?.length ? (
-                                <div className="s gr mt-1.25">
+                                <div className="s gr mt-1">
                                   Closest: {e.near.slice(0, 2).map(whoName).join(', ')} — {e.o.st} but
                                   not {e.o.co}
                                 </div>

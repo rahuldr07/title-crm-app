@@ -113,7 +113,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                     <>
                       {' '}
                       <span
-                        className={`chip ${labelOf(AVAIL, availOf(s))[1]} text-eyebrow py-0.25 px-1.75`}
+                        className={`chip ${labelOf(AVAIL, availOf(s))[1]} text-eyebrow py-0.5 px-2`}
                       >
                         {labelOf(AVAIL, availOf(s))[0]}
                       </span>

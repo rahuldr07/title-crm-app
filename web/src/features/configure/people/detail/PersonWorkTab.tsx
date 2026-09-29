@@ -97,7 +97,7 @@ export function PersonWorkTab({
           {loading || !t ? (
             <Loading>
               {Array.from({ length: Math.max(person.dep.length, 1) }, (_, i) => (
-                <SkeletonText key={i} className="box-content py-[7px]" />
+                <SkeletonText key={i} className="box-content py-2" />
               ))}
             </Loading>
           ) : (

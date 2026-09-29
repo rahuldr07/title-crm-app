@@ -135,7 +135,7 @@ stylesheet, ported verbatim. B9 retired every rule nothing selected, measured
 across every role, route, tab, dialog, width and theme, and the file is now
 ordinary source: edit a rule in place when it is wrong. What must not drift is
 the tokens — the `:root` and `body.dark` custom properties at the top of
-`design.css` (colour, shadow, the mono face) and the `@theme inline` map in
+`design.css` (colour, radius, shadow, the mono face) and the `@theme inline` map in
 `index.css` that names them for the utilities. A colour, radius or shadow
 changes by changing its token, never by a new literal in a rule or a component.
 The building blocks are the shadcn primitives in `src/shared/ui/primitives/`
@@ -143,6 +143,33 @@ The building blocks are the shadcn primitives in `src/shared/ui/primitives/`
 pixels. There are two stylesheets and they stay two: `design.css` for the
 design's rules, `index.css` for Tailwind, the token map, the type scale and the
 corrections below.
+
+Spacing, radius and shadow each have one scale. Radii are four: `--r-sm` 5,
+`--r-md` 9, `--r-lg` 13 and `--r-full` (`rounded-sm/md/lg/full`; Tailwind's
+defaults are reset so no other step exists). Shadows are three: `--sh1` for a
+card at rest, `--sh2` for anything raised over the page (menu, popover,
+tooltip, toast, dialog) and `--ring` for the focus halo (`shadow-sh1/sh2/ring`;
+the sign-in page points `--ring` at its own teal). A line drawn with
+`box-shadow` — a spread with no blur, such as a hairline or a selected
+outline — is a border, not a shadow: it takes a colour token through `ring` /
+`inset-ring`. Spacing is Tailwind's scale in 2 px half-steps, no quarter steps.
+In CSS a radius or shadow is a `var()` of its token. `tests/repo/hygiene.test.ts`
+fails on `rounded-[…]`, `shadow-[…]`, an arbitrary px spacing utility or a
+quarter step in `src/`, except three it names, each a shadow the scale cannot
+carry without a visible change:
+
+- the primary button's brand glow at rest and on hover
+  (`src/shared/ui/primitives/button.tsx`): it is tinted with the brand
+  colour, and `--sh1` would turn it grey. The sidebar logo and the hover on
+  `.who` and a clickable `.kpi` keep the same tint as literals in `design.css`
+  for the same reason;
+- the pinned first column's edge in `MatrixTable`: a hairline plus a one-sided
+  fade that says the table scrolls under it. A sticky cell in a collapsed table
+  cannot keep a border, and no elevation is one-sided.
+
+The wrapper props that take a number (`Inline gap`; `top`, `bottom` and
+`margin` on `Note`, `Card` and `Banner`) and the inline styles computed from
+data are not utilities and are not checked.
 
 The corrections made while `design.css` was frozen live in
 [`src/styles/index.css`](src/styles/index.css), after the

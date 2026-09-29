@@ -260,7 +260,7 @@ export default function MyPerformance() {
         <Label>Your score, week by week</Label>
         {qcLog.isPending ? (
           <Loading>
-            <Skeleton className="h-[178px] rounded-md" />
+            <Skeleton className="h-[178px] rounded-sm" />
             <Note top={6}>
               <SkeletonText className="w-3/5" />
             </Note>
@@ -288,7 +288,7 @@ export default function MyPerformance() {
 
       {loading ? (
         <Loading>
-          <SkeletonText className="mx-0.5 mt-6.5 mb-2.75 w-80 text-eyebrow" />
+          <SkeletonText className="mx-0.5 mt-6.5 mb-3 w-80 text-eyebrow" />
           <Card padded>
             <SkeletonLines lines={5} className="h-[155px]" />
           </Card>

@@ -31,7 +31,7 @@ function CandidateCard({ c, onOpen }: { c: Candidate; onOpen: (c: Candidate) => 
       onClick={() => onOpen(c)}
       label={cue ? `${details} · ${cue}` : details}
       title={cue ? `${cue} — ${c.n}` : `Move ${c.n} on`}
-      className="text-left rounded-[9px] py-2.25 px-2.75 w-full"
+      className="text-left rounded-md py-2 px-3 w-full"
       style={{ background: 'var(--tint)', border: '1px solid var(--hair)' }}
     >
       <div className="text-small font-[650]">{c.n}</div>
@@ -39,11 +39,11 @@ function CandidateCard({ c, onOpen }: { c: Candidate; onOpen: (c: Candidate) => 
         {c.exp} yr{c.exp === 1 ? '' : 's'} · {c.src}
       </div>
       {c.note ? (
-        <div className="gr text-label mt-0.75">
+        <div className="gr text-label mt-1">
           {c.note}
         </div>
       ) : null}
-      {cue ? <div className="br text-label font-[650] mt-0.75">{cue}</div> : null}
+      {cue ? <div className="br text-label font-[650] mt-1">{cue}</div> : null}
     </Press>
   )
 }
@@ -59,7 +59,7 @@ function StageColumn({
 }) {
   return (
     <div className="flex-1" style={{ minWidth: COLUMN_MIN }}>
-      <Inline justify="space-between" className="mb-2.25">
+      <Inline justify="space-between" className="mb-2">
         <b className="text-small">{stage}</b>
         <span className="mono gr text-label">
           {list.length}

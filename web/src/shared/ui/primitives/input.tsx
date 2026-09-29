@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/shared/lib/cn'
 
 export const control =
-  'w-full rounded-[9px] border border-hair bg-tint px-[11px] py-[7px] text-body transition-[border-color,box-shadow,background] duration-150 focus:border-brand focus:bg-card focus:shadow-[0_0_0_3px_var(--brandsoft)] focus:outline-none'
+  'w-full rounded-md border border-hair bg-tint px-3 py-2 text-body transition-[border-color,box-shadow,background] duration-150 focus:border-brand focus:bg-card focus:shadow-ring focus:outline-none'
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return (

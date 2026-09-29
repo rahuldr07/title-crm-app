@@ -67,7 +67,7 @@ export function ThisMonthTab({
               right={<span className="mono bad">−{inr(totals.ded)}</span>}
             />
           </Rows>
-          <Inline align={false} justify="space-between" className="pt-3.25 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
+          <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
             <b>Credited to {totals.list.length} accounts</b>
             <b className="mono ok">{inr(totals.net)}</b>
           </Inline>

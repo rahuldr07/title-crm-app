@@ -46,7 +46,7 @@ export function CriteriaCard({
       ))}
       {strongest.length ? (
         <div
-          className="rw bg-oksoft rounded-[9px] py-2.75 px-3.25 mt-3"
+          className="rw bg-oksoft rounded-md p-3 mt-3"
           style={{ border: '1px solid color-mix(in srgb, var(--ok) 28%, transparent)' }}
         >
           <span className="ok text-lead">

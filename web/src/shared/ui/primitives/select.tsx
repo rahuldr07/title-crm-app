@@ -13,11 +13,11 @@ export function Chevron({ className }: { className?: string }) {
   )
 }
 
-export const triggerLook = cn(control, 'flex cursor-pointer items-center pr-[3px] pl-[15px] text-left leading-[21px]')
+export const triggerLook = cn(control, 'flex cursor-pointer items-center pr-1 pl-4 text-left leading-[21px]')
 
-export const panelLook = 'z-100 overflow-hidden rounded-[9px] border border-hair bg-card text-body text-ink shadow-[var(--sh2)]'
+export const panelLook = 'z-100 overflow-hidden rounded-md border border-hair bg-card text-body text-ink shadow-sh2'
 
-export const itemLook = 'cursor-default rounded-[6px] px-[10px] py-[6px] whitespace-nowrap outline-none select-none data-[state=checked]:font-semibold'
+export const itemLook = 'cursor-default rounded-sm px-2.5 py-1.5 whitespace-nowrap outline-none select-none data-[state=checked]:font-semibold'
 
 export function SelectTrigger({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Trigger>) {
   return (
@@ -27,7 +27,7 @@ export function SelectTrigger({ className, children, ...props }: ComponentProps<
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <Chevron className="ml-[14px] shrink-0" />
+        <Chevron className="ml-3.5 shrink-0" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )

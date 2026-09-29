@@ -119,7 +119,7 @@ export function StageBudgets() {
           ))}
 
           <div
-            className="rw mt-3 rounded-[9px] py-2.75 px-3.25"
+            className="rw mt-3 rounded-md p-3"
             style={{ background: ok ? 'var(--oktint)' : 'var(--warntint)' }}
           >
             <span className={cx(ok ? 'ok' : 'warn', 'text-lead')}>

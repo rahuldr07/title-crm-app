@@ -7,7 +7,7 @@ export function RoutePending() {
       <div className="hd">
         <div className="min-w-0">
           <SkeletonText className="w-60 text-h1" />
-          <SkeletonText className="mt-[3px] w-96 max-w-full text-body" />
+          <SkeletonText className="mt-1 w-96 max-w-full text-body" />
         </div>
       </div>
       <Card padded>

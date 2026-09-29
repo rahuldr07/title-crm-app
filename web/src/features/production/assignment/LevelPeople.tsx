@@ -59,12 +59,12 @@ export function LevelPeople({
             </Field>
           </Inline>
         </Inline>
-        <Inline wrap gap={8} align={false} className="mt-3.25">
+        <Inline wrap gap={8} align={false} className="mt-3">
           {held.length ? (
             held.map((x) => (
               <span
                 key={x.id}
-                className="inline-flex items-center gap-2 border border-hair rounded-[99px] py-1.25 pl-1.25 pr-1.5 bg-tint"
+                className="inline-flex items-center gap-2 border border-hair rounded-full py-1 pl-1 pr-1.5 bg-tint"
               >
                 <Avatar
                   name={x.n}
@@ -76,7 +76,7 @@ export function LevelPeople({
                 <Btn
                   variant="ghost"
                   small
-                  className="py-0.25 px-1.75"
+                  className="py-0.5 px-2"
                   title={`Take ${x.n} off ${level.n}`}
                   onClick={() => toast(lv.setPersonLevel(x.id, ''))}
                 >

@@ -146,7 +146,7 @@ export function StaffForm({
       <div className="mt-4.5">
         <Label>Departments</Label>
       </div>
-      <div className="grid gap-1.75">
+      <div className="grid gap-2">
         {STAGES.map((x) => (
           <Field
             key={x}

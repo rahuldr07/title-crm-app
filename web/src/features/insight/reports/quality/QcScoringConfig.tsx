@@ -27,9 +27,9 @@ export function QcScoringConfig() {
           Note the direction: <b>1 is the worst outcome and 5 the best</b> — the opposite of what most people
           assume, so the word is shown next to the number everywhere it appears.
         </Note>
-        <div className="grid gap-1.75">
+        <div className="grid gap-2">
           {QC_SCALE.map(([score, label, kind]) => (
-            <Inline key={score} gap={12} className="py-2.5 px-3.25 border border-hair rounded-[9px] bg-tint">
+            <Inline key={score} gap={12} className="py-2.5 px-3 border border-hair rounded-md bg-tint">
               <Chip kind={kind}>
                 {score} · {label}
               </Chip>
@@ -46,9 +46,9 @@ export function QcScoringConfig() {
         <Note bottom={13}>
           One number couldn't say <i>what</i> was wrong. Three can.
         </Note>
-        <div className="grid gap-2.25">
+        <div className="grid gap-2">
           {QC_CRITERIA.map(([name, , question]) => (
-            <Inline key={name} align="flex-start" gap={12} className="py-3 px-3.5 border border-hair rounded-[9px]">
+            <Inline key={name} align="flex-start" gap={12} className="py-3 px-3.5 border border-hair rounded-md">
               <span className="ok">✓</span>
               <span>
                 <b>{name}</b>
@@ -63,7 +63,7 @@ export function QcScoringConfig() {
 
       <Card padded top={18}>
         <Label>Rules</Label>
-        <div className="grid gap-2.25">
+        <div className="grid gap-2">
           {rules.map((r) => (
             <Field
               key={r.k}

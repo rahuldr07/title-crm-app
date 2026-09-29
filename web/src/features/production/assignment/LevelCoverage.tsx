@@ -32,7 +32,7 @@ function PillRow({
 }) {
   return (
     <div className="mt-5">
-      <Inline align="baseline" gap={10} className="mb-2.25">
+      <Inline align="baseline" gap={10} className="mb-2">
         <div className="lb m-0">
           {label}
         </div>
@@ -118,7 +118,7 @@ export function LevelCoverage({
       </PillRow>
 
       <div className="mt-5">
-        <Inline align="baseline" gap={10} wrap className="mb-2.25">
+        <Inline align="baseline" gap={10} wrap className="mb-2">
           <div className="lb m-0">
             States
           </div>

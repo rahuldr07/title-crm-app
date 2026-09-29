@@ -115,7 +115,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
           ))}
         </Inline>
         {exc.length ? (
-          <Inline wrap gap={7} className="mt-2.75">
+          <Inline wrap gap={7} className="mt-3">
             <span className="gr text-small">
               Off to one side:
             </span>

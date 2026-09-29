@@ -23,7 +23,7 @@ function Item({ action, pick }: { action: RowAction; pick: (run: () => void) => 
       textValue={label}
       aria-disabled={refused ? true : undefined}
       aria-describedby={refused ? why : undefined}
-      className={cn('flex-col items-start pl-[10px]', danger && !refused && 'text-bad')}
+      className={cn('flex-col items-start pl-2.5', danger && !refused && 'text-bad')}
       onSelect={(e) => {
         if (refused) e.preventDefault()
         else pick(onSelect)

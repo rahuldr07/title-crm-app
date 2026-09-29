@@ -70,7 +70,7 @@ export function RoleForm({
       <div className="mt-4.5">
         <Label>What this role can do</Label>
       </div>
-      <div className="grid gap-1.75">
+      <div className="grid gap-2">
         {perms.map((p) => {
           const on = picked.value.includes(p.k)
           const block = !!p.never

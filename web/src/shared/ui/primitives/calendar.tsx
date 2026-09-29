@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { DayPicker } from 'react-day-picker'
 
-const cell = 'inline-flex size-9 items-center justify-center rounded-[7px] tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
+const cell = 'inline-flex size-9 items-center justify-center rounded-md tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
 
 const step = `${cell} text-ink hover:bg-tint disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent`
 
@@ -21,7 +21,7 @@ export function Calendar(props: ComponentProps<typeof DayPicker>) {
         weekday: 'size-9 text-label font-medium',
         day: 'p-0 text-center',
         day_button: `${cell} hover:bg-tint`,
-        today: '[&>button]:shadow-[inset_0_0_0_1px_var(--brand)]',
+        today: '[&>button]:inset-ring [&>button]:inset-ring-brand',
         selected: '[&>button]:bg-brand [&>button]:font-semibold [&>button]:text-white dark:[&>button]:text-bg [&>button]:hover:bg-brand',
         disabled: '[&>button]:cursor-default [&>button]:line-through [&>button]:opacity-40 [&>button]:hover:bg-transparent',
       }}

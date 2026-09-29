@@ -22,7 +22,7 @@ export function OneOffs({ oneOffs, below }: { oneOffs: [reason: string, count: n
                   <div className="sd gr">
                     {x?.crit} · {x?.order} · {x ? fmtDate(x.d) : ''}
                   </div>
-                  <div className="sd mt-1.25">
+                  <div className="sd mt-1">
                     {QC_FIX[reason] ?? ''}
                   </div>
                 </span>

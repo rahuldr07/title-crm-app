@@ -15,7 +15,7 @@ export function Toaster({ lift }: { lift: boolean }) {
       toastOptions={{
         unstyled: true,
         className:
-          '!left-1/2 !right-auto !w-auto -translate-x-1/2 rounded-[9px] bg-nav px-[18px] py-[11px] font-sans text-body font-[550] text-white shadow-[0_8px_26px_rgba(15,23,42,0.28)] dark:border dark:border-hair print:hidden',
+          '!left-1/2 !right-auto !w-auto -translate-x-1/2 rounded-md bg-nav px-4.5 py-3 font-sans text-body font-[550] text-white shadow-sh2 dark:border dark:border-hair print:hidden',
       }}
     />
   )

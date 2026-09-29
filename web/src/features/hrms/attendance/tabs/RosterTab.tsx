@@ -37,7 +37,7 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
                         {fmtDate(d)}
                       </div>
                       {h ? (
-                        <div className="chip n text-eyebrow mt-0.75">
+                        <div className="chip n text-eyebrow mt-1">
                           {h.n.split(' ')[0]}
                         </div>
                       ) : null}

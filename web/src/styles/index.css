@@ -23,7 +23,14 @@
   --color-oksoft: var(--oksoft);
   --color-warn: var(--warn);
   --color-warnsoft: var(--warnsoft);
+  --shadow-*: initial;
   --shadow-sh1: var(--sh1);
+  --shadow-sh2: var(--sh2);
+  --shadow-ring: var(--ring);
+  --radius-*: initial;
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
   --font-sans: var(--sans);
   --font-mono: var(--mono);
   --text-mini: var(--t-mini);
@@ -232,6 +239,7 @@ h1.pg {
   --si-on-teal: #fff;
   --si-navy: #0f2d44;
   --si-ring: rgba(19, 107, 138, 0.2);
+  --ring: 0 0 0 3px var(--si-ring);
   --si-line: #d5dde5;
   --si-tile: #e6eef3;
   --si-sky1: #e2edf5;
@@ -318,7 +326,7 @@ body.dark .so {
   place-items: center;
   width: 58px;
   height: 58px;
-  border-radius: 13px;
+  border-radius: var(--r-lg);
   background: var(--si-tile);
   color: var(--si-navy);
 }
@@ -370,7 +378,7 @@ body.dark .so {
   padding: 44px clamp(22px, 5vw, 44px) 32px;
   background: var(--card);
   border: 1px solid var(--hair);
-  border-radius: 13px;
+  border-radius: var(--r-lg);
   box-shadow: var(--sh1);
 }
 .si-card-mark {
@@ -402,7 +410,7 @@ body.dark .so {
 body.dark .si-logo-crop {
   mix-blend-mode: normal;
   background: #fff;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
 }
 body.dark .si-hero-in .si-logo-crop {
   transform: none;
@@ -456,7 +464,7 @@ body.dark .si-hero-in .si-logo-crop {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: none;
   color: var(--ink);
   opacity: 0.75;
@@ -506,7 +514,7 @@ body.dark .si-hero-in .si-logo-crop {
   height: 52px;
   margin-top: 4px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: var(--si-teal);
   color: var(--si-on-teal);
   font-size: var(--t-lead);
@@ -550,7 +558,7 @@ body.dark .si-hero-in .si-logo-crop {
   width: 100%;
   height: 52px;
   border: 1px solid var(--si-line);
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: var(--card);
   color: var(--ink);
   font-size: var(--t-body);
@@ -563,7 +571,7 @@ body.dark .si-hero-in .si-logo-crop {
 .si-note {
   margin: 14px 0 0;
   padding: 10px 12px;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: var(--si-tile);
   font-size: var(--t-small);
   line-height: 1.5;
@@ -593,7 +601,7 @@ body.dark .si-hero-in .si-logo-crop {
   overflow: hidden;
   background: var(--card);
   border: 1px solid var(--hair);
-  border-radius: 13px;
+  border-radius: var(--r-lg);
   box-shadow: var(--sh1);
 }
 .so-art {
@@ -619,7 +627,7 @@ body.dark .si-hero-in .si-logo-crop {
   gap: 16px;
   padding: 14px;
   border: 1px solid var(--hair);
-  border-radius: 11px;
+  border-radius: var(--r-md);
   background: var(--tint);
 }
 .so-who .si-tile {
@@ -905,7 +913,7 @@ body *::-webkit-scrollbar-thumb {
   background-color: color-mix(in srgb, var(--gr) 45%, transparent);
   border: 2px solid transparent;
   background-clip: padding-box;
-  border-radius: 99px;
+  border-radius: var(--r-full);
 }
 body::-webkit-scrollbar-thumb:hover,
 body *::-webkit-scrollbar-thumb:hover {
@@ -933,7 +941,7 @@ body *::-webkit-scrollbar-thumb:hover {
   gap: 9px;
   padding: 7px 10px 7px 14px;
   border: 1px solid var(--hair);
-  border-radius: 99px;
+  border-radius: var(--r-full);
   background: var(--card);
   box-shadow: var(--sh1);
   font-size: var(--t-small);
@@ -947,7 +955,7 @@ body *::-webkit-scrollbar-thumb:hover {
   font-weight: 700;
   min-width: 20px;
   height: 20px;
-  border-radius: 99px;
+  border-radius: var(--r-full);
   display: grid;
   place-items: center;
   padding: 0 5px;
@@ -955,7 +963,7 @@ body *::-webkit-scrollbar-thumb:hover {
 .needsYou .sw {
   width: 34px;
   height: 19px;
-  border-radius: 99px;
+  border-radius: var(--r-full);
   background: var(--rail);
   position: relative;
   flex: none;
@@ -966,9 +974,9 @@ body *::-webkit-scrollbar-thumb:hover {
   left: 2px;
   width: 15px;
   height: 15px;
-  border-radius: 50%;
+  border-radius: var(--r-full);
   background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+  box-shadow: var(--sh1);
 }
 
 .chat-head {
@@ -994,7 +1002,7 @@ body *::-webkit-scrollbar-thumb:hover {
   align-items: flex-start;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: var(--tint);
   border: 1px dashed var(--hair);
   font-size: var(--t-small);
@@ -1003,19 +1011,19 @@ body *::-webkit-scrollbar-thumb:hover {
 .chat-msg {
   max-width: 80%;
   padding: 8px 12px;
-  border-radius: 13px;
+  border-radius: var(--r-lg);
   font-size: var(--t-body);
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--ink);
 }
-.chat-msg.me { align-self: flex-end; background: var(--brandsoft); border-bottom-right-radius: 4px; }
+.chat-msg.me { align-self: flex-end; background: var(--brandsoft); border-bottom-right-radius: var(--r-sm); }
 .chat-msg.them {
   align-self: flex-start;
   background: var(--tint2);
   border: 1px solid var(--hair);
-  border-bottom-left-radius: 4px;
+  border-bottom-left-radius: var(--r-sm);
 }
 .chat-empty { margin: auto 0; text-align: center; font-size: var(--t-small); }
 .chat-compose {
@@ -1035,7 +1043,7 @@ body *::-webkit-scrollbar-thumb:hover {
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 99px;
+  border-radius: var(--r-full);
   background: var(--bad);
   color: #fff;
   font-size: var(--t-mini);
@@ -1137,7 +1145,7 @@ html {
   background: var(--bad);
   color: #fff;
   padding: 1px 6px;
-  border-radius: 99px;
+  border-radius: var(--r-full);
   font-weight: 700;
 }
 
@@ -1172,7 +1180,7 @@ body.dark .skip {
   margin-left: auto;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   display: grid;
   place-items: center;
   color: var(--navon);
@@ -1408,7 +1416,7 @@ body.dark .stepn .sn.now {
 .lcal-key i {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--r-full);
 }
 .lcal-grid {
   display: grid;
@@ -1416,7 +1424,7 @@ body.dark .stepn .sn.now {
   gap: 1px;
   background: var(--hair);
   border: 1px solid var(--hair);
-  border-radius: 11px;
+  border-radius: var(--r-md);
   overflow: hidden;
 }
 .lcal-wd {
@@ -1465,14 +1473,14 @@ body.dark .stepn .sn.now {
 .lcal-today {
   width: 5px;
   height: 5px;
-  border-radius: 50%;
+  border-radius: var(--r-full);
   background: var(--brand);
 }
 .lcal-hol {
   font-size: var(--t-micro);
   line-height: 1.25;
   padding: 2px 6px;
-  border-radius: 99px;
+  border-radius: var(--r-full);
   background: var(--flag);
   border: 1px solid var(--flagline);
   max-width: 100%;
@@ -1488,7 +1496,7 @@ body.dark .stepn .sn.now {
 .lcal-dots i {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--r-full);
 }
 .lcal-chip {
   max-width: 100%;
@@ -1499,19 +1507,19 @@ body.dark .stepn .sn.now {
   font-weight: 600;
   line-height: 1.3;
   padding: 2px 7px;
-  border-radius: 99px;
+  border-radius: var(--r-full);
   background: var(--tint2);
   overflow-wrap: anywhere;
 }
 .lcal-holiday {
   background: var(--flag);
-  border-radius: 9px;
+  border-radius: var(--r-md);
   padding: 10px 12px;
   margin-bottom: 10px;
 }
 .lcal-hint {
   background: var(--brandsoft);
-  border-radius: 9px;
+  border-radius: var(--r-md);
   padding: 11px 13px;
   margin-top: 12px;
 }

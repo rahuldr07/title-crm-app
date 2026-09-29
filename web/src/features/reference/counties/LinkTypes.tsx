@@ -101,7 +101,7 @@ export function LinkTypes({
                 <b>{t.n}</b>
                 {t.req ? <Chip kind="b">Required</Chip> : null}
                 <div className="sd">{t.note}</div>
-                <div className="sd mt-0.75">
+                <div className="sd mt-1">
                   {u.held} of {counties.length} counties have one
                   {u.bad ? <> · <span className="bad">{u.bad} not working</span></> : null}
                   {u.missing ? ` · ${u.missing} missing` : ''}

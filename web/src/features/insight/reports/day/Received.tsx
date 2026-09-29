@@ -117,7 +117,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                 {
                   raw: (
                     <>
-                      <span className="bar mt-1.25">
+                      <span className="bar mt-1">
                         <i style={{ width: `${x.pct}%`, background: 'var(--brand2)' }} />
                       </span>
                       <div className="s">{x.pct}%</div>

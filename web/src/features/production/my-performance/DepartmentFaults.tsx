@@ -14,7 +14,7 @@ export function DepartmentFaults({ dept, top }: { dept: string; top: [reason: st
         <Label>What {stageName(dept)} keeps losing marks on</Label>
         {top.length ? (
           top.map(([reason, n]) => (
-            <div className="rw py-2.25 px-0" key={reason}>
+            <div className="rw py-2 px-0" key={reason}>
               <span className={cx(n > 2 ? 'warn' : 'gr', 'text-lead')}>
                 {n > 2 ? '⚑' : '○'}
               </span>

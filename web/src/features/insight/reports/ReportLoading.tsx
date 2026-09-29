@@ -17,7 +17,7 @@ export function ReportLoading({
 }) {
   return (
     <Loading>
-      {banner ? <Skeleton className="mb-4 h-30 rounded-[13px]" /> : null}
+      {banner ? <Skeleton className="mb-4 h-30 rounded-lg" /> : null}
       <Kpis>
         {titles.map((title) => (
           <Kpi

@@ -6,7 +6,7 @@ export function Checkbox({ className, ...props }: ComponentProps<typeof Checkbox
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        '-m-[3px] size-6 shrink-0 cursor-default rounded-[5px] border-3 border-solid border-transparent bg-card bg-clip-padding text-bg shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ink)_60%,var(--card))] hover:shadow-[inset_0_0_0_1px_var(--ink)] disabled:opacity-45 data-[state=checked]:bg-brand data-[state=checked]:shadow-none',
+        '-m-1 size-6 shrink-0 cursor-default rounded-sm border-3 border-solid border-transparent bg-card bg-clip-padding text-bg inset-ring inset-ring-[color-mix(in_srgb,var(--ink)_60%,var(--card))] hover:inset-ring-ink disabled:opacity-45 data-[state=checked]:bg-brand data-[state=checked]:inset-ring-0',
         className,
       )}
       {...props}

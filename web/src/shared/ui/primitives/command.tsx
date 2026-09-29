@@ -9,7 +9,7 @@ export function CommandInput({ className, ...props }: ComponentProps<typeof Comm
   return (
     <CommandPrimitive.Input
       data-slot="command-input"
-      className={cn('w-full border-b border-hair bg-transparent px-[11px] py-[8px] text-body outline-none', className)}
+      className={cn('w-full border-b border-hair bg-transparent px-3 py-2 text-body outline-none', className)}
       {...props}
     />
   )
@@ -26,14 +26,14 @@ export function CommandList(props: ComponentProps<typeof CommandPrimitive.List>)
 }
 
 export function CommandEmpty(props: ComponentProps<typeof CommandPrimitive.Empty>) {
-  return <CommandPrimitive.Empty data-slot="command-empty" className="px-[10px] py-[6px]" {...props} />
+  return <CommandPrimitive.Empty data-slot="command-empty" className="px-2.5 py-1.5" {...props} />
 }
 
 export function CommandGroup(props: ComponentProps<typeof CommandPrimitive.Group>) {
   return (
     <CommandPrimitive.Group
       data-slot="command-group"
-      className="**:[[cmdk-group-heading]]:px-[10px] **:[[cmdk-group-heading]]:pt-[6px] **:[[cmdk-group-heading]]:pb-[4px] **:[[cmdk-group-heading]]:font-mono **:[[cmdk-group-heading]]:text-eyebrow **:[[cmdk-group-heading]]:font-semibold **:[[cmdk-group-heading]]:tracking-[0.09em] **:[[cmdk-group-heading]]:uppercase"
+      className="**:[[cmdk-group-heading]]:px-2.5 **:[[cmdk-group-heading]]:pt-1.5 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:font-mono **:[[cmdk-group-heading]]:text-eyebrow **:[[cmdk-group-heading]]:font-semibold **:[[cmdk-group-heading]]:tracking-[0.09em] **:[[cmdk-group-heading]]:uppercase"
       {...props}
     />
   )

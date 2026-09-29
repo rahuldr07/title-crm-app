@@ -185,7 +185,7 @@ export function RolesTab({
                       Edit
                     </Btn>
                     {r.lock ? (
-                      <div className="sd gr text-eyebrow mt-0.75">
+                      <div className="sd gr text-eyebrow mt-1">
                         cannot be deleted
                       </div>
                     ) : null}

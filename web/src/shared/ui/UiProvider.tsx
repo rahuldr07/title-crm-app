@@ -50,7 +50,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
           body: (
             <>
               <p>What you changed here has not been saved, and leaving drops it.</p>
-              <div className="mt-4.5 flex justify-end gap-[9px]">
+              <div className="mt-4.5 flex justify-end gap-2">
                 <Btn variant="ghost" onClick={() => layer.close()}>
                   Stay
                 </Btn>

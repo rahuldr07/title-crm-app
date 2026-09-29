@@ -120,7 +120,7 @@ function PettyCash() {
               }
             />
           </Rows>
-          <Inline align={false} justify="space-between" className="pt-3.25 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
+          <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
             <b>Should be in the box</b>
             <b className="mono">{inr(balance)}</b>
           </Inline>
