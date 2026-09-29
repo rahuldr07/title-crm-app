@@ -28,6 +28,7 @@ from titlecrm.modules.auth.flows import (
     open_reset,
     privileged,
     revoke_links,
+    second_factor_required,
     signed_in_account,
     stored_password,
 )
@@ -256,9 +257,11 @@ async def request_link(
 
 
 async def _factor_needed(ctx: RequestContext, account: UUID) -> bool:
-    return bool(await methods_of(ctx, account)) or bool(
-        await ctx.db.scalar(select(exists().where(AccountSession.account_id == account)))
-    )
+    if await methods_of(ctx, account):
+        return True
+    if not await second_factor_required(ctx):
+        return False
+    return bool(await ctx.db.scalar(select(exists().where(AccountSession.account_id == account))))
 
 
 async def check_link(engine: AsyncEngine, raw: str) -> LinkOut:

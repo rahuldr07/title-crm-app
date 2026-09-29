@@ -1,8 +1,14 @@
 from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.modules.auth.flows import second_factor_required
 from titlecrm.modules.auth.models import SecondFactorReset
-from titlecrm.modules.auth.schemas import SecondFactorResetOut
+from titlecrm.modules.auth.schemas import SecondFactorResetOut, SignInPolicyOut
+
+
+async def sign_in_policy(ctx: RequestContext) -> SignInPolicyOut:
+    ctx.require("auth.sign_in_policy.manage")
+    return SignInPolicyOut(second_factor_required=await second_factor_required(ctx))
 
 
 async def open_resets(ctx: RequestContext) -> list[SecondFactorResetOut]:

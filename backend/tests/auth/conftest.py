@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tink import aead, secret_key_access
 from tink import json_proto_keyset_format as keysets
 
+from tests.conftest import provision
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Resolved, Scope, SystemActor, UserActor
@@ -27,7 +28,13 @@ from titlecrm.main import create_app
 from titlecrm.modules.auth import jobs, links
 from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.flows import digest, issue_session
-from titlecrm.modules.auth.models import Account, AccountSession, AuthEmail, SignInGuard
+from titlecrm.modules.auth.models import (
+    Account,
+    AccountSession,
+    AuthEmail,
+    SignInGuard,
+    SignInPolicy,
+)
 from titlecrm.modules.auth.passwords import hash_password
 
 PASSWORD = "lantern orbit mangrove quietly"
@@ -40,6 +47,31 @@ PADDING = "0000000000000000000000000000000000A:0\r\n"
 def master_keyset() -> str:
     master = tink.new_keyset_handle(aead.aead_key_templates.AES256_GCM)
     return keysets.serialize(master, secret_key_access.TOKEN)
+
+
+async def require_second_factor(engine: AsyncEngine, tenant: UUID, required: bool = True) -> None:
+    ctx = RequestContext(scope=Scope.TENANT, actor=SystemActor("tests.policy"), tenant_id=tenant)
+    async with transaction(engine, ctx) as scoped:
+        await scoped.db.execute(
+            insert(SignInPolicy)
+            .values(id=uuid7(), tenant_id=tenant, second_factor_required=required)
+            .on_conflict_do_update(
+                constraint="uq_sign_in_policies_tenant_id",
+                set_={"second_factor_required": required},
+            )
+        )
+
+
+@pytest.fixture
+async def tenant(company_engine: AsyncEngine) -> UUID:
+    made = await provision(company_engine)
+    await require_second_factor(company_engine, made)
+    return made
+
+
+@pytest.fixture
+async def relaxed(company_engine: AsyncEngine) -> UUID:
+    return await provision(company_engine)
 
 
 @pytest.fixture

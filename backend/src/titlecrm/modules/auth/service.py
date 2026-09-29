@@ -19,7 +19,13 @@ from titlecrm.modules.auth.flows import (
     signed_in_account,
 )
 from titlecrm.modules.auth.links import recent_links, send_link
-from titlecrm.modules.auth.models import Account, AccountStatus, EmailKind, SecondFactorReset
+from titlecrm.modules.auth.models import (
+    Account,
+    AccountStatus,
+    EmailKind,
+    SecondFactorReset,
+    SignInPolicy,
+)
 from titlecrm.modules.auth.passwords import hash_password
 from titlecrm.modules.auth.rules import (
     LIFETIMES,
@@ -29,7 +35,13 @@ from titlecrm.modules.auth.rules import (
     may_send,
     normal_email,
 )
-from titlecrm.modules.auth.schemas import InvitedOut, SecondFactorResetOut, SessionsRevokedOut
+from titlecrm.modules.auth.schemas import (
+    InvitedOut,
+    SecondFactorResetOut,
+    SessionsRevokedOut,
+    SignInPolicyOut,
+    SignInPolicyUpdate,
+)
 
 SENT = "A reset or its link went out moments ago; wait a minute."
 
@@ -88,6 +100,31 @@ async def revoke_account_sessions(ctx: RequestContext, account: UUID) -> Session
         ctx, "sessions.revoked_by_admin", account, {"by": str(ctx.user_id), "sessions": revoked}
     )
     return SessionsRevokedOut(revoked=revoked)
+
+
+async def change_sign_in_policy(ctx: RequestContext, body: SignInPolicyUpdate) -> SignInPolicyOut:
+    ctx.require("auth.sign_in_policy.manage")
+    ctx.require_step_up()
+    await ctx.set_command("auth.change_sign_in_policy")
+    await ctx.db.execute(
+        insert(SignInPolicy)
+        .values(
+            id=uuid7(),
+            tenant_id=ctx.tenant_id,
+            second_factor_required=body.second_factor_required,
+        )
+        .on_conflict_do_update(
+            constraint="uq_sign_in_policies_tenant_id",
+            set_={"second_factor_required": body.second_factor_required, "updated_at": ctx.now},
+        )
+    )
+    await record(
+        ctx,
+        "sign_in_policy.changed",
+        ctx.user_id,
+        {"second_factor_required": body.second_factor_required},
+    )
+    return SignInPolicyOut(second_factor_required=body.second_factor_required)
 
 
 def _state(row: SecondFactorReset) -> ResetState:

@@ -28,6 +28,7 @@ RESEND_GAP = timedelta(minutes=1)
 LINKS_PER_HOUR = 5
 LINKS_PER_DAY = 10
 PASSKEY_METHOD = "password+passkey"
+ONE_FACTOR_METHOD = "password"
 MOST_PASSKEYS = 10
 RESET_WINDOW = timedelta(hours=24)
 

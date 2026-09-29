@@ -1,7 +1,7 @@
 from typing import Annotated, Any, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictBool, model_validator
 
 from titlecrm.core.schemas import Instant, Text
 
@@ -191,3 +191,11 @@ class SecondFactorResetOut(BaseModel):
 
 class SecondFactorResetCompleteCreate(LinkPasswordCreate):
     reset_code: Annotated[Text, Field(pattern=r"^[0-9]{4}[- ]?[0-9]{4}$")]
+
+
+class SignInPolicyOut(BaseModel):
+    second_factor_required: bool
+
+
+class SignInPolicyUpdate(BaseModel):
+    second_factor_required: StrictBool

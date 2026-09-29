@@ -36,6 +36,7 @@ PASSKEY_ONLY = {
     "audit.view",
     "auth.accounts.invite",
     "auth.second_factors.reset",
+    "auth.sign_in_policy.manage",
     "loans.approve",
     "payroll.approve",
     "payroll.publish",

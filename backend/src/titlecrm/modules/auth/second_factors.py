@@ -81,6 +81,14 @@ async def _passkeys_changeable(ctx: RequestContext, account: UUID) -> None:
         raise refused(refusal)
 
 
+async def _may_drop(ctx: RequestContext, account: UUID, keeps: bool) -> None:
+    if keeps:
+        return
+    if ctx.second_factor_required or ctx.withheld:
+        raise Conflict("auth.last_factor", LAST)
+    await ctx.db.execute(delete(RecoveryCode).where(RecoveryCode.account_id == account))
+
+
 async def _unhurried(ctx: RequestContext, account: UUID) -> None:
     if not may_send(await recent_emails(ctx, account, EmailKind.FACTORS_CHANGED), ctx.now):
         raise TooMany("auth.sent_recently", RECENT)
@@ -123,8 +131,9 @@ async def remove_authenticator(ctx: RequestContext) -> SecondFactorsOut:
     me = await lock_own(ctx, account)
     if not await _authenticator(ctx, account):
         raise NotFound("auth.no_authenticator", "This account has no authenticator app.")
-    if not keeps_a_factor(await _passkeys(ctx, account), authenticator=False):
-        raise Conflict("auth.last_factor", LAST)
+    await _may_drop(
+        ctx, account, keeps_a_factor(await _passkeys(ctx, account), authenticator=False)
+    )
     await ctx.db.execute(delete(TotpCredential).where(TotpCredential.account_id == account))
     await _changed(ctx, account, me, "totp.removed", "authenticator_removed")
     return await own_factors(ctx)
@@ -211,8 +220,7 @@ async def remove_passkey(ctx: RequestContext, passkey: UUID) -> SecondFactorsOut
         raise NotFound("auth.passkey_not_found", NOT_YOURS)
     await _passkeys_changeable(ctx, account)
     left = await _passkeys(ctx, account, passkey)
-    if not keeps_a_factor(left, await _authenticator(ctx, account)):
-        raise Conflict("auth.last_factor", LAST)
+    await _may_drop(ctx, account, keeps_a_factor(left, await _authenticator(ctx, account)))
     await ctx.db.execute(delete(Passkey).where(Passkey.id == passkey))
     await _changed(ctx, account, me, "passkey.removed", "passkey_removed")
     return await own_factors(ctx)

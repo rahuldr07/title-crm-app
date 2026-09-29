@@ -14,6 +14,7 @@ from tests.auth.conftest import (
     events,
     guard,
     master_keyset,
+    require_second_factor,
     signed_in,
 )
 from tests.conftest import provision
@@ -71,6 +72,7 @@ async def test_an_email_in_two_companies_asks_which_only_after_the_password(
 ) -> None:
     email = f"shared-{tenant.hex}@acme.example"
     other = await provision(company_engine)
+    await require_second_factor(company_engine, other)
     await account(company_engine, tenant, email)
     await account(company_engine, other, email)
     wrong = client.post("/api/auth/sign-in/password", json={"email": email, "password": "nope"})

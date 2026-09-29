@@ -22,6 +22,7 @@ class Identity:
     stepped_up_at: datetime | None = None
     passkey_session: bool = False
     withheld: frozenset[str] = frozenset()
+    second_factor_required: bool = True
 
 
 type Resolve = Callable[[RequestContext], Awaitable[Resolved]]
@@ -39,6 +40,7 @@ def _context(request: Request, who: Identity) -> RequestContext:
         session_id=who.session_id,
         stepped_up_at=who.stepped_up_at,
         passkey_session=who.passkey_session,
+        second_factor_required=who.second_factor_required,
         withheld=who.withheld,
         request_id=request_id(request) or f"req_{uuid7().hex}",
     )

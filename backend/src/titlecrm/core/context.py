@@ -55,6 +55,7 @@ class RequestContext:
     session_id: UUID | None = None
     stepped_up_at: datetime | None = None
     passkey_session: bool = False
+    second_factor_required: bool = True
     withheld: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:

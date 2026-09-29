@@ -865,11 +865,23 @@ has to be allowed for the intake address.
 ## 10. Sign-in and permissions
 
 Sign-in follows "Sign-in design" in `TASKS.md` exactly: admin-created accounts, email-first login,
-Argon2id with a pepper, mandatory 2FA with passkeys at launch, server-side sessions in PostgreSQL
+Argon2id with a pepper, 2FA with passkeys at launch (optional per company until its sign-in policy
+requires it, `TASKS.md` decision 5), server-side sessions in PostgreSQL
 under `__Host-Http-tcrm_sid`, step-up for payroll approval, PII reveal and permission changes,
 per-account failure counters, invites and resets with single-use hashed tokens after `#`. That
 section is the specification; this file adds only where it sits:
 
+- the company's sign-in policy is one `sign_in_policies` row (none means off). With it off, a
+  correct password for an account with no second factor issues the session at once (method
+  `password`, answer `next: signed_in`) instead of opening a login challenge; step-up and unlock
+  take the password (`POST /api/auth/step-up/password`, refused with 403
+  `auth.second_factor_needed` once the account has a factor or the policy is on); a reset needs no
+  factor from an account without one; the last factor may be removed, taking the recovery codes
+  with it, unless the person holds a passkey-only capability; and passkey-only capabilities are
+  not withheld, since no sign-in in that company can be asked for a passkey. `session_by_token()`
+  returns the policy with the session, so the resolver reads it without another query, and the
+  recovery-link refusal (`flows.privileged`) always judges as if the policy were on. Turning the
+  policy on takes effect on each person's next request and next sign-in;
 - all of it lives in `auth`; its tables (`accounts`, `account_sessions`, `login_challenges`,
   `sign_in_guards`, `known_devices`, `account_links`, `auth_emails`, `security_events`,
   `second_factor_resets` and the factor tables) are company tables,

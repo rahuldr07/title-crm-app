@@ -36,6 +36,7 @@ ADMIN = LEAD | {
     "auth.sessions.revoke",
     "auth.accounts.invite",
     "auth.second_factors.reset",
+    "auth.sign_in_policy.manage",
 }
 
 

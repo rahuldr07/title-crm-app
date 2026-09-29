@@ -19,6 +19,7 @@ from titlecrm.modules.auth.models import (
     KnownDevice,
     LoginChallenge,
     SecondFactorReset,
+    SignInPolicy,
 )
 from titlecrm.modules.auth.rules import (
     ABSOLUTE,
@@ -210,8 +211,14 @@ def open_reset(account: UUID) -> list[ColumnElement[bool]]:
 
 
 async def privileged(ctx: RequestContext, account: UUID, resolve: Resolve) -> bool:
-    found = await resolve(replace(ctx, actor=UserActor(account), passkey_session=False))
+    found = await resolve(
+        replace(ctx, actor=UserActor(account), passkey_session=False, second_factor_required=True)
+    )
     return bool(found.withheld)
+
+
+async def second_factor_required(ctx: RequestContext) -> bool:
+    return bool(await ctx.db.scalar(select(SignInPolicy.second_factor_required)))
 
 
 async def own_sessions(ctx: RequestContext) -> list[SessionOut]:

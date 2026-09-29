@@ -157,6 +157,15 @@ class Passkey(CompanyRecord):
     last_used_at: Mapped[datetime | None]
 
 
+class SignInPolicy(CompanyRecord):
+    __tablename__ = "sign_in_policies"
+    __table_args__ = company_table_args(UniqueConstraint("tenant_id"))
+
+    second_factor_required: Mapped[bool] = mapped_column(
+        default=False, server_default=text("false")
+    )
+
+
 class SecurityEvent(Record):
     __tablename__ = "security_events"
     __table_args__ = company_table_args(access="read", audited=False)

@@ -67,4 +67,5 @@ async def identify(request: Request) -> Identity:
         session_id=found.session_id,
         stepped_up_at=found.step_up_at,
         passkey_session=found.method == PASSKEY_METHOD,
+        second_factor_required=found.second_factor_required,
     )

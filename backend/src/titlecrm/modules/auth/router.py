@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -40,6 +41,7 @@ from titlecrm.modules.auth.flows import (
     claim_reauth,
     company_of,
     digest,
+    issue_session,
     lock_account,
     locked_session,
     new_token,
@@ -49,6 +51,7 @@ from titlecrm.modules.auth.flows import (
     revoke_own_session,
     revoke_session,
     rotate_session,
+    second_factor_required,
     signed_in_account,
     stored_password,
 )
@@ -59,6 +62,7 @@ from titlecrm.modules.auth.rules import (
     DEVICE_LIFETIME,
     DISABLE_AT,
     FACTOR_FAILURES,
+    ONE_FACTOR_METHOD,
     ChallengeState,
     LinkPurpose,
     normal_email,
@@ -95,6 +99,8 @@ from titlecrm.modules.auth.schemas import (
     SessionOut,
     SessionsRevokedOut,
     SignedInOut,
+    SignInPolicyOut,
+    SignInPolicyUpdate,
     StepUpOut,
     UnlockCreate,
 )
@@ -110,7 +116,22 @@ FAILED = (
 MISSED = "That did not match; try again, or use another method."
 FIELD = {"password": "password", "totp": "code", "passkey": "credential", "recovery_code": "code"}
 BREACHED = "This password appeared in a data breach; reset it to sign in."
+FACTOR_STEP_UP = "Confirm it is you with your passkey, authenticator code or a recovery code."
 type Knows = Callable[[RequestContext, Reauth], Awaitable[bool]]
+
+
+@dataclass(frozen=True, slots=True)
+class Opened:
+    challenge: str = ""
+    methods: list[str] = field(default_factory=list[str])
+    session: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Browser:
+    known: bytes | None
+    raw_device: str
+    user_agent: str | None
 
 
 def cookie(response: Response, name: str, value: str, max_age: int | None = None) -> None:
@@ -127,9 +148,9 @@ async def after_password(
     engine: AsyncEngine,
     matched: tuple[Row[Any], str | None],
     password: str,
-    device: bytes | None,
+    browser: Browser,
     claim: guards.Claim,
-) -> tuple[str, list[str]]:
+) -> Opened:
     account, fresh = matched
     company = company_of(account.tenant_id, account.account_id)
     found = None if account.password_checked else await passwords.breached(password)
@@ -151,10 +172,18 @@ async def after_password(
                 await ctx.db.execute(
                     update(Account).where(Account.id == account.account_id).values(**changes)
                 )
-            challenge = await open_challenge(ctx, account.account_id)
             await record(ctx, "sign_in.password_ok", account.account_id)
-            return challenge, await methods_of(ctx, account.account_id)
-        await guards.give_back(ctx, account.account_id, device, claim)
+            methods = await methods_of(ctx, account.account_id)
+            if not methods and not await second_factor_required(ctx):
+                device_digest = digest(browser.raw_device)
+                await guards.clear(ctx, account.account_id, device_digest)
+                await guards.remember_device(ctx, account.account_id, device_digest)
+                token = await issue_session(
+                    ctx, account.account_id, ONE_FACTOR_METHOD, browser.user_agent
+                )
+                return Opened(session=token)
+            return Opened(challenge=await open_challenge(ctx, account.account_id), methods=methods)
+        await guards.give_back(ctx, account.account_id, browser.known, claim)
     raise Unauthorized("auth.sign_in_failed", FAILED)
 
 
@@ -207,10 +236,20 @@ async def sign_in_with_password(
                 fields={"company": ", ".join(row.company for row, _ in matched)},
             )
         claim = claims[matched[0][0].account_id]
-        challenge, methods = await after_password(engine, matched[0], body.password, device, claim)
-        cookie(response, CHALLENGE_COOKIE, challenge, int(CHALLENGE_LIFETIME.total_seconds()))
+        raw_device = request.cookies.get(DEVICE_COOKIE) or new_token()[0]
+        browser = Browser(device, raw_device, request.headers.get("user-agent"))
+        opened = await after_password(engine, matched[0], body.password, browser, claim)
+        if opened.session is not None:
+            cookie(response, COOKIE, opened.session)
+            cookie(response, DEVICE_COOKIE, raw_device, int(DEVICE_LIFETIME.total_seconds()))
+            forget(response, CHALLENGE_COOKIE)
+            return ChallengeOut(next="signed_in", methods=[])
+        cookie(
+            response, CHALLENGE_COOKIE, opened.challenge, int(CHALLENGE_LIFETIME.total_seconds())
+        )
         return ChallengeOut(
-            next="second_factor" if methods else "enrol_second_factor", methods=methods
+            next="second_factor" if opened.methods else "enrol_second_factor",
+            methods=opened.methods,
         )
 
 
@@ -444,6 +483,21 @@ def passkey(body: PasskeyAssertionCreate) -> Knows:
     )
 
 
+@router.post("/step-up/password")
+async def step_up_with_password(
+    body: UnlockCreate, request: Request, response: Response, who: Who
+) -> StepUpOut:
+    target = await target_of(request, who)
+    company = company_of(target.tenant_id, target.account_id)
+    async with transaction(request.app.state.engine, company, read_only=True) as ctx:
+        factored = bool(await methods_of(ctx, target.account_id))
+        strict = await second_factor_required(ctx)
+    if factored or strict:
+        raise Forbidden("auth.second_factor_needed", FACTOR_STEP_UP)
+    until = await reauthenticate(request, response, who, "password", body.password)
+    return StepUpOut(until=until)
+
+
 @router.post("/step-up/totp")
 async def step_up_with_authenticator(
     body: AuthenticatorCodeCreate, request: Request, response: Response, who: Who
@@ -580,6 +634,16 @@ async def request_second_factor_reset(
 @router.get("/second-factor-resets")
 async def second_factor_resets(ctx: Query) -> list[SecondFactorResetOut]:
     return await queries.open_resets(ctx)
+
+
+@router.get("/sign-in-policy")
+async def sign_in_policy(ctx: Query) -> SignInPolicyOut:
+    return await queries.sign_in_policy(ctx)
+
+
+@router.post("/sign-in-policy/change")
+async def change_sign_in_policy(body: SignInPolicyUpdate, ctx: Command) -> SignInPolicyOut:
+    return await service.change_sign_in_policy(ctx, body)
 
 
 @router.post("/second-factor-resets/{reset_id}/approve")
