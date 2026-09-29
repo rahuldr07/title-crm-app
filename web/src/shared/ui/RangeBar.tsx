@@ -48,6 +48,7 @@ export function RangeBar({
             <div className="sp" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
               <Field layout="bare" label="From" id={`${id}f`} className="gr" style={{ fontSize: 'var(--t-label)' }}>
                 <DatePicker
+                  bar
                   field
                   zone={zone}
                   className="w-[150px]"
@@ -59,6 +60,7 @@ export function RangeBar({
               </Field>
               <Field layout="bare" label="to" id={`${id}t`} className="gr" style={{ fontSize: 'var(--t-label)' }}>
                 <DatePicker
+                  bar
                   field
                   zone={zone}
                   className="w-[150px]"

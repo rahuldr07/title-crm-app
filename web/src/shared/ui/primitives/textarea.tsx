@@ -5,7 +5,7 @@ import { control } from './input'
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
   return (
     <textarea
-      className={cn(control, 'min-h-[74px] resize-y in-[.chat-compose]:resize-none', className)}
+      className={cn(control, 'min-h-[74px] resize-y', className)}
       {...props}
     />
   )

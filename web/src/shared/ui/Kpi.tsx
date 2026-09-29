@@ -22,7 +22,6 @@ export function Kpi({
   hint,
   onClick,
   selected,
-  flat,
   chevron,
 }: {
   title: string
@@ -36,13 +35,11 @@ export function Kpi({
   hint?: string
   onClick?: (() => void) | undefined
   selected?: boolean
-  flat?: boolean
   chevron?: boolean
 }) {
   const cls = [
     'kpi',
     tone === 'alert' ? 'alert' : tone === 'warn' ? 'warnk' : '',
-    flat ? 'stat' : '',
     selected ? 'sel' : '',
   ]
     .filter(Boolean)

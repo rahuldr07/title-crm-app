@@ -1,3 +1,4 @@
+import { inBar } from '@/shared/ui/style'
 import { useStageName } from '@/domain/company/naming'
 import { useMemo, useState } from 'react'
 import { Avatar } from '@/shared/ui/Avatar'
@@ -142,6 +143,7 @@ function Loans() {
               </Pill>
             ))}
             <Input
+              className={inBar}
               style={{ marginLeft: 'auto', maxWidth: 220 }}
               placeholder="Search by person"
               label="Search by person"

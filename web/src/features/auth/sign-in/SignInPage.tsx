@@ -50,6 +50,9 @@ const FEATURES = [
   [ShieldIcon, 'Quality Control', 'Built on accuracy and trust'],
 ] as const
 
+const signInBox =
+  'h-[50px] border-(--si-line) bg-card px-12 py-0 focus:border-(--si-teal) focus:bg-card focus:shadow-[0_0_0_3px_var(--si-ring)]'
+
 const NOTES = {
   forgot: `Password reset by email is not set up yet. Ask your ${COMPANY_NAME} administrator for a new password.`,
   microsoft: 'Microsoft sign-in is not switched on for this workspace yet. Use your work email and password.',
@@ -238,6 +241,7 @@ export default function SignIn() {
                 <MailIcon />
                 <Input
                   field
+                  className={signInBox}
                   type="email"
                   autoComplete="username"
                   required
@@ -252,6 +256,7 @@ export default function SignIn() {
                 <LockIcon />
                 <Input
                   field
+                  className={signInBox}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   required
@@ -270,7 +275,7 @@ export default function SignIn() {
 
             <div className="si-row">
               <Field layout="wrap" className="si-check" label="Remember me" name="remember">
-                <Checkbox field />
+                <Checkbox field className="size-[18px] data-[state=checked]:bg-(--si-teal)" />
               </Field>
               <Press
                 className="si-link"

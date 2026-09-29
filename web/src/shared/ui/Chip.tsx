@@ -3,6 +3,8 @@ import { dueMeta } from '@/domain/orders/orderState'
 import type { ChipKind } from '@/data/types'
 import { Badge } from './primitives/badge'
 
+export const cellChips = 'cell [&_.chip]:max-w-full [&_.chip]:whitespace-normal [&_.chip]:wrap-anywhere [&_.chip.v]:text-body'
+
 export function Chip({ children, kind = 'n', plain }: { children: ReactNode; kind?: ChipKind; plain?: boolean }) {
   return (
     <Badge variant={kind} plain={plain} className={`chip ${kind}`}>

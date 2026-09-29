@@ -1,3 +1,4 @@
+import { inBar } from '@/shared/ui/style'
 import { useStageName } from '@/domain/company/naming'
 import { useMemo, useRef, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
@@ -174,6 +175,7 @@ export function ThisMonthTab({
             </Pill>
             <div className="sp">
               <Input
+                className={inBar}
                 type="search"
                 placeholder="Find a person or department"
                 label="Find a payslip"

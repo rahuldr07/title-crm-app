@@ -175,6 +175,7 @@ function Chat({
 
       <div className="chat-compose">
         <Textarea
+          className="resize-none"
           rows={2}
           label={`Message ${first}`}
           placeholder={`Message ${first}`}

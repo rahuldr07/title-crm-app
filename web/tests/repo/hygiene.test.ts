@@ -6,7 +6,6 @@ import ts from 'typescript'
 const ROOT = process.cwd()
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage', '.agents', '.claude', '.playwright-mcp', '.vercel'])
 const ALLOWED = /eslint-disable\S* \S.* -- \S|@ts-expect-error|^\/\/\/\s*<reference|AUTO-GENERATED/
-const EXEMPT = new Set(['src/styles/design.css'])
 const CODE = new Set(['.ts', '.tsx', '.mjs', '.js', '.css', '.html', '.svg', '.sql', '.yml', '.yaml'])
 const ROOT_CONFIGS = ['tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json', 'tsconfig.test.json', 'knip.json']
 const HASH_FILES = /^(\.env.*|\.gitignore|\.gitattributes|CODEOWNERS)$/
@@ -79,9 +78,7 @@ function commentsIn(file: string): string[] {
 describe('the repository', () => {
   it('has no comments outside functional directives', () => {
     const scanned = files.filter(
-      (f) =>
-        !EXEMPT.has(f) &&
-        (CODE.has(extname(f)) || ROOT_CONFIGS.includes(f) || HASH_FILES.test(f.split('/').pop() ?? '')),
+      (f) => CODE.has(extname(f)) || ROOT_CONFIGS.includes(f) || HASH_FILES.test(f.split('/').pop() ?? ''),
     )
     expect(scanned.length).toBeGreaterThan(200)
     const offenders = scanned.flatMap((f) =>

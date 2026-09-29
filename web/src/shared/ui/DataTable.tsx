@@ -15,7 +15,7 @@ import {
 } from '@tanstack/react-table'
 import type { ChipKind } from '@/data/types'
 import { cn } from '@/shared/lib/cn'
-import { Chip } from './Chip'
+import { Chip, cellChips } from './Chip'
 import { Empty } from './Banner'
 import { Btn } from './Button'
 import { Pager } from './Pager'
@@ -277,9 +277,9 @@ export function DataTable({
           {loading ? (
             Array.from({ length: 6 }, (_, r) => (
               <div key={r} role="row" className={rowClass} style={{ gridTemplateColumns: tm }}>
-                {numbered ? <div role="cell" className="cell" /> : null}
+                {numbered ? <div role="cell" className={cellChips} /> : null}
                 {shownCols.map(({ c }, n) => (
-                  <div key={c.id} role="cell" className="cell">
+                  <div key={c.id} role="cell" className={cellChips}>
                     <SkeletonText className={n === 0 ? 'w-3/5' : 'w-2/5'} />
                   </div>
                 ))}
@@ -297,14 +297,14 @@ export function DataTable({
                   role="row"
                 >
                   {numbered ? (
-                    <div role="cell" className="cell" data-label="#">
+                    <div role="cell" className={cellChips} data-label="#">
                       <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
                         {pageIndex * PAGE + ri + 1}
                       </div>
                     </div>
                   ) : null}
                   {shownCols.map(({ c, i }) => (
-                    <div role="cell" className="cell" key={c.id} data-label={cols[i]?.l || undefined}>
+                    <div role="cell" className={cellChips} key={c.id} data-label={cols[i]?.l || undefined}>
                       {cellBody(r.c[i] ?? {})}
                     </div>
                   ))}
@@ -331,12 +331,12 @@ export function DataTable({
           )}
           {foot && pageRows.length > 0 && !loading ? (
             <div role="row" className={cn(rowClass, 'bg-tint')} style={{ gridTemplateColumns: tm }}>
-              {numbered ? <div role="cell" className="cell" /> : null}
+              {numbered ? <div role="cell" className={cellChips} /> : null}
               {shownCols.map(({ c, i }) => {
                 const x = foot[i]
                 const has = x?.v != null || x?.raw != null
                 return (
-                  <div role="cell" className="cell" key={c.id} data-label={has ? cols[i]?.l || undefined : undefined}>
+                  <div role="cell" className={cellChips} key={c.id} data-label={has ? cols[i]?.l || undefined : undefined}>
                     {x && has ? cellBody(x) : null}
                   </div>
                 )
@@ -345,7 +345,7 @@ export function DataTable({
           ) : null}
           {footer ? (
             <div role="row" className="trow" style={{ gridTemplateColumns: '1fr' }}>
-              <div role="cell" className="cell">
+              <div role="cell" className={cellChips}>
                 {footer}
               </div>
             </div>

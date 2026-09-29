@@ -1,3 +1,4 @@
+import { inBar } from '@/shared/ui/style'
 import { fmtDate, iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { Select } from '@/shared/ui/Controls'
@@ -18,6 +19,7 @@ export function DayPicker({
   return (
     <div className="fbar">
       <Select
+        className={inBar}
         label="Choose a day"
         value={value}
         onChange={onChange}

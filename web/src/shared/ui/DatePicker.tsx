@@ -20,6 +20,7 @@ type DatePickerProps = Named & {
   placeholder?: string
   disabled?: boolean
   className?: string
+  bar?: boolean
 }
 
 const read = (text: string): Date | null => (text.trim() ? parseDate(text) : null)
@@ -35,7 +36,7 @@ function CalendarIcon() {
   )
 }
 
-export function DatePicker({ label, field, zone, value, onChange, min, max, id, placeholder, disabled, className }: DatePickerProps) {
+export function DatePicker({ label, field, zone, value, onChange, min, max, id, placeholder, disabled, className, bar }: DatePickerProps) {
   const zoneId = useId()
   const buttonId = useId()
   const bound = useBound(field, { value, onChange })
@@ -70,11 +71,11 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
   return (
     <Popover open={open} onOpenChange={setOpen} modal>
       <PopoverAnchor asChild>
-        <span className="flex items-center gap-[8px] max-[820px]:in-[.fbar]:flex-[1_1_190px] max-[560px]:in-[.fbar]:basis-full">
+        <span className={cn('flex items-center gap-[8px]', bar && 'max-[820px]:flex-[1_1_190px] max-[560px]:basis-full')}>
           <span className={cn('relative min-w-0 flex-1', className)}>
             <InputBox
               ref={bound?.ref}
-              className={cn(monoFace, 'pr-[38px] in-[.fbar]:w-full in-[.fbar]:min-w-0')}
+              className={cn(monoFace, 'pr-[38px]')}
               autoComplete="off"
               placeholder={placeholder ?? currentDateFormat()}
               disabled={disabled}

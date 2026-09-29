@@ -197,6 +197,7 @@ function Invoicing() {
           label="Issued"
         >
           <DatePicker
+            bar
             field
             label="Invoices issued from"
             id="iv-from"
@@ -212,6 +213,7 @@ function Invoicing() {
           to
         </span>
         <DatePicker
+          bar
           label="Invoices issued to"
           id="iv-to"
           zone={TZ}

@@ -128,23 +128,27 @@ The company's SLA-clock
 setting is `setSlaClock()` in `src/domain/assignment/turnaround.ts` and has nothing to
 do with this one.
 
-## 2. `design.css` is a port, not source
+## 2. The tokens are the visual contract, not `design.css`
 
-[`src/styles/design.css`](src/styles/design.css) is the design export's
-stylesheet, ported verbatim — 1,037 lines in which every colour, radius, shadow,
-size and breakpoint is the design's own number, as its header says. Do not tidy
-those numbers, consolidate them, reformat the file, or convert it to tokens. It
-stays diffable against the export, but it is no longer the visual source for
-the building blocks: those are the shadcn primitives in
-`src/shared/ui/primitives/` (Radix + Tailwind utilities on the design's tokens,
-through the `@theme inline` map in `index.css`), each reproducing the design's
-pixels. A `design.css` rule nothing selects any more is retired in B9, not
-before.
+[`src/styles/design.css`](src/styles/design.css) began as the design export's
+stylesheet, ported verbatim. B9 retired every rule nothing selected, measured
+across every role, route, tab, dialog, width and theme, and the file is now
+ordinary source: edit a rule in place when it is wrong. What must not drift is
+the tokens — the `:root` and `body.dark` custom properties at the top of
+`design.css` (colour, shadow, the mono face) and the `@theme inline` map in
+`index.css` that names them for the utilities. A colour, radius or shadow
+changes by changing its token, never by a new literal in a rule or a component.
+The building blocks are the shadcn primitives in `src/shared/ui/primitives/`
+(Radix + Tailwind utilities on those tokens), each reproducing the design's
+pixels. There are two stylesheets and they stay two: `design.css` for the
+design's rules, `index.css` for Tailwind, the token map, the type scale and the
+corrections below.
 
-Additions and corrections go in [`src/styles/index.css`](src/styles/index.css),
-after the `@import './design.css'`. CSS may not carry a comment either (the
-hygiene test reads it), so what broke and why goes here when the selector does
-not say it. The pattern: the crumb that had to truncate (`.top .crumb`), the
+The corrections made while `design.css` was frozen live in
+[`src/styles/index.css`](src/styles/index.css), after the
+`@import './design.css'`. CSS may not carry a comment (the hygiene test reads
+both files), so what broke and why goes here when the selector does not say
+it. The pattern: the crumb that had to truncate (`.top .crumb`), the
 signed-out shell (`.authshell`, `.si`, `.so`), the filter bar that took a phone
 into horizontal scroll until it wrapped (`.fbar`), and three that fixed what
 the port got wrong:
@@ -160,12 +164,13 @@ the port got wrong:
   class (`.step.now`, `.step.done`) and the colours are in `index.css`, dark
   ones on `--bg`.
 - `.chip` never wraps, so a long role name ran past its table cell and under the
-  next column. `.cell .chip` wraps inside its cell.
+  next column. `DataTable`'s cells carry `cellChips` (`src/shared/ui/Chip.tsx`),
+  which lets a chip wrap inside its cell.
 
 `design.css` and every rule in `index.css` sit in the `design` cascade layer,
-declared between Tailwind's `base` and `utilities`: the port still beats
+declared between Tailwind's `base` and `utilities`: the design's rules still beat
 Tailwind's preflight, and a utility on a shadcn primitive
-(`src/shared/ui/primitives/`) beats the port's resets (`* { padding: 0 }`,
+(`src/shared/ui/primitives/`) beats their resets (`* { padding: 0 }`,
 `button { background: none }`) without `!important`. The `@theme inline` map in
 `index.css` names the tokens the utilities use; a `--t-*` step added to it
 also goes in `cn()`'s `text` list (`src/shared/lib/cn.ts`), or tailwind-merge
@@ -253,8 +258,8 @@ depends on the clock takes the instant from its caller, as `MAILBOX(now())` in
 ## 5. Type sizes come from the scale, and there are two greys
 
 Typography is set in [`src/styles/index.css`](src/styles/index.css), not in
-`design.css` — the design's own sizes are still in the port, and every one of
-them is restated in the override layer under invariant 2.
+`design.css` — the design's own sizes are still in its rules, and every one of
+them is restated in `index.css`.
 
 **Never write a raw px font size.** Use a step:
 
@@ -283,12 +288,12 @@ beside it.
 alias to `--ink` / `--navon` in `index.css` — every rule in `design.css` and
 every component call site that names one of them (the `.gr` utility alone is
 some 300 of them) prints in full ink now, not a lighter tone. The tokens are kept
-rather than deleted only because `design.css` cannot be edited (invariant 2)
-and still names them. Do not reintroduce a grey text colour, hardcoded or
-through a new token — restate the alias in `index.css` if a new selector needs
-one. This does not touch opacity-based dimming used as a state (a disabled
-row, a zero-count chip) — that is a different signal from a text colour and is
-out of scope for this rule.
+rather than deleted only because rules in `design.css` still name them. Do not
+reintroduce a grey text colour, hardcoded or through a new token — restate the
+alias in `index.css` if a new selector needs one. This does not touch
+opacity-based dimming used as a state (a disabled row, a zero-count chip) —
+that is a different signal from a text colour and is out of scope for this
+rule.
 
 The faces are Geist and Geist Mono, vendored under
 [`src/styles/fonts/`](src/styles/fonts) (OFL) rather than fetched, so there is
@@ -628,18 +633,19 @@ where it is, because the rule editor reopens itself to show a refusal. The rule
 editor reads its draft from a store rather than being reopened as it is typed
 into, so a controlled field keeps every keystroke.
 A primitive is added the first time a wrapper needs it, and exports only what
-is used (knip). A primitive may carry an `in-[.class]` variant only to
-reproduce a screen-context rule that the `design` layer can no longer apply to
-it: a `design.css` one such as `.fbar .inp`, or the `index.css` one the
-signed-out shell kept for the control it replaced (`.si-inp`, `.si-check`).
-Each such variant is retired with its `design.css` rule in B9.
+is used (knip). A primitive knows nothing of the screen it sits in: no
+`in-[.class]` variant. The wrapper or caller that renders the context passes
+the look instead — `inBar` (`src/shared/ui/style.ts`) and `DatePicker`'s `bar`
+for a control in a `.fbar`, `cellChips` on `DataTable`'s cells, `Card` and
+`PageHead` for the `r` chip in their headers (it shares the `.r` class the
+design gives a header's right-hand group), the sign-in page's own classes for
+its inputs and checkbox.
 
 ## No comments, no docs
 
 The code carries no comments and the repository no documentation besides this
 file. The only comments allowed are functional directives — `eslint-disable…`
 with its reason, `@ts-expect-error`, `/// <reference>` — plus the
-`AUTO-GENERATED` header a data generator may write and `src/styles/design.css`,
-which is the design export's own file (invariant 2). A reason that needs writing
+`AUTO-GENERATED` header a data generator may write. A reason that needs writing
 down goes in this file. `tests/repo/hygiene.test.ts` fails the test gate on a
 comment or a document anywhere else.

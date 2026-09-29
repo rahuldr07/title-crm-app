@@ -1,3 +1,4 @@
+import { inBar } from '@/shared/ui/style'
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
@@ -118,6 +119,7 @@ export function WorkFilter({
         ))}
         <div className="sp">
           <Input
+            className={inBar}
             label="Search order number"
             placeholder="Search order number"
             value={query}

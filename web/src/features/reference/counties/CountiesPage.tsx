@@ -1,3 +1,4 @@
+import { inBar } from '@/shared/ui/style'
 import { useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
@@ -239,6 +240,7 @@ function Counties() {
         ))}
         <div className="sp">
           <Input
+            className={inBar}
             label="Search counties"
             type="search"
             placeholder="Search county or state"

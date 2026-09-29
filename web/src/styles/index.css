@@ -49,7 +49,6 @@
 }
 
 @layer design {
-
 @font-face {
   font-family: 'Geist';
   src: url('./fonts/Geist-Variable.woff2') format('woff2');
@@ -104,22 +103,17 @@
 }
 
 body.dark {
-
   --gr2: var(--ink);
   --gr: var(--ink);
   --navtx: var(--navon);
 }
 
 .navlbl,
-.side nav button:hover,
 .side nav a:hover {
   color: var(--navon);
 }
 
 body {
-  font-family: var(--sans);
-}
-.due .sub {
   font-family: var(--sans);
 }
 
@@ -131,7 +125,6 @@ body {
 .tenant .av,
 .tenant .nm span,
 .tenant .cx,
-.side nav button .bdg,
 .side nav a .bdg,
 .me .av,
 .me span,
@@ -139,7 +132,6 @@ h2.sec,
 .lb,
 .kpi .t,
 .trow.h span,
-.due .sub,
 .mat th,
 .stepn .sn,
 .hbar-n,
@@ -156,15 +148,8 @@ h2.sec,
 .fld .hint,
 .rw .sd,
 .step .sn,
-.tl-e > .tl-when,
-.legend {
+.tl-e > .tl-when {
   font-size: var(--t-label);
-}
-
-.inp[readonly] {
-  background: var(--tint2);
-  border-style: dashed;
-  cursor: default;
 }
 
 .logo i,
@@ -189,15 +174,12 @@ h2.sec,
 }
 
 body,
-.side nav button,
-.side nav button i,
 .side nav a,
 .side nav a i,
 .me .lo,
 p.sub,
 .cell .v,
 .empty p,
-.inp,
 .fld .ro,
 .bnr,
 .rw,
@@ -693,18 +675,10 @@ body.dark .si-hero-in .si-logo-crop {
     margin-left: 0;
     width: 100%;
   }
-  .fbar .inp {
-    flex: 1 1 190px;
-    min-width: 0;
-  }
 }
 @media (max-width: 560px) {
   .fbar .sp {
     gap: 7px;
-  }
-
-  .fbar .inp {
-    flex: 1 1 100%;
   }
 }
 
@@ -901,11 +875,6 @@ body.dark .si-hero-in .si-logo-crop {
     order: 3;
     flex-basis: 100%;
   }
-}
-
-.tabs {
-  flex-wrap: wrap;
-  overflow-x: visible;
 }
 
 .hd .r {
@@ -1108,10 +1077,6 @@ html {
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-  .tsc .cell select,
-  .tsc .cell .inp {
-    width: 100%;
-  }
 }
 
 @media (max-width: 560px) {
@@ -1191,12 +1156,8 @@ html {
   transform: none;
   box-shadow: var(--sh1);
 }
-.kpi.stat:not([role='button']):hover {
-  box-shadow: none;
-}
 
 body.dark .side nav a .bdg,
-body.dark .side nav button .bdg,
 body.dark .needsYou .bdg,
 body.dark .chat-unread,
 body.dark .skip {
@@ -1549,10 +1510,6 @@ body.dark .stepn .sn.now {
   border-radius: 9px;
   padding: 11px 13px;
   margin-top: 12px;
-}
-.lcal .rows.bare .rw {
-  padding-left: 0;
-  padding-right: 0;
 }
 @media (max-width: 1080px) {
   .lcal {

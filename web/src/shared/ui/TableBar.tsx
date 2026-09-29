@@ -1,3 +1,5 @@
+import { cn } from '@/shared/lib/cn'
+import { inBar } from './style'
 import { LinkButton, Pill } from './Button'
 import { isDate, iso, parseIso } from '@/shared/lib/format'
 import { Input, Select } from './Controls'
@@ -115,7 +117,7 @@ export function TableBar({
   const searchBox = search ? (
     <Input
       label={search}
-      className={wideFilters ? 'fsearch' : ''}
+      className={cn(inBar, wideFilters && 'fsearch')}
       placeholder={search}
       value={query}
       onChange={(e) => onQuery(e.target.value)}
@@ -133,10 +135,11 @@ export function TableBar({
         {wideFilters && searchBox ? searchBox : null}
         <div className="sp">
           {(filters ?? []).map((f) => (
-            <Select key={f.label} label={f.label} value={f.value} options={f.options} onChange={f.onChange} />
+            <Select key={f.label} className={inBar} label={f.label} value={f.value} options={f.options} onChange={f.onChange} />
           ))}
           {dateFilter ? (
             <DatePicker
+              bar
               label={dateFilter.label}
               zone={dateFilter.zone}
               className="w-[170px]"
