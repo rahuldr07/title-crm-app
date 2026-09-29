@@ -25,6 +25,10 @@
   --badtint: #fdecec;
   --flag: #fef9ee;
   --flagline: #f0d9ae;
+  --hair2: #d6dbe5;
+  --badline: #f3cfcf;
+  --okline: #bfe3d0;
+  --brandline: #d5d8fb;
   --sh1: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.05);
   --sh2: 0 4px 10px rgba(15, 23, 42, 0.07), 0 18px 44px rgba(15, 23, 42, 0.1);
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -51,6 +55,10 @@ body.dark {
   --badtint: #3a1717;
   --flag: #332711;
   --flagline: #7a5b23;
+  --hair2: #34435f;
+  --badline: #6b2b2b;
+  --okline: #1f5a3a;
+  --brandline: #3a4280;
   --ok: #4ade80;
   --warn: #fbbf24;
   --bad: #f87171;
@@ -60,7 +68,6 @@ body.dark {
   --sh2: 0 4px 10px rgba(0, 0, 0, 0.45), 0 18px 44px rgba(0, 0, 0, 0.4);
 }
 
-body.dark .who { background: var(--card); }
 body.dark input,
 body.dark select,
 body.dark textarea { background: var(--tint); color: var(--ink); }
@@ -310,7 +317,7 @@ h2.sec {
   line-height: 1;
 }
 .kpi .d { font-size: 11.5px; margin-top: 6px; font-weight: 500; }
-.kpi.alert { border-color: #f3cfcf; background: linear-gradient(180deg, var(--badtint), var(--card)); }
+.kpi.alert { border-color: var(--badline); background: linear-gradient(180deg, var(--badtint), var(--card)); }
 .kpi.alert .v { color: var(--bad); }
 .kpi.warnk { border-color: var(--flagline); background: linear-gradient(180deg, var(--flag), var(--card)); }
 .kpi.warnk .v { color: var(--warn); }
@@ -389,7 +396,7 @@ h2.sec {
   font-size: 9.5px;
   font-weight: 700;
   flex: none;
-  border: 1.5px solid #fff;
+  border: 1.5px solid var(--card);
   box-shadow: 0 0 0 1px var(--hair);
 }
 .ava.none { background: transparent; border: 1.5px dashed #c8cfdb; box-shadow: none; color: #c8cfdb; }
@@ -448,13 +455,13 @@ h2.sec {
 .bnr .bt { font-weight: 600; margin-bottom: 2px; }
 .bnr .bs { font-size: 12.5px; color: var(--gr); margin-top: 3px; }
 .bnr .ba { margin-left: auto; display: flex; gap: 8px; flex: none; }
-.bnr.d { background: var(--badsoft); border-color: #f3cfcf; }
+.bnr.d { background: var(--badsoft); border-color: var(--badline); }
 .bnr.d .bt { color: var(--bad); }
 .bnr.r { background: var(--warnsoft); border-color: var(--flagline); }
 .bnr.r .bt { color: var(--warn); }
-.bnr.v { background: var(--oksoft); border-color: #bfe3d0; }
+.bnr.v { background: var(--oksoft); border-color: var(--okline); }
 .bnr.v .bt { color: var(--ok); }
-.bnr.b { background: var(--brandsoft); border-color: #d5d8fb; }
+.bnr.b { background: var(--brandsoft); border-color: var(--brandline); }
 .bnr.b .bt { color: var(--brand); }
 .asm {
   background: repeating-linear-gradient(
@@ -510,7 +517,7 @@ h2.sec {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--hair);
   border-radius: 9px;
   padding: 5px 11px 5px 6px;

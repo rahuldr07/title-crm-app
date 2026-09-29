@@ -19,7 +19,7 @@ type AuthState = 'loading' | 'authenticated' | 'anonymous' | 'demo'
 interface SessionValue {
   me: Person
   tenant: Tenant
-  theme: 'light' | 'dark'
+  theme: Theme
   navOpen: boolean
   authority: 'server' | 'seed'
   authState: AuthState
@@ -40,36 +40,36 @@ const isServerTenantId = (id: string) =>
 
 const NO_TENANT: Tenant = { id: '', name: '', plan: '', state: '' }
 
-const THEME_KEY = 'titlecrm.theme'
+type Theme = 'light' | 'dark'
 
-function savedTheme(): string | null {
+const themeKey = (personId: string) => `titlecrm.theme.${personId}`
+
+function storedTheme(personId: string): string | null {
   try {
-    return localStorage.getItem(THEME_KEY)
+    return localStorage.getItem(themeKey(personId))
   } catch {
     return null
   }
 }
 
-function keepTheme(theme: 'light' | 'dark'): void {
+function keepTheme(personId: string, theme: Theme): void {
   try {
-    localStorage.setItem(THEME_KEY, theme)
+    localStorage.setItem(themeKey(personId), theme)
   } catch {
     return
   }
 }
 
-function initialTheme(): 'light' | 'dark' {
-  const saved = savedTheme()
+function themeFor(personId: string | null): Theme {
+  const saved = personId ? storedTheme(personId) : null
   if (saved === 'light' || saved === 'dark') return saved
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [meId, setMeId] = useState<string | null>(() => readSeedSession())
   const [pickedTenantId, setTenantId] = useState(SEEDED_TENANT_ID || NO_TENANT.id)
-  const [theme, setTheme] = useState<'light' | 'dark'>(initialTheme)
+  const [picked, setPicked] = useState<{ owner: string | null; theme: Theme } | null>(null)
   const [navOpen, setNavOpen] = useState(false)
   const queryClient = useQueryClient()
 
@@ -130,6 +130,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return workspaces.find((t) => t.id === tenantId) ?? workspaces[0] ?? NO_TENANT
   }, [memberships.data, me.data, tenantId, workspaces])
 
+  const themeOwner = authState === 'authenticated' || authState === 'demo' ? person.id : null
+  const ownTheme = useMemo(() => themeFor(themeOwner), [themeOwner])
+  const theme = picked?.owner === themeOwner ? picked.theme : ownTheme
+
   useEffect(() => {
     document.body.classList.toggle('dark', theme === 'dark')
   }, [theme])
@@ -176,17 +180,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signInAs,
       signOut,
       switchTenant: setTenantId,
-      toggleTheme: () =>
-        setTheme((t) => {
-          const next = t === 'dark' ? 'light' : 'dark'
-          keepTheme(next)
-          return next
-        }),
+      toggleTheme: () => {
+        const next = theme === 'dark' ? 'light' : 'dark'
+        if (themeOwner) keepTheme(themeOwner, next)
+        setPicked({ owner: themeOwner, theme: next })
+      },
       setNavOpen,
       can,
       roleLabel: roleName(person.r),
     }),
-    [person, tenant, theme, navOpen, authority, authState, memberships.data, signInAs, signOut, can],
+    [person, tenant, theme, themeOwner, navOpen, authority, authState, memberships.data, signInAs, signOut, can],
   )
 
   return <SessionContext value={value}>{children}</SessionContext>

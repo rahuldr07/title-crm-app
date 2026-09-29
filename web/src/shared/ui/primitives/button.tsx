@@ -11,9 +11,9 @@ const pill =
 export const buttonVariants = cva('', {
   variants: {
     variant: {
-      primary: `${btn} bg-[linear-gradient(135deg,var(--brand),var(--brand2))] text-white shadow-[0_1px_2px_rgba(15,23,42,0.16),0_3px_10px_rgba(79,70,229,0.24)] hover:brightness-[1.06] hover:shadow-[0_2px_4px_rgba(15,23,42,0.16),0_7px_18px_rgba(79,70,229,0.3)]`,
-      ghost: `${btn} bg-card text-ink shadow-[inset_0_0_0_1px_var(--hair),0_1px_2px_rgba(15,23,42,0.04)] hover:bg-tint hover:shadow-[inset_0_0_0_1px_#d6dbe5,0_3px_9px_rgba(15,23,42,0.07)]`,
-      danger: `${btn} bg-card text-bad shadow-[inset_0_0_0_1px_#f3cfcf] hover:bg-badsoft`,
+      primary: `${btn} bg-[linear-gradient(135deg,var(--brand),var(--brand2))] text-white dark:text-bg shadow-[0_1px_2px_rgba(15,23,42,0.16),0_3px_10px_rgba(79,70,229,0.24)] hover:brightness-[1.06] hover:shadow-[0_2px_4px_rgba(15,23,42,0.16),0_7px_18px_rgba(79,70,229,0.3)]`,
+      ghost: `${btn} bg-card text-ink shadow-[inset_0_0_0_1px_var(--hair),0_1px_2px_rgba(15,23,42,0.04)] hover:bg-tint hover:shadow-[inset_0_0_0_1px_var(--hair2),0_3px_9px_rgba(15,23,42,0.07)]`,
+      danger: `${btn} bg-card text-bad shadow-[inset_0_0_0_1px_var(--badline)] hover:bg-badsoft`,
       pill,
       urgent: `${pill} text-bad aria-pressed:bg-badsoft aria-pressed:text-bad`,
       link: 'inline-flex min-h-6 min-w-6 items-center',

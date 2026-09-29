@@ -1242,6 +1242,10 @@ body.dark .skip {
     --card: #fff;
     --ink: #0f172a;
     --hair: #d8dde6;
+    --hair2: #d6dbe5;
+    --badline: #f3cfcf;
+    --okline: #bfe3d0;
+    --brandline: #d5d8fb;
     --tint: #fff;
     --tint2: #f4f5f8;
     --rail: #e6e9ef;

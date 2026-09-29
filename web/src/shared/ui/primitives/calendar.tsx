@@ -22,7 +22,7 @@ export function Calendar(props: ComponentProps<typeof DayPicker>) {
         day: 'p-0 text-center',
         day_button: `${cell} hover:bg-tint`,
         today: '[&>button]:shadow-[inset_0_0_0_1px_var(--brand)]',
-        selected: '[&>button]:bg-brand [&>button]:font-semibold [&>button]:text-white [&>button]:hover:bg-brand',
+        selected: '[&>button]:bg-brand [&>button]:font-semibold [&>button]:text-white dark:[&>button]:text-bg [&>button]:hover:bg-brand',
         disabled: '[&>button]:cursor-default [&>button]:line-through [&>button]:opacity-40 [&>button]:hover:bg-transparent',
       }}
       {...props}
