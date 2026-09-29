@@ -182,7 +182,7 @@ function Recruitment() {
       <SectionHead>The pipeline</SectionHead>
       <Card padded>
         {shown.length ? (
-          <Inline className="xscroll" gap={10} align={false}>
+          <Inline className="xscroll max-[561px]:flex-col" gap={10} align={false}>
             {HIRESTAGES.map((st) => (
               <StageColumn
                 key={st}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
+import { BottomNav } from './BottomNav'
 import { CommandPalette } from './CommandPalette'
 import { ShortcutHelp } from './ShortcutHelp'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
@@ -91,7 +92,7 @@ function Modals() {
 export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const current = routeIdOf(pathname)
-  const { authState, setNavOpen, tenant } = useSession()
+  const { authState, setNavOpen, tenant, can } = useSession()
   const { openModal } = useUi()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
@@ -125,6 +126,7 @@ export function AppShell() {
   const help = useCallback(() => openModal({ title: 'Keyboard shortcuts', body: <ShortcutHelp /> }), [openModal])
   useShortcuts(signedIn ? { '?': help } : {})
   useTitlePart('workspace', signedIn ? tenant.name : undefined)
+  const bottomNav = drawer.offCanvas && !can('all')
   const side = <Sidebar current={current} drawer={drawer} onClose={() => setOpen(false)} />
 
   return (
@@ -165,11 +167,17 @@ export function AppShell() {
                 onToggle={() => setOpen(!drawer.open)}
                 onSearch={() => setPalette(true)}
               />
-              <main className="wrap anim" id="main" ref={main} tabIndex={-1}>
+              <main
+                className={bottomNav ? 'wrap anim pb-[calc(108px+env(safe-area-inset-bottom))]' : 'wrap anim'}
+                id="main"
+                ref={main}
+                tabIndex={-1}
+              >
                 <TenantScope>
                   <Outlet />
                 </TenantScope>
               </main>
+              {bottomNav ? <BottomNav current={current} onMore={() => setOpen(true)} /> : null}
             </div>
             <CommandPalette open={palette} onOpenChange={setPalette} landing={main} onHelp={help} />
           </div>
@@ -181,7 +189,7 @@ export function AppShell() {
           </div>
         )}
         <Modals />
-        <Toaster />
+        <Toaster lift={bottomNav} />
       </RequireAuth>
     </TooltipProvider>
   )

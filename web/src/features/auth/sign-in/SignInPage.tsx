@@ -275,7 +275,7 @@ export default function SignIn() {
 
             <div className="si-row">
               <Field layout="wrap" className="si-check" label="Remember me" name="remember">
-                <Checkbox field className="size-[18px] data-[state=checked]:bg-(--si-teal)" />
+                <Checkbox field className="data-[state=checked]:bg-(--si-teal)" />
               </Field>
               <Press
                 className="si-link"

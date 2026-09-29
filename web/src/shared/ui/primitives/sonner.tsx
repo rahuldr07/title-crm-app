@@ -1,12 +1,14 @@
 import type { CSSProperties } from 'react'
 import { Toaster as Sonner } from 'sonner'
 
-export function Toaster() {
+const LIFTED = 'calc(78px + env(safe-area-inset-bottom))'
+
+export function Toaster({ lift }: { lift: boolean }) {
   return (
     <Sonner
       position="bottom-center"
-      offset={26}
-      mobileOffset={{ bottom: 26, left: 0, right: 0 }}
+      offset={lift ? { bottom: LIFTED } : 26}
+      mobileOffset={{ bottom: lift ? LIFTED : 26, left: 0, right: 0 }}
       duration={2600}
       visibleToasts={1}
       style={{ '--width': '100%' } as CSSProperties}
