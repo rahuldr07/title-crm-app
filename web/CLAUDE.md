@@ -153,10 +153,15 @@ the sign-in page points `--ring` at its own teal). A line drawn with
 `box-shadow` — a spread with no blur, such as a hairline or a selected
 outline — is a border, not a shadow: it takes a colour token through `ring` /
 `inset-ring`. Spacing is Tailwind's scale in 2 px half-steps, no quarter steps.
-In CSS a radius or shadow is a `var()` of its token. `tests/repo/hygiene.test.ts`
-fails on `rounded-[…]`, `shadow-[…]`, an arbitrary px spacing utility or a
-quarter step in `src/`, except three it names, each a shadow the scale cannot
-carry without a visible change:
+In CSS, and in an inline style, a radius or shadow is a `var()` of its token.
+`tests/repo/hygiene.test.ts` fails on `rounded-[…]`, `shadow-[…]`, an
+arbitrary px spacing utility, a `-px` spacing step (`gap-px`), any fractional
+step but a half (`w-5.25`, `mt-1.75`) and an inline `borderRadius` written as a
+number or in px, anywhere in `src/`. It names four exceptions. One is a
+hairline: a tab's `-mb-px` (`src/shared/ui/primitives/tabs.tsx`), which lays
+the selected tab's 2 px underline over the list's 1 px border so the two read
+as one line. The other three are shadows the scale cannot carry without a
+visible change:
 
 - the primary button's brand glow at rest and on hover
   (`src/shared/ui/primitives/button.tsx`): it is tinted with the brand

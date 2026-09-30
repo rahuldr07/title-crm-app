@@ -10,8 +10,9 @@ const CODE = new Set(['.ts', '.tsx', '.mjs', '.js', '.css', '.html', '.svg', '.s
 const ROOT_CONFIGS = ['tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json', 'tsconfig.test.json', 'knip.json']
 const HASH_FILES = /^(\.env.*|\.gitignore|\.gitattributes|CODEOWNERS)$/
 const OFF_SCALE =
-  /^(?:rounded(?:-[a-z]+)?-\[|shadow-\[|-?(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|start|end)-(?:\[[^\]]*\d+px|\d+\.[27]5$))/
+  /^(?:rounded(?:-[a-z]+)?-\[|shadow-\[|-?(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|start|end)-(?:\[[^\]]*\d+px|px$)|-?[a-z-]+-\d+\.(?!5$)\d+$)/
 const SCALE_EXCEPTIONS = [
+  '-mb-px',
   'shadow-[0_1px_2px_rgba(15,23,42,0.16),0_3px_10px_rgba(79,70,229,0.24)]',
   'hover:shadow-[0_2px_4px_rgba(15,23,42,0.16),0_7px_18px_rgba(79,70,229,0.3)]',
   '[&_tr>:first-child]:shadow-[inset_-1px_0_0_var(--hair),6px_0_6px_-6px_color-mix(in_srgb,var(--ink)_30%,transparent)]',
@@ -127,6 +128,17 @@ describe('the repository', () => {
           .split(/[\s'"`{}]+/)
           .filter((t) => OFF_SCALE.test(utilityOf(t)) && !SCALE_EXCEPTIONS.includes(t))
           .map((t) => `${f}: ${t}`),
+      )
+    expect(offenders).toEqual([])
+  })
+
+  it('keeps an inline radius on the scale', () => {
+    const offenders = files
+      .filter((f) => f.startsWith('src/') && /\.tsx?$/.test(f))
+      .flatMap((f) =>
+        (readFileSync(join(ROOT, f), 'utf8').match(/borderRadius:\s*(?:\d*[1-9]|['"`][^'"`]*\dpx)[^,\n}]*/g) ?? []).map(
+          (r) => `${f}: ${r}`,
+        ),
       )
     expect(offenders).toEqual([])
   })

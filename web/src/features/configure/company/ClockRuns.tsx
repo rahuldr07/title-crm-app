@@ -90,7 +90,7 @@ export function ClockRuns() {
                   fontSize: 'var(--t-body)',
                   padding: '9px 12px',
                   border: '1px solid var(--hair)',
-                  borderRadius: 9,
+                  borderRadius: 'var(--r-md)',
                   background: v ? 'var(--tint)' : 'var(--card)',
                 }}
                 label={

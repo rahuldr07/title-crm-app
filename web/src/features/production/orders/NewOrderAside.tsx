@@ -150,7 +150,7 @@ export function NewOrderAside({
               {who ? (
                 <>
                   <Press
-                    className="ava w-5.25 h-5.25 text-mini"
+                    className="ava size-5.5 text-mini"
                     title="Open profile"
                     onClick={() => openPerson(who)}
                   >

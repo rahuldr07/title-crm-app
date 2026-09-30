@@ -74,7 +74,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                 <span
                   style={{
                     background: capacityTone(pct).fill,
-                    borderRadius: '5px 5px 0 0',
+                    borderRadius: 'var(--r-sm) var(--r-sm) 0 0',
                     height: `${Math.min(100, pct)}%`,
                   }}
                 />

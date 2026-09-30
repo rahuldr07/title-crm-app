@@ -202,7 +202,7 @@ function PayrollSettings() {
               fontSize: 'var(--t-body)',
               padding: '11px 13px',
               border: '1px solid var(--hair)',
-              borderRadius: 9,
+              borderRadius: 'var(--r-md)',
               marginTop: 12,
             }}
             label={

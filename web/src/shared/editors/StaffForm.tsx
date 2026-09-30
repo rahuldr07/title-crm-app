@@ -158,7 +158,7 @@ export function StaffForm({
               fontSize: 'var(--t-body)',
               padding: '8px 11px',
               border: '1px solid var(--hair)',
-              borderRadius: 9,
+              borderRadius: 'var(--r-md)',
               background: 'var(--tint)',
             }}
             label={

@@ -35,7 +35,7 @@ const OPTION: CSSProperties = {
   fontSize: 'var(--t-body)',
   padding: '11px 13px',
   border: '1px solid var(--hair)',
-  borderRadius: 9,
+  borderRadius: 'var(--r-md)',
   marginTop: 12,
 }
 
@@ -211,7 +211,7 @@ export function LeavePolicy() {
                     fontSize: 'var(--t-body)',
                     padding: '11px 13px',
                     border: `1px solid ${on ? 'var(--brand)' : 'var(--hair)'}`,
-                    borderRadius: 9,
+                    borderRadius: 'var(--r-md)',
                     background: on ? 'var(--brandsoft)' : 'var(--card)',
                   }}
                 >

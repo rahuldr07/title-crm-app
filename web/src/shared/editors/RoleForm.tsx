@@ -87,7 +87,7 @@ export function RoleForm({
                 fontSize: 'var(--t-body)',
                 padding: '9px 12px',
                 border: `1px solid ${block ? 'var(--flagline)' : 'var(--hair)'}`,
-                borderRadius: 9,
+                borderRadius: 'var(--r-md)',
                 background: block ? 'var(--flag)' : on ? 'var(--tint)' : 'var(--card)',
                 ...(block ? { opacity: 0.75 } : {}),
               }}

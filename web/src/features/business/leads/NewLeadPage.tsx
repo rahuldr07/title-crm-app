@@ -267,7 +267,7 @@ function NewLead() {
                 fontSize: 'var(--t-small)',
                 padding: '10px 12px',
                 border: '1px solid var(--hair)',
-                borderRadius: 9,
+                borderRadius: 'var(--r-md)',
                 background: f.flag ? 'var(--flag)' : 'var(--tint)',
               }}
               label={

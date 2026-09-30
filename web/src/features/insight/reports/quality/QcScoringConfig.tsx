@@ -75,7 +75,7 @@ export function QcScoringConfig() {
                 fontSize: 'var(--t-body)',
                 padding: '12px 14px',
                 border: '1px solid var(--hair)',
-                borderRadius: 9,
+                borderRadius: 'var(--r-md)',
                 background: r.on ? 'var(--tint)' : 'var(--card)',
               }}
               label={
