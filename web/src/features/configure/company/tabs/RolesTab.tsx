@@ -132,10 +132,10 @@ export function RolesTab({
 
       <Card>
         <div className="tsc">
-          <MatrixTable label="Which roles hold each permission" min={380 + ROLELIST.length * 110}>
+          <MatrixTable label="Which roles hold each permission" min={240 + ROLELIST.length * 110}>
             <thead>
               <tr>
-                <Th className="min-w-60">Permission</Th>
+                <Th className="min-w-60 max-[560px]:w-[40vw] max-[560px]:min-w-0">Permission</Th>
                 {ROLELIST.map((r) => (
                   <Th key={r.id} className="text-center min-w-25">
                     <CellButton title={`Edit ${r.n}`} onClick={() => editRole(r.id)}>
