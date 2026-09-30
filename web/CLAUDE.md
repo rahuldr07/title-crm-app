@@ -446,6 +446,18 @@ screen offers:
   `sent`; the screen then opens a prefilled `mailto:` until the server mails it.
   Seed invoices count as sent when issued, and a payment finds its invoice
   through `invoicesNow()`, so it can be recorded on one issued on screen.
+- **A lead turned into a client** — `convertLead()` in `src/domain/leads/leads.ts`
+  needs `pricing` and refuses a lead that is not Won or is already a client,
+  and the client is written through the same `saveClient()` that the Clients
+  tab uses, with the lead's deal value behind `pricing`. The Won banner opens
+  `ClientForm` drafted from the lead; once saved the lead keeps the client's
+  number and the banner becomes "Open client".
+- **A recruit who joins** — `joinCandidate()` in
+  `src/features/hrms/recruitment/hiring.ts` writes the staff record through
+  `saveStaff()` and marks the candidate Joined in one step, and
+  `moveCandidate()` refuses Joined, so a recruit cannot join without a record.
+  The hiring board opens `StaffForm` drafted from the candidate (`joinDraft()`)
+  with the date of joining as today in IST.
 - **An opening** — `openingProblem()` in `src/features/hrms/recruitment/hiring.ts`,
   called by `addOpening()`, which also numbers it.
 - **A permission's wording** — `rewordRefusal()`: a built-in one only by someone
@@ -667,6 +679,31 @@ for a control in a `.fbar`, `cellChips` on `DataTable`'s cells, `Card` and
 `PageHead` for the `r` chip in their headers (it shares the `.r` class the
 design gives a header's right-hand group), the sign-in page's own classes for
 its inputs and checkbox.
+
+## Keyboard, theme and phones
+
+**Shortcuts** are one table, `SHORTCUTS` in `src/shared/lib/shortcuts.ts`: on the
+production seat `j`/`k`/Enter move through the queue, `n` opens the next order
+in it (`nextInQueue()` in `src/domain/orders`, the same order My work lists),
+`f` finishes the stage the Finish button would and `r` goes to its rating; `?`
+lists them (`ShortcutHelp`) and Ctrl K or ⌘K searches. Single keys are a
+per-person setting, off in the help dialog's switch
+(`titlecrm.singleKeys.<personId>`), because WCAG 2.1.4 requires a way to turn
+them off. They do nothing while a field or another dialog has focus.
+
+**Theme** is `body.dark`, kept per person (`titlecrm.theme.<personId>`) and
+falling back to the system's `prefers-color-scheme` until they choose
+(`SessionProvider`). Every colour is a token with a `body.dark` value: a
+literal colour in a rule or a component is a defect. Dark text on the brand
+colour uses `--bg`, as the pay-run steps do, because white on it is under 3:1.
+
+**Phones.** Below 820 px anyone without `all` gets `BottomNav` — My work,
+Orders, Leave, My payslips and More, which opens the drawer — and the page and
+its toasts sit above it. Queue actions and bottom-nav items are 44 px tall;
+everything else keeps the 24 px AA floor that `npm run smoke` checks with axe
+in light, dark and 420 px. A checkbox is an 18 px box in a 24 px hit area.
+`MatrixTable` scrolls in its own box with its first column pinned; the hiring
+board stacks below 561 px.
 
 ## No comments, no docs
 
