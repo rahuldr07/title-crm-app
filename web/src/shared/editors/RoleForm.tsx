@@ -118,7 +118,7 @@ export function RoleForm({
                 field
                 checked={on && !block}
                 disabled={block || floor || withheld}
-                style={{ marginTop: 2 }}
+                className="-mt-0.5"
                 onChange={(e) => toggle(p.k, e.target.checked)}
               />
             </Field>

@@ -283,7 +283,7 @@ function NewLead() {
                 field
                 checked={f.flag}
                 onChange={(e) => form.setValue('flag', e.target.checked, { shouldDirty: true })}
-                style={{ marginTop: 2 }}
+                className="-mt-0.5"
               />
             </Field>
             <Note size="label" top={9}>

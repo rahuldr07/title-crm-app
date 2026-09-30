@@ -90,7 +90,7 @@ export function QcScoringConfig() {
               <Checkbox
                 field
                 checked={r.on}
-                style={{ marginTop: 2 }}
+                className="-mt-0.5"
                 onChange={(e) => refuse(setQcRule(me, r.k, e.target.checked))}
               />
             </Field>
