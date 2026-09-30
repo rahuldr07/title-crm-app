@@ -78,10 +78,9 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
             </SectionHead>
             <Card>
               <div className="tsc">
-                <MatrixTable label={`${stageName(d)} assignments by person and product`} min={330 + products.length * 68}>
+                <MatrixTable label={`${stageName(d)} assignments by person and product`} min={296 + products.length * 68}>
                   <thead>
                     <tr>
-                      <Th className="w-8.5">#</Th>
                       <Th>{stageName(d)}</Th>
                       {products.map((p) => (
                         <Th key={p} num title={PRODUCTS.find((x) => x.id === p)?.n ?? p}>
@@ -92,13 +91,10 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {ppl.map((s, i) => {
+                    {ppl.map((s) => {
                       const his = mine.filter((a) => a.who === s.id)
                       return (
                         <tr key={s.id} style={his.length ? undefined : { opacity: 0.62 }}>
-                          <td className="gr mono text-label">
-                            {i + 1}
-                          </td>
                           <td>
                             <Press
                               className="font-[650]"
@@ -124,7 +120,6 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
                       )
                     })}
                     <tr>
-                      <td />
                       <td className="font-bold">All of {stageName(d)}</td>
                       {products.map((p) => (
                         <td className="tot" key={p}>
