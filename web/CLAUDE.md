@@ -353,7 +353,7 @@ below now has one reader, and a screen that reaches past it is the bug.
 | A stage's or department's name on screen | `stageName()` / `useStageName()` in `src/domain/company/naming.ts`, over the naming Company › Workflow edits. The keys in `STAGES`, `person.dep`, `a.stage`, a department's `n` and its `pair` stay identifiers and never change; only what is printed goes through the reader. Renaming a department (`saveDept()`) writes its naming row, and a new department whose name was once another's key gets a fresh key. Every pipeline stage has a row, and the status an order is in while on it (`search`, `sq`, `typing`, `tqc`, `rts`, `docreq`, and `sent`) takes its name from the same row, so `statusName()`, a status edit and a department rename agree | printing a key from `STAGES` or `.stage`, or rewriting `dep`/`n` on a rename — which orphaned every Search assignment (exceptions 32 → 121) |
 | Whether a county link is broken or missing | `isBrokenLink()` (a check found it failing) / `isMissingLink()` (nothing on file) / `linkGaps()` in `src/domain/counties/links.ts` — the link monitor's badge counts broken; an order's County links tab names both | `BADSTATES.includes(...)` inline, which one screen counted with `'none'` and the badge without |
 | Stages waiting on a person | `openExceptions()` | `run.exc`, which a hand assignment never lowers |
-| An invoice, and its status | `invoicesNow()` / `statusOf()` in `src/domain/invoices/invoices.ts` — the seed plus what `src/domain/invoices/invoiceStore.ts` holds: invoices issued on screen, sent marks and payments | `INVOICES[].st`, a stored status that did not move when terms ran out |
+| An invoice, and its status | `invoicesNow()` in `src/domain/invoices/invoices.ts`, which works each status out from the client's terms and what has been paid — the seed plus what `src/domain/invoices/invoiceStore.ts` holds: invoices issued on screen, sent marks and payments | `INVOICES[].st`, a stored status that did not move when terms ran out |
 | A closed pay run | `runOf(mn).kept` in `src/domain/payroll/payruns.ts` — the settings, roster and overtime it was approved with | today's `currentPayCfg()`, which rewrote a month already paid |
 | Who is on the roster, and one person | `currentStaff()` / `useStaff()` / `personById()` / `findPerson()` / `whoName()` in `src/domain/people/roster.ts` | `STAFF`, which the staff form's edits never reach, or a hand-written `staff.find((s) => s.id === id)` |
 | Who holds a capability | `can()` in `src/domain/auth/permissions.ts` — the server's answer for the signed-in person once `/api/me` has given one, otherwise the company's roles (`src/domain/auth/roles.ts`); `useSession().can` is the same function | `ROLELIST`, which a role edited on screen never changes, or `ADMIN_FLOOR` from `@/data/org`, which leaves out “all” (a lint error; read it from `roles.ts`) |
@@ -442,10 +442,14 @@ screen offers:
   `pipelineLoad()`, the same call the new-order preview makes; a stage it cannot
   place becomes an exception with the engine's reason.
 - **An invoice** — `issueInvoice()` in `src/domain/invoices/invoiceWrites.ts` refuses a
-  second invoice for a client in the same month (naming the one on file), fewer
-  than one order or more than the client has unbilled (`unbilledOrders()`), and an
-  amount of zero; the New invoice form drafts the unbilled count at the client's
-  average per-order rate (`draftFor()`), and the id is `INV-<year>-<month>` plus a
+  month that has not begun (an invoice is for a month that has ended or is
+  under way), a second invoice for a client in the same month (naming the one
+  on file), fewer than one order or more than the client has unbilled
+  (`unbilledOrders()`), and an amount of zero. The New invoice form drafts the
+  unbilled count at the client's average per-order rate (`draftFor()`), dated
+  today if this month has no invoice for the client, otherwise the last day of
+  the latest month since its first invoice that has none; when every month has
+  one it says so under the date instead. The id is `INV-<year>-<month>` plus a
   two-digit number (`nextId(prefix, taken, 2)`). `sendRefusal()` refuses one
   already sent and a client with no billing email, and `sendInvoice()` records
   `sent`; the screen then opens a prefilled `mailto:` until the server mails it.
@@ -573,7 +577,8 @@ A module imports only from its own layer or the ones below it.
 - Tests live in two folders: `tests/repo` holds the repository rules (comments
   and documents, seed writes, path collisions, date formatting) and
   `tests/domain` the domain rules (permissions, roles, status moves, ratings,
-  order writes, leads, money, invoices, payroll, pay runs). There are no tests
+  order writes, leads, hiring, money, invoices and their writes, payroll, pay
+  runs, loans, the single-key switch). There are no tests
   of features, and `tests/repo/paths.test.ts` fails on a `*.test.ts` anywhere
   else. `tests/domain/setup.ts` puts every store back to its seed and the clock
   back on `SEED_NOW` after each test; a test that needs another instant calls
@@ -698,17 +703,40 @@ them off. They do nothing while a field or another dialog has focus.
 
 **Theme** is `body.dark`, kept per person (`titlecrm.theme.<personId>`) and
 falling back to the system's `prefers-color-scheme` until they choose
-(`SessionProvider`). Every colour is a token with a `body.dark` value: a
-literal colour in a rule or a component is a defect. Dark text on the brand
-colour uses `--bg`, as the pay-run steps do, because white on it is under 3:1.
+(`SessionProvider`). A colour a component or a new rule needs is a token with
+a `body.dark` value, not a literal. Nothing checks that by itself: `design.css`
+still carries literal colours in some of its rules (the brand-tinted glows,
+the dashed empty avatar), and a few primitives keep one (the dialog and sheet
+scrims, the primary button's glow). What is enforced is the result:
+`npm run smoke` runs axe on every route in light and dark and fails below AA.
+Dark text on the brand colour uses `--bg`, as the pay-run steps do, because
+white on it is under 3:1.
 
 **Phones.** Below 820 px anyone without `all` gets `BottomNav` — My work,
 Orders, Leave, My payslips and More, which opens the drawer — and the page and
 its toasts sit above it. Queue actions and bottom-nav items are 44 px tall;
 everything else keeps the 24 px AA floor that `npm run smoke` checks with axe
 in light, dark and 420 px. A checkbox is an 18 px box in a 24 px hit area.
-`MatrixTable` scrolls in its own box with its first column pinned; the hiring
-board stacks below 561 px.
+`MatrixTable` scrolls in its own box with its first column pinned, so the
+first column is the row's name (the Assigned pivots carry no rank column for
+that reason), and a first column that would fill a phone's box is capped
+there (Roles' Permission column is `40vw` below 561 px); the hiring board
+stacks below 561 px.
+
+## Security headers and the gallery
+
+`vercel.json` sends a Content-Security-Policy (scripts, fonts and connections
+from the app's own origin only, inline styles allowed, no framing), `Referrer-Policy: same-origin`, `nosniff` and a
+Permissions-Policy. `npm run smoke` applies the same CSP to every response it
+serves (read from `vercel.json`, so the two cannot drift) and fails on a
+violation. `tests/repo/hygiene.test.ts` fails on `dangerouslySetInnerHTML` or
+`.innerHTML` under `src/`, and on a `VITE_` variable whose name looks like a
+secret (`SECRET`, `TOKEN`, `KEY`, `PASSWORD`, `PRIVATE`), because every
+`VITE_` value is bundled into the page.
+
+`/gallery` (`src/app/Gallery.tsx`) shows the shared components on one page
+for development. The route exists only under `import.meta.env.DEV`
+(`src/app/router.tsx`), so it is not in `dist`.
 
 ## No comments, no docs
 
