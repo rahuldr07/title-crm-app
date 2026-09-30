@@ -12,8 +12,11 @@ export const SHORTCUTS = [
 export type SingleKey = Exclude<(typeof SHORTCUTS)[number]['key'], 'Enter' | 'Ctrl K'>
 
 const stored = (personId: string) => `titlecrm.singleKeys.${personId}`
+const chosen = new Map<string, boolean>()
 
 export function singleKeysOn(personId: string): boolean {
+  const kept = chosen.get(personId)
+  if (kept !== undefined) return kept
   try {
     return localStorage.getItem(stored(personId)) !== 'off'
   } catch {
@@ -22,6 +25,7 @@ export function singleKeysOn(personId: string): boolean {
 }
 
 export function setSingleKeys(personId: string, on: boolean) {
+  chosen.set(personId, on)
   try {
     localStorage.setItem(stored(personId), on ? 'on' : 'off')
   } catch {
