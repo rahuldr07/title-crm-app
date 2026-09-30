@@ -24,6 +24,8 @@ export function recordPayment(actor: Actor, invoiceId: string, amount: number): 
 function draftProblem({ cl, issued, orders, amt }: InvoiceDraft, client: Client, all: Invoice[]): string | null {
   if (!isDate(issued)) return 'The day it is issued, as a date.'
   const m = monthLabel(issued)
+  if (monthIndex(issued) > monthIndex(now()))
+    return `${m} has not begun — an invoice is for a month that has ended or is under way, so date it ${monthLabel(now())} or earlier.`
   const clash = all.find((i) => i.cl === cl && i.m === m)
   if (clash) return `${cl} already has ${clash.id} for ${m} — record a payment against it, or choose another month.`
   const unbilled = unbilledOrders(client, all)

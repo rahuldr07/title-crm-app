@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CLIENTS } from '@/data/catalog'
 import { saveClient } from '@/domain/company/clients'
-import { invoicesNow } from '@/domain/invoices/invoices'
+import { draftFor, invoicesNow } from '@/domain/invoices/invoices'
 import { issueInvoice, sendInvoice, sendRefusal } from '@/domain/invoices/invoiceWrites'
 import { now } from '@/shared/lib/clock'
 import { must } from './must'
-import { setClock } from './clock'
+import { resetClock, setClock } from './clock'
 
 const BILLING = { id: 'hw', r: 'admin' }
 const LEAD = { id: 'sk', r: 'lead' }
@@ -54,6 +54,43 @@ describe('issuing an invoice', () => {
       paid: 0,
       st: 'open',
     })
+  })
+})
+
+describe('the month an invoice is for', () => {
+  const offer = (n: string) => draftFor(client(n), invoicesNow())
+
+  it('refuses a month that has not begun, and says which month to date it in', () => {
+    expect(issueInvoice(BILLING, draft('NTC', 1, 100, new Date(2026, 9, 1))).refused).toBe(
+      'Oct 2026 has not begun — an invoice is for a month that has ended or is under way, so date it Sep 2026 or earlier.',
+    )
+    expect(register()).not.toContain('INV-2026-1001')
+  })
+
+  it('takes the month under way', () => {
+    expect(issueInvoice(BILLING, draft('NTC', 1, 100, new Date(2026, 8, 30))).refused).toBeNull()
+  })
+
+  it('drafts today while the month under way has no invoice', () => {
+    expect(offer('NTC')).toMatchObject({ issued: new Date(2026, 8, 3), orders: 1, why: null })
+  })
+
+  it('drafts the last day of the latest month with none, never a later month', () => {
+    setClock(() => new Date(2026, 9, 3, 12))
+    expect(issueInvoice(BILLING, draft('NTC', 1, 100, new Date(2026, 9, 3))).refused).toBeNull()
+    expect(offer('NTC')).toMatchObject({ issued: new Date(2026, 8, 30), why: null })
+  })
+
+  it('says why nothing is left once every month has an invoice', () => {
+    resetClock()
+    expect(offer('NTC')).toMatchObject({
+      issued: null,
+      why: 'NTC has an invoice for every month from Mar 2026 to Aug 2026, so nothing is left to invoice until Sep 2026 begins.',
+    })
+  })
+
+  it('drafts today for a client with no invoices yet', () => {
+    expect(draftFor({ ...client('MGR'), n: 'Acme Title' }, invoicesNow()).issued).toEqual(new Date(2026, 8, 3))
   })
 })
 

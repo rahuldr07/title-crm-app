@@ -145,14 +145,28 @@ export const perOrderRate = (cl: string, list: Invoice[]): number => {
   return n ? sumBy(mine, 'amt') / n : 0
 }
 
-function firstFreeDay(cl: string, list: Invoice[]): Date {
-  const taken = new Set(list.filter((i) => i.cl === cl).map((i) => i.m))
-  let d = midnight(now())
-  while (taken.has(monthLabel(d))) d = new Date(d.getFullYear(), d.getMonth() + 1, 1)
-  return d
+const lastDayBefore = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 0)
+
+function latestFreeDay(mine: Invoice[], today: Date): Date | null {
+  const taken = new Set(mine.map((i) => i.m))
+  const first = Math.min(monthIndex(today), ...mine.map((i) => i.mi))
+  for (let d = today; monthIndex(d) >= first; d = lastDayBefore(d)) if (!taken.has(monthLabel(d))) return d
+  return null
 }
 
-export function draftFor(client: Client, list: Invoice[]): InvoiceDraft {
+export function draftFor(client: Client, list: Invoice[]) {
+  const mine = list.filter((i) => i.cl === client.n).sort((a, b) => a.mi - b.mi)
+  const today = midnight(now())
+  const issued = latestFreeDay(mine, today)
   const orders = unbilledOrders(client, list)
-  return { cl: client.n, issued: firstFreeDay(client.n, list), orders, amt: r2(orders * perOrderRate(client.n, list)) }
+  const next = monthLabel(new Date(today.getFullYear(), today.getMonth() + 1, 1))
+  return {
+    cl: client.n,
+    issued,
+    orders,
+    amt: r2(orders * perOrderRate(client.n, list)),
+    why: issued
+      ? null
+      : `${client.n} has an invoice for every month from ${mine[0]?.m} to ${monthLabel(today)}, so nothing is left to invoice until ${next} begins.`,
+  }
 }

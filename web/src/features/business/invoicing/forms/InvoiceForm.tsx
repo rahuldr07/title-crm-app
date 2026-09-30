@@ -17,7 +17,7 @@ import { invoiceSchema } from './invoiceSchema'
 
 const typedDraft = (client: Client, all: Invoice[]) => {
   const d = draftFor(client, all)
-  return { cl: d.cl, issued: fmtDate(d.issued), orders: String(d.orders), amt: d.amt.toFixed(2) }
+  return { cl: d.cl, issued: d.issued ? fmtDate(d.issued) : '', orders: String(d.orders), amt: d.amt.toFixed(2) }
 }
 
 export function InvoiceForm({
@@ -60,7 +60,11 @@ export function InvoiceForm({
         <Field label="Client" name="cl">
           <Combobox field value={cl} onChange={pick} options={clients.map((c) => [c.n, c.n] as const)} />
         </Field>
-        <Field label="Issued" name="issued" hint="One invoice a month per client; the day sets the month.">
+        <Field
+          label="Issued"
+          name="issued"
+          hint={(client && draftFor(client, all).why) ?? 'One invoice a month per client; the day sets the month.'}
+        >
           <DatePicker field zone={TZ} />
         </Field>
         <Field
