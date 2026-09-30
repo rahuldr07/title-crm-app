@@ -9,7 +9,7 @@ const ROUTES = ['mywork', 'orders', 'leave', 'mypay']
 const item =
   'flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-center text-eyebrow font-semibold text-ink'
 
-export function BottomNav({ current, onMore }: { current: string; onMore: () => void }) {
+export function BottomNav({ current, onMore }: { current: string; onMore: (el: HTMLButtonElement) => void }) {
   const { me } = useSession()
   const navigate = useGo()
   const items = visibleNav(me).flatMap((g) => g.t)
@@ -37,7 +37,7 @@ export function BottomNav({ current, onMore }: { current: string; onMore: () => 
           {label}
         </Anchor>
       ))}
-      <Press className={item} label="More" aria-haspopup="dialog" onClick={onMore}>
+      <Press className={item} label="More" aria-haspopup="dialog" onClick={(e) => onMore(e.currentTarget)}>
         <span aria-hidden className="text-lead">
           ⋯
         </span>

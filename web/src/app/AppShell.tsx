@@ -97,6 +97,7 @@ export function AppShell() {
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)
+  const more = useRef<HTMLButtonElement | null>(null)
 
   const shown = useRef(pathname)
   const arrived = useRef(false)
@@ -150,7 +151,8 @@ export function AppShell() {
                   title="Navigation"
                   onCloseAutoFocus={(e) => {
                     e.preventDefault()
-                    if (document.activeElement === document.body) burger.current?.focus()
+                    if (document.activeElement === document.body) (more.current ?? burger.current)?.focus()
+                    more.current = null
                   }}
                 >
                   {side}
@@ -177,7 +179,13 @@ export function AppShell() {
                   <Outlet />
                 </TenantScope>
               </main>
-              {bottomNav ? <BottomNav current={current} onMore={() => setOpen(true)} /> : null}
+              {bottomNav ? <BottomNav
+                  current={current}
+                  onMore={(el) => {
+                    more.current = el
+                    setOpen(true)
+                  }}
+                /> : null}
             </div>
             <CommandPalette open={palette} onOpenChange={setPalette} landing={main} onHelp={help} />
           </div>
