@@ -4497,6 +4497,407 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/company:
+    get:
+      tags:
+      - company
+      summary: Company
+      operationId: company_company
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/company/change:
+    post:
+      tags:
+      - company
+      summary: Change Company
+      operationId: company_change_company
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyUpdate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/company/holidays:
+    get:
+      tags:
+      - company
+      summary: Holidays
+      operationId: company_holidays
+      parameters:
+      - name: year
+        in: query
+        required: true
+        schema:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+          title: Year
+      - name: calendar
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/Calendar'
+          - type: 'null'
+          title: Calendar
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HolidayOut'
+                title: Response Company Holidays
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/company/holidays/add:
+    post:
+      tags:
+      - company
+      summary: Add Holiday
+      operationId: company_add_holiday
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/company/holidays/{holiday_id}/remove:
+    post:
+      tags:
+      - company
+      summary: Remove Holiday
+      operationId: company_remove_holiday
+      parameters:
+      - name: holiday_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Holiday Id
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /health/live:
     get:
       tags:
@@ -4800,6 +5201,12 @@ components:
       - uri
       - qr_svg
       title: AuthenticatorSetupOut
+    Calendar:
+      type: string
+      enum:
+      - staff
+      - client
+      title: Calendar
     ChallengeOut:
       properties:
         next:
@@ -4815,6 +5222,92 @@ components:
       - next
       - methods
       title: ChallengeOut
+    ClientZone:
+      type: string
+      enum:
+      - America/New_York
+      - America/Chicago
+      - America/Denver
+      - America/Phoenix
+      - America/Los_Angeles
+      - America/Anchorage
+      - Pacific/Honolulu
+      title: ClientZone
+    CompanyOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        slug:
+          type: string
+          title: Slug
+        status:
+          type: string
+          title: Status
+        plan:
+          type: string
+          title: Plan
+        seats:
+          type: integer
+          title: Seats
+        seats_used:
+          type: integer
+          title: Seats Used
+        home_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Home State
+        staff_tz:
+          type: string
+          title: Staff Tz
+        client_tz:
+          type: string
+          title: Client Tz
+        date_format:
+          $ref: '#/components/schemas/DateFormat'
+      type: object
+      required:
+      - id
+      - name
+      - slug
+      - status
+      - plan
+      - seats
+      - seats_used
+      - home_state
+      - staff_tz
+      - client_tz
+      - date_format
+      title: CompanyOut
+    CompanyUpdate:
+      properties:
+        home_state:
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Home State
+        staff_tz:
+          anyOf:
+          - $ref: '#/components/schemas/StaffZone'
+          - type: 'null'
+        client_tz:
+          anyOf:
+          - $ref: '#/components/schemas/ClientZone'
+          - type: 'null'
+        date_format:
+          anyOf:
+          - $ref: '#/components/schemas/DateFormat'
+          - type: 'null'
+      type: object
+      title: CompanyUpdate
     CsrfOut:
       properties:
         token:
@@ -4824,6 +5317,14 @@ components:
       required:
       - token
       title: CsrfOut
+    DateFormat:
+      type: string
+      enum:
+      - dd MMM yyyy
+      - dd/MM/yyyy
+      - MM/dd/yyyy
+      - yyyy-MM-dd
+      title: DateFormat
     EmailChangeCreate:
       properties:
         email:
@@ -4919,6 +5420,50 @@ components:
       - holds
       - sources
       title: HolderOut
+    HolidayCreate:
+      properties:
+        day:
+          type: string
+          format: date
+          title: Day
+          examples:
+          - '2026-10-02'
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Name
+        calendar:
+          $ref: '#/components/schemas/Calendar'
+      type: object
+      required:
+      - day
+      - name
+      - calendar
+      title: HolidayCreate
+    HolidayOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        day:
+          type: string
+          format: date
+          title: Day
+        name:
+          type: string
+          title: Name
+        calendar:
+          $ref: '#/components/schemas/Calendar'
+      type: object
+      required:
+      - id
+      - day
+      - name
+      - calendar
+      title: HolidayOut
     InviteCreate:
       properties:
         email:
@@ -5544,6 +6089,12 @@ components:
       required:
       - recovery_codes
       title: SignedInOut
+    StaffZone:
+      type: string
+      enum:
+      - Asia/Kolkata
+      - UTC
+      title: StaffZone
     StepUpOut:
       properties:
         until:

@@ -1,0 +1,45 @@
+from datetime import date
+
+from sqlalchemy import select
+
+from titlecrm.core.context import RequestContext
+from titlecrm.modules.auth import seats_in_use
+from titlecrm.modules.company.models import CompanySettings, Holiday
+from titlecrm.modules.company.schemas import CompanyOut, HolidayFilter, HolidayOut
+from titlecrm.modules.tenants import current_workspace
+
+
+async def company(ctx: RequestContext) -> CompanyOut:
+    ctx.require("company.view")
+    return await _profile(ctx)
+
+
+async def _profile(ctx: RequestContext) -> CompanyOut:
+    tenant = await current_workspace(ctx)
+    found = (await ctx.db.scalars(select(CompanySettings))).one()
+    return CompanyOut(
+        id=tenant.id,
+        name=tenant.name,
+        slug=tenant.slug,
+        status=tenant.status,
+        plan=tenant.plan,
+        seats=tenant.seats,
+        seats_used=await seats_in_use(ctx),
+        home_state=found.home_state,
+        staff_tz=found.staff_tz,
+        client_tz=found.client_tz,
+        date_format=found.date_format,
+    )
+
+
+async def holidays(ctx: RequestContext, wanted: HolidayFilter) -> list[HolidayOut]:
+    ctx.require("company.view")
+    query = select(Holiday).where(
+        Holiday.removed_at.is_(None),
+        Holiday.day >= date(wanted.year, 1, 1),
+        Holiday.day <= date(wanted.year, 12, 31),
+    )
+    if wanted.calendar is not None:
+        query = query.where(Holiday.calendar == wanted.calendar)
+    rows = await ctx.db.scalars(query.order_by(Holiday.day, Holiday.calendar))
+    return [HolidayOut.model_validate(row) for row in rows]

@@ -25,6 +25,7 @@ EXCLUDED = {
     "0010": ("constraint-missing-not-valid",),
     "0011": ("require-concurrent-index-creation",),
     "0012": ("constraint-missing-not-valid", "require-concurrent-index-creation"),
+    "0014": ("constraint-missing-not-valid",),
 }
 
 __all__ = [

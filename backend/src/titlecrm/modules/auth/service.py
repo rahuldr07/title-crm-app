@@ -42,6 +42,7 @@ from titlecrm.modules.auth.schemas import (
     SignInPolicyOut,
     SignInPolicyUpdate,
 )
+from titlecrm.modules.auth.seats import claim_seat
 
 SENT = "A reset or its link went out moments ago; wait a minute."
 
@@ -50,6 +51,7 @@ async def invite_account(ctx: RequestContext, email: str, name: str) -> InvitedO
     ctx.require("auth.accounts.invite")
     await ctx.set_command("auth.invite_account")
     address = normal_email(email)
+    await claim_seat(ctx)
     made = await ctx.db.scalar(
         insert(Account)
         .values(
@@ -263,3 +265,19 @@ async def approve_second_factor_reset(ctx: RequestContext, reset: UUID) -> Secon
         ctx, "second_factor_reset.approved", account, {"reset": str(reset), "by": str(ctx.user_id)}
     )
     return SecondFactorResetOut.model_validate(done, from_attributes=True)
+
+
+async def send_first_invite(ctx: RequestContext) -> InvitedOut | None:
+    await ctx.set_command("tenants.first_invite")
+    row = (
+        await ctx.db.execute(
+            select(Account.id, Account.email, Account.name).where(
+                Account.status == AccountStatus.INVITED
+            )
+        )
+    ).one_or_none()
+    if row is None:
+        return None
+    expires = await send_link(ctx, row.id, LinkPurpose.INVITE, row.email, row.name)
+    await record(ctx, "invite.created", row.id)
+    return InvitedOut(account_id=row.id, email=row.email, expires_at=expires)

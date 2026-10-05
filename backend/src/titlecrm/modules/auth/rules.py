@@ -173,3 +173,13 @@ def may_change_passkeys(withheld: bool, passkeys: int) -> Refusal | None:
 
 def keeps_a_factor(passkeys: int, authenticator: bool) -> bool:
     return passkeys > 0 or authenticator
+
+
+def seat_refusal(in_use: int, seats: int) -> Refusal | None:
+    if in_use < seats:
+        return None
+    return Refusal(
+        RefusalKind.CONFLICT,
+        "auth.seats_full",
+        f"All {seats} seats are taken; disable someone or ask for more seats.",
+    )
