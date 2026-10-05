@@ -1507,11 +1507,9 @@ A rule that only lives in this file will be broken. Each rule below has a check 
 
 The architecture does not decide these; the tasks that depend on them wait for the owner.
 
-- Hard versus soft blocks in assignment, and what "Assign anyway" may override (BE-17).
 - Who approves leave, overtime, corrections, swaps, loans, payroll and publishing (BE-09, BE-25 to
   BE-28).
 - The conflict rule for a person in several departments (BE-09).
-- Seats versus headcount (BE-12, BE-13).
 - One invoice per delivered order or one per client per month, and how invoices reach clients
   (BE-22).
 - Business hours and whose holidays drive the SLA clock (BE-16).

@@ -1,0 +1,596 @@
+# Title CRM — backend tasks
+
+The backend plan for an agent, written on 25 Sep 2026 from the owner's planning discussion (PRD review,
+language choice, library research, sign-in design, architecture review). Nothing here is built yet.
+The design the tasks implement is `ARCHITECTURE.md` in this folder. The frontend's own list is the root
+`TASKS.md`; the repository map and cross-folder rules are in the root `CLAUDE.md`, and the front end's
+invariants are in `web/CLAUDE.md`.
+
+## How to use this list
+
+- Work is `backend/` only, plus `contracts/` for the API contract. The backend takes over database
+  migrations and the row-level-security script from `web/server` (see root `CLAUDE.md`).
+- Start a task only when asked. Do the tasks a task depends on first.
+- Status is one of: Not started, In progress, Blocked, In review, Done. Update it here when it changes.
+- Build every task to `ARCHITECTURE.md`. A task that needs a rule the architecture does not state adds
+  it there in the same change.
+- The decisions below are settled; build on them rather than reopening them. Library versions are the
+  pins researched on 25 Sep 2026: re-check the latest release and security advisories before installing.
+- The owner gave Claude a free hand on library choices: when a new library is needed, research it
+  (PyPI, GitHub, official docs, advisories), pick one with a pinned version and a named runner-up, and
+  flag anything too new for production. Ask the owner only about non-library decisions (hosting, spend).
+
+## Product context
+
+- Title CRM is a multi-tenant B2B SaaS for US title-search and abstract companies whose production team
+  (about 28 people per company) works from India. Scope document: `Title-CRM-PRD.pdf` (17 Sep 2026),
+  written against the prototype.
+- Modules: order intake from email (AI extracts fields, a person confirms); the order pipeline
+  (Search → Search QC → Typing → Typing QC → RTS, with exception branches Doc Req, Hold, Fee Approval,
+  Eff Date, Clarification, Canceled); a rules-based assignment engine; the SLA clock; invoicing in USD;
+  leads; a full India HRMS (attendance, leave, payroll with PF/ESI/PT/TDS, payslips, statutory files,
+  full-and-final, loans, petty cash, recruitment); county link monitoring; reports; integrations;
+  company settings; a platform-owner console with plans and seats.
+- Scale: about 90 orders a day per company, 5 stages each, up to about 100 companies. Users are mostly
+  in India; data is hosted in the US.
+- Current state: `web/` is the React 19 + TypeScript front end, running on bundled seed data. The
+  business rules live in `web/src/domain` (6,118 lines in 61 files: assignment engine, orders,
+  payroll, attendance, leave and more) and must move to Python. Their tests (57 files, 7,167 lines)
+  were removed in commit `d941705` ("Keep only the repository-rule tests"); the last commit that has
+  them is `d941705^`, and BE-10 reads them from there. The rules read module-level stores, seed
+  arrays and a pinned clock rather than their arguments, so most of the port is a rewrite with
+  explicit inputs, not a transliteration (`ARCHITECTURE.md` section 13).
+  `web/server` is a Hono + Drizzle + Postgres RLS prototype API that the backend replaces;
+  `web/server/db/rls.sql` is the row-level-security reference.
+
+## Decisions (settled)
+
+1. **Language: Python 3.14 with FastAPI.** The owner chose it. Research had scored TypeScript highest
+   (8/10) because the rules could move to the server unchanged; FastAPI scored 6/10, mainly for the
+   rule port. So the port is done with golden-file parity tests (BE-10).
+2. **All business logic runs on the server.** Browser previews (new-order due date and price, payroll
+   settings, leave "days would remain", loan limits) call server preview endpoints, so each rule has
+   one implementation.
+3. **Company isolation stays in PostgreSQL row-level security**, set per transaction.
+4. **Sign-in is built in-house**, with accounts created only by an admin. No hosted identity provider
+   (WorkOS was dropped: no client company needs SSO yet). SSO comes later through Keycloak as a broker.
+5. **2FA is optional at launch, per company** (owner decision, 29 Sep 2026; it was "required for
+   everyone"). Each company has a sign-in policy, `second_factor_required`, off by default: with it
+   off, someone who has no second factor signs in with the password alone, and anyone may still set
+   up an authenticator or passkey, which is then always asked for. An admin turns the policy on
+   (`POST /api/auth/sign-in-policy/change`, capability `auth.sign_in_policy.manage`, step-up); from then on
+   everything below applies. Requiring it for everyone is planned for a later version. Passkeys still
+   ship at launch.
+6. **Hosting is undecided but will not be AWS.** It must run an API container, a job worker and a PDF
+   worker, managed PostgreSQL 16+ in a US region, and an S3-compatible bucket.
+7. **Structure:** a modular monolith. One codebase and one image, run as the API, a default worker
+   and a PDF worker. Twenty-three modules, one per business concept (tenants, auth, permissions,
+   audit, company, staff, clients, counties, attendance, leave, loans, petty_cash, recruitment,
+   payroll, sla, assignment, orders, intake, leads, invoices, notifications, integrations, reports),
+   in dependency groups with declared edges and no cycles. Inside a module: `router.py` → `service.py`
+   (permission, load, pure rules, write, queue jobs) → `rules.py` (pure) and `models.py`; other
+   modules only through `__init__.py`. No repositories, unit of work, DI container or event bus.
+   The full design, with the reason for each rule and the check that enforces it, is
+   `ARCHITECTURE.md`.
+8. **Frozen records:** approved pay runs, payslips and issued invoices are stored as immutable
+   snapshots in insert-only tables; corrections are new rows. Store facts, outside identifiers,
+   decisions and values a later rule change must not rewrite; compute display values at read time.
+9. **Two time zones per company:** `staff_tz` (`Asia/Kolkata`) for shifts, attendance, leave, payroll
+   and daily targets; `client_tz` (`America/New_York`) for order receipt and the SLA clock.
+10. **Side effects are transactional jobs:** a job is queued on the same connection as the business
+    write (Procrastinate), carries only typed facts, and calls outside systems with no transaction
+    open. Outgoing email and webhooks keep a frozen payload so a retry sends the same content.
+
+## Stack (pins as of 25 Sep 2026)
+
+| Area | Pick | Notes · runner-up |
+|---|---|---|
+| Runtime | Python 3.14 (supported to Oct 2030), uv 0.12.19 (≥0.12.18) | Lockfile with hashes; `exclude-newer = "7 days"` cooldown against supply-chain attacks |
+| Web framework | FastAPI 0.141.1 (pin exactly), Starlette 1.6.0 (pin `>=1.6.0` ourselves) | Uvicorn 0.54.0 `[standard]` (uvloop 0.22.1, httptools 0.8.0), Uvicorn's own worker supervisor, no Gunicorn · runner-up Granian 2.8.3 |
+| Validation | Pydantic 2.13.5 only (no msgspec), pydantic-settings 2.15.0 | Request/response models separate from ORM models |
+| Database | SQLAlchemy 2.0.54 (`>=2.0.54,<2.1`) until a 2.1.x patch release has aged, then 2.1 async, on psycopg 3.3.6 (`psycopg[c]` in production) | SQLAlchemy's own pool; psycopg_pool 3.3.3 only for Procrastinate; no pooler at launch, PgBouncer 1.26.0 in transaction mode later · runner-up asyncpg 0.31.0 |
+| Migrations | Alembic 1.20.0 (sync psycopg in `env.py`, configured in `pyproject.toml`) | in-house helpers in `migrations/helpers.py` for row-level security, grants and the audit trigger, checked by the catalog tests; Squawk 2.65 and pytest-alembic 0.12.1 in the test gate · runner-up Atlas Pro |
+| Jobs and schedules | Procrastinate 3.10.0 (`==3.10.*`) | Enqueue on the SQLAlchemy connection so jobs commit with the business write; cron is UTC-only; no dashboard · runner-up DBOS 3.1.0 |
+| Permissions and audit | Built in PostgreSQL (no library) | See BE-09 · runner-up Cedar via cedarpy 4.12.1; OpenFGA 1.21.0 only if relationship-based sharing appears |
+| API contract → React | FastAPI OpenAPI 3.1 → Hey API `@hey-api/openapi-ts` 0.99.0 (pin exactly; run with TypeScript 6.0.3, it crashes on TypeScript 7) | oasdiff 1.32.1 breaking-change gate (`review: false`), Schemathesis 4.28.0 in-process · runner-up Orval 8.37.0. The frontend list (A1) currently says openapi-typescript: reconcile in BE-04 |
+| Money, time, calendars | stdlib `decimal` + PostgreSQL `numeric(14,2)`; `zoneinfo` + tzdata 2026.4 (pinned); Babel 2.18.0 for en_IN lakh/crore formatting | holidays 0.105 only as seed data for editable holiday tables; SLA calendar and payroll rules in-house; amount-in-words in-house · runner-up whenever 0.10.5 (inside the SLA engine only) |
+| PDFs | WeasyPrint 70.0 + Jinja2 3.1.6 + pikepdf 10.13.0 (payslip encryption and merging) | Own worker process, concurrency 1 or a process pool, never threads; allow-list URL fetcher; no Ghostscript in the image · runner-up Typst |
+| PDF reading | pypdfium2 5.13.0 (text, page images) + pypdf 6.19.0 (split, merge, decrypt) | Run in isolated processes with time and memory limits; Claude reads scanned pages; OCRmyPDF 17.12.1 only if searchable archives are needed · runner-up docling 2.130.0 |
+| Spreadsheets | XlsxWriter 3.2.9 (write, `strings_to_formulas=False`), python-calamine 0.8.2 (read) | openpyxl 3.1.5 only to fill existing templates; xlwt 1.3.0 only for the ESIC `.xls` file |
+| Email | Resend (Python SDK 2.47.0) for sending and receiving | Templates: MJML via mrml 0.2.4 → Jinja2 → css-inline; parse inbound MIME with the stdlib `email` package, recursing into attached messages · runner-up Postmark |
+| AI extraction | anthropic 1.8.0 (`>=1.8,<2`), model `claude-sonnet-5` | Structured outputs via `messages.parse`, inline PDFs, `inference_geo="us"`, cached static prompt, no agent framework; pydantic-evals 2.50.0 (dev) for accuracy · runner-up PydanticAI |
+| HTTP and retries | httpx2 2.13.1 (≥2.12; the anthropic SDK uses it), stamina 26.1.0 (honours `Retry-After`) | Instrument httpx2, not httpx; don't use niquests |
+| Integrations | Slack: slack-bolt 1.30.0 + slack-sdk 3.44.1; QuickBooks Online, Gmail (google-auth 2.58.1) and Microsoft Graph (msal 1.39.0): thin async clients on httpx2 | Zapier: REST-hook endpoints + zapier-platform-cli 19.1.0; outgoing webhooks: standardwebhooks 1.1.0, delivered by Procrastinate · runner-up Svix |
+| Testing | pytest 9.1.1, pytest-asyncio 1.4.0 (one shared loop), testcontainers 4.15.0, polyfactory 3.3.0, hypothesis 6.168.1, schemathesis 4.28.0, inline-snapshot 0.35.4, time-machine 3.5.1 | Playwright and OWASP ZAP for sign-in end-to-end tests |
+| Code quality | ruff 0.16.9, Pyrefly 1.3.1 with a committed preset, import-linter 2.15, prek 0.5.3 | runner-up basedpyright 1.40.1; re-evaluate ty when it reaches 1.0 |
+| Observability | OpenTelemetry 1.44.0 / 0.65b0 (FastAPI instrumentation ≥0.64b0), sentry-sdk 2.70.0 with `OTLPIntegration` (≥2.63.0, `include_local_variables=False`), structlog 26.1.0 | runner-up Logfire 5.1.0 as backend |
+| Field encryption | Tink 1.16.1: per-tenant keysets wrapped by the host's key service, HMAC lookup indexes | For PAN, Aadhaar, bank details and TOTP seeds; if the host has no key service, OpenBao or Infisical holds the master key · runner-up cryptography 50.0.1 AES-GCM envelope |
+| Rate limiting | limits 5.8.0 (request floods only, in memory; Valkey later) | Login failure counters live in PostgreSQL (BE-08) |
+| Secrets and supply chain | Infisical (unless the host has a secret store), read through pydantic-settings; osv-scanner 2.6.0 + Dependabot; syft 1.52.0 SBOMs; gitleaks 8.30.1; zizmor 1.30.1 | Pin GitHub Actions by commit SHA |
+| Object storage | Any S3-compatible bucket (for example Cloudflare R2) | Client library to be chosen with the host (BE-11) |
+
+**The cooldown decides the installed version.** `exclude-newer = "7 days"` resolves every pin to the
+newest release at least a week old, so a pin published in the last week installs its predecessor
+until it ages in. On 25 Sep 2026 that meant Procrastinate 3.9.0, Starlette 1.6.0, Uvicorn 0.53.0,
+psycopg 3.3.5 and ruff 0.16.8; `pyproject.toml` pins with ranges that admit both, and `uv lock
+--upgrade` moves forward on its own. Never exempt a package from the cooldown. The security
+minimums below are uv `constraint-dependencies`.
+
+**Security minimums:** Starlette ≥1.3.1, python-multipart ≥0.0.31, h11 ≥0.16.0, anyio ≥4.14.2,
+uv ≥0.12.18, pyasn1 ≥0.6.4, cryptography ≥50.0.1, cbor2 ≥6.1.4, PyJWT ≥2.13 if ever used,
+Authlib ≥1.7.1 when SSO arrives (1.8.0 moved to httpx2).
+
+**Rejected, with the reason:** sqlalchemy-declarative-extensions (no row-level-security policies,
+and a second declaration of grants beside the migration that the catalog tests already check);
+SQLModel (cannot install with SQLAlchemy 2.1); Advanced Alchemy (open 2.1
+bugs); sqlalchemy-tenants and fastapi-rls (wrong model or immature); alembic_utils (unmaintained);
+pgroll and migra (stalled or deprecated); Celery, Dramatiq, SAQ, ARQ (Redis, no transactional enqueue;
+ARQ maintenance-only); SQLAlchemy-Continuum (requires SQLAlchemy < 2.1); Cerbos (deny precedence wrong for
+this model); Permit.io, Topaz, Casbin (vendor or maintenance risk); supa_audit (archived); PyMuPDF and borb
+(AGPL); unstructured (no Python 3.14); marker (model licence); num2words (versions 0.5.15 and 0.5.16 were
+malware); simpleeval and asteval (sandbox escapes; use cel-python if tenant formulas are ever needed);
+python-quickbooks, google-api-python-client, msgraph-sdk (dormant, synchronous or oversized);
+openapi-fetch and openapi-react-query (maintenance mode); Optic (archived); fastapi-users (maintenance
+mode, stores raw tokens, no MFA); starsessions (session-fixation fix unreleased); passlib (unmaintained).
+
+## Sign-in design (built in-house)
+
+Baseline: OWASP ASVS 5.0.0 Level 2 plus 12 Level 3 items, with NIST SP 800-63B-4 supplying the
+numbers. Every rule maps to GLBA (16 CFR 314.4), SOC 2 CC6/CC7, India's DPDP Rules 6–8 and CERT-In.
+
+- **Accounts:** created only by an admin; no public sign-up. Email-first login, using a narrow
+  `SECURITY DEFINER` lookup function because the tenant is unknown before sign-in. Every India staff
+  member needs their own mailbox. An identities table (provider, issuer, subject) lets SSO be added
+  later; SSO users are keyed by (issuer, subject), never by email. The session row records how the user
+  signed in, and each tenant has a sign-in policy.
+- **Passwords:** pwdlib 0.3.1 on argon2-cffi 25.1.0 / argon2-cffi-bindings 26.1.0. Argon2id with explicit
+  parameters: 64 MiB memory, 3 passes, parallelism 4, 16-byte salt, 32-byte hash. Hash in worker threads
+  behind `CapacityLimiter(4)`. Pepper: HMAC-SHA-256 with a key held in the host's key service, key version
+  stored in the hash string (a small custom pwdlib hasher). Rehash on login with `verify_and_update` and a
+  conditional UPDATE. Rules: NFC normalisation; 15–128 characters; no composition rules, no expiry;
+  reject context words (tenant name, "titlecrm", the user's name or email) plus digits and symbols;
+  reject passwords in Have I Been Pwned (padded range API; if it is down, accept and re-check at the next
+  sign-in); reject zxcvbn scores below 3 (zxcvbn 4.5.0 errors above 72 characters and keeps shared state,
+  so lock around it); a @zxcvbn-ts/core 4.2.0 strength meter in React; disable the password after 50
+  consecutive failures. Argon2id is not NIST-approved: record it as a documented deviation.
+  Runner-up: cryptography 50.0.1 Argon2id. Better Auth hashes can be verified with `hashlib.scrypt`
+  (N=16384, r=16, p=1, NFKC, `maxmem` ≥64 MiB), but no real users exist to migrate.
+- **2FA:** optional per company until a later version (decision 5); with the company's policy on,
+  required for everyone and no "remember this device" skip.
+  - Passkeys at launch: `webauthn` (py_webauthn) 3.0.0 on the server, `@simplewebauthn/browser` 14.0.0
+    in React. Require user verification and check the credential belongs to the user. Admins and
+    platform staff must use passkeys or security keys. Freeze the passkey RP ID now. Before making passkeys
+    mandatory for staff, test on the India production floor (phone passkeys need Bluetooth on the desktop;
+    remote desktop and VDI need WebAuthn redirection). Runner-up: python-fido2 2.2.1.
+  - Authenticator codes: pyotp 2.10.0 plus an in-house replay check (store the last accepted time step);
+    seeds encrypted with Tink.
+  - Recovery codes: 10 codes of 80 bits each, hashed with Argon2id.
+  - QR codes: segno 1.6.6 as inline SVG. Code input: input-otp 1.5.0 in React.
+  - No SMS (India requires DLT registration). Email codes are not a sign-in factor; an emailed recovery
+    link valid up to 24 hours combined with the password is allowed.
+  - Admin reset of someone's 2FA: identity check, an emailed link plus a code the admin reads out, plus
+    the user's password. Resetting another admin's 2FA needs a second admin to approve.
+- **Sessions:** server-side in PostgreSQL. A random 256-bit token; only its SHA-256 hash is stored.
+  Cookie `__Host-Http-tcrm_sid`: Secure, HttpOnly, `SameSite=Strict`, non-persistent. A session is issued
+  only after 2FA succeeds; a short-lived hashed login-challenge cookie holds the in-between state.
+  Timeouts: 15 minutes idle (a tenant may raise it to 60), 12 hours absolute; unlock after idle with the
+  password or a passkey. Step-up re-authentication, valid 5 minutes, for approving payroll, revealing PAN,
+  Aadhaar or bank details, and changing permissions. At most 5 concurrent sessions per user; background
+  polling does not extend the idle timer; rotate the token at sign-in and on privilege change;
+  sign-out-everywhere, a device list and admin revocation. Documented deviation (BE-09): a change
+  to someone else's permissions does not rotate their token. Capabilities are resolved on every
+  request, so a grant or deny applies on that person's next request; a session exists only after
+  2FA under a `__Host-` cookie, so there is no planted token to escalate; rotating another person's
+  cookie would sign them out; and the actor's own token rotates at step-up. Commit the session before sending
+  `Set-Cookie`. No JWT sessions (JWT libraries had 20+ advisories in 2025–26; joserfc only for SSO later).
+- **Cross-site request protection:** a small pure-ASGI middleware. State-changing requests need
+  `Sec-Fetch-Site: same-origin`, or an `Origin` in a configured allowlist; never compare against the
+  Host header or `request.url` (Starlette CVE-2026-48710 and CVE-2026-54282 let them be spoofed). Plus a
+  request header carrying an HMAC of the session id. Keep FastAPI's `strict_content_type` on.
+- **Invites, resets, email change:** tokens from `secrets.token_urlsafe(32)`, SHA-256 hash stored, one
+  purpose each, single use (claimed with one atomic UPDATE), invalidated by any password, email or 2FA
+  change. Put the token after `#` in the link and consume it only when the form is submitted, so email
+  link scanners (Microsoft Safe Links) cannot burn it. Invites last 24 hours, with a "send me a new link"
+  button inside a 14-day invitation window. Resets last 30 minutes, also require an authenticator code,
+  passkey or recovery code, sign out every session, and never log the user in. Email changes send only
+  to verified addresses. Responses and timing never reveal whether an account exists. Links are built
+  from a configured base URL, never from the request. Magic-link sign-in is not allowed.
+- **Abuse protection:** per-account failure counters in PostgreSQL: 5 free failures, then a challenge and
+  a wait starting at 30 seconds, doubling up to 60 minutes; the password is disabled at 50 consecutive
+  failures. Device cookies keep a user's known browsers working during an attack on their account.
+  Per-IP rules count failures, group IPv6 by /64, and stay generous because an office or a mobile carrier
+  can share one IP. ALTCHA (widget 3.2.3, Python library 2.1.0, self-hosted, MIT): always on for forgot
+  password, risk-based on login; runner-up Cloudflare Turnstile. Set Uvicorn's `forwarded_allow_ips` to
+  the load balancer's range.
+- **Security log:** an append-only PostgreSQL table (the app role may INSERT and SELECT, never UPDATE or DELETE), kept 13 months, with a
+  daily export to write-once storage at the host; a Procrastinate job checks for anomalies every minute
+  and alerts through Sentry.
+- **Impersonation:** only platform support staff, only with the tenant's permission; fresh 2FA and a
+  written reason; at most 60 minutes; a visible banner; payroll approval, PII reveal and permission
+  changes are blocked. Tenant admins get a "view as role" preview instead.
+- **Compliance operations:** an annual external penetration test by a CERT-In-empanelled firm;
+  vulnerability scans every 6 months; incident reporting within CERT-In 6 hours, DPDP 72 hours,
+  NYDFS/NAIC 72 hours and FTC 30 days (the last two through client contracts); logs kept at least 1 year
+  (DPDP, from 13 May 2027), which also covers CERT-In's 180 days.
+- **SSO later:** Keycloak 26.7.4 as the broker when two or more tenants need SAML or SCIM, and only with
+  the capacity to apply critical patches within 72 hours. Use pysaml2 7.5.5, not python3-saml.
+
+## Rules for all backend code
+
+- **Tenant per transaction:** a SQLAlchemy `after_begin` listener runs
+  `select set_config('app.tenant_id', :tid, true)` (plus `app.user_id` and the request id) and refuses to
+  run without a tenant. Policies read `NULLIF(current_setting('app.tenant_id', true), '')::uuid` inside a
+  scalar subquery (the setting becomes `''`, not NULL, on a reused connection). Every tenant table has
+  ENABLE row-level security, deliberately not FORCE (`ARCHITECTURE.md` section 5). The app role owns no tables and has no BYPASSRLS; migrations run
+  as the owner.
+- **Tenant id in every foreign key:** foreign-key checks bypass row-level security, so composite keys
+  include `tenant_id`.
+- **Timestamps are `timestamptz`** everywhere (the prototype had 34 columns without a time zone).
+- **Commit before responding:** use `Depends(..., scope="function")`; FastAPI otherwise runs cleanup after
+  the response is sent. Build response objects before commit (lazy loads after commit run without the tenant).
+- **Tests connect as the app role with real commits:** the testcontainers default user is a superuser and
+  bypasses row-level security, and rollback-per-test hides a missing tenant setting. Each test creates
+  a fresh company; each parallel worker gets a database cloned from one migrated template.
+- **Assignment placement** runs under a per-tenant advisory lock.
+- **Money** is never a float: Decimal, serialized as fixed-point strings, rounded in validators by named
+  rounding rules. Dates and instants travel as strings (`AwareDatetime` in UTC with `Z`); never convert
+  date-only values to midnight UTC in the client.
+- **PII** (PAN, Aadhaar, bank details) never goes in job arguments or logs; extend Sentry's scrubbing
+  to `new_password`, `current_password`, `otp` and `recovery_code`; replace FastAPI's default 422 handler so
+  submitted input is never echoed.
+- **Uploads:** FastAPI 0.141.1 ignores `max_body_size`; enforce limits at the proxy and in the endpoints.
+  Parse attachments in isolated processes.
+- **Webhooks in** (Resend, Zapier, QuickBooks, and Titleflow once it documents an API) must send `application/json`; other content types get a 422.
+- **Uvicorn:** keep-alive longer than the load balancer's idle timeout; keep uvloop (Python 3.14's stdlib
+  asyncio can leak context variables between requests).
+- **Supply chain:** pinned lockfile, uv cooldown, actions pinned by SHA, zizmor, osv-scanner. Recent
+  compromises to remember: num2words 0.5.15/0.5.16 (Jul 2025), LiteLLM via a rewritten Trivy action
+  (Mar 2026), `@7nohe/openapi-react-query-codegen` (Aug 2026).
+
+## Payroll and statutory facts to encode
+
+Keep every rate, ceiling and form in effective-dated tables, never in code; confirm each with the
+payroll provider or CA before go-live.
+
+- PF wage ceiling ₹25,000 from 17 Sep 2026 (was ₹15,000). ESI wage ceiling ₹21,000; coverage is fixed for
+  each contribution period (Apr–Sep, Oct–Mar); employer ESI 3.25%. Company cost includes employer ESI and
+  PF admin/EDLI charges.
+- Income-tax Act 2025 from 1 Apr 2026: TDS on salary is section 392 (was 192); Form 24Q is now Form 138
+  and Form 16 is now Form 130; FVU 1.2 validates the new forms.
+- Labour Codes in force since 21 Nov 2025: wages must be at least 50% of remuneration, which changes the
+  base for PF, ESI and gratuity.
+- Overtime is at least twice the normal rate (Code on Wages s.14); the PRD's 1× default is non-compliant.
+- Professional tax is slab-based: Karnataka exempts salaries under ₹25,000 a month (a flat ₹200 is wrong).
+- Wages are due by the 7th of the following month.
+- Gratuity needs 5 years of service (fixed-term employees qualify after 1 year under the Code on Social
+  Security); 15/26 of last basic per completed year; statutory ceiling applies.
+- Interest-free or concessional staff loans above ₹20,000 are a taxable perquisite for TDS.
+- The ESIC monthly file is still `.xls` (whether ESIC still enforces this is unconfirmed).
+- Recording staff location needs consent under DPDP.
+- Rounding: USD cents half-up; EPF to the nearest rupee; ESI to the next higher rupee; taxable income to
+  the nearest ₹10; tax to the nearest rupee.
+
+## PRD issues the backend depends on
+
+Settled by the owner on 25 Sep 2026, for BE-09 and the HRMS tasks:
+
+- **Default approvers:** the department lead approves leave, overtime, attendance corrections and shift
+  swaps for their department; the company admin approves loans, payroll runs and publishing payslips.
+  These are starting grants of capabilities (`leave.approve` and so on) that an admin may re-grant.
+- **A person in several departments:** any deny beats any allow, the resolver rule in
+  `ARCHITECTURE.md` section 10.
+- **Hard floors:** exactly three: overriding a hard assignment block, approving your own request, and a
+  petty-cash custodian counting their own box.
+
+Settled by the owner on 29 Sep 2026 (`backend/decisions/PRD-corrections.md`, P1 to P5 and P9):
+
+- **Stages (P1):** five working stages, each a department: Search → Search QC → Typing → Typing QC →
+  RTS. WIP (search started), Upload (RTS uploading) and Sent (done) are statuses, not departments.
+- **Stage budgets (P2):** the buffer (default 10%) is held back first; the stage percentages split
+  the remaining time and total 100% of it.
+- **Hard and soft blocks (P3):** department membership and self-review (both directions) are hard
+  blocks no one overrides. Daily target, availability and county/state/product coverage are soft
+  blocks a Lead or Admin may override with a recorded reason; "Assign anyway" appears only for them.
+- **How staff get in (P4):** through hiring (Joined → staff record), an admin adding someone, or a
+  bulk import. Each staff record records which.
+- **Turnaround tiers (P5):** Priority halves the promise, Rush quarters it, never below 4 hours;
+  editable per client.
+- **Seats (P9):** one seat is one account that can sign in (active or invited); the plan caps them.
+
+Settle these with the owner before building the affected area; the PRD is a scope-lock document.
+
+- Who approves leave, overtime, corrections, swaps, loans, payroll and publishing is not defined (the
+  prototype has Lead approving leave; its API required admin).
+- Hard floors RBAC can never grant: overriding a blocking rule, approving your own request, a petty-cash
+  custodian counting their own box.
+- A person in several departments: conflict rule when one department grants and another denies.
+- Invoices: one per delivered order or monthly per client; how invoices reach the client.
+- Assigning all 5 stages on arrival: what re-places a stage when leave is approved later; the nightly
+  re-placement job.
+- Undefined: the custom assignment-rule grammar, business hours and whose holidays for the SLA clock,
+  which banks' salary files, where the on-time target is set, client document formats.
+- §9 excludes anything not listed, which omits: My work, My performance, the order/lead/client/loan/
+  payslip/staff detail pages, the stage-finishing and QC-rating workflow, sign-in screens, and the payroll
+  identity fields (PAN, UAN, ESIC number, bank account, IFSC, joining date, tax regime).
+- No non-functional requirements (security, backups, uptime, data residency, retention).
+- Titleflow has no public API; the integration needs their documentation.
+
+## Tasks
+
+"Waits on" names the PRD issue above that the owner must settle before the task can finish; the rest
+of the task can start without it.
+
+### Phase 0 · Foundation
+
+- **BE-01 · Backend skeleton** · depends on — · **In review**
+  `backend/` with uv and Python 3.14 in the `src/titlecrm` layout (`ARCHITECTURE.md` section 2):
+  `main.py`, `worker.py` (queues `default` and `pdf`), `core/`, `infrastructure/`, `modules/`;
+  pydantic-settings config; one Dockerfile for all three processes. Ruff (with the banned-API rule for
+  rules), Pyrefly, prek. The first form of every check in `ARCHITECTURE.md` section 16: import-linter
+  contracts for `core`, `infrastructure` and rules, `tests/architecture/dependencies.py` with the grimp
+  test for groups, `__init__.py`-only access and declared edges, the `ast` checks for `ctx.require` and exports, the comment and docstring check. A CI job
+  with its own `backend/**` path filter (root `CLAUDE.md`). Record the commands and gates in
+  `backend/CLAUDE.md`.
+- **BE-02 · Database baseline** · depends on BE-01 · **In review**
+  The database machinery and the two tables everything else stands on: `core/orm.py` (naming
+  convention, `text`/`timestamptz`/`numeric(14,2)` type map, UUIDv7 ids, `Record` and `CompanyRecord`,
+  declared access and audit, `Choice` enumerations); `titlecrm/metadata.py`; Alembic configured in
+  `pyproject.toml` with a numbered, hand-written baseline that creates `titlecrm_app`, the partitioned
+  `audit_log` with the `audit_row()` trigger, and `tenants`; `migrations/helpers.py`; the catalog
+  checks in `tests/architecture/test_catalog.py`; pytest-alembic and Squawk in `tests/migrations/`;
+  the release step (`alembic upgrade head`) in the image. Each module's own tables arrive with its
+  task, designed from `web/server/db/schema.ts` as a reference rather than ported: 25 of its 30
+  tables are shapes their task redesigns (staff for `people`, punches for `attendance`, frozen
+  payslips and invoices, the grant model for `roles`), and there is no data to carry over.
+- **BE-03 · Tenant plumbing and isolation tests** · depends on BE-02 · **In review**
+  Async engine; the `after_begin` listener setting scope, tenant, user and request id with
+  parameterised transaction-local `set_config`; the three scopes (tenant, platform, anonymous) and the
+  `SECURITY DEFINER` allowlist with its catalog test; `RequestContext`; the command-session dependency
+  (`scope="function"`); `lock_timeout`, `statement_timeout` and the 409 mapping for `55P03` and
+  `40P01`; `lock_assignment()` with its first-lock check; `next_number()`. Test harness: one container,
+  a migrated template cloned per xdist worker, a fresh company per test, the app role, real commits.
+  Port the isolation suite from `d941705^:web/tests/db/isolation.test.ts` and the relevant cases in
+  `d941705^:web/tests/db/api.test.ts`.
+- **BE-04 · API contract pipeline** · depends on BE-01 · **In review**
+  `contracts/openapi.yaml` exported from FastAPI with `generate_unique_id_function` and declared error
+  responses, committed, with a CI check that it is current; oasdiff breaking-change gate; Schemathesis
+  in-process. The problem+json error model (RFC 9457 members plus `code`, `request_id`, `fields`,
+  `confirm`), the replacement 422 handler, and the `/api`, `/public/v1`, `/hooks/v1` prefixes. Agree the
+  client generator with the frontend owner (frontend A1 names openapi-typescript; research picked Hey
+  API 0.99.0).
+- **BE-05 · Job infrastructure** · depends on BE-03 · **In review**
+  Procrastinate worker with `default` and `pdf` queues. `core.jobs.defer()` on the psycopg connection
+  underneath the SQLAlchemy session, with an integration test that a rolled-back transaction leaves no
+  job row (Procrastinate documents a native psycopg connection, not SQLAlchemy 2.1's handoff, so the
+  test pins it). The argument-type check; `queueing_lock` inside a savepoint; the task wrapper that
+  opens a job's company context; the job-name registry check in `tests/architecture/`; the retry policy, failed-job alert and stalled-job recovery; the
+  `infrastructure/` check against outside calls inside a transaction. The `schedules` table and the
+  one-minute dispatcher, with daylight-saving tests on 8 Mar and 1 Nov 2026. `inbound_events` and the
+  webhook pattern in `ARCHITECTURE.md` section 8.
+- **BE-06 · Observability and HTTP hardening** · depends on BE-01; the log-archive job on BE-05 and BE-11 · **In review** (the log archive waits on BE-11)
+  structlog, OpenTelemetry, Sentry with the extended scrubbing list; security headers;
+  `forwarded_allow_ips`; upload limits; request-flood limiting with `limits`; `/health/live` and
+  `/health/ready` (database and migration revision); a log-archive job to object storage.
+- **BE-07 · Field encryption** · depends on BE-02 · **In review** (`ctx.require_step_up()` exists (BE-08c); the reveal endpoint lands with the first PII module (BE-13); the key-service binding with BE-11)
+  Tink keysets per company; HMAC lookup columns for searchable fields; reveal with step-up and a
+  security-log row. The master key sits behind one interface with a local keyset in development and
+  staging, so hosting does not hold up BE-08 and BE-13; binding it to the host's key service (or
+  OpenBao or Infisical) is part of BE-11.
+- **BE-08 · Sign-in** · depends on BE-03, BE-07 · **In progress** (08a accounts, passwords, sessions and cross-site checks done; 08b authenticator codes, passkeys and recovery codes in review; 08c failure counters, device cookies, the per-client limit, step-up, unlock after idle and the device list in review; 08d invites, resets, the emailed recovery link, password and email change, the auth outbox and Have I Been Pwned in review; admin revocation of another account's sessions landed with BE-09; 08e in review: managing one's own second factors while signed in, step-up with a recovery code, passkey-only admin capabilities held back from non-passkey sessions (`capabilities.needs_passkey`, `withheld`, 403 `auth.passkey_required`), and the admin reset of someone's second factors with a read-out code and a second admin's approval for an admin. Owner decisions of 28 Sep 2026: the emailed recovery link is refused to accounts holding a passkey-only capability, which recover through another admin's reset instead; and an admin reset completes with the link, the code and a new password, without the current one, so someone who lost every factor and the password has a way back)
+  Accounts, identities, sessions, credentials and security-log tables; passwords; TOTP with replay check
+  and recovery codes; passkeys; sessions and cross-site request protection; invite, reset and
+  email-change flows; failure counters and throttling; step-up; the security test suite (pytest,
+  Playwright, ZAP). Exactly as in "Sign-in design" above, placed as `ARCHITECTURE.md` section 10 says.
+- **BE-09 · Permissions and audit** · depends on BE-08 · **In review** (capabilities catalog, built-in roles, grants by role, department and person, the two resolver views, `ctx.require()` wired through `app.state.resolve`, the change command and its preview under the per-company lock with the last-manager rule, permission events, the "why" reads, the hard floors in `core/floors.py`, admin sign-out of another account (`auth.sessions.revoke`), `auth.accounts.invite` for the admin role, `/api/auth/me` capabilities, the audit read and its indexes, and the partition roll-forward job built; managing one's own sessions needs no capability; visibility filters go to BE-15, pgaudit to BE-11, the roles, catalog and history reads to BE-13)
+  Capabilities and grant tables by role, department and person; one resolver view where any deny beats
+  any allow; `ctx.require()` and the check that every service function calls it; visibility filters in
+  `queries.py`; reverse lookup with a "why" column; impact preview inside a SAVEPOINT that is rolled
+  back; permission-change event rows in the same transaction; admin revocation of another
+  account's sessions (`ctx.require("auth.sessions.revoke")`, then `auth.flows.end_sign_ins`)
+  and whether managing one's own sessions needs a capability; the audit trigger into a
+  monthly-partitioned `audit_log`, reading actor, request id, command and reason from the transaction
+  (`ctx.set_command()`); pgaudit for DDL and roles; the hard floors as rule checks with tests; the
+  `auth.accounts.invite` capability for the admin role (08d's invite and resend); admin reset of
+  someone's 2FA (08d's link machinery: a `second_factor_reset` link purpose sent with
+  `auth.links.send_link`; a second admin approves for admins).
+- **BE-10 · Rule-port harness** · depends on BE-01 · **Not started**
+  `scripts/export_goldens.ts` runs the TypeScript rules at `d941705^` (HEAD made some of them private
+  and removed `setClock`) over fixed inputs with a pinned `now`, and writes
+  `tests/golden/<module>/<function>.json` as `{input, output}` cases, one per record for the seed-wide
+  checks (a payslip per person and month, a pool per order and stage). A pytest loader that
+  parametrises over them, with a `python` and `why` override for each deliberate divergence. Put every
+  function in one of the three tiers of `ARCHITECTURE.md` section 13: port, port with explicit inputs
+  (fixing the listed defects), or redesign. A ported module passes its golden files before its screens
+  switch to the API.
+- **BE-11 · Deployment skeleton** · depends on BE-01 · **Blocked** (hosting not chosen)
+  One image run as the API, the default worker and the PDF worker, each scaled on its own; staging and
+  production; migrations as a release step with the owner's credentials; managed PostgreSQL 16+ in a US
+  region with point-in-time recovery; an S3-compatible bucket and its client library; write-once log
+  storage; the key-service binding for BE-07; Resend domain setup; the alerts in `ARCHITECTURE.md`
+  section 15; pgaudit for DDL and role changes (from BE-09: `shared_preload_libraries`,
+  `pgaudit.log = 'ddl, role'`, `pgaudit.log_relation = off`, output to the host's log sink).
+
+### Phase 1 · Company setup
+
+- **BE-12 · Workspaces and company profile** · depends on BE-09 · **In review** (company settings, holidays with soft removal, plan and seats with a locked seat check on invite, `titlecrm.provision` creates a company and invites its first admin)
+  Companies, provisioned through the allowlisted function; company profile and settings (`staff_tz`,
+  `client_tz`, date format); holiday calendars; plan and seat fields and the seat-limit lock.
+  Provisioning also creates the company's first account and, in the same platform-scope
+  transaction, its `role_members` row for the admin role, with a test that the first account holds
+  `permissions.manage` (BE-09 hands this over: nothing else can make a company's first manager).
+- **BE-13 · People, departments, roles** · depends on BE-09, BE-07 · **Not started**
+  Staff records including the payroll identity fields (PAN, UAN, ESIC number, bank account and IFSC
+  encrypted; joining date; date of birth; tax regime; CTC); departments with QC pairing; role and grant
+  APIs. Specify what deactivating or removing a person does to their stages, future leave, open loans
+  and levels (the prototype leaves their ids dangling), and queue those jobs. From BE-09: a
+  person's role is set at invite through a `permissions` export shipped with its caller, and any
+  role other than staff needs `permissions.manage` and a step-up; department membership is written
+  through a `permissions` export too; add the foreign keys from `department_members.department_id`
+  and `grants.department_id` to `departments`; account disabling and custom-role deletion take the
+  `permissions:<company>` lock and run `permissions.rules.check_managers` on the effective set read
+  inside a SAVEPOINT, as the change command does; role create, rename and delete, and the roles,
+  catalog and change-history reads (`GET /api/permissions/roles`, `/capabilities`, `/changes`).
+- **BE-14 · Clients, rates and SLA settings** · depends on BE-12 · **Not started**
+  Clients and products; effective-dated rate cards by client × product with tier surcharges; client
+  promise rules; stage budgets (percentages of the time left after the buffer); clock settings and
+  pause statuses; statuses and stage naming.
+
+### Phase 2 · Production
+
+- **BE-15 · Orders and stages** · depends on BE-14, BE-10 · **Not started**
+  Orders and stages; order numbers from `next_number()` at confirmation; the pipeline as a transition
+  table in `orders/rules.py` (moves allowed per capability, Sent and Canceled terminal, pause flags,
+  reasons required for exception branches), replacing the scattered checks of the prototype;
+  `lock_order()` and the expected-state 409 on every move; order events, notes, costs; `fee` and its
+  price build-up stored at creation.
+- **BE-16 · SLA engine** · depends on BE-15 · **Not started** · waits on: business hours and holidays
+  Port `sla.ts` and `turnaround.ts` with explicit inputs: due dates with business hours, holidays, both
+  time zones and the pause statuses (configured but never applied in the prototype); stage checkpoints;
+  breach prediction; `due_at` and `checkpoint_at` written in the same transaction as the change that
+  moves them.
+- **BE-17 · Assignment engine** · depends on BE-15, BE-16 · **Not started** · waits on: rule grammar, re-placement
+  A redesign from a specification, not a port: the prototype recomputes a synthetic history on every
+  change, and here placements are stored (`assignee_id`, `planned_on`). One definition of load (per
+  person per staff-zone day); `lock_assignment()` around every placement; a tie-break on stable roster
+  order; a guard for a daily target of 0; availability checked on the planned day; self-review checked
+  in both directions; hard and soft blocks, the soft ones confirmable through `confirm`; what "block",
+  "prefer" and "cover" rules do (stored but never run in the prototype); the explainable trace;
+  `orders.replace_unavailable_staff` for leave, deactivation, level and rule changes, plus the nightly
+  run on each company's schedule; exceptions grouped by cause.
+- **BE-18 · QC ratings and quality** · depends on BE-15 · **Not started**
+  Rating pairing rules, "rating required" before sending, quality statistics.
+- **BE-19 · Documents and commitment report** · depends on BE-15, BE-11 · **Not started** · waits on: client document formats
+  Uploads to object storage through pre-signed URLs, the delivery checklist, commitment-report capture
+  and its PDF on the PDF worker.
+- **BE-20 · New-order preview** · depends on BE-16, BE-17 · **Not started**
+  Due date in ET and IST, price build-up, predicted assignees and county coverage, through the same plan
+  function and loader as `create_order`, with a parity test; the fee hidden without `pricing`. The
+  payroll, leave and loan previews belong to BE-26 to BE-28.
+- **BE-21 · Dashboard, alerts and badge counts** · depends on BE-16 · **Not started** · waits on: where the on-time target is set
+  In `reports`: the dashboard; the alerts (broken links, link check due, past due, lead follow-up,
+  departments with nobody available); the badge counts, each one SQL count over the same visibility
+  filter as its list, on partial indexes. Polls send the header that keeps them from touching the
+  session.
+
+### Phase 3 · Business
+
+- **BE-22 · Invoicing and payments** · depends on BE-15 · **Not started** · waits on: invoice per order or per month
+  "Delivered, not yet invoiced" as a query; issuing takes the next invoice number and writes the frozen
+  invoice and its lines (unique per order); credit notes for corrections; payments with an overpayment
+  guard; statuses computed at read time; client × month matrix; exports. Amounts in `Decimal` (the
+  prototype's float arithmetic turns 1.005 into 1.00).
+- **BE-23 · Leads** · depends on BE-12 · **Not started**
+  Leads, contacts, statuses, staleness computed at read time, import. A won lead calls
+  `clients.create_client` in the same transaction, unique on the lead id (missing in the prototype).
+
+### Phase 4 · Order intake
+
+- **BE-24 · Email intake** · depends on BE-15, BE-05, BE-11 · **Not started**
+  Resend inbound webhook through `inbound_events` → raw MIME to storage and a message row unique on
+  (company, Message-ID) → `intake.parse_message` in three steps → Claude extraction with structured
+  outputs and server-checked evidence quotes → one draft per message → a person confirms through
+  `orders.create_order`; duplicate detection (client order number, content hash); matching to existing
+  orders; accuracy tracking from confirmed edits. Tenant onboarding note: Microsoft 365 blocks external
+  auto-forwarding by default.
+
+### Phase 5 · HRMS
+
+- **BE-25 · Attendance and time** · depends on BE-13 · **Not started** · waits on: approvers
+  Punches with location (with consent), sites and geofence flagging, shifts stored as start plus
+  duration (the prototype's overnight shift works 0 hours), roster, holidays, corrections, overtime
+  claims, shift swaps, late logins, all in `staff_tz`.
+- **BE-26 · Leave** · depends on BE-25 · **Not started** · waits on: approvers
+  Leave types; policy, with the leave year as a setting; accruals; computed balances; coverage-rule
+  modes with the department lock in "block" mode; requests and decisions; absence patterns; comp-offs
+  counted from live requests. Approval or cancellation queues `orders.replace_unavailable_staff`. The
+  "days would remain" preview.
+- **BE-27 · Payroll** · depends on BE-26 · **Not started** · waits on: approvers, salary-file banks
+  Effective-dated statutory tables; salary structure; PF, ESI, PT and TDS with the named rounding rules;
+  loss of pay from leave (missing in the prototype); the run state machine (draft → approved →
+  published), checking the state it moves from; approval with step-up writes the snapshots (including
+  the overtime rate, attendance, claims and arrears the prototype left live), calls
+  `loans.record_recoveries` and queues one `payroll.render_payslip` per payslip on the `pdf` queue;
+  publishing refused until every payslip has its document; register; cost view; bank file generated on
+  demand from the snapshot; ECR, ESI `.xls` and Form 138 data; full-and-final settlement. The
+  payroll-settings preview.
+- **BE-28 · Loans, petty cash, recruitment** · depends on BE-27 · **Not started** · waits on: approvers, hiring as the only way in
+  Loans and advances (limits from the CTC on the staff record, EMI into payroll, recoveries unique per
+  loan and period, perquisite value) and the loan-limit preview; petty-cash ledger and blind counts
+  with the custodian floor; recruitment pipeline where Joined calls `staff.create_staff` in the same
+  transaction, unique on the candidate id.
+
+### Phase 6 · Reference, reports, integrations, platform
+
+- **BE-29 · Counties and link monitor** · depends on BE-12, BE-05 · **Not started**
+  Counties, link types, the link checker on each company's schedule (httpx2 + stamina, per-host limits;
+  detects broken, moved, login-required and slow), notifications.
+- **BE-30 · Reports** · depends on BE-17, BE-22 · **Not started**
+  Read-only transactions; SQLAlchemy Core aggregations over a 90-day window; CSV and XLSX exports run as
+  jobs that write a file.
+- **BE-31 · Notifications and integrations** · depends on BE-05 · **Not started**
+  `notifications`: in-app notifications, preferences, frozen outgoing email with Resend idempotency
+  keys; the backend for frontend C10. `integrations`: Slack; Zapier REST hooks; signed outgoing webhooks
+  with frozen payloads; QuickBooks Online (webhooks and change-data-capture, never polling, because
+  reads are metered); optional Gmail and Microsoft Graph mailbox connections (Gmail read scopes need
+  Google's annual CASA assessment); Titleflow is blocked on their documentation.
+- **BE-32 · Platform-owner console** · depends on BE-12 · **Not started**
+  Tenant directory, plans, seat enforcement, suspend and reactivate, usage, all through the allowlisted
+  functions; a jobs page over Procrastinate's tables, which only this module may read.
+- **BE-33 · Retire web/server** · depends on frontend D4 · **Not started**
+  Once every navigation group reads from the backend, delete `web/server`; the backend owns migrations
+  and RLS.
+
+### Before the first client goes live
+
+- **BE-34 · Go-live security** · depends on BE-08, BE-09 · **Not started**
+  Impersonation, ALTCHA, anomaly alerts, the external penetration test, vulnerability scanning, the
+  incident-response runbook with the reporting deadlines, SOC 2 readiness. From BE-08e: the
+  owner console accepts only passkey sessions (platform staff must use passkeys; company admins
+  already do, through the resolver); impersonation blocks permission changes; one generic hook that logs every
+  refused `permissions.missing` attempt to the security log in its own transaction.
+- **BE-35 · Backups and restore** · depends on BE-11 · **Not started**
+  Point-in-time recovery confirmed on the managed database; a restore rehearsed onto a scratch instance
+  with the time it took recorded; repeated every quarter.
+- **BE-36 · Retention and data requests** · depends on BE-09 · **Not started**
+  Retention periods per kind of record (security log at least 13 months, audit log, raw email,
+  documents) and the clean-up jobs; handling DPDP data-principal requests (access, correction, and
+  erasure where payroll record-keeping duties allow it).
+- **BE-37 · Company export and offboarding** · depends on BE-22, BE-27 · **Not started**
+  A full export of one company's data; suspension, then deletion after the contract's retention
+  period.
+- **BE-38 · Staging seed data** · depends on BE-15 · **Not started**
+  `scripts/seed.py`: demo companies, people, counties, orders and pay history, ported from
+  `web/server/db/seed.ts` and the front end's seed, so staging shows the design's figures.
+
+## Open items
+
+- Hosting (not AWS): decides the key service, secret store, object storage and its client library,
+  write-once log storage and the Resend region.
+- Titleflow API documentation.
+- PRD corrections before sign-off: the payroll figures above and the issues listed.
+- The client generator, agreed with the frontend owner: the backend recommends Hey API; `web` A1
+  still names openapi-typescript. The contract's location is settled: `contracts/openapi.yaml`.
+- Whether ESIC still requires `.xls`.
+- SQLAlchemy 2.1.0 was released on 24 Sep 2026; keep the 2.0.54 fallback until a 2.1.x patch release
+  has been out for a few weeks.
+
+## Frontend plan items that conflict with this design
+
+The frontend list (root `TASKS.md`) was written before this design. These items need changing there,
+with the frontend owner:
+
+- A4 sends a tenant header. The company comes from the session and row-level security; the client
+  never chooses it. Drop the header.
+- A4 has no cross-site request header. Add the header carrying the HMAC of the session id, and the
+  endpoint that returns it (the session cookie is HttpOnly).
+- A4 sends `x-request-id`. The server makes the id and returns it in `X-Request-ID` and in every problem body; the client reads it and shows it, and never sends one.
+- D5 plans silent token refresh. Sessions are server-side and there are no tokens; replace it with the
+  idle-unlock screen, cross-tab sign-out and handling for an expired session.
+- A1 names openapi-typescript; research picked Hey API (BE-04).
+- A7's `Money {amount, currency}` holds the amount as a string or decimal, never a number.
+- A5's error kinds map one to one onto the statuses in `ARCHITECTURE.md` section 11; `confirm` needs a
+  UI that resends the request with the confirmed codes.
+- No frontend task covers the sign-in screens: passkeys, authenticator codes, recovery codes, the
+  password-strength meter, ALTCHA, idle unlock, step-up, the device list.
+- C10's notification centre needs BE-31, and its polls send the header that keeps them from touching
+  the session.
