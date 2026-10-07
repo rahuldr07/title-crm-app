@@ -229,9 +229,8 @@ The application runs both ways, and only one of them is wired to the screens.
   (`preflightRoutes.get('/memberships')` in `server/routes/session.ts`,
   `app_memberships` in `server/db/rls.sql`).
 
-Exactly two modules under `src/` import `@/shared/lib/api`, the prototype's
-session calls: `src/domain/auth/SessionProvider.tsx` and
-`src/features/auth/sign-in/SignInPage.tsx`. Capabilities are the one thing already migrated —
+Exactly one module under `src/` imports `@/shared/lib/api`, the prototype's
+session calls: `src/domain/auth/SessionProvider.tsx`. Capabilities are the one thing already migrated —
 `can()` answers from `/api/me` whenever a server is reachable and falls back to
 the bundled roles otherwise, and `authority` on the session says which is in
 force (`src/domain/auth/SessionProvider.tsx`). The session hands the server's
@@ -243,7 +242,8 @@ there is no second reader. Everything else on screen is still seed data.
 `src/shared/lib/http/client.ts` (`get`, `post`, `put`, `patch`, `del`, each
 returning the parsed JSON, `undefined` for a 204), and it speaks the FastAPI
 contract (`contracts/openapi.yaml`). `api.ts` is the prototype's calls over it,
-and the API modules (`orders.api.ts`) will be the next; besides `api.ts`, only
+`src/domain/auth/auth.api.ts` is the FastAPI sign-in and security calls, and the
+API modules (`orders.api.ts`) will be the next; besides those two, only
 `SessionProvider` imports the client, to set `onUnauthorized`.
 
 - The base is `/api`, cookies go with every request, and an attempt times out
@@ -276,9 +276,26 @@ and the API modules (`orders.api.ts`) will be the next; besides `api.ts`, only
   none. With no sentence in the body, the message is `messageFor(kind)`; a 403's
   sentence is the capability the server names.
 - A 401 outside a probe calls the one `onUnauthorized` hook, which
-  `SessionProvider` sets. `auth.session_idle` (`error.idle`) is left to the
-  caller until the UI offers unlock; any other 401 signs out, and `RequireAuth`
-  sends the person to sign in. The client never navigates.
+  `SessionProvider` sets. `auth.session_idle` (`error.idle`) refetches the
+  account, which puts the session in `locked`: `AppShell` keeps the page, makes
+  it inert and shows `LockScreen` (`src/app/LockScreen.tsx`) for the password.
+  Any other 401 signs out, and `RequireAuth` sends the person to sign in. The
+  client never navigates. A probe that reaches no server (status 0) skips the
+  prototype's `/memberships` and lands on the seed fallback at once.
+
+**Sign-in against the FastAPI backend.** `npm run dev` with
+`VITE_API_URL=http://localhost:8000` proxies `/api` to the backend (start it and
+Mailpit with `backend/scripts/dev.sh`; codes land in the inbox on :8025).
+`SignInPage` runs `signInFlow.ts`: password with an unticked "Keep me signed in
+on this device" (12 h cookie, otherwise a browser session), a company picker
+when the email has several, then the emailed 6-digit code on a browser the
+account has not used (`SignInSteps.tsx`, `CodeBoxes.tsx`). Authenticator,
+passkey and recovery steps show a not-supported card until they are built.
+`/security` (`src/features/auth/security/`) lists devices with sign-out per
+device and for all others, the person's own sign-in history, and the company
+log for `audit.view`; labels and IST times are in `src/domain/auth/security.ts`.
+Signing out in one tab signs out the others (`crossTab.ts`, a BroadcastChannel
+with a storage-event fallback).
 
 **Migrating a screen: do it a navigation group at a time, not a screen at a
 time.** A group shares its data, so a half-migrated group is the only genuinely

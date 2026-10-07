@@ -1,0 +1,128 @@
+import { z } from 'zod/mini'
+import { http } from '@/shared/lib/http/client'
+import { clearCsrf } from '@/shared/lib/http/csrf'
+
+const Step = z.object({ next: z.string(), methods: z.optional(z.array(z.string())) })
+
+const Account = z.object({
+  account_id: z.string(),
+  tenant_id: z.string(),
+  email: z.string(),
+  name: z.string(),
+  company: z.string(),
+  company_name: z.string(),
+  session_id: z.string(),
+  remember: z.boolean(),
+  expires_at: z.string(),
+  idle_minutes: z.number(),
+  capabilities: z.array(z.string()),
+  withheld: z.array(z.string()),
+})
+
+const Session = z.object({
+  id: z.string(),
+  method: z.string(),
+  device: z.string(),
+  ip_address: z.nullable(z.string()),
+  remember: z.boolean(),
+  created_at: z.string(),
+  last_seen_at: z.string(),
+  expires_at: z.string(),
+  current: z.boolean(),
+  locked: z.boolean(),
+})
+
+const SecurityEvent = z.object({
+  id: z.string(),
+  kind: z.string(),
+  account_id: z.nullable(z.string()),
+  account_email: z.nullable(z.string()),
+  account_name: z.nullable(z.string()),
+  detail: z.record(z.string(), z.unknown()),
+  ip_address: z.nullable(z.string()),
+  device: z.nullable(z.string()),
+  session_id: z.nullable(z.string()),
+  request_id: z.nullable(z.string()),
+  at: z.string(),
+})
+
+const EventPage = z.object({
+  events: z.array(SecurityEvent),
+  next_before_at: z.nullable(z.string()),
+  next_before_id: z.nullable(z.string()),
+})
+
+export type SignInStep = 'signed_in' | 'email_code' | 'second_factor' | 'enrol_second_factor'
+export type Account = z.infer<typeof Account>
+export type Session = z.infer<typeof Session>
+export type SecurityEvent = z.infer<typeof SecurityEvent>
+export type EventPage = z.infer<typeof EventPage>
+
+export interface Cursor {
+  before_at: string
+  before_id: string
+}
+
+export interface LogFilter {
+  account_id?: string
+  kind?: string
+  since?: string
+  until?: string
+}
+
+const STEPS: readonly SignInStep[] = ['signed_in', 'email_code', 'second_factor', 'enrol_second_factor']
+
+const stepOf = (next: string): SignInStep => STEPS.find((s) => s === next) ?? 'second_factor'
+
+const query = (values: Record<string, string | number | undefined>) => {
+  const kept = Object.entries(values).filter((e): e is [string, string | number] => e[1] !== undefined && e[1] !== '')
+  return kept.length ? `?${new URLSearchParams(kept.map(([k, v]) => [k, String(v)])).toString()}` : ''
+}
+
+const anonymous = { probe: true, csrf: false } as const
+
+export async function signIn(email: string, password: string, remember: boolean, company?: string): Promise<SignInStep> {
+  clearCsrf()
+  const body = { email, password, remember, ...(company ? { company } : {}) }
+  const step = await http.post('/auth/sign-in/password', body, { ...anonymous, schema: Step })
+  return stepOf(step.next)
+}
+
+export async function confirmEmailCode(code: string): Promise<void> {
+  await http.post('/auth/sign-in/email-code', { code }, anonymous)
+  clearCsrf()
+}
+
+export const resendEmailCode = () => http.post('/auth/sign-in/email-code/resend', undefined, anonymous)
+
+export const fetchAccount = () => http.get('/auth/me', { probe: true, schema: Account })
+
+export async function signOut(): Promise<void> {
+  await http.post('/auth/sign-out', undefined, anonymous).catch(() => null)
+  clearCsrf()
+}
+
+export async function unlock(password: string): Promise<void> {
+  await http.post('/auth/unlock/password', { password }, anonymous)
+  clearCsrf()
+}
+
+export const fetchSessions = () => http.get('/auth/sessions', { schema: z.array(Session) })
+
+export const revokeSession = (id: string) => http.post(`/auth/sessions/${encodeURIComponent(id)}/revoke`, undefined, { schema: Step })
+
+export const signOutOthers = () => http.post('/auth/sessions/sign-out-others', undefined, { schema: z.object({ revoked: z.number() }) })
+
+export async function signOutEverywhere(): Promise<void> {
+  await http.post('/auth/sign-out-everywhere', undefined, { schema: Step })
+  clearCsrf()
+}
+
+export const fetchHistory = (cursor?: Cursor, limit = 25) =>
+  http.get(`/auth/sign-ins${query({ ...cursor, limit })}`, { schema: EventPage })
+
+export const fetchSecurityLog = (filter: LogFilter, cursor?: Cursor, limit = 50) =>
+  http.get(`/auth/security-events${query({ ...filter, ...cursor, limit })}`, { schema: EventPage })
+
+export const cursorOf = (page: EventPage): Cursor | null =>
+  page.next_before_at && page.next_before_id ? { before_at: page.next_before_at, before_id: page.next_before_id } : null

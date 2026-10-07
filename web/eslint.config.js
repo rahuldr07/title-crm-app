@@ -17,7 +17,7 @@ const FEATURES = [
   'reference/counties', 'reference/link-monitor',
   'insight/reports',
   'configure/company', 'configure/integrations', 'configure/onboarding',
-  'auth/sign-in',
+  'auth/sign-in', 'auth/security',
   'configure/people',
 ]
 const COMPANY = 'src/domain/company/companyStore.ts'

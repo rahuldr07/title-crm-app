@@ -167,6 +167,7 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/configure/company/CompanyPage')),
   }),
   screen('/onboard', () => import('@/features/configure/onboarding/OnboardingPage')),
+  screen('/security', () => import('@/features/auth/security/SecurityPage')),
   ...(import.meta.env.DEV ? [screen('/gallery', () => import('./Gallery'))] : []),
 
   createRoute({

@@ -1,47 +1,21 @@
-import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
-import { useGo } from '@/shared/hooks/useGo'
 import { useQueryClient } from '@tanstack/react-query'
-import { IconButton, Press } from '@/shared/ui/Button'
-import { Checkbox, Input } from '@/shared/ui/Controls'
-import { Field, Form, FormAlert } from '@/shared/ui/Form'
-import { useFormAlert } from '@/shared/hooks/useFormAlert'
-import { useZodForm } from '@/shared/hooks/useZodForm'
+import { useGo } from '@/shared/hooks/useGo'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
-import { COMPANY_GLYPH, COMPANY_NAME, LOGO_HEIGHT, LOGO_URL } from '@/data/brand'
-import { initials } from '@/shared/lib/format'
+import { COMPANY_NAME } from '@/data/brand'
 import { can as capabilityOf, mayVisit, roleName } from '@/domain/auth/permissions'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { ADMIN_EMAIL } from '@/domain/auth/credentials'
 import { signInOnSeed } from '@/domain/auth/seedSession'
-import { startSession } from '@/shared/lib/api'
-import { AppError } from '@/shared/lib/errors'
-import { log } from '@/shared/lib/log'
-import {
-  ArrowIcon,
-  BoltIcon,
-  EyeIcon,
-  LockIcon,
-  MailIcon,
-  MicrosoftMark,
-  ReportIcon,
-  SearchIcon,
-  ShieldIcon,
-  Street,
-} from './SignInArt'
 import { personById } from '@/domain/people/roster'
-import { signInSchema } from './signInSchema'
-
-const handled =
-  <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
-  (...args: A): void => {
-    fn(...args).catch((error: unknown) => {
-      log.error('Sign-in', error)
-    })
-  }
+import { BoltIcon, LockIcon, ReportIcon, SearchIcon, ShieldIcon, Street } from './SignInArt'
+import { CodeStep, CompanyStep, FactorStep, PasswordStep, type Values } from './SignInSteps'
+import { SignOutCard } from './SignOutCard'
+import { Mark } from './Mark'
+import type { Stage } from './signInFlow'
 
 const FEATURES = [
   [SearchIcon, 'Title Searches', 'Accurate and reliable results'],
@@ -50,56 +24,79 @@ const FEATURES = [
   [ShieldIcon, 'Quality Control', 'Built on accuracy and trust'],
 ] as const
 
-const signInBox =
-  'h-[50px] border-(--si-line) bg-card px-12 py-0 focus:border-(--si-teal) focus:bg-card'
+const STEP_OF: Record<Stage['kind'], number> = { password: 1, company: 1, code: 2, factor: 2 }
 
-const NOTES = {
-  forgot: `Password reset by email is not set up yet. Ask your ${COMPANY_NAME} administrator for a new password.`,
-  microsoft: 'Microsoft sign-in is not switched on for this workspace yet. Use your work email and password.',
-} as const
+function Hero() {
+  return (
+    <section className="si-hero" aria-label={`${COMPANY_NAME} at a glance`}>
+      <div className="si-glow" aria-hidden="true" />
+      <div className="si-hero-in">
+        <Mark height={110} crop={260} />
+        <p className="si-kicker">Title production, end to end</p>
+        <h1 className="si-title">
+          Trusted Title Solutions
+          <br />
+          <span className="si-title-accent">for a Smoother Tomorrow</span>
+        </h1>
+        <p className="si-lede">
+          {COMPANY_NAME} provides comprehensive title search and property report services to help you move
+          transactions forward with confidence.
+        </p>
+        <ul className="si-feats">
+          {FEATURES.map(([Glyph, title, detail]) => (
+            <li key={title}>
+              <span className="si-tile">
+                <Glyph />
+              </span>
+              <span>
+                <b>{title}</b>
+                <span>{detail}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="si-scene">
+        <Street />
+        <div className="si-slant" aria-hidden="true" />
+        <div className="si-float" aria-hidden="true">
+          <span className="si-float-dot" />
+          <span>
+            <b>On time, every order</b>
+            <span>Every clock runs in ET for clients and IST for staff</span>
+          </span>
+        </div>
+      </div>
+    </section>
+  )
+}
 
-function Mark({ height, crop }: { height: number; crop?: number }) {
-  const [broken, setBroken] = useState(false)
-  if (LOGO_URL && !broken && crop) {
-    return (
-      <span className="si-logo-crop" style={{ width: crop, height }}>
-        <img className="si-logo" src={LOGO_URL} alt={COMPANY_NAME} onError={() => setBroken(true)} />
-      </span>
-    )
-  }
-  return LOGO_URL && !broken ? (
-    <img
-      className="si-logo w-auto max-w-full"
-      src={LOGO_URL}
-      alt={COMPANY_NAME}
-      height={height}
-      style={{ height }}
-      onError={() => setBroken(true)}
-    />
-  ) : (
-    <div className="si-wordmark">
-      <span aria-hidden="true">{COMPANY_GLYPH}</span> {COMPANY_NAME}
-    </div>
+function Steps({ stage }: { stage: Stage }) {
+  if (stage.kind === 'password' || stage.kind === 'company') return null
+  const at = STEP_OF[stage.kind]
+  return (
+    <ol className="si-steps" aria-label={`Step ${at} of 2`}>
+      {['Password', 'Verify'].map((name, i) => (
+        <li key={name} className={i + 1 < at ? 'done' : i + 1 === at ? 'now' : ''} aria-current={i + 1 === at ? 'step' : undefined}>
+          <span className="si-step-dot" aria-hidden="true">
+            {i + 1 < at ? '✓' : i + 1}
+          </span>
+          {name}
+        </li>
+      ))}
+    </ol>
   )
 }
 
 export default function SignIn() {
-  const { me, authState, signInAs, signOut, can } = useSession()
-  useTitlePart('page', authState === 'anonymous' ? 'Sign in' : 'Sign out')
+  const { authState, signInAs, refreshAccount } = useSession()
+  useTitlePart('page', authState === 'anonymous' || authState === 'locked' ? 'Sign in' : 'Sign out')
   const { toast } = useUi()
   const navigate = useGo()
-  const stageName = useStageName()
   const queryClient = useQueryClient()
-  const next = useRouterState({
-    select: (s) => (s.location.search as { next?: string }).next,
-  })
-
-  const form = useZodForm(signInSchema, { email: '', password: '', remember: true })
-  const busy = form.formState.isSubmitting
-  const alert = useFormAlert()
-  const [showPassword, setShowPassword] = useState(false)
-  const [note, setNote] = useState<keyof typeof NOTES | null>(null)
-  const [leaving, setLeaving] = useState(false)
+  const next = useRouterState({ select: (s) => (s.location.search as { next?: string }).next })
+  const [stage, setStage] = useState<Stage>({ kind: 'password' })
+  const [values, setValues] = useState<Values | null>(null)
 
   const landing = (personId: string) => {
     const person = personById(personId)
@@ -108,230 +105,63 @@ export default function SignIn() {
     return capabilityOf(person, 'all') ? '/dash' : '/mywork'
   }
 
-  const noServiceBehind = (e: unknown) =>
-    !(e instanceof AppError) || ['network', 'timeout', 'notFound', 'server'].includes(e.kind)
-
-  const submit = async ({ email, password, remember }: { email: string; password: string; remember: boolean }) => {
-    alert.clear()
-    setNote(null)
-    try {
-      await startSession(email, password, remember)
-      await queryClient.resetQueries()
-      navigate({ to: next ?? '/dash', replace: true })
-    } catch (err) {
-      if (!noServiceBehind(err)) return alert.fail(err instanceof AppError ? err.message : 'That email and password did not match.')
-      if (!DEMO_IDENTITY) return alert.fail('This build signs in against the database. The sign-in service is not reachable.')
-
-      const check = signInOnSeed(email, password)
-      if (!check.ok) return alert.fail(check.error)
-      signInAs(check.person.id)
-      toast(`Signed in as ${check.person.n} — ${roleName(check.person.r)}`)
-      navigate({ to: landing(check.person.id), replace: true })
-    }
+  const signedIn = async () => {
+    await queryClient.resetQueries()
+    await refreshAccount()
+    navigate({ to: next ?? '/dash', replace: true })
   }
 
-  if (authState !== 'anonymous') {
-    return (
-      <div className="so">
-        <div className="so-art" aria-hidden="true">
-          <Street />
-          <div className="si-slant" />
-        </div>
-        <div className="so-body">
-          <div className="si-card-mark">
-            <Mark height={LOGO_HEIGHT + 28} crop={200} />
-          </div>
-          <h2 className="so-title">Ready to sign out?</h2>
-          <div className="so-who">
-            <span className="si-tile" aria-hidden="true">
-              {initials(me.n)}
-            </span>
-            <span className="min-w-0">
-              <b>{me.n}</b>
-              <span>
-                {roleName(me.r)} · {me.dep.map(stageName).join(', ') || 'No department'}
-              </span>
-            </span>
-          </div>
-          <p className="so-can">
-            You {can('all') ? 'can' : 'cannot'} see every order, and{' '}
-            {can('pricing') ? 'can' : 'cannot'} see pricing and invoices. Your role decides which
-            screens exist at all.
-          </p>
-          <Press
-            className="si-submit"
-            label={leaving ? 'Signing out…' : 'Sign out'}
-            disabled={leaving}
-            onClick={handled(async () => {
-              setLeaving(true)
-              try {
-                await signOut()
-                form.reset()
-                navigate({ to: '/signin', replace: true })
-              } finally {
-                setLeaving(false)
-              }
-            })}
-          >
-            {leaving ? (
-              'Signing out…'
-            ) : (
-              <>
-                Sign out
-                <ArrowIcon />
-              </>
-            )}
-          </Press>
-          <p className="si-foot">
-            <LockIcon size={16} />
-            Secure access to your {COMPANY_NAME} workspace.
-          </p>
-        </div>
-      </div>
-    )
+  const onSeed = async ({ email, password }: Values): Promise<string | null> => {
+    if (!DEMO_IDENTITY) return 'This build signs in against the database. The sign-in service is not reachable.'
+    const check = signInOnSeed(email, password)
+    if (!check.ok) return check.error
+    signInAs(check.person.id)
+    toast(`Signed in as ${check.person.n} — ${roleName(check.person.r)}`)
+    navigate({ to: landing(check.person.id), replace: true })
+    return null
   }
 
-  const toggleNote = (k: keyof typeof NOTES) => setNote((n) => (n === k ? null : k))
+  if (authState !== 'anonymous' && authState !== 'locked') return <SignOutCard />
+
+  const back = () => setStage({ kind: 'password' })
 
   return (
     <div className="si">
-      <section className="si-hero">
-        <div className="si-hero-in">
-          <Mark height={120} crop={280} />
-          <h1 className="si-title">
-            Trusted Title Solutions
-            <br />
-            for a Smoother Tomorrow
-          </h1>
-          <p className="si-lede">
-            {COMPANY_NAME} provides comprehensive title search and property report services to help
-            you move transactions forward with confidence.
-          </p>
-          <ul className="si-feats">
-            {FEATURES.map(([Glyph, title, detail]) => (
-              <li key={title}>
-                <span className="si-tile">
-                  <Glyph />
-                </span>
-                <span>
-                  <b>{title}</b>
-                  <span>{detail}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="si-scene">
-          <Street />
-          <div className="si-slant" aria-hidden="true" />
-        </div>
-      </section>
-
+      <Hero />
       <section className="si-side">
         <div className="si-card">
           <div className="si-card-mark">
-            <Mark height={100} crop={240} />
+            <Mark height={88} crop={220} />
           </div>
-          <h2 className="si-welcome">Welcome back</h2>
-          <p className="si-sub">Sign in to your {COMPANY_NAME} Portal</p>
-
-          <Form form={form} onSubmit={handled(submit)} className="si-form" guard={false}>
-            <Field label="Work Email" id="si-email" name="email">
-              <div className="si-inp">
-                <MailIcon />
-                <Input
-                  field
-                  className={signInBox}
-                  type="email"
-                  autoComplete="username"
-                  required
-                  autoFocus
-                  placeholder="name@firstkeytitle.com"
-                />
-              </div>
-            </Field>
-
-            <Field label="Password" id="si-password" name="password">
-              <div className="si-inp">
-                <LockIcon />
-                <Input
-                  field
-                  className={signInBox}
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  placeholder="Enter your password"
-                />
-                <IconButton
-                  className="si-eye"
-                  label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((v) => !v)}
-                >
-                  <EyeIcon off={showPassword} />
-                </IconButton>
-              </div>
-            </Field>
-
-            <div className="si-row">
-              <Field layout="wrap" className="si-check" label="Remember me" name="remember">
-                <Checkbox field className="data-[state=checked]:bg-(--si-teal)" />
-              </Field>
-              <Press
-                className="si-link"
-                aria-expanded={note === 'forgot'}
-                onClick={() => toggleNote('forgot')}
-              >
-                Forgot password?
-              </Press>
-            </div>
-
-            <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-
-            <Press submit className="si-submit" label={busy ? 'Signing in…' : 'Sign in'} disabled={busy}>
-              {busy ? (
-                'Signing in…'
-              ) : (
-                <>
-                  Sign In
-                  <ArrowIcon />
-                </>
-              )}
-            </Press>
-          </Form>
-
-          <div className="si-or">
-            <span>Or continue with</span>
+          <Steps stage={stage} />
+          <div className="si-stage" key={stage.kind}>
+            {stage.kind === 'password' ? (
+              <PasswordStep
+                company={COMPANY_NAME}
+                onNoService={onSeed}
+                onSignedIn={signedIn}
+                onStage={(to, typed) => {
+                  setValues(typed)
+                  setStage(to)
+                }}
+              />
+            ) : null}
+            {stage.kind === 'company' && values ? (
+              <CompanyStep companies={stage.companies} values={values} onBack={back} onStage={setStage} onSignedIn={signedIn} />
+            ) : null}
+            {stage.kind === 'code' ? <CodeStep email={stage.email} onBack={back} onSignedIn={signedIn} /> : null}
+            {stage.kind === 'factor' ? <FactorStep onBack={back} /> : null}
           </div>
-
-          <Press
-            className="si-ms"
-            label="Sign in with Microsoft"
-            aria-expanded={note === 'microsoft'}
-            onClick={() => toggleNote('microsoft')}
-          >
-            <MicrosoftMark />
-            Sign in with Microsoft
-          </Press>
-
-          {note ? (
-            <p className="si-note" role="status">
-              {NOTES[note]}
-            </p>
-          ) : null}
-
           <p className="si-foot">
             <LockIcon size={16} />
-            Secure access to your {COMPANY_NAME} workspace.
+            Encrypted connection · your session ends after 30 minutes away
           </p>
         </div>
-
         {DEMO_IDENTITY ? (
           <p className="si-demo">
-            The password is asked for but not checked until the database is connected. Sign in with
-            anyone’s address on the roster to arrive as them, with their role;{' '}
-            <b className="mono">{ADMIN_EMAIL}</b> is the administrator, and an address not on the
-            roster opens a staff account.
+            Without the sign-in service, the password is asked for but not checked. Sign in with anyone’s
+            address on the roster to arrive as them; <b className="mono">{ADMIN_EMAIL}</b> is the
+            administrator.
           </p>
         ) : null}
       </section>

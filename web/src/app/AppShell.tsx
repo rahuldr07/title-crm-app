@@ -9,6 +9,7 @@ import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { ModalGuard, useUi, type ModalSpec } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { RequireAuth } from './RequireAuth'
+import { LockScreen } from './LockScreen'
 import { TenantScope } from './TenantScope'
 import { focusablesIn } from '@/shared/ui/focusTrap'
 import { useDrawer } from './useDrawer'
@@ -128,7 +129,8 @@ export function AppShell() {
     if (!el.contains(document.activeElement)) el.focus({ preventScroll: true })
   }, [pathname, drawer.open])
 
-  const signedIn = authState === 'authenticated' || authState === 'demo'
+  const signedIn = authState === 'authenticated' || authState === 'demo' || authState === 'locked'
+  const locked = authState === 'locked'
   const help = useCallback(() => openModal({ title: 'Keyboard shortcuts', body: <ShortcutHelp /> }), [openModal])
   useShortcuts(signedIn ? { '?': help } : {})
   useTitlePart('workspace', signedIn ? tenant.name : undefined)
@@ -166,7 +168,7 @@ export function AppShell() {
             ) : (
               side
             )}
-            <div className="main" inert={drawer.open}>
+            <div className="main" inert={drawer.open || locked}>
               <TopBar
                 current={current}
                 drawer={drawer}
@@ -193,6 +195,7 @@ export function AppShell() {
                 /> : null}
             </div>
             <CommandPalette open={palette} onOpenChange={setPalette} landing={main} onHelp={help} />
+            {locked ? <LockScreen /> : null}
           </div>
         ) : (
           <div className="authshell">

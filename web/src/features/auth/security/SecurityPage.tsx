@@ -1,0 +1,219 @@
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useGo } from '@/shared/hooks/useGo'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { PageHead } from '@/shared/ui/PageHead'
+import { Card, CardHead } from '@/shared/ui/Card'
+import { Btn } from '@/shared/ui/Button'
+import { Tabs } from '@/shared/ui/Tabs'
+import { DataTable, type DataRow } from '@/shared/ui/DataTable'
+import { Empty } from '@/shared/ui/Banner'
+import { Note } from '@/shared/ui/Layout'
+import { useUi } from '@/shared/ui/UiProvider'
+import {
+  cursorOf,
+  fetchHistory,
+  fetchSessions,
+  revokeSession,
+  signOutEverywhere,
+  signOutOthers,
+  type Cursor,
+  type Session,
+} from '@/domain/auth/auth.api'
+import { eventName, eventTone, istInstant, methodName, sessionState } from '@/domain/auth/security'
+import { AppError } from '@/shared/lib/errors'
+import { log } from '@/shared/lib/log'
+import { SecurityLog } from './SecurityLog'
+
+type Tab = 'Devices' | 'Sign-in history' | 'Company log'
+
+const ended = (error: unknown) => (error instanceof AppError ? error.message : 'That did not work. Try again.')
+
+function Devices() {
+  const queryClient = useQueryClient()
+  const navigate = useGo()
+  const { signOut } = useSession()
+  const { toast, openModal, closeModal } = useUi()
+  const sessions = useQuery({ queryKey: ['auth', 'sessions'], queryFn: fetchSessions })
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const run = async (key: string, work: () => Promise<unknown>, done: string) => {
+    setBusy(key)
+    try {
+      await work()
+      toast(done)
+      await queryClient.invalidateQueries({ queryKey: ['auth'] })
+    } catch (error) {
+      toast(ended(error))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const everywhere = () =>
+    openModal({
+      title: 'Sign out everywhere?',
+      body: (
+        <Note>
+          Every session ends, this one included, and other browsers are forgotten so they must verify
+          again. Use this if you think someone else has your password.
+        </Note>
+      ),
+      footer: (
+        <>
+          <Btn variant="ghost" onClick={closeModal}>
+            Cancel
+          </Btn>
+          <Btn
+            variant="danger"
+            onClick={() => {
+              closeModal()
+              signOutEverywhere()
+                .then(() => signOut())
+                .then(() => navigate({ to: '/signin', replace: true }))
+                .catch((error: unknown) => toast(ended(error)))
+            }}
+          >
+            Sign out everywhere
+          </Btn>
+        </>
+      ),
+    })
+
+  const rows: DataRow[] = (sessions.data ?? []).map((s: Session) => {
+    const state = sessionState(s)
+    return {
+      id: s.id,
+      c: [
+        { v: s.device, s: methodName(s.method) },
+        { v: state.text, tone: state.tone },
+        { v: s.ip_address ?? 'Unknown', mono: true },
+        { v: istInstant(s.created_at), sort: s.created_at },
+        { v: istInstant(s.last_seen_at), sort: s.last_seen_at },
+        { v: s.remember ? 'Until ' + istInstant(s.expires_at) : 'Until the browser closes', small: true },
+        {
+          raw: s.current ? (
+            <span className="gr text-small">You are here</span>
+          ) : (
+            <Btn small variant="ghost" disabled={busy !== null} onClick={() => void run(s.id, () => revokeSession(s.id), `Signed out ${s.device}.`)}>
+              Sign out
+            </Btn>
+          ),
+          sort: '',
+        },
+      ],
+    }
+  })
+
+  const others = (sessions.data ?? []).filter((s) => !s.current).length
+
+  return (
+    <Card top={16}>
+      <CardHead
+        title={`Where you’re signed in${sessions.data ? ` · ${sessions.data.length}` : ''}`}
+        actions={
+          <>
+            <Btn small variant="ghost" disabled={!others || busy !== null} onClick={() => void run('others', signOutOthers, `Signed out ${others} other device${others === 1 ? '' : 's'}.`)}>
+              Sign out other devices
+            </Btn>
+            <Btn small variant="danger" onClick={everywhere}>
+              Sign out everywhere
+            </Btn>
+          </>
+        }
+      />
+      <DataTable
+        frame={false}
+        loading={sessions.isPending}
+        cols={[
+          { l: 'Device', f: 2 },
+          { l: 'Status' },
+          { l: 'Address' },
+          { l: 'Signed in' },
+          { l: 'Last active' },
+          { l: 'Stays signed in', f: 1.4 },
+          { l: '', sort: false },
+        ]}
+        rows={rows}
+        emptyText={sessions.isError ? ended(sessions.error) : 'No sessions are open. Sign in again to see this device here.'}
+      />
+      <Note className="px-5 pb-4" top={12}>
+        You can be signed in on up to 5 devices; a sixth sign-in ends the oldest. A session locks after 30
+        minutes away and ends after 12 hours. Times are India time.
+      </Note>
+    </Card>
+  )
+}
+
+function History() {
+  const [pages, setPages] = useState<(Cursor | undefined)[]>([undefined])
+  const at = pages[pages.length - 1]
+  const history = useQuery({ queryKey: ['auth', 'history', at?.before_id ?? 'first'], queryFn: () => fetchHistory(at) })
+  const next = history.data ? cursorOf(history.data) : null
+
+  const rows: DataRow[] = (history.data?.events ?? []).map((e) => ({
+    id: e.id,
+    c: [
+      { v: istInstant(e.at), sort: e.at },
+      { v: eventName(e), tone: eventTone(e) },
+      { v: e.device ?? 'Unknown' },
+      { v: e.ip_address ?? 'Unknown', mono: true },
+    ],
+  }))
+
+  return (
+    <Card top={16}>
+      <CardHead
+        title="Your sign-in history · last 90 days"
+        actions={
+          <>
+            <Btn small variant="ghost" disabled={pages.length < 2} onClick={() => setPages((p) => p.slice(0, -1))}>
+              Newer
+            </Btn>
+            <Btn small variant="ghost" disabled={!next} onClick={() => next && setPages((p) => [...p, next])}>
+              Older
+            </Btn>
+          </>
+        }
+      />
+      <DataTable
+        frame={false}
+        loading={history.isPending}
+        cols={[{ l: 'When (IST)' }, { l: 'What happened', f: 2.2 }, { l: 'Device', f: 1.4 }, { l: 'Address' }]}
+        rows={rows}
+        emptyText={history.isError ? ended(history.error) : 'Nothing in the last 90 days.'}
+      />
+      <Note className="px-5 pb-4" top={12}>A sign-in you don’t recognise means someone may have your password: change it, then sign out everywhere.</Note>
+    </Card>
+  )
+}
+
+export default function SecurityPage() {
+  const { account, can } = useSession()
+  const [tab, setTab] = useState<Tab>('Devices')
+  const tabs: Tab[] = account?.capabilities.includes('audit.view') || can('people') ? ['Devices', 'Sign-in history', 'Company log'] : ['Devices', 'Sign-in history']
+
+  if (!account) {
+    return (
+      <>
+        <PageHead title="Sign-in & security" />
+        <Card>
+          <Empty icon="⚿">
+            Devices and sign-in history come from the sign-in service, which this build is not connected to.
+            Sign in through it to see where your account is open.
+          </Empty>
+        </Card>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <PageHead title="Sign-in & security" sub={`${account.name} · ${account.email} · ${account.company_name}`} />
+      <Tabs tabs={tabs} value={tab} onChange={setTab} />
+      {tab === 'Devices' ? <Devices /> : null}
+      {tab === 'Sign-in history' ? <History /> : null}
+      {tab === 'Company log' ? <SecurityLog onError={(e) => log.warn('Security log', e)} /> : null}
+    </>
+  )
+}
