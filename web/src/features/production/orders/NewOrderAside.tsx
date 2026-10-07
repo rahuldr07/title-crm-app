@@ -6,7 +6,7 @@ import type { Go } from '@/shared/hooks/useGo'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { County, CountyLink, Tier } from '@/data/types'
 import type { PreviewSlot } from '@/domain/assignment/engine'
-import { isDefaultRule, type Due, type SlaRule } from '@/domain/assignment/sla'
+import { isDefaultRule, TIER_MINIMUM_HOURS, type Due, type SlaRule } from '@/domain/assignment/sla'
 import { whoName } from '@/domain/people/roster'
 import { LSTATE } from '@/domain/counties/links'
 import { useCoverage } from '@/domain/counties/counties'
@@ -75,7 +75,8 @@ export function NewOrderAside({
           {isDefaultRule(sla)
             ? `the ${due.base}h default for ${productId}`
             : `${sla.cl} × ${sla.pr} is ${due.base}h`}
-          {tier.mult !== 1 ? `, ${tier.n.toLowerCase()} at ×${tier.mult}` : ''}.
+          {tier.mult !== 1 ? `, ${tier.n.toLowerCase()} at ×${tier.mult}` : ''}
+          {tier.mult !== 1 && due.h > Math.round(due.base * tier.mult) ? `, held at the ${TIER_MINIMUM_HOURS}h minimum` : ''}.
         </Note>
 
         <AsideLabel>Coverage</AsideLabel>

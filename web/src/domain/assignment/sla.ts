@@ -44,9 +44,17 @@ export interface Due {
   base: number
 }
 
+export const TIER_MINIMUM_HOURS = 4
+
+export function tierHours(base: number, tier: string): number {
+  const t = tierOf(tier)
+  if (t.mult >= 1) return Math.max(1, Math.round(base))
+  return Math.max(Math.min(base, TIER_MINIMUM_HOURS), Math.round(base * t.mult))
+}
+
 export function dueFor(client: string, product: string, tier: string): Due {
   const base = slaRuleFor(client, product).h
-  const h = Math.max(1, Math.round(base * tierOf(tier).mult))
+  const h = tierHours(base, tier)
   return { h, at: hrs(h), base }
 }
 
