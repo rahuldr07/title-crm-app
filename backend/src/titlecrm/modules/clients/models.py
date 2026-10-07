@@ -1,0 +1,66 @@
+from datetime import date
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint, text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from titlecrm.core.orm import CompanyRecord, company_table_args
+
+
+class Client(CompanyRecord):
+    __tablename__ = "clients"
+    __table_args__ = company_table_args(
+        UniqueConstraint("tenant_id", "code"),
+        CheckConstraint("code ~ '^[A-Z0-9]{2,8}$'", name="code_format"),
+        CheckConstraint("priority_divisor >= 1", name="priority_divisor"),
+        CheckConstraint("rush_divisor >= 1", name="rush_divisor"),
+        CheckConstraint("rush_minimum_hours >= 1", name="rush_minimum_hours"),
+    )
+
+    code: Mapped[str]
+    name: Mapped[str]
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+    invoices_every_order: Mapped[bool] = mapped_column(server_default=text("false"))
+    priority_divisor: Mapped[int | None]
+    rush_divisor: Mapped[int | None]
+    rush_minimum_hours: Mapped[int | None]
+    timezone: Mapped[str] = mapped_column(server_default=text("'America/New_York'"))
+
+
+class Product(CompanyRecord):
+    __tablename__ = "products"
+    __table_args__ = company_table_args(
+        UniqueConstraint("tenant_id", "code"),
+        CheckConstraint("code ~ '^[A-Z0-9_]{2,16}$'", name="code_format"),
+    )
+
+    code: Mapped[str]
+    name: Mapped[str]
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+
+
+class RateCard(CompanyRecord):
+    __tablename__ = "rate_cards"
+    __table_args__ = company_table_args(
+        ForeignKeyConstraint(["tenant_id", "client_id"], ["clients.tenant_id", "clients.id"]),
+        ForeignKeyConstraint(["tenant_id", "product_id"], ["products.tenant_id", "products.id"]),
+        UniqueConstraint(
+            "tenant_id",
+            "client_id",
+            "product_id",
+            "effective_from",
+            name="uq_rate_cards_scope",
+            postgresql_nulls_not_distinct=True,
+        ),
+        CheckConstraint("amount >= 0", name="amount"),
+        CheckConstraint("priority_surcharge >= 0", name="priority_surcharge"),
+        CheckConstraint("rush_surcharge >= 0", name="rush_surcharge"),
+    )
+
+    client_id: Mapped[UUID | None]
+    product_id: Mapped[UUID | None]
+    effective_from: Mapped[date]
+    amount: Mapped[Decimal]
+    priority_surcharge: Mapped[Decimal] = mapped_column(server_default=text("4.00"))
+    rush_surcharge: Mapped[Decimal] = mapped_column(server_default=text("9.00"))

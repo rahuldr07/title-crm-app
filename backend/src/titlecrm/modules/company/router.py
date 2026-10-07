@@ -12,6 +12,8 @@ from titlecrm.modules.company.schemas import (
     HolidayCreate,
     HolidayFilter,
     HolidayOut,
+    StatusOut,
+    StatusUpdate,
 )
 
 router = APIRouter(prefix="/api/company", tags=["company"])
@@ -42,3 +44,16 @@ async def add_holiday(body: HolidayCreate, ctx: Command) -> HolidayOut:
 @router.post("/holidays/{holiday_id}/remove", status_code=204)
 async def remove_holiday(holiday_id: UUID, ctx: Command) -> None:
     await service.remove_holiday(ctx, holiday_id)
+
+
+statuses_router = APIRouter(prefix="/api/statuses", tags=["company"])
+
+
+@statuses_router.get("")
+async def statuses(ctx: Query) -> list[StatusOut]:
+    return await queries.statuses(ctx)
+
+
+@statuses_router.post("/{status_id:uuid}/change")
+async def change_status(status_id: UUID, body: StatusUpdate, ctx: Command) -> StatusOut:
+    return await service.change_status(ctx, status_id, body)

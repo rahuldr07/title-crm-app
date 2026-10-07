@@ -1,18 +1,31 @@
 import re
 from datetime import UTC, date
 from decimal import Decimal, InvalidOperation
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import (
     AfterValidator,
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     PlainSerializer,
     PlainValidator,
     Strict,
     StringConstraints,
     WithJsonSchema,
 )
+
+
+class ClientZone(StrEnum):
+    NEW_YORK = "America/New_York"
+    CHICAGO = "America/Chicago"
+    DENVER = "America/Denver"
+    PHOENIX = "America/Phoenix"
+    LOS_ANGELES = "America/Los_Angeles"
+    ANCHORAGE = "America/Anchorage"
+    HONOLULU = "Pacific/Honolulu"
+
 
 MONEY_PATTERN = r"^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$"
 CENT = Decimal("0.01")
@@ -44,6 +57,19 @@ Money = Annotated[
 Text = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$")]
 Instant = Annotated[AwareDatetime, Strict(), AfterValidator(lambda value: value.astimezone(UTC))]
 Day = Annotated[date, Strict()]
+
+
+def _iso_day(value: object) -> object:
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ValueError("a date is a string like 2026-10-02")
+    return value
+
+
+IsoDay = Annotated[
+    date,
+    BeforeValidator(_iso_day),
+    WithJsonSchema({"type": "string", "format": "date", "examples": ["2026-10-02"]}),
+]
 MonthKey = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$")]
 
 
