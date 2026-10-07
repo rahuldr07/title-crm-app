@@ -9,4 +9,6 @@ export const statusSchema = (taken: (name: string) => boolean) =>
       (n) => `${n} already exists. Two statuses with the same name is how an order ends up in neither.`,
     ),
     colour: z.string(),
+    pauses: z.boolean(),
+    reason: z.boolean(),
   })

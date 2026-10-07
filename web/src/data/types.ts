@@ -147,6 +147,7 @@ export interface Level extends Coverage {
 }
 
 export interface Client {
+  id?: string | undefined
   n: string
   dn: string
   orders: number

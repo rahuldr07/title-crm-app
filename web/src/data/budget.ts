@@ -3,6 +3,7 @@ import type { ChipKind } from './types'
 export const ONTIMETARGET = 98
 
 export interface SlaRule {
+  id?: string | undefined
   cl: string
   pr: string
   h: number

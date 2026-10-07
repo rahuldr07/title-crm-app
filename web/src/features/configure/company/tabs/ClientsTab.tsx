@@ -12,6 +12,8 @@ import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { Note } from '@/shared/ui/Layout'
 import { Field } from '@/shared/ui/Form'
 import { Checkbox } from '@/shared/ui/Controls'
+import { useBook } from '@/domain/clients/clientBook'
+import { ProductsCard } from './ProductsCard'
 
 export function ClientsTab() {
   const navigate = useGo()
@@ -21,6 +23,7 @@ export function ClientsTab() {
   const pricing = can('pricing')
   const CLIENTS = useClients()
   const [showOff, setShowOff] = useState(false)
+  const { server, caps } = useBook()
 
   const list = CLIENTS.filter((c) => showOff || c.active !== false)
   const off = CLIENTS.filter((c) => c.active === false).length
@@ -89,7 +92,7 @@ export function ClientsTab() {
             >
               Export
             </Btn>
-            <Btn onClick={() => editClient()}>＋ Add client</Btn>
+            <Btn disabled={server && !caps.manageClients} onClick={() => editClient()}>＋ Add client</Btn>
           </>
         }
       />
@@ -121,6 +124,7 @@ export function ClientsTab() {
           ? 'Outstanding is invoiced minus paid, computed — never stored, so the list and the client page can’t disagree.'
           : 'What each client has been invoiced and still owes needs the “pricing” capability, so those columns are left out here and in the export.'}
       </Note>
+      {server && caps.viewClients ? <ProductsCard /> : null}
     </>
   )
 }

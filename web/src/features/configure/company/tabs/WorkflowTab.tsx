@@ -18,6 +18,7 @@ import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Note } from '@/shared/ui/Layout'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Input } from '@/shared/ui/Controls'
+import { useBook } from '@/domain/clients/clientBook'
 
 const WTABS = ['Stages', 'Naming'] as const
 type WTab = (typeof WTABS)[number]
@@ -33,6 +34,7 @@ export function WorkflowTab() {
   const orders = useOrders()
   const naming = useNaming()
   const [tab, setTab] = useState<WTab>('Stages')
+  const { server } = useBook()
 
   const editStatus = (k?: string) =>
     openModal({
@@ -95,7 +97,7 @@ export function WorkflowTab() {
               <CardHead
                 title="Stages and statuses"
                 actions={
-                  <Btn small onClick={() => editStatus()}>
+                  <Btn small disabled={server} onClick={() => editStatus()}>
                     ＋ Add status
                   </Btn>
                 }
@@ -119,17 +121,28 @@ export function WorkflowTab() {
                       </span>
                       <RowActions
                         name={v[0]}
-                        actions={[
-                          ...moveActions(v[0], i, statuses.length, (dir) => refuse(moveStatus(me, k, dir))),
-                          { label: 'Edit', onSelect: () => editStatus(k) },
-                          { label: 'Delete', danger: true, onSelect: () => deleteStatus(k, v[0], used) },
-                        ]}
+                        actions={
+                          server
+                            ? [{ label: 'Edit', onSelect: () => editStatus(k) }]
+                            : [
+                                ...moveActions(v[0], i, statuses.length, (dir) => refuse(moveStatus(me, k, dir))),
+                                { label: 'Edit', onSelect: () => editStatus(k) },
+                                { label: 'Delete', danger: true, onSelect: () => deleteStatus(k, v[0], used) },
+                              ]
+                        }
                       />
                     </div>
                   )
                 })}
               </Rows>
             </Card>
+
+            {server ? (
+              <Note top={12}>
+                The server owns these fourteen statuses. A name and the pause and reason rules can be changed here; adding,
+                deleting, reordering and colours stay seed-side and are off while connected.
+              </Note>
+            ) : null}
 
             <Banner kind="b" icon="⚑" title="A status in use cannot be deleted" top={16}>
               Deleting a status that live orders point at would orphan them, so the delete is refused

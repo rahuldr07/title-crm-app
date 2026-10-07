@@ -2,14 +2,13 @@ import { z } from 'zod/mini'
 import { numberFrom } from '@/shared/lib/forms'
 import type { SlaRule } from '@/domain/assignment/sla'
 
-const HOURS = 'A turnaround between 1 and 336 hours.'
-
-export const slaSchema = (sla: readonly SlaRule[]) =>
-  z
+export const slaSchema = (sla: readonly SlaRule[], max = 336) => {
+  const HOURS = `A turnaround between 1 and ${max} hours.`
+  return z
     .object({
       cl: z.string(),
       pr: z.string(),
-      h: numberFrom((v) => parseInt(v, 10)).check(z.gte(1, HOURS), z.lte(336, HOURS)),
+      h: numberFrom((v) => parseInt(v, 10)).check(z.gte(1, HOURS), z.lte(max, HOURS)),
     })
     .check(
       z.superRefine(({ cl, pr }, ctx) => {
@@ -22,3 +21,4 @@ export const slaSchema = (sla: readonly SlaRule[]) =>
           })
       }),
     )
+}

@@ -7,7 +7,9 @@ import { fmtDT, hrs, r2, TZ } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import type { Assignments, Order, OrderStatus, Tier } from '@/data/types'
 
-export const isDefaultRule = (r: SlaRule) => r.cl.startsWith('—')
+const anyClient = (r: SlaRule) => r.cl.startsWith('—')
+
+export const isDefaultRule = (r: SlaRule) => anyClient(r) && r.pr === 'Any'
 
 const DEFAULT_RULE: SlaRule = { cl: '—  (default)', pr: 'Any', h: 24 }
 
@@ -18,7 +20,7 @@ export function slaRuleFor(client: string, product: string): SlaRule {
   return (
     SLA.find((x) => x.cl === client && x.pr === product) ??
     SLA.find((x) => x.cl === client && x.pr === 'Any') ??
-    SLA.find((x) => x.pr === product && isDefaultRule(x)) ??
+    SLA.find((x) => x.pr === product && anyClient(x)) ??
     defaultRule(SLA)
   )
 }

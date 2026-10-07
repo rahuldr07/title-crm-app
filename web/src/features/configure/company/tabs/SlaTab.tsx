@@ -5,7 +5,6 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { FormActions } from '@/shared/ui/Form'
 import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
-import { PRODUCTS } from '@/data/catalog'
 import { defaultRule, isDefaultRule } from '@/domain/assignment/sla'
 import { removeSla, setSlaHours, useSla } from '@/domain/assignment/turnaround'
 import { AddSlaForm } from '@/features/configure/company/forms/AddSlaForm'
@@ -18,6 +17,8 @@ import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
 import { Input } from '@/shared/ui/Controls'
+import { bookRefusal, useBook, useProducts } from '@/domain/clients/clientBook'
+import { useBookWrites } from '@/domain/clients/useBookServer'
 
 const SUBS = ['Client promise', 'Stage budgets', 'How the clock runs'] as const
 type Sub = (typeof SUBS)[number]
@@ -26,13 +27,22 @@ export function SlaTab({ initialSub }: { initialSub?: string }) {
   const [sub, setSub] = useState<Sub>(
     SUBS.includes(initialSub as Sub) ? (initialSub as Sub) : 'Client promise',
   )
+  const { server } = useBook()
 
   return (
     <>
       <Seg label="SLA settings" style={{ marginBottom: 18 }} options={SUBS.map((x) => [x, x] as const)} value={sub} onChange={setSub} />
       {sub === 'Client promise' ? <ClientPromise /> : null}
-      {sub === 'Stage budgets' ? <StageBudgets /> : null}
-      {sub === 'How the clock runs' ? <ClockRuns /> : null}
+      {server && sub !== 'Client promise' ? (
+        <Note bottom={14}>
+          The server has no stage budgets or clock settings yet, so this tab shows the seed values and cannot be changed
+          while connected.
+        </Note>
+      ) : null}
+      <fieldset disabled={server && sub !== 'Client promise'} className="m-0 min-w-0 border-0 p-0">
+        {sub === 'Stage budgets' ? <StageBudgets /> : null}
+        {sub === 'How the clock runs' ? <ClockRuns /> : null}
+      </fieldset>
     </>
   )
 }
@@ -42,9 +52,23 @@ function ClientPromise() {
   const refuse = useRefusal()
   const sla = useSla()
   const { openModal, closeModal, toast } = useUi()
+  const { server } = useBook()
+  const writes = useBookWrites()
+  const products = useProducts()
 
   const fb = defaultRule(sla)
-  const under = underPromised(sla, PRODUCTS)
+  const under = underPromised(sla, products)
+  const mayManage = (): string | null =>
+    server ? bookRefusal('manageWorkflow', 'settings.workflow.manage', 'Changing turnaround and SLA settings') : null
+
+  const setHours = async (i: number, typed: string) => {
+    const rule = sla[i]
+    if (!server || !rule?.id) return refuse(setSlaHours(me, i, typed))
+    const h = parseInt(typed, 10)
+    if (!(h >= 1 && h <= 720)) return refuse('A promise is between 1 and 720 hours.')
+    if (h === rule.h) return
+    refuse(mayManage() ?? (await writes.setRuleHours(rule.id, h)))
+  }
 
   const addRule = () =>
     openModal({
@@ -71,11 +95,14 @@ function ClientPromise() {
             </Btn>
             <Btn
               variant="danger"
-              onClick={() => {
-                refuse(removeSla(me, i))
-                closeModal()
-                toast(`${r.cl} · ${r.pr} removed`)
-              }}
+              onClick={() =>
+                void (async () => {
+                  const refused = server ? (mayManage() ?? (r.id ? await writes.removeRule(r.id) : null)) : removeSla(me, i)
+                  refuse(refused)
+                  closeModal()
+                  if (!refused) toast(`${r.cl} · ${r.pr} removed`)
+                })()
+              }
             >
               Remove
             </Btn>
@@ -153,12 +180,12 @@ function ClientPromise() {
                       mono
                       type="number"
                       min={1}
-                      max={336}
+                      max={server ? 720 : 336}
                       style={{ width: 82 }}
                       label={`Turnaround hours for ${s.cl} ${s.pr}`}
                       defaultValue={s.h}
                       key={`h-${i}-${s.h}`}
-                      onBlur={(e) => refuse(setSlaHours(me, i, e.target.value))}
+                      onBlur={(e) => void setHours(i, e.target.value)}
                     />{' '}
                     <span className="gr text-label">hours</span>
                   </>

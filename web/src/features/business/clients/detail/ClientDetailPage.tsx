@@ -26,9 +26,13 @@ import { balance, invoicesNow, outstandingOf, unbilledOrders } from '@/domain/in
 import { money, r2 } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { useBook } from '@/domain/clients/clientBook'
+import { ClientRates } from './ClientRates'
 
 const TABS = ['Overview', 'Turnaround', 'Invoices', 'Order prefixes'] as const
-type Tab = (typeof TABS)[number]
+const RATES_TAB = 'Rates'
+const WITH_RATES = [...TABS, RATES_TAB] as const
+type Tab = (typeof WITH_RATES)[number]
 
 const CLOCK_RUN: Record<string, string> = {
   '247': '24/7 incl. weekends',
@@ -48,6 +52,8 @@ function ClientDetail() {
   const clock = useClock()
   const prefixMap = usePrefixes()
   const [tab, setTab] = useState<Tab>('Overview')
+  const { server, caps } = useBook()
+  const showRates = server && caps.viewRates && can('pricing')
 
   const client = clients.find((c) => c.n === clientCode)
 
@@ -169,7 +175,14 @@ function ClientDetail() {
         ) : null}
       </Kpis>
 
-      {unbilled ? (
+      {server ? (
+        <Note top={12}>
+          Orders, invoiced, paid and outstanding are not on the server yet, so they read zero here. Email, phone and deal
+          value are not either.
+        </Note>
+      ) : null}
+
+      {unbilled && !server ? (
         <Banner
           kind="r"
           icon="⚑"
@@ -332,11 +345,12 @@ function ClientDetail() {
         }
       />
 
-      <Tabs tabs={[...TABS]} value={tab} onChange={setTab}>
+      <Tabs tabs={[...(showRates ? WITH_RATES : TABS)]} value={tab} onChange={setTab}>
         {tab === 'Overview' ? overview : null}
         {tab === 'Turnaround' ? turnaround : null}
         {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} /> : null}
         {tab === 'Order prefixes' ? prefixTab : null}
+        {tab === RATES_TAB && showRates && c.id ? <ClientRates clientId={c.id} clientName={c.n} /> : null}
       </Tabs>
     </>
   )
