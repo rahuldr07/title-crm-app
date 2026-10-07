@@ -2,7 +2,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { DataTable } from '@/shared/ui/DataTable'
 import { FormActions } from '@/shared/ui/Form'
-import { Note } from '@/shared/ui/Layout'
+import { Inline, Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { bookRefusal, useBook } from '@/domain/clients/clientBook'
@@ -107,21 +107,21 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
             { v: `+${usd(r.rush_surcharge)}`, mono: true },
             {
               raw: (
-                <>
+                <Inline gap={6} wrap={false}>
                   <Btn variant="ghost" small disabled={!caps.manageRates} onClick={() => edit(r)}>
                     Change
-                  </Btn>{' '}
+                  </Btn>
                   <Btn variant="ghost" small disabled={!caps.manageRates} onClick={() => confirmRemove(r)}>
                     Remove
                   </Btn>
-                </>
+                </Inline>
               ),
             },
           ],
         }))}
         emptyText={`No rate card prices ${clientName} yet. Add one, or a card for every client.`}
       />
-      <Note top={10}>
+      <Note className="px-5 pb-4" top={10}>
         The newest card whose day has come wins, and a card for this client beats one for every client. Amounts are exact
         dollars and cents from the server.
       </Note>
