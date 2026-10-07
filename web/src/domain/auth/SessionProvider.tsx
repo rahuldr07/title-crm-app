@@ -7,6 +7,7 @@ import { authorityFor, can as canFor, roleName, setServerAuthority, useAuthority
 import { endSession as endApiSession, fetchMe, fetchMemberships, type Membership } from '@/shared/lib/api'
 import { onUnauthorized } from '@/shared/lib/http/client'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
+import { setLogContext } from '@/shared/lib/log'
 import { useRoles } from '@/domain/auth/roles'
 import { useStaff, findPerson } from '@/domain/people/roster'
 import {
@@ -146,6 +147,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setServerAuthority(serverCaps ? person.id : null, serverCaps ?? null)
   }, [serverCaps, person.id])
+
+  useEffect(() => {
+    setLogContext({ tenant: tenant.id || undefined, role: themeOwner ? person.r : undefined })
+  }, [tenant.id, themeOwner, person.r])
 
   const roles = useRoles()
   const held = useAuthority()

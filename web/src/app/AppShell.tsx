@@ -15,6 +15,7 @@ import { useDrawer } from './useDrawer'
 import { IconButton } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
+import { setLogContext } from '@/shared/lib/log'
 import { Toaster } from '@/shared/ui/primitives/sonner'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/primitives/dialog'
 import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
@@ -101,6 +102,10 @@ export function AppShell() {
 
   const shown = useRef(pathname)
   const arrived = useRef(false)
+
+  useEffect(() => {
+    setLogContext({ route: pathname })
+  }, [pathname])
 
   useEffect(() => {
     window.scrollTo(0, 0)

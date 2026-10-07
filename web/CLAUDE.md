@@ -616,12 +616,12 @@ A module imports only from its own layer or the ones below it.
   `useBudgetHelp`); `shared/{hooks,ui,editors}` are one layer and may import
   each other.
 - Tests live in three folders: `tests/repo` holds the repository rules (comments
-  and documents, seed writes, path collisions, date formatting),
+  and documents, seed writes, path collisions, date formatting, console calls),
   `tests/domain` the domain rules (permissions, roles, status moves, ratings,
   order writes, leads, hiring, money, invoices and their writes, payroll, pay
   runs, loans, the single-key switch) and `tests/lib` the pure helpers in
   `src/shared/lib` (the HTTP client and its error parsing, on a stubbed
-  `fetch`). There are no tests
+  `fetch`, and the logger's redaction and levels). There are no tests
   of features, and `tests/repo/paths.test.ts` fails on a `*.test.ts` anywhere
   else. `tests/domain/setup.ts` puts every store back to its seed and the clock
   back on `SEED_NOW` after each test; a test that needs another instant calls
@@ -765,6 +765,31 @@ first column is the row's name (the Assigned pivots carry no rank column for
 that reason), and a first column that would fill a phone's box is capped
 there (Roles' Permission column is `40vw` below 561 px); the hiring board
 stacks below 561 px.
+
+## Logging
+
+Everything is logged through `log` in `src/shared/lib/log.ts` (`debug`, `info`,
+`warn`, `error`, each `(message, detail?, context?)`), and nothing else under
+`src/` calls `console`: `tests/repo/console.test.ts` fails on a `console.`
+anywhere in `src/` but `log.ts`. It is a test rather than `no-console` because
+`eslint.config.js` is closed to edits.
+
+- Every entry carries the route, tenant and role, set once through
+  `setLogContext()` (the route by `AppShell`, the tenant and role by
+  `SessionProvider`), plus a request id where there is one.
+- The message and the detail are redacted before anything sees them,
+  recursively through objects and arrays: by value (PAN, Aadhaar spaced or not,
+  bank account numbers, IFSC, email, phone) and by key name (a key with a word
+  such as `password`, `token`, `secret`, `authorization`, `pan`, `aadhaar`,
+  `account`, `uan`, `esic`, `email` or `phone` loses its whole value).
+- In development every level goes to the console. In production `debug` and
+  `info` are dropped and `warn` and `error` go to the sink, which is the console
+  until `setLogSink()` replaces it. There is no log endpoint on the backend and
+  no Sentry yet; whichever comes is a sink, not a dependency of the callers.
+- The HTTP client logs every failed request by method, path, status, code and
+  request id, never a body: a network error, a timeout or a 5xx as `warn`, any
+  other answer (a refusal the screen shows, a probe's 401) as `info`.
+  `ErrorBoundary` and `RouteError` log what they catch as `error`.
 
 ## Security headers and the gallery
 

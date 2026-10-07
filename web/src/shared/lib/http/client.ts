@@ -1,5 +1,6 @@
 import { z } from 'zod/mini'
 import { AppError } from '@/shared/lib/errors'
+import { log } from '@/shared/lib/log'
 import { clearCsrf, csrfToken } from './csrf'
 import { problemOf } from './problem'
 
@@ -104,6 +105,8 @@ async function request<T>(method: Method, path: string, body: unknown, opts: Req
     return await read(await deliver(method, path, body, opts), `${method} ${path}`, opts.schema)
   } catch (e) {
     const error = e instanceof AppError ? e : new AppError('server')
+    const level = error.status === 0 || error.status >= 500 ? 'warn' : 'info'
+    log[level](`${method} ${path} failed`, { status: error.status, code: error.code }, { requestId: error.requestId ?? undefined })
     if (error.kind === 'unauthorized' && !opts.probe) unauthorized?.(error)
     throw error
   }

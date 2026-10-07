@@ -4,7 +4,10 @@ import { AppError } from '@/shared/lib/errors'
 import { endSession, fetchMe } from '@/shared/lib/api'
 import { http, onUnauthorized } from '@/shared/lib/http/client'
 import { clearCsrf } from '@/shared/lib/http/csrf'
+import { log } from '@/shared/lib/log'
 import { headerOf, json, problem, serve } from './serve'
+
+vi.mock('@/shared/lib/log', () => ({ log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
 const failure = (p: Promise<unknown>) => p.then(() => null, (e: unknown) => e as AppError)
 
@@ -12,6 +15,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
   vi.restoreAllMocks()
+  vi.clearAllMocks()
   clearCsrf()
 })
 
@@ -196,5 +200,19 @@ describe('a 401', () => {
     expect(await failure(fetchMe(null))).toMatchObject({ kind: 'unauthorized' })
     off()
     expect(hook).not.toHaveBeenCalled()
+  })
+})
+
+describe('a failed request', () => {
+  it('is logged by method, path, status, code and request id, never by its body', async () => {
+    serve(problem(503, { code: 'busy', detail: 'Asha PAN ABCDE1234F' }), problem(409, { code: 'orders.status_changed' }), new TypeError('fetch failed'))
+    await failure(http.post('/orders', { pan: 'ABCDE1234F' }, { csrf: false }))
+    await failure(http.post('/orders/o1/finish', {}, { csrf: false }))
+    await failure(http.put('/orders/o1', {}, { csrf: false }))
+    expect(vi.mocked(log.warn).mock.calls).toEqual([
+      ['POST /orders failed', { status: 503, code: 'busy' }, { requestId: 'req_503' }],
+      ['PUT /orders/o1 failed', { status: 0, code: null }, { requestId: undefined }],
+    ])
+    expect(vi.mocked(log.info).mock.calls).toEqual([['POST /orders/o1/finish failed', { status: 409, code: 'orders.status_changed' }, { requestId: 'req_409' }]])
   })
 })
