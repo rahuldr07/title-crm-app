@@ -3818,7 +3818,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LinkCreate'
+              $ref: '#/components/schemas/titlecrm__modules__auth__schemas__LinkCreate'
         required: true
       responses:
         '200':
@@ -3826,7 +3826,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LinkOut'
+                $ref: '#/components/schemas/titlecrm__modules__auth__schemas__LinkOut'
         '400':
           description: Bad Request
           content:
@@ -3976,7 +3976,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LinkCreate'
+              $ref: '#/components/schemas/titlecrm__modules__auth__schemas__LinkCreate'
         required: true
       responses:
         '202':
@@ -4134,7 +4134,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LinkCreate'
+              $ref: '#/components/schemas/titlecrm__modules__auth__schemas__LinkCreate'
         required: true
       responses:
         '200':
@@ -4608,7 +4608,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LinkCreate'
+              $ref: '#/components/schemas/titlecrm__modules__auth__schemas__LinkCreate'
         required: true
       responses:
         '200':
@@ -5534,6 +5534,819 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/counties:
+    get:
+      tags:
+      - counties
+      summary: Counties
+      operationId: counties_counties
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/CountyOut'
+                type: array
+                title: Response Counties Counties
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/counties/add:
+    post:
+      tags:
+      - counties
+      summary: Add County
+      operationId: counties_add_county
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountyCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountyOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/counties/{county_id}/change:
+    post:
+      tags:
+      - counties
+      summary: Change County
+      operationId: counties_change_county
+      parameters:
+      - name: county_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: County Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountyChange'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountyOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/counties/{county_id}/remove:
+    post:
+      tags:
+      - counties
+      summary: Remove County
+      operationId: counties_remove_county
+      parameters:
+      - name: county_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: County Id
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/counties/{county_id}/links:
+    get:
+      tags:
+      - counties
+      summary: Links
+      operationId: counties_links
+      parameters:
+      - name: county_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: County Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/titlecrm__modules__counties__schemas__LinkOut'
+                title: Response Counties Links
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/counties/{county_id}/links/add:
+    post:
+      tags:
+      - counties
+      summary: Add Link
+      operationId: counties_add_link
+      parameters:
+      - name: county_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: County Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/titlecrm__modules__counties__schemas__LinkCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/titlecrm__modules__counties__schemas__LinkOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/counties/{county_id}/links/{link_id}/change:
+    post:
+      tags:
+      - counties
+      summary: Change Link
+      operationId: counties_change_link
+      parameters:
+      - name: county_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: County Id
+      - name: link_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Link Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkChange'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/titlecrm__modules__counties__schemas__LinkOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/counties/{county_id}/links/{link_id}/remove:
+    post:
+      tags:
+      - counties
+      summary: Remove Link
+      operationId: counties_remove_link
+      parameters:
+      - name: county_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: County Id
+      - name: link_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Link Id
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/link-checks:
+    get:
+      tags:
+      - counties
+      summary: Link Checks
+      operationId: counties_link_checks
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkChecksOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/link-checks/run:
+    post:
+      tags:
+      - counties
+      summary: Run Link Check
+      operationId: counties_run_link_check
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /health/live:
     get:
       tags:
@@ -5944,6 +6757,117 @@ components:
           - type: 'null'
       type: object
       title: CompanyUpdate
+    CountyChange:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Name
+        fips:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{5}$
+          - type: 'null'
+          title: Fips
+        index_start_year:
+          anyOf:
+          - type: integer
+            maximum: 2100.0
+            minimum: 1600.0
+          - type: 'null'
+          title: Index Start Year
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Notes
+      type: object
+      title: CountyChange
+    CountyCreate:
+      properties:
+        state:
+          type: string
+          pattern: ^[A-Z]{2}$
+          title: State
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Name
+        fips:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{5}$
+          - type: 'null'
+          title: Fips
+        index_start_year:
+          anyOf:
+          - type: integer
+            maximum: 2100.0
+            minimum: 1600.0
+          - type: 'null'
+          title: Index Start Year
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Notes
+      type: object
+      required:
+      - state
+      - name
+      title: CountyCreate
+    CountyOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        state:
+          type: string
+          title: State
+        name:
+          type: string
+          title: Name
+        fips:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Fips
+        index_start_year:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Index Start Year
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        links:
+          items:
+            $ref: '#/components/schemas/titlecrm__modules__counties__schemas__LinkOut'
+          type: array
+          title: Links
+      type: object
+      required:
+      - id
+      - state
+      - name
+      - fips
+      - index_start_year
+      - notes
+      - links
+      title: CountyOut
     CsrfOut:
       properties:
         token:
@@ -5983,6 +6907,68 @@ components:
       required:
       - code
       title: EmailCodeCreate
+    FailingLink:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        county_id:
+          type: string
+          format: uuid
+          title: County Id
+        state:
+          type: string
+          title: State
+        county:
+          type: string
+          title: County
+        kind:
+          type: string
+          title: Kind
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        last_status:
+          $ref: '#/components/schemas/LinkHealth'
+        status_since_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Status Since At
+        last_checked_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Checked At
+        last_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Last Ms
+        last_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Error
+      type: object
+      required:
+      - id
+      - county_id
+      - state
+      - county
+      - kind
+      - url
+      - last_status
+      - status_since_at
+      - last_checked_at
+      - last_ms
+      - last_error
+      title: FailingLink
     GrantEdit:
       properties:
         kind:
@@ -6148,41 +7134,52 @@ components:
       - email
       - expires_at
       title: InvitedOut
-    LinkCreate:
+    LinkChange:
       properties:
-        token:
-          type: string
-          maxLength: 64
-          minLength: 20
-          pattern: ^[^\x00]*$
-          title: Token
+        url:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Url
       type: object
-      required:
-      - token
-      title: LinkCreate
-    LinkOut:
+      title: LinkChange
+    LinkChecksOut:
       properties:
-        purpose:
-          type: string
-          title: Purpose
-        renewable:
-          type: boolean
-          title: Renewable
-          default: false
-        methods:
+        counts:
           items:
-            type: string
+            $ref: '#/components/schemas/StatusCount'
           type: array
-          title: Methods
-          default: []
-        factor_needed:
-          type: boolean
-          title: Factor Needed
-          default: false
+          title: Counts
+        last_checked_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Checked At
+        failing:
+          items:
+            $ref: '#/components/schemas/FailingLink'
+          type: array
+          title: Failing
       type: object
       required:
-      - purpose
-      title: LinkOut
+      - counts
+      - last_checked_at
+      - failing
+      title: LinkChecksOut
+    LinkHealth:
+      type: string
+      enum:
+      - unchecked
+      - ok
+      - broken
+      - moved
+      - login_required
+      - slow
+      title: LinkHealth
     LinkPasswordCreate:
       properties:
         token:
@@ -6910,6 +7907,18 @@ components:
       - Asia/Kolkata
       - UTC
       title: StaffZone
+    StatusCount:
+      properties:
+        status:
+          $ref: '#/components/schemas/LinkHealth'
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - status
+      - count
+      title: StatusCount
     StepUpOut:
       properties:
         until:
@@ -6938,6 +7947,113 @@ components:
       required:
       - password
       title: UnlockCreate
+    titlecrm__modules__auth__schemas__LinkCreate:
+      properties:
+        token:
+          type: string
+          maxLength: 64
+          minLength: 20
+          pattern: ^[^\x00]*$
+          title: Token
+      type: object
+      required:
+      - token
+      title: LinkCreate
+    titlecrm__modules__auth__schemas__LinkOut:
+      properties:
+        purpose:
+          type: string
+          title: Purpose
+        renewable:
+          type: boolean
+          title: Renewable
+          default: false
+        methods:
+          items:
+            type: string
+          type: array
+          title: Methods
+          default: []
+        factor_needed:
+          type: boolean
+          title: Factor Needed
+          default: false
+      type: object
+      required:
+      - purpose
+      title: LinkOut
+    titlecrm__modules__counties__schemas__LinkCreate:
+      properties:
+        kind:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,29}$
+          title: Kind
+        url:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Url
+      type: object
+      required:
+      - kind
+      title: LinkCreate
+    titlecrm__modules__counties__schemas__LinkOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        county_id:
+          type: string
+          format: uuid
+          title: County Id
+        kind:
+          type: string
+          title: Kind
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        last_status:
+          $ref: '#/components/schemas/LinkHealth'
+        status_since_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Status Since At
+        last_checked_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Checked At
+        last_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Last Ms
+        last_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Error
+      type: object
+      required:
+      - id
+      - county_id
+      - kind
+      - url
+      - last_status
+      - status_since_at
+      - last_checked_at
+      - last_ms
+      - last_error
+      title: LinkOut
     ProblemOut:
       properties:
         type:
