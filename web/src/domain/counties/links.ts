@@ -1,4 +1,5 @@
 import { BADSTATES } from '@/data/catalog'
+import { now } from '@/shared/lib/clock'
 import {
   currentCheck as CHECK_OF,
   currentCounties as COUNTIES_OF,
@@ -61,9 +62,16 @@ export function typeUsage(k: string) {
   }
 }
 
+export const lastCheckAge = (): string | null => {
+  const last = CHECK_OF().last
+  if (!last) return null
+  const days = Math.max(0, Math.floor((now().getTime() - last.getTime()) / 86400000))
+  return days === 0 ? 'today' : `${days} days ago`
+}
+
 export const nextLinkCheck = () => {
   const c = CHECK_OF()
-  return new Date(c.last.getTime() + c.every * 86400000)
+  return c.last ? new Date(c.last.getTime() + c.every * 86400000) : now()
 }
 
 export function linkStats() {

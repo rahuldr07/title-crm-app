@@ -13,10 +13,10 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { webHref, daysSince } from '@/shared/lib/format'
+import { webHref, daysSince, fmtDT, TZ } from '@/shared/lib/format'
 import { COUNTY_EDITOR, LINK_TYPE_EDITOR, countyName, useCoverage } from '@/domain/counties/counties'
 import { refusal } from '@/domain/auth/permissions'
-import { LSTATE, brokenLinks, linkGaps, linkStats } from '@/domain/counties/links'
+import { LSTATE, brokenLinks, lastCheckAge, linkGaps, linkStats } from '@/domain/counties/links'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { CountyForm } from '@/features/reference/counties/forms/CountyForm'
 import { FixLink } from '@/shared/ui/FixLink'
@@ -33,6 +33,7 @@ function Counties() {
   const { can, me } = useSession()
   const notBuilt = useNotBuilt()
   const { counties, linkTypes, check } = useCoverage()
+  const checkedAge = lastCheckAge()
   const search = useSearch({ from: '/counties' })
   const [query, setQuery] = useState('')
 
@@ -186,7 +187,7 @@ function Counties() {
           }
         >
           {[...new Set(bad.map((x) => x.c.n))].join(', ')}. Found by the check{' '}
-          {daysSince(check.last) === 0 ? 'today' : `${daysSince(check.last)} days ago`}.
+          {checkedAge ?? 'not yet'}.
         </Banner>
       ) : null}
 
@@ -276,6 +277,13 @@ function Counties() {
                 <>
                   <Chip kind={LSTATE[l.s][1]}>{LSTATE[l.s][0]}</Chip>
                   {l.since ? <div className="s bad">{daysSince(l.since)}d</div> : null}
+                  {l.at ? (
+                    <div className="s text-mini">
+                      {fmtDT(l.at)} {TZ}
+                      {l.ms !== undefined ? ` · ${l.ms} ms` : ''}
+                    </div>
+                  ) : null}
+                  {l.err ? <div className="s bad text-mini">{l.err}</div> : null}
                 </>
               )
               return {

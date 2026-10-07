@@ -106,7 +106,7 @@ export const initials = (n: string) =>
 
 export const labelOf = (map: LabelMap, key: string): [label: string, kind: ChipKind] => map[key] ?? [key, 'n']
 
-export const daysSince = (d: Date) => Math.floor((now().getTime() - d.getTime()) / 86400000)
+export const daysSince = (d: Date) => Math.max(0, Math.floor((now().getTime() - d.getTime()) / 86400000))
 
 export function webHref(address: string): string | null {
   const u = address.trim()

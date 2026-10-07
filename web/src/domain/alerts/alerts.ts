@@ -2,11 +2,11 @@ import { stageName } from '@/domain/company/naming'
 import { currentDepts } from '@/domain/company/departments'
 import { currentStaff } from '@/domain/people/roster'
 import { currentCheck as CHECK_OF } from '@/domain/counties/counties'
-import { brokenLinks, nextLinkCheck } from '@/domain/counties/links'
+import { brokenLinks, lastCheckAge, nextLinkCheck } from '@/domain/counties/links'
 import { pastDueCount } from '@/domain/orders/orderCounts'
 import { followUpCount } from '@/domain/leads/leads'
 import { now } from '@/shared/lib/clock'
-import { daysSince, fmtDate } from '@/shared/lib/format'
+import { fmtDate } from '@/shared/lib/format'
 
 const thinDepts = () =>
   currentDepts().filter(
@@ -26,14 +26,11 @@ export function alerts(): Alert[] {
   const bl = brokenLinks()
   if (bl.length) {
     const names = [...new Set(bl.map((x) => x.c.n))]
-    const since = daysSince(CHECK_OF().last)
     out.push({
       k: 'broken-links',
       sev: 'bad',
       t: `${bl.length} county link${bl.length === 1 ? '' : 's'} not working`,
-      d: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and others' : ''} — found by the check ${
-        since === 0 ? 'today' : since + ' days ago'
-      }`,
+      d: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and others' : ''} — found by the check ${lastCheckAge() ?? 'not yet run'}`,
       go: 'linkcheck',
     })
   }
@@ -42,7 +39,7 @@ export function alerts(): Alert[] {
       k: 'link-check-due',
       sev: 'warn',
       t: 'Link check is due',
-      d: `Every ${CHECK_OF().every} days · last ran ${fmtDate(CHECK_OF().last)}`,
+      d: `Every ${CHECK_OF().every} days · last ran ${CHECK_OF().last ? fmtDate(CHECK_OF().last as Date) : 'never'}`,
       go: 'linkcheck',
     })
   }

@@ -236,7 +236,7 @@ the bundled roles otherwise, and `authority` on the session says which is in
 force (`src/domain/auth/SessionProvider.tsx`). The session hands the server's
 answer to `setServerAuthority()` in `src/domain/auth/permissions.ts`, so the
 `can()` / `refusal()` every write calls give the same answer as the screen;
-there is no second reader. Everything else on screen is still seed data.
+there is no second reader. The Reference group (County coverage and Link check) is the first group migrated: `useCoverageServer()` in `src/domain/counties/useCoverageServer.ts`, mounted once in `AppShell`, reads `/api/counties` and `/api/link-checks` through `counties.api.ts` whenever `/auth/me` answers, maps them to the `County` shape with `counties.map.ts`, and puts them in the same coverage store the screens already read (`server` on it says which is in force). Writes go through `useCoverageWrites()` while on the server and through the store functions in `counties.ts` otherwise; the server has no link types, check schedule or notify setting, so those stay seed-side and the schedule controls are disabled on the server. With no server, or when the read fails, the store is the seed, which is what the demo, smoke and journeys run on. Everything else on screen is still seed data.
 
 **One transport.** Every request goes through `http` in
 `src/shared/lib/http/client.ts` (`get`, `post`, `put`, `patch`, `del`, each

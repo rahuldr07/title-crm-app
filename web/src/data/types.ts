@@ -104,9 +104,13 @@ export interface CountyLink {
   s: LinkStatus
   err?: string
   since?: Date
+  id?: string
+  at?: Date
+  ms?: number
 }
 
 export interface County {
+  id?: string
   n: string
   st: string
   idx: number | null
@@ -569,7 +573,7 @@ export type EngineOptions = Record<keyof EngineConfig, EngineOption[]>
 
 export interface LinkCheckConfig {
   every: number
-  last: Date
+  last: Date | null
   running: boolean
   notify: string
 }

@@ -6,7 +6,7 @@ import { Field, Fields } from '@/shared/ui/Form'
 import { WebLink } from '@/shared/ui/WebLink'
 import type { Go } from '@/shared/hooks/useGo'
 import type { County } from '@/data/types'
-import { LSTATE, isBrokenLink, linkGaps } from '@/domain/counties/links'
+import { LSTATE, isBrokenLink, lastCheckAge, linkGaps } from '@/domain/counties/links'
 import { useCoverage } from '@/domain/counties/counties'
 import { daysSince } from '@/shared/lib/format'
 
@@ -79,8 +79,7 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
             >
               {gaps.missing.length ? <>Not on file: {names(gaps.missing)}. </> : null}
               {gaps.broken.length ? <>Failing the link check: {names(gaps.broken)}. </> : null}
-              Checked every {check.every} days; last run{' '}
-              {daysSince(check.last) === 0 ? 'today' : `${daysSince(check.last)} days ago`}.
+              Checked every {check.every} {check.every === 1 ? 'day' : 'days'}; last run {lastCheckAge() ?? 'never'}.
             </Banner>
           ) : (
             <p className="ok text-small mt-3">

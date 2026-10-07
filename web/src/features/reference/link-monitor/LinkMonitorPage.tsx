@@ -12,12 +12,13 @@ import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { Row, Rows } from '@/shared/ui/DetailList'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { useUi } from '@/shared/ui/UiProvider'
-import { LSTATE, linkStats, nextLinkCheck, useBrokenLinks, type FlatLink } from '@/domain/counties/links'
+import { LSTATE, lastCheckAge, linkStats, nextLinkCheck, useBrokenLinks, type FlatLink } from '@/domain/counties/links'
 import { daysSince, fmtDT, fmtDate, TZ } from '@/shared/lib/format'
 import { WebLink } from '@/shared/ui/WebLink'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { now } from '@/shared/lib/clock'
 import { linkCheckRefusal, runLinkCheck, setCheckEvery, setCheckNotify, useCoverage } from '@/domain/counties/counties'
+import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
 import { FixLink } from '@/shared/ui/FixLink'
 import type { LinkStatus } from '@/data/types'
 import { useStaff } from '@/domain/people/roster'
@@ -47,15 +48,15 @@ function LinkMonitor() {
   const mayEdit = !locked
   const navigate = useGo()
   const { openModal, closeModal, toast } = useUi()
-  const { counties, check } = useCoverage()
+  const { counties, check, server } = useCoverage()
+  const writes = useCoverageWrites()
   const broken = useRef<HTMLHeadingElement>(null)
   const schedule = useRef<HTMLHeadingElement>(null)
 
   const stats = linkStats()
   const bad = useBrokenLinks()
   const due = now() >= nextLinkCheck()
-  const sinceLast = daysSince(check.last)
-  const lastRun = sinceLast === 0 ? 'today' : `${sinceLast} days ago`
+  const lastRun = lastCheckAge() ?? 'never'
 
   const byCause = CAUSES.map(([s]) => [s, bad.filter((x) => x.l.s === s)] as const).filter(
     ([, list]) => list.length,
@@ -68,6 +69,12 @@ function LinkMonitor() {
     navigate({ to: '/counties', search: f ? { f } : {} })
 
   const runNow = () => {
+    if (server) {
+      void writes
+        .runCheck()
+        .then((failed) => toast(failed ?? 'Check started — results appear here in a few seconds'))
+      return
+    }
     const { refused, checked } = runLinkCheck(me)
     const stillBroken = linkStats().bad
     toast(
@@ -216,6 +223,12 @@ function LinkMonitor() {
                             <div className="s mono text-label">
                               {x.l.u ? <WebLink address={x.l.u} /> : 'no address'}
                             </div>
+                            {x.l.at ? (
+                              <div className="s text-label">
+                                Checked {fmtDT(x.l.at)} {TZ}
+                                {x.l.ms !== undefined ? ` · ${x.l.ms} ms` : ''}
+                              </div>
+                            ) : null}
                           </>
                         ),
                         sort: x.l.err || undefined,
@@ -265,7 +278,7 @@ function LinkMonitor() {
               <Select
                 field
                 id="lc-e"
-                disabled={!!locked}
+                disabled={!!locked || server}
                 aria-describedby={locked ? 'lc-locked' : undefined}
                 value={String(check.every)}
                 onChange={(v) => {
@@ -279,7 +292,7 @@ function LinkMonitor() {
               <Select
                 field
                 id="lc-n"
-                disabled={!!locked}
+                disabled={!!locked || server}
                 aria-describedby={locked ? 'lc-locked' : undefined}
                 value={check.notify}
                 onChange={(v) => {
@@ -294,6 +307,8 @@ function LinkMonitor() {
             <Note id="lc-locked" top={10}>
               {locked}
             </Note>
+          ) : server ? (
+            <Note top={10}>The server checks every link nightly. Use “Run the check now” for an extra pass.</Note>
           ) : null}
 
           <div className="mt-4">
@@ -301,12 +316,8 @@ function LinkMonitor() {
               <Row
                 icon={<span className="gr">·</span>}
                 title="Last run"
-                detail={`${fmtDT(check.last)} ${TZ}`}
-                right={
-                  <span className="gr mono text-label">
-                    {sinceLast === 0 ? 'today' : `${sinceLast}d ago`}
-                  </span>
-                }
+                detail={check.last ? `${fmtDT(check.last)} ${TZ}` : 'Not yet run'}
+                right={<span className="gr mono text-label">{lastRun}</span>}
               />
               <Row
                 icon={<span className={due ? 'warn' : 'gr'}>·</span>}

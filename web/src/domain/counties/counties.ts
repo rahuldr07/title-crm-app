@@ -2,24 +2,47 @@ import { COUNTIES, LINKCHECK, LINKTYPES } from '@/data/catalog'
 import { now } from '@/shared/lib/clock'
 import { createStore, useStore } from '@/shared/lib/store'
 import { refusal, type Actor } from '@/domain/auth/permissions'
+import { linkTypesFrom } from './counties.map'
 import type { County, CountyLink, LinkCheckConfig, LinkType } from '@/data/types'
 
 interface Coverage {
   counties: County[]
   linkTypes: LinkType[]
   check: LinkCheckConfig
+  server: boolean
+  manage: boolean
 }
 
-const store = createStore<Coverage>({ counties: COUNTIES, linkTypes: LINKTYPES, check: LINKCHECK })
+const store = createStore<Coverage>({ counties: COUNTIES, linkTypes: LINKTYPES, check: LINKCHECK, server: false, manage: false })
+
+export function setServerCoverage(counties: County[], check: LinkCheckConfig, manage: boolean): void {
+  store.set({ counties, linkTypes: linkTypesFrom(LINKTYPES, counties), check, server: true, manage })
+}
+
+export function leaveServerCoverage(): void {
+  if (store.get().server) store.reset()
+}
 
 export const useCoverage = (): Coverage => useStore(store)
 
 export const COUNTY_EDITOR = 'all'
 export const LINK_TYPE_EDITOR = 'config'
 
-const countyRefusal = (actor: Actor) => refusal(actor, COUNTY_EDITOR, 'Changing a county record')
+const SERVER_REFUSAL = (doing: string) =>
+  `${doing} needs the “counties.manage” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+
+const countyRefusal = (actor: Actor) =>
+  store.get().server
+    ? store.get().manage
+      ? null
+      : SERVER_REFUSAL('Changing a county record')
+    : refusal(actor, COUNTY_EDITOR, 'Changing a county record')
 export const linkCheckRefusal = (actor: Actor): string | null =>
-  refusal(actor, COUNTY_EDITOR, 'Changing the link check — its schedule, who it tells, or running it')
+  store.get().server
+    ? store.get().manage
+      ? null
+      : SERVER_REFUSAL('Changing the link check — its schedule, who it tells, or running it')
+    : refusal(actor, COUNTY_EDITOR, 'Changing the link check — its schedule, who it tells, or running it')
 const typeRefusal = (actor: Actor) => refusal(actor, LINK_TYPE_EDITOR, 'Changing the link types')
 
 export const currentCounties = (): County[] => store.get().counties

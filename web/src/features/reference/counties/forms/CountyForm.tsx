@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
 import { daysSince } from '@/shared/lib/format'
 import { countyName, removeCounty, saveCounty, useCoverage } from '@/domain/counties/counties'
 import { Banner } from '@/shared/ui/Banner'
@@ -23,7 +24,8 @@ export function CountyForm({
   onDone: () => void
   onCancel: () => void
 }) {
-  const { counties, linkTypes, check } = useCoverage()
+  const { counties, linkTypes, check, server } = useCoverage()
+  const writes = useCoverageWrites()
   const form = useZodForm(countySchema(counties, county), {
     n: county?.n ?? '',
     st: county?.st ?? '',
@@ -47,6 +49,20 @@ export function CountyForm({
     }
 
     const parsed = parseInt(idx, 10)
+    if (server) {
+      void writes
+        .saveCounty(
+          {
+            n,
+            st,
+            idx: Number.isFinite(parsed) ? parsed : null,
+            urls: Object.fromEntries(linkTypes.map((t, i) => [t.k, urls[i] ?? ''])),
+          },
+          county,
+        )
+        .then((failed) => (failed ? alert.fail(failed) : onDone()))
+      return
+    }
     const refused = saveCounty(
       me,
       { n, st, idx: Number.isFinite(parsed) ? parsed : null, links },
@@ -77,6 +93,14 @@ export function CountyForm({
           <Btn
             variant="danger"
             onClick={() => {
+              if (server) {
+                void writes.removeCounty(county).then((failed) => {
+                  if (!failed) return onDone()
+                  setConfirming(false)
+                  alert.fail(failed)
+                })
+                return
+              }
               const refused = removeCounty(me, county.n, county.st)
               if (refused) {
                 setConfirming(false)

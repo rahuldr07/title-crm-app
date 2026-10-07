@@ -15,6 +15,7 @@ import { focusablesIn } from '@/shared/ui/focusTrap'
 import { useDrawer } from './useDrawer'
 import { IconButton } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
+import { useCoverageServer } from '@/domain/counties/useCoverageServer'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { setLogContext } from '@/shared/lib/log'
 import { Toaster } from '@/shared/ui/primitives/sonner'
@@ -98,6 +99,7 @@ export function AppShell() {
   const current = routeIdOf(pathname)
   const { authState, setNavOpen, tenant, can } = useSession()
   const { openModal } = useUi()
+  useCoverageServer()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)
