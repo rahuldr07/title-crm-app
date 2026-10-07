@@ -90,7 +90,7 @@ export function ExpiredCard({
           <ArrowIcon />
         </Press>
       )}
-      {again === '/forgot-password' || renew ? <BackToSignIn /> : null}
+      {again === '/forgot-password' || (state.renewable && renew) ? <BackToSignIn /> : null}
     </>
   )
 }
