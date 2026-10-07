@@ -89,7 +89,7 @@ function Steps({ stage }: { stage: Stage }) {
 }
 
 export default function SignIn() {
-  const { authState, signInAs, refreshAccount } = useSession()
+  const { authState, serverAnswered, signInAs, refreshAccount } = useSession()
   useTitlePart('page', authState === 'anonymous' || authState === 'locked' ? 'Sign in' : 'Sign out')
   const { toast } = useUi()
   const navigate = useGo()
@@ -157,7 +157,7 @@ export default function SignIn() {
             Encrypted connection · your session ends after 30 minutes away
           </p>
         </div>
-        {DEMO_IDENTITY ? (
+        {DEMO_IDENTITY && !serverAnswered ? (
           <p className="si-demo">
             Without the sign-in service, the password is asked for but not checked. Sign in with anyone’s
             address on the roster to arrive as them; <b className="mono">{ADMIN_EMAIL}</b> is the

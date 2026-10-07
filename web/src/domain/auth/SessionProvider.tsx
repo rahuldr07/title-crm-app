@@ -28,6 +28,7 @@ interface SessionValue {
   navOpen: boolean
   authority: 'server' | 'seed'
   authState: AuthState
+  serverAnswered: boolean
   memberships: Membership[]
   account: Account | null
   refreshAccount: () => Promise<void>
@@ -235,6 +236,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       navOpen,
       authority,
       authState,
+      serverAnswered: onBackend || backendAnswered || locked,
       memberships: memberships.data ?? [],
       account: known,
       refreshAccount,
@@ -250,7 +252,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       can,
       roleLabel: roleName(person.r),
     }),
-    [person, tenant, theme, themeOwner, navOpen, authority, authState, memberships.data, known, refreshAccount, signInAs, signOut, can],
+    [person, tenant, theme, themeOwner, navOpen, authority, authState, onBackend, backendAnswered, locked, memberships.data, known, refreshAccount, signInAs, signOut, can],
   )
 
   return <SessionContext value={value}>{children}</SessionContext>
