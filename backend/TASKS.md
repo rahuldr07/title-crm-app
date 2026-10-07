@@ -441,12 +441,23 @@ of the task can start without it.
 
 ### Phase 2 · Production
 
-- **BE-15 · Orders and stages** · depends on BE-14, BE-10 · **Not started**
+- **BE-15 · Orders and stages** · depends on BE-14, BE-10 · **In progress** (first slice built: migration 0018 with `orders`, `order_stages` (exactly five rows per order, unique on order and stage) and the append-only `order_events`; capabilities `orders.view`, `orders.create`, `orders.move`, `orders.cancel`, `orders.reopen` and `pricing`, granted to admin; `POST /api/orders/add` prices through `clients.quote` (rate card, `price_for`, per-client divisors) and dates through `sla.promised_hours` with the P5 tier rule (priority half, rush a quarter, never below 4 hours, never slower than standard, per-client divisors and rush minimum), stores `rate_card_id`, `fee`, `fee_breakdown`, `promise_hours`, `due_at`, takes `ORD-00001` from `next_number`; `POST /api/orders/{id}/move`, `/cancel` and `/reopen` under `lock_order` with 409 on a stale status or `lock_version`; the transition table, `needs_reason`, terminal Sent and Canceled, clock pause and resume that pushes `due_at`, and an event per change in `orders/rules.py`; `GET /api/orders` with status, client and `q` (number, file number, address) filters and a keyset page, and `GET /api/orders/{id}` with stages and events; the fee is omitted without `pricing`)
   Orders and stages; order numbers from `next_number()` at confirmation; the pipeline as a transition
   table in `orders/rules.py` (moves allowed per capability, Sent and Canceled terminal, pause flags,
   reasons required for exception branches), replacing the scattered checks of the prototype;
   `lock_order()` and the expected-state 409 on every move; order events, notes, costs; `fee` and its
   price build-up stored at creation.
+  Remains: BE-10 goldens are still owed (the rules are covered by pytest cases that mirror the
+  TypeScript in `statusMoves.ts`, `orderState.ts` and `sla.ts` `tierHours`, not by exported golden
+  files); assignment of stages to people and the stage checkpoints (BE-17, BE-16), so stage rows
+  have no assignee yet; SLA business hours, holidays and both zones for `due_at` and the pause
+  (BE-16; today `due_at` is calendar hours from `received_at`, and the clock pauses by wall time);
+  per-person visibility in `visible_orders` (today every holder of `orders.view` sees every order,
+  the "all" capability split waits for BE-17); the "rating required before sending" check (BE-18);
+  order notes, costs, parties, documents and the commitment report; per-company number prefix
+  (today `ORD-`, the tenant `order_prefix` of decision A1 is not stored yet); a move that finishes
+  stages does not yet check who holds the stage; an edit command for header fields; channel and
+  intake links (BE-24).
 - **BE-16 · SLA engine** · depends on BE-15 · **Not started** · waits on: business hours and holidays
   Port `sla.ts` and `turnaround.ts` with explicit inputs: due dates with business hours, holidays, both
   time zones and the pause statuses (configured but never applied in the prototype); stage checkpoints;

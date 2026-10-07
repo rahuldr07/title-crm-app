@@ -1,3 +1,6 @@
+from dataclasses import dataclass
+from uuid import UUID
+
 from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
@@ -44,3 +47,27 @@ async def promise_for(ctx: RequestContext, wanted: PromiseLookup) -> PromiseRule
         product_id=found.product_id,
         promise_hours=found.promise_hours,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class Promised:
+    rule_id: UUID
+    hours: int
+
+
+async def promised_hours(ctx: RequestContext, client_id: UUID, product_id: UUID) -> Promised:
+    rows = await ctx.db.scalars(
+        select(PromiseRule).where(
+            PromiseRule.removed_at.is_(None),
+            PromiseRule.client_id.in_([client_id]) | PromiseRule.client_id.is_(None),
+            PromiseRule.product_id.in_([product_id]) | PromiseRule.product_id.is_(None),
+        )
+    )
+    found = rules.promise_for(
+        [rules.Promise(r.id, r.client_id, r.product_id, r.promise_hours) for r in rows],
+        client_id,
+        product_id,
+    )
+    if not isinstance(found, rules.Promise):
+        raise refused(found)
+    return Promised(found.id, found.promise_hours)

@@ -39,7 +39,7 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                     "^/api/(auth/((step-up|unlock|links|password-reset|second-factors)/"
                     "|invite/accept$|recovery/complete$|second-factor-reset/complete$|password$"
                     "|email-change/confirm$|sign-ins$|security-events$)"
-                    "|permissions/changes|audit/entries$)"
+                    "|permissions/changes|audit/entries$|orders$)"
                 ),
                 "checks": {
                     "positive_data_acceptance": {

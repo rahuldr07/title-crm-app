@@ -1,9 +1,13 @@
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import NotFound, refused
+from titlecrm.core.dates import local_date, zone
+from titlecrm.core.errors import Conflict, NotFound, refused
 from titlecrm.modules.clients import rules
 from titlecrm.modules.clients.models import Client, Product, RateCard
 from titlecrm.modules.clients.schemas import (
@@ -105,3 +109,59 @@ async def require_references(
         raise NotFound("clients.client_not_found", "There is no such client.")
     if product_id is not None and await ctx.db.get(Product, product_id) is None:
         raise NotFound("clients.product_not_found", "There is no such product.")
+
+
+@dataclass(frozen=True, slots=True)
+class Quote:
+    rate_card_id: UUID
+    base_price: Decimal
+    price: Decimal
+    priority_divisor: int | None
+    rush_divisor: int | None
+    rush_minimum_hours: int | None
+
+
+async def quote(
+    ctx: RequestContext, client_id: UUID, product_id: UUID, tier: str, received_at: datetime
+) -> Quote:
+    held = await ctx.db.get(Client, client_id)
+    if held is None:
+        raise NotFound("clients.client_not_found", "There is no such client.")
+    if not held.active:
+        raise Conflict("clients.client_inactive", "That client is deactivated.")
+    product = await ctx.db.get(Product, product_id)
+    if product is None:
+        raise NotFound("clients.product_not_found", "There is no such product.")
+    if not product.active:
+        raise Conflict("clients.product_inactive", "That product is deactivated.")
+    day = local_date(received_at, zone(held.timezone))
+    rows = await ctx.db.scalars(
+        select(RateCard).where(
+            RateCard.effective_from <= day,
+            RateCard.client_id.in_([client_id]) | RateCard.client_id.is_(None),
+            RateCard.product_id.in_([product_id]) | RateCard.product_id.is_(None),
+        )
+    )
+    cards = [
+        rules.Card(
+            row.id,
+            row.client_id,
+            row.product_id,
+            row.effective_from,
+            row.amount,
+            row.priority_surcharge,
+            row.rush_surcharge,
+        )
+        for row in rows
+    ]
+    found = rules.rate_for(cards, client_id, product_id, day)
+    if not isinstance(found, rules.Card):
+        raise refused(found)
+    return Quote(
+        rate_card_id=found.id,
+        base_price=found.amount,
+        price=rules.price_for(found, rules.Tier(tier)),
+        priority_divisor=held.priority_divisor,
+        rush_divisor=held.rush_divisor,
+        rush_minimum_hours=held.rush_minimum_hours,
+    )
