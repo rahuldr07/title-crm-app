@@ -229,8 +229,8 @@ The application runs both ways, and only one of them is wired to the screens.
   (`preflightRoutes.get('/memberships')` in `server/routes/session.ts`,
   `app_memberships` in `server/db/rls.sql`).
 
-Exactly two modules under `src/` import `@/shared/lib/api`:
-`src/domain/auth/SessionProvider.tsx` and
+Exactly two modules under `src/` import `@/shared/lib/api`, the prototype's
+session calls: `src/domain/auth/SessionProvider.tsx` and
 `src/features/auth/sign-in/SignInPage.tsx`. Capabilities are the one thing already migrated —
 `can()` answers from `/api/me` whenever a server is reachable and falls back to
 the bundled roles otherwise, and `authority` on the session says which is in
@@ -238,6 +238,47 @@ force (`src/domain/auth/SessionProvider.tsx`). The session hands the server's
 answer to `setServerAuthority()` in `src/domain/auth/permissions.ts`, so the
 `can()` / `refusal()` every write calls give the same answer as the screen;
 there is no second reader. Everything else on screen is still seed data.
+
+**One transport.** Every request goes through `http` in
+`src/shared/lib/http/client.ts` (`get`, `post`, `put`, `patch`, `del`, each
+returning the parsed JSON, `undefined` for a 204), and it speaks the FastAPI
+contract (`contracts/openapi.yaml`). `api.ts` is the prototype's calls over it,
+and the API modules (`orders.api.ts`) will be the next; besides `api.ts`, only
+`SessionProvider` imports the client, to set `onUnauthorized`.
+
+- The base is `/api`, cookies go with every request, and an attempt times out
+  after 8 s.
+- A GET is retried on a network error, a timeout, a 429, 502, 503 or 504: three
+  attempts, 300 ms then 900 ms apart plus up to 100 ms of jitter. A
+  `Retry-After` in seconds replaces the backoff; one longer than 10 s is not
+  waited for but carried on the error as `retryAfter`. A write is never retried,
+  except once after a stale cross-site token, which the server refuses before
+  doing anything.
+- An unsafe method sends `X-CSRF-Token`, fetched once from `GET /api/auth/csrf`
+  and cached (`http/csrf.ts`). A 403 with code `auth.csrf` fetches it again and
+  retries once; sign-in, sign-out and any 401 forget it. Sign-in and sign-out
+  pass `csrf: false`, because the backend asks for none there.
+- `poll: true` sends `X-Poll: 1`, so polling does not keep an idle session
+  alive.
+- `probe: true` marks a call that asks whether a server and a session are there
+  (`/me`, `/memberships`, sign-in, sign-out). It is never retried, so the demo
+  falls back at once, and its 401 is an answer, not a lost session.
+- `tenant` sends the prototype's `x-tenant-id`. Only `/me` and `/memberships`
+  pass one: the FastAPI contract has no tenant header and takes the company
+  from the session.
+- `schema` parses the body at the edge (zod/mini); a body that fails it, or is
+  not JSON, is a `server` error naming the request and the path.
+- Every failure is an `AppError` (`src/shared/lib/errors.ts`). `problemOf()`
+  (`http/problem.ts`) reads problem+json (`ProblemOut`) and the prototype's
+  `{ error }` and `{ message }` bodies into `code`, `fields`, `confirm`,
+  `retryAfter` and `requestId`. The request id is the server's `X-Request-ID`:
+  the backend makes its own and ignores one a client sends, so the client sends
+  none. With no sentence in the body, the message is `messageFor(kind)`; a 403's
+  sentence is the capability the server names.
+- A 401 outside a probe calls the one `onUnauthorized` hook, which
+  `SessionProvider` sets. `auth.session_idle` (`error.idle`) is left to the
+  caller until the UI offers unlock; any other 401 signs out, and `RequireAuth`
+  sends the person to sign in. The client never navigates.
 
 **Migrating a screen: do it a navigation group at a time, not a screen at a
 time.** A group shares its data, so a half-migrated group is the only genuinely
@@ -574,11 +615,13 @@ A module imports only from its own layer or the ones below it.
 - Hooks live in `src/shared/hooks/` even when they return UI (`useNotBuilt`,
   `useBudgetHelp`); `shared/{hooks,ui,editors}` are one layer and may import
   each other.
-- Tests live in two folders: `tests/repo` holds the repository rules (comments
-  and documents, seed writes, path collisions, date formatting) and
+- Tests live in three folders: `tests/repo` holds the repository rules (comments
+  and documents, seed writes, path collisions, date formatting),
   `tests/domain` the domain rules (permissions, roles, status moves, ratings,
   order writes, leads, hiring, money, invoices and their writes, payroll, pay
-  runs, loans, the single-key switch). There are no tests
+  runs, loans, the single-key switch) and `tests/lib` the pure helpers in
+  `src/shared/lib` (the HTTP client and its error parsing, on a stubbed
+  `fetch`). There are no tests
   of features, and `tests/repo/paths.test.ts` fails on a `*.test.ts` anywhere
   else. `tests/domain/setup.ts` puts every store back to its seed and the clock
   back on `SEED_NOW` after each test; a test that needs another instant calls

@@ -5,6 +5,7 @@ import type { Person, Tenant } from '@/data/types'
 import { newPerson } from '@/domain/people/people'
 import { authorityFor, can as canFor, roleName, setServerAuthority, useAuthority } from './permissions'
 import { endSession as endApiSession, fetchMe, fetchMemberships, type Membership } from '@/shared/lib/api'
+import { onUnauthorized } from '@/shared/lib/http/client'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { useRoles } from '@/domain/auth/roles'
 import { useStaff, findPerson } from '@/domain/people/roster'
@@ -167,6 +168,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await endApiSession()
     await queryClient.resetQueries()
   }, [queryClient])
+
+  useEffect(
+    () =>
+      onUnauthorized((error) => {
+        if (!error.idle) void signOut()
+      }),
+    [signOut],
+  )
 
   const value = useMemo<SessionValue>(
     () => ({

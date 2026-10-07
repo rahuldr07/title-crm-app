@@ -11,19 +11,43 @@ const FIX: Record<ErrorKind, string> = {
   server: 'The server hit a problem. Try again; if it keeps happening, tell your administrator.',
 }
 
+export const messageFor = (kind: ErrorKind): string => FIX[kind]
+
 const BY_STATUS: Partial<Record<number, ErrorKind>> = { 401: 'unauthorized', 403: 'forbidden', 404: 'notFound', 409: 'conflict' }
+
+export interface ErrorFacts {
+  code?: string | undefined
+  requestId?: string | undefined
+  fields?: Readonly<Record<string, string>> | undefined
+  confirm?: readonly string[] | undefined
+  retryAfter?: number | undefined
+}
 
 export class AppError extends Error {
   readonly kind: ErrorKind
   readonly status: number
+  readonly code: string | null
+  readonly requestId: string | null
+  readonly fields: Readonly<Record<string, string>>
+  readonly confirm: readonly string[]
+  readonly retryAfter: number | null
 
-  constructor(kind: ErrorKind, message: string = FIX[kind], status = 0) {
+  constructor(kind: ErrorKind, message: string = messageFor(kind), status = 0, facts: ErrorFacts = {}) {
     super(message)
     this.name = 'AppError'
     this.kind = kind
     this.status = status
+    this.code = facts.code ?? null
+    this.requestId = facts.requestId ?? null
+    this.fields = facts.fields ?? {}
+    this.confirm = facts.confirm ?? []
+    this.retryAfter = facts.retryAfter ?? null
+  }
+
+  get idle(): boolean {
+    return this.code === 'auth.session_idle'
   }
 }
 
-export const errorFor = (status: number, detail?: string | null): AppError =>
-  new AppError(BY_STATUS[status] ?? (status >= 500 ? 'server' : 'validation'), detail ?? undefined, status)
+export const errorFor = (status: number, detail?: string | null, facts?: ErrorFacts): AppError =>
+  new AppError(BY_STATUS[status] ?? (status >= 500 ? 'server' : 'validation'), detail ?? undefined, status, facts)
