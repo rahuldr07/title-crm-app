@@ -1998,3 +1998,33 @@ body.dark .stepn .sn.now {
   }
 }
 }
+.si-link {
+  text-decoration: none;
+}
+.si-meter {
+  margin-top: -8px;
+}
+.si-meter-bars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.si-meter-bars span {
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--si-line);
+}
+.si-meter[data-level='1'] .si-meter-bars span:nth-child(-n + 1) {
+  background: var(--bad);
+}
+.si-meter[data-level='2'] .si-meter-bars span:nth-child(-n + 2) {
+  background: var(--warn);
+}
+.si-meter[data-level='3'] .si-meter-bars span {
+  background: var(--ok);
+}
+.si-meter .si-hint {
+  margin: 8px 0 0;
+  text-align: left;
+  font-size: var(--t-small);
+}

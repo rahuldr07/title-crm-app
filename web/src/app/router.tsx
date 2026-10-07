@@ -181,6 +181,16 @@ const routeTree = rootRoute.addChildren([
     },
     component: page(() => import('@/features/auth/sign-in/SignInPage')),
   }),
+  ...(
+    [
+      ['/invite', 'InvitePage'],
+      ['/reset-password', 'ResetPage'],
+      ['/recover', 'RecoverPage'],
+      ['/forgot-password', 'ForgotPage'],
+    ] as const
+  ).map(([path, name]) =>
+    screen(path, () => import('@/features/auth/sign-in/LinkPages').then((m) => ({ default: m[name] }))),
+  ),
 ])
 
 export const router = createRouter({

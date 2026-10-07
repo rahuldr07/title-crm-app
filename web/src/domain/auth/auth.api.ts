@@ -4,6 +4,13 @@ import { clearCsrf } from '@/shared/lib/http/csrf'
 
 const Step = z.object({ next: z.string(), methods: z.optional(z.array(z.string())) })
 
+const LinkInfo = z.object({
+  purpose: z.string(),
+  renewable: z.optional(z.boolean()),
+  methods: z.optional(z.array(z.string())),
+  factor_needed: z.optional(z.boolean()),
+})
+
 const Account = z.object({
   account_id: z.string(),
   tenant_id: z.string(),
@@ -126,3 +133,19 @@ export const fetchSecurityLog = (filter: LogFilter, cursor?: Cursor, limit = 50)
 
 export const cursorOf = (page: EventPage): Cursor | null =>
   page.next_before_at && page.next_before_id ? { before_at: page.next_before_at, before_id: page.next_before_id } : null
+
+export const checkLink = (token: string) => http.post('/auth/links/check', { token }, { ...anonymous, schema: LinkInfo })
+
+export const acceptInvite = (token: string, password: string) =>
+  http.post('/auth/invite/accept', { token, password }, { ...anonymous, schema: Step })
+
+export const renewInvite = (token: string) => http.post('/auth/invite/renew', { token }, { ...anonymous, schema: Step })
+
+export const requestPasswordReset = (email: string) =>
+  http.post('/auth/password-reset', { email }, { ...anonymous, schema: Step })
+
+export const completePasswordReset = (token: string, password: string) =>
+  http.post('/auth/password-reset/complete', { token, password }, { ...anonymous, schema: Step })
+
+export const completeRecovery = (token: string, currentPassword: string, password: string) =>
+  http.post('/auth/recovery/complete', { token, current_password: currentPassword, password }, { ...anonymous, schema: Step })

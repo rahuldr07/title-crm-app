@@ -13,7 +13,7 @@ const routes = [
   '/dash', '/orders', '/assign', '/attend', '/payroll', '/counties', '/linkcheck',
   '/reports', '/company', '/leads', '/billing', '/mywork', '/intake',
   '/commitment', '/leave', '/payslips', '/hiring', '/petty', '/integ', '/onboard',
-  '/signin', '/myperf', '/mypay', '/orders/new', '/orders/4192254-2',
+  '/signin', '/forgot-password', '/invite', '/reset-password', '/recover', '/myperf', '/mypay', '/orders/new', '/orders/4192254-2',
   '/leave/calendar', '/loans', '/loans/new', '/loans/L1',
   '/',
   '/payslips/pd',

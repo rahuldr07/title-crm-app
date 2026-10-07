@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { IconButton, Press } from '@/shared/ui/Button'
 import { Checkbox, Input } from '@/shared/ui/Controls'
 import { Field, Form, FormAlert } from '@/shared/ui/Form'
+import { useGo } from '@/shared/hooks/useGo'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { confirmEmailCode, resendEmailCode, signIn } from '@/domain/auth/auth.api'
@@ -45,9 +46,9 @@ export function PasswordStep({
 }) {
   const form = useZodForm(signInSchema, { email: '', password: '', remember: false })
   const busy = form.formState.isSubmitting
+  const go = useGo()
   const alert = useFormAlert()
   const [showPassword, setShowPassword] = useState(false)
-  const [forgot, setForgot] = useState(false)
 
   const submit = async (values: Values) => {
     alert.clear()
@@ -103,16 +104,10 @@ export function PasswordStep({
           <Field layout="wrap" className="si-check" label="Keep me signed in on this device" name="remember">
             <Checkbox field className="data-[state=checked]:bg-(--si-teal)" />
           </Field>
-          <Press className="si-link" aria-expanded={forgot} onClick={() => setForgot((v) => !v)}>
+          <Press className="si-link" onMouseDown={(event) => event.preventDefault()} onClick={() => go({ to: '/forgot-password' })}>
             Forgot password?
           </Press>
         </div>
-        {forgot ? (
-          <p className="si-note" role="status">
-            Ask your company administrator to send you a reset link. It arrives by email and works for
-            30 minutes.
-          </p>
-        ) : null}
         <FormAlert alert={alert} title="Could not sign you in" margin={0} />
         <Press submit className="si-submit" label={busy ? 'Signing in…' : 'Sign in'} disabled={busy}>
           {busy ? <span className="si-spin" aria-hidden="true" /> : null}

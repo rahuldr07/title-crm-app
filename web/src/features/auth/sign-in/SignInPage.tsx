@@ -11,65 +11,14 @@ import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { ADMIN_EMAIL } from '@/domain/auth/credentials'
 import { signInOnSeed } from '@/domain/auth/seedSession'
 import { personById } from '@/domain/people/roster'
-import { BoltIcon, LockIcon, ReportIcon, SearchIcon, ShieldIcon, Street } from './SignInArt'
+import { LockIcon } from './SignInArt'
+import { Hero } from './Hero'
 import { CodeStep, CompanyStep, FactorStep, PasswordStep, type Values } from './SignInSteps'
 import { SignOutCard } from './SignOutCard'
 import { Mark } from './Mark'
 import type { Stage } from './signInFlow'
 
-const FEATURES = [
-  [SearchIcon, 'Title Searches', 'Accurate and reliable results'],
-  [ReportIcon, 'Property Reports', 'Detailed, comprehensive, on time'],
-  [BoltIcon, 'Electronic Ordering', 'Fast, secure, and easy'],
-  [ShieldIcon, 'Quality Control', 'Built on accuracy and trust'],
-] as const
-
 const STEP_OF: Record<Stage['kind'], number> = { password: 1, company: 1, code: 2, factor: 2 }
-
-function Hero() {
-  return (
-    <section className="si-hero" aria-label={`${COMPANY_NAME} at a glance`}>
-      <div className="si-glow" aria-hidden="true" />
-      <div className="si-hero-in">
-        <Mark height={110} crop={260} />
-        <p className="si-kicker">Title production, end to end</p>
-        <h1 className="si-title">
-          Trusted Title Solutions
-          <br />
-          <span className="si-title-accent">for a Smoother Tomorrow</span>
-        </h1>
-        <p className="si-lede">
-          {COMPANY_NAME} provides comprehensive title search and property report services to help you move
-          transactions forward with confidence.
-        </p>
-        <ul className="si-feats">
-          {FEATURES.map(([Glyph, title, detail]) => (
-            <li key={title}>
-              <span className="si-tile">
-                <Glyph />
-              </span>
-              <span>
-                <b>{title}</b>
-                <span>{detail}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="si-scene">
-        <Street />
-        <div className="si-slant" aria-hidden="true" />
-        <div className="si-float" aria-hidden="true">
-          <span className="si-float-dot" />
-          <span>
-            <b>On time, every order</b>
-            <span>Every clock runs in ET for clients and IST for staff</span>
-          </span>
-        </div>
-      </div>
-    </section>
-  )
-}
 
 function Steps({ stage }: { stage: Stage }) {
   if (stage.kind === 'password' || stage.kind === 'company') return null

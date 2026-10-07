@@ -291,6 +291,10 @@ on this device" (12 h cookie, otherwise a browser session), a company picker
 when the email has several, then the emailed 6-digit code on a browser the
 account has not used (`SignInSteps.tsx`, `CodeBoxes.tsx`). Authenticator,
 passkey and recovery steps show a not-supported card until they are built.
+The emailed links open public screens in `LinkPages.tsx` (`/invite`, `/reset-password`, `/recover`,
+`/forgot-password`); the token rides in the URL fragment, is checked with `/auth/links/check`, and a
+used or expired link offers a renewed invitation or a new reset request. A reset that needs a second
+factor shows the not-supported card. Pure helpers are in `linkFlow.ts`.
 `/security` (`src/features/auth/security/`) lists devices with sign-out per
 device and for all others, the person's own sign-in history, and the company
 log for `audit.view`; labels and IST times are in `src/domain/auth/security.ts`.

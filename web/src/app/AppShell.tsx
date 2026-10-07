@@ -91,6 +91,8 @@ function Modals() {
   )
 }
 
+const LINK_ROUTES = new Set(['/invite', '/reset-password', '/recover', '/forgot-password'])
+
 export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const current = routeIdOf(pathname)
@@ -129,7 +131,7 @@ export function AppShell() {
     if (!el.contains(document.activeElement)) el.focus({ preventScroll: true })
   }, [pathname, drawer.open])
 
-  const signedIn = authState === 'authenticated' || authState === 'demo' || authState === 'locked'
+  const signedIn = (authState === 'authenticated' || authState === 'demo' || authState === 'locked') && !LINK_ROUTES.has(pathname)
   const locked = authState === 'locked'
   const help = useCallback(() => openModal({ title: 'Keyboard shortcuts', body: <ShortcutHelp /> }), [openModal])
   useShortcuts(signedIn ? { '?': help } : {})
