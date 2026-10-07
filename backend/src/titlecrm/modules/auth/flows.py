@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Resolve
+from titlecrm.core.devices import device_label
 from titlecrm.core.errors import NotFound, Unauthorized
 from titlecrm.core.security import record
 from titlecrm.modules.auth.models import (
@@ -27,6 +28,7 @@ from titlecrm.modules.auth.rules import (
     FACTOR_FAILURES,
     MOST_SESSIONS,
     LinkPurpose,
+    RevokedBecause,
     SessionState,
     ended,
     idle,
@@ -59,34 +61,55 @@ def digest(raw: str) -> bytes:
     return hashlib.sha256(raw.encode()).digest()
 
 
-async def open_challenge(ctx: RequestContext, account: UUID) -> str:
+async def open_challenge(
+    ctx: RequestContext, account: UUID, remember: bool = False
+) -> tuple[str, UUID]:
     raw, hashed = new_token()
+    made = uuid7()
     ctx.db.add(
         LoginChallenge(
+            id=made,
             tenant_id=ctx.tenant_id,
             account_id=account,
             token_hash=hashed,
             expires_at=ctx.now + CHALLENGE_LIFETIME,
+            remember=remember,
         )
     )
     await ctx.db.flush()
-    return raw
+    return raw, made
+
+
+async def email_codes_on(ctx: RequestContext) -> bool:
+    found = await ctx.db.scalar(select(SignInPolicy.email_code_new_devices))
+    return True if found is None else found
+
+
+@dataclass(frozen=True, slots=True)
+class Browser:
+    user_agent: str | None = None
+    ip_address: str | None = None
+    remember: bool = False
 
 
 async def issue_session(
-    ctx: RequestContext, account: UUID, method: str, user_agent: str | None
-) -> str:
+    ctx: RequestContext, account: UUID, method: str, browser: Browser
+) -> tuple[str, UUID]:
     raw, hashed = new_token()
+    made = uuid7()
     ctx.db.add(
         AccountSession(
-            id=uuid7(),
+            id=made,
             tenant_id=ctx.tenant_id,
             account_id=account,
             token_hash=hashed,
             method=method,
             last_seen_at=ctx.now,
             expires_at=ctx.now + ABSOLUTE,
-            user_agent=user_agent,
+            user_agent=browser.user_agent,
+            ip_address=browser.ip_address,
+            device=device_label(browser.user_agent),
+            remember=browser.remember,
         )
     )
     await ctx.db.flush()
@@ -96,14 +119,34 @@ async def issue_session(
         .order_by(AccountSession.created_at.desc(), AccountSession.id.desc())
         .offset(MOST_SESSIONS)
     )
-    await ctx.db.execute(
-        update(AccountSession).where(AccountSession.id.in_(stale)).values(revoked_at=ctx.now)
+    replaced = (
+        await ctx.db.scalars(
+            update(AccountSession)
+            .where(AccountSession.id.in_(stale))
+            .values(revoked_at=ctx.now, revoked_reason=RevokedBecause.REPLACED)
+            .returning(AccountSession.id)
+        )
+    ).all()
+    await record(
+        ctx,
+        "session.issued",
+        account,
+        {"method": method, "remember": browser.remember},
+        session=made,
     )
-    await record(ctx, "session.issued", account, {"method": method})
-    return raw
+    for old in replaced:
+        await record(
+            ctx, "session.revoked", account, {"reason": RevokedBecause.REPLACED}, session=old
+        )
+    return raw, made
 
 
-async def revoke_session(ctx: RequestContext, session: UUID, account: UUID) -> bool:
+async def revoke_session(
+    ctx: RequestContext,
+    session: UUID,
+    account: UUID,
+    reason: RevokedBecause = RevokedBecause.REVOKED,
+) -> bool:
     done = await ctx.db.scalar(
         update(AccountSession)
         .where(
@@ -111,11 +154,11 @@ async def revoke_session(ctx: RequestContext, session: UUID, account: UUID) -> b
             AccountSession.account_id == account,
             AccountSession.revoked_at.is_(None),
         )
-        .values(revoked_at=ctx.now)
+        .values(revoked_at=ctx.now, revoked_reason=reason)
         .returning(AccountSession.id)
     )
     if done is not None:
-        await record(ctx, "session.revoked", account)
+        await record(ctx, "session.revoked", account, {"reason": reason}, session=session)
     return done is not None
 
 
@@ -133,7 +176,12 @@ async def revoke_own_session(ctx: RequestContext, session: UUID) -> bool:
     return session == ctx.session_id
 
 
-async def end_sign_ins(ctx: RequestContext, account: UUID, keep: UUID | None = None) -> int:
+async def end_sign_ins(
+    ctx: RequestContext,
+    account: UUID,
+    keep: UUID | None = None,
+    reason: RevokedBecause = RevokedBecause.CREDENTIALS_CHANGED,
+) -> int:
     await ctx.db.execute(
         update(LoginChallenge)
         .where(LoginChallenge.account_id == account, LoginChallenge.used_at.is_(None))
@@ -146,7 +194,7 @@ async def end_sign_ins(ctx: RequestContext, account: UUID, keep: UUID | None = N
         await ctx.db.scalars(
             update(AccountSession)
             .where(*where)
-            .values(revoked_at=ctx.now)
+            .values(revoked_at=ctx.now, revoked_reason=reason)
             .returning(AccountSession.id)
         )
     ).all()
@@ -154,12 +202,22 @@ async def end_sign_ins(ctx: RequestContext, account: UUID, keep: UUID | None = N
 
 
 async def revoke_all_sessions(ctx: RequestContext, account: UUID, keep: bytes | None) -> int:
-    revoked = await end_sign_ins(ctx, account)
+    revoked = await end_sign_ins(ctx, account, reason=RevokedBecause.SIGNED_OUT_EVERYWHERE)
     await ctx.db.execute(
         delete(KnownDevice).where(KnownDevice.account_id == account, KnownDevice.token_hash != keep)
     )
     await revoke_links(ctx, account, LinkPurpose.EMAIL_CHANGE)
     await record(ctx, "sessions.revoked_all", account, {"count": revoked})
+    return revoked
+
+
+async def revoke_other_sessions(ctx: RequestContext, account: UUID) -> int:
+    if ctx.session_id is None:
+        raise Unauthorized("auth.signed_out", SIGNED_OUT)
+    revoked = await end_sign_ins(
+        ctx, account, keep=ctx.session_id, reason=RevokedBecause.SIGNED_OUT_OTHERS
+    )
+    await record(ctx, "sessions.revoked_others", account, {"count": revoked})
     return revoked
 
 
@@ -221,8 +279,7 @@ async def second_factor_required(ctx: RequestContext) -> bool:
     return bool(await ctx.db.scalar(select(SignInPolicy.second_factor_required)))
 
 
-async def own_sessions(ctx: RequestContext) -> list[SessionOut]:
-    account = signed_in_account(ctx)
+async def live_sessions(ctx: RequestContext, account: UUID) -> list[SessionOut]:
     rows = await ctx.db.scalars(
         select(AccountSession)
         .where(
@@ -230,20 +287,28 @@ async def own_sessions(ctx: RequestContext) -> list[SessionOut]:
             AccountSession.revoked_at.is_(None),
             AccountSession.expires_at > ctx.now,
         )
-        .order_by(AccountSession.last_seen_at.desc())
+        .order_by(AccountSession.last_seen_at.desc(), AccountSession.id.desc())
     )
     return [
         SessionOut(
             id=row.id,
             method=row.method,
             user_agent=row.user_agent,
+            device=row.device or device_label(row.user_agent),
+            ip_address=None if row.ip_address is None else str(row.ip_address),
+            remember=row.remember,
             created_at=row.created_at,
             last_seen_at=row.last_seen_at,
+            expires_at=row.expires_at,
             current=row.id == ctx.session_id,
             locked=idle(SessionState(row.last_seen_at, row.expires_at), ctx.now),
         )
         for row in rows
     ]
+
+
+async def own_sessions(ctx: RequestContext) -> list[SessionOut]:
+    return await live_sessions(ctx, signed_in_account(ctx))
 
 
 async def locked_session(engine: AsyncEngine, raw: str | None) -> Reauth:
@@ -275,7 +340,9 @@ async def stored_password(ctx: RequestContext, account: UUID) -> str | None:
     return await ctx.db.scalar(select(Account.password_hash).where(Account.id == account))
 
 
-async def rotate_session(ctx: RequestContext, target: Reauth, *, step_up: bool) -> str | None:
+async def rotate_session(
+    ctx: RequestContext, target: Reauth, *, step_up: bool
+) -> tuple[str, bool] | None:
     raw, hashed = new_token()
     values: dict[str, Any] = {
         "token_hash": hashed,
@@ -293,6 +360,6 @@ async def rotate_session(ctx: RequestContext, target: Reauth, *, step_up: bool) 
             AccountSession.expires_at > ctx.now,
         )
         .values(**values)
-        .returning(AccountSession.id)
+        .returning(AccountSession.remember)
     )
-    return None if done is None else raw
+    return None if done is None else (raw, bool(done))

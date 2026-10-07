@@ -16,6 +16,7 @@ from titlecrm.modules.auth.flows import (
     open_reset,
     privileged,
     revoke_links,
+    revoke_session,
     signed_in_account,
 )
 from titlecrm.modules.auth.links import recent_links, send_link
@@ -32,6 +33,7 @@ from titlecrm.modules.auth.rules import (
     RESET_WINDOW,
     LinkPurpose,
     ResetState,
+    RevokedBecause,
     may_send,
     normal_email,
 )
@@ -96,7 +98,7 @@ async def revoke_account_sessions(ctx: RequestContext, account: UUID) -> Session
     await ctx.set_command("auth.revoke_account_sessions")
     if await ctx.db.scalar(select(Account.id).where(Account.id == account)) is None:
         raise NotFound("auth.account_not_found", "There is no such account in this company.")
-    revoked = await end_sign_ins(ctx, account)
+    revoked = await end_sign_ins(ctx, account, reason=RevokedBecause.ADMIN_REVOKED)
     await revoke_links(ctx, account, LinkPurpose.EMAIL_CHANGE)
     await record(
         ctx, "sessions.revoked_by_admin", account, {"by": str(ctx.user_id), "sessions": revoked}
@@ -104,29 +106,62 @@ async def revoke_account_sessions(ctx: RequestContext, account: UUID) -> Session
     return SessionsRevokedOut(revoked=revoked)
 
 
+async def revoke_account_session(
+    ctx: RequestContext, account: UUID, session: UUID
+) -> SessionsRevokedOut:
+    ctx.require("auth.sessions.revoke")
+    await ctx.set_command("auth.revoke_account_session")
+    if await ctx.db.scalar(select(Account.id).where(Account.id == account)) is None:
+        raise NotFound("auth.account_not_found", "There is no such account in this company.")
+    if not await revoke_session(ctx, session, account, RevokedBecause.ADMIN_REVOKED):
+        raise NotFound(
+            "auth.session_not_found", "That session is not this person's or has already ended."
+        )
+    await record(
+        ctx,
+        "sessions.revoked_by_admin",
+        account,
+        {"by": str(ctx.user_id), "sessions": 1, "session": str(session)},
+    )
+    return SessionsRevokedOut(revoked=1)
+
+
 async def change_sign_in_policy(ctx: RequestContext, body: SignInPolicyUpdate) -> SignInPolicyOut:
     ctx.require("auth.sign_in_policy.manage")
     ctx.require_step_up()
     await ctx.set_command("auth.change_sign_in_policy")
+    current = await ctx.db.scalar(select(SignInPolicy.email_code_new_devices))
+    codes = (
+        body.email_code_new_devices
+        if body.email_code_new_devices is not None
+        else (True if current is None else current)
+    )
     await ctx.db.execute(
         insert(SignInPolicy)
         .values(
             id=uuid7(),
             tenant_id=ctx.tenant_id,
             second_factor_required=body.second_factor_required,
+            email_code_new_devices=codes,
         )
         .on_conflict_do_update(
             constraint="uq_sign_in_policies_tenant_id",
-            set_={"second_factor_required": body.second_factor_required, "updated_at": ctx.now},
+            set_={
+                "second_factor_required": body.second_factor_required,
+                "email_code_new_devices": codes,
+                "updated_at": ctx.now,
+            },
         )
     )
     await record(
         ctx,
         "sign_in_policy.changed",
         ctx.user_id,
-        {"second_factor_required": body.second_factor_required},
+        {"second_factor_required": body.second_factor_required, "email_code_new_devices": codes},
     )
-    return SignInPolicyOut(second_factor_required=body.second_factor_required)
+    return SignInPolicyOut(
+        second_factor_required=body.second_factor_required, email_code_new_devices=codes
+    )
 
 
 def _state(row: SecondFactorReset) -> ResetState:

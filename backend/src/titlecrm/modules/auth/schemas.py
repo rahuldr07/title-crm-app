@@ -1,7 +1,7 @@
 from typing import Annotated, Any, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StrictBool, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, StrictBool, model_validator
 
 from titlecrm.core.schemas import Instant, Text
 
@@ -12,6 +12,7 @@ class PasswordSignInCreate(BaseModel):
     email: Annotated[Text, Field(max_length=320)]
     password: Annotated[Text, Field(max_length=1024)]
     company: Annotated[Text, Field(max_length=100)] | None = None
+    remember: StrictBool = False
 
 
 class NextStepOut(BaseModel):
@@ -21,6 +22,14 @@ class NextStepOut(BaseModel):
 class MeOut(BaseModel):
     account_id: UUID
     tenant_id: UUID
+    email: str
+    name: str
+    company: str
+    company_name: str
+    session_id: UUID
+    remember: bool
+    expires_at: Instant
+    idle_minutes: int
     capabilities: list[str]
     withheld: list[str]
 
@@ -69,10 +78,61 @@ class SessionOut(BaseModel):
     id: UUID
     method: str
     user_agent: str | None
+    device: str
+    ip_address: str | None
+    remember: bool
     created_at: Instant
     last_seen_at: Instant
+    expires_at: Instant
     current: bool
     locked: bool
+
+
+class SecurityEventOut(BaseModel):
+    id: UUID
+    kind: str
+    account_id: UUID | None
+    account_email: str | None
+    account_name: str | None
+    detail: dict[str, Any]
+    ip_address: str | None
+    device: str | None
+    session_id: UUID | None
+    request_id: str | None
+    at: Instant
+
+
+class SecurityEventPage(BaseModel):
+    events: list[SecurityEventOut]
+    next_before_at: Instant | None
+    next_before_id: UUID | None
+
+
+class HistoryFilter(BaseModel):
+    before_at: AwareDatetime | None = None
+    before_id: UUID | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 50
+
+    @model_validator(mode="after")
+    def whole_cursor(self) -> Self:
+        if (self.before_at is None) != (self.before_id is None):
+            raise ValueError("send before_at and before_id together, or neither")
+        return self
+
+
+class SecurityEventFilter(HistoryFilter):
+    account_id: UUID | None = None
+    kind: Annotated[Text, Field(max_length=64)] | None = None
+    since: AwareDatetime | None = None
+    until: AwareDatetime | None = None
+
+
+class EmailCodeCreate(BaseModel):
+    code: Annotated[Text, Field(max_length=20)]
+
+
+class RevokedCountOut(BaseModel):
+    revoked: int
 
 
 class StepUpOut(BaseModel):
@@ -195,7 +255,9 @@ class SecondFactorResetCompleteCreate(LinkPasswordCreate):
 
 class SignInPolicyOut(BaseModel):
     second_factor_required: bool
+    email_code_new_devices: bool = True
 
 
 class SignInPolicyUpdate(BaseModel):
     second_factor_required: StrictBool
+    email_code_new_devices: StrictBool | None = None

@@ -91,12 +91,16 @@ async def test_a_session_cookie_identifies_its_account_and_company(
 ) -> None:
     who = await account(company_engine, tenant, f"me-{tenant.hex}@acme.example")
     client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
-    assert client.get("/api/auth/me").json() == {
+    found = client.get("/api/auth/me").json()
+    assert {key: found[key] for key in ("account_id", "tenant_id", "email", "name")} == {
         "account_id": str(who),
         "tenant_id": str(tenant),
-        "capabilities": [],
-        "withheld": [],
+        "email": f"me-{tenant.hex}@acme.example",
+        "name": "Asha Rao",
     }
+    assert (found["capabilities"], found["withheld"], found["remember"]) == ([], [], False)
+    assert found["idle_minutes"] == 30
+    assert found["company_name"]
 
 
 async def test_a_session_carries_its_resolved_capabilities(
@@ -139,12 +143,12 @@ async def age(owner: Engine, tenant: UUID, idle: timedelta) -> None:
         )
 
 
-async def test_an_idle_session_locks_after_fifteen_minutes(
+async def test_an_idle_session_locks_after_thirty_minutes(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
     who = await account(company_engine, tenant, f"idle-{tenant.hex}@acme.example")
     client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
-    await age(owner, tenant, timedelta(minutes=16))
+    await age(owner, tenant, timedelta(minutes=31))
     assert client.get("/api/auth/me").json()["code"] == "auth.session_idle"
 
 
@@ -153,9 +157,9 @@ async def test_a_poll_does_not_keep_a_session_alive(
 ) -> None:
     who = await account(company_engine, tenant, f"poll-{tenant.hex}@acme.example")
     client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who))
-    await age(owner, tenant, timedelta(minutes=10))
+    await age(owner, tenant, timedelta(minutes=20))
     client.get("/api/auth/me", headers={"x-poll": "1"})
-    await age(owner, tenant, timedelta(minutes=6))
+    await age(owner, tenant, timedelta(minutes=11))
     assert client.get("/api/auth/me").json()["code"] == "auth.session_idle"
 
 
@@ -304,7 +308,11 @@ async def test_a_company_cannot_write_security_events_into_another(
     with pytest.raises(Exception, match="another company"):
         async with transaction(company_engine, ctx) as scoped:
             await scoped.db.execute(
-                text("SELECT record_security_event(:t, NULL, 'x', '{}'::jsonb)"), {"t": other}
+                text(
+                    "SELECT record_security_event(:t, NULL, 'x', '{}'::jsonb,"
+                    " NULL, NULL, NULL, NULL)"
+                ),
+                {"t": other},
             )
 
 

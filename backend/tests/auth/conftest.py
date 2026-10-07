@@ -27,7 +27,7 @@ from titlecrm.infrastructure import email, pwned
 from titlecrm.main import create_app
 from titlecrm.modules.auth import jobs, links
 from titlecrm.modules.auth.dependencies import COOKIE
-from titlecrm.modules.auth.flows import digest, issue_session
+from titlecrm.modules.auth.flows import Browser, digest, issue_session
 from titlecrm.modules.auth.models import (
     Account,
     AccountSession,
@@ -49,15 +49,22 @@ def master_keyset() -> str:
     return keysets.serialize(master, secret_key_access.TOKEN)
 
 
-async def require_second_factor(engine: AsyncEngine, tenant: UUID, required: bool = True) -> None:
+async def require_second_factor(
+    engine: AsyncEngine, tenant: UUID, required: bool = True, email_codes: bool = False
+) -> None:
     ctx = RequestContext(scope=Scope.TENANT, actor=SystemActor("tests.policy"), tenant_id=tenant)
     async with transaction(engine, ctx) as scoped:
         await scoped.db.execute(
             insert(SignInPolicy)
-            .values(id=uuid7(), tenant_id=tenant, second_factor_required=required)
+            .values(
+                id=uuid7(),
+                tenant_id=tenant,
+                second_factor_required=required,
+                email_code_new_devices=email_codes,
+            )
             .on_conflict_do_update(
                 constraint="uq_sign_in_policies_tenant_id",
-                set_={"second_factor_required": required},
+                set_={"second_factor_required": required, "email_code_new_devices": email_codes},
             )
         )
 
@@ -71,6 +78,13 @@ async def tenant(company_engine: AsyncEngine) -> UUID:
 
 @pytest.fixture
 async def relaxed(company_engine: AsyncEngine) -> UUID:
+    made = await provision(company_engine)
+    await require_second_factor(company_engine, made, required=False)
+    return made
+
+
+@pytest.fixture
+async def coded(company_engine: AsyncEngine) -> UUID:
     return await provision(company_engine)
 
 
@@ -112,7 +126,8 @@ async def signed_in(
 ) -> str:
     ctx = RequestContext(scope=Scope.TENANT, actor=UserActor(who), tenant_id=tenant)
     async with transaction(engine, ctx) as scoped:
-        return await issue_session(scoped, who, method, "pytest")
+        raw, _ = await issue_session(scoped, who, method, Browser("pytest"))
+        return raw
 
 
 def events(owner: Engine, kind: str) -> int:

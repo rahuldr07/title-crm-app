@@ -66,7 +66,7 @@ def away(owner: Engine, client: TestClient) -> None:
     change(
         owner,
         session_of(owner, client.cookies[COOKIE]),
-        last_seen_at=func.now() - timedelta(minutes=16),
+        last_seen_at=func.now() - timedelta(minutes=31),
     )
 
 
@@ -319,7 +319,7 @@ async def test_two_step_ups_at_once_leave_exactly_one_live_token(
     raw = await signed_in(company_engine, tenant, who)
     target = Reauth(session_of(owner, raw), tenant, who, digest(raw))
 
-    async def rotate() -> str | None:
+    async def rotate() -> tuple[str, bool] | None:
         async with transaction(company_engine, company_of(tenant, who)) as other:
             return await rotate_session(other, target, step_up=True)
 
@@ -330,7 +330,7 @@ async def test_two_step_ups_at_once_leave_exactly_one_live_token(
         assert not racing.done()
     assert await racing is None
     assert first is not None
-    use(client, first)
+    use(client, first[0])
     assert client.get("/api/auth/me").status_code == 200
     use(client, raw)
     assert client.get("/api/auth/me").json()["code"] == "auth.signed_out"

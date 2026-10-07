@@ -38,7 +38,7 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                 "include-path-regex": (
                     "^/api/(auth/((step-up|unlock|links|password-reset|second-factors)/"
                     "|invite/accept$|recovery/complete$|second-factor-reset/complete$|password$"
-                    "|email-change/confirm$)"
+                    "|email-change/confirm$|sign-ins$|security-events$)"
                     "|permissions/changes|audit/entries$)"
                 ),
                 "checks": {

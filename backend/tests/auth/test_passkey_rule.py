@@ -106,12 +106,12 @@ async def test_a_person_grant_of_a_passkey_only_capability_is_withheld_too(
 ) -> None:
     who = await member(client, company_engine, tenant, "password+totp", role=None)
     await grant(company_engine, tenant, "audit.view", GrantEffect.ALLOW, account_id=who)
-    assert me(client) == {
-        "account_id": str(who),
-        "tenant_id": str(tenant),
-        "capabilities": [],
-        "withheld": ["audit.view"],
-    }
+    found = me(client)
+    assert (found["account_id"], found["capabilities"], found["withheld"]) == (
+        str(who),
+        [],
+        ["audit.view"],
+    )
     assert problem(client.get("/api/audit/entries")) == (403, "auth.passkey_required")
 
 

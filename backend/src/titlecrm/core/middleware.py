@@ -1,5 +1,7 @@
 import ipaddress
 import uuid
+from contextvars import ContextVar
+from dataclasses import dataclass
 
 import structlog
 from limits import RateLimitItem, parse
@@ -15,6 +17,24 @@ from titlecrm.core.errors import Forbidden, TooLarge, TooMany, problem_response
 from titlecrm.core.headers import CONTENT_SECURITY_POLICY, INTERACTIVE_DOCS, SECURITY_HEADERS
 
 
+@dataclass(frozen=True, slots=True)
+class Origin:
+    request_id: str
+    ip_address: str | None
+    user_agent: str | None
+
+
+ORIGIN: ContextVar[Origin | None] = ContextVar("titlecrm_origin", default=None)
+
+
+def client_address(scope: Scope) -> str | None:
+    host = (scope.get("client") or (None, 0))[0]
+    try:
+        return str(ipaddress.ip_address(host)) if host else None
+    except ValueError:
+        return None
+
+
 class RequestIdMiddleware:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -27,6 +47,9 @@ class RequestIdMiddleware:
         scope.setdefault("state", {})["request_id"] = rid
         structlog.contextvars.clear_contextvars()
         structlog.contextvars.bind_contextvars(request_id=rid)
+        token = ORIGIN.set(
+            Origin(rid, client_address(scope), Headers(scope=scope).get("user-agent"))
+        )
 
         async def send_with_id(message: Message) -> None:
             if message["type"] == "http.response.start":
@@ -38,7 +61,10 @@ class RequestIdMiddleware:
                     headers["content-security-policy"] = CONTENT_SECURITY_POLICY
             await send(message)
 
-        await self.app(scope, receive, send_with_id)
+        try:
+            await self.app(scope, receive, send_with_id)
+        finally:
+            ORIGIN.reset(token)
 
 
 def request_id(request: Request) -> str | None:

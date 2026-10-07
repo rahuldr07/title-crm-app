@@ -159,6 +159,19 @@ async def remember_device(ctx: RequestContext, account: UUID, device: bytes) -> 
     await ctx.db.execute(delete(KnownDevice).where(KnownDevice.id.in_(stale)))
 
 
+async def is_known_device(ctx: RequestContext, account: UUID, device: bytes | None) -> bool:
+    if device is None:
+        return False
+    found = await ctx.db.scalar(
+        select(KnownDevice.id).where(
+            KnownDevice.account_id == account,
+            KnownDevice.token_hash == device,
+            KnownDevice.last_used_at > ctx.now - DEVICE_LIFETIME,
+        )
+    )
+    return found is not None
+
+
 async def claim_each(
     engine: AsyncEngine, found: Sequence[Row[Any]], device: bytes | None
 ) -> dict[UUID, Claim]:

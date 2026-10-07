@@ -44,7 +44,7 @@ async def test_the_device_list_shows_only_my_live_sessions_and_marks_this_one(
     mine = session_of(owner, raw)
     change(owner, revoked, revoked_at=func.now())
     change(owner, ended, expires_at=func.now() - timedelta(minutes=1))
-    change(owner, idle, last_seen_at=func.now() - timedelta(minutes=16))
+    change(owner, idle, last_seen_at=func.now() - timedelta(minutes=31))
     use(client, raw)
     listed = client.get("/api/auth/sessions").json()
     assert [(row["id"], row["current"], row["locked"]) for row in listed] == [
@@ -166,7 +166,7 @@ async def test_an_idle_session_answers_session_idle_and_an_ended_one_session_exp
     who = await account(company_engine, tenant, f"idle-end-{tenant.hex}@acme.example")
     idle = await signed_in(company_engine, tenant, who)
     ended = await signed_in(company_engine, tenant, who)
-    change(owner, session_of(owner, idle), last_seen_at=func.now() - timedelta(minutes=16))
+    change(owner, session_of(owner, idle), last_seen_at=func.now() - timedelta(minutes=31))
     change(owner, session_of(owner, ended), expires_at=func.now() - timedelta(minutes=1))
     use(client, idle)
     assert client.get("/api/auth/me").json()["code"] == "auth.session_idle"

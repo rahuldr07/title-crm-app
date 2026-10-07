@@ -58,8 +58,8 @@ async def test_an_unknown_account_still_costs_a_hash(pepper: None) -> None:
 @pytest.mark.parametrize(
     ("password", "reason"),
     [
-        ("short one", "15 to 128"),
-        ("x" * 129, "15 to 128"),
+        ("short one", "12 to 128"),
+        ("x" * 129, "12 to 128"),
         ("acme title partners 2026", "company"),
         ("titlecrm is my password", "company"),
         ("aaaaaaaaaaaaaaaaaaaa", "easy to guess"),

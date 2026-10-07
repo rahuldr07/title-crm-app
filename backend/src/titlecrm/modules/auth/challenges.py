@@ -1,16 +1,20 @@
 import asyncio
+import hashlib
+import hmac
+import secrets
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from uuid import UUID, uuid7
 
 from sqlalchemy import delete, func, select, update
 
+from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
 from titlecrm.core.crypto import seal, unseal
 from titlecrm.core.errors import Conflict, Unauthorized
 from titlecrm.core.security import record
-from titlecrm.modules.auth import guards
+from titlecrm.modules.auth import emails, guards
 from titlecrm.modules.auth.factors import (
     authenticated,
     authentication,
@@ -24,20 +28,41 @@ from titlecrm.modules.auth.factors import (
     registration,
     shown,
 )
-from titlecrm.modules.auth.flows import issue_session, revoke_links
+from titlecrm.modules.auth.flows import Browser, issue_session, revoke_links
 from titlecrm.modules.auth.models import (
     Account,
     AccountLink,
     AccountSession,
+    EmailKind,
     LoginChallenge,
     Passkey,
     RecoveryCode,
     TotpCredential,
 )
 from titlecrm.modules.auth.passwords import hash_password, verify_password
-from titlecrm.modules.auth.rules import FACTOR_FAILURES
+from titlecrm.modules.auth.rules import (
+    EMAIL_CODE_DIGITS,
+    EMAIL_CODE_METHOD,
+    FACTOR_FAILURES,
+    ONE_FACTOR_METHOD,
+    RESEND_GAP,
+    email_code_valid,
+    normal_email_code,
+)
 
 EXPIRED = "This sign-in has expired; enter your password again."
+
+
+def new_email_code() -> str:
+    return "".join(secrets.choice("0123456789") for _ in range(EMAIL_CODE_DIGITS))
+
+
+def email_code_digest(challenge: UUID, code: str) -> str:
+    secret = settings().session_secret
+    if secret is None:
+        raise RuntimeError("TITLECRM_SESSION_SECRET is not set")
+    message = f"titlecrm/email-code/v1:{challenge}:{code}".encode()
+    return hmac.new(secret.get_secret_value().encode(), message, hashlib.sha256).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +105,7 @@ async def refuse_if_enrolled(ctx: RequestContext, account: UUID) -> None:
 
 
 async def finish(
-    ctx: RequestContext, found: Pending, method: str, user_agent: str | None, device: bytes
+    ctx: RequestContext, found: Pending, method: str, browser: Browser, device: bytes
 ) -> str:
     claimed = await ctx.db.scalar(
         update(LoginChallenge)
@@ -91,14 +116,70 @@ async def finish(
             LoginChallenge.expires_at > ctx.now,
         )
         .values(used_at=ctx.now)
-        .returning(LoginChallenge.id)
+        .returning(LoginChallenge.remember)
     )
     if claimed is None:
         raise Unauthorized("auth.challenge_expired", EXPIRED)
     await guards.clear(ctx, found.account_id, device)
     await guards.remember_device(ctx, found.account_id, device)
     await record(ctx, "sign_in.second_factor_ok", found.account_id, {"method": method})
-    return await issue_session(ctx, found.account_id, f"password+{method}", user_agent)
+    full = ONE_FACTOR_METHOD if method == EMAIL_CODE_METHOD else f"password+{method}"
+    token, _ = await issue_session(
+        ctx, found.account_id, full, replace(browser, remember=bool(claimed))
+    )
+    return token
+
+
+async def send_email_code(ctx: RequestContext, found: Pending) -> bool:
+    sent = await ctx.db.scalar(
+        select(LoginChallenge.email_code_sent_at).where(LoginChallenge.id == found.challenge_id)
+    )
+    if sent is not None and ctx.now - sent < RESEND_GAP:
+        return False
+    who = (
+        await ctx.db.execute(
+            select(Account.email, Account.name).where(Account.id == found.account_id)
+        )
+    ).one()
+    code = new_email_code()
+    await ctx.db.execute(
+        update(LoginChallenge)
+        .where(LoginChallenge.id == found.challenge_id)
+        .values(
+            email_code_hash=email_code_digest(found.challenge_id, code),
+            email_code_sent_at=ctx.now,
+        )
+    )
+    await emails.queue(
+        ctx, found.account_id, EmailKind.SIGN_IN_CODE, who.email, token=code, name=who.name
+    )
+    await record(ctx, "sign_in.email_code_sent", found.account_id)
+    return True
+
+
+async def use_email_code(ctx: RequestContext, found: Pending, code: str) -> list[str] | None:
+    normal = normal_email_code(code)
+    row = (
+        await ctx.db.execute(
+            select(LoginChallenge.email_code_hash, LoginChallenge.email_code_sent_at).where(
+                LoginChallenge.id == found.challenge_id
+            )
+        )
+    ).one()
+    if normal is None or row.email_code_hash is None:
+        return None
+    if not email_code_valid(row.email_code_sent_at, ctx.now):
+        return None
+    if not hmac.compare_digest(
+        email_code_digest(found.challenge_id, normal).encode(), row.email_code_hash.encode()
+    ):
+        return None
+    await ctx.db.execute(
+        update(LoginChallenge)
+        .where(LoginChallenge.id == found.challenge_id)
+        .values(email_code_hash=None)
+    )
+    return []
 
 
 async def fail(ctx: RequestContext, found: Pending, method: str, client: str) -> None:

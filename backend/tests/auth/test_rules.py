@@ -51,10 +51,10 @@ def test_the_password_is_disabled_at_fifty() -> None:
     assert password_disabled(50)
 
 
-def test_a_session_is_idle_after_fifteen_minutes_and_ended_after_twelve_hours() -> None:
+def test_a_session_is_idle_after_thirty_minutes_and_ended_after_twelve_hours() -> None:
     state = SessionState(last_seen_at=NOON, expires_at=NOON + timedelta(hours=12))
-    assert not idle(state, NOON + timedelta(minutes=15) - timedelta(microseconds=1))
-    assert idle(state, NOON + timedelta(minutes=15))
+    assert not idle(state, NOON + timedelta(minutes=30) - timedelta(microseconds=1))
+    assert idle(state, NOON + timedelta(minutes=30))
     assert not ended(state, NOON + timedelta(hours=12) - timedelta(microseconds=1))
     assert ended(state, NOON + timedelta(hours=12))
 

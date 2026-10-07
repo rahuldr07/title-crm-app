@@ -12,10 +12,11 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import INET
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Choice, CompanyRecord, Record, company_table_args, one_of
-from titlecrm.modules.auth.rules import LinkPurpose
+from titlecrm.modules.auth.rules import LinkPurpose, RevokedBecause
 
 
 class AccountStatus(StrEnum):
@@ -45,6 +46,12 @@ class AccountSession(CompanyRecord):
     __table_args__ = company_table_args(
         ForeignKeyConstraint(["tenant_id", "account_id"], ["accounts.tenant_id", "accounts.id"]),
         Index("ix_account_sessions_token_hash", "token_hash"),
+        CheckConstraint(
+            "revoked_reason IS NULL OR revoked_reason IN ("
+            + ", ".join(f"'{reason.value}'" for reason in RevokedBecause)
+            + ")",
+            name="revoked_reason",
+        ),
         audited=False,
     )
 
@@ -58,6 +65,10 @@ class AccountSession(CompanyRecord):
     user_agent: Mapped[str | None]
     passkey_challenge: Mapped[bytes | None] = mapped_column(LargeBinary())
     reauth_failures: Mapped[int] = mapped_column(default=0, server_default="0")
+    ip_address: Mapped[str | None] = mapped_column(INET())
+    device: Mapped[str | None]
+    remember: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    revoked_reason: Mapped[str | None]
 
 
 class LoginChallenge(CompanyRecord):
@@ -74,6 +85,9 @@ class LoginChallenge(CompanyRecord):
     used_at: Mapped[datetime | None]
     failures: Mapped[int] = mapped_column(default=0, server_default="0")
     passkey_challenge: Mapped[bytes | None] = mapped_column(LargeBinary())
+    remember: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    email_code_hash: Mapped[str | None]
+    email_code_sent_at: Mapped[datetime | None]
 
 
 def owned_by_account() -> ForeignKeyConstraint:
@@ -164,16 +178,31 @@ class SignInPolicy(CompanyRecord):
     second_factor_required: Mapped[bool] = mapped_column(
         default=False, server_default=text("false")
     )
+    email_code_new_devices: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
 
 
 class SecurityEvent(Record):
     __tablename__ = "security_events"
-    __table_args__ = company_table_args(access="read", audited=False)
+    __table_args__ = company_table_args(
+        Index("ix_security_events_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
+        Index(
+            "ix_security_events_tenant_id_account_id_created_at",
+            "tenant_id",
+            "account_id",
+            "created_at",
+        ),
+        access="read",
+        audited=False,
+    )
 
     tenant_id: Mapped[UUID | None] = mapped_column(ForeignKey("tenants.id"), sort_order=-1)
     account_id: Mapped[UUID | None]
     kind: Mapped[str]
     detail: Mapped[dict[str, Any]]
+    ip_address: Mapped[str | None] = mapped_column(INET())
+    device: Mapped[str | None]
+    session_id: Mapped[UUID | None]
+    request_id: Mapped[str | None]
 
 
 class AccountLink(CompanyRecord):
@@ -210,6 +239,8 @@ class EmailKind(StrEnum):
     RESET_STARTED = "second_factor_reset_started"
     FACTORS_CHANGED = "second_factors_changed"
     RECOVERY_REFUSED = "recovery_refused"
+    SIGN_IN_CODE = "sign_in_code"
+    NEW_DEVICE = "new_device"
 
 
 class AuthEmail(CompanyRecord):

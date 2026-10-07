@@ -147,7 +147,7 @@ numbers. Every rule maps to GLBA (16 CFR 314.4), SOC 2 CC6/CC7, India's DPDP Rul
   parameters: 64 MiB memory, 3 passes, parallelism 4, 16-byte salt, 32-byte hash. Hash in worker threads
   behind `CapacityLimiter(4)`. Pepper: HMAC-SHA-256 with a key held in the host's key service, key version
   stored in the hash string (a small custom pwdlib hasher). Rehash on login with `verify_and_update` and a
-  conditional UPDATE. Rules: NFC normalisation; 15–128 characters; no composition rules, no expiry;
+  conditional UPDATE. Rules: NFC normalisation; 12–128 characters (owner, 7 Oct 2026); no composition rules, no expiry;
   reject context words (tenant name, "titlecrm", the user's name or email) plus digits and symbols;
   reject passwords in Have I Been Pwned (padded range API; if it is down, accept and re-check at the next
   sign-in); reject zxcvbn scores below 3 (zxcvbn 4.5.0 errors above 72 characters and keeps shared state,
@@ -173,7 +173,7 @@ numbers. Every rule maps to GLBA (16 CFR 314.4), SOC 2 CC6/CC7, India's DPDP Rul
 - **Sessions:** server-side in PostgreSQL. A random 256-bit token; only its SHA-256 hash is stored.
   Cookie `__Host-Http-tcrm_sid`: Secure, HttpOnly, `SameSite=Strict`, non-persistent. A session is issued
   only after 2FA succeeds; a short-lived hashed login-challenge cookie holds the in-between state.
-  Timeouts: 15 minutes idle (a tenant may raise it to 60), 12 hours absolute; unlock after idle with the
+  Timeouts: 30 minutes idle (owner, 7 Oct 2026; a tenant may set 15 to 60), 12 hours absolute; unlock after idle with the
   password or a passkey. Step-up re-authentication, valid 5 minutes, for approving payroll, revealing PAN,
   Aadhaar or bank details, and changing permissions. At most 5 concurrent sessions per user; background
   polling does not extend the idle timer; rotate the token at sign-in and on privilege change;

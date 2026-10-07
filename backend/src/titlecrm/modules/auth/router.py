@@ -2,22 +2,27 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response
+from fastapi import Query as QueryParam
 from sqlalchemy import Row, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.context import STEP_UP, RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Command, Identity, Query, Resolve, Resolver
-from titlecrm.core.errors import Conflict, Forbidden, Invalid, Unauthorized
-from titlecrm.core.middleware import client_key
+from titlecrm.core.devices import device_label
+from titlecrm.core.errors import Conflict, Forbidden, Invalid, TooMany, Unauthorized
+from titlecrm.core.middleware import client_address, client_key
 from titlecrm.core.security import record
 from titlecrm.modules.auth import (
     challenges,
+    emails,
     guards,
+    history,
     links,
     passwords,
     queries,
@@ -41,6 +46,7 @@ from titlecrm.modules.auth.flows import (
     claim_reauth,
     company_of,
     digest,
+    email_codes_on,
     issue_session,
     lock_account,
     locked_session,
@@ -48,6 +54,7 @@ from titlecrm.modules.auth.flows import (
     open_challenge,
     own_sessions,
     revoke_all_sessions,
+    revoke_other_sessions,
     revoke_own_session,
     revoke_session,
     rotate_session,
@@ -55,16 +62,23 @@ from titlecrm.modules.auth.flows import (
     signed_in_account,
     stored_password,
 )
-from titlecrm.modules.auth.models import Account
+from titlecrm.modules.auth.flows import Browser as SessionBrowser
+from titlecrm.modules.auth.models import Account, AccountSession, EmailKind, LoginChallenge
 from titlecrm.modules.auth.passwords import verify_password
 from titlecrm.modules.auth.rules import (
+    ABSOLUTE,
     CHALLENGE_LIFETIME,
     DEVICE_LIFETIME,
     DISABLE_AT,
+    EMAIL_CODE_METHOD,
     FACTOR_FAILURES,
+    IDLE,
     ONE_FACTOR_METHOD,
+    RESEND_GAP,
     ChallengeState,
     LinkPurpose,
+    RevokedBecause,
+    email_code_needed,
     normal_email,
     usable,
 )
@@ -74,6 +88,8 @@ from titlecrm.modules.auth.schemas import (
     ChallengeOut,
     CsrfOut,
     EmailChangeCreate,
+    EmailCodeCreate,
+    HistoryFilter,
     InviteCreate,
     InvitedOut,
     LinkCreate,
@@ -92,10 +108,13 @@ from titlecrm.modules.auth.schemas import (
     RecoveryCodeCreate,
     RecoveryCodesOut,
     RecoveryCompleteCreate,
+    RevokedCountOut,
     SecondFactorResetCompleteCreate,
     SecondFactorResetCreate,
     SecondFactorResetOut,
     SecondFactorsOut,
+    SecurityEventFilter,
+    SecurityEventPage,
     SessionOut,
     SessionsRevokedOut,
     SignedInOut,
@@ -106,7 +125,9 @@ from titlecrm.modules.auth.schemas import (
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+STAFF_ZONE = ZoneInfo("Asia/Kolkata")
 CHALLENGE = text("SELECT * FROM challenge_by_token(:hash)")
+COMPANY = text("SELECT slug, name FROM tenants WHERE id = :tenant")
 PARITY = text("SELECT 1")
 VERIFIES = 3
 FAILED = (
@@ -132,12 +153,21 @@ class Browser:
     known: bytes | None
     raw_device: str
     user_agent: str | None
+    ip_address: str | None = None
+    remember: bool = False
+
+    def seen(self) -> SessionBrowser:
+        return SessionBrowser(self.user_agent, self.ip_address, self.remember)
 
 
 def cookie(response: Response, name: str, value: str, max_age: int | None = None) -> None:
     response.set_cookie(
         name, value, max_age=max_age, path="/", secure=True, httponly=True, samesite="strict"
     )
+
+
+def session_cookie(response: Response, token: str, remember: bool) -> None:
+    cookie(response, COOKIE, token, int(ABSOLUTE.total_seconds()) if remember else None)
 
 
 def forget(response: Response, name: str) -> None:
@@ -174,15 +204,25 @@ async def after_password(
                 )
             await record(ctx, "sign_in.password_ok", account.account_id)
             methods = await methods_of(ctx, account.account_id)
-            if not methods and not await second_factor_required(ctx):
+            required = await second_factor_required(ctx)
+            known = await guards.is_known_device(ctx, account.account_id, browser.known)
+            needs_code = email_code_needed(
+                known, bool(methods), required, await email_codes_on(ctx)
+            )
+            if not methods and not required and not needs_code:
                 device_digest = digest(browser.raw_device)
                 await guards.clear(ctx, account.account_id, device_digest)
                 await guards.remember_device(ctx, account.account_id, device_digest)
-                token = await issue_session(
-                    ctx, account.account_id, ONE_FACTOR_METHOD, browser.user_agent
+                token, _ = await issue_session(
+                    ctx, account.account_id, ONE_FACTOR_METHOD, browser.seen()
                 )
                 return Opened(session=token)
-            return Opened(challenge=await open_challenge(ctx, account.account_id), methods=methods)
+            raw, made = await open_challenge(ctx, account.account_id, browser.remember)
+            if needs_code:
+                pending = Pending(made, account.tenant_id, account.account_id)
+                await challenges.send_email_code(ctx, pending)
+                return Opened(challenge=raw, methods=[EMAIL_CODE_METHOD])
+            return Opened(challenge=raw, methods=methods)
         await guards.give_back(ctx, account.account_id, browser.known, claim)
     raise Unauthorized("auth.sign_in_failed", FAILED)
 
@@ -237,16 +277,25 @@ async def sign_in_with_password(
             )
         claim = claims[matched[0][0].account_id]
         raw_device = request.cookies.get(DEVICE_COOKIE) or new_token()[0]
-        browser = Browser(device, raw_device, request.headers.get("user-agent"))
+        browser = Browser(
+            device,
+            raw_device,
+            request.headers.get("user-agent"),
+            client_address(request.scope),
+            body.remember,
+        )
         opened = await after_password(engine, matched[0], body.password, browser, claim)
         if opened.session is not None:
-            cookie(response, COOKIE, opened.session)
+            session_cookie(response, opened.session, body.remember)
             cookie(response, DEVICE_COOKIE, raw_device, int(DEVICE_LIFETIME.total_seconds()))
             forget(response, CHALLENGE_COOKIE)
             return ChallengeOut(next="signed_in", methods=[])
         cookie(
             response, CHALLENGE_COOKIE, opened.challenge, int(CHALLENGE_LIFETIME.total_seconds())
         )
+        if opened.methods == [EMAIL_CODE_METHOD]:
+            cookie(response, DEVICE_COOKIE, raw_device, int(DEVICE_LIFETIME.total_seconds()))
+            return ChallengeOut(next="email_code", methods=opened.methods)
         return ChallengeOut(
             next="second_factor" if opened.methods else "enrol_second_factor",
             methods=opened.methods,
@@ -276,6 +325,8 @@ async def challenged(request: Request) -> AsyncIterator[tuple[RequestContext, Pe
 async def complete(request: Request, response: Response, method: str, check: Check) -> SignedInOut:
     client, limiter = client_key(request.scope), client_failures(request)
     device = request.cookies.get(DEVICE_COOKIE) or new_token()[0]
+    seen = SessionBrowser(request.headers.get("user-agent"), client_address(request.scope))
+    remember = False
     with limiter.attempt(client):
         async with challenged(request) as (ctx, pending):
             codes = await check(ctx, pending)
@@ -283,16 +334,66 @@ async def complete(request: Request, response: Response, method: str, check: Che
             if codes is None:
                 await challenges.fail(ctx, pending, method, client)
             else:
-                agent = request.headers.get("user-agent")
-                token = await challenges.finish(ctx, pending, method, agent, digest(device))
+                remember = bool(
+                    await ctx.db.scalar(
+                        select(LoginChallenge.remember).where(
+                            LoginChallenge.id == pending.challenge_id
+                        )
+                    )
+                )
+                token = await challenges.finish(ctx, pending, method, seen, digest(device))
+                if method == EMAIL_CODE_METHOD:
+                    await new_device_notice(ctx, pending.account_id, seen)
         if codes is None:
             limiter.failed(client)
     if codes is None or token is None:
         raise Unauthorized("auth.second_factor_failed", MISSED)
-    cookie(response, COOKIE, token)
+    session_cookie(response, token, remember)
     cookie(response, DEVICE_COOKIE, device, int(DEVICE_LIFETIME.total_seconds()))
     forget(response, CHALLENGE_COOKIE)
     return SignedInOut(recovery_codes=codes)
+
+
+async def new_device_notice(ctx: RequestContext, account: UUID, seen: SessionBrowser) -> None:
+    who = (
+        await ctx.db.execute(select(Account.email, Account.name).where(Account.id == account))
+    ).one()
+    at = ctx.now.astimezone(STAFF_ZONE).strftime("%d %b %Y, %H:%M IST")
+    await emails.queue(
+        ctx,
+        account,
+        EmailKind.NEW_DEVICE,
+        who.email,
+        name=who.name,
+        device=device_label(seen.user_agent),
+        ip=seen.ip_address or "unknown address",
+        at=at,
+    )
+
+
+@router.post("/sign-in/email-code")
+async def sign_in_with_email_code(
+    body: EmailCodeCreate, request: Request, response: Response
+) -> SignedInOut:
+    return await complete(
+        request,
+        response,
+        EMAIL_CODE_METHOD,
+        lambda ctx, found: challenges.use_email_code(ctx, found, body.code),
+    )
+
+
+@router.post("/sign-in/email-code/resend")
+async def resend_email_code(request: Request) -> NextStepOut:
+    async with challenged(request) as (ctx, pending):
+        sent = await challenges.send_email_code(ctx, pending)
+    if not sent:
+        raise TooMany(
+            "auth.sent_recently",
+            "A code was sent less than a minute ago; check your inbox, then try again.",
+            headers={"retry-after": str(int(RESEND_GAP.total_seconds()))},
+        )
+    return NextStepOut(next="email_code")
 
 
 @router.post("/enrol/totp")
@@ -371,18 +472,37 @@ async def sign_out(request: Request, response: Response) -> NextStepOut:
     engine = request.app.state.engine
     target = await locked_session(engine, request.cookies.get(COOKIE))
     async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
-        await revoke_session(ctx, target.session_id, target.account_id)
+        await revoke_session(ctx, target.session_id, target.account_id, RevokedBecause.SIGNED_OUT)
     forget(response, COOKIE)
     return NextStepOut(next="signed_out")
 
 
 @router.get("/me")
 async def me(ctx: Query) -> MeOut:
-    if ctx.user_id is None or ctx.tenant_id is None:
+    if ctx.user_id is None or ctx.tenant_id is None or ctx.session_id is None:
         raise Unauthorized("auth.signed_out", "Sign in to continue.")
+    who = (
+        await ctx.db.execute(select(Account.email, Account.name).where(Account.id == ctx.user_id))
+    ).one()
+    company = (await ctx.db.execute(COMPANY, {"tenant": ctx.tenant_id})).one()
+    session = (
+        await ctx.db.execute(
+            select(AccountSession.remember, AccountSession.expires_at).where(
+                AccountSession.id == ctx.session_id
+            )
+        )
+    ).one()
     return MeOut(
         account_id=ctx.user_id,
         tenant_id=ctx.tenant_id,
+        email=who.email,
+        name=who.name,
+        company=company.slug,
+        company_name=company.name,
+        session_id=ctx.session_id,
+        remember=session.remember,
+        expires_at=session.expires_at,
+        idle_minutes=int(IDLE.total_seconds() // 60),
         capabilities=sorted(ctx.capabilities),
         withheld=sorted(ctx.withheld),
     )
@@ -415,6 +535,37 @@ async def sign_out_everywhere(ctx: Command, request: Request, response: Response
     return NextStepOut(next="signed_out")
 
 
+@router.post("/sessions/sign-out-others")
+async def sign_out_others(ctx: Command) -> RevokedCountOut:
+    return RevokedCountOut(revoked=await revoke_other_sessions(ctx, signed_in_account(ctx)))
+
+
+@router.get("/sign-ins")
+async def my_sign_ins(
+    wanted: Annotated[HistoryFilter, QueryParam()], ctx: Query
+) -> SecurityEventPage:
+    return await history.own_history(ctx, wanted)
+
+
+@router.get("/security-events")
+async def security_events(
+    wanted: Annotated[SecurityEventFilter, QueryParam()], ctx: Query
+) -> SecurityEventPage:
+    return await queries.security_log(ctx, wanted)
+
+
+@router.get("/accounts/{account_id}/sessions")
+async def account_sessions(account_id: UUID, ctx: Query) -> list[SessionOut]:
+    return await queries.account_sessions(ctx, account_id)
+
+
+@router.post("/accounts/{account_id}/sessions/{session_id}/revoke")
+async def revoke_account_session(
+    account_id: UUID, session_id: UUID, ctx: Command
+) -> SessionsRevokedOut:
+    return await service.revoke_account_session(ctx, account_id, session_id)
+
+
 async def target_of(request: Request, who: Identity | None) -> Reauth:
     if who is None:
         return await locked_session(request.app.state.engine, request.cookies.get(COOKIE))
@@ -443,12 +594,14 @@ async def reauthenticate(
     async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
         await lock_account(ctx, target.account_id)
         matched = verified if isinstance(answer, str) else await answer(ctx, target)
-        token = await rotate_session(ctx, target, step_up=step_up) if matched else None
-        if token is not None:
+        rotated = await rotate_session(ctx, target, step_up=step_up) if matched else None
+        if rotated is not None:
             await record(ctx, done, target.account_id, {"method": method})
         elif not matched:
             if tries >= FACTOR_FAILURES:
-                await revoke_session(ctx, target.session_id, target.account_id)
+                await revoke_session(
+                    ctx, target.session_id, target.account_id, RevokedBecause.TOO_MANY_TRIES
+                )
             await guards.count_failure(ctx, target.account_id)
             await record(ctx, missed, target.account_id, {"method": method, "client": client})
         until = ctx.now + STEP_UP
@@ -461,9 +614,10 @@ async def reauthenticate(
             MISSED,
             fields={FIELD[method]: "That did not match."},
         )
-    if token is None:
+    if rotated is None:
         raise Unauthorized("auth.signed_out", SIGNED_OUT)
-    cookie(response, COOKIE, token)
+    token, remember = rotated
+    session_cookie(response, token, remember)
     return until
 
 

@@ -14,7 +14,7 @@ from titlecrm.infrastructure import pwned
 
 HASHER = Argon2Hasher(time_cost=3, memory_cost=65536, parallelism=4, hash_len=32, salt_len=16)
 PEPPER_VERSION = "p1"
-SHORTEST, LONGEST, SCORED = 15, 128, 72
+SHORTEST, LONGEST, SCORED = 12, 128, 72
 STRONG_ENOUGH = 3
 BREACHED = "This password has appeared in a data breach; choose another."
 SHORTEST_CONTEXT_WORD = 3

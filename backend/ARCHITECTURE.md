@@ -871,6 +871,28 @@ under `__Host-Http-tcrm_sid`, step-up for payroll approval, PII reveal and permi
 per-account failure counters, invites and resets with single-use hashed tokens after `#`. That
 section is the specification; this file adds only where it sits:
 
+- sign-in details decided by the owner on 7 Oct 2026. **Email code on a new browser:** with the
+  policy's `email_code_new_devices` on (the default) and no second factor in play, a right
+  password from a browser not in `known_devices` opens a login challenge whose only method is
+  `email_code` (answer `next: email_code`) and mails a 6-digit code through `auth_emails` (kind
+  `sign_in_code`, the code sealed like a link token). The code is stored as an HMAC under
+  `TITLECRM_SESSION_SECRET` bound to the challenge id, lasts 10 minutes, works once, is resent at
+  most once a minute (`POST /api/auth/sign-in/email-code/resend`, 429 `auth.sent_recently`), and
+  a miss counts like any second-factor miss (5 end the challenge). Success issues a `password`
+  session, remembers the browser and mails a `new_device` notice. It is not a second factor for
+  passkey-only capabilities. **Remember me:** the sign-in body's `remember` is kept on the
+  challenge and the session; a remembered session cookie gets `Max-Age` of the 12-hour limit (and
+  keeps it when step-up or unlock rotates the token), otherwise it ends with the browser. **Logs:**
+  every security event carries the client address, a device label from the user agent
+  (`core/devices.py`), the session and the request id, read from the request through
+  `core.middleware.ORIGIN`; sessions store the same address, device and remember flag, and a
+  `revoked_reason` (signed out, everywhere, others, revoked, admin, credentials changed, replaced
+  by a sixth sign-in, too many tries), each also a `session.revoked` event. `GET /api/auth/sign-ins`
+  is one's own last 90 days (no capability), `GET /api/auth/security-events` the company's log
+  (`audit.view`), both newest first by `(created_at, id)`; `POST /api/auth/sessions/sign-out-others`
+  ends every other session; an admin lists and ends one session of another account with
+  `GET /api/auth/accounts/{id}/sessions` and `POST .../sessions/{session}/revoke`
+  (`auth.sessions.revoke`);
 - the company's sign-in policy is one `sign_in_policies` row (none means off). With it off, a
   correct password for an account with no second factor issues the session at once (method
   `password`, answer `next: signed_in`) instead of opening a login challenge; step-up and unlock
@@ -901,7 +923,7 @@ section is the specification; this file adds only where it sits:
 - `auth.dependencies.identify` is what `core.dependencies.identity` calls (through
   `app.state.identify`): it reads `__Host-Http-tcrm_sid`, looks the token's SHA-256 up in its own
   short anonymous transaction, answers 401 `auth.session_expired` for a session older than 12
-  hours and `auth.session_idle` for one idle for 15 minutes (the front end offers unlock for that
+  hours and `auth.session_idle` for one idle for 30 minutes (the front end offers unlock for that
   one), passes the session's `step_up_at` on to the context, and whether it signed in with a
   passkey (`session_by_token()` returns the session's `method`, which only `issue_session()`
   writes), touches it at most once a minute and never for a request sent with `X-Poll: 1`, and on an unsafe

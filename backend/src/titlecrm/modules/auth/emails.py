@@ -77,6 +77,19 @@ TEMPLATES: dict[EmailKind, tuple[str, str, str | None]] = {
         " administrator to reset your second factors.\n\n" + UNLESS_YOU,
         None,
     ),
+    EmailKind.SIGN_IN_CODE: (
+        "Your Title CRM sign-in code",
+        "Hello {name},\n\nYour Title CRM sign-in code is " + MARKER + ". It works once, for 10"
+        " minutes, on the browser that asked for it.\n\nIf you are not signing in right now,"
+        " someone has your password: change it at once and tell your administrator.\n",
+        None,
+    ),
+    EmailKind.NEW_DEVICE: (
+        "New sign-in to Title CRM",
+        "Hello {name},\n\nYour Title CRM account was signed in to from {device} ({ip}) at"
+        " {at}." + NOT_YOU,
+        None,
+    ),
 }
 
 

@@ -112,7 +112,10 @@ async def test_an_admin_reads_and_changes_the_policy_after_a_step_up(
     assert attempt(client, email, PASSWORD).json()["next"] == "signed_in"
     assert "auth.sign_in_policy.manage" in me(client)["capabilities"]
     assert me(client)["withheld"] == []
-    assert client.get(POLICY).json() == {"second_factor_required": False}
+    assert client.get(POLICY).json() == {
+        "second_factor_required": False,
+        "email_code_new_devices": False,
+    }
     turn_on = {"second_factor_required": True}
     early = client.post(CHANGE, json=turn_on, headers=csrf(client))
     assert problem(early) == (401, "auth.step_up_required")
@@ -122,7 +125,7 @@ async def test_an_admin_reads_and_changes_the_policy_after_a_step_up(
     assert stepped.status_code == 200
     before = events(owner, "sign_in_policy.changed")
     changed = client.post(CHANGE, json=turn_on, headers=csrf(client))
-    assert changed.json() == {"second_factor_required": True}
+    assert changed.json() == {"second_factor_required": True, "email_code_new_devices": False}
     assert events(owner, "sign_in_policy.changed") == before + 1
     assert me(client)["withheld"] != []
 

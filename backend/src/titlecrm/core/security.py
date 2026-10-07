@@ -5,13 +5,23 @@ from uuid import UUID
 from sqlalchemy import text
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.devices import device_label
+from titlecrm.core.middleware import ORIGIN
 
-RECORD = text("SELECT record_security_event(:tenant, :account, :kind, CAST(:detail AS jsonb))")
+RECORD = text(
+    "SELECT record_security_event(:tenant, :account, :kind, CAST(:detail AS jsonb),"
+    " CAST(:ip AS inet), :device, :session, :request)"
+)
 
 
 async def record(
-    ctx: RequestContext, kind: str, account: UUID | None, detail: dict[str, Any] | None = None
+    ctx: RequestContext,
+    kind: str,
+    account: UUID | None,
+    detail: dict[str, Any] | None = None,
+    session: UUID | None = None,
 ) -> None:
+    origin = ORIGIN.get()
     await ctx.db.execute(
         RECORD,
         {
@@ -19,5 +29,9 @@ async def record(
             "account": account,
             "kind": kind,
             "detail": json.dumps(detail or {}),
+            "ip": origin.ip_address if origin else None,
+            "device": device_label(origin.user_agent) if origin else None,
+            "session": session or ctx.session_id,
+            "request": origin.request_id if origin else ctx.request_id,
         },
     )

@@ -8,7 +8,7 @@ from uuid import UUID
 from titlecrm.core.floors import own_request
 from titlecrm.core.refusal import Refusal, RefusalKind
 
-IDLE = timedelta(minutes=15)
+IDLE = timedelta(minutes=30)
 ABSOLUTE = timedelta(hours=12)
 TOUCH_EVERY = timedelta(minutes=1)
 CHALLENGE_LIFETIME = timedelta(minutes=10)
@@ -29,6 +29,10 @@ LINKS_PER_HOUR = 5
 LINKS_PER_DAY = 10
 PASSKEY_METHOD = "password+passkey"
 ONE_FACTOR_METHOD = "password"
+EMAIL_CODE_METHOD = "email_code"
+EMAIL_CODE_DIGITS = 6
+EMAIL_CODE_LIFETIME = timedelta(minutes=10)
+HISTORY_DAYS = 90
 MOST_PASSKEYS = 10
 RESET_WINDOW = timedelta(hours=24)
 
@@ -77,6 +81,37 @@ class ChallengeState:
 
 def usable(state: ChallengeState, now: datetime) -> bool:
     return state.used_at is None and now < state.expires_at and state.failures < FACTOR_FAILURES
+
+
+class RevokedBecause(StrEnum):
+    SIGNED_OUT = "signed_out"
+    SIGNED_OUT_EVERYWHERE = "signed_out_everywhere"
+    SIGNED_OUT_OTHERS = "signed_out_others"
+    REVOKED = "revoked"
+    ADMIN_REVOKED = "admin_revoked"
+    CREDENTIALS_CHANGED = "credentials_changed"
+    REPLACED = "replaced"
+    EXPIRED = "expired"
+    TOO_MANY_TRIES = "too_many_tries"
+
+
+def email_code_needed(
+    known_device: bool, has_factor: bool, factor_required: bool, codes_on: bool
+) -> bool:
+    return codes_on and not known_device and not has_factor and not factor_required
+
+
+def email_code_valid(sent_at: datetime | None, now: datetime) -> bool:
+    return sent_at is not None and now < sent_at + EMAIL_CODE_LIFETIME
+
+
+def normal_email_code(raw: str) -> str | None:
+    digits = "".join(ch for ch in raw if not ch.isspace() and ch != "-")
+    return (
+        digits
+        if len(digits) == EMAIL_CODE_DIGITS and digits.isascii() and digits.isdigit()
+        else None
+    )
 
 
 def wait_for(failures: int) -> timedelta:
