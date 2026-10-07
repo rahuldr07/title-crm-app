@@ -63,6 +63,7 @@ function LinkMonitor() {
   )
 
   const admins = staff.filter((s) => s.r === 'admin' && s.active !== false).map((s) => s.n)
+  const every = server ? 'night' : check.every === 1 ? 'day' : `${check.every} days`
   const countiesHit = new Set(bad.map((x) => x.c.n)).size
 
   const toCoverage = (f?: 'ok' | 'gap') =>
@@ -105,7 +106,7 @@ function LinkMonitor() {
     <>
       <PageHead
         title="Link monitor"
-        sub={`Every county link is checked every ${check.every} days. Anything that stops working is reported here.`}
+        sub={`Every county link is checked every ${every}. Anything that stops working is reported here.`}
         actions={
           <>
             <Btn variant="ghost" onClick={() => toCoverage()}>
@@ -176,7 +177,7 @@ function LinkMonitor() {
             <span className="text-h2">{due ? 'Due now' : fmtDate(nextLinkCheck())}</span>
           }
           tone={due ? 'warn' : undefined}
-          detail={`every ${check.every} days`}
+          detail={`every ${every}`}
           icon="›"
           hint="How the check runs"
           onClick={() => focusElement(schedule.current)}
@@ -288,7 +289,10 @@ function LinkMonitor() {
                 options={EVERY.map((d) => [String(d), `${d} day${d === 1 ? '' : 's'}`] as const)}
               />
             </Field>
-            <Field label="Tell" hint={<>Currently {admins.join(', ') || 'nobody'}.</>}>
+            <Field
+              label="Tell"
+              hint={server ? <>Everyone who manages counties.</> : <>Currently {admins.join(', ') || 'nobody'}.</>}
+            >
               <Select
                 field
                 id="lc-n"
