@@ -47,6 +47,12 @@ ADMIN = LEAD | {
     "rates.manage",
     "settings.workflow.view",
     "settings.workflow.manage",
+    "orders.view",
+    "orders.create",
+    "orders.move",
+    "orders.cancel",
+    "orders.reopen",
+    "pricing",
 }
 
 

@@ -1,1 +1,3 @@
+from titlecrm.modules.clients.queries import Quote as Quote
+from titlecrm.modules.clients.queries import quote as quote
 from titlecrm.modules.clients.queries import require_references as require_references

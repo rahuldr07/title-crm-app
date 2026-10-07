@@ -1,0 +1,354 @@
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+import pytest
+
+from titlecrm.core.refusal import Refusal, RefusalKind
+from titlecrm.modules.orders import rules
+from titlecrm.modules.orders.rules import (
+    Change,
+    NewOrder,
+    OrderState,
+    Seen,
+    Stage,
+    Standing,
+    Status,
+    Tier,
+    TierTerms,
+)
+
+NOW = datetime(2026, 10, 7, 12, 0, tzinfo=UTC)
+DUE = NOW + timedelta(hours=24)
+NO_TERMS = TierTerms(None, None, None)
+
+MAIN = ["search", "wip", "search_qc", "typing", "typing_qc", "rts", "upload"]
+EXCEPTIONS = ["doc_req", "hold", "fee_approval", "eff_date", "clarification"]
+
+
+def statuses() -> tuple[Status, ...]:
+    found = [Status(code, "main", i, False, False, False) for i, code in enumerate(MAIN, 1)]
+    found += [
+        Status(code, "exception", len(MAIN) + i, True, True, False)
+        for i, code in enumerate(EXCEPTIONS, 1)
+    ]
+    found += [
+        Status("sent", "terminal", 13, False, False, True),
+        Status("canceled", "terminal", 14, False, True, True),
+    ]
+    return tuple(found)
+
+
+STATUSES = statuses()
+
+
+def state(
+    status: str = "search",
+    resume: str | None = None,
+    paused: datetime | None = None,
+    version: int = 3,
+) -> OrderState:
+    return OrderState(status, resume, paused, DUE, version)
+
+
+def seen(
+    expected: str = "search",
+    to: str | None = None,
+    reason: str | None = None,
+    version: int = 3,
+    note: str | None = None,
+) -> Seen:
+    return Seen(expected, version, to, reason, note)
+
+
+def change(result: Change | Refusal) -> Change:
+    assert isinstance(result, Change), result
+    return result
+
+
+def refusal(result: object) -> tuple[RefusalKind, str]:
+    assert isinstance(result, Refusal), result
+    return result.kind, result.code
+
+
+def draft(
+    tier: Tier,
+    *,
+    fee: str = "30.00",
+    received_at: datetime = NOW,
+    known: tuple[Status, ...] = STATUSES,
+) -> NewOrder:
+    return NewOrder(tier, 24, NO_TERMS, Decimal("30.00"), Decimal(fee), received_at, known)
+
+
+@pytest.mark.parametrize(
+    ("base", "tier", "terms", "expected"),
+    [
+        (24, Tier.STANDARD, NO_TERMS, 24),
+        (24, Tier.PRIORITY, NO_TERMS, 12),
+        (24, Tier.RUSH, NO_TERMS, 6),
+        (8, Tier.RUSH, NO_TERMS, 4),
+        (8, Tier.PRIORITY, NO_TERMS, 4),
+        (3, Tier.RUSH, NO_TERMS, 3),
+        (3, Tier.PRIORITY, NO_TERMS, 3),
+        (1, Tier.RUSH, NO_TERMS, 1),
+        (5, Tier.PRIORITY, NO_TERMS, 4),
+        (5, Tier.RUSH, NO_TERMS, 4),
+        (36, Tier.RUSH, NO_TERMS, 9),
+        (24, Tier.PRIORITY, TierTerms(3, None, None), 8),
+        (24, Tier.RUSH, TierTerms(None, 8, None), 4),
+        (24, Tier.RUSH, TierTerms(None, 12, 6), 6),
+        (48, Tier.RUSH, TierTerms(2, 1, None), 24),
+        (48, Tier.RUSH, TierTerms(4, 2, None), 12),
+    ],
+)
+def test_tiers_halve_and_quarter_never_below_four_hours_or_slower_than_standard(
+    base: int, tier: Tier, terms: TierTerms, expected: int
+) -> None:
+    assert rules.tier_hours(base, tier, terms) == expected
+
+
+@pytest.mark.parametrize("base", range(1, 80))
+def test_a_faster_tier_is_never_slower_than_a_slower_one(base: int) -> None:
+    standard = rules.tier_hours(base, Tier.STANDARD, NO_TERMS)
+    priority = rules.tier_hours(base, Tier.PRIORITY, NO_TERMS)
+    rush = rules.tier_hours(base, Tier.RUSH, NO_TERMS)
+    assert rush <= priority <= standard
+    assert rush >= min(base, rules.MINIMUM_HOURS)
+
+
+def test_a_new_order_starts_on_the_first_main_status_with_a_due_time() -> None:
+    plan = rules.plan_new_order(draft(Tier.RUSH), NOW)
+    assert isinstance(plan, rules.NewOrderPlan)
+    assert (plan.status, plan.turnaround_hours, plan.due_at) == (
+        "search",
+        6,
+        NOW + timedelta(hours=6),
+    )
+
+
+def test_the_fee_keeps_the_surcharge_apart_from_the_base() -> None:
+    plan = rules.plan_new_order(draft(Tier.PRIORITY, fee="34.00"), NOW)
+    assert isinstance(plan, rules.NewOrderPlan)
+    assert (plan.base_price, plan.surcharge, plan.fee) == (
+        Decimal("30.00"),
+        Decimal("4.00"),
+        Decimal("34.00"),
+    )
+
+
+def test_a_fee_below_the_card_or_a_future_receipt_is_refused() -> None:
+    low = rules.plan_new_order(draft(Tier.STANDARD, fee="10.00"), NOW)
+    future = rules.plan_new_order(draft(Tier.STANDARD, received_at=NOW + timedelta(hours=2)), NOW)
+    empty = rules.plan_new_order(draft(Tier.STANDARD, known=()), NOW)
+    assert refusal(low) == (RefusalKind.INVALID, "orders.fee_below_rate")
+    assert refusal(future) == (RefusalKind.INVALID, "orders.received_in_future")
+    assert refusal(empty) == (RefusalKind.INVALID, "orders.no_first_status")
+
+
+def test_the_pipeline_moves_forward_back_and_into_exceptions() -> None:
+    targets = rules.allowed_targets(state("wip"), STATUSES)
+    assert targets[:2] == ["search_qc", "search"]
+    assert rules.allowed_targets(state("rts"), STATUSES)[:5] == [
+        "upload",
+        "typing_qc",
+        "typing",
+        "search_qc",
+        "wip",
+    ]
+    assert set(targets[2:]) == set(EXCEPTIONS)
+    assert rules.allowed_targets(state("upload"), STATUSES)[0] == "sent"
+    assert "search" not in rules.allowed_targets(state("search"), STATUSES)
+
+
+def test_an_exception_returns_to_where_it_came_from_or_goes_to_another_exception() -> None:
+    held = state("hold", resume="typing", paused=NOW)
+    targets = rules.allowed_targets(held, STATUSES)
+    assert targets[0] == "typing"
+    assert "hold" not in targets
+    assert "doc_req" in targets
+    assert "sent" not in targets
+
+
+def test_terminal_orders_have_no_moves() -> None:
+    assert rules.allowed_targets(state("sent"), STATUSES) == []
+    assert rules.allowed_targets(state("canceled"), STATUSES) == []
+
+
+def test_the_transition_table_has_no_dead_end_for_an_open_status() -> None:
+    for status in STATUSES:
+        if status.kind == "terminal":
+            continue
+        resume = "search" if status.kind == "exception" else None
+        assert rules.allowed_targets(state(status.code, resume=resume), STATUSES)
+
+
+def test_leaving_a_stage_forward_finishes_it() -> None:
+    result = change(rules.move(state("search_qc"), STATUSES, seen("search_qc", "typing"), NOW))
+    assert result.status == "typing"
+    assert result.finish_stages == (Stage.SEARCH_QC,)
+    assert result.start_stage is Stage.TYPING
+
+
+def test_moving_through_a_status_without_a_stage_finishes_nothing() -> None:
+    result = change(rules.move(state("search"), STATUSES, seen("search", "wip"), NOW))
+    assert (result.finish_stages, result.start_stage) == ((Stage.SEARCH,), None)
+    qc = change(rules.move(state("wip"), STATUSES, seen("wip", "search_qc"), NOW))
+    assert (qc.finish_stages, qc.start_stage) == ((), Stage.SEARCH_QC)
+
+
+def test_a_backward_move_reopens_the_stages_from_there() -> None:
+    result = change(rules.move(state("rts"), STATUSES, seen("rts", "typing"), NOW))
+    assert result.reopen_stages == (Stage.TYPING, Stage.TYPING_QC, Stage.RTS)
+    assert result.finish_stages == ()
+    assert result.start_stage is Stage.TYPING
+
+
+def test_sending_finishes_every_stage() -> None:
+    result = change(rules.move(state("upload"), STATUSES, seen("upload", "sent"), NOW))
+    assert result.finish_stages == tuple(Stage)
+    assert result.status == "sent"
+
+
+def test_a_stale_status_or_version_is_a_conflict_before_anything_else() -> None:
+    assert refusal(rules.move(state("wip"), STATUSES, seen("search", "search_qc"), NOW)) == (
+        RefusalKind.CONFLICT,
+        "orders.status_changed",
+    )
+    assert refusal(
+        rules.move(state("wip"), STATUSES, seen("wip", "search_qc", version=2), NOW)
+    ) == (
+        RefusalKind.CONFLICT,
+        "orders.version_changed",
+    )
+    assert refusal(rules.cancel(state("wip"), STATUSES, seen("search", reason="x"))) == (
+        RefusalKind.CONFLICT,
+        "orders.status_changed",
+    )
+
+
+def test_an_exception_status_needs_a_reason() -> None:
+    assert refusal(rules.move(state("wip"), STATUSES, seen("wip", "hold"), NOW)) == (
+        RefusalKind.INVALID,
+        "orders.reason_required",
+    )
+    assert refusal(rules.move(state("wip"), STATUSES, seen("wip", "hold", "  "), NOW)) == (
+        RefusalKind.INVALID,
+        "orders.reason_required",
+    )
+    assert change(rules.move(state("wip"), STATUSES, seen("wip", "hold", "Need docs"), NOW))
+
+
+def test_illegal_destinations_are_refused() -> None:
+    assert refusal(rules.move(state("search"), STATUSES, seen("search", "typing"), NOW)) == (
+        RefusalKind.CONFLICT,
+        "orders.move_not_allowed",
+    )
+    assert refusal(rules.move(state("search"), STATUSES, seen("search", "search"), NOW)) == (
+        RefusalKind.INVALID,
+        "orders.same_status",
+    )
+    assert refusal(rules.move(state("search"), STATUSES, seen("search", "nowhere"), NOW)) == (
+        RefusalKind.INVALID,
+        "orders.unknown_status",
+    )
+    assert refusal(rules.move(state("search"), STATUSES, seen("search", "canceled", "x"), NOW)) == (
+        RefusalKind.INVALID,
+        "orders.use_cancel",
+    )
+
+
+def test_sent_and_canceled_are_terminal_for_moves() -> None:
+    for status in ("sent", "canceled"):
+        result = rules.move(state(status), STATUSES, seen(status, "search"), NOW)
+        assert refusal(result) == (RefusalKind.CONFLICT, "orders.locked")
+
+
+def test_entering_an_exception_pauses_the_clock_and_remembers_where_to_return() -> None:
+    result = change(rules.move(state("typing"), STATUSES, seen("typing", "hold", "Waiting"), NOW))
+    assert (result.status, result.resume_status, result.paused_at) == ("hold", "typing", NOW)
+    assert result.due_at == DUE
+    assert (result.finish_stages, result.reopen_stages) == ((), ())
+
+
+def test_moving_between_exceptions_keeps_the_original_pause_and_return_point() -> None:
+    paused = NOW - timedelta(hours=2)
+    held = state("hold", resume="typing", paused=paused)
+    result = change(rules.move(held, STATUSES, seen("hold", "doc_req", "Docs"), NOW))
+    assert (result.resume_status, result.paused_at, result.due_at) == ("typing", paused, DUE)
+
+
+def test_leaving_an_exception_pushes_the_due_time_by_the_pause() -> None:
+    paused = NOW - timedelta(hours=5)
+    held = state("hold", resume="typing", paused=paused)
+    result = change(rules.move(held, STATUSES, seen("hold", "typing"), NOW))
+    assert (result.status, result.paused_at, result.resume_status) == ("typing", None, None)
+    assert result.due_at == DUE + timedelta(hours=5)
+    assert result.finish_stages == ()
+
+
+def test_cancel_needs_a_reason_and_is_terminal() -> None:
+    assert refusal(rules.cancel(state("wip"), STATUSES, seen("wip"))) == (
+        RefusalKind.INVALID,
+        "orders.reason_required",
+    )
+    result = change(rules.cancel(state("wip"), STATUSES, seen("wip", reason="Client withdrew")))
+    assert (result.status, result.reason, result.paused_at) == ("canceled", "Client withdrew", None)
+    assert refusal(rules.cancel(state("sent"), STATUSES, seen("sent", reason="x"))) == (
+        RefusalKind.CONFLICT,
+        "orders.locked",
+    )
+    assert refusal(rules.cancel(state("canceled"), STATUSES, seen("canceled", reason="x"))) == (
+        RefusalKind.CONFLICT,
+        "orders.locked",
+    )
+
+
+def test_cancel_works_from_an_exception_status() -> None:
+    held = state("hold", resume="wip", paused=NOW)
+    result = change(rules.cancel(held, STATUSES, seen("hold", reason="Dead file")))
+    assert result.status == "canceled"
+
+
+def test_only_a_sent_order_reopens_and_only_with_a_reason() -> None:
+    assert refusal(rules.reopen(state("wip"), STATUSES, seen("wip", reason="x"))) == (
+        RefusalKind.CONFLICT,
+        "orders.not_sent",
+    )
+    assert refusal(rules.reopen(state("canceled"), STATUSES, seen("canceled", reason="x"))) == (
+        RefusalKind.CONFLICT,
+        "orders.locked",
+    )
+    assert refusal(rules.reopen(state("sent"), STATUSES, seen("sent"))) == (
+        RefusalKind.INVALID,
+        "orders.reason_required",
+    )
+
+
+def test_reopening_returns_to_the_last_main_status_by_default() -> None:
+    result = change(rules.reopen(state("sent"), STATUSES, seen("sent", reason="Wrong file")))
+    assert result.status == "upload"
+    assert result.reopen_stages == ()
+    assert result.paused_at is None
+
+
+def test_reopening_to_an_earlier_status_reopens_its_stages() -> None:
+    result = change(
+        rules.reopen(state("sent"), STATUSES, seen("sent", to="typing", reason="Re-type"))
+    )
+    assert result.status == "typing"
+    assert result.reopen_stages == (Stage.TYPING, Stage.TYPING_QC, Stage.RTS)
+    assert result.start_stage is Stage.TYPING
+    assert refusal(rules.reopen(state("sent"), STATUSES, seen("sent", to="hold", reason="x"))) == (
+        RefusalKind.INVALID,
+        "orders.reopen_target",
+    )
+
+
+def test_a_canceled_order_is_not_done_and_a_sent_one_is() -> None:
+    past = NOW - timedelta(hours=1)
+    assert rules.standing("sent", None, past, NOW) is Standing.DONE
+    assert rules.standing("canceled", None, past, NOW) is Standing.CANCELED
+    assert rules.standing("wip", NOW, past, NOW) is Standing.PAUSED
+    assert rules.standing("wip", None, past, NOW) is Standing.LATE
+    assert rules.standing("wip", None, NOW + timedelta(hours=3), NOW) is Standing.SOON
+    assert rules.standing("wip", None, NOW + timedelta(hours=9), NOW) is Standing.OPEN

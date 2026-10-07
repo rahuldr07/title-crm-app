@@ -1,0 +1,243 @@
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import select
+
+from titlecrm.core.context import RequestContext
+from titlecrm.core.counters import next_number
+from titlecrm.core.errors import refused
+from titlecrm.core.models import Counter
+from titlecrm.core.refusal import Refusal
+from titlecrm.modules.clients import Quote, quote
+from titlecrm.modules.counties import require_county
+from titlecrm.modules.orders import rules
+from titlecrm.modules.orders.loading import (
+    load_statuses,
+    lock_order,
+    present,
+    present_detail,
+    state_of,
+)
+from titlecrm.modules.orders.models import Order, OrderEvent, OrderStage
+from titlecrm.modules.orders.schemas import (
+    OrderCancel,
+    OrderCreate,
+    OrderDetail,
+    OrderMove,
+    OrderOut,
+    OrderReopen,
+)
+from titlecrm.modules.sla import Promised, promised_hours
+
+NUMBER_PREFIX = "ORD"
+NUMBER_WIDTH = 5
+
+
+def _number(value: int) -> str:
+    return f"{NUMBER_PREFIX}-{value:0{NUMBER_WIDTH}d}"
+
+
+def _breakdown(
+    plan: rules.NewOrderPlan, found: Quote, promise: Promised, tier: rules.Tier
+) -> dict[str, object]:
+    return {
+        "rate_card_id": str(found.rate_card_id),
+        "promise_rule_id": str(promise.rule_id),
+        "tier": tier.value,
+        "base": f"{plan.base_price:.2f}",
+        "surcharge": f"{plan.surcharge:.2f}",
+        "total": f"{plan.fee:.2f}",
+        "promise_hours": promise.hours,
+        "turnaround_hours": plan.turnaround_hours,
+        "clock": "calendar",
+    }
+
+
+async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
+    ctx.require("orders.create")
+    await ctx.set_command("orders.create")
+    received_at = body.received_at or ctx.now
+    if body.county_id is not None:
+        await require_county(ctx, body.county_id)
+    found = await quote(ctx, body.client_id, body.product_id, body.tier.value, received_at)
+    promise = await promised_hours(ctx, body.client_id, body.product_id)
+    plan = rules.plan_new_order(
+        rules.NewOrder(
+            tier=body.tier,
+            promise_hours=promise.hours,
+            terms=rules.TierTerms(
+                found.priority_divisor, found.rush_divisor, found.rush_minimum_hours
+            ),
+            base_price=found.base_price,
+            fee=found.price,
+            received_at=received_at,
+            statuses=await load_statuses(ctx),
+        ),
+        ctx.now,
+    )
+    if isinstance(plan, Refusal):
+        raise refused(plan)
+    made = Order(
+        tenant_id=ctx.tenant_id,
+        number=_number(await next_number(ctx, Counter.ORDER)),
+        client_id=body.client_id,
+        product_id=body.product_id,
+        client_file_number=body.client_file_number,
+        tier=body.tier,
+        status_code=plan.status,
+        property_street=body.property_street,
+        property_city=body.property_city,
+        property_state=body.property_state,
+        property_zip=body.property_zip,
+        county_id=body.county_id,
+        received_at=received_at,
+        promise_hours=promise.hours,
+        turnaround_hours=plan.turnaround_hours,
+        due_at=plan.due_at,
+        rate_card_id=found.rate_card_id,
+        fee=plan.fee,
+        fee_breakdown=_breakdown(plan, found, promise, body.tier),
+        created_by_id=ctx.user_id,
+    )
+    ctx.db.add(made)
+    await ctx.db.flush()
+    ctx.db.add_all(
+        OrderStage(
+            tenant_id=ctx.tenant_id,
+            order_id=made.id,
+            stage=stage,
+            status=rules.StageStatus.UNPLACED,
+        )
+        for stage in rules.Stage
+    )
+    await ctx.db.flush()
+    await _record(
+        ctx,
+        made.id,
+        rules.EventKind.CREATED,
+        to_status_code=plan.status,
+        data={"number": made.number, "due_at": plan.due_at.isoformat(), "tier": body.tier.value},
+    )
+    return await present_detail(ctx, made)
+
+
+async def _record(
+    ctx: RequestContext, order_id: UUID, kind: rules.EventKind, **fields: Any
+) -> None:
+    ctx.db.add(
+        OrderEvent(
+            tenant_id=ctx.tenant_id,
+            order_id=order_id,
+            kind=kind,
+            actor_id=ctx.user_id,
+            occurred_at=ctx.now,
+            data=fields.pop("data", {}),
+            **fields,
+        )
+    )
+
+
+async def _apply(
+    ctx: RequestContext, order: Order, change: rules.Change, kind: rules.EventKind
+) -> OrderOut:
+    before = order.status_code
+    order.status_code = change.status
+    order.resume_status_code = change.resume_status
+    order.paused_at = change.paused_at
+    shifted = change.due_at != order.due_at
+    previous_due = order.due_at
+    order.due_at = change.due_at
+    order.lock_version += 1
+    if change.status == rules.SENT:
+        order.delivered_at = ctx.now
+    await _touch_stages(ctx, order.id, change)
+    data: dict[str, object] = {}
+    if shifted:
+        data = {"due_at_was": previous_due.isoformat(), "due_at": change.due_at.isoformat()}
+    await _record(
+        ctx,
+        order.id,
+        kind,
+        from_status_code=before,
+        to_status_code=change.status,
+        reason=change.reason,
+        note=change.note,
+        data=data,
+    )
+    await ctx.db.flush()
+    return await present(ctx, order)
+
+
+async def _touch_stages(ctx: RequestContext, order_id: UUID, change: rules.Change) -> None:
+    held = {
+        s.stage: s
+        for s in await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order_id))
+    }
+    for stage in change.finish_stages:
+        row = held[stage]
+        if row.status is rules.StageStatus.FINISHED:
+            continue
+        row.status = rules.StageStatus.FINISHED
+        row.started_at = row.started_at or ctx.now
+        row.finished_at = ctx.now
+        row.finished_by_id = ctx.user_id
+    for stage in change.reopen_stages:
+        row = held[stage]
+        row.status = rules.StageStatus.UNPLACED
+        row.started_at = None
+        row.finished_at = None
+        row.finished_by_id = None
+    if change.start_stage is not None:
+        row = held[change.start_stage]
+        if row.status is not rules.StageStatus.FINISHED:
+            row.status = rules.StageStatus.IN_PROGRESS
+            row.started_at = row.started_at or ctx.now
+
+
+def _seen(
+    body: OrderMove | OrderCancel | OrderReopen, to: str | None, reason: str | None
+) -> rules.Seen:
+    return rules.Seen(body.expected_status, body.lock_version, to, reason, body.note)
+
+
+async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> OrderOut:
+    ctx.require("orders.move")
+    await ctx.set_command("orders.move", body.reason)
+    order = await lock_order(ctx, order_id)
+    change = rules.move(
+        state_of(order), await load_statuses(ctx), _seen(body, body.to, body.reason), ctx.now
+    )
+    if isinstance(change, Refusal):
+        raise refused(change)
+    return await _apply(ctx, order, change, rules.EventKind.MOVED)
+
+
+async def cancel_order(ctx: RequestContext, order_id: UUID, body: OrderCancel) -> OrderOut:
+    ctx.require("orders.cancel")
+    await ctx.set_command("orders.cancel", body.reason)
+    order = await lock_order(ctx, order_id)
+    change = rules.cancel(state_of(order), await load_statuses(ctx), _seen(body, None, body.reason))
+    if isinstance(change, Refusal):
+        raise refused(change)
+    order.cancelled_at = ctx.now
+    order.cancelled_by_id = ctx.user_id
+    order.cancel_reason = body.reason
+    order.cancel_note = body.note
+    return await _apply(ctx, order, change, rules.EventKind.CANCELLED)
+
+
+async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -> OrderOut:
+    ctx.require("orders.reopen")
+    await ctx.set_command("orders.reopen", body.reason)
+    order = await lock_order(ctx, order_id)
+    change = rules.reopen(
+        state_of(order), await load_statuses(ctx), _seen(body, body.to, body.reason)
+    )
+    if isinstance(change, Refusal):
+        raise refused(change)
+    order.reopened_at = ctx.now
+    order.reopened_by_id = ctx.user_id
+    order.reopen_reason = body.reason
+    order.reopen_note = body.note
+    order.delivered_at = None
+    return await _apply(ctx, order, change, rules.EventKind.REOPENED)

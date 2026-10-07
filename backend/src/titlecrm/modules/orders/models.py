@@ -1,0 +1,133 @@
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
+from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Tier
+
+
+def to_account(local: str) -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(["tenant_id", local], ["accounts.tenant_id", "accounts.id"])
+
+
+class Order(CompanyRecord):
+    __tablename__ = "orders"
+    __table_args__ = company_table_args(
+        UniqueConstraint("tenant_id", "number"),
+        ForeignKeyConstraint(["tenant_id", "client_id"], ["clients.tenant_id", "clients.id"]),
+        ForeignKeyConstraint(["tenant_id", "product_id"], ["products.tenant_id", "products.id"]),
+        ForeignKeyConstraint(
+            ["tenant_id", "status_code"], ["order_statuses.tenant_id", "order_statuses.code"]
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "resume_status_code"],
+            ["order_statuses.tenant_id", "order_statuses.code"],
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "county_id"],
+            ["counties.tenant_id", "counties.id"],
+            ondelete="SET NULL (county_id)",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "rate_card_id"],
+            ["rate_cards.tenant_id", "rate_cards.id"],
+            ondelete="SET NULL (rate_card_id)",
+        ),
+        to_account("created_by_id"),
+        to_account("cancelled_by_id"),
+        to_account("reopened_by_id"),
+        Index("ix_orders_tenant_id_status_code_due_at", "tenant_id", "status_code", "due_at"),
+        Index("ix_orders_tenant_id_client_id_received_at", "tenant_id", "client_id", "received_at"),
+        Index("ix_orders_tenant_id_client_file_number", "tenant_id", "client_file_number"),
+        Index("ix_orders_tenant_id_received_at_id", "tenant_id", "received_at", "id"),
+        one_of("tier", Tier),
+        CheckConstraint("fee >= 0", name="fee"),
+        CheckConstraint("lock_version >= 0", name="lock_version"),
+        CheckConstraint("promise_hours >= 1 AND turnaround_hours >= 1", name="hours"),
+        CheckConstraint(
+            "(status_code = 'canceled') = (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)",
+            name="canceled_has_reason",
+        ),
+        CheckConstraint("reopened_at IS NULL OR reopen_reason IS NOT NULL", name="reopen_reason"),
+    )
+
+    number: Mapped[str]
+    client_id: Mapped[UUID]
+    product_id: Mapped[UUID]
+    client_file_number: Mapped[str | None]
+    tier: Mapped[Tier] = mapped_column(Choice(Tier))
+    status_code: Mapped[str]
+    resume_status_code: Mapped[str | None]
+    property_street: Mapped[str]
+    property_city: Mapped[str]
+    property_state: Mapped[str]
+    property_zip: Mapped[str | None]
+    county_id: Mapped[UUID | None]
+    received_at: Mapped[datetime]
+    promise_hours: Mapped[int]
+    turnaround_hours: Mapped[int]
+    due_at: Mapped[datetime]
+    paused_at: Mapped[datetime | None]
+    rate_card_id: Mapped[UUID | None]
+    fee: Mapped[Decimal]
+    fee_breakdown: Mapped[dict[str, Any]]
+    delivered_at: Mapped[datetime | None]
+    cancelled_at: Mapped[datetime | None]
+    cancelled_by_id: Mapped[UUID | None]
+    cancel_reason: Mapped[str | None]
+    cancel_note: Mapped[str | None]
+    reopened_at: Mapped[datetime | None]
+    reopened_by_id: Mapped[UUID | None]
+    reopen_reason: Mapped[str | None]
+    reopen_note: Mapped[str | None]
+    lock_version: Mapped[int] = mapped_column(server_default=text("0"))
+    created_by_id: Mapped[UUID | None]
+
+
+class OrderStage(CompanyRecord):
+    __tablename__ = "order_stages"
+    __table_args__ = company_table_args(
+        ForeignKeyConstraint(["tenant_id", "order_id"], ["orders.tenant_id", "orders.id"]),
+        to_account("finished_by_id"),
+        UniqueConstraint("tenant_id", "order_id", "stage"),
+        one_of("stage", Stage),
+        one_of("status", StageStatus),
+        CheckConstraint(
+            "(status = 'finished') = (finished_at IS NOT NULL)", name="finished_has_time"
+        ),
+    )
+
+    order_id: Mapped[UUID]
+    stage: Mapped[Stage] = mapped_column(Choice(Stage))
+    status: Mapped[StageStatus] = mapped_column(Choice(StageStatus))
+    started_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]
+    finished_by_id: Mapped[UUID | None]
+
+
+class OrderEvent(CompanyRecord):
+    __tablename__ = "order_events"
+    __table_args__ = company_table_args(
+        ForeignKeyConstraint(["tenant_id", "order_id"], ["orders.tenant_id", "orders.id"]),
+        to_account("actor_id"),
+        Index(
+            "ix_order_events_tenant_id_order_id_occurred_at", "tenant_id", "order_id", "occurred_at"
+        ),
+        one_of("kind", EventKind),
+        access="append",
+        audited=False,
+    )
+
+    order_id: Mapped[UUID]
+    kind: Mapped[EventKind] = mapped_column(Choice(EventKind))
+    from_status_code: Mapped[str | None]
+    to_status_code: Mapped[str | None]
+    reason: Mapped[str | None]
+    note: Mapped[str | None]
+    data: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
+    actor_id: Mapped[UUID | None]
+    occurred_at: Mapped[datetime]

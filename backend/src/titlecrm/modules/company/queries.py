@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy import select
@@ -49,3 +50,28 @@ async def statuses(ctx: RequestContext) -> list[StatusOut]:
     ctx.require("settings.workflow.view")
     rows = await ctx.db.scalars(select(OrderStatus).order_by(OrderStatus.position, OrderStatus.id))
     return [StatusOut.model_validate(row) for row in rows]
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowStatus:
+    code: str
+    kind: str
+    position: int
+    pauses_clock: bool
+    needs_reason: bool
+    is_locked: bool
+
+
+async def workflow_statuses(ctx: RequestContext) -> list[WorkflowStatus]:
+    rows = await ctx.db.scalars(select(OrderStatus).order_by(OrderStatus.position, OrderStatus.id))
+    return [
+        WorkflowStatus(
+            row.code,
+            row.kind.value,
+            row.position,
+            row.pauses_clock,
+            row.needs_reason,
+            row.is_locked,
+        )
+        for row in rows
+    ]

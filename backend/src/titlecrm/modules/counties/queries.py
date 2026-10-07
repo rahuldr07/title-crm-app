@@ -95,3 +95,8 @@ async def link_checks(ctx: RequestContext) -> LinkChecksOut:
             for link, county in failing
         ],
     )
+
+
+async def require_county(ctx: RequestContext, county_id: UUID) -> None:
+    if await ctx.db.get(County, county_id) is None:
+        raise NotFound("counties.not_found", "There is no such county.")

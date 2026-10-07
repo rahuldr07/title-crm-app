@@ -1,0 +1,105 @@
+from uuid import UUID
+
+from sqlalchemy import Select, select
+
+from titlecrm.core.context import RequestContext
+from titlecrm.core.errors import NotFound
+from titlecrm.modules.company import WorkflowStatus, workflow_statuses
+from titlecrm.modules.orders import rules
+from titlecrm.modules.orders.models import Order, OrderEvent, OrderStage
+from titlecrm.modules.orders.rules import Stage
+from titlecrm.modules.orders.schemas import EventOut, OrderDetail, OrderOut, StageOut
+
+STAGE_ORDER = list(Stage)
+
+
+def visible_orders(ctx: RequestContext) -> Select[tuple[Order]]:
+    return select(Order)
+
+
+async def lock_order(ctx: RequestContext, order_id: UUID) -> Order:
+    found = await ctx.db.scalar(
+        visible_orders(ctx)
+        .where(Order.id == order_id)
+        .with_for_update(key_share=True, of=Order)
+        .execution_options(populate_existing=True)
+    )
+    if found is None:
+        raise NotFound("orders.not_found", "There is no such order.")
+    return found
+
+
+async def load_statuses(ctx: RequestContext) -> tuple[rules.Status, ...]:
+    held: list[WorkflowStatus] = await workflow_statuses(ctx)
+    return tuple(
+        rules.Status(s.code, s.kind, s.position, s.pauses_clock, s.needs_reason, s.is_locked)
+        for s in held
+    )
+
+
+def state_of(order: Order) -> rules.OrderState:
+    return rules.OrderState(
+        order.status_code,
+        order.resume_status_code,
+        order.paused_at,
+        order.due_at,
+        order.lock_version,
+    )
+
+
+def shape(ctx: RequestContext, order: Order, stages: list[OrderStage]) -> OrderOut:
+    priced = "pricing" in ctx.capabilities
+    ordered = sorted(stages, key=lambda s: STAGE_ORDER.index(s.stage))
+    return OrderOut(
+        id=order.id,
+        number=order.number,
+        client_id=order.client_id,
+        product_id=order.product_id,
+        client_file_number=order.client_file_number,
+        tier=order.tier,
+        status=order.status_code,
+        resume_status=order.resume_status_code,
+        standing=rules.standing(order.status_code, order.paused_at, order.due_at, ctx.now),
+        property_street=order.property_street,
+        property_city=order.property_city,
+        property_state=order.property_state,
+        property_zip=order.property_zip,
+        county_id=order.county_id,
+        received_at=order.received_at,
+        promise_hours=order.promise_hours,
+        turnaround_hours=order.turnaround_hours,
+        due_at=order.due_at,
+        paused_at=order.paused_at,
+        delivered_at=order.delivered_at,
+        rate_card_id=order.rate_card_id,
+        fee=order.fee if priced else None,
+        fee_breakdown=order.fee_breakdown if priced else None,
+        cancelled_at=order.cancelled_at,
+        cancelled_by_id=order.cancelled_by_id,
+        cancel_reason=order.cancel_reason,
+        cancel_note=order.cancel_note,
+        reopened_at=order.reopened_at,
+        reopened_by_id=order.reopened_by_id,
+        reopen_reason=order.reopen_reason,
+        reopen_note=order.reopen_note,
+        lock_version=order.lock_version,
+        stages=[StageOut.model_validate(s, from_attributes=True) for s in ordered],
+    )
+
+
+async def present(ctx: RequestContext, order: Order) -> OrderOut:
+    stages = list(await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order.id)))
+    return shape(ctx, order, stages)
+
+
+async def present_detail(ctx: RequestContext, order: Order) -> OrderDetail:
+    base = await present(ctx, order)
+    events = await ctx.db.scalars(
+        select(OrderEvent)
+        .where(OrderEvent.order_id == order.id)
+        .order_by(OrderEvent.occurred_at, OrderEvent.id)
+    )
+    return OrderDetail(
+        **base.model_dump(),
+        events=[EventOut.model_validate(e, from_attributes=True) for e in events],
+    )
