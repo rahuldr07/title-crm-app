@@ -112,7 +112,7 @@ One thin client per outside system. Each refuses to run while a database transac
 
 | File | Talks to |
 | --- | --- |
-| `http_client.py` | any HTTP API, through httpx2 with stamina retries and timeouts |
+| `http_client.py` | any HTTP API, through httpx2 with stamina retries and timeouts. The county link checker fetches addresses a company typed, so it follows redirects itself and, before every hop, resolves the host and refuses anything but `http`/`https` to globally routable addresses (no loopback, private, link-local, carrier-grade NAT or metadata ranges). The resolve and the connect are separate lookups, so DNS rebinding is closed only once BE-11 puts the worker behind an egress proxy that denies private ranges |
 | `email.py` | Resend (send) through its REST endpoint with httpx2 and the idempotency key; in development and test only, a console backend that keeps the message in memory |
 | `pwned.py` | Have I Been Pwned's padded range API (the only client a request calls directly: section 10) |
 | `storage.py` | the S3-compatible bucket; pre-signed upload and download URLs |

@@ -39,6 +39,8 @@ ADMIN = LEAD | {
     "auth.sign_in_policy.manage",
     "company.view",
     "company.manage",
+    "counties.view",
+    "counties.manage",
 }
 
 

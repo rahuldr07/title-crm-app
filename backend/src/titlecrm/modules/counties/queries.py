@@ -1,0 +1,97 @@
+from collections import defaultdict
+from uuid import UUID
+
+from sqlalchemy import func, select
+
+from titlecrm.core.context import RequestContext
+from titlecrm.core.errors import NotFound
+from titlecrm.modules.counties.models import County, CountyLink
+from titlecrm.modules.counties.rules import FAILING, LinkHealth
+from titlecrm.modules.counties.schemas import (
+    CountyOut,
+    FailingLink,
+    LinkChecksOut,
+    LinkOut,
+    StatusCount,
+)
+
+
+def _shape(county: County, links: list[CountyLink]) -> CountyOut:
+    return CountyOut(
+        id=county.id,
+        state=county.state,
+        name=county.name,
+        fips=county.fips,
+        index_start_year=county.index_start_year,
+        notes=county.notes,
+        links=[LinkOut.model_validate(link) for link in links],
+    )
+
+
+async def _county_out(ctx: RequestContext, county_id: UUID) -> CountyOut:
+    found = await ctx.db.get(County, county_id)
+    if found is None:
+        raise NotFound("counties.not_found", "There is no such county.")
+    links = await ctx.db.scalars(
+        select(CountyLink).where(CountyLink.county_id == county_id).order_by(CountyLink.kind)
+    )
+    return _shape(found, list(links))
+
+
+async def counties(ctx: RequestContext) -> list[CountyOut]:
+    ctx.require("counties.view")
+    rows = await ctx.db.scalars(select(County).order_by(County.state, County.name))
+    held: dict[UUID, list[CountyLink]] = defaultdict(list)
+    for link in await ctx.db.scalars(select(CountyLink).order_by(CountyLink.kind)):
+        held[link.county_id].append(link)
+    return [_shape(county, held[county.id]) for county in rows]
+
+
+async def links(ctx: RequestContext, county_id: UUID) -> list[LinkOut]:
+    ctx.require("counties.view")
+    return (await _county_out(ctx, county_id)).links
+
+
+async def link_checks(ctx: RequestContext) -> LinkChecksOut:
+    ctx.require("counties.view")
+    counted = dict(
+        (
+            await ctx.db.execute(
+                select(CountyLink.last_status, func.count()).group_by(CountyLink.last_status)
+            )
+        )
+        .tuples()
+        .all()
+    )
+    failing = (
+        await ctx.db.execute(
+            select(CountyLink, County)
+            .join(
+                County,
+                (County.tenant_id == CountyLink.tenant_id) & (County.id == CountyLink.county_id),
+            )
+            .where(CountyLink.last_status.in_(FAILING))
+            .order_by(County.state, County.name, CountyLink.kind)
+        )
+    ).tuples()
+    latest = await ctx.db.scalar(select(func.max(CountyLink.last_checked_at)))
+    return LinkChecksOut(
+        counts=[StatusCount(status=status, count=counted.get(status, 0)) for status in LinkHealth],
+        last_checked_at=latest,
+        failing=[
+            FailingLink(
+                id=link.id,
+                county_id=county.id,
+                state=county.state,
+                county=county.name,
+                kind=link.kind,
+                url=link.url,
+                last_status=link.last_status,
+                status_since_at=link.status_since_at,
+                last_checked_at=link.last_checked_at,
+                last_ms=link.last_ms,
+                last_error=link.last_error,
+            )
+            for link, county in failing
+        ],
+    )

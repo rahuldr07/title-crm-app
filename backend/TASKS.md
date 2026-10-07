@@ -521,9 +521,12 @@ of the task can start without it.
 
 ### Phase 6 · Reference, reports, integrations, platform
 
-- **BE-29 · Counties and link monitor** · depends on BE-12, BE-05 · **Not started**
+- **BE-29 · Counties and link monitor** · depends on BE-12, BE-05 · **In review**
   Counties, link types, the link checker on each company's schedule (httpx2 + stamina, per-host limits;
   detects broken, moved, login-required and slow), notifications.
+  Built: migration 0017, `counties` module (counties, county_links, rules, job `counties.check_links`, nightly
+  schedule created with the first link, `/api/counties`, `/api/link-checks`), `infrastructure/http_client.py`.
+  Deferred: link types as a table (kinds are free text), the check interval and notify settings, notifications.
 - **BE-30 · Reports** · depends on BE-17, BE-22 · **Not started**
   Read-only transactions; SQLAlchemy Core aggregations over a 90-day window; CSV and XLSX exports run as
   jobs that write a file.
