@@ -675,7 +675,7 @@ never in a comment inside its SQL. Each migration sets `lock_timeout` to 5 secon
 | Case | Mechanism |
 | --- | --- |
 | Changing an order | `lock_order()`: `SELECT ... FOR NO KEY UPDATE` on the order, first thing in every order command |
-| Moving an order through the pipeline | the client sends the state it expects to move from; a mismatch is a 409 |
+| Moving an order through the pipeline | the client sends the state it expects to move from and the order's `lock_version`; a mismatch in either is a 409 |
 | Placing or re-placing work | `lock_assignment(ctx)`: `pg_advisory_xact_lock` keyed on the company, taken before any other lock in the transaction |
 | Settings saved as a whole (rate cards, salary structures, leave policy, SLA settings) | a `version` column; the client sends the version it loaded |
 | Leave coverage in "block" mode | the department row locked `FOR NO KEY UPDATE` while filing and approving, so two requests cannot both pass the minimum-cover check |

@@ -182,13 +182,13 @@ T.append(table("identity", "role_members", V1, "Who holds which role.",
     keys="uq_role_members_tenant_id_role_id_account_id · ix_role_members_account_id"))
 
 T.append(table("identity", "department_members", V1, "Who works in which department (one person may be in several).",
-    [c("department_id", "uuid", rule="FK company.departments"), c("account_id", "uuid", rule="FK accounts"),
+    [c("department_id", "uuid", rule="FK company.departments (tenant_id, id)", meaning="Built today as a bare uuid; the BE-13 migration that creates departments adds this foreign key"), c("account_id", "uuid", rule="FK accounts"),
      c("is_lead", "boolean", rule="default false", meaning="Department lead approves leave etc. for this department")],
     keys="uq_department_members_tenant_id_department_id_account_id"))
 
 T.append(table("identity", "grants", V1, "One allow or deny of one capability, to a role, a department or a person.",
     [c("capability_code", "text", rule="FK capabilities"), c("effect", "text", rule="CHECK allow · deny"),
-     c("role_id", "uuid", "nullable", "FK roles"), c("department_id", "uuid", "nullable", "FK company.departments"),
+     c("role_id", "uuid", "nullable", "FK roles"), c("department_id", "uuid", "nullable", "FK company.departments (tenant_id, id)", meaning="Built today as a bare uuid; foreign key added by BE-13"),
      c("account_id", "uuid", "nullable", "FK accounts")],
     notes="CHECK exactly one of role_id / department_id / account_id. Resolution rule (decision pending): A = any deny wins (built), B = person > department > role. Hard-floor capabilities are refused by a trigger."))
 
@@ -212,21 +212,25 @@ T.append(table("company", "holidays", V1, "Holidays per calendar: India staff (a
      c("is_optional", "boolean", rule="default false"), c("removed_at", "timestamptz", "nullable")],
     keys="uq_holidays_tenant_id_calendar_holiday_on WHERE removed_at IS NULL"))
 
-T.append(table("company", "departments", V1, "The five working stages plus Doc Req (decision P1).",
-    [c("code", "text", rule="CHECK search · search_qc · typing · typing_qc · rts · doc_req"),
-     c("name", "text", meaning="Display name, from Naming"), c("short_code", "text", meaning="S.Q, T.Q, DR"),
-     c("pipeline_position", "smallint", "nullable", "CHECK 1–5", meaning="Empty for Doc Req (exception branch)"),
+T.append(table("company", "departments", V1, "The five working stages, one department each (decision P1).",
+    [c("code", "text", rule="CHECK search · search_qc · typing · typing_qc · rts"),
+     c("name", "text", meaning="Display name, from Naming"), c("short_code", "text", meaning="S, S.Q, T, T.Q, RTS"),
+     c("pipeline_position", "smallint", rule="CHECK 1–5"),
      c("qc_of_department_id", "uuid", "nullable", "FK departments", meaning="Search QC checks Search; Typing QC checks Typing"),
-     c("is_auto_assigned", "boolean", rule="default true", meaning="False for Doc Req"),
+     c("is_auto_assigned", "boolean", rule="default true"),
      c("description", "text", "nullable"), c("retired_at", "timestamptz", "nullable")],
-    keys="uq_departments_tenant_id_code"))
+    keys="uq_departments_tenant_id_code · uq_departments_tenant_id_pipeline_position",
+    notes="Doc Req is a status, not a department (P1): an order moves into it and back, and gets no stage row for it."))
 
 T.append(table("company", "statuses", V1, "Order statuses and their names (one name per concept).",
     [c("code", "text", rule="CHECK search · wip · search_qc · typing · typing_qc · rts · upload · sent · doc_req · hold · fee_approval · eff_date · clarification · canceled"),
      c("name", "text"), c("short_code", "text"), c("kind", "text", rule="CHECK main · exception · terminal"),
      c("position", "smallint"), c("colour", "text", rule="CHECK green · amber · red · blue · grey · purple"),
-     c("pauses_clock", "boolean", rule="default false", meaning="Doc Req, Fee Approval, Clarification, Eff Date, Hold")],
-    keys="uq_statuses_tenant_id_code"))
+     c("pauses_clock", "boolean", rule="default false", meaning="Doc Req, Fee Approval, Clarification, Eff Date, Hold"),
+     c("needs_reason", "boolean", rule="default false", meaning="Entering it needs a reason: every exception status and Canceled"),
+     c("is_locked", "boolean", rule="default false", meaning="Sent and Canceled: no edits; only an admin reopens Sent, with a reason (A4)")],
+    keys="uq_statuses_tenant_id_code",
+    notes="main: search · wip · search_qc · typing · typing_qc · rts · upload; exception: doc_req · hold · fee_approval · eff_date · clarification; terminal: sent · canceled. The codes and kinds are fixed; a company renames and recolours only. The allowed moves are the transition table in orders/rules.py."))
 
 # =================================================================== geo
 T.append(table("geo", "states", V1, "US states, DC and territories.",
@@ -248,13 +252,15 @@ T.append(table("catalog", "products", V1, "Search products. Codes never reused o
     keys="PRIMARY KEY (tenant_id, code)", notes="Per company, seeded from the PRD list at provisioning."))
 
 T.append(table("catalog", "reasons", V1, "Reasons picked from a list (cancel, hold, override, decline lead…).",
-    [c("purpose", "text", rule="CHECK cancel · hold · doc_req · clarification · override · reopen · lost_lead"),
+    [c("purpose", "text", rule="CHECK cancel · hold · doc_req · fee_approval · eff_date · clarification · override · reopen · lost_lead"),
      c("code", "text"), c("name", "text"), c("sort_order", "smallint"), c("retired_at", "timestamptz", "nullable")],
     keys="uq_reasons_tenant_id_purpose_code"))
 
 # =================================================================== staff
-T.append(table("staff", "staff_members", V1, "The HR side of an account. One per person.",
-    [c("account_id", "uuid", rule="FK identity.accounts · unique"),
+T.append(table("staff", "staff_members", V1, "One person on the staff, with or without a login.",
+    [c("account_id", "uuid", "nullable", "FK identity.accounts · unique where set", meaning="Empty until the person is invited; only accounts use seats (P9)"),
+     c("full_name", "text"), c("work_email", "citext", "nullable", "unique per tenant where set", meaning="Where the invite goes"),
+     c("employment_status", "text", rule="CHECK active · on_notice · left · default active"),
      c("employee_code", "text", "nullable", "unique per tenant"),
      c("origin", "text", rule="CHECK hired · added · imported", meaning="Decision P4"),
      c("candidate_id", "uuid", "nullable", "FK hr.candidates", meaning="Set when origin = hired"),
@@ -267,7 +273,8 @@ T.append(table("staff", "staff_members", V1, "The HR side of an account. One per
      c("daily_target_count", "smallint", rule="default 10 · CHECK 0–200", meaning="Stage tasks a day; 0 = never auto-assigned"),
      c("shift_id", "uuid", "nullable", "FK staff.shifts"), c("level_id", "uuid", "nullable", "FK assignment.levels"),
      c("site_id", "uuid", "nullable", "FK hr.sites", meaning="Usual office")],
-    keys="uq_staff_members_tenant_id_account_id"))
+    keys="uq_staff_members_tenant_id_account_id WHERE account_id IS NOT NULL · uq_staff_members_tenant_id_work_email WHERE work_email IS NOT NULL",
+    notes="A bulk import (P4) creates staff without accounts, so it uses no seats. CHECK employment_status = left ⇔ left_on is set. Leaving disables the account and queues orders.replace_unavailable_staff and the BE-13 clean-up jobs."))
 
 T.append(table("staff", "shifts", V1, "Named shifts, stored as start + length so overnight shifts work.",
     [c("code", "text"), c("name", "text", meaning="US shift"), c("starts_time", "time", meaning="15:30 IST"),
@@ -275,11 +282,14 @@ T.append(table("staff", "shifts", V1, "Named shifts, stored as start + length so
      c("rest_weekdays", "smallint[]", rule="default {6,7}", meaning="ISO weekday numbers"),
      c("colour", "text", "nullable"), c("retired_at", "timestamptz", "nullable")], keys="uq_shifts_tenant_id_code"))
 
-T.append(table("staff", "staff_pay_details", "STEP 3", "Pay identity. Every identifier encrypted; HMAC lookup columns for search.",
+T.append(table("staff", "staff_pay_details", V1, "Pay identity (BE-13). Every identifier sealed per company, each with an HMAC fingerprint.",
     [c("staff_member_id", "uuid", rule="FK staff_members · unique"),
      c("pan_encrypted", "bytea", "nullable"), c("pan_lookup", "bytea", "nullable", meaning="HMAC for duplicate checks"),
-     c("aadhaar_encrypted", "bytea", "nullable"), c("uan_encrypted", "bytea", "nullable"), c("esic_number_encrypted", "bytea", "nullable"),
-     c("bank_account_encrypted", "bytea", "nullable"), c("bank_ifsc", "text", "nullable", "CHECK ^[A-Z]{4}0[A-Z0-9]{6}$"),
+     c("aadhaar_encrypted", "bytea", "nullable"), c("aadhaar_lookup", "bytea", "nullable"),
+     c("uan_encrypted", "bytea", "nullable"), c("uan_lookup", "bytea", "nullable"),
+     c("esic_number_encrypted", "bytea", "nullable"), c("esic_number_lookup", "bytea", "nullable"),
+     c("bank_account_encrypted", "bytea", "nullable"), c("bank_account_lookup", "bytea", "nullable"),
+     c("bank_ifsc", "text", "nullable", "CHECK ^[A-Z]{4}0[A-Z0-9]{6}$", meaning="A public branch code, so stored plain"),
      c("bank_account_name", "text", "nullable"), c("tax_regime", "text", rule="CHECK new · old · default new"),
      c("annual_ctc_paise", "bigint", rule="CHECK ≥ 0", meaning="Cost to company; the only salary figure stored per person"),
      c("ctc_effective_on", "date")], notes="Reveal needs step-up and writes a security event. Never in logs or job arguments."))
@@ -290,6 +300,10 @@ T.append(table("clients", "clients", V1, "Title companies that send orders.",
      c("billing_email", "citext", "nullable"), c("phone_e164", "text", "nullable"),
      c("payment_terms_days", "smallint", rule="default 30"), c("lead_id", "uuid", "nullable", "FK sales.leads", meaning="Won from this lead"),
      c("delivery_method", "text", rule="CHECK email · qualia · titleflow · default email", meaning="Decision P16"),
+     c("invoices_every_order", "boolean", rule="default false", meaning="P8: an invoice per delivered order instead of the monthly one"),
+     c("priority_divisor", "smallint", "nullable", "CHECK ≥ 1", meaning="P5 per-client override; empty = company setting"),
+     c("rush_divisor", "smallint", "nullable", "CHECK ≥ 1"),
+     c("rush_minimum_hours", "smallint", "nullable", "CHECK ≥ 1"),
      c("deactivated_at", "timestamptz", "nullable"), c("notes", "text", "nullable")],
     keys="uq_clients_tenant_id_code · uq_clients_tenant_id_lead_id WHERE lead_id IS NOT NULL"))
 
@@ -297,14 +311,16 @@ T.append(table("clients", "client_contacts", V1, "People at a client: orders, bi
     [c("client_id", "uuid", rule="FK clients"), c("full_name", "text"), c("email", "citext", "nullable"),
      c("phone_e164", "text", "nullable"), c("purpose", "text", rule="CHECK orders · billing · delivery · other"),
      c("is_primary", "boolean", rule="default false"), c("removed_at", "timestamptz", "nullable")],
-    notes="CHECK email or phone is set."))
+    notes="CHECK email or phone is set. Delivery (P16) and client requests (P17) go to the primary contact of that purpose."))
 
 T.append(table("clients", "rate_cards", V1, "Price per client × product, effective-dated. A price change is a new row.",
-    [c("client_id", "uuid", rule="FK clients"), c("product_code", "text", rule="FK catalog.products"),
+    [c("client_id", "uuid", "nullable", "FK clients", meaning="Empty = the company's list price for every client"),
+     c("product_code", "text", "nullable", "FK catalog.products", meaning="Empty = every product"),
      c("price_cents", "bigint", rule="CHECK ≥ 0", meaning="PRLP 2900 = $29.00"),
      c("priority_surcharge_cents", "bigint", rule="default 400"), c("rush_surcharge_cents", "bigint", rule="default 900"),
      c("currency_code", "char(3)", rule="default USD"), c("effective_on", "date"), c("ended_on", "date", "nullable")],
-    keys="uq_rate_cards_tenant_id_client_id_product_code_effective_on", notes="Orders copy the price; later edits never change old orders."))
+    keys="uq_rate_cards_scope (tenant_id, client_id, product_code, effective_on) NULLS NOT DISTINCT",
+    notes="Most specific wins: client × product, then client × any, then any × product, then any × any; among those, the latest effective_on not after the order's day. Orders copy the price; later edits never change old orders."))
 
 T.append(table("clients", "promise_rules", V1, "Turnaround promised per client × product. Most specific wins; one fallback.",
     [c("client_id", "uuid", "nullable", "FK clients", meaning="Empty = every client"),
@@ -312,7 +328,8 @@ T.append(table("clients", "promise_rules", V1, "Turnaround promised per client �
      c("promise_hours", "smallint", rule="CHECK 1–720", meaning="MGR × LIEN = 24"),
      c("is_placeholder", "boolean", rule="default false", meaning="Shown as 'assumption' until confirmed"),
      c("removed_at", "timestamptz", "nullable")],
-    keys="uq_promise_rules_scope (tenant_id, coalesce(client_id), coalesce(product_code)) WHERE removed_at IS NULL"))
+    keys="uq_promise_rules_scope (tenant_id, client_id, product_code) NULLS NOT DISTINCT WHERE removed_at IS NULL",
+    notes="Most specific wins, in the same order as rate cards; the any × any row is the fallback every company is provisioned with."))
 
 T.append(table("clients", "sla_settings", V1, "How the clock runs. One row per company.",
     [c("buffer_bps", "integer", rule="default 1000", meaning="10% held back first (decision P2)"),
@@ -337,7 +354,7 @@ T.append(table("clients", "product_budget_splits", V1, "Optional per-product or 
 # =================================================================== orders
 T.append(table("orders", "orders", V1, "One search order. The heart of the database.",
     [c("number", "text", rule="unique per tenant", meaning="KA-10231, from a per-company counter at confirmation"),
-     c("client_id", "uuid", rule="FK clients.clients"), c("client_reference", "text", "nullable", meaning="The client's own file number; searchable"),
+     c("client_id", "uuid", rule="FK clients.clients"), c("client_file_number", "text", "nullable", meaning="The client's own file number; searchable (A1)"),
      c("product_code", "text", rule="FK catalog.products"), c("tier", "text", rule="CHECK standard · priority · rush"),
      c("channel", "text", rule="CHECK manual · email · phone · qualia · titleflow"),
      c("intake_message_id", "uuid", "nullable", "FK intake.messages"),
@@ -350,31 +367,39 @@ T.append(table("orders", "orders", V1, "One search order. The heart of the datab
      c("effective_on", "date", "nullable"), c("instructions", "text", "nullable", meaning="Carried verbatim to the searcher"),
      c("received_at", "timestamptz", meaning="Email arrival or creation, per clock setting"),
      c("promise_hours", "smallint", meaning="Snapshot of the rule used"), c("due_at", "timestamptz", meaning="Computed, never typed; moved by clock pauses"),
+     c("rate_card_id", "uuid", "nullable", "FK clients.rate_cards", meaning="The card the price came from"),
      c("price_cents", "bigint", meaning="Snapshot"), c("surcharge_cents", "bigint", rule="default 0"),
-     c("total_cents", "bigint"), c("currency_code", "char(3)", rule="default USD"),
+     c("total_cents", "bigint", rule="CHECK = price_cents + surcharge_cents"), c("currency_code", "char(3)", rule="default USD"),
+     c("fee_breakdown", "jsonb", meaning="Frozen build-up the preview showed: card, rule matched, base, tier, surcharge, total"),
      c("delivered_at", "timestamptz", "nullable"), c("delivery_method", "text", "nullable", "CHECK email · qualia · titleflow"),
-     c("cancelled_at", "timestamptz", "nullable"), c("cancel_reason_code", "text", "nullable", "FK catalog.reasons (purpose cancel)"), c("cancel_note", "text", "nullable"),
+     c("cancelled_at", "timestamptz", "nullable"), c("cancelled_by_account_id", "uuid", "nullable", "FK identity.accounts"),
+     c("cancel_reason_code", "text", "nullable", "FK catalog.reasons (purpose cancel)"), c("cancel_note", "text", "nullable"),
      c("reopened_at", "timestamptz", "nullable", meaning="Admin reopened after Sent (decision A4)"),
+     c("reopened_by_account_id", "uuid", "nullable", "FK identity.accounts"),
+     c("reopen_reason_code", "text", "nullable", "FK catalog.reasons (purpose reopen)"), c("reopen_note", "text", "nullable"),
      LOCK],
-    keys="uq_orders_tenant_id_number · ix_orders_tenant_id_status_code_due_at · ix_orders_tenant_id_client_id_received_at · ix_orders_client_reference",
-    notes="Past due is never stored: now > due_at while not paused and not delivered. Never deleted (decision A5). CHECK status canceled ⇔ cancelled_at set."))
+    keys="uq_orders_tenant_id_number · ix_orders_tenant_id_status_code_due_at · ix_orders_tenant_id_client_id_received_at · ix_orders_tenant_id_client_file_number",
+    notes="Past due is never stored: now > due_at while not paused and not delivered. Never deleted, only Canceled with a reason (A5): CHECK status canceled ⇔ cancelled_at and cancel_reason_code set. CHECK reopened_at ⇒ reopen_reason_code set. Every move and edit sends the lock_version it saw; a stale one is 409 (moves also send the status they move from). Buyers and sellers are order_parties rows."))
 
 T.append(table("orders", "order_parties", V1, "Buyers/borrowers and sellers, one name per row (indexed for lien search).",
     [c("order_id", "uuid", rule="FK orders"), c("party_role", "text", rule="CHECK buyer · seller"),
      c("party_kind", "text", rule="CHECK person · organization"), c("full_name", "text"), c("sort_order", "smallint")],
     keys="ix_order_parties_full_name (trigram)"))
 
-T.append(table("orders", "order_stages", V1, "One row per working stage of an order (5), plus Doc Req when raised.",
+T.append(table("orders", "order_stages", V1, "One row per working stage of an order: always exactly five.",
     [c("order_id", "uuid", rule="FK orders"), c("department_id", "uuid", rule="FK company.departments"),
+     c("status", "text", rule="CHECK unplaced · assigned · in_progress · finished"),
      c("assignee_account_id", "uuid", "nullable", "FK identity.accounts", meaning="Empty = unplaced (exception)"),
      c("planned_on", "date", "nullable", meaning="Staff-zone day it counts against the target"),
      c("checkpoint_at", "timestamptz", "nullable", meaning="When this stage must be done (budget)"),
      c("assigned_at", "timestamptz", "nullable"), c("assigned_by", "text", "nullable", "CHECK engine · manual · reassigned"),
-     c("override_reason_code", "text", "nullable", "FK catalog.reasons (purpose override)", meaning="Soft block overridden (decision P3)"), c("override_note", "text", "nullable"),
+     c("overridden_by_account_id", "uuid", "nullable", "FK identity.accounts", meaning="Who assigned past a soft block (P3)"),
+     c("overridden_at", "timestamptz", "nullable"),
+     c("override_reason_code", "text", "nullable", "FK catalog.reasons (purpose override)", meaning="Why; required with overridden_by"), c("override_note", "text", "nullable"),
      c("started_at", "timestamptz", "nullable"), c("finished_at", "timestamptz", "nullable"),
      c("finished_by_account_id", "uuid", "nullable", "FK identity.accounts"), LOCK],
     keys="uq_order_stages_tenant_id_order_id_department_id · ix_order_stages_assignee_open (assignee_account_id, planned_on) WHERE finished_at IS NULL",
-    notes="Self-review (hard block): the QC stage assignee may never equal the paired stage assignee; enforced in the engine and a trigger."))
+    notes="Self-review (hard block): the person on a QC stage may never be the one who worked (finished_by, else assignee) its paired stage, in either direction; enforced in the engine and a trigger. CHECK status = finished ⇔ finished_at and finished_by set. The QC rating of a stage is its qc_ratings row (P19)."))
 
 T.append(table("orders", "order_events", V1, "Permanent history of an order. Append-only.",
     [c("order_id", "uuid", rule="FK orders"), c("order_stage_id", "uuid", "nullable", "FK order_stages"),
@@ -414,7 +439,8 @@ T.append(table("orders", "qc_ratings", V1, "QC score of a checked stage (decisio
      c("rated_by_account_id", "uuid", rule="FK identity.accounts"),
      c("accuracy_score", "smallint", rule="CHECK 1–5"), c("completeness_score", "smallint", rule="CHECK 1–5"),
      c("format_score", "smallint", rule="CHECK 1–5"), c("comment", "text", "nullable")],
-    keys="uq_qc_ratings_tenant_id_order_stage_id", notes="Defect = any score ≤ 3 (computed, not stored)."))
+    keys="uq_qc_ratings_tenant_id_order_stage_id",
+    notes="Rated by whoever holds the paired QC stage, before finishing it (P19); never by the person who worked it. Defect = any score ≤ 3 (computed, not stored)."))
 
 T.append(table("orders", "order_costs", "STEP 2", "Out-of-pocket costs on an order (copy fees, county fees).",
     [c("order_id", "uuid", rule="FK orders"), c("description", "text"), c("amount_cents", "bigint", rule="CHECK ≥ 0"),
