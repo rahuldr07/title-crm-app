@@ -1,8 +1,10 @@
 import asyncio
+import ipaddress
+import socket
 import time
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx2
 import stamina
@@ -15,7 +17,40 @@ PER_HOST = 2
 OVERALL = 10
 ATTEMPTS = 2
 AGENT = "titlecrm-link-monitor"
+REDIRECTS = 5
 TRANSPORT: httpx2.AsyncBaseTransport | None = None
+
+
+class Refused(Exception):
+    pass
+
+
+async def resolve(host: str, port: int) -> list[str]:
+    infos = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    return [str(info[4][0]) for info in infos]
+
+
+RESOLVER: Callable[[str, int], Awaitable[list[str]]] = resolve
+
+
+def public(ip: str) -> bool:
+    found = ipaddress.ip_address(ip.split("%", maxsplit=1)[0])
+    if isinstance(found, ipaddress.IPv6Address) and found.ipv4_mapped:
+        found = found.ipv4_mapped
+    return found.is_global and not found.is_multicast
+
+
+async def guard(url: str) -> None:
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise Refused("only http and https addresses are checked")
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    try:
+        ips = await RESOLVER(parts.hostname, port)
+    except OSError as error:
+        raise httpx2.ConnectError(f"cannot resolve {parts.hostname}") from error
+    if not ips or not all(public(ip) for ip in ips):
+        raise Refused("the address is not on the public internet")
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,19 +73,27 @@ def host_key(url: str) -> str:
 
 @stamina.retry(on=httpx2.TransportError, attempts=ATTEMPTS)
 async def get(client: httpx2.AsyncClient, url: str) -> tuple[httpx2.Response, str]:
-    async with client.stream("GET", url) as response:
-        received = bytearray()
-        async for chunk in response.aiter_bytes():
-            received.extend(chunk)
-            if len(received) >= BODY_LIMIT:
-                break
-    return response, bytes(received[:BODY_LIMIT]).decode(errors="replace")
+    for _ in range(REDIRECTS + 1):
+        await guard(url)
+        async with client.stream("GET", url) as response:
+            if response.is_redirect and "location" in response.headers:
+                url = urljoin(url, response.headers["location"])
+                continue
+            received = bytearray()
+            async for chunk in response.aiter_bytes():
+                received.extend(chunk)
+                if len(received) >= BODY_LIMIT:
+                    break
+        return response, bytes(received[:BODY_LIMIT]).decode(errors="replace")
+    raise httpx2.TooManyRedirects("too many redirects")
 
 
 async def fetch_one(client: httpx2.AsyncClient, url: str) -> Fetched:
     started = time.monotonic()
     try:
         response, body = await get(client, address(url))
+    except Refused as refused:
+        return Fetched(address(url), None, 0, "", str(refused))
     except httpx2.TimeoutException:
         return Fetched(
             address(url), None, int((time.monotonic() - started) * 1000), "", "timed out"
@@ -78,8 +121,7 @@ async def check(
     async with httpx2.AsyncClient(
         transport=TRANSPORT,
         timeout=TIMEOUT,
-        follow_redirects=True,
-        max_redirects=5,
+        follow_redirects=False,
         headers={"User-Agent": AGENT},
     ) as client:
 
