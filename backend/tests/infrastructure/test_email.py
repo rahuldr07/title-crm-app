@@ -1,4 +1,5 @@
 import json
+from email.message import EmailMessage
 
 import httpx2
 import pytest
@@ -20,7 +21,7 @@ SENDER = "Title CRM <no-reply@titlecrm.example>"
 def settle(monkeypatch: pytest.MonkeyPatch, environment: str, **values: str) -> None:
     monkeypatch.setenv("TITLECRM_ENVIRONMENT", environment)
     monkeypatch.setenv("TITLECRM_DATABASE_URL", "postgresql://app@localhost/titlecrm")
-    for name in ("TITLECRM_EMAIL_FROM", "TITLECRM_RESEND_API_KEY"):
+    for name in ("TITLECRM_EMAIL_FROM", "TITLECRM_RESEND_API_KEY", "TITLECRM_SMTP_URL"):
         monkeypatch.delenv(name, raising=False)
     for name, value in values.items():
         monkeypatch.setenv(name, value)
@@ -95,6 +96,70 @@ async def test_outside_development_a_missing_key_fails_the_send(
         await email.send(MESSAGE)
     assert list(email.OUTBOX) == []
     settings.cache_clear()
+
+
+async def test_development_with_an_smtp_url_hands_the_message_to_that_server(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settle(monkeypatch, "development", TITLECRM_SMTP_URL="smtp://localhost:1025")
+    sent: list[tuple[str, str, email.Message]] = []
+
+    def deliver(url: str, sender: str, message: email.Message) -> None:
+        sent.append((url, sender, message))
+
+    monkeypatch.setattr(email, "deliver_smtp", deliver)
+    assert await email.send(MESSAGE) == "smtp:auth-email/0192"
+    assert sent == [("smtp://localhost:1025", email.DEV_SENDER, MESSAGE)]
+    assert list(email.OUTBOX) == []
+    settings.cache_clear()
+
+
+async def test_an_smtp_url_is_ignored_in_test_and_refused_as_a_way_past_resend(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse(url: str, sender: str, message: email.Message) -> None:
+        pytest.fail("no SMTP outside development")
+
+    monkeypatch.setattr(email, "deliver_smtp", refuse)
+    settle(monkeypatch, "test", TITLECRM_SMTP_URL="smtp://localhost:1025")
+    assert await email.send(MESSAGE) == "console:auth-email/0192"
+    settle(monkeypatch, "production", TITLECRM_SMTP_URL="smtp://localhost:1025")
+    with pytest.raises(RuntimeError, match="TITLECRM_RESEND_API_KEY"):
+        await email.send(MESSAGE)
+    settings.cache_clear()
+
+
+def test_the_smtp_message_carries_sender_recipient_subject_and_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    addresses: list[tuple[str, int]] = []
+    mails: list[EmailMessage] = []
+
+    class Server:
+        def __init__(self, host: str, port: int, timeout: float) -> None:
+            addresses.append((host, port))
+
+        def __enter__(self) -> Server:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def send_message(self, mail: EmailMessage) -> None:
+            mails.append(mail)
+
+    monkeypatch.setattr(email.smtplib, "SMTP", Server)
+    email.deliver_smtp("smtp://mail:1025", SENDER, MESSAGE)
+    assert addresses == [("mail", 1025)]
+    [mail] = mails
+    assert (mail["From"], mail["To"], mail["Subject"], mail["X-Idempotency-Key"]) == (
+        SENDER,
+        "asha@acme.example",
+        "Hello",
+        "auth-email/0192",
+    )
+    with pytest.raises(RuntimeError, match="smtp://"):
+        email.deliver_smtp("http://mail:1025", SENDER, MESSAGE)
 
 
 @pytest.mark.parametrize(

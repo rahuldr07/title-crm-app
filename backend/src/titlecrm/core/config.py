@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     app_base_url: str = "http://localhost:5173"
     email_from: str | None = None
     resend_api_key: SecretStr | None = None
+    smtp_url: str | None = None
     forwarded_allow_ips: str | None = Field(default=None, validation_alias="FORWARDED_ALLOW_IPS")
 
 

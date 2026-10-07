@@ -83,3 +83,13 @@ development and test send, to an in-memory console backend; staging and producti
 the API or the worker without them. `TITLECRM_SENTRY_DSN` is optional and turns on Sentry and tracing; `FORWARDED_ALLOW_IPS` (read by uvicorn, and by `core/config.py`) names the load balancer, and staging and production refuse to start with it unset or containing `*`.
 
 The database tests start PostgreSQL 16 in Docker through testcontainers, so Docker must be running.
+
+## Local development
+
+`scripts/dev.sh` starts `compose.yaml` (PostgreSQL 16 on `localhost:5433`, Mailpit with SMTP on
+`localhost:1025` and its inbox at `http://localhost:8025`), writes `.env.dev` with fresh secrets the
+first time (git-ignored), migrates, and gives `titlecrm_app` a login, which BE-11 does in deployed
+environments. `scripts/dev.sh company [slug name email name]` also provisions a company; its admin's
+invite lands in Mailpit once a worker runs. Then, with `set -a; . ./.env.dev; set +a`, run the API
+and a worker as in the table above. `TITLECRM_SMTP_URL` sends mail through SMTP in development only;
+test keeps the in-memory console backend, and staging and production still need Resend.

@@ -1,6 +1,10 @@
+import asyncio
 import logging
+import smtplib
 from collections import deque
 from dataclasses import dataclass
+from email.message import EmailMessage
+from urllib.parse import urlsplit
 
 import httpx2
 
@@ -23,6 +27,21 @@ class Message:
 
 
 OUTBOX: deque[Message] = deque(maxlen=100)
+DEV_SENDER = "Title CRM <no-reply@titlecrm.localhost>"
+
+
+def deliver_smtp(url: str, sender: str, message: Message) -> None:
+    parts = urlsplit(url)
+    if parts.scheme != "smtp" or not parts.hostname:
+        raise RuntimeError("TITLECRM_SMTP_URL must look like smtp://host:port")
+    mail = EmailMessage()
+    mail["From"] = sender
+    mail["To"] = message.to
+    mail["Subject"] = message.subject
+    mail["X-Idempotency-Key"] = message.key
+    mail.set_content(message.text)
+    with smtplib.SMTP(parts.hostname, parts.port or 25, timeout=TIMEOUT) as client:
+        client.send_message(mail)
 
 
 async def send(message: Message) -> str:
@@ -33,6 +52,12 @@ async def send(message: Message) -> str:
             raise RuntimeError(
                 "TITLECRM_RESEND_API_KEY and TITLECRM_EMAIL_FROM are required outside development"
             )
+        if found.smtp_url and found.environment == "development":
+            await asyncio.to_thread(
+                deliver_smtp, found.smtp_url, found.email_from or DEV_SENDER, message
+            )
+            log.info("email %s sent through SMTP", message.key)
+            return f"smtp:{message.key}"
         OUTBOX.append(message)
         log.info("email %s kept by the console backend", message.key)
         if found.environment == "development":
