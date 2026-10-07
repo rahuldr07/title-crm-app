@@ -55,16 +55,24 @@ jobs:
       - name: Test
         run: uv run pytest
 
+      - name: The contract matches the code
+        run: |
+          uv run python scripts/contract.py
+          git diff --exit-code -- ../contracts/openapi.yaml
+
       - name: No breaking change to the contract
         working-directory: .
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
-            echo "no earlier commit to compare the contract with"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE=$(git rev-parse --verify --quiet HEAD^ || true)
+          fi
+          if [ -z "$BASE" ]; then
+            echo "the first commit has no contract to compare with"
             exit 0
           fi
-          git cat-file -e "$BASE^{commit}"
+          echo "comparing the contract with $BASE"
           if git cat-file -e "$BASE:contracts/openapi.yaml" 2>/dev/null; then
             mkdir -p "$RUNNER_TEMP/contract"
             git show "$BASE:contracts/openapi.yaml" > "$RUNNER_TEMP/contract/base.yaml"
