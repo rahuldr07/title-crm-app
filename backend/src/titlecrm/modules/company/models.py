@@ -19,6 +19,12 @@ class Calendar(StrEnum):
     CLIENT = "client"
 
 
+class StatusKind(StrEnum):
+    MAIN = "main"
+    EXCEPTION = "exception"
+    TERMINAL = "terminal"
+
+
 class CompanySettings(CompanyRecord):
     __tablename__ = "company_settings"
     __table_args__ = company_table_args(
@@ -51,3 +57,18 @@ class Holiday(CompanyRecord):
     name: Mapped[str]
     calendar: Mapped[Calendar] = mapped_column(Choice(Calendar))
     removed_at: Mapped[datetime | None]
+
+
+class OrderStatus(CompanyRecord):
+    __tablename__ = "order_statuses"
+    __table_args__ = company_table_args(
+        UniqueConstraint("tenant_id", "code"), one_of("kind", StatusKind)
+    )
+
+    code: Mapped[str]
+    name: Mapped[str]
+    kind: Mapped[StatusKind] = mapped_column(Choice(StatusKind))
+    position: Mapped[int]
+    pauses_clock: Mapped[bool] = mapped_column(server_default=text("false"))
+    needs_reason: Mapped[bool] = mapped_column(server_default=text("false"))
+    is_locked: Mapped[bool] = mapped_column(server_default=text("false"))

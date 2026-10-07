@@ -430,10 +430,14 @@ of the task can start without it.
   `permissions:<company>` lock and run `permissions.rules.check_managers` on the effective set read
   inside a SAVEPOINT, as the change command does; role create, rename and delete, and the roles,
   catalog and change-history reads (`GET /api/permissions/roles`, `/capabilities`, `/changes`).
-- **BE-14 · Clients, rates and SLA settings** · depends on BE-12 · **Not started**
+- **BE-14 · Clients, rates and SLA settings** · depends on BE-12 · **In review**
   Clients and products; effective-dated rate cards by client × product with tier surcharges; client
   promise rules; stage budgets (percentages of the time left after the buffer); clock settings and
   pause statuses; statuses and stage naming.
+  Built: clients, products, rate cards (client x product, effective-dated, tier surcharges, `rate_for`
+  lookup), promise rules with a provisioned 24h fallback, and 14 seeded statuses per company
+  (migration 0016). Deferred: stage budgets and clock settings (`sla_settings`), budget splits, client
+  contacts, `delivery_method`.
 
 ### Phase 2 · Production
 

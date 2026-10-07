@@ -41,6 +41,12 @@ ADMIN = LEAD | {
     "company.manage",
     "counties.view",
     "counties.manage",
+    "clients.view",
+    "clients.manage",
+    "rates.view",
+    "rates.manage",
+    "settings.workflow.view",
+    "settings.workflow.manage",
 }
 
 

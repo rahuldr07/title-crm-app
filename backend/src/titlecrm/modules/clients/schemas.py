@@ -1,0 +1,137 @@
+from datetime import date
+from decimal import Decimal
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool, WithJsonSchema
+
+from titlecrm.core.schemas import ClientZone, IsoDay, Money, Text
+
+ClientCode = Annotated[Text, Field(pattern=r"^[A-Z0-9]{2,8}$")]
+ProductCode = Annotated[Text, Field(pattern=r"^[A-Z0-9_]{2,16}$")]
+Name = Annotated[Text, Field(min_length=1, max_length=120)]
+Divisor = Annotated[int, Field(ge=1, le=100)]
+Hours = Annotated[int, Field(ge=1, le=720)]
+
+
+def _not_negative(value: Decimal) -> Decimal:
+    if value < 0:
+        raise ValueError("a price is not negative")
+    return value
+
+
+Price = Annotated[
+    Money,
+    AfterValidator(_not_negative),
+    WithJsonSchema(
+        {
+            "type": "string",
+            "pattern": r"^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$",
+            "examples": ["29.00"],
+        }
+    ),
+]
+
+
+class ClientCreate(BaseModel):
+    code: ClientCode
+    name: Name
+    invoices_every_order: StrictBool = False
+    priority_divisor: Divisor | None = None
+    rush_divisor: Divisor | None = None
+    rush_minimum_hours: Hours | None = None
+    timezone: ClientZone = ClientZone.NEW_YORK
+
+
+class ClientUpdate(BaseModel):
+    name: Name | None = None
+    invoices_every_order: StrictBool | None = None
+    priority_divisor: Divisor | None = None
+    rush_divisor: Divisor | None = None
+    rush_minimum_hours: Hours | None = None
+    timezone: ClientZone | None = None
+
+
+class ClientOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    code: str
+    name: str
+    active: bool
+    invoices_every_order: bool
+    priority_divisor: int | None
+    rush_divisor: int | None
+    rush_minimum_hours: int | None
+    timezone: str
+
+
+class ClientFilter(BaseModel):
+    active: bool | None = None
+
+
+class ProductCreate(BaseModel):
+    code: ProductCode
+    name: Name
+
+
+class ProductUpdate(BaseModel):
+    name: Name
+
+
+class ProductOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    code: str
+    name: str
+    active: bool
+
+
+class ProductFilter(BaseModel):
+    active: bool | None = None
+
+
+class RateCardCreate(BaseModel):
+    client_id: UUID | None = None
+    product_id: UUID | None = None
+    effective_from: IsoDay
+    amount: Price
+    priority_surcharge: Price | None = None
+    rush_surcharge: Price | None = None
+
+
+class RateCardUpdate(BaseModel):
+    amount: Price | None = None
+    priority_surcharge: Price | None = None
+    rush_surcharge: Price | None = None
+
+
+class RateCardOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    client_id: UUID | None
+    product_id: UUID | None
+    effective_from: date
+    amount: Money
+    priority_surcharge: Money
+    rush_surcharge: Money
+
+
+class RateCardFilter(BaseModel):
+    client_id: UUID | None = None
+    product_id: UUID | None = None
+
+
+class RateLookup(BaseModel):
+    client_id: UUID
+    product_id: UUID
+    on: IsoDay
+
+
+class RateOut(BaseModel):
+    card: RateCardOut
+    standard: Money
+    priority: Money
+    rush: Money

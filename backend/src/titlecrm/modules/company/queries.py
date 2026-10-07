@@ -4,8 +4,8 @@ from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.modules.auth import seats_in_use
-from titlecrm.modules.company.models import CompanySettings, Holiday
-from titlecrm.modules.company.schemas import CompanyOut, HolidayFilter, HolidayOut
+from titlecrm.modules.company.models import CompanySettings, Holiday, OrderStatus
+from titlecrm.modules.company.schemas import CompanyOut, HolidayFilter, HolidayOut, StatusOut
 from titlecrm.modules.tenants import current_workspace
 
 
@@ -43,3 +43,9 @@ async def holidays(ctx: RequestContext, wanted: HolidayFilter) -> list[HolidayOu
         query = query.where(Holiday.calendar == wanted.calendar)
     rows = await ctx.db.scalars(query.order_by(Holiday.day, Holiday.calendar))
     return [HolidayOut.model_validate(row) for row in rows]
+
+
+async def statuses(ctx: RequestContext) -> list[StatusOut]:
+    ctx.require("settings.workflow.view")
+    rows = await ctx.db.scalars(select(OrderStatus).order_by(OrderStatus.position, OrderStatus.id))
+    return [StatusOut.model_validate(row) for row in rows]

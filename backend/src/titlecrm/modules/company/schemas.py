@@ -3,38 +3,15 @@ from enum import StrEnum
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, WithJsonSchema
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
-from titlecrm.core.schemas import Text
-from titlecrm.modules.company.models import Calendar, DateFormat
+from titlecrm.core.schemas import ClientZone, IsoDay, Text
+from titlecrm.modules.company.models import Calendar, DateFormat, StatusKind
 
 
 class StaffZone(StrEnum):
     KOLKATA = "Asia/Kolkata"
     UTC = "UTC"
-
-
-class ClientZone(StrEnum):
-    NEW_YORK = "America/New_York"
-    CHICAGO = "America/Chicago"
-    DENVER = "America/Denver"
-    PHOENIX = "America/Phoenix"
-    LOS_ANGELES = "America/Los_Angeles"
-    ANCHORAGE = "America/Anchorage"
-    HONOLULU = "Pacific/Honolulu"
-
-
-def _iso_day(value: object) -> object:
-    if not isinstance(value, str):
-        raise ValueError("a date is a string like 2026-10-02")
-    return value
-
-
-IsoDay = Annotated[
-    date,
-    BeforeValidator(_iso_day),
-    WithJsonSchema({"type": "string", "format": "date", "examples": ["2026-10-02"]}),
-]
 
 
 class CompanyOut(BaseModel):
@@ -76,3 +53,22 @@ class HolidayOut(BaseModel):
 class HolidayFilter(BaseModel):
     year: Annotated[int, Field(ge=2000, le=2100)]
     calendar: Calendar | None = None
+
+
+class StatusOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    code: str
+    name: str
+    kind: StatusKind
+    position: int
+    pauses_clock: bool
+    needs_reason: bool
+    is_locked: bool
+
+
+class StatusUpdate(BaseModel):
+    name: Annotated[Text, Field(min_length=1, max_length=60)] | None = None
+    pauses_clock: StrictBool | None = None
+    needs_reason: StrictBool | None = None
