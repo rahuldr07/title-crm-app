@@ -15,7 +15,9 @@ import { Inline, Note } from "@/shared/ui/Layout";
 import { Holidays } from "@/features/configure/company/Holidays";
 import { slaRefusal, useSlaBook } from "@/domain/sla/slaBook";
 import { useSlaWrites } from "@/domain/sla/useSlaServer";
-import { modeFrom, toBps, toggleWeekday, WEEKDAYS } from "@/domain/sla/sla.map";
+import { modeFrom, runFrom, toBps, toggleWeekday, WEEKDAYS } from "@/domain/sla/sla.map";
+import { bookRefusal, useBook } from "@/domain/clients/clientBook";
+import { useBookWrites } from "@/domain/clients/useBookServer";
 
 export function ClockRuns() {
   const { me } = useSession();
@@ -25,6 +27,24 @@ export function ClockRuns() {
   const sla = useSlaBook();
   const writes = useSlaWrites();
   const settings = sla.server ? sla.settings : null;
+  const book = useBook();
+  const bookWrites = useBookWrites();
+  const serverPause = settings
+    ? Object.values(book.statusDetail)
+        .filter((s) => s.kind !== "terminal")
+        .map((s) => ({ id: s.id, name: s.name, on: s.pauses_clock, needs: s.needs_reason }))
+    : null;
+  const pauseRows: { key: string; name: string; on: boolean }[] = serverPause
+    ? serverPause.map((s) => ({ key: s.id, name: s.name, on: s.on }))
+    : Object.entries(clock.pause).map(([k, v]) => ({ key: k, name: k, on: v }));
+  const togglePause = async (key: string, on: boolean) => {
+    const row = serverPause?.find((s) => s.id === key);
+    if (!row) return refuse(setPause(me, key, on));
+    refuse(
+      bookRefusal("manageWorkflow", "settings.workflow.manage", "Changing which statuses pause the clock") ??
+        (await bookWrites.saveStatus(row.id, { name: row.name, pauses_clock: on, needs_reason: row.needs })),
+    );
+  };
   const mayManage = () =>
     slaRefusal(
       "manage",
@@ -33,7 +53,7 @@ export function ClockRuns() {
     );
   const save = async (body: Parameters<typeof writes.change>[0]) =>
     refuse(mayManage() ?? (await writes.change(body)));
-  const paused = Object.values(clock.pause).filter(Boolean).length;
+  const paused = pauseRows.filter((r) => r.on).length;
 
   const field = (
     key: "start" | "run" | "tz",
@@ -57,7 +77,7 @@ export function ClockRuns() {
         <Seg
           field
           options={opts}
-          value={clock[key]}
+          value={settings && key === "run" ? runFrom(settings.clock_mode) : clock[key]}
           onChange={(v) =>
             settings
               ? key === "run"
@@ -96,9 +116,9 @@ export function ClockRuns() {
                 ["247", "24/7 including weekends"],
                 ["biz", "Business hours only"],
               ],
-              clock.run === "247"
+              (settings ? runFrom(settings.clock_mode) : clock.run) === "247"
                 ? "You advertise weekend work, so the clock should not stop on Saturday."
-                : "A Friday 4pm order would now be due Monday. Check that is what you sell before leaving it here.",
+                : "A Friday 4pm order now waits out the weekend: a 4-hour job lands Monday at noon. Check that is what you sell.",
             )}
             {field(
               "tz",
@@ -251,16 +271,16 @@ export function ClockRuns() {
           <Label>Pause the clock while waiting on the client</Label>
           {settings ? (
             <Note margin="0 0 10px">
-              The server does not store the pause list yet, so it stays as
-              shown.
+              Each status keeps its own setting. A change here applies to the
+              next move into or out of that status.
             </Note>
           ) : null}
           <fieldset
-            disabled={settings !== null}
+            disabled={settings !== null && !book.caps.manageWorkflow}
             className="m-0 min-w-0 border-0 p-0"
           >
             <div className="grid gap-2">
-              {Object.entries(clock.pause).map(([k, v]) => (
+              {pauseRows.map(({ key: k, name, on: v }) => (
                 <Field
                   key={k}
                   layout="wrap"
@@ -277,7 +297,7 @@ export function ClockRuns() {
                   label={
                     <>
                       {" "}
-                      <b>{k}</b>
+                      <b>{name}</b>
                       <span className="gr ml-auto text-label">
                         {v
                           ? "time here is not counted"
@@ -289,7 +309,7 @@ export function ClockRuns() {
                   <Checkbox
                     field
                     checked={v}
-                    onChange={(e) => refuse(setPause(me, k, e.target.checked))}
+                    onChange={(e) => void togglePause(k, e.target.checked)}
                   />
                 </Field>
               ))}

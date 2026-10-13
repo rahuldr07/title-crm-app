@@ -17,8 +17,9 @@ import { SlaTab } from '@/features/configure/company/tabs/SlaTab'
 import { PayrollTab } from '@/features/configure/company/tabs/PayrollTab'
 
 function Company() {
-  const { tenant, can } = useSession()
+  const { tenant, can, account } = useSession()
   const profile = useProfile()
+  const companyName = account?.company_name ?? profile.name
 
   const search = useSearch({ from: '/company' })
 
@@ -30,14 +31,14 @@ function Company() {
     <>
       <PageHead
         title="Company"
-        sub={`Everything that defines how ${profile.name} runs.`}
+        sub={`Everything that defines how ${companyName} runs.`}
       />
 
       <Tabs tabs={COTABS} value={tab} onChange={setTab}>
         {tab === 'Company' ? <CompanyTab plan={tenant.plan} /> : null}
 
         {tab === 'Staff' ? (
-          <StaffTab tenantName={profile.name} onOpenRoles={() => setTab('Roles')} />
+          <StaffTab tenantName={companyName} onOpenRoles={() => setTab('Roles')} />
         ) : null}
 
         {tab === 'Clients' ? <ClientsTab /> : null}
@@ -45,7 +46,7 @@ function Company() {
         {tab === 'Departments' ? <DepartmentsTab onOpenStaff={() => setTab('Staff')} /> : null}
 
         {tab === 'Roles' ? (
-          <RolesTab tenantName={profile.name} isAdmin={can('all')} onOpenStaff={() => setTab('Staff')} />
+          <RolesTab tenantName={companyName} isAdmin={can('all')} onOpenStaff={() => setTab('Staff')} />
         ) : null}
 
         {tab === 'Workflow' ? <WorkflowTab /> : null}
