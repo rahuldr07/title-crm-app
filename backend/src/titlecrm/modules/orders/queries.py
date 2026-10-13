@@ -8,6 +8,7 @@ from titlecrm.core.errors import NotFound
 from titlecrm.modules.orders.loading import present_detail, shape, visible_orders
 from titlecrm.modules.orders.models import Order, OrderStage
 from titlecrm.modules.orders.schemas import OrderDetail, OrderFilter, OrderOut
+from titlecrm.modules.sla import load_calendar
 
 
 def _like(text: str) -> str:
@@ -48,7 +49,8 @@ async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
         select(OrderStage).where(OrderStage.order_id.in_([row.id for row in rows]))
     ):
         held[stage.order_id].append(stage)
-    return [shape(ctx, row, held[row.id]) for row in rows]
+    calendar = await load_calendar(ctx)
+    return [shape(ctx, row, held[row.id], calendar) for row in rows]
 
 
 async def order(ctx: RequestContext, order_id: UUID) -> OrderDetail:

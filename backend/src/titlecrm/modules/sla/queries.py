@@ -6,11 +6,14 @@ from sqlalchemy import select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import refused
 from titlecrm.modules.sla import rules
-from titlecrm.modules.sla.models import PromiseRule
+from titlecrm.modules.sla.loading import present_settings, settings_row, split_out
+from titlecrm.modules.sla.models import ProductBudgetSplit, PromiseRule
 from titlecrm.modules.sla.schemas import (
     PromiseLookup,
     PromiseRuleFilter,
     PromiseRuleOut,
+    SlaSettingsOut,
+    SplitOut,
 )
 
 
@@ -71,3 +74,16 @@ async def promised_hours(ctx: RequestContext, client_id: UUID, product_id: UUID)
     if not isinstance(found, rules.Promise):
         raise refused(found)
     return Promised(found.id, found.promise_hours)
+
+
+async def settings(ctx: RequestContext) -> SlaSettingsOut:
+    ctx.require("settings.workflow.view")
+    return await present_settings(ctx, await settings_row(ctx))
+
+
+async def splits(ctx: RequestContext) -> list[SplitOut]:
+    ctx.require("settings.workflow.view")
+    rows = await ctx.db.scalars(
+        select(ProductBudgetSplit).order_by(ProductBudgetSplit.created_at, ProductBudgetSplit.id)
+    )
+    return [split_out(row) for row in rows]

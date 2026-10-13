@@ -1,12 +1,32 @@
+from datetime import time
+from typing import Any
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Conflict, NotFound
+from titlecrm.core.errors import Conflict, NotFound, refused
+from titlecrm.core.refusal import Refusal
 from titlecrm.modules.clients import require_references
-from titlecrm.modules.sla.models import PromiseRule
-from titlecrm.modules.sla.schemas import PromiseRuleCreate, PromiseRuleOut, PromiseRuleUpdate
+from titlecrm.modules.sla import rules
+from titlecrm.modules.sla.loading import (
+    clock_of,
+    present_settings,
+    settings_row,
+    split_out,
+)
+from titlecrm.modules.sla.models import ProductBudgetSplit, PromiseRule
+from titlecrm.modules.sla.schemas import (
+    PromiseRuleCreate,
+    PromiseRuleOut,
+    PromiseRuleUpdate,
+    SharesIn,
+    SlaSettingsOut,
+    SlaSettingsUpdate,
+    SplitOut,
+    SplitSet,
+)
 
 
 async def create_promise_rule(ctx: RequestContext, body: PromiseRuleCreate) -> PromiseRuleOut:
@@ -49,4 +69,77 @@ async def remove_promise_rule(ctx: RequestContext, rule_id: UUID) -> None:
     if found.client_id is None and found.product_id is None:
         raise Conflict("sla.fallback_required", "The default promise stays; every order needs one.")
     found.removed_at = ctx.now
+    await ctx.db.flush()
+
+
+def _shares(body: SharesIn) -> rules.Shares:
+    return rules.Shares(body.search, body.search_qc, body.typing, body.typing_qc, body.rts)
+
+
+def _refuse(found: Refusal | None) -> None:
+    if found is not None:
+        raise refused(found)
+
+
+async def change_settings(ctx: RequestContext, body: SlaSettingsUpdate) -> SlaSettingsOut:
+    ctx.require("settings.workflow.manage")
+    await ctx.set_command("sla.change_settings")
+    row = await settings_row(ctx)
+    changes: dict[str, Any] = body.model_dump(exclude_none=True, exclude={"shares"})
+    for name in ("business_start", "business_end"):
+        if name in changes:
+            changes[name] = time.fromisoformat(changes[name])
+    if "business_weekdays" in changes:
+        changes["business_weekdays"] = sorted(set(changes["business_weekdays"]))
+    for name, value in changes.items():
+        setattr(row, name, value)
+    if body.shares is not None:
+        shares = _shares(body.shares)
+        _refuse(rules.check_shares(shares))
+        row.search_bps, row.search_qc_bps, row.typing_bps = (
+            shares.search,
+            shares.search_qc,
+            shares.typing,
+        )
+        row.typing_qc_bps, row.rts_bps = shares.typing_qc, shares.rts
+    _refuse(rules.check_clock(clock_of(row)))
+    _refuse(rules.check_thresholds(row.buffer_bps, row.at_risk_bps))
+    await ctx.db.flush()
+    return await present_settings(ctx, row)
+
+
+async def set_split(ctx: RequestContext, body: SplitSet) -> SplitOut:
+    ctx.require("settings.workflow.manage")
+    await ctx.set_command("sla.set_split")
+    await require_references(ctx, None, body.product_id)
+    shares = _shares(body.shares)
+    _refuse(rules.check_shares(shares))
+    found = await ctx.db.scalar(
+        select(ProductBudgetSplit).where(
+            ProductBudgetSplit.product_id.is_not_distinct_from(body.product_id),
+            ProductBudgetSplit.tier.is_not_distinct_from(body.tier),
+        )
+    )
+    if found is None:
+        found = ProductBudgetSplit(
+            tenant_id=ctx.tenant_id, product_id=body.product_id, tier=body.tier
+        )
+        ctx.db.add(found)
+    found.search_bps, found.search_qc_bps, found.typing_bps = (
+        shares.search,
+        shares.search_qc,
+        shares.typing,
+    )
+    found.typing_qc_bps, found.rts_bps = shares.typing_qc, shares.rts
+    await ctx.db.flush()
+    return split_out(found)
+
+
+async def remove_split(ctx: RequestContext, split_id: UUID) -> None:
+    ctx.require("settings.workflow.manage")
+    await ctx.set_command("sla.remove_split")
+    found = await ctx.db.get(ProductBudgetSplit, split_id)
+    if found is None:
+        raise NotFound("sla.split_not_found", "There is no such budget split.")
+    await ctx.db.delete(found)
     await ctx.db.flush()

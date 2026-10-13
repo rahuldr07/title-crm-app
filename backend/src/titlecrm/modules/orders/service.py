@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
@@ -27,7 +28,7 @@ from titlecrm.modules.orders.schemas import (
     OrderOut,
     OrderReopen,
 )
-from titlecrm.modules.sla import Promised, promised_hours
+from titlecrm.modules.sla import Promised, SlaCalendar, load_calendar, promised_hours
 
 NUMBER_PREFIX = "ORD"
 NUMBER_WIDTH = 5
@@ -38,7 +39,11 @@ def _number(value: int) -> str:
 
 
 def _breakdown(
-    plan: rules.NewOrderPlan, found: Quote, promise: Promised, tier: rules.Tier
+    plan: rules.NewOrderPlan,
+    found: Quote,
+    promise: Promised,
+    tier: rules.Tier,
+    calendar: SlaCalendar,
 ) -> dict[str, object]:
     return {
         "rate_card_id": str(found.rate_card_id),
@@ -49,7 +54,7 @@ def _breakdown(
         "total": f"{plan.fee:.2f}",
         "promise_hours": promise.hours,
         "turnaround_hours": plan.turnaround_hours,
-        "clock": "calendar",
+        "clock": calendar.clock.mode.value,
     }
 
 
@@ -77,6 +82,8 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
     )
     if isinstance(plan, Refusal):
         raise refused(plan)
+    calendar = await load_calendar(ctx)
+    due_at = calendar.due_at(received_at, plan.turnaround_hours)
     made = Order(
         tenant_id=ctx.tenant_id,
         number=_number(await next_number(ctx, Counter.ORDER)),
@@ -93,20 +100,24 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
         received_at=received_at,
         promise_hours=promise.hours,
         turnaround_hours=plan.turnaround_hours,
-        due_at=plan.due_at,
+        due_at=due_at,
         rate_card_id=found.rate_card_id,
         fee=plan.fee,
-        fee_breakdown=_breakdown(plan, found, promise, body.tier),
+        fee_breakdown=_breakdown(plan, found, promise, body.tier, calendar),
         created_by_id=ctx.user_id,
     )
     ctx.db.add(made)
     await ctx.db.flush()
+    checkpoints = dict(
+        calendar.checkpoints(received_at, plan.turnaround_hours, body.product_id, body.tier.value)
+    )
     ctx.db.add_all(
         OrderStage(
             tenant_id=ctx.tenant_id,
             order_id=made.id,
             stage=stage,
             status=rules.StageStatus.UNPLACED,
+            checkpoint_at=checkpoints[stage.value],
         )
         for stage in rules.Stage
     )
@@ -116,9 +127,9 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
         made.id,
         rules.EventKind.CREATED,
         to_status_code=plan.status,
-        data={"number": made.number, "due_at": plan.due_at.isoformat(), "tier": body.tier.value},
+        data={"number": made.number, "due_at": due_at.isoformat(), "tier": body.tier.value},
     )
-    return await present_detail(ctx, made)
+    return await present_detail(ctx, made, calendar)
 
 
 async def _record(
@@ -144,16 +155,26 @@ async def _apply(
     order.status_code = change.status
     order.resume_status_code = change.resume_status
     order.paused_at = change.paused_at
-    shifted = change.due_at != order.due_at
+    calendar = await load_calendar(ctx)
+    paused_for = timedelta(0)
+    if change.resumed_from is not None:
+        paused_for = calendar.working_between(change.resumed_from, ctx.now)
     previous_due = order.due_at
-    order.due_at = change.due_at
+    order.due_at = calendar.push(change.due_at, paused_for) if paused_for else change.due_at
+    shifted = order.due_at != previous_due
     order.lock_version += 1
     if change.status == rules.SENT:
         order.delivered_at = ctx.now
-    await _touch_stages(ctx, order.id, change)
+    await _touch_stages(ctx, order.id, change, calendar, paused_for)
     data: dict[str, object] = {}
     if shifted:
-        data = {"due_at_was": previous_due.isoformat(), "due_at": change.due_at.isoformat()}
+        data = {
+            "due_at_was": previous_due.isoformat(),
+            "due_at": order.due_at.isoformat(),
+            "paused_at": change.resumed_from.isoformat() if change.resumed_from else None,
+            "paused_working_seconds": int(paused_for.total_seconds()),
+            "clock": calendar.clock.mode.value,
+        }
     await _record(
         ctx,
         order.id,
@@ -165,14 +186,24 @@ async def _apply(
         data=data,
     )
     await ctx.db.flush()
-    return await present(ctx, order)
+    return await present(ctx, order, calendar)
 
 
-async def _touch_stages(ctx: RequestContext, order_id: UUID, change: rules.Change) -> None:
+async def _touch_stages(
+    ctx: RequestContext,
+    order_id: UUID,
+    change: rules.Change,
+    calendar: SlaCalendar,
+    paused_for: timedelta,
+) -> None:
     held = {
         s.stage: s
         for s in await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order_id))
     }
+    if paused_for:
+        for row in held.values():
+            if row.checkpoint_at is not None and row.status is not rules.StageStatus.FINISHED:
+                row.checkpoint_at = calendar.push(row.checkpoint_at, paused_for)
     for stage in change.finish_stages:
         row = held[stage]
         if row.status is rules.StageStatus.FINISHED:

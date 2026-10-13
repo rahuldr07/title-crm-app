@@ -9,6 +9,7 @@ from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.models import Order, OrderEvent, OrderStage
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import EventOut, OrderDetail, OrderOut, StageOut
+from titlecrm.modules.sla import SlaCalendar, load_calendar
 
 STAGE_ORDER = list(Stage)
 
@@ -47,7 +48,9 @@ def state_of(order: Order) -> rules.OrderState:
     )
 
 
-def shape(ctx: RequestContext, order: Order, stages: list[OrderStage]) -> OrderOut:
+def shape(
+    ctx: RequestContext, order: Order, stages: list[OrderStage], calendar: SlaCalendar
+) -> OrderOut:
     priced = "pricing" in ctx.capabilities
     ordered = sorted(stages, key=lambda s: STAGE_ORDER.index(s.stage))
     return OrderOut(
@@ -60,6 +63,11 @@ def shape(ctx: RequestContext, order: Order, stages: list[OrderStage]) -> OrderO
         status=order.status_code,
         resume_status=order.resume_status_code,
         standing=rules.standing(order.status_code, order.paused_at, order.due_at, ctx.now),
+        sla_standing=None
+        if order.status_code == rules.CANCELED
+        else calendar.standing(
+            ctx.now, order.received_at, order.due_at, order.paused_at, order.delivered_at
+        ),
         property_street=order.property_street,
         property_city=order.property_city,
         property_state=order.property_state,
@@ -87,13 +95,17 @@ def shape(ctx: RequestContext, order: Order, stages: list[OrderStage]) -> OrderO
     )
 
 
-async def present(ctx: RequestContext, order: Order) -> OrderOut:
+async def present(
+    ctx: RequestContext, order: Order, calendar: SlaCalendar | None = None
+) -> OrderOut:
     stages = list(await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order.id)))
-    return shape(ctx, order, stages)
+    return shape(ctx, order, stages, calendar or await load_calendar(ctx))
 
 
-async def present_detail(ctx: RequestContext, order: Order) -> OrderDetail:
-    base = await present(ctx, order)
+async def present_detail(
+    ctx: RequestContext, order: Order, calendar: SlaCalendar | None = None
+) -> OrderDetail:
+    base = await present(ctx, order, calendar)
     events = await ctx.db.scalars(
         select(OrderEvent)
         .where(OrderEvent.order_id == order.id)

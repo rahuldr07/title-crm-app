@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.modules.auth import seats_in_use
-from titlecrm.modules.company.models import CompanySettings, Holiday, OrderStatus
+from titlecrm.modules.company.models import Calendar, CompanySettings, Holiday, OrderStatus
 from titlecrm.modules.company.schemas import CompanyOut, HolidayFilter, HolidayOut, StatusOut
 from titlecrm.modules.tenants import current_workspace
 
@@ -75,3 +75,17 @@ async def workflow_statuses(ctx: RequestContext) -> list[WorkflowStatus]:
         )
         for row in rows
     ]
+
+
+@dataclass(frozen=True, slots=True)
+class ClientCalendar:
+    zone: str
+    holidays: frozenset[date]
+
+
+async def client_calendar(ctx: RequestContext) -> ClientCalendar:
+    found = (await ctx.db.scalars(select(CompanySettings))).one()
+    days = await ctx.db.scalars(
+        select(Holiday.day).where(Holiday.removed_at.is_(None), Holiday.calendar == Calendar.CLIENT)
+    )
+    return ClientCalendar(found.client_tz, frozenset(days))

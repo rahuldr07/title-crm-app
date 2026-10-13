@@ -1,2 +1,3 @@
 from titlecrm.modules.company.queries import WorkflowStatus as WorkflowStatus
+from titlecrm.modules.company.queries import client_calendar as client_calendar
 from titlecrm.modules.company.queries import workflow_statuses as workflow_statuses

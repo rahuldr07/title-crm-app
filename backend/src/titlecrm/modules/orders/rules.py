@@ -87,7 +87,6 @@ class NewOrder:
 class NewOrderPlan:
     status: str
     turnaround_hours: int
-    due_at: datetime
     fee: Decimal
     base_price: Decimal
     surcharge: Decimal
@@ -117,6 +116,7 @@ class Change:
     resume_status: str | None
     paused_at: datetime | None
     due_at: datetime
+    resumed_from: datetime | None
     finish_stages: tuple[Stage, ...]
     reopen_stages: tuple[Stage, ...]
     start_stage: Stage | None
@@ -186,7 +186,6 @@ def plan_new_order(draft: NewOrder, now: datetime) -> NewOrderPlan | Refusal:
     return NewOrderPlan(
         status=chain[0].code,
         turnaround_hours=hours,
-        due_at=draft.received_at + timedelta(hours=hours),
         fee=fee,
         base_price=draft.base_price,
         surcharge=USD_CENTS(fee - draft.base_price),
@@ -303,12 +302,12 @@ def _effects(
 ) -> Change:
     current, target = between
     paused_at, resume, due_at = state.paused_at, state.resume_status, state.due_at
+    resumed_from: datetime | None = None
     if target.pauses_clock:
         paused_at = paused_at or now
         resume = state.status if current.kind == MAIN else state.resume_status
     else:
-        if paused_at is not None:
-            due_at = due_at + (now - paused_at)
+        resumed_from = paused_at
         paused_at, resume = None, None
     finish: tuple[Stage, ...] = ()
     reopen_stages: tuple[Stage, ...] = ()
@@ -324,6 +323,7 @@ def _effects(
         resume,
         paused_at,
         due_at,
+        resumed_from,
         finish,
         reopen_stages,
         stage_of(target.code),
@@ -340,7 +340,7 @@ def cancel(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> Chang
         return _invalid("orders.unknown_status", "The company lacks the Canceled status.")
     if _blank(seen.reason):
         return _invalid("orders.reason_required", "Canceling an order needs a reason.")
-    return Change(CANCELED, None, None, state.due_at, (), (), None, seen.reason, seen.note)
+    return Change(CANCELED, None, None, state.due_at, None, (), (), None, seen.reason, seen.note)
 
 
 def _reopen_target(statuses: tuple[Status, ...], to: str | None) -> Status | None:
@@ -377,6 +377,7 @@ def reopen(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> Chang
         None,
         None,
         state.due_at,
+        None,
         (),
         _reopened_from(statuses, target.position),
         stage_of(target.code),

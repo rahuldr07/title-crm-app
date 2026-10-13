@@ -1341,6 +1341,12 @@ number. Rules receive `now` and any `on` date as arguments; `datetime.now()`, `d
 and a duration, so a 15:30–00:30 shift works across midnight. A duration in days is calendar
 arithmetic in a zone, never multiples of 86,400 seconds.
 
+The SLA clock is round the clock by default. A company may switch `sla_settings.clock_mode` to
+`business_hours`: working time is the daily window between `business_start` and `business_end` on
+the working weekdays, read in `client_tz`, minus the `client` holidays; `staff` holidays never
+move a deadline. A pause counts the working time between `paused_at` and the move out, so a
+weekend hold costs nothing in business mode and its wall time in the round-the-clock mode.
+
 ### Rounding
 
 Every rounding in a rule names its rule from `core.money`:

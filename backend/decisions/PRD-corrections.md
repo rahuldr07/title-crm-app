@@ -1,7 +1,7 @@
 # Title CRM PRD (17 Sep 2026): corrections before sign-off
 
 Draft from the review of `Title-CRM-PRD.pdf`. "Decided" items are settled by the owner.
-"Proposed" items await the owner's yes or change. P1 to P5 and P9 were approved by the owner on 29 Sep 2026.
+"Proposed" items await the owner's yes or change. P1 to P5 and P9 were approved by the owner on 29 Sep 2026; P11 on 13 Oct 2026.
 
 ## Decided
 
@@ -26,7 +26,7 @@ Draft from the review of `Title-CRM-PRD.pdf`. "Decided" items are settled by the
 | P8 | §3.2 Invoicing | Delivered orders add lines to the client's monthly invoice, reviewed and emailed as PDF at month end; per-client option "invoice every order". |
 | P9 (approved) | §7 Plans & seats | 1 seat = 1 person who can sign in; the plan caps sign-in accounts. |
 | P10 | §4 HRMS approvals | Defaults, re-grantable: department lead approves leave, overtime, corrections and swaps for their department; admin approves loans, petty cash and money matters; nobody approves their own request. |
-| P11 | §2.6.3 SLA clock | Clock follows US Eastern time; 24/7 by default; optional business hours Mon–Fri 9:00–18:00 ET with US holidays. India holidays affect staff availability only. |
+| P11 (approved) | §2.6.3 SLA clock | Clock follows US Eastern time; 24/7 by default; optional business hours Mon–Fri 9:00–18:00 ET with US holidays. India holidays affect staff availability only. |
 | P12 | §2.1 On-time target | Set under Company → Turnaround & SLA; default 98%. |
 | P13 | §2.5, §3.3 Document formats | One standard report template per company (logo and details editable); client-specific layouts are change requests. |
 | P14 | §3.4 Titleflow | Move to "later, once Titleflow provides API documentation"; out of current scope. |

@@ -119,11 +119,7 @@ def test_a_faster_tier_is_never_slower_than_a_slower_one(base: int) -> None:
 def test_a_new_order_starts_on_the_first_main_status_with_a_due_time() -> None:
     plan = rules.plan_new_order(draft(Tier.RUSH), NOW)
     assert isinstance(plan, rules.NewOrderPlan)
-    assert (plan.status, plan.turnaround_hours, plan.due_at) == (
-        "search",
-        6,
-        NOW + timedelta(hours=6),
-    )
+    assert (plan.status, plan.turnaround_hours) == ("search", 6)
 
 
 def test_the_fee_keeps_the_surcharge_apart_from_the_base() -> None:
@@ -277,12 +273,13 @@ def test_moving_between_exceptions_keeps_the_original_pause_and_return_point() -
     assert (result.resume_status, result.paused_at, result.due_at) == ("typing", paused, DUE)
 
 
-def test_leaving_an_exception_pushes_the_due_time_by_the_pause() -> None:
+def test_leaving_an_exception_hands_the_pause_start_to_the_service_to_count() -> None:
     paused = NOW - timedelta(hours=5)
     held = state("hold", resume="typing", paused=paused)
     result = change(rules.move(held, STATUSES, seen("hold", "typing"), NOW))
     assert (result.status, result.paused_at, result.resume_status) == ("typing", None, None)
-    assert result.due_at == DUE + timedelta(hours=5)
+    assert result.due_at == DUE
+    assert result.resumed_from == paused
     assert result.finish_stages == ()
 
 

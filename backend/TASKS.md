@@ -451,18 +451,18 @@ of the task can start without it.
   TypeScript in `statusMoves.ts`, `orderState.ts` and `sla.ts` `tierHours`, not by exported golden
   files); assignment of stages to people and the stage checkpoints (BE-17, BE-16), so stage rows
   have no assignee yet; SLA business hours, holidays and both zones for `due_at` and the pause
-  (BE-16; today `due_at` is calendar hours from `received_at`, and the clock pauses by wall time);
+  (BE-16, built);
   per-person visibility in `visible_orders` (today every holder of `orders.view` sees every order,
   the "all" capability split waits for BE-17); the "rating required before sending" check (BE-18);
   order notes, costs, parties, documents and the commitment report; per-company number prefix
   (today `ORD-`, the tenant `order_prefix` of decision A1 is not stored yet); a move that finishes
   stages does not yet check who holds the stage; an edit command for header fields; channel and
   intake links (BE-24).
-- **BE-16 · SLA engine** · depends on BE-15 · **Not started** · waits on: business hours and holidays
-  Port `sla.ts` and `turnaround.ts` with explicit inputs: due dates with business hours, holidays, both
-  time zones and the pause statuses (configured but never applied in the prototype); stage checkpoints;
-  breach prediction; `due_at` and `checkpoint_at` written in the same transaction as the change that
-  moves them.
+- **BE-16 · SLA engine** · depends on BE-15 · **In review** (decision P11 approved: the clock is 24/7 by default; a company may switch to business hours, default Mon–Fri 09:00–18:00 in the client zone, editable start, end and working weekdays; only the `client` holiday calendar moves deadlines, the `staff` calendar never does)
+  Built: migration 0019 with `sla_settings` (one row per company, installed for every existing company and by `provision_tenant` through `install_sla_defaults`; `clock_mode` always|business_hours, `business_start`, `business_end`, `business_weekdays`, `buffer_bps` 1000, `at_risk_bps` 8000, the five stage shares in basis points 5000/1100/2500/1000/400 from the web seed, total checked to 10000), `product_budget_splits` (optional share override per product, per tier or both, most specific wins, then the company default) and `order_stages.checkpoint_at`. Capabilities reuse `settings.workflow.view` and `settings.workflow.manage` (admin already holds both): the clock is workflow configuration beside promise rules, so no new keys. Endpoints: `GET /api/sla/settings`, `POST /api/sla/settings/change`, `GET /api/sla/splits`, `POST /api/sla/splits/set`, `POST /api/sla/splits/{id}/remove`.
+  `sla/rules.py` is pure: `add_working_hours`, `add_working_time`, `working_hours_between`, `working_time_between` (zoneinfo, so DST is exact, holidays a `set[date]` in the client zone), `stage_windows` (window minus buffer, split by share, whole seconds, half up), `stage_checkpoints`, `shares_for`, `standing` (on_track, at_risk, breached, paused) and `settled`. Orders: `due_at` and every `order_stages.checkpoint_at` are written at create from the clock (`fee_breakdown.clock` records the mode); a move out of a pausing status extends `due_at` and the unfinished stages' checkpoints by the WORKING time paused and the event data records `paused_at`, `paused_working_seconds`, `clock`, `due_at_was`, `due_at`; order reads carry `sla_standing` computed with `ctx.now` and each stage carries `checkpoint_at`.
+  Tests: unit and hypothesis property tests (monotonic in hours and in start, add then between returns the hours, between is additive, 24/7 equals plain elapsed time whatever the holidays and zone, stage windows sum to the window minus the buffer), Friday 17:00 + 4h = Monday 12:00 ET, holiday Monday, both DST weekends, overnight; Postgres tests for a Friday-afternoon order skipping a weekend and a client holiday, a staff holiday not moving anything, pause and resume in both modes, checkpoints, splits, capability refusal and tenant isolation.
+  Deferred: stage checkpoints do not yet move when a stage is re-planned (BE-17 owns placement); breach prediction from stage progress (`orderPlan.doomed` in `sla.ts`) waits for assignments (BE-17); the on-time target (P12) and alert lists (BE-21); holidays are not pre-filled (C4) so a business-hours company must add its client holidays; checkpoints of a finished or reopened stage keep their stored time; the receipt-time clock start option (`clock_starts`) and a per-company deadline zone other than the client zone are not stored.
 - **BE-17 · Assignment engine** · depends on BE-15, BE-16 · **Not started** · waits on: rule grammar, re-placement
   A redesign from a specification, not a port: the prototype recomputes a synthetic history on every
   change, and here placements are stored (`assignee_id`, `planned_on`). One definition of load (per

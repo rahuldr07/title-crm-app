@@ -107,6 +107,7 @@ class OrderStage(CompanyRecord):
     started_at: Mapped[datetime | None]
     finished_at: Mapped[datetime | None]
     finished_by_id: Mapped[UUID | None]
+    checkpoint_at: Mapped[datetime | None]
 
 
 class OrderEvent(CompanyRecord):

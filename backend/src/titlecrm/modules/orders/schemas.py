@@ -5,6 +5,7 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from titlecrm.core.schemas import Instant, Money, Text
 from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Standing, Tier
+from titlecrm.modules.sla import SlaStanding
 
 Code = Annotated[Text, Field(min_length=1, max_length=40)]
 Line = Annotated[Text, Field(min_length=1, max_length=200)]
@@ -69,6 +70,7 @@ class StageOut(BaseModel):
     started_at: Instant | None
     finished_at: Instant | None
     finished_by_id: UUID | None
+    checkpoint_at: Instant | None
 
 
 class EventOut(BaseModel):
@@ -93,6 +95,7 @@ class OrderOut(BaseModel):
     status: str
     resume_status: str | None
     standing: Standing
+    sla_standing: SlaStanding | None
     property_street: str
     property_city: str
     property_state: str
