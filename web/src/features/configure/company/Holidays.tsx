@@ -1,0 +1,104 @@
+import { useState } from 'react'
+import { Btn } from '@/shared/ui/Button'
+import { Card, Label } from '@/shared/ui/Card'
+import { Field } from '@/shared/ui/Form'
+import { Input } from '@/shared/ui/Controls'
+import { Inline, Note } from '@/shared/ui/Layout'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { useUi } from '@/shared/ui/UiProvider'
+import { dayLabel, holidaysFrom } from '@/domain/sla/sla.map'
+import { slaRefusal, useSlaBook } from '@/domain/sla/slaBook'
+import { useSlaWrites } from '@/domain/sla/useSlaServer'
+
+type Calendar = 'client' | 'staff'
+
+const LISTS: { calendar: Calendar; title: string; note: string; label: string }[] = [
+  {
+    calendar: 'client',
+    title: 'US client holidays',
+    label: 'US client holiday',
+    note: 'The clock does not run on these days in business hours mode, so deadlines move past them.',
+  },
+  {
+    calendar: 'staff',
+    title: 'India staff holidays',
+    label: 'India staff holiday',
+    note: 'Staff are away. These days affect who is available, never when an order is due.',
+  },
+]
+
+function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
+  const sla = useSlaBook()
+  const writes = useSlaWrites()
+  const refuse = useRefusal()
+  const { toast } = useUi()
+  const [day, setDay] = useState('')
+  const [name, setName] = useState('')
+  const rows = holidaysFrom(sla.holidays, calendar)
+  const mayManage = () => slaRefusal('manageHolidays', 'company.manage', 'Changing holidays')
+
+  const add = async () => {
+    if (!day || !name.trim()) return refuse('A holiday needs a date and a name.')
+    const refused = mayManage() ?? (await writes.addHoliday(day, name.trim(), calendar))
+    refuse(refused)
+    if (!refused) {
+      setDay('')
+      setName('')
+      toast(`${name.trim()} added`)
+    }
+  }
+
+  const remove = async (id: string, what: string) => {
+    const refused = mayManage() ?? (await writes.removeHoliday(id))
+    refuse(refused)
+    if (!refused) toast(`${what} removed`)
+  }
+
+  return (
+    <Card padded>
+      <Label>{title}</Label>
+      <Note margin="0 0 12px">{note}</Note>
+      {rows.length ? (
+        <ul className="m-0 mb-3 grid list-none gap-1.5 p-0">
+          {rows.map((h) => (
+            <li key={h.id} className="flex items-center gap-2.5 rounded-md border border-hair px-3 py-2 text-body">
+              <span className="mono">{dayLabel(h.day)}</span>
+              <b>{h.name}</b>
+              <Btn variant="ghost" small className="ml-auto" onClick={() => void remove(h.id, h.name)}>
+                Remove
+              </Btn>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Note margin="0 0 12px">No {label.toLowerCase()}s are set.</Note>
+      )}
+      <Inline gap={8} wrap align="end">
+        <Field layout="bare" label={`${label} date`}>
+          <Input field type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+        </Field>
+        <Field layout="bare" label={`${label} name`}>
+          <Input field value={name} placeholder="Name" onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Btn small onClick={() => void add()}>
+          ＋ Add
+        </Btn>
+      </Inline>
+    </Card>
+  )
+}
+
+export function Holidays() {
+  const sla = useSlaBook()
+  if (!sla.server || !sla.caps.viewHolidays) return null
+  return (
+    <>
+      <h2 className="sec">Holidays</h2>
+      <div className="two">
+        {LISTS.map((l) => (
+          <HolidayList key={l.calendar} {...l} />
+        ))}
+      </div>
+    </>
+  )
+}

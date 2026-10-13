@@ -18,6 +18,7 @@ import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
 import { Input } from '@/shared/ui/Controls'
 import { bookRefusal, useBook, useProducts } from '@/domain/clients/clientBook'
+import { useSlaBook } from '@/domain/sla/slaBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 
 const SUBS = ['Client promise', 'Stage budgets', 'How the clock runs'] as const
@@ -27,19 +28,26 @@ export function SlaTab({ initialSub }: { initialSub?: string }) {
   const [sub, setSub] = useState<Sub>(
     SUBS.includes(initialSub as Sub) ? (initialSub as Sub) : 'Client promise',
   )
-  const { server } = useBook()
+  const sla = useSlaBook()
 
   return (
     <>
       <Seg label="SLA settings" style={{ marginBottom: 18 }} options={SUBS.map((x) => [x, x] as const)} value={sub} onChange={setSub} />
       {sub === 'Client promise' ? <ClientPromise /> : null}
-      {server && sub !== 'Client promise' ? (
+      {sla.server && sub !== 'Client promise' && !sla.settings ? (
         <Note bottom={14}>
-          The server has no stage budgets or clock settings yet, so this tab shows the seed values and cannot be changed
-          while connected.
+          {sla.caps.view
+            ? 'The server could not be read for these settings, so this tab shows the seed values and cannot be changed.'
+            : 'Your account cannot view workflow settings on the server, so this tab shows the seed values and cannot be changed.'}
         </Note>
       ) : null}
-      <fieldset disabled={server && sub !== 'Client promise'} className="m-0 min-w-0 border-0 p-0">
+      {sla.server && sub === 'Stage budgets' && sla.settings && sla.tierSplits ? (
+        <Note bottom={14}>
+          {sla.tierSplits} split{sla.tierSplits === 1 ? '' : 's'} by tier (priority or rush) exist on the server. They are
+          applied to orders but not editable here yet.
+        </Note>
+      ) : null}
+      <fieldset disabled={sla.server && sub !== 'Client promise' && !sla.settings} className="m-0 min-w-0 border-0 p-0">
         {sub === 'Stage budgets' ? <StageBudgets /> : null}
         {sub === 'How the clock runs' ? <ClockRuns /> : null}
       </fieldset>

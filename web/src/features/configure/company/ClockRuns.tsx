@@ -1,36 +1,74 @@
-import { Field } from '@/shared/ui/Form'
-import { Checkbox } from '@/shared/ui/Controls'
-import { useStageName } from '@/domain/company/naming'
-import { Card, Label } from '@/shared/ui/Card'
-import { SecHead } from '@/shared/ui/PageHead'
-import { Seg } from '@/shared/ui/Tabs'
-import { setSlaClock, setPause, useClock } from '@/domain/assignment/turnaround'
-import { useSession } from '@/domain/auth/SessionProvider'
-import { useRefusal } from '@/shared/hooks/useRefusal'
-import { Note } from '@/shared/ui/Layout'
+import { Field } from "@/shared/ui/Form";
+import { Checkbox, Input } from "@/shared/ui/Controls";
+import { useStageName } from "@/domain/company/naming";
+import { Card, Label } from "@/shared/ui/Card";
+import { SecHead } from "@/shared/ui/PageHead";
+import { Seg } from "@/shared/ui/Tabs";
+import {
+  setSlaClock,
+  setPause,
+  useClock,
+} from "@/domain/assignment/turnaround";
+import { useSession } from "@/domain/auth/SessionProvider";
+import { useRefusal } from "@/shared/hooks/useRefusal";
+import { Inline, Note } from "@/shared/ui/Layout";
+import { Holidays } from "@/features/configure/company/Holidays";
+import { slaRefusal, useSlaBook } from "@/domain/sla/slaBook";
+import { useSlaWrites } from "@/domain/sla/useSlaServer";
+import { modeFrom, toBps, toggleWeekday, WEEKDAYS } from "@/domain/sla/sla.map";
 
 export function ClockRuns() {
-  const { me } = useSession()
-  const refuse = useRefusal()
-  const clock = useClock()
-  const stageName = useStageName()
-  const paused = Object.values(clock.pause).filter(Boolean).length
+  const { me } = useSession();
+  const refuse = useRefusal();
+  const clock = useClock();
+  const stageName = useStageName();
+  const sla = useSlaBook();
+  const writes = useSlaWrites();
+  const settings = sla.server ? sla.settings : null;
+  const mayManage = () =>
+    slaRefusal(
+      "manage",
+      "settings.workflow.manage",
+      "Changing how the clock runs",
+    );
+  const save = async (body: Parameters<typeof writes.change>[0]) =>
+    refuse(mayManage() ?? (await writes.change(body)));
+  const paused = Object.values(clock.pause).filter(Boolean).length;
 
   const field = (
-    key: 'start' | 'run' | 'tz',
+    key: "start" | "run" | "tz",
     label: string,
     opts: [string, string][],
     hint: string,
   ) => (
-    <Field label={label} as="group" hint={hint}>
-      <Seg
-        field
-        options={opts}
-        value={clock[key]}
-        onChange={(v) => refuse(setSlaClock(me, key, v))}
-      />
+    <Field
+      label={label}
+      as="group"
+      hint={
+        settings && key !== "run"
+          ? `${hint} The server does not store this yet, so it stays as shown.`
+          : hint
+      }
+    >
+      <fieldset
+        disabled={settings !== null && key !== "run"}
+        className="m-0 min-w-0 border-0 p-0"
+      >
+        <Seg
+          field
+          options={opts}
+          value={clock[key]}
+          onChange={(v) =>
+            settings
+              ? key === "run"
+                ? void save({ clock_mode: modeFrom(v) })
+                : undefined
+              : refuse(setSlaClock(me, key, v))
+          }
+        />
+      </fieldset>
     </Field>
-  )
+  );
 
   return (
     <>
@@ -41,94 +79,257 @@ export function ClockRuns() {
           <Label>How the clock runs</Label>
           <div className="grid gap-3.5">
             {field(
-              'start',
-              'Clock starts',
+              "start",
+              "Clock starts",
               [
-                ['email', 'When the email arrives'],
-                ['created', 'When the order is created'],
+                ["email", "When the email arrives"],
+                ["created", "When the order is created"],
               ],
-              clock.start === 'email'
-                ? 'Starting at arrival is stricter and matches what the client experienced.'
-                : 'Starting at creation forgives the gap between the email landing and someone opening it — and hides it from your own reporting.',
+              clock.start === "email"
+                ? "Starting at arrival is stricter and matches what the client experienced."
+                : "Starting at creation forgives the gap between the email landing and someone opening it — and hides it from your own reporting.",
             )}
             {field(
-              'run',
-              'Runs',
+              "run",
+              "Runs",
               [
-                ['247', '24/7 including weekends'],
-                ['biz', 'Business hours only'],
+                ["247", "24/7 including weekends"],
+                ["biz", "Business hours only"],
               ],
-              clock.run === '247'
-                ? 'You advertise weekend work, so the clock should not stop on Saturday.'
-                : 'A Friday 4pm order would now be due Monday. Check that is what you sell before leaving it here.',
+              clock.run === "247"
+                ? "You advertise weekend work, so the clock should not stop on Saturday."
+                : "A Friday 4pm order would now be due Monday. Check that is what you sell before leaving it here.",
             )}
             {field(
-              'tz',
-              'Deadline stated in',
+              "tz",
+              "Deadline stated in",
               [
-                ['ET', 'Eastern (client)'],
-                ['IST', 'IST (team)'],
+                ["ET", "Eastern (client)"],
+                ["IST", "IST (team)"],
               ],
-              clock.tz === 'ET'
-                ? 'Both are shown everywhere; this picks which one is the promise.'
-                : 'The team reads its own clock, but the client’s breach is judged in theirs. Stating it in IST invites an argument you will lose.',
+              clock.tz === "ET"
+                ? "Both are shown everywhere; this picks which one is the promise."
+                : "The team reads its own clock, but the client’s breach is judged in theirs. Stating it in IST invites an argument you will lose.",
             )}
           </div>
+          {settings ? (
+            <div className="mt-4 grid gap-3.5">
+              {settings.clock_mode === "business_hours" ? (
+                <>
+                  <Field
+                    label="Business day"
+                    as="group"
+                    hint={`Times are in ${settings.zone}.`}
+                  >
+                    <Inline gap={8}>
+                      <Input
+                        field
+                        type="time"
+                        label="Business day starts"
+                        defaultValue={settings.business_start}
+                        key={`s-${settings.business_start}`}
+                        onBlur={(e) =>
+                          e.target.value &&
+                          e.target.value !== settings.business_start &&
+                          void save({ business_start: e.target.value })
+                        }
+                      />
+                      <span className="gr text-small">to</span>
+                      <Input
+                        field
+                        type="time"
+                        label="Business day ends"
+                        defaultValue={settings.business_end}
+                        key={`e-${settings.business_end}`}
+                        onBlur={(e) =>
+                          e.target.value &&
+                          e.target.value !== settings.business_end &&
+                          void save({ business_end: e.target.value })
+                        }
+                      />
+                    </Inline>
+                  </Field>
+                  <Field
+                    label="Working days"
+                    as="group"
+                    hint="The clock stops outside these days."
+                  >
+                    <Inline gap={10} wrap>
+                      {WEEKDAYS.map(([d, text]) => (
+                        <Field
+                          key={d}
+                          layout="wrap"
+                          label={text}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 6,
+                          }}
+                        >
+                          <Checkbox
+                            field
+                            checked={settings.business_weekdays.includes(d)}
+                            onChange={(e) =>
+                              void save({
+                                business_weekdays: toggleWeekday(
+                                  settings.business_weekdays,
+                                  d,
+                                  e.target.checked,
+                                ),
+                              })
+                            }
+                          />
+                        </Field>
+                      ))}
+                    </Inline>
+                  </Field>
+                </>
+              ) : null}
+              <Field
+                label="Buffer held back at the end"
+                hint="A share of every promise kept in reserve before the client deadline."
+              >
+                <Inline gap={9}>
+                  <Input
+                    field
+                    mono
+                    type="number"
+                    min={0}
+                    max={50}
+                    style={{ width: 80 }}
+                    defaultValue={settings.buffer_bps / 100}
+                    key={`b-${settings.buffer_bps}`}
+                    onBlur={(e) => {
+                      const n = parseFloat(e.target.value);
+                      if (!Number.isFinite(n) || n < 0 || n > 50)
+                        return refuse("The buffer is a number from 0 to 50.");
+                      if (toBps(n) !== settings.buffer_bps)
+                        void save({ buffer_bps: toBps(n) });
+                    }}
+                  />
+                  <span className="gr text-small">%</span>
+                </Inline>
+              </Field>
+              <Field
+                label="At-risk threshold"
+                hint="An order is flagged at risk once this share of its time has gone."
+              >
+                <Inline gap={9}>
+                  <Input
+                    field
+                    mono
+                    type="number"
+                    min={1}
+                    max={100}
+                    style={{ width: 80 }}
+                    defaultValue={settings.at_risk_bps / 100}
+                    key={`a-${settings.at_risk_bps}`}
+                    onBlur={(e) => {
+                      const n = parseFloat(e.target.value);
+                      if (!Number.isFinite(n) || n < 1 || n > 100)
+                        return refuse(
+                          "The at-risk threshold is a number from 1 to 100.",
+                        );
+                      if (toBps(n) !== settings.at_risk_bps)
+                        void save({ at_risk_bps: toBps(n) });
+                    }}
+                  />
+                  <span className="gr text-small">%</span>
+                </Inline>
+              </Field>
+            </div>
+          ) : null}
+          <Note top={12}>
+            {settings?.clock_mode === "business_hours" ||
+            (!settings && clock.run === "biz")
+              ? "In business hours mode deadlines skip nights, weekends and US client holidays. India staff holidays never move a deadline."
+              : "In 24/7 mode the clock never stops. Switch to business hours and deadlines skip nights, weekends and US client holidays, while India staff holidays still never move a deadline."}
+          </Note>
         </Card>
 
         <Card padded>
           <Label>Pause the clock while waiting on the client</Label>
-          <div className="grid gap-2">
-            {Object.entries(clock.pause).map(([k, v]) => (
-              <Field
-                key={k}
-                layout="wrap"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  fontSize: 'var(--t-body)',
-                  padding: '9px 12px',
-                  border: '1px solid var(--hair)',
-                  borderRadius: 'var(--r-md)',
-                  background: v ? 'var(--tint)' : 'var(--card)',
-                }}
-                label={
-                  <>
-                    {' '}
-                    <b>{k}</b>
-                    <span className="gr ml-auto text-label">
-                      {v ? 'time here is not counted' : 'counts against the SLA'}
-                    </span>
-                  </>
-                }
-              >
-                <Checkbox field checked={v} onChange={(e) => refuse(setPause(me, k, e.target.checked))} />
-              </Field>
-            ))}
-          </div>
+          {settings ? (
+            <Note margin="0 0 10px">
+              The server does not store the pause list yet, so it stays as
+              shown.
+            </Note>
+          ) : null}
+          <fieldset
+            disabled={settings !== null}
+            className="m-0 min-w-0 border-0 p-0"
+          >
+            <div className="grid gap-2">
+              {Object.entries(clock.pause).map(([k, v]) => (
+                <Field
+                  key={k}
+                  layout="wrap"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    fontSize: "var(--t-body)",
+                    padding: "9px 12px",
+                    border: "1px solid var(--hair)",
+                    borderRadius: "var(--r-md)",
+                    background: v ? "var(--tint)" : "var(--card)",
+                  }}
+                  label={
+                    <>
+                      {" "}
+                      <b>{k}</b>
+                      <span className="gr ml-auto text-label">
+                        {v
+                          ? "time here is not counted"
+                          : "counts against the SLA"}
+                      </span>
+                    </>
+                  }
+                >
+                  <Checkbox
+                    field
+                    checked={v}
+                    onChange={(e) => refuse(setPause(me, k, e.target.checked))}
+                  />
+                </Field>
+              ))}
+            </div>
+          </fieldset>
           <Note top={12}>
-            A paused order still shows on the board — it just stops burning the promise.{' '}
+            A paused order still shows on the board — it just stops burning the
+            promise.{" "}
             {paused === 0 ? (
               <b className="warn">
-                Nothing is paused, so time spent waiting on the client counts against you.
+                Nothing is paused, so time spent waiting on the client counts
+                against you.
               </b>
             ) : null}
           </Note>
         </Card>
       </div>
 
+      <Holidays />
+
       <Card padded top={18}>
         <Label>What this produces</Label>
         <div className="rows">
           {[
             [
-              'A due date on every order',
-              'Computed at creation from client, product and arrival time — never typed by hand',
+              "A due date on every order",
+              "Computed at creation from client, product and arrival time — never typed by hand",
             ],
-            ['Past due and due-within-4h counts', 'On the dashboard and in the sidebar badge'],
-            ['Age in stage', `So an order sitting 11 hours in ${stageName('Doc Req')} is visible before it is late`],
-            ['On-time reporting that means something', 'Measured against a promise, not a feeling'],
+            [
+              "Past due and due-within-4h counts",
+              "On the dashboard and in the sidebar badge",
+            ],
+            [
+              "Age in stage",
+              `So an order sitting 11 hours in ${stageName("Doc Req")} is visible before it is late`,
+            ],
+            [
+              "On-time reporting that means something",
+              "Measured against a promise, not a feeling",
+            ],
           ].map(([t, d]) => (
             <div className="rw" key={t}>
               <span className="ok">✓</span>
@@ -142,5 +343,5 @@ export function ClockRuns() {
         </div>
       </Card>
     </>
-  )
+  );
 }

@@ -7,7 +7,6 @@ import { Card, Label } from '@/shared/ui/Card'
 import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
-import { PRODUCTS } from '@/data/catalog'
 import { budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
 import { Due } from '@/shared/ui/Chip'
 import { r2 } from '@/shared/lib/format'
@@ -20,6 +19,10 @@ import { Field } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { cx } from '@/shared/ui/style'
+import { useBook, useProducts } from '@/domain/clients/clientBook'
+import { useSlaBook, slaRefusal } from '@/domain/sla/slaBook'
+import { useSlaWrites } from '@/domain/sla/useSlaServer'
+import { pctToShares } from '@/domain/sla/sla.map'
 import { riskyOrders } from '@/features/configure/company/slaRules'
 
 export function StageBudgets() {
@@ -30,19 +33,72 @@ export function StageBudgets() {
   const navigate = useGo()
   const stageName = useStageName()
   const [pr, setPr] = useState('base')
+  const [draft, setDraft] = useState<Record<string, Record<string, number>>>({})
+  const sla = useSlaBook()
+  const book = useBook()
+  const writes = useSlaWrites()
+  const products = useProducts()
+  const live = sla.server && sla.settings !== null
+  const mayManage = () => (live ? slaRefusal('manage', 'settings.workflow.manage', 'Changing stage budgets') : null)
   const shareId = useId()
 
   const ov = pr === 'base' ? null : budget.over.find((x) => x.pr === pr)
-  const sh = ov ? ov.shares : budget.base
+  const saved = ov ? ov.shares : budget.base
+  const sh = live ? (draft[pr] ?? saved) : saved
   const tot = shareTotal(sh)
   const ok = budgetOK(sh)
   const diff = r2(100 - tot)
   const cps = stageWindows(24, budget.buffer, sh)
   const sliceOf = (st: string) => cps.find((c) => c.stage === st)?.hours ?? 0
 
-  const spare = PRODUCTS.map((p) => p.id).filter((id) => !budget.over.some((o) => o.pr === id))
+  const spare = products.map((p) => p.id).filter((id) => !budget.over.some((o) => o.pr === id))
 
   const risky = riskyOrders()
+
+  const setStage = (st: string, v: string) => {
+    if (!live) return refuse(setShare(me, pr, st, v))
+    const n = Math.max(0, Math.min(100, parseFloat(v)))
+    if (Number.isFinite(n)) setDraft((d) => ({ ...d, [pr]: { ...sh, [st]: n } }))
+  }
+
+  const saveSplit = async () => {
+    const shares = pctToShares(sh)
+    const denied = mayManage()
+    const productId = book.products.find((p) => p.code === pr)?.id
+    const refused = denied ?? (pr === 'base' ? await writes.change({ shares }) : productId ? await writes.saveSplit(productId, shares) : 'That product is not on the server.')
+    refuse(refused)
+    if (!refused) {
+      setDraft(({ [pr]: _gone, ...rest }) => rest)
+      toast('Split saved')
+    }
+  }
+
+  const saveBuffer = async (v: string) => {
+    const n = parseFloat(v)
+    if (!Number.isFinite(n) || n < 0 || n > 50) return refuse('The buffer is a number from 0 to 50.')
+    if (n === budget.buffer) return
+    refuse(mayManage() ?? (await writes.change({ buffer_bps: Math.round(n * 100) })))
+  }
+
+  const giveOwn = async (next: string) => {
+    const productId = book.products.find((p) => p.code === next)?.id
+    const refused = mayManage() ?? (productId ? await writes.saveSplit(productId, pctToShares(budget.base)) : 'That product is not on the server.')
+    refuse(refused)
+    if (!refused) {
+      setPr(next)
+      toast(`${next} now has its own split`)
+    }
+  }
+
+  const dropOwn = async () => {
+    const id = sla.splitIds[pr]
+    const refused = mayManage() ?? (id ? await writes.removeSplit(id) : null)
+    refuse(refused)
+    if (!refused) {
+      setPr('base')
+      toast(`${pr} falls back to the default split`)
+    }
+  }
 
   return (
     <>
@@ -96,7 +152,7 @@ export function StageBudgets() {
                   step={1}
                   label={`${stageName(st)} share of the clock`}
                   value={sh[st] ?? 0}
-                  onChange={(e) => refuse(setShare(me, pr, st, e.target.value))}
+                  onChange={(e) => setStage(st, e.target.value)}
                 />
               </Field>
               <div className="sh-p">
@@ -108,7 +164,7 @@ export function StageBudgets() {
                   style={{ width: 62 }}
                   label={`${stageName(st)} share as a percentage`}
                   value={sh[st] ?? 0}
-                  onChange={(e) => refuse(setShare(me, pr, st, e.target.value))}
+                  onChange={(e) => setStage(st, e.target.value)}
                 />
                 <span className="gr text-label">
                   %
@@ -146,6 +202,20 @@ export function StageBudgets() {
             </span>
           </div>
 
+          {live && draft[pr] ? (
+            <Inline align={false} gap={8} className="mt-3">
+              <Btn small disabled={!ok} onClick={() => void saveSplit()}>
+                Save split
+              </Btn>
+              <Btn variant="ghost" small onClick={() => setDraft(({ [pr]: _gone, ...rest }) => rest)}>
+                Discard
+              </Btn>
+              <span className="gr text-label self-center">
+                {ok ? 'Unsaved change' : 'The server only saves a split that adds up to 100%'}
+              </span>
+            </Inline>
+          ) : null}
+
           <Field
             label="Buffer held back at the end"
             id="bufin"
@@ -167,7 +237,7 @@ export function StageBudgets() {
                 style={{ width: 80 }}
                 defaultValue={budget.buffer}
                 key={`buf-${budget.buffer}`}
-                onBlur={(e) => refuse(setBuffer(me, e.target.value))}
+                onBlur={(e) => (live ? void saveBuffer(e.target.value) : refuse(setBuffer(me, e.target.value)))}
               />
               <span className="gr text-small">
                 % · on a 24h order that is {hh((24 * budget.buffer) / 100)} of slack before the
@@ -185,6 +255,7 @@ export function StageBudgets() {
               onClick={() => {
                 const [next] = spare
                 if (!next) return
+                if (live) return void giveOwn(next)
                 refuse(addOverride(me, next))
                 setPr(next)
                 toast(`${next} now has its own split`)
@@ -198,6 +269,7 @@ export function StageBudgets() {
                 variant="ghost"
                 small
                 onClick={() => {
+                  if (live) return void dropOwn()
                   refuse(removeOverride(me, pr))
                   setPr('base')
                   toast(`${pr} falls back to the default split`)
