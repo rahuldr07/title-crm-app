@@ -37,6 +37,12 @@ def to_account(local: str = "account_id") -> ForeignKeyConstraint:
     return ForeignKeyConstraint(["tenant_id", local], ["accounts.tenant_id", "accounts.id"])
 
 
+def to_department() -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(
+        ["tenant_id", "department_id"], ["departments.tenant_id", "departments.id"]
+    )
+
+
 def to_role() -> ForeignKeyConstraint:
     return ForeignKeyConstraint(
         ["tenant_id", "role_id"], ["roles.tenant_id", "roles.id"], ondelete="CASCADE"
@@ -65,6 +71,7 @@ class Role(CompanyRecord):
 
     key: Mapped[BuiltinRole | None] = mapped_column(Choice(BuiltinRole))
     name: Mapped[str]
+    description: Mapped[str | None]
 
 
 class RoleMember(CompanyRecord):
@@ -84,6 +91,7 @@ class DepartmentMember(CompanyRecord):
     __tablename__ = "department_members"
     __table_args__ = company_table_args(
         to_account(),
+        to_department(),
         UniqueConstraint("tenant_id", "department_id", "account_id"),
         Index("ix_department_members_account_id", "account_id"),
     )
@@ -97,6 +105,7 @@ class Grant(CompanyRecord):
     __table_args__ = company_table_args(
         to_role(),
         to_account(),
+        to_department(),
         one_of("effect", GrantEffect),
         CheckConstraint("num_nonnulls(role_id, department_id, account_id) = 1", name="one_subject"),
         UniqueConstraint(

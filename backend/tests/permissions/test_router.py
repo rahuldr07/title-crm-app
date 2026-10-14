@@ -12,6 +12,7 @@ from tests.permissions.conftest import (
     grant,
     join_department,
     join_role,
+    new_department,
     person,
 )
 from titlecrm.core.config import settings
@@ -78,7 +79,10 @@ async def test_account_permissions_list_roles_departments_and_sources(
     served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     app, client = served
-    who, department = await person(company_engine, tenant), uuid7()
+    who, department = (
+        await person(company_engine, tenant),
+        await new_department(company_engine, tenant),
+    )
     role = await join_role(company_engine, tenant, who, BuiltinRole.LEAD)
     await join_department(company_engine, tenant, who, department)
     await grant(

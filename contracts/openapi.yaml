@@ -4929,11 +4929,11 @@ paths:
       summary: Change Permissions
       operationId: permissions_change_permissions
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PermissionChangeCreate'
-        required: true
       responses:
         '201':
           description: Successful Response
@@ -4941,6 +4941,504 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PermissionChangeOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+    get:
+      tags:
+      - permissions
+      summary: Changes
+      operationId: permissions_changes
+      parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeEntryOut'
+                title: Response Permissions Changes
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/roles:
+    get:
+      tags:
+      - permissions
+      summary: Roles
+      operationId: permissions_roles
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/RoleOut'
+                type: array
+                title: Response Permissions Roles
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/roles/add:
+    post:
+      tags:
+      - permissions
+      summary: Create Role
+      operationId: permissions_create_role
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/roles/{role_id}/change:
+    post:
+      tags:
+      - permissions
+      summary: Change Role
+      operationId: permissions_change_role
+      parameters:
+      - name: role_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Role Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/roles/{role_id}/remove:
+    post:
+      tags:
+      - permissions
+      summary: Remove Role
+      operationId: permissions_remove_role
+      parameters:
+      - name: role_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Role Id
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/capabilities:
+    get:
+      tags:
+      - permissions
+      summary: Capabilities
+      operationId: permissions_capabilities
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/CapabilityOut'
+                type: array
+                title: Response Permissions Capabilities
         '400':
           description: Bad Request
           content:
@@ -9299,6 +9797,1612 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/staff:
+    get:
+      tags:
+      - staff
+      summary: List Staff
+      operationId: staff_list_staff
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/EmploymentStatus'
+          - type: 'null'
+          title: Status
+      - name: department_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Department Id
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Q
+      - name: include_left
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Left
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffOut'
+                title: Response Staff List Staff
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/add:
+    post:
+      tags:
+      - staff
+      summary: Create Staff
+      operationId: staff_create_staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/import:
+    post:
+      tags:
+      - staff
+      summary: Import Staff
+      operationId: staff_import_staff
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportCreate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReportOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}:
+    get:
+      tags:
+      - staff
+      summary: Get Staff
+      operationId: staff_get_staff
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/history:
+    get:
+      tags:
+      - staff
+      summary: Staff History
+      operationId: staff_staff_history
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/titlecrm__modules__staff__schemas__EventOut'
+                title: Response Staff Staff History
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/change:
+    post:
+      tags:
+      - staff
+      summary: Change Staff
+      operationId: staff_change_staff
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/invite:
+    post:
+      tags:
+      - staff
+      summary: Invite Staff
+      operationId: staff_invite_staff
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteStaffCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffInvitedOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/role:
+    post:
+      tags:
+      - staff
+      summary: Assign Role
+      operationId: staff_assign_role
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleAssign'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/notice:
+    post:
+      tags:
+      - staff
+      summary: Put On Notice
+      operationId: staff_put_on_notice
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoticeCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/leave:
+    post:
+      tags:
+      - staff
+      summary: Record Leaving
+      operationId: staff_record_leaving
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/reactivate:
+    post:
+      tags:
+      - staff
+      summary: Reactivate
+      operationId: staff_reactivate
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/pay:
+    get:
+      tags:
+      - staff
+      summary: Get Pay
+      operationId: staff_get_pay
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/pay/set:
+    post:
+      tags:
+      - staff
+      summary: Set Pay
+      operationId: staff_set_pay
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/pay/reveal:
+    post:
+      tags:
+      - staff
+      summary: Reveal Pay
+      operationId: staff_reveal_pay
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevealCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevealOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/departments:
+    get:
+      tags:
+      - staff
+      summary: List Departments
+      operationId: staff_list_departments
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DepartmentOut'
+                type: array
+                title: Response Staff List Departments
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/departments/add:
+    post:
+      tags:
+      - staff
+      summary: Create Department
+      operationId: staff_create_department
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/departments/{department_id}:
+    get:
+      tags:
+      - staff
+      summary: Get Department
+      operationId: staff_get_department
+      parameters:
+      - name: department_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Department Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/departments/{department_id}/change:
+    post:
+      tags:
+      - staff
+      summary: Change Department
+      operationId: staff_change_department
+      parameters:
+      - name: department_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Department Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/departments/{department_id}/remove:
+    post:
+      tags:
+      - staff
+      summary: Remove Department
+      operationId: staff_remove_department
+      parameters:
+      - name: department_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Department Id
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /health/live:
     get:
       tags:
@@ -9608,6 +11712,29 @@ components:
       - staff
       - client
       title: Calendar
+    CapabilityOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        description:
+          type: string
+          title: Description
+        default_roles:
+          items:
+            type: string
+          type: array
+          title: Default Roles
+        needs_passkey:
+          type: boolean
+          title: Needs Passkey
+      type: object
+      required:
+      - key
+      - description
+      - default_roles
+      - needs_passkey
+      title: CapabilityOut
     ChallengeOut:
       properties:
         next:
@@ -9623,6 +11750,37 @@ components:
       - next
       - methods
       title: ChallengeOut
+    ChangeEntryOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        actor_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Actor Id
+        reason:
+          type: string
+          title: Reason
+        detail:
+          additionalProperties: true
+          type: object
+          title: Detail
+        at:
+          type: string
+          format: date-time
+          title: At
+      type: object
+      required:
+      - id
+      - actor_id
+      - reason
+      - detail
+      - at
+      title: ChangeEntryOut
     ClientCreate:
       properties:
         code:
@@ -9973,6 +12131,116 @@ components:
       - MM/dd/yyyy
       - yyyy-MM-dd
       title: DateFormat
+    DepartmentCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Name
+        description:
+          anyOf:
+          - type: string
+            maxLength: 300
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Description
+        is_auto_assigned:
+          type: boolean
+          title: Is Auto Assigned
+          default: false
+        qc_of_department_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Qc Of Department Id
+      type: object
+      required:
+      - name
+      title: DepartmentCreate
+    DepartmentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        short_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Short Code
+        pipeline_position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Pipeline Position
+        qc_of_department_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Qc Of Department Id
+        is_auto_assigned:
+          type: boolean
+          title: Is Auto Assigned
+        is_builtin:
+          type: boolean
+          title: Is Builtin
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        people:
+          type: integer
+          title: People
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - short_code
+      - pipeline_position
+      - qc_of_department_id
+      - is_auto_assigned
+      - is_builtin
+      - description
+      - people
+      title: DepartmentOut
+    DepartmentUpdate:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Name
+        description:
+          anyOf:
+          - type: string
+            maxLength: 300
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Description
+        is_auto_assigned:
+          type: boolean
+          title: Is Auto Assigned
+        qc_of_department_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Qc Of Department Id
+      type: object
+      title: DepartmentUpdate
     EmailChangeCreate:
       properties:
         email:
@@ -9995,68 +12263,13 @@ components:
       required:
       - code
       title: EmailCodeCreate
-    EventKind:
+    EmploymentStatus:
       type: string
       enum:
-      - created
-      - moved
-      - cancelled
-      - reopened
-      title: EventKind
-    EventOut:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        kind:
-          $ref: '#/components/schemas/EventKind'
-        from_status_code:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: From Status Code
-        to_status_code:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: To Status Code
-        reason:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Reason
-        note:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Note
-        data:
-          additionalProperties: true
-          type: object
-          title: Data
-        actor_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Actor Id
-        occurred_at:
-          type: string
-          format: date-time
-          title: Occurred At
-      type: object
-      required:
-      - id
-      - kind
-      - from_status_code
-      - to_status_code
-      - reason
-      - note
-      - data
-      - actor_id
-      - occurred_at
-      title: EventOut
+      - active
+      - on_notice
+      - left
+      title: EmploymentStatus
     FailingLink:
       properties:
         id:
@@ -10247,6 +12460,77 @@ components:
       - name
       - calendar
       title: HolidayOut
+    ImportCreate:
+      properties:
+        csv:
+          type: string
+          maxLength: 900000
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Csv
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: false
+      type: object
+      required:
+      - csv
+      title: ImportCreate
+    ImportReportOut:
+      properties:
+        dry_run:
+          type: boolean
+          title: Dry Run
+        created:
+          type: integer
+          title: Created
+        errors:
+          type: integer
+          title: Errors
+        header_errors:
+          items:
+            type: string
+          type: array
+          title: Header Errors
+        rows:
+          items:
+            $ref: '#/components/schemas/ImportRowOut'
+          type: array
+          title: Rows
+        staff_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          title: Staff Ids
+      type: object
+      required:
+      - dry_run
+      - created
+      - errors
+      - header_errors
+      - rows
+      - staff_ids
+      title: ImportReportOut
+    ImportRowOut:
+      properties:
+        line:
+          type: integer
+          title: Line
+        ok:
+          type: boolean
+          title: Ok
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+      type: object
+      required:
+      - line
+      - ok
+      - errors
+      title: ImportRowOut
     InviteCreate:
       properties:
         email:
@@ -10265,6 +12549,16 @@ components:
       - email
       - name
       title: InviteCreate
+    InviteStaffCreate:
+      properties:
+        role_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Role Id
+      type: object
+      title: InviteStaffCreate
     InvitedOut:
       properties:
         account_id:
@@ -10284,6 +12578,25 @@ components:
       - email
       - expires_at
       title: InvitedOut
+    LeaveCreate:
+      properties:
+        left_on:
+          type: string
+          format: date
+          title: Left On
+          examples:
+          - '2026-10-02'
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Reason
+      type: object
+      required:
+      - left_on
+      - reason
+      title: LeaveCreate
     LinkChange:
       properties:
         url:
@@ -10464,6 +12777,18 @@ components:
       required:
       - next
       title: NextStepOut
+    NoticeCreate:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: NoticeCreate
     OrderCancel:
       properties:
         expected_status:
@@ -10715,7 +13040,7 @@ components:
           title: Stages
         events:
           items:
-            $ref: '#/components/schemas/EventOut'
+            $ref: '#/components/schemas/titlecrm__modules__orders__schemas__EventOut'
           type: array
           title: Events
       type: object
@@ -11025,6 +13350,13 @@ components:
       - lock_version
       - reason
       title: OrderReopen
+    Origin:
+      type: string
+      enum:
+      - hired
+      - added
+      - imported
+      title: Origin
     PasskeyAssertionCreate:
       properties:
         credential:
@@ -11182,6 +13514,131 @@ components:
       - email
       - password
       title: PasswordSignInCreate
+    PayField:
+      type: string
+      enum:
+      - pan
+      - aadhaar
+      - uan
+      - esic_number
+      - bank_account
+      title: PayField
+    PayOut:
+      properties:
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        has:
+          additionalProperties:
+            type: boolean
+          propertyNames:
+            $ref: '#/components/schemas/PayField'
+          type: object
+          title: Has
+        bank_ifsc:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Bank Ifsc
+        bank_account_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Bank Account Name
+        tax_regime:
+          $ref: '#/components/schemas/TaxRegime'
+        annual_ctc:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Annual Ctc
+          examples:
+          - '13945.90'
+        ctc_effective_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Ctc Effective On
+      type: object
+      required:
+      - staff_member_id
+      - has
+      - bank_ifsc
+      - bank_account_name
+      - tax_regime
+      - annual_ctc
+      - ctc_effective_on
+      title: PayOut
+    PayUpdate:
+      properties:
+        pan:
+          anyOf:
+          - type: string
+            maxLength: 20
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Pan
+        aadhaar:
+          anyOf:
+          - type: string
+            maxLength: 20
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Aadhaar
+        uan:
+          anyOf:
+          - type: string
+            maxLength: 20
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Uan
+        esic_number:
+          anyOf:
+          - type: string
+            maxLength: 24
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Esic Number
+        bank_account:
+          anyOf:
+          - type: string
+            maxLength: 24
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Bank Account
+        bank_ifsc:
+          anyOf:
+          - type: string
+            maxLength: 16
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Bank Ifsc
+        bank_account_name:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Bank Account Name
+        tax_regime:
+          $ref: '#/components/schemas/TaxRegime'
+          title: Tax Regime
+        annual_ctc:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Annual Ctc
+          examples:
+          - '13945.90'
+        ctc_effective_on:
+          type: string
+          format: date
+          title: Ctc Effective On
+          examples:
+          - '2026-10-02'
+      type: object
+      title: PayUpdate
     PermissionChangeCreate:
       properties:
         grants:
@@ -11554,6 +14011,26 @@ components:
       - password
       - current_password
       title: RecoveryCompleteCreate
+    RevealCreate:
+      properties:
+        field:
+          $ref: '#/components/schemas/PayField'
+      type: object
+      required:
+      - field
+      title: RevealCreate
+    RevealOut:
+      properties:
+        field:
+          $ref: '#/components/schemas/PayField'
+        value:
+          type: string
+          title: Value
+      type: object
+      required:
+      - field
+      - value
+      title: RevealOut
     RevokedCountOut:
       properties:
         revoked:
@@ -11563,6 +14040,94 @@ components:
       required:
       - revoked
       title: RevokedCountOut
+    RoleAssign:
+      properties:
+        role_id:
+          type: string
+          format: uuid
+          title: Role Id
+      type: object
+      required:
+      - role_id
+      title: RoleAssign
+    RoleCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Name
+        description:
+          anyOf:
+          - type: string
+            maxLength: 300
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Description
+      type: object
+      required:
+      - name
+      title: RoleCreate
+    RoleOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Key
+        name:
+          type: string
+          title: Name
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        built_in:
+          type: boolean
+          title: Built In
+        members:
+          type: integer
+          title: Members
+        capabilities:
+          items:
+            type: string
+          type: array
+          title: Capabilities
+      type: object
+      required:
+      - id
+      - key
+      - name
+      - description
+      - built_in
+      - members
+      - capabilities
+      title: RoleOut
+    RoleUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Name
+        description:
+          anyOf:
+          - type: string
+            maxLength: 300
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Description
+      type: object
+      title: RoleUpdate
     SecondFactorResetCompleteCreate:
       properties:
         token:
@@ -12092,6 +14657,346 @@ components:
       required:
       - shares
       title: SplitSet
+    StaffCreate:
+      properties:
+        full_name:
+          type: string
+          maxLength: 200
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Full Name
+        work_email:
+          anyOf:
+          - type: string
+            maxLength: 320
+            pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
+          - type: 'null'
+          title: Work Email
+        employee_code:
+          anyOf:
+          - type: string
+            maxLength: 40
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Employee Code
+        phone_e164:
+          anyOf:
+          - type: string
+            pattern: ^\+[1-9][0-9]{7,14}$
+          - type: 'null'
+          title: Phone E164
+        personal_email:
+          anyOf:
+          - type: string
+            maxLength: 320
+            pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
+          - type: 'null'
+          title: Personal Email
+        address_note:
+          anyOf:
+          - type: string
+            maxLength: 500
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Address Note
+        emergency_contact_name:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Emergency Contact Name
+        emergency_contact_relation:
+          anyOf:
+          - type: string
+            maxLength: 60
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Emergency Contact Relation
+        emergency_contact_phone_e164:
+          anyOf:
+          - type: string
+            pattern: ^\+[1-9][0-9]{7,14}$
+          - type: 'null'
+          title: Emergency Contact Phone E164
+        born_on:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Born On
+        joined_on:
+          type: string
+          format: date
+          title: Joined On
+          examples:
+          - '2026-10-02'
+        daily_target_count:
+          type: integer
+          maximum: 200.0
+          minimum: 0.0
+          title: Daily Target Count
+          default: 10
+        department_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 20
+          title: Department Ids
+          default: []
+      type: object
+      required:
+      - full_name
+      - joined_on
+      title: StaffCreate
+    StaffInvitedOut:
+      properties:
+        staff:
+          $ref: '#/components/schemas/StaffOut'
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+      type: object
+      required:
+      - staff
+      - expires_at
+      title: StaffInvitedOut
+    StaffOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          type: string
+          title: Full Name
+        work_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Work Email
+        employee_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Employee Code
+        employment_status:
+          $ref: '#/components/schemas/EmploymentStatus'
+        origin:
+          $ref: '#/components/schemas/Origin'
+        account_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Account Id
+        account_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Account Status
+        role_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Role Id
+        department_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          title: Department Ids
+        phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone E164
+        personal_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Personal Email
+        address_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Address Note
+        emergency_contact_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Emergency Contact Name
+        emergency_contact_relation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Emergency Contact Relation
+        emergency_contact_phone_e164:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Emergency Contact Phone E164
+        born_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Born On
+        joined_on:
+          type: string
+          format: date
+          title: Joined On
+        left_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Left On
+        leaving_reason_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Leaving Reason Note
+        daily_target_count:
+          type: integer
+          title: Daily Target Count
+        cleanup_requested_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Cleanup Requested At
+        cleanup_done_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Cleanup Done At
+      type: object
+      required:
+      - id
+      - full_name
+      - work_email
+      - employee_code
+      - employment_status
+      - origin
+      - account_id
+      - account_status
+      - role_id
+      - department_ids
+      - phone_e164
+      - personal_email
+      - address_note
+      - emergency_contact_name
+      - emergency_contact_relation
+      - emergency_contact_phone_e164
+      - born_on
+      - joined_on
+      - left_on
+      - leaving_reason_note
+      - daily_target_count
+      - cleanup_requested_at
+      - cleanup_done_at
+      title: StaffOut
+    StaffUpdate:
+      properties:
+        full_name:
+          type: string
+          maxLength: 200
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Full Name
+        work_email:
+          anyOf:
+          - type: string
+            maxLength: 320
+            pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
+          - type: 'null'
+          title: Work Email
+        employee_code:
+          anyOf:
+          - type: string
+            maxLength: 40
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Employee Code
+        phone_e164:
+          anyOf:
+          - type: string
+            pattern: ^\+[1-9][0-9]{7,14}$
+          - type: 'null'
+          title: Phone E164
+        personal_email:
+          anyOf:
+          - type: string
+            maxLength: 320
+            pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
+          - type: 'null'
+          title: Personal Email
+        address_note:
+          anyOf:
+          - type: string
+            maxLength: 500
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Address Note
+        emergency_contact_name:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Emergency Contact Name
+        emergency_contact_relation:
+          anyOf:
+          - type: string
+            maxLength: 60
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Emergency Contact Relation
+        emergency_contact_phone_e164:
+          anyOf:
+          - type: string
+            pattern: ^\+[1-9][0-9]{7,14}$
+          - type: 'null'
+          title: Emergency Contact Phone E164
+        born_on:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Born On
+        joined_on:
+          type: string
+          format: date
+          title: Joined On
+          examples:
+          - '2026-10-02'
+        daily_target_count:
+          type: integer
+          maximum: 200.0
+          minimum: 0.0
+          title: Daily Target Count
+        department_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 20
+          title: Department Ids
+      type: object
+      title: StaffUpdate
     StaffZone:
       type: string
       enum:
@@ -12259,6 +15164,12 @@ components:
       - department
       - person
       title: SubjectKind
+    TaxRegime:
+      type: string
+      enum:
+      - new
+      - old
+      title: TaxRegime
     Tier:
       type: string
       enum:
@@ -12384,6 +15295,112 @@ components:
       - last_ms
       - last_error
       title: LinkOut
+    titlecrm__modules__orders__rules__EventKind:
+      type: string
+      enum:
+      - created
+      - moved
+      - cancelled
+      - reopened
+      title: EventKind
+    titlecrm__modules__orders__schemas__EventOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__EventKind'
+        from_status_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Status Code
+        to_status_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: To Status Code
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        data:
+          additionalProperties: true
+          type: object
+          title: Data
+        actor_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Actor Id
+        occurred_at:
+          type: string
+          format: date-time
+          title: Occurred At
+      type: object
+      required:
+      - id
+      - kind
+      - from_status_code
+      - to_status_code
+      - reason
+      - note
+      - data
+      - actor_id
+      - occurred_at
+      title: EventOut
+    titlecrm__modules__staff__models__EventKind:
+      type: string
+      enum:
+      - created
+      - changed
+      - invited
+      - role_changed
+      - pay_changed
+      - pay_revealed
+      - on_notice
+      - left
+      - reactivated
+      - cleanup_marked
+      title: EventKind
+    titlecrm__modules__staff__schemas__EventOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          $ref: '#/components/schemas/titlecrm__modules__staff__models__EventKind'
+        actor_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Actor Id
+        data:
+          additionalProperties: true
+          type: object
+          title: Data
+        occurred_at:
+          type: string
+          format: date-time
+          title: Occurred At
+      type: object
+      required:
+      - id
+      - kind
+      - actor_id
+      - data
+      - occurred_at
+      title: EventOut
     ProblemOut:
       properties:
         type:

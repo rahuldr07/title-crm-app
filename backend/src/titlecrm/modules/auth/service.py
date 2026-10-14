@@ -50,9 +50,9 @@ from titlecrm.modules.auth.seats import claim_seat
 SENT = "A reset or its link went out moments ago; wait a minute."
 
 
-async def invite_account(ctx: RequestContext, email: str, name: str) -> InvitedOut:
-    ctx.require("auth.accounts.invite")
-    await ctx.set_command("auth.invite_account")
+async def create_invited_account(
+    ctx: RequestContext, email: str, name: str
+) -> tuple[UUID, datetime]:
     address = normal_email(email)
     await claim_seat(ctx)
     made = await ctx.db.scalar(
@@ -72,7 +72,43 @@ async def invite_account(ctx: RequestContext, email: str, name: str) -> InvitedO
         raise Conflict("auth.email_taken", "Someone in this company already uses that email.")
     expires = await send_link(ctx, made, LinkPurpose.INVITE, address, name)
     await record(ctx, "invite.created", made)
-    return InvitedOut(account_id=made, email=address, expires_at=expires)
+    return made, expires
+
+
+async def invite_account(ctx: RequestContext, email: str, name: str) -> InvitedOut:
+    ctx.require("auth.accounts.invite")
+    await ctx.set_command("auth.invite_account")
+    made, expires = await create_invited_account(ctx, email, name)
+    return InvitedOut(account_id=made, email=normal_email(email), expires_at=expires)
+
+
+async def account_statuses(ctx: RequestContext, accounts: list[UUID]) -> dict[UUID, str]:
+    rows = await ctx.db.execute(select(Account.id, Account.status).where(Account.id.in_(accounts)))
+    return {account: status.value for account, status in rows}
+
+
+async def disable_account(ctx: RequestContext, account: UUID) -> None:
+    found = await ctx.db.scalar(select(Account).where(Account.id == account).with_for_update())
+    if found is None or found.status == AccountStatus.DISABLED:
+        return
+    found.status = AccountStatus.DISABLED
+    await ctx.db.flush()
+    revoked = await end_sign_ins(ctx, account, reason=RevokedBecause.ADMIN_REVOKED)
+    await forget_devices(ctx, account)
+    await revoke_links(ctx, account)
+    await record(ctx, "account.disabled", account, {"by": str(ctx.user_id), "sessions": revoked})
+
+
+async def enable_account(ctx: RequestContext, account: UUID) -> None:
+    found = await ctx.db.scalar(select(Account).where(Account.id == account).with_for_update())
+    if found is None or found.status != AccountStatus.DISABLED:
+        return
+    await claim_seat(ctx)
+    found.status = AccountStatus.ACTIVE if found.password_hash else AccountStatus.INVITED
+    await ctx.db.flush()
+    if found.status == AccountStatus.INVITED:
+        await send_link(ctx, account, LinkPurpose.INVITE, found.email, found.name)
+    await record(ctx, "account.enabled", account, {"by": str(ctx.user_id)})
 
 
 async def resend_invite(ctx: RequestContext, account: UUID) -> InvitedOut:

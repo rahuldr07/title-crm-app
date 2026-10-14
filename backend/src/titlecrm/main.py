@@ -39,6 +39,8 @@ from titlecrm.modules.permissions import capabilities_of
 from titlecrm.modules.permissions.router import router as permissions_router
 from titlecrm.modules.sla.router import router as sla_router
 from titlecrm.modules.sla.router import settings_router as sla_settings_router
+from titlecrm.modules.staff.router import departments_router
+from titlecrm.modules.staff.router import router as staff_router
 
 SECRET_LENGTH = 32
 
@@ -120,6 +122,8 @@ def create_app() -> FastAPI:
     app.include_router(sla_router)
     app.include_router(sla_settings_router)
     app.include_router(orders_router)
+    app.include_router(staff_router)
+    app.include_router(departments_router)
     app.add_middleware(CrossSiteMiddleware)
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(FloodLimitMiddleware)
