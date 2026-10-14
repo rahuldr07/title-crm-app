@@ -7,6 +7,7 @@ from titlecrm.core.errors import Forbidden
 from titlecrm.modules.loans import rules
 from titlecrm.modules.loans.loading import (
     annual_ctc,
+    find_member,
     live_kinds,
     loan_or_404,
     loan_outs,
@@ -79,8 +80,8 @@ async def preview(ctx: RequestContext, body: PreviewCreate) -> PreviewOut:
 
 async def loans(ctx: RequestContext, wanted: LoanFilter) -> list[LoanOut]:
     ctx.require("loans.request")
-    mine = await my_member(ctx)
     sees_all = "loans.view" in ctx.capabilities or "loans.approve" in ctx.capabilities
+    mine = await (find_member(ctx) if sees_all else my_member(ctx))
     query = select(Loan).order_by(Loan.requested_at.desc(), Loan.id)
     if not sees_all:
         if wanted.staff_member_id not in (None, mine):

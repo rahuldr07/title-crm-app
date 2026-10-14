@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.loans import queries, service
-from titlecrm.modules.loans.rules import Kind
+from titlecrm.modules.loans.rules import Kind, Move
 from titlecrm.modules.loans.schemas import (
     LimitOut,
     LoanDetailOut,
@@ -60,4 +60,7 @@ async def get_loan(loan_id: UUID, ctx: Query) -> LoanDetailOut:
 
 @router.post("/{loan_id:uuid}/move", status_code=204)
 async def move_loan(loan_id: UUID, body: MoveCreate, ctx: Command) -> None:
-    await service.move_loan(ctx, loan_id, body)
+    if body.move is Move.CANCEL:
+        await service.withdraw_loan(ctx, loan_id, body)
+    else:
+        await service.move_loan(ctx, loan_id, body)

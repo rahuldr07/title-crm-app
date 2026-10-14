@@ -90,11 +90,17 @@ async def create_request(ctx: RequestContext, body: RequestCreate) -> UUID:
 
 
 async def move_loan(ctx: RequestContext, loan_id: UUID, body: MoveCreate) -> None:
+    ctx.require("loans.approve")
+    await _move(ctx, loan_id, body)
+
+
+async def withdraw_loan(ctx: RequestContext, loan_id: UUID, body: MoveCreate) -> None:
+    ctx.require("loans.request")
+    await _move(ctx, loan_id, body)
+
+
+async def _move(ctx: RequestContext, loan_id: UUID, body: MoveCreate) -> None:
     deciding = body.move in (rules.Move.APPROVE, rules.Move.REJECT)
-    if body.move is rules.Move.CANCEL:
-        ctx.require("loans.request")
-    else:
-        ctx.require("loans.approve")
     await ctx.set_command("loans.move_loan")
     found = await loan_or_404(ctx, loan_id, lock=True)
     problem = rules.check_move(body.move, found.status, found.kind)
@@ -166,7 +172,7 @@ async def deductions_for(
     settled: set[UUID] = set()
     for loan_id, member, amount, kind in made:
         settled.add(loan_id)
-        found.setdefault(member, []).append(Deduction(loan_id, label_of(kind), amount))
+        found.setdefault(member, []).append(Deduction(loan_id, _label_of(kind), amount))
     open_ = await ctx.db.scalars(
         select(Loan).where(Loan.staff_member_id.in_(ids), Loan.status == rules.Status.ACTIVE)
     )
@@ -178,12 +184,12 @@ async def deductions_for(
         amount = rules.due_amount(loan.emi, loan.amount, totals.get(loan.id, Decimal(0)))
         if amount > 0:
             found.setdefault(loan.staff_member_id, []).append(
-                Deduction(loan.id, label_of(loan.kind), amount)
+                Deduction(loan.id, _label_of(loan.kind), amount)
             )
     return found
 
 
-def label_of(kind: rules.Kind) -> str:
+def _label_of(kind: rules.Kind) -> str:
     return "Loan instalment" if kind is rules.Kind.LOAN else "Salary advance recovery"
 
 

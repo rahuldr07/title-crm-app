@@ -36,8 +36,12 @@ class Deduction:
     amount: Decimal
 
 
+async def find_member(ctx: RequestContext) -> UUID | None:
+    return await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
+
+
 async def my_member(ctx: RequestContext) -> UUID:
-    found = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
+    found = await find_member(ctx)
     if found is None:
         raise Invalid("loans.no_staff_record", NO_RECORD)
     return found

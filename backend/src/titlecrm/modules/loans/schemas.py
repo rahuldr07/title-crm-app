@@ -2,13 +2,14 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from titlecrm.core.schemas import Instant, Money, Text
 from titlecrm.modules.loans.rules import Action, Kind, Move, Status
 
 Note = Annotated[Text, Field(min_length=1, max_length=300)]
-Bps = Annotated[int, Field(ge=0, le=1_200_000)]
+Bps = Annotated[StrictInt, Field(ge=0, le=1_200_000)]
+AdvanceBps = Annotated[StrictInt, Field(ge=0, le=100_000)]
 
 
 class LimitOut(BaseModel):
@@ -119,9 +120,9 @@ class SettingsOut(BaseModel):
 
 
 class SettingsUpdate(BaseModel):
-    advance_bps_of_monthly: Bps
+    advance_bps_of_monthly: AdvanceBps
     loan_bps_of_monthly: Bps
-    max_months: Annotated[int, Field(ge=1, le=120)]
-    benchmark_bps: Annotated[int, Field(ge=0, le=10000)]
+    max_months: Annotated[StrictInt, Field(ge=1, le=120)]
+    benchmark_bps: Annotated[StrictInt, Field(ge=0, le=10000)]
     perquisite_exempt_below: Money
     benchmark_note: Note

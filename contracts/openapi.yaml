@@ -41709,7 +41709,7 @@ components:
       properties:
         advance_bps_of_monthly:
           type: integer
-          maximum: 1200000.0
+          maximum: 100000.0
           minimum: 0.0
           title: Advance Bps Of Monthly
         loan_bps_of_monthly:
