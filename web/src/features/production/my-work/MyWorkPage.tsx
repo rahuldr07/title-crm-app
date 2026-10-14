@@ -21,6 +21,9 @@ import { NeedsYou } from './NeedsYou'
 import { TodayCard } from './TodayCard'
 import { PunchStrip } from '@/shared/ui/clock/PunchStrip'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
+import { useLeaveBook } from '@/domain/leave/leaveBook'
+import { ServerMyMonth } from './ServerMyMonth'
+import { ServerLeaveLeft } from './ServerLeaveLeft'
 import { DaySizingDetail, FinishedTodayDetail, PastCheckpointDetail } from './MyWorkDetails'
 import { YourUpdatesCard } from './YourUpdatesCard'
 import { MyQueue } from './MyQueue'
@@ -56,6 +59,7 @@ export default function MyWork() {
   const { openModal, closeModal, toast } = useUi()
   const clock = useTimeclock()
   const attendance = useAttendanceBook()
+  const leaveBook = useLeaveBook()
   const navigate = useGo()
   const qcLog = useQcLog()
   const updates = useUpdates()
@@ -293,49 +297,53 @@ export default function MyWork() {
         </Kpis>
 
         <div className="two mt-4 grid-flow-row-dense">
-          <Card padded>
-            <Label>Your {month}</Label>
-            {(
-              [
-                ['Days present', `${att.present} of ${att.working}`],
-                ['Paid leave taken', att.paidLeave],
-                ['Unpaid days', att.lop],
-                ['Holidays in the month', att.hol],
-              ] as [string, string | number][]
-            ).map((r) => (
-              <DetailRow key={r[0]} label={r[0]} value={<b className="mono">{r[1]}</b>} />
-            ))}
-            {nextHoliday ? (
-              <Note top={12}>
-                Next holiday: <b>{nextHoliday.h.n}</b> on {fmtDate(nextHoliday.dt)}
-                {nextHoliday.h.opt ? ' — optional' : ''}.
-              </Note>
-            ) : null}
-          </Card>
+          {attendance.server ? <ServerMyMonth /> : (
+            <Card padded>
+              <Label>Your {month}</Label>
+              {(
+                [
+                  ['Days present', `${att.present} of ${att.working}`],
+                  ['Paid leave taken', att.paidLeave],
+                  ['Unpaid days', att.lop],
+                  ['Holidays in the month', att.hol],
+                ] as [string, string | number][]
+              ).map((r) => (
+                <DetailRow key={r[0]} label={r[0]} value={<b className="mono">{r[1]}</b>} />
+              ))}
+              {nextHoliday ? (
+                <Note top={12}>
+                  Next holiday: <b>{nextHoliday.h.n}</b> on {fmtDate(nextHoliday.dt)}
+                  {nextHoliday.h.opt ? ' — optional' : ''}.
+                </Note>
+              ) : null}
+            </Card>
+          )}
 
-          <Card padded>
-            <Label>Leave you have left</Label>
-            {leaveTypes.filter((t) => t.annual > 0).map((t) => {
-              const b = balances[t.k]
-              if (!b) return null
-              return (
-                <BarGrid key={t.k} cols="130px 1fr 78px" gap={11} padding="6px 0" fontSize="var(--t-body)">
-                  <span>
-                    <Chip kind={t.c}>{t.n}</Chip>
-                  </span>
-                  <Bar value={b.left} max={Math.max(1, b.earned)} color="var(--brand2)" />
-                  <span className="mono text-right">
-                    {b.left} of {b.earned}
-                  </span>
-                </BarGrid>
-              )
-            })}
-            <div className="mt-3">
-              <Btn variant="ghost" small onClick={() => navigate({ to: '/leave' })}>
-                Apply for leave
-              </Btn>
-            </div>
-          </Card>
+          {leaveBook.server ? <ServerLeaveLeft /> : (
+            <Card padded>
+              <Label>Leave you have left</Label>
+              {leaveTypes.filter((t) => t.annual > 0).map((t) => {
+                const b = balances[t.k]
+                if (!b) return null
+                return (
+                  <BarGrid key={t.k} cols="130px 1fr 78px" gap={11} padding="6px 0" fontSize="var(--t-body)">
+                    <span>
+                      <Chip kind={t.c}>{t.n}</Chip>
+                    </span>
+                    <Bar value={b.left} max={Math.max(1, b.earned)} color="var(--brand2)" />
+                    <span className="mono text-right">
+                      {b.left} of {b.earned}
+                    </span>
+                  </BarGrid>
+                )
+              })}
+              <div className="mt-3">
+                <Btn variant="ghost" small onClick={() => navigate({ to: '/leave' })}>
+                  Apply for leave
+                </Btn>
+              </div>
+            </Card>
+          )}
 
           <Card
             padded

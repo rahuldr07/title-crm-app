@@ -42,7 +42,7 @@ function Preferences() {
         </div>
       ) : null}
       <Note plain size="body">
-        Choose where each kind of notice reaches you. A notice with both off is still counted on the dashboard, only you are not told.
+        Choose where each kind of notice reaches you: in the app, by email, or both.
       </Note>
       <div className="rows">
         {list.map((p) => (
