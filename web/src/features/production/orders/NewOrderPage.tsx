@@ -8,15 +8,20 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useSearch } from '@tanstack/react-router'
 import { PRODUCTS } from '@/data/catalog'
+import { currentBook, useProducts } from '@/domain/clients/clientBook'
+import { orderRefusal, useOrderBook } from '@/domain/orders/orderBook'
+import { useOrderWrites, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
+import { etWall } from '@/domain/orders/orders.map'
 import { addOrder, allOrders, nextOrderId, pipelineLoad } from '@/domain/orders/orders'
 import { previewAssign } from '@/domain/assignment/engine'
 import { findCounty } from '@/domain/counties/links'
+import { useCoverage } from '@/domain/counties/counties'
 import { dueFor, slaRuleFor, tierOf } from '@/domain/assignment/sla'
 import { fmtDT, TZ } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { statusName } from '@/domain/company/statuses'
 import { useClients } from '@/domain/company/clients'
-import { duplicateOf, feeFor, orderFromDraft, startingDraft } from './newOrder'
+import { duplicateOf, feeFor, orderFromDraft, splitAddress, startingDraft } from './newOrder'
 import { newOrderSchema } from './newOrderSchema'
 import { Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
@@ -29,13 +34,19 @@ function NewOrder() {
   const navigate = useGo()
   const { toast } = useUi()
   const { can, me } = useSession()
+  const book = useOrderBook()
+  const server = book.server
+  const writes = useOrderWrites()
+  const writing = useOrderWritesPending()
+  const served = useProducts()
+  const { counties } = useCoverage()
   const pricing = can('pricing')
   const { mail } = useSearch({ from: '/orders/new' })
-  const form = useZodForm(newOrderSchema, useMemo(() => startingDraft(mail), [mail]))
+  const form = useZodForm(newOrderSchema, useMemo(() => startingDraft(mail, server ? served[0]?.id : undefined), [mail, server, served]))
   const f = useWatch({ control: form.control, compute: (v) => v })
   const alert = useFormAlert()
 
-  const product = PRODUCTS.find((p) => p.id === f.product) ?? PRODUCTS[0]
+  const product = server ? undefined : (PRODUCTS.find((p) => p.id === f.product) ?? PRODUCTS[0])
   const productId = product?.id ?? f.product
   const productFee = product?.fee ?? 0
   const tier = tierOf(f.tier)
@@ -63,6 +74,36 @@ function NewOrder() {
       <Form
         form={form}
         onSubmit={(d) => {
+          if (server) {
+            const denied = orderRefusal('create', 'Taking in a new order')
+            if (denied) return alert.fail(denied)
+            const client = clients.find((c) => c.n === d.client)
+            const wireProduct = currentBook().products.find((p) => p.code === d.product)
+            const address = splitAddress(d.addr)
+            if (!client?.id) return alert.fail('That client is not on the server. Pick one from the list.')
+            if (!wireProduct) return alert.fail('That product is not on the server. Pick one from the list.')
+            if (!address) return alert.fail('Write the address as street, city, so the server can file both.')
+            const where = counties.find((c) => c.n === d.county.trim() && c.st === d.st)
+            if (!where?.id) return alert.fail(`${d.county}, ${d.st} is not in the county record on the server. Pick a county from the list.`)
+            alert.clear()
+            void writes
+              .create({
+                client_id: client.id,
+                product_id: wireProduct.id,
+                tier: d.tier === 'priority' || d.tier === 'rush' ? d.tier : 'standard',
+                county_id: where.id,
+                property_street: address.street,
+                property_city: address.city,
+                property_state: d.st,
+                ...(d.ref.trim() ? { client_file_number: d.ref.trim() } : {}),
+              })
+              .then((out) => {
+                if (out.failure) return alert.fail(out.failure.message)
+                toast(`${out.number ?? 'The order'} taken — the server set the due date to ${out.due ? fmtDT(etWall(out.due)) : ''} ${TZ}`)
+                navigate({ to: '/orders/$orderId', params: { orderId: out.number ?? '' } })
+              })
+            return
+          }
           const id = nextOrderId()
           const refused = addOrder(me, orderFromDraft(d, { id, due: due.at, fee, recv: now() }))
           if (refused) return alert.fail(refused)
@@ -93,7 +134,7 @@ function NewOrder() {
         ) : null}
 
         <div className="two">
-          <NewOrderForm clients={clients} pricing={pricing} />
+          <NewOrderForm clients={clients} pricing={pricing} server={server} />
           <NewOrderAside
             f={f}
             due={due}
@@ -106,6 +147,8 @@ function NewOrder() {
             county={county}
             preview={preview}
             pricing={pricing}
+            server={server}
+            working={writing}
             navigate={navigate}
           />
         </div>

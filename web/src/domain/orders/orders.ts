@@ -11,6 +11,7 @@ import { iso, midnight } from '@/shared/lib/format'
 import { ASSIGN_STAGES } from '@/data/org'
 import { createStore, useStore } from '@/shared/lib/store'
 import { can, refusal, type Actor } from '@/domain/auth/permissions'
+import { currentOrderBook, useOrderBook } from './orderBook'
 import { QC_CRITERIA, QC_SCALE } from '@/domain/quality/quality'
 import type { Assignments, Order, OrderStatus, Person } from '@/data/types'
 
@@ -112,6 +113,8 @@ export type OrderActor = Pick<Person, 'id' | 'r' | 'n'>
 export type EditedOrder = Order & OrderEdits
 
 export function orderById(id: string): Order | undefined {
+  const held = currentOrderBook()
+  if (held.server) return held.orders?.find((o) => o.id === id)
   const known = created.get().find((o) => o.id === id) ?? ORDERS.find((o) => o.id === id)
   if (known) return known
   const arrival = arrivalById(id)
@@ -171,6 +174,8 @@ const SEEDED = new Set(ORDERS.map((o) => o.id))
 export const cameThroughIntake = (o: Pick<Order, 'id'>): boolean => !SEEDED.has(o.id)
 
 export function allOrders(): EditedOrder[] {
+  const held = currentOrderBook()
+  if (held.server) return (held.orders ?? []).map((o) => orderAsEdited(o))
   const seeded = new Set(ORDERS.map((o) => o.id))
   const run = board()
     .run.orders.filter((a) => !seeded.has(a.id))
@@ -210,6 +215,7 @@ export function placementOf(run: RunResult): { placed: number; open: number } {
 }
 
 export function useOrders(): EditedOrder[] {
+  useOrderBook()
   useStore(created)
   useStore(intakeHeld)
   useStore(store)

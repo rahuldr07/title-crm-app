@@ -38,6 +38,8 @@ interface Props {
   county: County | undefined
   preview: Record<string, PreviewSlot>
   pricing: boolean
+  server: boolean
+  working: boolean
   navigate: Go
 }
 
@@ -53,6 +55,8 @@ export function NewOrderAside({
   county,
   preview,
   pricing,
+  server,
+  working,
   navigate,
 }: Props) {
   const { linkTypes } = useCoverage()
@@ -73,7 +77,7 @@ export function NewOrderAside({
           {fmtDT(toIst(due.at))} {TZ2}
         </div>
         <Note size="label" top={8}>
-          {due.h}h from now —{' '}
+          {due.h}h from now{server ? ' (a preview, the server sets the real due date)' : ''} —{' '}
           {isDefaultRule(sla)
             ? `the ${due.base}h default for ${productId}`
             : `${sla.cl} × ${sla.pr} is ${due.base}h`}
@@ -142,7 +146,12 @@ export function NewOrderAside({
         )}
 
         <AsideLabel>Who would pick it up</AsideLabel>
-        {ASSIGN_STAGES.map((s) => {
+        {server ? (
+          <Note size="label" top={7}>
+            Stage owners are not on the server yet, so the order is created with every stage unplaced.
+          </Note>
+        ) : null}
+        {server ? null : ASSIGN_STAGES.map((s) => {
           const a = preview[s]
           const who = a?.who
           return (
@@ -167,7 +176,7 @@ export function NewOrderAside({
             </Inline>
           )
         })}
-        {unplaced ? (
+        {server ? null : unplaced ? (
           <p className="warn text-label mt-2">
             {unplaced} stage{unplaced === 1 ? '' : 's'} would land in the exception queue.
           </p>
@@ -177,7 +186,15 @@ export function NewOrderAside({
           </Note>
         )}
 
-        {pricing ? (
+        {pricing && server ? (
+          <>
+            <AsideLabel>Price</AsideLabel>
+            <Note size="label" top={7}>
+              The server prices the order from the client’s rate card when it is created, and shows the fee on the order.
+            </Note>
+          </>
+        ) : null}
+        {pricing && !server ? (
           <>
             <AsideLabel>Price</AsideLabel>
             <dl className="kv text-small">
@@ -197,7 +214,7 @@ export function NewOrderAside({
           </>
         ) : null}
 
-        <Btn submit className="w-full mt-4.5">
+        <Btn submit disabled={working} className="w-full mt-4.5">
           Create order
         </Btn>
         <Btn

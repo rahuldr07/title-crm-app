@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Note } from '@/shared/ui/Layout'
 import { useParams } from '@tanstack/react-router'
 import { useGo, useMayOpen } from '@/shared/hooks/useGo'
@@ -20,6 +20,11 @@ import { docsOf, mayOpenOrder, ratingsOf, orderAsEdited, orderById, partiesOf, u
 import { DOC_WORK, FINDINGS_WORK, NOTE_WORK, addCost, addNote, finishStage, headerRefusal, setAssignee, setAssignments, setOrderField, stageWorkRefusal, targetBreach } from '@/domain/orders/orderWrites'
 import { markRated, rateRefusal, ratedForSending, unratedStages } from '@/domain/orders/ratings'
 import { statusChoices } from '@/domain/orders/statusMoves'
+import { useOrderBook } from '@/domain/orders/orderBook'
+import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
+import { useOrderDetail, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
+import { useServerMoves } from './useServerMoves'
+import { Banner } from '@/shared/ui/Banner'
 import { refusal } from '@/domain/auth/permissions'
 import { countyName, useCoverage } from '@/domain/counties/counties'
 import { STAGES } from '@/data/org'
@@ -48,6 +53,8 @@ import {
   planAssignAll,
   withScore,
 } from './orderDetail'
+
+const SERVER_NOTE = 'The server does not hold this field yet, so it cannot be edited on a record that came from it.'
 
 const TABS = [
   'Details',
@@ -86,7 +93,19 @@ export default function OrderDetail() {
 
   useOrderState()
 
+  const book = useOrderBook()
+  const writing = useOrderWritesPending()
   const base = orderById(orderId)
+  const detail = useOrderDetail(base?.srv?.uuid)
+  const server = useServerMoves(base ? orderAsEdited(base) : undefined)
+
+  if (!base && book.server && book.loading) {
+    return (
+      <Note top={12}>
+        Loading the order from the server.
+      </Note>
+    )
+  }
 
   if (!base) {
     return <NotFoundRecord what="order" backTo="/orders" backLabel="Orders" search={lastOrdersView()} />
@@ -101,6 +120,7 @@ export default function OrderDetail() {
   }
 
   const plan = orderPlan(o)
+  const srv = o.srv
   const county = counties.find((c) => c.n === o.co && c.st === o.st)
   const costs = w.costs
   const costTotal = costTotalOf(costs)
@@ -128,8 +148,17 @@ export default function OrderDetail() {
   }
 
   const field = <K extends keyof OrderEdits>(key: K, value: OrderEdits[K]) => {
+    if (srv) return
     refuse(setOrderField(me, o.id, key, value))
   }
+
+  const { serverMoves, moveOff, cancelOff, reopenOff, wireStatuses } = server
+
+  const notOnServer = (what: string): ReactNode => (
+    <Banner kind="b" icon="◔" title={`${what} are not on the server yet`}>
+      They stay in the seed data, which is not this company’s, so this tab is off for a record that came from the server.
+    </Banner>
+  )
 
   const setStage = (stage: string, value: string) => {
     if (!value) return
@@ -295,10 +324,26 @@ export default function OrderDetail() {
             <Btn variant="ghost" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
               Open report
             </Btn>
-            <Btn variant={mayFinish ? 'ghost' : 'primary'} onClick={save}>
-              Save
-            </Btn>
-            {mayFinish ? (
+            {srv ? (
+              <>
+                <Btn variant="ghost" disabled={writing || !!cancelOff || !mayCancel(srv.code, wireStatuses) || o.stt === 'canc'} title={cancelOff ?? undefined} onClick={server.openCancel}>
+                  Cancel order
+                </Btn>
+                {mayReopen(srv.code) ? (
+                  <Btn variant="ghost" disabled={writing || !!reopenOff} title={reopenOff ?? undefined} onClick={server.openReopen}>
+                    Reopen
+                  </Btn>
+                ) : null}
+                <Btn disabled={writing || !!moveOff || !serverMoves.length} title={moveOff ?? undefined} onClick={server.openMove}>
+                  Move
+                </Btn>
+              </>
+            ) : (
+              <Btn variant={mayFinish ? 'ghost' : 'primary'} onClick={save}>
+                Save
+              </Btn>
+            )}
+            {!srv && mayFinish ? (
               <Btn onClick={finish}>{mine ? `Finish ${stageName(stageNow ?? '')}` : `Mark ${stageName(stageNow ?? '')} finished`}</Btn>
             ) : null}
           </>
@@ -317,11 +362,18 @@ export default function OrderDetail() {
             mayOpenCompany={mayOpenCompany}
             navigate={navigate}
             field={field}
-            locks={{ header: headerRefusal(me), findings: stageWorkRefusal(me, o.id, FINDINGS_WORK) }}
+            locks={
+              srv
+                ? { header: SERVER_NOTE, findings: SERVER_NOTE }
+                : { header: headerRefusal(me), findings: stageWorkRefusal(me, o.id, FINDINGS_WORK) }
+            }
+            statusNote={moveOff ?? (srv && !serverMoves.length ? `${o.id} has nowhere to move from ${st(o.stt)}.` : null)}
           />
         ) : null}
 
-        {tab === 'Assignment' ? (
+        {tab === 'Assignment' && srv ? notOnServer('Stage assignments') : null}
+
+        {tab === 'Assignment' && !srv ? (
           <OrderAssignmentTab
             assign={assign}
             everyone={everyone}
@@ -332,7 +384,9 @@ export default function OrderDetail() {
           />
         ) : null}
 
-        {tab === 'Quality' ? (
+        {tab === 'Quality' && srv ? notOnServer('QC ratings') : null}
+
+        {tab === 'Quality' && !srv ? (
           <OrderQualityTab
             assign={assign}
             worked={worked}
@@ -351,15 +405,27 @@ export default function OrderDetail() {
           />
         ) : null}
 
-        {tab === 'Documents' ? <OrderDocumentsTab orderId={o.id} docs={docsOf(o.id)} notBuilt={notBuilt} locked={stageWorkRefusal(me, o.id, DOC_WORK)} /> : null}
+        {tab === 'Documents' && srv ? notOnServer('Documents') : null}
 
-        {tab === 'Costs' && can('pricing') ? (
+        {tab === 'Documents' && !srv ? <OrderDocumentsTab orderId={o.id} docs={docsOf(o.id)} notBuilt={notBuilt} locked={stageWorkRefusal(me, o.id, DOC_WORK)} /> : null}
+
+        {tab === 'Costs' && can('pricing') && srv ? notOnServer('Pass-through costs') : null}
+
+        {tab === 'Costs' && can('pricing') && !srv ? (
           <OrderCostsTab costs={costs} fee={o.fee} costTotal={costTotal} onAdd={openCost} />
         ) : null}
 
-        {tab === 'History' ? <OrderHistoryTab rows={historyRows(base, w.events)} /> : null}
+        {tab === 'History' ? (
+          <OrderHistoryTab
+            rows={srv ? (detail.history ?? []) : historyRows(base, w.events)}
+            server={!!srv}
+            problem={srv && detail.failed ? 'The history could not be read from the server. Reload to try again.' : null}
+          />
+        ) : null}
 
-        {tab === 'Notes' ? <OrderNotesTab note={note} notes={w.notes} onNote={setNote} onPost={postNote} locked={stageWorkRefusal(me, o.id, NOTE_WORK)} /> : null}
+        {tab === 'Notes' && srv ? notOnServer('Notes') : null}
+
+        {tab === 'Notes' && !srv ? <OrderNotesTab note={note} notes={w.notes} onNote={setNote} onPost={postNote} locked={stageWorkRefusal(me, o.id, NOTE_WORK)} /> : null}
 
         {tab === 'County links' ? (
           <OrderCountyLinksTab co={o.co} st={o.st} county={county} navigate={navigate} />

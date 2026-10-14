@@ -18,6 +18,7 @@ import { Anchor } from '@/shared/ui/Anchor'
 import { useCoverageServer } from '@/domain/counties/useCoverageServer'
 import { useBookServer } from '@/domain/clients/useBookServer'
 import { useSlaServer } from '@/domain/sla/useSlaServer'
+import { useOrdersServer } from '@/domain/orders/useOrdersServer'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { setLogContext } from '@/shared/lib/log'
 import { Toaster } from '@/shared/ui/primitives/sonner'
@@ -104,6 +105,7 @@ export function AppShell() {
   useCoverageServer()
   useBookServer()
   useSlaServer()
+  useOrdersServer()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)

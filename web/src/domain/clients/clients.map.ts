@@ -21,7 +21,11 @@ const SEED_KEY: Record<string, string> = {
   canceled: 'canc',
 }
 
-const statusKey = (code: string): string => SEED_KEY[code] ?? code
+export const statusKey = (code: string): string => SEED_KEY[code] ?? code
+
+const SEED_CODE = Object.fromEntries(Object.entries(SEED_KEY).map(([code, key]) => [key, code]))
+
+export const statusCode = (key: string): string => SEED_CODE[key] ?? key
 
 export function clientFrom(w: WireClient): Client {
   return {

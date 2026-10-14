@@ -21,9 +21,17 @@ const blankOrder = (): Draft => ({
   tier: 'standard',
 })
 
-export function startingDraft(mail: string | undefined): Draft {
+export function startingDraft(mail: string | undefined, product?: string): Draft {
   const read = mail ? MAILBOX(now()).find((m) => m.x.some(([k, v]) => k === 'Order no' && v === mail)) : undefined
-  return { ...blankOrder(), ...(read ? draftFromMail(read) : {}) }
+  return { ...blankOrder(), ...(product ? { product } : {}), ...(read ? draftFromMail(read) : {}) }
+}
+
+export function splitAddress(addr: string): { street: string; city: string } | null {
+  const at = addr.indexOf(',')
+  if (at < 0) return null
+  const street = addr.slice(0, at).trim()
+  const city = addr.slice(at + 1).trim()
+  return street && city ? { street, city } : null
 }
 
 export const feeFor = (productFee: number, tierUp: number): number =>

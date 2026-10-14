@@ -10,6 +10,7 @@ import type { Go } from '@/shared/hooks/useGo'
 import { PRODUCTS } from '@/data/catalog'
 import type { EditedOrder, OrderEdits, OrderParties } from '@/domain/orders/orders'
 import { hh, type OrderPlan } from '@/domain/assignment/sla'
+import { istText } from '@/domain/orders/orders.map'
 import { fmtDT, isDate, parseUsDate, toIst, TZ, TZ2, usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { isStatus } from './orderDetail'
@@ -28,10 +29,12 @@ interface Props {
   navigate: Go
   field: <K extends keyof OrderEdits>(key: K, value: OrderEdits[K]) => void
   locks: { header: string | null; findings: string | null }
+  statusNote?: string | null
 }
 
-export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusWhy, mayOpenCompany, navigate, field, locks }: Props) {
+export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusWhy, mayOpenCompany, navigate, field, locks, statusNote = null }: Props) {
   const sla = plan.rule
+  const srv = o.srv
   const statuses = useStatuses()
   const stageName = useStageName()
   return (
@@ -61,14 +64,15 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               options={PRODUCTS.map((p) => [p.id, `${p.id} — ${p.n}`] as const)}
             />
           </Field>
-          <Field label="Stage" hint={statusWhy ?? undefined}>
+          <Field label="Stage" hint={srv ? (statusNote ?? 'Use Move at the top of the page; the server checks the move.') : (statusWhy ?? undefined)}>
             <Select<string>
               field
+              disabled={!!srv}
               value={o.stt}
               onChange={(next) => {
                 if (isStatus(next)) field('stt', next)
               }}
-              options={statuses.filter(([k]) => k === o.stt || statusKeys.includes(k)).map(([k]) => [k, statusName(k, statuses)] as const)}
+              options={statuses.filter(([k]) => k === o.stt || (!srv && statusKeys.includes(k))).map(([k]) => [k, statusName(k, statuses)] as const)}
             />
           </Field>
           <Field label="Client" as="text">
@@ -117,7 +121,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               onChange={(e) => field('pi', e.target.value)}
             />
           </Field>
-          {pricing ? (
+          {pricing && !srv ? (
             <Field label="Loan amount">
               <Input
                 field
@@ -158,7 +162,9 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           </Field>
           <Field label="SLA applied" as="text">
             <ReadOnly>
-              {sla.cl} × {sla.pr} — {sla.h}h
+              {srv
+                ? `${srv.promiseHours}h promise${srv.tier === 'standard' ? '' : `, ${srv.tier} turnaround ${srv.turnaroundHours}h`}`
+                : `${sla.cl} × ${sla.pr} — ${sla.h}h`}
             </ReadOnly>
           </Field>
           <Field label="Due" as="text">
@@ -171,7 +177,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           <Field label="Local time" as="text">
             <ReadOnly>
               <span className="mono">
-                {fmtDT(toIst(o.due))} {TZ2}
+                {srv ? `${istText(srv.dueIso)} ${TZ2}` : `${fmtDT(toIst(o.due))} ${TZ2}`}
               </span>
             </ReadOnly>
           </Field>
@@ -184,6 +190,32 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
         ) : null}
       </Card>
 
+      {srv ? (
+        <Card padded top={16}>
+          <Label>Stage checkpoints</Label>
+          <Note margin="6px 0 14px">
+            The latest each stage can finish and still leave the rest of the pipeline its time, worked out by the server from the company’s stage budgets and calendar.
+          </Note>
+          <Rows bare>
+            {srv.stages.map((r) => (
+              <div className="rw" key={r.stage}>
+                <span className={cx(r.status === 'finished' ? 'ok' : 'gr', 'text-lead')}>{r.status === 'finished' ? '✓' : '·'}</span>
+                <span>
+                  <b>{stageName(r.name)}</b>
+                  <div className="sd">
+                    {r.status === 'finished'
+                      ? 'done'
+                      : r.checkpoint
+                        ? `by ${fmtDT(r.checkpoint)} ${TZ}`
+                        : 'no checkpoint'}
+                  </div>
+                </span>
+                <span className="mono gr text-label">{r.status.replace('_', ' ')}</span>
+              </div>
+            ))}
+          </Rows>
+        </Card>
+      ) : (
       <Card padded top={16}>
         <Label>Stage checkpoints</Label>
         <Note margin="6px 0 14px">
@@ -277,6 +309,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           .
         </Note>
       </Card>
+      )}
     </>
   )
 }

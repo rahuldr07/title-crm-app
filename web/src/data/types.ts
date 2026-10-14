@@ -182,6 +182,36 @@ export type OrderStatus =
 
 export type Assignments = Record<string, string | null>
 
+export interface ServerStage {
+  stage: string
+  name: string
+  status: 'unplaced' | 'assigned' | 'in_progress' | 'finished'
+  checkpoint: Date | null
+  finished: Date | null
+}
+
+export interface ServerOrder {
+  uuid: string
+  version: number
+  code: string
+  resume: string | null
+  standing: 'done' | 'canceled' | 'paused' | 'late' | 'soon' | 'open'
+  slaStanding: 'on_track' | 'at_risk' | 'breached' | 'paused' | null
+  tier: 'standard' | 'priority' | 'rush'
+  promiseHours: number
+  turnaroundHours: number
+  clientId: string
+  productId: string
+  feeText: string | null
+  dueIso: string
+  pausedIso: string | null
+  stages: ServerStage[]
+  cancelReason: string | null
+  cancelNote: string | null
+  reopenReason: string | null
+  reopenNote: string | null
+}
+
 export interface Order {
   id: string
   cl: string
@@ -198,6 +228,7 @@ export interface Order {
   done?: boolean
   sentAt?: Date
   flag?: string
+  srv?: ServerOrder
 
   ref?: string
   buyer?: string

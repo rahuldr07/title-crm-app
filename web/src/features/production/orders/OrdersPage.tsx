@@ -21,6 +21,7 @@ import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { whoName, useStaff, findPerson } from '@/domain/people/roster'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { Note } from '@/shared/ui/Layout'
+import { useOrderBook } from '@/domain/orders/orderBook'
 
 const uniq = (xs: string[]) => [...new Set(xs)].sort()
 
@@ -62,9 +63,10 @@ export default function Orders() {
 
   const reportsNeed = routeNeeds('reports')
   const mayReport = !reportsNeed || can(reportsNeed)
-  const mayCreate = can('all')
 
   const orders = useOrders()
+  const book = useOrderBook()
+  const mayCreate = can('all') && (!book.server || book.caps.create)
   const scope = ordersFor(me, orders)
 
   const base = useMemo(
@@ -80,12 +82,13 @@ export default function Orders() {
     [scope, staff, dept, product, client, dueDate],
   )
 
+  const atRisk = (o: (typeof base)[number]): boolean => (o.srv ? o.srv.slaStanding === 'at_risk' : orderAtRisk(o))
   const stateOf = (o: (typeof base)[number]): OrderState | 'risk' =>
-    orderState(o) === 'open' && orderAtRisk(o) ? 'risk' : orderState(o)
+    orderState(o) === 'open' && atRisk(o) ? 'risk' : orderState(o)
   const inState = (k: OrderState | 'risk') => base.filter((o) => stateOf(o) === k).length
 
   const rows: DataRow[] = base.map((o) => {
-    const plan = orderPlan(o)
+    const plan = o.srv ? null : orderPlan(o)
     return {
       id: o.id,
       k: stateOf(o),
@@ -100,19 +103,23 @@ export default function Orders() {
         {
           raw: (
             <>
-              <Due at={o.due} sent={deliveryOf(o)} />
-              {orderAtRisk(o) ? (
+              <Due at={o.due} sent={deliveryOf(o)} standing={o.srv?.standing} />
+              {o.srv ? (
+                o.srv.slaStanding === 'at_risk' ? <div className="s warn">at risk of missing its deadline</div> : null
+              ) : plan && orderAtRisk(o) ? (
                 <div className="s bad">short {hh(plan.short)} for the stages left</div>
-              ) : plan.behind ? (
+              ) : plan?.behind ? (
                 <div className="s warn">
-                  behind its {stageName(plan.rows.find((r) => r.behind)?.stage ?? '')} checkpoint
+                  behind its {stageName(plan?.rows.find((r) => r.behind)?.stage ?? '')} checkpoint
                 </div>
               ) : null}
             </>
           ),
         },
         {
-          raw: (
+          raw: o.srv ? (
+            <span className="gr text-label">not on the server yet</span>
+          ) : (
             <div className="asg">
               {STAGES.map((s) => {
                 const a = o.a[s]
@@ -226,6 +233,18 @@ export default function Orders() {
           </>
         }
       />
+
+      {book.server && book.unread ? (
+        <Banner kind="r" icon="⚑" title="The orders could not be read from the server" margin="0 0 12px">
+          Nothing is shown here rather than the seed orders, which are not this company’s. Reload to try again.
+        </Banner>
+      ) : null}
+      {book.server && book.truncated ? (
+        <Banner kind="b" icon="◔" title="Showing the newest orders only" margin="0 0 12px">
+          The register holds the most recent 1,000 orders; search by order number to reach older ones.
+        </Banner>
+      ) : null}
+      {book.server && book.loading ? <Note top={8}>Loading the orders from the server.</Note> : null}
 
       {active.length ? (
         <Banner

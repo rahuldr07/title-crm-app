@@ -7,7 +7,8 @@ import { Input, Select, Textarea } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
-import { PRODUCTS, US_STATES } from '@/data/catalog'
+import { US_STATES } from '@/data/catalog'
+import { useProducts } from '@/domain/clients/clientBook'
 import { useCoverage } from '@/domain/counties/counties'
 import type { Client } from '@/data/types'
 import { TIERS } from '@/domain/assignment/sla'
@@ -19,10 +20,12 @@ const STATES = Object.keys(US_STATES).sort()
 interface Props {
   clients: readonly Client[]
   pricing: boolean
+  server: boolean
 }
 
-export function NewOrderForm({ clients, pricing }: Props) {
+export function NewOrderForm({ clients, pricing, server }: Props) {
   const { counties } = useCoverage()
+  const products = useProducts()
   const { register, setValue, subscribe } = useFormContext<Draft>()
   const tier = useWatch<Draft, 'tier'>({ name: 'tier' })
   useEffect(
@@ -56,7 +59,7 @@ export function NewOrderForm({ clients, pricing }: Props) {
             <Select field id="n-st" options={STATES.map((s) => [s, s] as const)} />
           </Field>
           <Field label="Parcel ID" name="parcel">
-            <Input field mono id="n-pi" placeholder="optional" />
+            <Input field mono id="n-pi" placeholder="optional" disabled={server} />
           </Field>
         </Fields>
       </Card>
@@ -75,7 +78,7 @@ export function NewOrderForm({ clients, pricing }: Props) {
             <Input field mono id="n-rf" placeholder="optional" />
           </Field>
           <Field label="Product" name="product">
-            <Select field id="n-pr" options={PRODUCTS.map((p) => [p.id, `${p.id} — ${p.n}`] as const)} />
+            <Select field id="n-pr" options={products.map((p) => [p.id, `${p.id} — ${p.n}`] as const)} />
           </Field>
           <Field label="Effective date" name="eff">
             <DatePicker field id="n-ef" zone={TZ} />
@@ -90,7 +93,7 @@ export function NewOrderForm({ clients, pricing }: Props) {
               field
               value={tier}
               onChange={(v) => setValue('tier', v, { shouldDirty: true })}
-              options={TIERS.map((x) => [x.id, `${x.n}${pricing && x.up ? ` +${money(x.up)}` : ''}`] as const)}
+              options={TIERS.map((x) => [x.id, `${x.n}${pricing && !server && x.up ? ` +${money(x.up)}` : ''}`] as const)}
             />
           </Field>
         </Fields>

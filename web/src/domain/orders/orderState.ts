@@ -7,8 +7,21 @@ export type DueKind = 'late' | 'soon' | 'ok'
 
 export const SOON_HOURS = 4
 
-export function dueMeta(d: Date, sent?: Date | null): { kind: DueKind; abs: string; rel: string } {
+export type Standing = 'done' | 'canceled' | 'paused' | 'late' | 'soon' | 'open'
+
+const STANDING_REL: Record<Standing, string> = {
+  done: 'delivered',
+  canceled: 'cancelled',
+  paused: 'clock paused',
+  late: 'past due',
+  soon: `due within ${SOON_HOURS}h`,
+  open: '',
+}
+
+export function dueMeta(d: Date, sent?: Date | null, standing?: Standing): { kind: DueKind; abs: string; rel: string } {
   const abs = `${fmtDate(d)} ${fmtTime(d)} ${TZ}`
+  if (standing && standing !== 'done')
+    return { kind: standing === 'late' ? 'late' : standing === 'soon' ? 'soon' : 'ok', abs, rel: STANDING_REL[standing] }
   if (sent === null) return { kind: 'ok', abs, rel: 'delivered — no time on record' }
   if (sent) {
     const late = (sent.getTime() - d.getTime()) / 3600000
@@ -29,18 +42,20 @@ export interface Dueable {
   due: Date
   done?: boolean
   sentAt?: Date
+  srv?: { standing: Standing }
 }
 
 export const deliveryOf = (o: Dueable): Date | null | undefined => (o.done ? (o.sentAt ?? null) : undefined)
 
-export type OrderState = 'done' | 'late' | 'soon' | 'open'
+export type OrderState = 'done' | 'late' | 'soon' | 'open' | 'paused' | 'canceled'
 
 export function orderState(o: Dueable): OrderState {
+  if (o.srv) return o.srv.standing
   if (o.done) return 'done'
   const { kind } = dueMeta(o.due)
   return kind === 'ok' ? 'open' : kind
 }
 
-const ORDER_CHIP: Record<OrderState, ChipKind> = { done: 'v', late: 'd', soon: 'b', open: 'b' }
+const ORDER_CHIP: Record<OrderState, ChipKind> = { done: 'v', late: 'd', soon: 'b', open: 'b', paused: 'r', canceled: 'n' }
 
 export const orderChipKind = (o: Dueable): ChipKind => ORDER_CHIP[orderState(o)]
