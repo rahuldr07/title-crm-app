@@ -98,9 +98,7 @@ async def file_request(ctx: RequestContext, body: RequestCreate) -> RequestOut:
     ctx.require("privacy.request")
     await ctx.set_command("privacy.file")
     changes = (
-        None
-        if body.changes is None
-        else {field.value: value for field, value in body.changes.items()}
+        None if not body.changes else {field.value: value for field, value in body.changes.items()}
     )
     refusal = rules.request_refusal(body.kind, changes)
     if refusal is not None:

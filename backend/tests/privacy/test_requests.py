@@ -20,6 +20,7 @@ from titlecrm.modules.attendance.models import Punch, PunchSource
 from titlecrm.modules.attendance.rules import Direction
 from titlecrm.modules.auth.models import Account, AccountStatus
 from titlecrm.modules.privacy import queries, service
+from titlecrm.modules.privacy.models import DataRequest
 from titlecrm.modules.privacy.rules import Decision, RequestKind, RequestStatus
 from titlecrm.modules.privacy.schemas import (
     ProcessCreate,
@@ -189,6 +190,11 @@ async def test_the_same_request_cannot_be_open_twice_and_corrections_need_change
             company_engine, team, team.first, RequestKind.ACCESS, changes={"full_name": "New Name"}
         )
     assert stray.value.code == "privacy.changes_only_for_corrections"
+    made = await file(company_engine, team, team.second, RequestKind.ERASURE, changes={})
+    async with transaction(company_engine, team.ctx(team.admin)) as ctx:
+        stored = await ctx.db.get(DataRequest, made)
+    assert stored is not None
+    assert stored.changes is None
 
 
 async def test_a_subject_in_another_company_is_not_found(
