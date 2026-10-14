@@ -495,9 +495,17 @@ of the task can start without it.
   invoice and its lines (unique per order); credit notes for corrections; payments with an overpayment
   guard; statuses computed at read time; client × month matrix; exports. Amounts in `Decimal` (the
   prototype's float arithmetic turns 1.005 into 1.00).
-- **BE-23 · Leads** · depends on BE-12 · **Not started**
+- **BE-23 · Leads** · depends on BE-12 · **In review**
   Leads, contacts, statuses, staleness computed at read time, import. A won lead calls
   `clients.create_client` in the same transaction, unique on the lead id (missing in the prototype).
+  Done: tables `leads`, `lead_contacts`, `lead_activities` (append-only), `lead_conversions` (unique
+  on lead and on client), `lead_settings` (amber 14 and red 30 days); capabilities `leads.view` and
+  `leads.manage`, with the expected value hidden and unsettable without `pricing`; staleness, days
+  idle and follow-up due computed at read time in the staff zone; a follow-up count for the sidebar
+  badge; CSV import as a dry run with a per-row report, then an all-or-nothing commit; win creates
+  the client through `clients.add_client` (needs `clients.manage` too) and answers 409 the second
+  time; lose keeps a reason. Deferred: a reason catalog for lost leads (free text for now), lead
+  reassignment in bulk, and the web wiring.
 
 ### Phase 4 · Order intake
 

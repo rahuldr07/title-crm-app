@@ -54,6 +54,8 @@ ADMIN = LEAD | {
     "orders.reopen",
     "orders.backdate",
     "pricing",
+    "leads.view",
+    "leads.manage",
 }
 
 

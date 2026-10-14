@@ -9299,6 +9299,1196 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/leads:
+    get:
+      tags:
+      - leads
+      summary: List Leads
+      operationId: leads_list_leads
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/Status'
+          - type: 'null'
+          title: Status
+      - name: owner_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Owner Id
+      - name: needs_follow_up
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Needs Follow Up
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Q
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeadOut'
+                title: Response Leads List Leads
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/add:
+    post:
+      tags:
+      - leads
+      summary: Create Lead
+      operationId: leads_create_lead
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/follow-ups/count:
+    get:
+      tags:
+      - leads
+      summary: Follow Up Count
+      operationId: leads_follow_up_count
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowUpCount'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/settings:
+    get:
+      tags:
+      - leads
+      summary: Get Settings
+      operationId: leads_get_settings
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadSettingsOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/settings/change:
+    post:
+      tags:
+      - leads
+      summary: Change Settings
+      operationId: leads_change_settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadSettingsUpdate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadSettingsOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/import:
+    post:
+      tags:
+      - leads
+      summary: Import Leads
+      operationId: leads_import_leads
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReport'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/{lead_id}:
+    get:
+      tags:
+      - leads
+      summary: Get Lead
+      operationId: leads_get_lead
+      parameters:
+      - name: lead_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Lead Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/{lead_id}/change:
+    post:
+      tags:
+      - leads
+      summary: Change Lead
+      operationId: leads_change_lead
+      parameters:
+      - name: lead_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Lead Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/{lead_id}/activities/add:
+    post:
+      tags:
+      - leads
+      summary: Add Activity
+      operationId: leads_add_activity
+      parameters:
+      - name: lead_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Lead Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/{lead_id}/contacts/add:
+    post:
+      tags:
+      - leads
+      summary: Add Contact
+      operationId: leads_add_contact
+      parameters:
+      - name: lead_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Lead Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/{lead_id}/contacts/{contact_id}/change:
+    post:
+      tags:
+      - leads
+      summary: Change Contact
+      operationId: leads_change_contact
+      parameters:
+      - name: lead_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Lead Id
+      - name: contact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Contact Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/{lead_id}/contacts/{contact_id}/remove:
+    post:
+      tags:
+      - leads
+      summary: Remove Contact
+      operationId: leads_remove_contact
+      parameters:
+      - name: lead_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Lead Id
+      - name: contact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Contact Id
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/{lead_id}/win:
+    post:
+      tags:
+      - leads
+      summary: Win Lead
+      operationId: leads_win_lead
+      parameters:
+      - name: lead_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Lead Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadWin'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/{lead_id}/lose:
+    post:
+      tags:
+      - leads
+      summary: Lose Lead
+      operationId: leads_lose_lead
+      parameters:
+      - name: lead_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Lead Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadLose'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /health/live:
     get:
       tags:
@@ -9495,6 +10685,65 @@ components:
       - capabilities
       - sources
       title: AccountPermissionsOut
+    ActivityCreate:
+      properties:
+        kind:
+          $ref: '#/components/schemas/ActivityKind'
+          default: note
+        summary:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Summary
+        occurred_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Occurred At
+      type: object
+      required:
+      - summary
+      title: ActivityCreate
+    ActivityKind:
+      type: string
+      enum:
+      - call
+      - email
+      - meeting
+      - note
+      title: ActivityKind
+    ActivityOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          type: string
+          title: Kind
+        summary:
+          type: string
+          title: Summary
+        occurred_at:
+          type: string
+          format: date-time
+          title: Occurred At
+        created_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Created By Id
+      type: object
+      required:
+      - id
+      - kind
+      - summary
+      - occurred_at
+      - created_by_id
+      title: ActivityOut
     AuditEntryOut:
       properties:
         id:
@@ -9845,6 +11094,121 @@ components:
           - type: 'null'
       type: object
       title: CompanyUpdate
+    ContactIn:
+      properties:
+        full_name:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Full Name
+        email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+          - type: 'null'
+          title: Email
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 40
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Phone
+        role:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Role
+        is_main:
+          type: boolean
+          title: Is Main
+          default: false
+      type: object
+      title: ContactIn
+    ContactOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Email
+        phone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone
+        role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Role
+        is_main:
+          type: boolean
+          title: Is Main
+      type: object
+      required:
+      - id
+      - full_name
+      - email
+      - phone
+      - role
+      - is_main
+      title: ContactOut
+    ContactUpdate:
+      properties:
+        full_name:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Full Name
+        email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+          - type: 'null'
+          title: Email
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 40
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Phone
+        role:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Role
+        is_main:
+          type: boolean
+          title: Is Main
+      type: object
+      title: ContactUpdate
     CountyChange:
       properties:
         name:
@@ -10119,6 +11483,15 @@ components:
       - last_ms
       - last_error
       title: FailingLink
+    FollowUpCount:
+      properties:
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - count
+      title: FollowUpCount
     GrantEdit:
       properties:
         kind:
@@ -10247,6 +11620,70 @@ components:
       - name
       - calendar
       title: HolidayOut
+    ImportReport:
+      properties:
+        dry_run:
+          type: boolean
+          title: Dry Run
+        rows:
+          type: integer
+          title: Rows
+        valid:
+          type: integer
+          title: Valid
+        created:
+          type: integer
+          title: Created
+        problems:
+          items:
+            $ref: '#/components/schemas/ImportRowReport'
+          type: array
+          title: Problems
+      type: object
+      required:
+      - dry_run
+      - rows
+      - valid
+      - created
+      - problems
+      title: ImportReport
+    ImportRequest:
+      properties:
+        csv:
+          type: string
+          maxLength: 900000
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Csv
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: true
+      type: object
+      required:
+      - csv
+      title: ImportRequest
+    ImportRowReport:
+      properties:
+        row:
+          type: integer
+          title: Row
+        company_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Company Name
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+      type: object
+      required:
+      - row
+      - company_name
+      - errors
+      title: ImportRowReport
     InviteCreate:
       properties:
         email:
@@ -10284,6 +11721,395 @@ components:
       - email
       - expires_at
       title: InvitedOut
+    LeadCreate:
+      properties:
+        company_name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Company Name
+        location_note:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Location Note
+        status:
+          $ref: '#/components/schemas/OpenStatus'
+          default: new
+        owner_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Owner Id
+        expected_value:
+          anyOf:
+          - type: string
+            pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+            examples:
+            - '13945.90'
+          - type: 'null'
+          title: Expected Value
+        next_follow_up_on:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Next Follow Up On
+        flagged:
+          type: boolean
+          title: Flagged
+          default: false
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Notes
+        first_note:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: First Note
+        contacts:
+          items:
+            $ref: '#/components/schemas/ContactIn'
+          type: array
+          maxItems: 20
+          minItems: 1
+          title: Contacts
+      type: object
+      required:
+      - company_name
+      - first_note
+      - contacts
+      title: LeadCreate
+    LeadDetail:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        company_name:
+          type: string
+          title: Company Name
+        location_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Location Note
+        status:
+          type: string
+          title: Status
+        owner_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Owner Id
+        expected_value:
+          anyOf:
+          - type: string
+            pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+            examples:
+            - '13945.90'
+          - type: 'null'
+          title: Expected Value
+        next_follow_up_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Next Follow Up On
+        flagged:
+          type: boolean
+          title: Flagged
+        lost_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Reason
+        won_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Won At
+        client_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+        last_activity_at:
+          type: string
+          format: date-time
+          title: Last Activity At
+        days_idle:
+          type: integer
+          title: Days Idle
+        staleness:
+          $ref: '#/components/schemas/Staleness'
+        needs_follow_up:
+          type: boolean
+          title: Needs Follow Up
+        main_contact:
+          anyOf:
+          - $ref: '#/components/schemas/ContactOut'
+          - type: 'null'
+        notes:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Notes
+        contacts:
+          items:
+            $ref: '#/components/schemas/ContactOut'
+          type: array
+          title: Contacts
+        activities:
+          items:
+            $ref: '#/components/schemas/ActivityOut'
+          type: array
+          title: Activities
+      type: object
+      required:
+      - id
+      - company_name
+      - location_note
+      - status
+      - owner_id
+      - expected_value
+      - next_follow_up_on
+      - flagged
+      - lost_reason
+      - won_at
+      - client_id
+      - last_activity_at
+      - days_idle
+      - staleness
+      - needs_follow_up
+      - main_contact
+      - notes
+      - contacts
+      - activities
+      title: LeadDetail
+    LeadLose:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: LeadLose
+    LeadOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        company_name:
+          type: string
+          title: Company Name
+        location_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Location Note
+        status:
+          type: string
+          title: Status
+        owner_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Owner Id
+        expected_value:
+          anyOf:
+          - type: string
+            pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+            examples:
+            - '13945.90'
+          - type: 'null'
+          title: Expected Value
+        next_follow_up_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Next Follow Up On
+        flagged:
+          type: boolean
+          title: Flagged
+        lost_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lost Reason
+        won_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Won At
+        client_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+        last_activity_at:
+          type: string
+          format: date-time
+          title: Last Activity At
+        days_idle:
+          type: integer
+          title: Days Idle
+        staleness:
+          $ref: '#/components/schemas/Staleness'
+        needs_follow_up:
+          type: boolean
+          title: Needs Follow Up
+        main_contact:
+          anyOf:
+          - $ref: '#/components/schemas/ContactOut'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - company_name
+      - location_note
+      - status
+      - owner_id
+      - expected_value
+      - next_follow_up_on
+      - flagged
+      - lost_reason
+      - won_at
+      - client_id
+      - last_activity_at
+      - days_idle
+      - staleness
+      - needs_follow_up
+      - main_contact
+      title: LeadOut
+    LeadSettingsOut:
+      properties:
+        stale_warn_days:
+          type: integer
+          title: Stale Warn Days
+        stale_bad_days:
+          type: integer
+          title: Stale Bad Days
+      type: object
+      required:
+      - stale_warn_days
+      - stale_bad_days
+      title: LeadSettingsOut
+    LeadSettingsUpdate:
+      properties:
+        stale_warn_days:
+          type: integer
+          maximum: 365.0
+          minimum: 1.0
+          title: Stale Warn Days
+        stale_bad_days:
+          type: integer
+          maximum: 730.0
+          minimum: 2.0
+          title: Stale Bad Days
+      type: object
+      required:
+      - stale_warn_days
+      - stale_bad_days
+      title: LeadSettingsUpdate
+    LeadUpdate:
+      properties:
+        company_name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Company Name
+        location_note:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Location Note
+        status:
+          $ref: '#/components/schemas/OpenStatus'
+          title: Status
+        owner_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Owner Id
+        expected_value:
+          anyOf:
+          - type: string
+            pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+            examples:
+            - '13945.90'
+          - type: 'null'
+          title: Expected Value
+        next_follow_up_on:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Next Follow Up On
+        flagged:
+          type: boolean
+          title: Flagged
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Notes
+      type: object
+      title: LeadUpdate
+    LeadWin:
+      properties:
+        client_code:
+          type: string
+          pattern: ^[A-Z0-9]{2,8}$
+          title: Client Code
+        client_name:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Client Name
+        timezone:
+          $ref: '#/components/schemas/ClientZone'
+          default: America/New_York
+      type: object
+      required:
+      - client_code
+      title: LeadWin
     LinkChange:
       properties:
         url:
@@ -10464,6 +12290,14 @@ components:
       required:
       - next
       title: NextStepOut
+    OpenStatus:
+      type: string
+      enum:
+      - new
+      - contacted
+      - interested
+      - not_now
+      title: OpenStatus
     OrderCancel:
       properties:
         expected_status:
@@ -12154,6 +13988,13 @@ components:
       - in_progress
       - finished
       title: StageStatus
+    Staleness:
+      type: string
+      enum:
+      - ok
+      - warn
+      - bad
+      title: Staleness
     Standing:
       type: string
       enum:
@@ -12164,6 +14005,16 @@ components:
       - soon
       - open
       title: Standing
+    Status:
+      type: string
+      enum:
+      - new
+      - contacted
+      - interested
+      - not_now
+      - won
+      - lost
+      title: Status
     StatusCount:
       properties:
         status:
