@@ -6,6 +6,7 @@ import { now } from '@/shared/lib/clock'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { ROUTE_LABEL } from '@/shared/lib/navMenu'
 import { useNotifications } from './useNotifications'
+import { bellLabel } from '@/domain/notifications/notifications.map'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { Btn, IconButton } from '@/shared/ui/Button'
 
@@ -24,7 +25,7 @@ export function TopBar({
 }) {
   const { me, tenant, theme, toggleTheme, roleLabel, can } = useSession()
   const navigate = useGo()
-  const { list, open: openAlerts } = useNotifications()
+  const { list, unread, open: openAlerts } = useNotifications()
 
   const worst = list.some((a) => a.sev === 'bad') ? 'var(--bad)' : 'var(--warn)'
   const label = ROUTE_LABEL[current]
@@ -94,13 +95,11 @@ export function TopBar({
 
       <IconButton
         className="ic"
-        label={
-          list.length ? `Notifications — ${list.length} need attention` : 'Notifications — nothing outstanding'
-        }
+        label={bellLabel(unread, list.length)}
         onClick={openAlerts}
       >
         🔔
-        {list.length ? <span className="dot" style={{ background: worst }} /> : null}
+        {list.length || unread ? <span className="dot" style={{ background: worst }} /> : null}
       </IconButton>
 
       <IconButton

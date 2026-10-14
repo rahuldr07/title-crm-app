@@ -6,10 +6,12 @@ import { useStaff } from '@/domain/people/roster'
 import { alerts } from '@/domain/alerts/alerts'
 import { useOrders } from '@/domain/orders/orders'
 import { useReportsBook } from '@/domain/reports/reportsBook'
+import { useNotificationBook } from '@/domain/notifications/notificationsBook'
 import { Empty } from '@/shared/ui/Banner'
 import { Row, Rows } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
 import { cx } from '@/shared/ui/style'
+import { NoticePanel } from './NoticePanel'
 
 export function useNotifications() {
   const { openModal, closeModal } = useUi()
@@ -18,10 +20,17 @@ export function useNotifications() {
   useStaff()
   useDepartments()
   useOrders()
-  const server = useReportsBook().server
+  useReportsBook()
+  const notices = useNotificationBook()
   const list = alerts()
+  const unread = notices.server ? notices.unread : 0
 
-  const open = () =>
+  const go = (route: string) => {
+    closeModal()
+    navigate({ to: `/${route}` })
+  }
+
+  const openSeed = () =>
     openModal({
       title: 'Notifications',
       body: list.length ? (
@@ -38,19 +47,14 @@ export function useNotifications() {
                 title={a.t}
                 detail={a.d}
                 right={<span className="gr">→</span>}
-                onClick={() => {
-                  closeModal()
-                  navigate({ to: `/${a.go}` })
-                }}
+                onClick={() => go(a.go)}
               />
             ))}
           </Rows>
-          {server ? null : (
-            <Note size="label" top={12}>
-              Going to {check.notify === 'admins' ? 'company admins' : check.notify}. Change who under
-              Link monitor.
-            </Note>
-          )}
+          <Note size="label" top={12}>
+            Going to {check.notify === 'admins' ? 'company admins' : check.notify}. Change who under
+            Link monitor.
+          </Note>
         </>
       ) : (
         <div className="empty py-6.5 px-2.5">
@@ -59,5 +63,7 @@ export function useNotifications() {
       ),
     })
 
-  return { list, open }
+  const openServer = () => openModal({ title: 'Notifications', body: <NoticePanel alerts={list} go={go} /> })
+
+  return { list, unread, open: notices.server ? openServer : openSeed }
 }
