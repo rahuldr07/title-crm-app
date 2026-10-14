@@ -1,0 +1,3 @@
+from titlecrm.modules.loans.loading import Deduction as Deduction
+from titlecrm.modules.loans.service import deductions_for as deductions_for
+from titlecrm.modules.loans.service import record_recoveries as record_recoveries

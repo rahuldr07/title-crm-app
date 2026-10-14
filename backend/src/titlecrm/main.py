@@ -39,6 +39,7 @@ from titlecrm.modules.counties.router import router as counties_router
 from titlecrm.modules.invoices.router import router as invoices_router
 from titlecrm.modules.leads.router import leads_router
 from titlecrm.modules.leave.router import router as leave_router
+from titlecrm.modules.loans.router import router as loans_router
 from titlecrm.modules.notifications.router import router as notifications_router
 from titlecrm.modules.orders.router import assignment_router as assignment_reads_router
 from titlecrm.modules.orders.router import quality_router
@@ -47,7 +48,9 @@ from titlecrm.modules.payroll.router import router as payroll_router
 from titlecrm.modules.payroll.router import slips_router as payslips_router
 from titlecrm.modules.permissions import capabilities_of
 from titlecrm.modules.permissions.router import router as permissions_router
+from titlecrm.modules.petty_cash.router import router as petty_cash_router
 from titlecrm.modules.privacy.router import router as privacy_router
+from titlecrm.modules.recruitment.router import router as recruitment_router
 from titlecrm.modules.reports.router import router as reports_router
 from titlecrm.modules.sla.router import router as sla_router
 from titlecrm.modules.sla.router import settings_router as sla_settings_router
@@ -135,6 +138,9 @@ ROUTERS = (
     platform_router,
     payroll_router,
     payslips_router,
+    loans_router,
+    petty_cash_router,
+    recruitment_router,
 )
 
 

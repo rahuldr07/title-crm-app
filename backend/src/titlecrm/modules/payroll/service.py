@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import insert
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, NotFound, refused
 from titlecrm.core.jobs import defer
+from titlecrm.modules.loans import record_recoveries
 from titlecrm.modules.payroll import loading, settling
 from titlecrm.modules.payroll.loading import (
     month_start,
@@ -301,6 +302,7 @@ async def approve_run(ctx: RequestContext, run_id: UUID) -> RunOut:
         made.append(slip_id)
         await ctx.db.execute(insert(Payslip).values(**values))
     totals = views.totals_record(plan.totals)
+    await record_recoveries(ctx, run.period_month, run.id, [p.payee.id for p in plan.people])
     run.status = RunStatus.APPROVED
     run.approved_at = ctx.now
     run.approved_by_id = ctx.user_id

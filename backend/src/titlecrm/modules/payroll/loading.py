@@ -15,6 +15,7 @@ from titlecrm.core.errors import Conflict, NotFound, refused
 from titlecrm.modules.attendance import MonthFacts, pay_facts
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.leave import LeaveOnDay, pay_leave
+from titlecrm.modules.loans import Deduction, deductions_for
 from titlecrm.modules.payroll.models import (
     Adjustment,
     AdjustmentKind,
@@ -159,14 +160,16 @@ def structure_for(
     return max(chosen, key=lambda r: r.effective_on).spec
 
 
-def to_adjustments(rows: Sequence[Adjustment], declared: Decimal) -> pay.Adjustments:
+def to_adjustments(
+    rows: Sequence[Adjustment], declared: Decimal, loans: Sequence[Deduction] = ()
+) -> pay.Adjustments:
     def pick(kind: AdjustmentKind) -> tuple[pay.Entry, ...]:
         return tuple(pay.Entry(r.label, r.amount) for r in rows if r.kind is kind)
 
     return pay.Adjustments(
         pick(AdjustmentKind.ARREARS),
         pick(AdjustmentKind.REIMBURSEMENT),
-        pick(AdjustmentKind.DEDUCTION),
+        (*pick(AdjustmentKind.DEDUCTION), *(pay.Entry(d.label, d.amount) for d in loans)),
         declared,
     )
 
@@ -229,6 +232,12 @@ async def salary_in_settlement(ctx: RequestContext, month: date) -> set[UUID]:
     return {r.staff_member_id for r in rows if not r.outputs.get("salary_paid_in_run", False)}
 
 
+async def loan_deductions(
+    ctx: RequestContext, period: str, ids: Collection[UUID]
+) -> dict[UUID, list[Deduction]]:
+    return await deductions_for(ctx, period, ids)
+
+
 async def today_in_staff_zone(ctx: RequestContext) -> date:
     return local_date(ctx.now, zone(await staff_zone(ctx)))
 
@@ -258,6 +267,7 @@ async def load_scene(
     leave: dict[UUID, list[LeaveOnDay]] = defaultdict(list)
     for item in await pay_leave(ctx, ids, month, last):
         leave[item.staff_member_id].append(item)
+    owed = await loan_deductions(ctx, month_key(month), ids)
     return Scene(
         month=month,
         last=last,
@@ -269,7 +279,9 @@ async def load_scene(
         facts=await pay_facts(ctx, ids, month, last),
         leave={k: tuple(v) for k, v in leave.items()},
         adjustments={
-            p.id: to_adjustments(by_person.get(p.id, []), declared.get(p.id, Decimal(0)))
+            p.id: to_adjustments(
+                by_person.get(p.id, []), declared.get(p.id, Decimal(0)), owed.get(p.id, [])
+            )
             for p in people
         },
         declared=declared,

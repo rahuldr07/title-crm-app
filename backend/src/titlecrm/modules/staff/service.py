@@ -85,6 +85,10 @@ TAKEN = {
         "staff.code_taken",
         "Someone here already has that employee code.",
     ),
+    "uq_staff_members_tenant_id_candidate_id": (
+        "staff.candidate_joined",
+        "This candidate has already joined.",
+    ),
     **dict.fromkeys(
         (
             "uq_staff_pay_details_pan_lookup",
@@ -217,17 +221,30 @@ def _check_dates(joined: date | None, born: date | None, today: date) -> None:
         )
 
 
-async def create_staff(ctx: RequestContext, body: StaffCreate) -> StaffOut:
+async def create_staff(
+    ctx: RequestContext, body: StaffCreate, candidate: UUID | None = None
+) -> StaffOut:
     ctx.require("people.manage")
     await ctx.set_command("staff.create")
+    return await hire_staff(ctx, body, candidate)
+
+
+async def hire_staff(
+    ctx: RequestContext, body: StaffCreate, candidate: UUID | None = None
+) -> StaffOut:
     _check_dates(body.joined_on, body.born_on, today_in(ctx))
     wanted = await _live_departments(ctx, body.department_ids)
+    origin = Origin.ADDED if candidate is None else Origin.HIRED
     made = StaffMember(
-        id=uuid7(), tenant_id=ctx.tenant_id, origin=Origin.ADDED, **_fields(body, only_set=False)
+        id=uuid7(),
+        tenant_id=ctx.tenant_id,
+        origin=origin,
+        candidate_id=candidate,
+        **_fields(body, only_set=False),
     )
     await _unique(ctx, lambda: _store(ctx, made))
     await _write_departments(ctx, made, wanted)
-    await _event(ctx, made.id, EventKind.CREATED, {"origin": Origin.ADDED.value})
+    await _event(ctx, made.id, EventKind.CREATED, {"origin": origin.value})
     return await one(ctx, made)
 
 

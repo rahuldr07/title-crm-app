@@ -15,3 +15,9 @@ from titlecrm.modules.staff.queries import members_in_departments as members_in_
 from titlecrm.modules.staff.queries import pay_identifiers as pay_identifiers
 from titlecrm.modules.staff.queries import payees as payees
 from titlecrm.modules.staff.queries import placement_roster as placement_roster
+from titlecrm.modules.staff.schemas import Code as Code
+from titlecrm.modules.staff.schemas import Email as Email
+from titlecrm.modules.staff.schemas import Phone as Phone
+from titlecrm.modules.staff.schemas import StaffCreate as StaffCreate
+from titlecrm.modules.staff.schemas import StaffOut as StaffOut
+from titlecrm.modules.staff.service import hire_staff as hire_staff
