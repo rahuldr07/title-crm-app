@@ -21,6 +21,7 @@ FULL = (
     "dashboard.view",
     "badges.view",
     "orders.view",
+    "orders.view.all",
     "orders.create",
     "orders.move",
     "pricing",
@@ -308,7 +309,7 @@ def test_each_badge_follows_its_own_visibility(served: Served, tenant: UUID) -> 
         "broken_links": None,
         "unbilled": None,
     }
-    orders = admin(served, tenant, "badges.view", "orders.view")
+    orders = admin(served, tenant, "badges.view", "orders.view", "orders.view.all")
     assert orders.get("/api/badges").json()["past_due"] == 0
     unpriced = admin(served, tenant, "badges.view", "invoices.view")
     assert unpriced.get("/api/badges").json()["unbilled"] is None
@@ -447,7 +448,7 @@ async def test_a_poll_does_not_keep_the_session_alive(
         )
     polled = client.get("/api/badges", headers={"x-poll": "1"})
     assert polled.status_code == 200
-    assert polled.json()["past_due"] is None
+    assert polled.json()["past_due"] == 0
     assert client.get("/api/dashboard", headers={"x-poll": "1"}).status_code == 403
     with owner.begin() as db:
         db.execute(

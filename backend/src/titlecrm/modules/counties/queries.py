@@ -1,4 +1,5 @@
 from collections import defaultdict
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -102,6 +103,11 @@ async def link_checks(ctx: RequestContext) -> LinkChecksOut:
 async def require_county(ctx: RequestContext, county_id: UUID) -> None:
     if await ctx.db.get(County, county_id) is None:
         raise NotFound("counties.not_found", "There is no such county.")
+
+
+async def county_states(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, str]:
+    rows = await ctx.db.execute(select(County.id, County.state).where(County.id.in_(list(ids))))
+    return dict(rows.tuples().all())
 
 
 def _failing() -> list[object]:

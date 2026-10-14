@@ -35,6 +35,7 @@ PEOPLE: dict[UUID, UUID] = {}
 ORDERS = "/api/orders"
 ALL = (
     "orders.view",
+    "orders.view.all",
     "orders.create",
     "orders.move",
     "orders.cancel",
@@ -410,11 +411,11 @@ def test_capabilities_gate_every_route_and_pricing_hides_the_fee(
         others = tuple(c for c in ALL if c != held)
         admin(served, tenant, *others)
         assert problem(action()) == (403, "permissions.missing"), held
-    admin(served, tenant, "orders.view")
+    admin(served, tenant, "orders.view", "orders.view.all")
     detail = http.get(f"{ORDERS}/{order['id']}").json()
     assert (detail["fee"], detail["fee_breakdown"]) == (None, None)
     assert http.get(ORDERS).json()[0]["fee"] is None
-    admin(served, tenant, "orders.view", "pricing")
+    admin(served, tenant, "orders.view", "orders.view.all", "pricing")
     assert http.get(f"{ORDERS}/{order['id']}").json()["fee"] == "30.00"
 
 
@@ -478,6 +479,7 @@ async def test_two_people_moving_the_same_order_at_once_one_wins_and_one_gets_40
             {
                 "orders.create",
                 "orders.move",
+                "orders.view.all",
                 "clients.manage",
                 "rates.manage",
                 "settings.workflow.manage",
@@ -503,6 +505,7 @@ async def test_two_people_moving_the_same_order_at_once_one_wins_and_one_gets_40
         await sla_service.create_promise_rule(
             scoped, PromiseRuleCreate(client_id=made.id, product_id=product.id, promise_hours=24)
         )
+    async with transaction(company_engine, setup) as scoped:
         order = await service.create_order(
             scoped,
             OrderCreate(
@@ -749,7 +752,7 @@ def test_changing_the_clock_needs_the_manage_permission_and_valid_values(
         403,
         "permissions.missing",
     )
-    nothing = admin(served, tenant, "orders.view")
+    nothing = admin(served, tenant, "orders.view", "orders.view.all")
     assert problem(nothing.get(SETTINGS)) == (403, "permissions.missing")
     full = admin(served, tenant)
     backwards = {"business_start": "18:00", "business_end": "09:00"}
@@ -971,11 +974,11 @@ def test_the_rate_card_id_is_hidden_without_pricing_like_the_fee(
     http = admin(served, tenant)
     order = create(http, seed(http))
     assert order["rate_card_id"] is not None
-    admin(served, tenant, "orders.view")
+    admin(served, tenant, "orders.view", "orders.view.all")
     detail = http.get(f"{ORDERS}/{order['id']}").json()
     assert (detail["fee"], detail["fee_breakdown"], detail["rate_card_id"]) == (None, None, None)
     assert http.get(ORDERS).json()[0]["rate_card_id"] is None
-    admin(served, tenant, "orders.view", "pricing")
+    admin(served, tenant, "orders.view", "orders.view.all", "pricing")
     assert http.get(f"{ORDERS}/{order['id']}").json()["rate_card_id"] == order["rate_card_id"]
 
 

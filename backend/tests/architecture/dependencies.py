@@ -36,7 +36,7 @@ MAY_IMPORT = {
 USES = {
     "leave": {"attendance"},
     "payroll": {"attendance", "leave", "loans"},
-    "assignment": {"attendance", "leave", "sla"},
+    "assignment": {"leave"},
     "orders": {"sla", "assignment"},
     "intake": {"orders"},
     "invoices": {"orders"},

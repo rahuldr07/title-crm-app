@@ -29,6 +29,7 @@ ZONE = ZoneInfo("America/New_York")
 PIPELINE = ["wip", "search_qc", "typing", "typing_qc", "rts", "upload", "sent"]
 ALL = (
     "orders.view",
+    "orders.view.all",
     "orders.create",
     "orders.move",
     "orders.reopen",
@@ -458,7 +459,9 @@ def test_each_capability_is_needed_and_amounts_need_pricing(
                     path, **({"json": body} if body is not None else {})
                 )
                 assert problem(answer) == (403, "permissions.missing"), (capability, path)
-    assert admin(served, tenant, "orders.view").get(f"{ORDERS}").status_code == 200
+    assert (
+        admin(served, tenant, "orders.view", "orders.view.all").get(f"{ORDERS}").status_code == 200
+    )
 
 
 def test_orders_still_hide_the_fee_without_pricing(
@@ -467,7 +470,7 @@ def test_orders_still_hide_the_fee_without_pricing(
     http = admin(served, tenant)
     ids = seed(http)
     deliver(http, ids)
-    blind = admin(served, tenant, "orders.view", "invoices.view")
+    blind = admin(served, tenant, "orders.view", "orders.view.all", "invoices.view")
     assert blind.get(ORDERS).json()[0]["fee"] is None
     assert problem(blind.get(INVOICES)) == (403, "permissions.missing")
 

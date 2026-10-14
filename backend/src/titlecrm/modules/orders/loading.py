@@ -1,7 +1,8 @@
 from datetime import timedelta
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
@@ -16,7 +17,12 @@ STAGE_ORDER = list(Stage)
 
 
 def visible_orders(ctx: RequestContext) -> Select[tuple[Order]]:
-    return select(Order)
+    if "orders.view.all" in ctx.capabilities:
+        return select(Order)
+    mine = select(OrderStage.order_id).where(
+        or_(OrderStage.assignee_id == ctx.user_id, OrderStage.finished_by_id == ctx.user_id)
+    )
+    return select(Order).where(Order.id.in_(mine))
 
 
 async def lock_order(ctx: RequestContext, order_id: UUID) -> Order:
@@ -29,6 +35,22 @@ async def lock_order(ctx: RequestContext, order_id: UUID) -> Order:
     if found is None:
         raise NotFound("orders.not_found", "There is no such order.")
     return found
+
+
+async def record_event(
+    ctx: RequestContext, order_id: UUID, kind: rules.EventKind, **fields: Any
+) -> None:
+    ctx.db.add(
+        OrderEvent(
+            tenant_id=ctx.tenant_id,
+            order_id=order_id,
+            kind=kind,
+            actor_id=ctx.user_id,
+            occurred_at=ctx.now,
+            data=fields.pop("data", {}),
+            **fields,
+        )
+    )
 
 
 async def load_statuses(ctx: RequestContext) -> tuple[rules.Status, ...]:

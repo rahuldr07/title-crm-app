@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from titlecrm.core.context import RequestContext
 from titlecrm.core.crypto import fingerprint, seal, unseal
 from titlecrm.core.errors import Conflict, Invalid, NotFound, refused
+from titlecrm.core.jobs import defer
 from titlecrm.core.security import record
 from titlecrm.modules.auth import (
     create_invited_account,
@@ -70,6 +71,7 @@ from titlecrm.modules.staff.schemas import (
     StaffUpdate,
 )
 
+REPLACE_JOB = "orders.replace_unavailable_staff"
 TAKEN = {
     "uq_staff_members_tenant_id_work_email": (
         "staff.email_taken",
@@ -325,6 +327,12 @@ async def _clean_up(ctx: RequestContext, found: StaffMember, why: str) -> None:
     found.cleanup_requested_at = ctx.now
     found.cleanup_done_at = None
     await ctx.db.flush()
+    await defer(
+        ctx,
+        REPLACE_JOB,
+        staff_id=found.id,
+        queueing_lock=f"{REPLACE_JOB}:{ctx.tenant_id}:{found.id}",
+    )
     await _event(
         ctx,
         found.id,

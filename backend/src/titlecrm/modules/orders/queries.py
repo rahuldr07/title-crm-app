@@ -8,11 +8,14 @@ from uuid import UUID
 from sqlalchemy import Select, String, cast, func, literal, literal_column, or_, select, tuple_
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Forbidden, NotFound
+from titlecrm.modules.assignment import ADVICE, Pick, diagnose, load_world, trace_json
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.loading import present_detail, shape, visible_orders
 from titlecrm.modules.orders.models import Order, OrderRating, OrderStage
+from titlecrm.modules.orders.placement import CLOSED, facts_of, load_counts
 from titlecrm.modules.orders.ratings import (
     FIGURES,
     figures_of,
@@ -25,8 +28,15 @@ from titlecrm.modules.orders.ratings import (
 )
 from titlecrm.modules.orders.rules import CANCELED, SENT
 from titlecrm.modules.orders.schemas import (
+    CapacityOut,
+    CapacityRow,
     ClientQuality,
+    DayFilter,
     DepartmentQuality,
+    ExceptionGroup,
+    ExceptionsOut,
+    ExceptionStage,
+    MyWorkOut,
     OrderDetail,
     OrderFilter,
     OrderOut,
@@ -36,8 +46,11 @@ from titlecrm.modules.orders.schemas import (
     QualitySettingsOut,
     RatingEntry,
     RatingOut,
+    WorkFilter,
+    WorkItem,
 )
 from titlecrm.modules.sla import load_calendar
+from titlecrm.modules.staff import account_of_member, member_of_account
 
 
 def _like(text: str) -> str:
@@ -295,3 +308,141 @@ async def late_orders(ctx: RequestContext, since: datetime) -> list[LateOrder]:
         .order_by(Order.due_at, Order.id)
     )
     return [LateOrder(row.id, row.number, row.due_at) for row in rows]
+
+
+async def exceptions(ctx: RequestContext) -> ExceptionsOut:
+    ctx.require("assign.view")
+    world = await load_world(ctx)
+    day = world.plan_day
+    loads = await load_counts(ctx, {day})
+    open_orders = list(
+        await ctx.db.scalars(
+            select(Order)
+            .where(
+                Order.status_code.not_in(CLOSED),
+                Order.id.in_(
+                    select(OrderStage.order_id).where(
+                        OrderStage.assignee_id.is_(None),
+                        OrderStage.status != rules.StageStatus.FINISHED,
+                    )
+                ),
+            )
+            .order_by(Order.due_at, Order.id)
+        )
+    )
+    stages: dict[UUID, list[OrderStage]] = defaultdict(list)
+    for row in await ctx.db.scalars(
+        select(OrderStage).where(OrderStage.order_id.in_([o.id for o in open_orders]))
+    ):
+        stages[row.order_id].append(row)
+    grouped: dict[str, list[ExceptionStage]] = defaultdict(list)
+    ready = 0
+    for order in open_orders:
+        facts = facts_of(order, stages[order.id])
+        for held in facts.stages:
+            if held.finished or held.assignee is not None:
+                continue
+            found = diagnose(world, facts, held.stage, loads, day)
+            if isinstance(found, Pick):
+                ready += 1
+                continue
+            row = next(s for s in stages[order.id] if s.stage.value == held.stage)
+            grouped[found.cause.value].append(
+                ExceptionStage(
+                    order_id=order.id,
+                    number=order.number,
+                    client_id=order.client_id,
+                    stage=row.stage,
+                    detail=found.detail,
+                    rule=found.rule,
+                    received_at=order.received_at,
+                    due_at=order.due_at,
+                    checkpoint_at=row.checkpoint_at,
+                    trace=trace_json(found.trace),
+                )
+            )
+    groups = [
+        ExceptionGroup(
+            cause=cause.value,
+            title=ADVICE[cause][0],
+            advice=ADVICE[cause][1],
+            count=len(grouped[cause.value]),
+            stages=grouped[cause.value],
+        )
+        for cause in ADVICE
+        if grouped.get(cause.value)
+    ]
+    return ExceptionsOut(day=day, total=sum(g.count for g in groups), ready=ready, groups=groups)
+
+
+async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
+    ctx.require("assign.view")
+    first = wanted.day
+    world = await load_world(ctx, {first} if first else ())
+    day = first or world.plan_day
+    loads = await load_counts(ctx, {day})
+    return CapacityOut(
+        day=day,
+        people=[
+            CapacityRow(
+                staff_member_id=p.member_id,
+                account_id=p.account_id,
+                name=p.name,
+                departments=sorted(p.departments),
+                target=p.target,
+                load=loads.get((p.account_id, day), 0),
+                room=max(0, p.target - loads.get((p.account_id, day), 0)),
+                available=world.availability.free(p.member_id, day),
+            )
+            for p in world.people
+        ],
+    )
+
+
+async def my_work(ctx: RequestContext, wanted: WorkFilter) -> MyWorkOut:
+    ctx.require("assign.own")
+    mine = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
+    member = wanted.staff_member_id or mine
+    if wanted.staff_member_id not in (None, mine):
+        ctx.require("assign.view")
+    zone_name = await staff_zone(ctx)
+    day = wanted.day or local_date(ctx.now, zone(zone_name))
+    account = None
+    if member is not None:
+        account = await account_of_member(ctx, member)
+    rows: list[tuple[OrderStage, Order]] = []
+    if account is not None:
+        found = await ctx.db.execute(
+            select(OrderStage, Order)
+            .join(Order, Order.id == OrderStage.order_id)
+            .where(
+                OrderStage.assignee_id == account,
+                OrderStage.planned_on == day,
+                OrderStage.status != rules.StageStatus.FINISHED,
+                Order.status_code.not_in(CLOSED),
+            )
+            .order_by(OrderStage.checkpoint_at.nulls_last(), Order.due_at, Order.id)
+        )
+        rows = list(found.tuples().all())
+    world = await load_world(ctx)
+    person = next((p for p in world.people if p.member_id == member), None)
+    return MyWorkOut(
+        day=day,
+        staff_member_id=member,
+        target=person.target if person else None,
+        load=len(rows),
+        items=[
+            WorkItem(
+                order_id=order.id,
+                number=order.number,
+                stage=stage.stage,
+                status=stage.status,
+                planned_on=day,
+                checkpoint_at=stage.checkpoint_at,
+                due_at=order.due_at,
+                order_status=order.status_code,
+                placement_source=stage.placement_source,
+            )
+            for stage, order in rows
+        ],
+    )

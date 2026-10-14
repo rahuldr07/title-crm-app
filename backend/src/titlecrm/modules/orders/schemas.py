@@ -13,7 +13,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from titlecrm.core.schemas import Instant, IsoDay, Money, NotBool, Text
+from titlecrm.core.schemas import Day, Instant, IsoDay, Money, NotBool, Text
 from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Standing, Tier
 from titlecrm.modules.sla import SlaStanding
 
@@ -81,6 +81,15 @@ class StageOut(BaseModel):
     finished_at: Instant | None
     finished_by_id: UUID | None
     checkpoint_at: Instant | None
+    assignee_id: UUID | None
+    planned_on: Day | None
+    placed_by_id: UUID | None
+    placed_at: Instant | None
+    placement_source: str | None
+    placement_reason: str | None
+    override_reason: str | None
+    overridden: list[str]
+    placement_trace: list[dict[str, Any]]
 
 
 class EventOut(BaseModel):
@@ -253,3 +262,91 @@ class RatingEntry(BaseModel):
     lowest_criterion: str | None
     note: str | None
     rated_at: Instant
+
+
+class StageAssign(BaseModel):
+    staff_member_id: UUID
+    planned_on: IsoDay | None = None
+    confirm: Annotated[list[Annotated[Text, Field(max_length=60)]], Field(max_length=10)] = []
+    override_reason: Reason | None = None
+
+
+class ExceptionStage(BaseModel):
+    order_id: UUID
+    number: str
+    client_id: UUID
+    stage: Stage
+    detail: str
+    rule: str
+    received_at: Instant
+    due_at: Instant
+    checkpoint_at: Instant | None
+    trace: list[dict[str, Any]]
+
+
+class ExceptionGroup(BaseModel):
+    cause: str
+    title: str
+    advice: str
+    count: int
+    stages: list[ExceptionStage]
+
+
+class ExceptionsOut(BaseModel):
+    day: Day
+    total: int
+    ready: int
+    groups: list[ExceptionGroup]
+
+
+class CapacityRow(BaseModel):
+    staff_member_id: UUID
+    account_id: UUID
+    name: str
+    departments: list[str]
+    target: int
+    load: int
+    room: int
+    available: bool
+
+
+class CapacityOut(BaseModel):
+    day: Day
+    people: list[CapacityRow]
+
+
+class WorkItem(BaseModel):
+    order_id: UUID
+    number: str
+    stage: Stage
+    status: StageStatus
+    planned_on: Day
+    checkpoint_at: Instant | None
+    due_at: Instant
+    order_status: str
+    placement_source: str | None
+
+
+class MyWorkOut(BaseModel):
+    day: Day
+    staff_member_id: UUID | None
+    target: int | None
+    load: int
+    items: list[WorkItem]
+
+
+class WorkFilter(BaseModel):
+    day: IsoDay | None = None
+    staff_member_id: UUID | None = None
+
+
+class DayFilter(BaseModel):
+    day: IsoDay | None = None
+
+
+class ReplaceOut(BaseModel):
+    placed: int
+    replaced: int
+    cleared: int
+    kept: int
+    carried: int

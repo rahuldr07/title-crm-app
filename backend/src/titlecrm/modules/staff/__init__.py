@@ -5,8 +5,11 @@ from titlecrm.modules.staff.privacy import erase_employment_record as erase_empl
 from titlecrm.modules.staff.privacy import export_person as export_person
 from titlecrm.modules.staff.privacy import member_facts as member_facts
 from titlecrm.modules.staff.queries import Colleague as Colleague
+from titlecrm.modules.staff.queries import account_of_member as account_of_member
 from titlecrm.modules.staff.queries import colleagues as colleagues
 from titlecrm.modules.staff.queries import department_names as department_names
+from titlecrm.modules.staff.queries import existing_members as existing_members
 from titlecrm.modules.staff.queries import lock_departments as lock_departments
 from titlecrm.modules.staff.queries import member_of_account as member_of_account
 from titlecrm.modules.staff.queries import members_in_departments as members_in_departments
+from titlecrm.modules.staff.queries import placement_roster as placement_roster

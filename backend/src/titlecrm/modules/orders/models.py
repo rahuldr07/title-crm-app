@@ -1,9 +1,10 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, Text, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
@@ -109,9 +110,37 @@ class OrderStage(CompanyRecord):
     __table_args__ = company_table_args(
         ForeignKeyConstraint(["tenant_id", "order_id"], ["orders.tenant_id", "orders.id"]),
         to_account("finished_by_id"),
+        to_account("assignee_id"),
+        to_account("placed_by_id"),
         UniqueConstraint("tenant_id", "order_id", "stage"),
         one_of("stage", Stage),
         one_of("status", StageStatus),
+        CheckConstraint(
+            "placement_source IN ('auto', 'manual', 'replaced')", name="placement_source"
+        ),
+        CheckConstraint(
+            "(assignee_id IS NULL) = (planned_on IS NULL)"
+            " AND (assignee_id IS NULL) = (placed_at IS NULL)"
+            " AND (assignee_id IS NULL) = (placement_source IS NULL)",
+            name="placed_together",
+        ),
+        CheckConstraint(
+            "assignee_id IS NOT NULL OR (override_reason IS NULL AND cardinality(overridden) = 0)",
+            name="override_needs_placement",
+        ),
+        Index(
+            "ix_order_stages_tenant_id_assignee_id_planned_on",
+            "tenant_id",
+            "assignee_id",
+            "planned_on",
+            postgresql_where=text("assignee_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_order_stages_tenant_id_planned_on",
+            "tenant_id",
+            "planned_on",
+            postgresql_where=text("assignee_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "(status = 'finished') = (finished_at IS NOT NULL)", name="finished_has_time"
         ),
@@ -124,6 +153,17 @@ class OrderStage(CompanyRecord):
     finished_at: Mapped[datetime | None]
     finished_by_id: Mapped[UUID | None]
     checkpoint_at: Mapped[datetime | None]
+    assignee_id: Mapped[UUID | None]
+    planned_on: Mapped[date | None]
+    placed_by_id: Mapped[UUID | None]
+    placed_at: Mapped[datetime | None]
+    placement_source: Mapped[str | None]
+    placement_reason: Mapped[str | None]
+    override_reason: Mapped[str | None]
+    overridden: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
+    placement_trace: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
 
 
 class OrderEvent(CompanyRecord):

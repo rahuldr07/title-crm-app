@@ -27,9 +27,14 @@ STAFF = frozenset(
         "notifications.own",
         "leave.request",
         "privacy.request",
+        "orders.view",
+        "assign.own",
     }
 )
 LEAD = STAFF | {
+    "assign.view",
+    "assign.manage",
+    "orders.view.all",
     "dashboard.view",
     "people.view",
     "departments.view",
@@ -41,6 +46,7 @@ LEAD = STAFF | {
     "attendance.approve_swaps",
 }
 ADMIN = LEAD | {
+    "assign.rules.manage",
     "attendance.manage",
     "leave.manage",
     "privacy.requests.manage",

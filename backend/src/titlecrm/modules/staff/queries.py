@@ -7,6 +7,7 @@ from sqlalchemy import or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
+from titlecrm.modules.auth import account_statuses
 from titlecrm.modules.staff.loading import (
     ctc_entries,
     department_rows,
@@ -164,3 +165,76 @@ async def lock_departments(ctx: RequestContext, ids: Collection[UUID]) -> dict[U
         .with_for_update(of=Department, key_share=True)
     )
     return {row.id: row.name for row in rows}
+
+
+@dataclass(frozen=True, slots=True)
+class PlacementPerson:
+    member_id: UUID
+    account_id: UUID
+    name: str
+    departments: frozenset[str]
+    target: int
+
+
+@dataclass(frozen=True, slots=True)
+class PlacementRoster:
+    people: tuple[PlacementPerson, ...]
+    pairs: dict[str, str]
+    names: dict[str, str]
+    auto_stages: frozenset[str]
+
+
+async def placement_roster(ctx: RequestContext) -> PlacementRoster:
+    members = list(
+        await ctx.db.scalars(
+            select(StaffMember)
+            .where(
+                StaffMember.account_id.is_not(None),
+                StaffMember.employment_status != EmploymentStatus.LEFT,
+            )
+            .order_by(StaffMember.created_at, StaffMember.id)
+        )
+    )
+    live = {
+        account
+        for account, status in (
+            await account_statuses(ctx, [m.account_id for m in members if m.account_id])
+        ).items()
+        if status == "active"
+    }
+    departments = list(
+        await ctx.db.scalars(select(Department).where(Department.retired_at.is_(None)))
+    )
+    codes = {d.id: d.code for d in departments}
+    held: dict[UUID, set[str]] = {}
+    links = await ctx.db.execute(
+        select(StaffDepartment.staff_member_id, StaffDepartment.department_id)
+    )
+    for member, department in links:
+        if department in codes:
+            held.setdefault(member, set()).add(codes[department])
+    return PlacementRoster(
+        people=tuple(
+            PlacementPerson(
+                m.id, m.account_id, m.full_name, frozenset(held.get(m.id, ())), m.daily_target_count
+            )
+            for m in members
+            if m.account_id in live
+        ),
+        pairs={
+            d.code: codes[d.qc_of_department_id]
+            for d in departments
+            if d.qc_of_department_id in codes
+        },
+        names={d.code: d.name for d in departments},
+        auto_stages=frozenset(d.code for d in departments if d.is_auto_assigned),
+    )
+
+
+async def account_of_member(ctx: RequestContext, member: UUID) -> UUID | None:
+    return await ctx.db.scalar(select(StaffMember.account_id).where(StaffMember.id == member))
+
+
+async def existing_members(ctx: RequestContext, ids: Collection[UUID]) -> set[UUID]:
+    rows = await ctx.db.scalars(select(StaffMember.id).where(StaffMember.id.in_(list(ids))))
+    return set(rows)

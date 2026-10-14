@@ -762,6 +762,25 @@ request never waits behind the nightly re-placement for longer than that.
 - Two people in one department file leave at the same moment in "block" mode. The department lock
   makes one of them see the other's request.
 
+### The assignment engine
+
+- `order_stages` holds the placement (`assignee_id`, `planned_on`, source, trace, override reason). A
+  trigger refuses a change to either column unless `lock_assignment()` is held in the transaction, and
+  `create_order`, a move that starts a stage, the manual place commands and the replace job take it first.
+- `assignment` is the planner and owns rules, levels and settings. `load_world(ctx)` reads them, the
+  roster (`staff.placement_roster`) and `leave.available_on` for the plan day, and returns a frozen
+  `World`. `orders.placement` reads the stages and the per-person per-day load and calls the pure
+  `assignment.rules`. `assignment` never reads `orders`, and does not use `sla`.
+- Hard blocks (department membership, self-review in both directions) go through
+  `core.floors.hard_block` and have no override path. Soft blocks (availability, daily target,
+  state, county and product coverage, custom block and cover rules) answer 409 `assignment.soft_block` with
+  the codes in `confirm`; the resend carries the codes and a reason, stored on the stage and in the event.
+- Load is one definition: stages placed on a person for a staff-zone day on orders that are not
+  cancelled, finished or not. The pick is the lowest load over target as an exact fraction, then roster
+  order (`staff_members.created_at, id`), so it is deterministic. A target of 0 never takes work.
+- `visible_orders` shows holders of `orders.view.all` every order and everyone else only the orders where
+  they hold or finished a stage.
+
 ## 7. Jobs
 
 ### Queueing

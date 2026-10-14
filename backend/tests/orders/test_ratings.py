@@ -20,7 +20,14 @@ from titlecrm.core.dependencies import Identity, identity
 RATE = "quality.rate"
 VIEW = "quality.view"
 OWN = "quality.own"
-OPS = ("orders.view", "orders.create", "orders.move", "clients.manage", "rates.manage")
+OPS = (
+    "orders.view",
+    "orders.view.all",
+    "orders.create",
+    "orders.move",
+    "clients.manage",
+    "rates.manage",
+)
 SETUP = tuple(ALL)
 __all__ = ["served"]
 CODES = count(1)
@@ -44,7 +51,7 @@ def acting(
     served: tuple[FastAPI, TestClient], tenant: UUID, who: UUID, *capabilities: str
 ) -> TestClient:
     app, http = served
-    held = Identity(tenant, UserActor(who), frozenset(capabilities))
+    held = Identity(tenant, UserActor(who), frozenset((*capabilities, "orders.view.all")))
     app.dependency_overrides[identity] = lambda: held
     return http
 
@@ -94,7 +101,7 @@ def test_a_qc_person_rates_the_searcher_and_the_pairing_is_stored(
     served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
 ) -> None:
     order = up_to_search_qc(served, tenant, crew)
-    http = acting(served, tenant, crew.checker, RATE, "orders.view")
+    http = acting(served, tenant, crew.checker, RATE, "orders.view", "orders.view.all")
     made = rate(http, order, accuracy=5, completeness=4, format=4, note="Index spelling")
     assert made.status_code == 200, made.text
     body = made.json()
@@ -163,7 +170,7 @@ def test_a_second_rating_revises_and_keeps_the_history(
     served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
 ) -> None:
     order = up_to_search_qc(served, tenant, crew)
-    http = acting(served, tenant, crew.checker, RATE, "orders.view")
+    http = acting(served, tenant, crew.checker, RATE, "orders.view", "orders.view.all")
     rate(http, order, accuracy=2, completeness=2, format=2)
     again = rate(http, order, accuracy=4, completeness=4, format=4, note="Second look").json()
     assert (again["revision"], again["overall"], again["defect"]) == (2, "4.00", False)
@@ -407,7 +414,7 @@ def test_staff_see_only_their_own_statistics_and_viewers_see_all(
 def test_statistics_need_a_quality_capability(
     served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
 ) -> None:
-    http = acting(served, tenant, crew.searcher, "orders.view")
+    http = acting(served, tenant, crew.searcher, "orders.view", "orders.view.all")
     for path in ("people", "departments", "clients", "entries"):
         assert problem(http.get(f"/api/quality/{path}")) == (403, "permissions.missing")
 
@@ -415,7 +422,15 @@ def test_statistics_need_a_quality_capability(
 def test_a_range_outside_the_calendar_is_refused_not_a_crash(
     served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
 ) -> None:
-    http = acting(served, tenant, crew.checker, "quality.view", "quality.own", "orders.view")
+    http = acting(
+        served,
+        tenant,
+        crew.checker,
+        "quality.view",
+        "quality.own",
+        "orders.view",
+        "orders.view.all",
+    )
     for path in ("people", "departments", "clients", "entries"):
         for since in ("0001-01-01", "9999-12-31"):
             assert http.get(f"/api/quality/{path}", params={"since": since}).status_code == 422
@@ -446,7 +461,9 @@ def test_a_company_cannot_see_or_rate_another_companys_orders(
 ) -> None:
     order = up_to_search_qc(served, tenant, crew)
     rate(acting(served, tenant, crew.checker, RATE), order)
-    stranger = acting(served, other_tenant, crew.checker, RATE, VIEW, OWN, "orders.view")
+    stranger = acting(
+        served, other_tenant, crew.checker, RATE, VIEW, OWN, "orders.view", "orders.view.all"
+    )
     assert problem(rate(stranger, order)) == (404, "orders.not_found")
     assert problem(stranger.get(f"{ORDERS}/{order['id']}/ratings")) == (404, "orders.not_found")
     assert stranger.get("/api/quality/people").json() == []

@@ -15,7 +15,7 @@ BACKEND = Path(__file__).parents[2]
 SCANNED = {".py", ".toml", ".yml", ".yaml", ".cfg", ".ini", ".sql"}
 HASH_FILES = {"Dockerfile", ".dockerignore", ".gitignore", ".python-version"}
 PACKAGE = "titlecrm.modules"
-AWAITING_CALLER = {"titlecrm.modules.leave.available_on"}
+AWAITING_CALLER: set[str] = set()
 
 
 def missing_require(source: str, exported: set[str] | None = None) -> list[str]:

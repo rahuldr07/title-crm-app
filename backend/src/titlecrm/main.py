@@ -39,6 +39,7 @@ from titlecrm.modules.invoices.router import router as invoices_router
 from titlecrm.modules.leads.router import leads_router
 from titlecrm.modules.leave.router import router as leave_router
 from titlecrm.modules.notifications.router import router as notifications_router
+from titlecrm.modules.orders.router import assignment_router as assignment_reads_router
 from titlecrm.modules.orders.router import quality_router
 from titlecrm.modules.orders.router import router as orders_router
 from titlecrm.modules.permissions import capabilities_of
@@ -130,6 +131,7 @@ def create_app() -> FastAPI:
     app.include_router(sla_router)
     app.include_router(sla_settings_router)
     app.include_router(orders_router)
+    app.include_router(assignment_reads_router)
     app.include_router(staff_router)
     app.include_router(departments_router)
     app.include_router(quality_router)

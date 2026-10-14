@@ -5,10 +5,16 @@ import fastapi
 from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
+from titlecrm.modules.assignment import assignment_settings_router
 from titlecrm.modules.orders import queries, service
+from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
+    CapacityOut,
     ClientQuality,
+    DayFilter,
     DepartmentQuality,
+    ExceptionsOut,
+    MyWorkOut,
     OrderCancel,
     OrderCreate,
     OrderDetail,
@@ -24,6 +30,9 @@ from titlecrm.modules.orders.schemas import (
     RatingCreate,
     RatingEntry,
     RatingOut,
+    ReplaceOut,
+    StageAssign,
+    WorkFilter,
 )
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
@@ -110,3 +119,46 @@ async def quality_entries(
     wanted: Annotated[PersonRange, fastapi.Query()], ctx: Query
 ) -> list[RatingEntry]:
     return await queries.quality_entries(ctx, wanted)
+
+
+assignment_router = APIRouter(prefix="/api/assignment", tags=["assignment"])
+
+
+@assignment_router.get("/exceptions")
+async def assignment_exceptions(ctx: Query) -> ExceptionsOut:
+    return await queries.exceptions(ctx)
+
+
+@assignment_router.get("/capacity")
+async def assignment_capacity(
+    wanted: Annotated[DayFilter, fastapi.Query()], ctx: Query
+) -> CapacityOut:
+    return await queries.capacity(ctx, wanted)
+
+
+@assignment_router.get("/my-work")
+async def my_work(wanted: Annotated[WorkFilter, fastapi.Query()], ctx: Query) -> MyWorkOut:
+    return await queries.my_work(ctx, wanted)
+
+
+@assignment_router.post("/replace")
+async def replace_now(ctx: Command) -> ReplaceOut:
+    return await service.replace_now(ctx)
+
+
+@router.post("/{order_id:uuid}/stages/{stage}/assign")
+async def assign_stage(order_id: UUID, stage: Stage, body: StageAssign, ctx: Command) -> OrderOut:
+    return await service.assign_stage(ctx, order_id, stage, body)
+
+
+@router.post("/{order_id:uuid}/stages/{stage}/reassign")
+async def reassign_stage(order_id: UUID, stage: Stage, body: StageAssign, ctx: Command) -> OrderOut:
+    return await service.reassign_stage(ctx, order_id, stage, body)
+
+
+@router.post("/{order_id:uuid}/stages/{stage}/unassign")
+async def unassign_stage(order_id: UUID, stage: Stage, ctx: Command) -> OrderOut:
+    return await service.unassign_stage(ctx, order_id, stage)
+
+
+assignment_router.include_router(assignment_settings_router)
