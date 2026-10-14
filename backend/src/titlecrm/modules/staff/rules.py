@@ -271,6 +271,13 @@ def _row(
 
 
 def parse_import(body: str, departments: dict[str, str], today: date) -> Parsed:
+    try:
+        return _parse(body, departments, today)
+    except csv.Error:
+        return Parsed(header_errors=("The file is not valid CSV.",))
+
+
+def _parse(body: str, departments: dict[str, str], today: date) -> Parsed:
     reader = csv.reader(io.StringIO(body.lstrip("\ufeff")))
     try:
         header = next(reader)

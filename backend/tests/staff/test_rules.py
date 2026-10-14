@@ -1,10 +1,15 @@
 from datetime import date
 
+from titlecrm.core.refusal import Refusal
 from titlecrm.modules.staff import rules
 from titlecrm.modules.staff.rules import EmploymentStatus, PayField
 
 TODAY = date(2026, 10, 14)
 DEPARTMENTS = {"search": "1", "typing": "2"}
+
+
+def code_of(refusal: Refusal | None) -> str | None:
+    return None if refusal is None else refusal.code
 
 
 def test_pay_numbers_are_cleaned_and_validated() -> None:
@@ -36,10 +41,10 @@ def test_a_department_cannot_check_itself_or_a_checker_or_a_checked_one() -> Non
     ]
     assert rules.qc_refusal("c", None, views) is None
     assert rules.qc_refusal("c", "a", views) is None
-    assert rules.qc_refusal("c", "c", views).code == "departments.checks_itself"  # type: ignore[union-attr]
-    assert rules.qc_refusal("c", "b", views).code == "departments.checks_a_check"  # type: ignore[union-attr]
-    assert rules.qc_refusal("a", "c", views).code == "departments.is_checked"  # type: ignore[union-attr]
-    assert rules.qc_refusal("c", "zz", views).code == "departments.not_found"  # type: ignore[union-attr]
+    assert code_of(rules.qc_refusal("c", "c", views)) == "departments.checks_itself"
+    assert code_of(rules.qc_refusal("c", "b", views)) == "departments.checks_a_check"
+    assert code_of(rules.qc_refusal("a", "c", views)) == "departments.is_checked"
+    assert code_of(rules.qc_refusal("c", "zz", views)) == "departments.not_found"
 
 
 def test_leaving_and_notice_rules() -> None:
@@ -88,3 +93,7 @@ def test_an_import_refuses_a_bad_header_or_an_empty_file() -> None:
         f"P{n},p{n}@k.example,2024-01-01\n" for n in range(rules.MOST_IMPORT_ROWS + 1)
     )
     assert rules.parse_import(huge, DEPARTMENTS, TODAY).header_errors
+
+
+def test_a_malformed_file_is_reported_not_raised() -> None:
+    assert rules.parse_import("\r0", DEPARTMENTS, TODAY).header_errors
