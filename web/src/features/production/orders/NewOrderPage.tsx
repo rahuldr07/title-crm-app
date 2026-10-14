@@ -18,7 +18,7 @@ import { findCounty } from '@/domain/counties/links'
 import { useCoverage } from '@/domain/counties/counties'
 import { dueFor, slaRuleFor, tierOf } from '@/domain/assignment/sla'
 import { fmtDT, TZ } from '@/shared/lib/format'
-import { now } from '@/shared/lib/clock'
+import { now, wallNow } from '@/shared/lib/clock'
 import { statusName } from '@/domain/company/statuses'
 import { useClients } from '@/domain/company/clients'
 import { duplicateOf, feeFor, orderFromDraft, splitAddress, startingDraft } from './newOrder'
@@ -60,7 +60,10 @@ function NewOrder() {
   const tier = tierOf(f.tier)
   const sla = slaRuleFor(f.client, f.product)
   const terms = clients.find((c) => c.n === f.client)
-  const due = useMemo(() => dueFor(f.client, f.product, f.tier, terms), [f.client, f.product, f.tier, terms])
+  const due = useMemo(
+    () => dueFor(f.client, f.product, f.tier, terms, server ? etWall(wallNow().toISOString()) : undefined),
+    [f.client, f.product, f.tier, terms, server],
+  )
   const county = f.county ? findCounty(f.county, f.st) : undefined
   const fee = feeFor(productFee, tier.up)
   const dupe = duplicateOf(f, allOrders)
