@@ -102,7 +102,7 @@ export function orderFrom(w: WireOrder, look: Lookups): Order {
     recv: etWall(w.received_at),
     fee: w.fee === null ? 0 : Number(w.fee),
     age: '',
-    done: w.status === SENT,
+    done: w.status === SENT || w.standing === 'canceled',
     srv,
   }
   if (w.delivered_at) order.sentAt = etWall(w.delivered_at)

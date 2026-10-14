@@ -144,7 +144,7 @@ function Dashboard() {
       { v: o.pr },
       { v: o.prop, s: `${o.co}, ${o.st}` },
       { v: st(o.stt), chip: kind },
-      { raw: <Due at={o.due} sent={sent} />, sort: +o.due },
+      { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} />, sort: +o.due },
       {
         raw: (
           <>

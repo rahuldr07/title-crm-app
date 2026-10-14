@@ -94,6 +94,12 @@ describe('orderFrom', () => {
     ])
   })
 
+  it('counts a cancelled order as closed work, not open', () => {
+    const o = orderFrom(wire({ status: 'canceled', standing: 'canceled', cancelled_at: '2026-08-03T15:00:00Z' }), look)
+    expect(o.done).toBe(true)
+    expect(orderFrom(wire({ status: 'hold', standing: 'paused' }), look).done).toBe(false)
+  })
+
   it('flags a paused clock', () => {
     expect(orderFrom(wire({ status: 'hold', paused_at: '2026-08-03T15:00:00Z', standing: 'paused' }), look).flag).toMatch(/clock stopped/)
   })

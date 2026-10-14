@@ -45,7 +45,8 @@ export interface Dueable {
   srv?: { standing: Standing }
 }
 
-export const deliveryOf = (o: Dueable): Date | null | undefined => (o.done ? (o.sentAt ?? null) : undefined)
+export const deliveryOf = (o: Dueable): Date | null | undefined =>
+  o.srv?.standing === 'canceled' ? undefined : o.done ? (o.sentAt ?? null) : undefined
 
 export type OrderState = 'done' | 'late' | 'soon' | 'open' | 'paused' | 'canceled'
 
