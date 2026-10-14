@@ -4984,6 +4984,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/auth/support-access/grant:
     post:
       tags:
       - auth

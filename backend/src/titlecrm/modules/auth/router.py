@@ -1037,7 +1037,7 @@ async def support_access(ctx: Query) -> list[SupportAccessOut]:
     return await support.open_grants(ctx)
 
 
-@router.post("/support-access", status_code=201)
+@router.post("/support-access/grant", status_code=201)
 async def grant_support_access(body: SupportAccessCreate, ctx: Command) -> SupportAccessOut:
     return await support.grant_access(ctx, body)
 

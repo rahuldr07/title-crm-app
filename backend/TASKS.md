@@ -608,12 +608,26 @@ of the task can start without it.
 
 ### Before the first client goes live
 
-- **BE-34 · Go-live security** · depends on BE-08, BE-09 · **Not started**
+- **BE-34 · Go-live security** · depends on BE-08, BE-09 · **In review** (the in-code parts: refused-request logging, support access, ALTCHA, anomaly alerts, runbooks, scan CI)
   Impersonation, ALTCHA, anomaly alerts, the external penetration test, vulnerability scanning, the
   incident-response runbook with the reporting deadlines, SOC 2 readiness. From BE-08e: the
   owner console accepts only passkey sessions (platform staff must use passkeys; company admins
   already do, through the resolver); impersonation blocks permission changes; one generic hook that logs every
   refused `permissions.missing` attempt to the security log in its own transaction.
+  Done (migration 0035, `ARCHITECTURE.md` section 10): the refusal hook (`core/refusals.py`,
+  rate limited per account); support access (`tenants.is_platform`, `support_access_grants`,
+  `start_impersonation()` and `end_impersonation()`, `platform.impersonate` and
+  `auth.support_access.manage` as passkey-only capabilities, a banner in `GET /api/auth/me`,
+  `audit_log.impersonator_id`, blocks on permission changes, pay reveal, factor, password, email and
+  session changes); a stdlib ALTCHA v2 proof of work (`auth/proofs.py`, off by default); anomaly
+  alerts (`security_alert` notifications from `notifications.watch_security` and a nightly
+  `notifications.sweep_security`); `backend/docs/incident-response.md`,
+  `backend/docs/soc2-readiness.md`, `backend/docs/vulnerability-scanning.md`, osv-scanner 2.6.0 pinned
+  in `backend/scripts/scan.sh` and `.github/workflows/security.yml`. Deferred: the owner console
+  that marks the platform company and its staff (BE-32), the web banner, ALTCHA widget and
+  support-access screens, gitleaks, zizmor and syft in CI, and the owner actions (external
+  penetration test by a CERT-In empanelled firm, six-monthly scans, counsel's sign-off on the
+  notification deadlines, the SOC 2 process controls).
 - **BE-35 · Backups and restore** · depends on BE-11 · **Not started**
   Point-in-time recovery confirmed on the managed database; a restore rehearsed onto a scratch instance
   with the time it took recorded; repeated every quarter.

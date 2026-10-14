@@ -514,6 +514,7 @@ function nobody may execute, which gives the new company its admin, lead and sta
 default grants from `capabilities.default_roles`.
 Sign-in adds `find_accounts()`, `session_by_token()`, `touch_session()`, `challenge_by_token()`
 and `link_by_token()` (anonymous scope only) and `record_security_event()` (any scope).
+Support access adds `start_impersonation()` and `end_impersonation()` (company scope, section 10).
 `session_by_token()` returns the session's ids, times and sign-in `method`, nothing about the
 person. `link_by_token()` returns an invite, reset, email-change, recovery or second-factor-reset
 link's company, account,
@@ -1161,7 +1162,7 @@ section is the specification; this file adds only where it sits:
 - forgot-password (`POST /api/auth/password-reset`) and recovery (`POST /api/auth/recovery`)
   answer 202 before any lookup and do the work in `BackgroundTasks`, so status, body and time are
   the same for every email; there each client may ask 10 times an hour (`links.limiter`, in memory
-  per process, until ALTCHA arrives with BE-34), and each company the email belongs to gets its own
+  per process, and ALTCHA below), and each company the email belongs to gets its own
   link. A reset link lasts 30 minutes and needs an authenticator code, a passkey (its challenge
   kept on the link, never in a login challenge) or a recovery code, except for an account that has
   never enrolled a factor and never held a session, which the link alone may reset. The reset
@@ -1265,6 +1266,64 @@ section is the specification; this file adds only where it sits:
   window), revokes its link, removes nothing and answers 409 `auth.reset_needs_approval`; a second
   admin's approval then sends a new link for the same code. Any password, email or second-factor
   change by the target cancels an open request;
+- **Refused requests are logged by one hook.** `core.dependencies` wraps the `Command` and `Query`
+  transactions: a `Problem` carrying `permissions.missing`, `auth.passkey_required`,
+  `auth.step_up_required` or `auth.impersonation_blocked` is written to the security log by
+  `core/refusals.py` in its own short transaction after the request's has rolled back, as
+  `permission.refused`, `step_up.required` or `impersonation.blocked`, with the code, the capability
+  (`Forbidden.about()`, set by `ctx.require()`), the route and the method. A per-process limit of 20
+  a person every 10 minutes keeps a flood of refusals from flooding the log; a failure to write is
+  logged and never changes the answer;
+- **Support access (impersonation).** Platform staff sign in to the one company marked
+  `tenants.is_platform` (a partial unique index allows one; its sessions always resolve as if a
+  second factor were required). `platform.impersonate` is passkey-only, granted to nobody by
+  default. A company admin with `auth.support_access.manage` (passkey, step-up) opens a
+  `support_access_grants` row for 1 to 168 hours with `POST /api/auth/support-access/grant`, and revokes all open ones, ending live support
+  sessions, with `POST /api/auth/support-access/revoke`. `POST /api/auth/impersonation` (company
+  scope, needs `platform.impersonate`, a passkey session, a step-up, a reason of at least 10
+  characters and 1 to 60 minutes, 30 by default) calls `start_impersonation()`, a `SECURITY DEFINER`
+  function that checks the caller is in the platform company, the grant is open, and the target is
+  an active account of a non-platform company; it ends the caller's earlier support session, writes
+  an `account_sessions` row for the target with `method = 'impersonation'` and an `impersonation`
+  JSON (`by`, `tenant`, `name`, `reason`) that expires at the shorter of the time box and the
+  grant, and logs `impersonation.started` in both companies. The cookie is the target company's;
+  the staff member's own session is untouched. `session_by_token()` returns the JSON and stops
+  resolving it when the staff account is disabled. `RequestContext.impersonation` carries it:
+  `ctx.require()` refuses `permissions.manage`, pay management, payroll and loan approval, factor
+  resets, invites, the sign-in policy and support access itself with 403
+  `auth.impersonation_blocked`, `ctx.require_step_up()` refuses everything that needs a step-up
+  (pay reveal, factor changes, email change), and sign-in changes, sign-out-everywhere and password
+  change refuse too. `GET /api/auth/me` answers `impersonation` (`by_name`, `reason`, `ends_at`) so
+  the front end can show the banner. Every request in a support session logs
+  `impersonation.action` (not polls), every security event carries `impersonator`, and the
+  `app.impersonator` setting makes the audit trigger fill `audit_log.impersonator_id`.
+  `POST /api/auth/impersonation/end` and the ordinary sign-out end it and log `impersonation.ended`
+  in both companies;
+- **ALTCHA.** `auth/proofs.py` implements the ALTCHA v2 proof of work in the standard library:
+  PBKDF2-SHA-256 challenges (`parameters` plus an HMAC-SHA-256 `signature` over the sorted JSON,
+  keyed from `TITLECRM_SESSION_SECRET`), a solution of `counter` and `derivedKey`, the payload as
+  base64 JSON, and the server re-derives the key once to verify. Beyond the library, a challenge is
+  bound to a purpose (`sign_in`, `reset`, `recovery`) and the client address in its signed `data`,
+  expires after `TITLECRM_ALTCHA_TTL_SECONDS` (300), and each nonce is accepted once per process.
+  Unknown parameters, a different algorithm or a cost above 1,000,000 are refused before any
+  hashing. Off by default (`TITLECRM_ALTCHA_ENABLED`); when on, `GET /api/auth/proof-challenge`
+  answers `{required, challenge}` and sign-in, forgot password and recovery take an optional
+  `proof` and answer 422 `auth.proof_required` when the client has used up
+  `TITLECRM_ALTCHA_AFTER_FAILURES` (3, per hour; 0 means always) failed sign-ins or reset requests
+  without one. The cost is `TITLECRM_ALTCHA_COST` (5000 iterations, a counter chosen between cost
+  and twice the cost). The failure windows and spent nonces live in memory per process, like the
+  other client limits;
+- **Anomaly alerts.** `auth/anomalies.py` runs bounded queries over `security_events` (the
+  `(tenant_id, created_at)` and `(tenant_id, account_id, created_at)` indexes) and `auth/rules.py`
+  decides: five failed sign-ins for one person from three networks in an hour, ten refused actions
+  by one person in an hour, ten sessions ended by sign-out-everywhere, sign-out-others or admin
+  sign-out in an hour, a sign-in from a /24 (IPv4) or /48 (IPv6) block the person has not used in
+  90 days (never for a person with no history), and every `impersonation.started`.
+  `notifications.watch_security` (looks back 2 hours) is queued by `core.security.record()` after a
+  watched kind, with a queueing lock per company so a burst queues one, and
+  `notifications.sweep_security` (26 hours) runs nightly at 02:30 from the company's schedule.
+  Both call `notify` with kind `security_alert` for everyone holding `audit.view`, keyed so the same
+  finding notifies once.
 - the link row, its email row in `auth_emails` and the `auth.send_email` job commit together. The
   email body is frozen when queued, with the marker `[[token]]` where the token goes; the raw token
   is sealed into `sealed_token` (bound to table, column and row) and is nowhere else: not in job

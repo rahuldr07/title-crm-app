@@ -76,6 +76,7 @@ Settings come from `TITLECRM_*` environment variables (`core/config.py`); a miss
 `TITLECRM_SESSION_SECRET` and `TITLECRM_PASSWORD_PEPPER` (secrets) sign the cross-site token and
 pepper passwords; `TITLECRM_ALLOWED_ORIGINS` (a JSON list) names the front end's origins, and
 `TITLECRM_PASSKEY_RP_ID` the passkey domain, which must not change once passkeys exist.
+`TITLECRM_ALTCHA_ENABLED` (off by default) turns on the self-hosted proof of work for sign-in and reset requests after `TITLECRM_ALTCHA_AFTER_FAILURES` (3) misses an hour; `TITLECRM_ALTCHA_COST` (5000) and `TITLECRM_ALTCHA_TTL_SECONDS` (300) tune it.
 `TITLECRM_MASTER_KEYSET` (a Tink JSON keyset, a secret) opens the companies' encryption keys until
 BE-11 binds the host's key service. `TITLECRM_APP_BASE_URL` (the front end's `https://` origin, no
 trailing `/`) is where invite, reset, email-change and recovery links point; `TITLECRM_EMAIL_FROM`

@@ -1,0 +1,39 @@
+name: Security
+
+on:
+  pull_request:
+    paths:
+      - 'backend/uv.lock'
+      - 'web/package-lock.json'
+      - 'backend/osv-scanner.toml'
+      - 'backend/scripts/scan.sh'
+      - '.github/workflows/security.yml'
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  dependencies:
+    name: dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install osv-scanner
+        run: backend/scripts/scan.sh --install "$RUNNER_TEMP/bin"
+
+      - name: Scan the lockfiles
+        run: |
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          backend/scripts/scan.sh

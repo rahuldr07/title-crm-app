@@ -21,6 +21,7 @@ from titlecrm.modules.permissions.models import BuiltinRole, GrantEffect
 START = "/api/auth/impersonation"
 END = "/api/auth/impersonation/end"
 ACCESS = "/api/auth/support-access"
+GRANT = f"{ACCESS}/grant"
 REASON = "Customer reported a stuck order and asked us to look"
 
 
@@ -371,7 +372,7 @@ async def test_admin_support_access_lifecycle(scene: Scene, company_engine: Asyn
     )
     stepped_up(scene.owner, scene.client)
     made = scene.client.post(
-        ACCESS, json={"hours": 2, "note": "Stuck order"}, headers=csrf(scene.client)
+        GRANT, json={"hours": 2, "note": "Stuck order"}, headers=csrf(scene.client)
     )
     assert made.status_code == 201
     assert scene.client.get(ACCESS).json()[0]["note"] == "Stuck order"
@@ -387,7 +388,7 @@ async def test_admin_support_access_lifecycle(scene: Scene, company_engine: Asyn
 
 async def test_support_access_cannot_be_managed_from_a_support_session(scene: Scene) -> None:
     impersonated(scene)
-    refused = scene.client.post(ACCESS, json={"hours": 1}, headers=csrf(scene.client))
+    refused = scene.client.post(GRANT, json={"hours": 1}, headers=csrf(scene.client))
     assert problem(refused) == (403, "auth.impersonation_blocked")
 
 
@@ -396,7 +397,7 @@ async def test_support_access_needs_a_step_up(scene: Scene, company_engine: Asyn
         scene.client,
         await signed_in(company_engine, scene.tenant, scene.target, "password+passkey"),
     )
-    refused = scene.client.post(ACCESS, json={"hours": 1}, headers=csrf(scene.client))
+    refused = scene.client.post(GRANT, json={"hours": 1}, headers=csrf(scene.client))
     assert problem(refused) == (401, "auth.step_up_required")
 
 
