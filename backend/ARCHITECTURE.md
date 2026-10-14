@@ -1255,6 +1255,15 @@ Permissions:
   rows carrying its command and reason, all in one transaction. A role or person from another
   company fails the composite foreign key and answers 404 like a missing one. BE-13's account
   disabling and role deletion must take the same lock and run the same last-manager check.
+- People (BE-13): `staff_members` may exist without an account; inviting calls `auth.create_invited_account`
+  (seat check under the seats lock), then `permissions.set_role` and `set_departments`. Any role other than
+  `staff` needs `permissions.manage` and a step-up. Leaving or deleting a custom role runs inside
+  `permissions.run_guarded`: the `permissions:<company>` lock, a SAVEPOINT, and the last-manager check.
+  Leaving disables the account, ends its sessions and drops its department membership, records `left` and
+  `cleanup_marked` events and sets `cleanup_requested_at`; the jobs that unassign open stages, future leave,
+  open loans and levels read that marker when their modules exist. Pay identifiers are sealed per column and
+  row, fingerprinted per field, never returned; `POST /api/staff/{id}/pay/reveal` needs `people.pay.view` and a
+  step-up and writes a staff event and a security event.
 - `GET /api/permissions/capabilities/{capability}/holders` answers who holds a capability and why
   (every source, denies included); `GET /api/permissions/accounts/{id}` lists one account's roles,
   departments, capabilities and sources. Both need `permissions.view`.

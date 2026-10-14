@@ -1,4 +1,4 @@
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from datetime import date
 from typing import Any
 from uuid import UUID, uuid7
@@ -70,6 +70,10 @@ TAKEN = {
         "staff.email_taken",
         "Someone here already has that work email.",
     ),
+    "uq_departments_tenant_id_lower_name": (
+        "departments.name_taken",
+        "There is already a department with that name.",
+    ),
     "uq_staff_members_tenant_id_employee_code": (
         "staff.code_taken",
         "Someone here already has that employee code.",
@@ -77,10 +81,10 @@ TAKEN = {
 }
 
 
-async def _unique[T](ctx: RequestContext, work: Awaitable[T]) -> T:
+async def _unique[T](ctx: RequestContext, work: Callable[[], Awaitable[T]]) -> T:
     nested = await ctx.db.begin_nested()
     try:
-        found = await work
+        found = await work()
     except IntegrityError as error:
         await nested.rollback()
         name = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
@@ -93,6 +97,11 @@ async def _unique[T](ctx: RequestContext, work: Awaitable[T]) -> T:
         raise
     await nested.commit()
     return found
+
+
+async def _store(ctx: RequestContext, row: StaffMember | StaffPay | Department) -> None:
+    ctx.db.add(row)
+    await ctx.db.flush()
 
 
 async def _event(
@@ -179,8 +188,7 @@ async def create_staff(ctx: RequestContext, body: StaffCreate) -> StaffOut:
     made = StaffMember(
         id=uuid7(), tenant_id=ctx.tenant_id, origin=Origin.ADDED, **_fields(body, only_set=False)
     )
-    ctx.db.add(made)
-    await _unique(ctx, ctx.db.flush())
+    await _unique(ctx, lambda: _store(ctx, made))
     await _write_departments(ctx, made, wanted)
     await _event(ctx, made.id, EventKind.CREATED, {"origin": Origin.ADDED.value})
     return await one(ctx, made)
@@ -194,7 +202,7 @@ async def change_staff(ctx: RequestContext, member: UUID, body: StaffUpdate) -> 
     _check_dates(changes.get("joined_on"), changes.get("born_on"), today_in(ctx))
     for name, value in changes.items():
         setattr(found, name, value)
-    await _unique(ctx, ctx.db.flush())
+    await _unique(ctx, ctx.db.flush)
     if body.department_ids is not None:
         await _write_departments(ctx, found, await _live_departments(ctx, body.department_ids))
     await _event(
@@ -423,11 +431,11 @@ async def set_pay(ctx: RequestContext, member: UUID, body: PayUpdate) -> PayOut:
             ctc_effective_on=plain.pop("ctc_effective_on", today_in(ctx)),
             **{**sealed, **plain},
         )
-        ctx.db.add(row)
+        await _unique(ctx, lambda row=row: _store(ctx, row))
     else:
         for name, value in {**sealed, **plain}.items():
             setattr(row, name, value)
-    await _unique(ctx, ctx.db.flush())
+        await _unique(ctx, ctx.db.flush)
     await _event(ctx, member, EventKind.PAY_CHANGED, {"fields": sorted(body.model_fields_set)})
     return pay_out(member, row)
 
@@ -492,8 +500,7 @@ async def import_staff(ctx: RequestContext, body: ImportCreate) -> ImportReportO
                 born_on=item.born_on,
                 employee_code=item.employee_code,
             )
-            ctx.db.add(made)
-            await _unique(ctx, ctx.db.flush())
+            await _unique(ctx, lambda made=made: _store(ctx, made))
             await _write_departments(
                 ctx, made, [names[name.casefold()] for name in item.departments]
             )
@@ -529,36 +536,17 @@ async def create_department(ctx: RequestContext, body: DepartmentCreate) -> Depa
     )
     if refusal is not None:
         raise refused(refusal)
-    made = await _unique_department(
-        ctx,
-        Department(
-            id=new_id,
-            tenant_id=ctx.tenant_id,
-            code=rules.department_code(body.name, {row.code for row in existing}),
-            name=rules.squash(body.name),
-            description=body.description,
-            is_auto_assigned=body.is_auto_assigned,
-            qc_of_department_id=body.qc_of_department_id,
-        ),
+    made = Department(
+        id=new_id,
+        tenant_id=ctx.tenant_id,
+        code=rules.department_code(body.name, {row.code for row in existing}),
+        name=rules.squash(body.name),
+        description=body.description,
+        is_auto_assigned=body.is_auto_assigned,
+        qc_of_department_id=body.qc_of_department_id,
     )
+    await _unique(ctx, lambda: _store(ctx, made))
     return (await department_rows(ctx, made.id))[0]
-
-
-async def _unique_department(ctx: RequestContext, made: Department) -> Department:
-    ctx.db.add(made)
-    nested = await ctx.db.begin_nested()
-    try:
-        await ctx.db.flush()
-    except IntegrityError as error:
-        await nested.rollback()
-        name = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
-        if name == "uq_departments_tenant_id_lower_name":
-            raise Conflict(
-                "departments.name_taken", "There is already a department with that name."
-            ) from error
-        raise
-    await nested.commit()
-    return made
 
 
 async def change_department(
@@ -601,23 +589,8 @@ async def change_department(
         changes.pop("is_auto_assigned", None)
     for name, value in changes.items():
         setattr(found, name, value)
-    await _unique_department_flush(ctx)
+    await _unique(ctx, ctx.db.flush)
     return (await department_rows(ctx, department))[0]
-
-
-async def _unique_department_flush(ctx: RequestContext) -> None:
-    nested = await ctx.db.begin_nested()
-    try:
-        await ctx.db.flush()
-    except IntegrityError as error:
-        await nested.rollback()
-        name = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
-        if name == "uq_departments_tenant_id_lower_name":
-            raise Conflict(
-                "departments.name_taken", "There is already a department with that name."
-            ) from error
-        raise
-    await nested.commit()
 
 
 async def remove_department(ctx: RequestContext, department: UUID) -> None:
