@@ -103,3 +103,15 @@ async def client_calendar(ctx: RequestContext) -> ClientCalendar:
 async def staff_zone(ctx: RequestContext) -> str:
     found = await ctx.db.scalar(select(CompanySettings.staff_tz))
     return found if found is not None else DEFAULT_STAFF_ZONE
+
+
+async def staff_holidays(ctx: RequestContext, first: date, last: date) -> frozenset[date]:
+    days = await ctx.db.scalars(
+        select(Holiday.day).where(
+            Holiday.removed_at.is_(None),
+            Holiday.calendar == Calendar.STAFF,
+            Holiday.day >= first,
+            Holiday.day <= last,
+        )
+    )
+    return frozenset(days)

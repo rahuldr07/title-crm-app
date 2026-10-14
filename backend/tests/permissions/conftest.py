@@ -19,16 +19,18 @@ from titlecrm.modules.permissions.models import (
 )
 from titlecrm.modules.staff.models import Department
 
-STAFF = frozenset({"quality.own"})
+STAFF = frozenset({"quality.own", "attendance.punch"})
 LEAD = STAFF | {
     "people.view",
     "departments.view",
     "leave.approve",
+    "attendance.view",
     "attendance.approve_overtime",
     "attendance.approve_corrections",
     "attendance.approve_swaps",
 }
 ADMIN = LEAD | {
+    "attendance.manage",
     "loans.approve",
     "payroll.approve",
     "payroll.publish",

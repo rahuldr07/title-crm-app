@@ -26,6 +26,7 @@ from titlecrm.core.middleware import (
 from titlecrm.core.observability import configure_logging, configure_sentry
 from titlecrm.core.schemas import ProblemOut
 from titlecrm.metadata import load
+from titlecrm.modules.attendance.router import router as attendance_router
 from titlecrm.modules.audit.router import router as audit_router
 from titlecrm.modules.auth import dependencies as auth_dependencies
 from titlecrm.modules.auth.guards import ClientFailures
@@ -130,6 +131,7 @@ def create_app() -> FastAPI:
     app.include_router(quality_router)
     app.include_router(invoices_router)
     app.include_router(leads_router)
+    app.include_router(attendance_router)
     app.add_middleware(CrossSiteMiddleware)
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(FloodLimitMiddleware)
