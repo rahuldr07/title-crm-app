@@ -111,31 +111,31 @@ async def add_tenant(body: TenantCreate, ctx: PlatformCommand) -> TenantOut:
     return await queries.one_tenant(ctx, made)
 
 
-@router.get("/tenants/{tenant_id}")
+@router.get("/tenants/{tenant_id:uuid}")
 async def tenant(tenant_id: UUID, ctx: PlatformQuery) -> TenantOut:
     return await queries.one_tenant(ctx, tenant_id)
 
 
-@router.post("/tenants/{tenant_id}/change")
+@router.post("/tenants/{tenant_id:uuid}/change")
 async def change_tenant(tenant_id: UUID, body: TenantChange, ctx: PlatformCommand) -> TenantOut:
     return await service.change_tenant(ctx, tenant_id, body)
 
 
-@router.post("/tenants/{tenant_id}/suspend")
+@router.post("/tenants/{tenant_id:uuid}/suspend")
 async def suspend_tenant(
     tenant_id: UUID, body: ReasonCreate, ctx: PlatformCommand
 ) -> StatusChangedOut:
     return await service.suspend_tenant(ctx, tenant_id, body)
 
 
-@router.post("/tenants/{tenant_id}/reactivate")
+@router.post("/tenants/{tenant_id:uuid}/reactivate")
 async def reactivate_tenant(
     tenant_id: UUID, body: ReasonCreate, ctx: PlatformCommand
 ) -> StatusChangedOut:
     return await service.reactivate_tenant(ctx, tenant_id, body)
 
 
-@router.get("/tenants/{tenant_id}/usage")
+@router.get("/tenants/{tenant_id:uuid}/usage")
 async def usage(
     tenant_id: UUID, wanted: Annotated[UsageFilter, fastapi.Query()], ctx: PlatformQuery
 ) -> UsageOut:
@@ -147,7 +147,7 @@ async def jobs(wanted: Annotated[JobsFilter, fastapi.Query()], ctx: PlatformQuer
     return await queries.jobs(ctx, wanted)
 
 
-@router.post("/jobs/{job_id}/retry", status_code=204)
+@router.post("/jobs/{job_id:int}/retry", status_code=204)
 async def retry_job(job_id: int, ctx: PlatformCommand) -> None:
     await service.retry_job(ctx, job_id)
 
