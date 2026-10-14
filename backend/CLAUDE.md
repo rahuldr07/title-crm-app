@@ -66,6 +66,7 @@ Run everything from `backend/` with uv 0.12.18 or newer (`uv self update`).
 | `uv run python scripts/contract.py` | rewrites `contracts/openapi.yaml` after an API change |
 | `uv run alembic upgrade head` | migrates the database `TITLECRM_OWNER_DATABASE_URL` names; the release step |
 | `uv run alembic revision --rev-id 0002 -m "add x"` | a new revision, written by hand |
+| `uv run python -m scripts.seed --company keystone --scale small` | seeds a demo company through the services; `--scale design` for the full figures; never production, passwords only in development and test |
 
 The gate, which CI (`.github/workflows/backend.yml`) runs on every change under `backend/`, then builds the image:
 

@@ -624,9 +624,26 @@ of the task can start without it.
 - **BE-37 · Company export and offboarding** · depends on BE-22, BE-27 · **Not started**
   A full export of one company's data; suspension, then deletion after the contract's retention
   period.
-- **BE-38 · Staging seed data** · depends on BE-15 · **Not started**
+- **BE-38 · Staging seed data** · depends on BE-15 · **In review**
   `scripts/seed.py`: demo companies, people, counties, orders and pay history, ported from
   `web/server/db/seed.ts` and the front end's seed, so staging shows the design's figures.
+  Built with no migration. `uv run python -m scripts.seed [--company slug] [--scale small|design]`
+  provisions the company through `titlecrm.provision` (a fixed id from the slug, so a rerun finds
+  it) and then calls only service functions: company holidays, counties and their links, clients,
+  products, rate cards, promise rules and budget splits, departments, staff with pay and invites,
+  orders walked through their statuses with QC ratings, a held, a Doc Req, a canceled and a
+  reopened order, delivered history, monthly and per-order invoices with payments (the design's
+  billed and paid totals per client), leads with contacts and activity, shifts, sites, rosters,
+  punches, a correction, a swap. `small` is two clients, ten people, two months and a few orders
+  (seconds); `design` is the full 27 people, five clients, six months and about 2,500 orders
+  (about ten minutes). `--as-of` fixes the moment treated as now; `--orders-per-invoice` caps the
+  history. A second run for the same slug does nothing; a company that exists but was not seeded to
+  the end is refused. It refuses production, and sets one shared password (printed with every
+  sign-in) only in development and test; in staging the accounts stay invited and their invite
+  mail is suppressed. The test seeds a small company against the testcontainer database and checks
+  the counts, sign-in, staging, production and the no-op rerun. Deferred: leave, loans, petty
+  cash, payroll runs, recruitment, intake and reports have no module yet, so the seed has none of
+  their data; it then belongs here.
 
 ## Open items
 

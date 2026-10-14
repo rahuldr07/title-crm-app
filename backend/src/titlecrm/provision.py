@@ -25,6 +25,7 @@ class NewCompany:
     admin_name: str
     plan: str = "standard"
     seats: int = 50
+    id: UUID | None = None
 
 
 async def provision(engine: AsyncEngine, company: NewCompany) -> UUID:
@@ -32,7 +33,7 @@ async def provision(engine: AsyncEngine, company: NewCompany) -> UUID:
         raise ValueError("slug is 2 to 41 lowercase letters, digits or dashes")
     if company.seats < 1:
         raise ValueError("seats is at least 1")
-    tenant = uuid7()
+    tenant = company.id or uuid7()
     platform = RequestContext(scope=Scope.PLATFORM, actor=SystemActor("tenants.provision"))
     async with transaction(engine, platform) as ctx:
         await ctx.set_command("tenants.provision")
