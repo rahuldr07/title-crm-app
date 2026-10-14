@@ -26,6 +26,10 @@ DEFAULT_RUSH = Decimal("9.00")
 async def create_client(ctx: RequestContext, body: ClientCreate) -> ClientOut:
     ctx.require("clients.manage")
     await ctx.set_command("clients.create")
+    return await add_client(ctx, body)
+
+
+async def add_client(ctx: RequestContext, body: ClientCreate) -> ClientOut:
     made = await ctx.db.scalar(
         insert(Client)
         .values(tenant_id=ctx.tenant_id, **body.model_dump(mode="json"))

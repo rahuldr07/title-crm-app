@@ -1,0 +1,433 @@
+import asyncio
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from tests.company.test_company import problem
+from tests.conftest import provision
+from tests.core.test_dependencies import serve
+from tests.permissions.conftest import person
+from titlecrm.core.config import settings
+from titlecrm.core.context import RequestContext, Scope, UserActor
+from titlecrm.core.database import transaction
+from titlecrm.core.dependencies import Identity, identity
+from titlecrm.core.errors import Problem
+from titlecrm.main import create_app
+from titlecrm.modules.clients.models import Client
+from titlecrm.modules.leads import queries, service
+from titlecrm.modules.leads.models import LeadConversion
+from titlecrm.modules.leads.schemas import LeadFilter, LeadWin
+
+PEOPLE: dict[UUID, UUID] = {}
+LEADS = "/api/leads"
+ALL = ("leads.view", "leads.manage", "clients.manage", "clients.view", "pricing")
+
+
+@pytest.fixture(autouse=True)
+async def staff(company_engine: AsyncEngine, tenant: UUID) -> None:
+    PEOPLE[tenant] = await person(company_engine, tenant)
+
+
+@pytest.fixture
+def served(app_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[FastAPI, TestClient]]:
+    app = create_app()
+    with serve(app, app_url, monkeypatch) as http:
+        yield app, http
+    settings.cache_clear()
+
+
+def admin(served: tuple[FastAPI, TestClient], tenant: UUID, *capabilities: str) -> TestClient:
+    app, http = served
+    who = Identity(tenant, UserActor(PEOPLE[tenant]), frozenset(capabilities or ALL))
+    app.dependency_overrides[identity] = lambda: who
+    return http
+
+
+def lead_body(name: str = "Acme Title", **extra: Any) -> dict[str, Any]:
+    return {
+        "company_name": name,
+        "first_note": "Met at the conference",
+        "contacts": [{"full_name": "Dana Li", "email": "Dana@Acme.example", "role": "Owner"}],
+        **extra,
+    }
+
+
+def make(http: TestClient, name: str = "Acme Title", **extra: Any) -> dict[str, Any]:
+    made = http.post(f"{LEADS}/add", json=lead_body(name, **extra))
+    assert made.status_code == 201, made.text
+    return made.json()
+
+
+def test_creating_a_lead_keeps_contacts_and_the_first_note(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = make(http, expected_value="12500.50", next_follow_up_on="2026-12-01")
+    assert made["status"] == "new"
+    assert made["expected_value"] == "12500.50"
+    assert made["staleness"] == "ok"
+    assert made["days_idle"] == 0
+    assert made["contacts"][0]["email"] == "dana@acme.example"
+    assert made["contacts"][0]["is_main"] is True
+    assert [a["summary"] for a in made["activities"]] == ["Met at the conference"]
+    assert made["client_id"] is None
+
+
+def test_logging_an_activity_moves_a_new_lead_to_contacted(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = make(http)
+    logged = http.post(
+        f"{LEADS}/{made['id']}/activities/add", json={"kind": "call", "summary": "Rang Dana"}
+    )
+    assert logged.status_code == 201
+    assert logged.json()["status"] == "contacted"
+    assert logged.json()["activities"][0]["kind"] == "call"
+    future = (datetime.now(UTC) + timedelta(days=2)).isoformat()
+    refused = http.post(
+        f"{LEADS}/{made['id']}/activities/add", json={"summary": "x", "occurred_at": future}
+    )
+    assert problem(refused) == (422, "leads.activity_in_future")
+
+
+def test_validation_refuses_an_unreachable_contact_and_two_main_contacts(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    bare = lead_body(contacts=[{"role": "Owner"}])
+    assert http.post(f"{LEADS}/add", json=bare).status_code == 422
+    two = lead_body(
+        contacts=[{"full_name": "A", "is_main": True}, {"full_name": "B", "is_main": True}]
+    )
+    assert http.post(f"{LEADS}/add", json=two).status_code == 422
+    badmail = lead_body(contacts=[{"full_name": "A", "email": "nope"}])
+    assert http.post(f"{LEADS}/add", json=badmail).status_code == 422
+
+
+def test_contacts_can_be_added_changed_and_removed_with_one_main(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = make(http)
+    first = made["contacts"][0]["id"]
+    second = http.post(
+        f"{LEADS}/{made['id']}/contacts/add", json={"full_name": "Eli", "is_main": True}
+    ).json()
+    detail = http.get(f"{LEADS}/{made['id']}").json()
+    assert [c["is_main"] for c in detail["contacts"]] == [True, False]
+    assert detail["main_contact"]["id"] == second["id"]
+    changed = http.post(
+        f"{LEADS}/{made['id']}/contacts/{first}/change", json={"phone": "+15550100"}
+    )
+    assert changed.json()["phone"] == "+15550100"
+    assert http.post(f"{LEADS}/{made['id']}/contacts/{second['id']}/remove").status_code == 204
+    detail = http.get(f"{LEADS}/{made['id']}").json()
+    assert [(c["id"], c["is_main"]) for c in detail["contacts"]] == [(first, True)]
+    last = http.post(f"{LEADS}/{made['id']}/contacts/{first}/remove")
+    assert problem(last) == (409, "leads.last_contact")
+
+
+def test_losing_needs_a_reason_and_a_lost_lead_can_be_reopened(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = make(http)
+    assert http.post(f"{LEADS}/{made['id']}/lose", json={"reason": ""}).status_code == 422
+    lost = http.post(f"{LEADS}/{made['id']}/lose", json={"reason": "Went with a competitor"})
+    assert lost.json()["status"] == "lost"
+    assert lost.json()["lost_reason"] == "Went with a competitor"
+    assert lost.json()["needs_follow_up"] is False
+    win = http.post(f"{LEADS}/{made['id']}/win", json={"client_code": "ACME"})
+    assert problem(win) == (409, "leads.lost")
+    reopened = http.post(f"{LEADS}/{made['id']}/change", json={"status": "interested"})
+    assert reopened.json()["status"] == "interested"
+    assert reopened.json()["lost_reason"] is None
+
+
+def test_winning_creates_one_client_and_a_second_win_is_a_409(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = make(http)
+    won = http.post(f"{LEADS}/{made['id']}/win", json={"client_code": "ACME"})
+    assert won.status_code == 200, won.text
+    assert won.json()["status"] == "won"
+    client_id = won.json()["client_id"]
+    client = http.get(f"/api/clients/{client_id}").json()
+    assert (client["code"], client["name"]) == ("ACME", "Acme Title")
+    again = http.post(f"{LEADS}/{made['id']}/win", json={"client_code": "ACM2"})
+    assert problem(again) == (409, "leads.already_won")
+    assert len(http.get("/api/clients").json()) == 1
+    assert problem(http.post(f"{LEADS}/{made['id']}/change", json={"status": "new"})) == (
+        409,
+        "leads.already_won",
+    )
+
+
+def test_a_taken_client_code_rolls_the_whole_win_back(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    http.post("/api/clients/add", json={"code": "ACME", "name": "Existing"})
+    made = make(http)
+    refused = http.post(f"{LEADS}/{made['id']}/win", json={"client_code": "ACME"})
+    assert problem(refused) == (409, "clients.code_taken")
+    after = http.get(f"{LEADS}/{made['id']}").json()
+    assert (after["status"], after["client_id"]) == ("new", None)
+
+
+def test_winning_also_needs_the_clients_permission(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant, "leads.view", "leads.manage")
+    made = make(http)
+    refused = http.post(f"{LEADS}/{made['id']}/win", json={"client_code": "ACME"})
+    assert problem(refused) == (403, "permissions.missing")
+
+
+@pytest.mark.concurrency
+async def test_a_lead_won_twice_at_once_makes_exactly_one_client(
+    served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = make(http)
+    lead_id = UUID(made["id"])
+
+    async def win(gate: asyncio.Barrier, code: str) -> str:
+        who = RequestContext(
+            scope=Scope.TENANT,
+            actor=UserActor(PEOPLE[tenant]),
+            tenant_id=tenant,
+            capabilities=frozenset(ALL),
+        )
+        try:
+            async with transaction(company_engine, who) as scoped:
+                await gate.wait()
+                await service.win_lead(scoped, lead_id, LeadWin(client_code=code))
+        except Problem as error:
+            return error.code
+        return "won"
+
+    gate = asyncio.Barrier(4)
+    outcomes = await asyncio.gather(*(win(gate, f"RC{n}") for n in range(4)))
+    assert sorted(outcomes) == ["leads.already_won"] * 3 + ["won"]
+    reader = RequestContext(scope=Scope.TENANT, actor=UserActor(PEOPLE[tenant]), tenant_id=tenant)
+    async with transaction(company_engine, reader, read_only=True) as scoped:
+        assert await scoped.db.scalar(select(func.count()).select_from(Client)) == 1
+        assert await scoped.db.scalar(select(func.count()).select_from(LeadConversion)) == 1
+
+
+async def test_staleness_and_follow_up_are_computed_at_read_time(
+    served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    fresh = make(http, "Fresh Co")
+    flagged = make(http, "Flagged Co", flagged=True)
+    resting = make(http, "Resting Co", status="not_now")
+    due = make(http, "Due Co", next_follow_up_on="2020-01-01")
+    base = datetime.now(UTC)
+
+    async def read(days: int) -> dict[str, Any]:
+        who = RequestContext(
+            scope=Scope.TENANT,
+            actor=UserActor(PEOPLE[tenant]),
+            tenant_id=tenant,
+            capabilities=frozenset(ALL),
+            now=base + timedelta(days=days, hours=1),
+        )
+        async with transaction(company_engine, who, read_only=True) as scoped:
+            shown = await queries.leads(scoped, LeadFilter())
+            count = await queries.follow_up_count(scoped)
+        return {s.company_name: s for s in shown} | {"count": count.count}
+
+    now = await read(0)
+    assert now["Fresh Co"].staleness == "ok"
+    assert now["Fresh Co"].needs_follow_up is False
+    assert now["Flagged Co"].needs_follow_up is True
+    assert now["Due Co"].needs_follow_up is True
+    assert now["count"] == 2
+    warn = await read(14)
+    assert (warn["Fresh Co"].staleness, warn["Fresh Co"].days_idle) == ("warn", 14)
+    assert warn["Resting Co"].staleness == "ok"
+    assert warn["count"] == 4 - 1
+    bad = await read(30)
+    assert bad["Fresh Co"].staleness == "bad"
+    assert bad["Resting Co"].needs_follow_up is False
+    assert {fresh["id"], flagged["id"], resting["id"], due["id"]}
+
+
+def test_the_thresholds_are_a_setting(served: tuple[FastAPI, TestClient], tenant: UUID) -> None:
+    http = admin(served, tenant)
+    assert http.get(f"{LEADS}/settings").json() == {"stale_warn_days": 14, "stale_bad_days": 30}
+    saved = http.post(f"{LEADS}/settings/change", json={"stale_warn_days": 3, "stale_bad_days": 5})
+    assert saved.json() == {"stale_warn_days": 3, "stale_bad_days": 5}
+    assert http.get(f"{LEADS}/settings").json()["stale_warn_days"] == 3
+    bad = http.post(f"{LEADS}/settings/change", json={"stale_warn_days": 5, "stale_bad_days": 5})
+    assert bad.status_code == 422
+
+
+def test_the_follow_up_count_is_served_for_the_badge(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    make(http, "A", flagged=True)
+    make(http, "B")
+    assert http.get(f"{LEADS}/follow-ups/count").json() == {"count": 1}
+    only = http.get(LEADS, params={"needs_follow_up": True}).json()
+    assert [row["company_name"] for row in only] == ["A"]
+
+
+CSV_HEAD = (
+    "company_name,location_note,status,owner_email,expected_value,next_follow_up_on,"
+    "contact_name,contact_email,contact_phone,contact_role,note\n"
+)
+
+
+def test_import_dry_run_reports_each_bad_row_and_writes_nothing(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    make(http, "Existing Co")
+    rows = (
+        CSV_HEAD
+        + "Good One,Albany,new,,100.00,2026-12-01,Pat,pat@good.example,,Owner,Cold call\n"
+        + ",Albany,new,,,,Pat,,,,Missing name\n"
+        + "Bad Mail,,new,,,,Pat,not-an-email,,,Hello\n"
+        + "Bad Status,,sleeping,,,,Pat,,,,Hello\n"
+        + "Bad Money,,new,,12.345,,Pat,,,,Hello\n"
+        + "No Contact,,new,,,,,,,,Hello\n"
+        + "No Note,,new,,,,Pat,,,,\n"
+        + "Existing Co,,new,,,,Pat,,,,Hello\n"
+        + "Ghost Owner,,new,ghost@nowhere.example,,,Pat,,,,Hello\n"
+        + "Good One,,new,,,,Pat,,,,Repeated\n"
+    )
+    report = http.post(f"{LEADS}/import", json={"csv": rows}).json()
+    assert (report["dry_run"], report["rows"], report["valid"], report["created"]) == (
+        True,
+        10,
+        1,
+        0,
+    )
+    by_row = {p["row"]: p["errors"] for p in report["problems"]}
+    assert sorted(by_row) == [3, 4, 5, 6, 7, 8, 9, 10, 11]
+    assert any("company_name" in e for e in by_row[3])
+    assert any("email" in e for e in by_row[4])
+    assert any("status" in e for e in by_row[5])
+    assert any("expected_value" in e for e in by_row[6])
+    assert any("contacts" in e for e in by_row[7])
+    assert any("first_note" in e for e in by_row[8])
+    assert any("already exists" in e for e in by_row[9])
+    assert any("owner_email" in e for e in by_row[10])
+    assert any("repeated" in e for e in by_row[11])
+    assert len(http.get(LEADS).json()) == 1
+
+
+def test_import_commit_creates_leads_only_when_every_row_is_valid(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    good = (
+        CSV_HEAD
+        + "One Co,,new,,1000.00,,Pat,pat@one.example,,,First touch\n"
+        + "Two Co,,interested,,,2026-12-31,Sam,,555,Buyer,Second touch\n"
+    )
+    done = http.post(f"{LEADS}/import", json={"csv": good, "dry_run": False}).json()
+    assert (done["created"], done["problems"]) == (2, [])
+    shown = {row["company_name"]: row for row in http.get(LEADS).json()}
+    assert shown["One Co"]["expected_value"] == "1000.00"
+    assert shown["Two Co"]["status"] == "interested"
+    assert shown["Two Co"]["next_follow_up_on"] == "2026-12-31"
+    bad = good.replace("One Co", "Three Co") + "Broken,,new,,,,,,,,x\n"
+    refused = http.post(f"{LEADS}/import", json={"csv": bad, "dry_run": False})
+    assert problem(refused) == (409, "leads.import_has_problems")
+    assert len(http.get(LEADS).json()) == 2
+
+
+def test_import_refuses_a_file_without_the_required_columns(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    refused = http.post(f"{LEADS}/import", json={"csv": "name,city\nA,B\n"})
+    assert problem(refused) == (422, "leads.import_header")
+
+
+def test_leads_of_another_company_are_invisible(
+    served: tuple[FastAPI, TestClient], tenant: UUID, company_engine: AsyncEngine
+) -> None:
+    http = admin(served, tenant)
+    mine = make(http, "Mine Co")
+    other = asyncio.run(provision(company_engine))
+    PEOPLE[other] = asyncio.run(person(company_engine, other))
+    http = admin(served, other)
+    assert http.get(LEADS).json() == []
+    assert problem(http.get(f"{LEADS}/{mine['id']}")) == (404, "leads.not_found")
+    assert problem(http.post(f"{LEADS}/{mine['id']}/lose", json={"reason": "x"})) == (
+        404,
+        "leads.not_found",
+    )
+    assert http.get(f"{LEADS}/follow-ups/count").json() == {"count": 0}
+
+
+def test_every_route_needs_its_capability(served: tuple[FastAPI, TestClient], tenant: UUID) -> None:
+    http = admin(served, tenant)
+    made = make(http)
+    lid = made["id"]
+    cid = made["contacts"][0]["id"]
+    reading = admin(served, tenant, "leads.view")
+    assert reading.get(LEADS).status_code == 200
+    assert reading.get(f"{LEADS}/{lid}").status_code == 200
+    assert reading.get(f"{LEADS}/follow-ups/count").status_code == 200
+    writes = [
+        (f"{LEADS}/add", lead_body("Z")),
+        (f"{LEADS}/{lid}/change", {"notes": "x"}),
+        (f"{LEADS}/{lid}/activities/add", {"summary": "x"}),
+        (f"{LEADS}/{lid}/contacts/add", {"full_name": "x"}),
+        (f"{LEADS}/{lid}/contacts/{cid}/change", {"role": "x"}),
+        (f"{LEADS}/{lid}/contacts/{cid}/remove", None),
+        (f"{LEADS}/{lid}/win", {"client_code": "ZZ"}),
+        (f"{LEADS}/{lid}/lose", {"reason": "x"}),
+        (f"{LEADS}/import", {"csv": CSV_HEAD}),
+        (f"{LEADS}/settings/change", {"stale_warn_days": 2, "stale_bad_days": 4}),
+    ]
+    for path, body in writes:
+        response = reading.post(path, json=body) if body is not None else reading.post(path)
+        assert problem(response) == (403, "permissions.missing"), path
+    blind = admin(served, tenant, "leads.manage")
+    for path in (LEADS, f"{LEADS}/{lid}", f"{LEADS}/follow-ups/count", f"{LEADS}/settings"):
+        assert problem(blind.get(path)) == (403, "permissions.missing"), path
+
+
+def test_the_expected_value_is_hidden_and_unsettable_without_pricing(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = make(http, expected_value="900.00")
+    plain = admin(served, tenant, "leads.view", "leads.manage")
+    assert plain.get(f"{LEADS}/{made['id']}").json()["expected_value"] is None
+    assert plain.get(LEADS).json()[0]["expected_value"] is None
+    refused = plain.post(f"{LEADS}/add", json=lead_body("Priced", expected_value="5.00"))
+    assert problem(refused) == (403, "permissions.missing")
+    refused = plain.post(f"{LEADS}/{made['id']}/change", json={"expected_value": "1.00"})
+    assert problem(refused) == (403, "permissions.missing")
+    allowed = plain.post(f"{LEADS}/{made['id']}/change", json={"notes": "fine"})
+    assert allowed.status_code == 200
+    assert admin(served, tenant).get(f"{LEADS}/{made['id']}").json()["expected_value"] == "900.00"
+
+
+def test_an_unknown_owner_is_refused_and_a_known_one_is_kept(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    bad = http.post(f"{LEADS}/add", json=lead_body(owner_id="00000000-0000-7000-8000-000000000000"))
+    assert problem(bad) == (422, "leads.owner_unknown")
+    made = make(http, owner_id=str(PEOPLE[tenant]))
+    assert made["owner_id"] == str(PEOPLE[tenant])
+    assert len(http.get(LEADS, params={"owner_id": str(PEOPLE[tenant])}).json()) == 1

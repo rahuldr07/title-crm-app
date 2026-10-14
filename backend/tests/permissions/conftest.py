@@ -67,6 +67,8 @@ ADMIN = LEAD | {
     "invoices.view",
     "invoices.manage",
     "payments.record",
+    "leads.view",
+    "leads.manage",
 }
 
 

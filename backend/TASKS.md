@@ -506,9 +506,17 @@ of the task can start without it.
   Deferred: sending an invoice by email and the PDF (BE-31 and the `pdf` queue), QuickBooks ids,
   invoice-level cost lines, voiding a payment, and a credit note that returns its orders to the
   unbilled list.
-- **BE-23 · Leads** · depends on BE-12 · **Not started**
+- **BE-23 · Leads** · depends on BE-12 · **In review**
   Leads, contacts, statuses, staleness computed at read time, import. A won lead calls
   `clients.create_client` in the same transaction, unique on the lead id (missing in the prototype).
+  Done: tables `leads`, `lead_contacts`, `lead_activities` (append-only), `lead_conversions` (unique
+  on lead and on client), `lead_settings` (amber 14 and red 30 days); capabilities `leads.view` and
+  `leads.manage`, with the expected value hidden and unsettable without `pricing`; staleness, days
+  idle and follow-up due computed at read time in the staff zone; a follow-up count for the sidebar
+  badge; CSV import as a dry run with a per-row report, then an all-or-nothing commit; win creates
+  the client through `clients.add_client` (needs `clients.manage` too) and answers 409 the second
+  time; lose keeps a reason. Deferred: a reason catalog for lost leads (free text for now), lead
+  reassignment in bulk, and the web wiring.
 
 ### Phase 4 · Order intake
 
