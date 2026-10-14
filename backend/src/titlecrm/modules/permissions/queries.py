@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, literal, select, tuple_
 
 from titlecrm.core.context import RequestContext, Resolved
 from titlecrm.core.errors import NotFound
@@ -9,9 +9,21 @@ from titlecrm.modules.permissions.models import (
     SOURCES,
     Capability,
     DepartmentMember,
+    Grant,
+    GrantEffect,
+    PermissionEvent,
+    Role,
     RoleMember,
 )
-from titlecrm.modules.permissions.schemas import AccountPermissionsOut, GrantSourceOut, HolderOut
+from titlecrm.modules.permissions.schemas import (
+    AccountPermissionsOut,
+    CapabilityOut,
+    ChangeEntryOut,
+    ChangeFilter,
+    GrantSourceOut,
+    HolderOut,
+    RoleOut,
+)
 
 
 async def capabilities_of(ctx: RequestContext) -> Resolved:
@@ -79,3 +91,83 @@ async def account_permissions(ctx: RequestContext, account: UUID) -> AccountPerm
         capabilities=list(capabilities),
         sources=[GrantSourceOut.model_validate(row._mapping) for row in sources],
     )
+
+
+async def roles(ctx: RequestContext) -> list[RoleOut]:
+    ctx.require("permissions.view")
+    return await _role_rows(ctx)
+
+
+async def _role_rows(ctx: RequestContext, only: UUID | None = None) -> list[RoleOut]:
+    query = select(Role).order_by(Role.key.is_(None), Role.key, Role.name, Role.id)
+    if only is not None:
+        query = query.where(Role.id == only)
+    found = list(await ctx.db.scalars(query))
+    counts = dict(
+        (
+            await ctx.db.execute(
+                select(RoleMember.role_id, func.count()).group_by(RoleMember.role_id)
+            )
+        )
+        .tuples()
+        .all()
+    )
+    allowed: dict[UUID, list[str]] = {}
+    for role_id, capability in (
+        await ctx.db.execute(
+            select(Grant.role_id, Grant.capability)
+            .where(Grant.role_id.is_not(None), Grant.effect == GrantEffect.ALLOW)
+            .order_by(Grant.capability)
+        )
+    ).tuples():
+        if role_id is not None:
+            allowed.setdefault(role_id, []).append(capability)
+    return [
+        RoleOut(
+            id=row.id,
+            key=row.key.value if row.key else None,
+            name=row.name,
+            description=row.description,
+            built_in=row.key is not None,
+            members=counts.get(row.id, 0),
+            capabilities=allowed.get(row.id, []),
+        )
+        for row in found
+    ]
+
+
+async def capabilities(ctx: RequestContext) -> list[CapabilityOut]:
+    ctx.require("permissions.view")
+    rows = await ctx.db.scalars(select(Capability).order_by(Capability.key))
+    return [
+        CapabilityOut(
+            key=row.key,
+            description=row.description,
+            default_roles=list(row.default_roles),
+            needs_passkey=row.needs_passkey,
+        )
+        for row in rows
+    ]
+
+
+async def changes(ctx: RequestContext, wanted: ChangeFilter) -> list[ChangeEntryOut]:
+    ctx.require("permissions.view")
+    query = select(PermissionEvent).order_by(
+        PermissionEvent.created_at.desc(), PermissionEvent.id.desc()
+    )
+    if wanted.before_at is not None and wanted.before_id is not None:
+        query = query.where(
+            tuple_(PermissionEvent.created_at, PermissionEvent.id)
+            < tuple_(literal(wanted.before_at), literal(wanted.before_id))
+        )
+    rows = await ctx.db.scalars(query.limit(wanted.limit))
+    return [
+        ChangeEntryOut(
+            id=row.id,
+            actor_id=row.actor_id,
+            reason=row.reason,
+            detail=row.detail,
+            at=row.created_at,
+        )
+        for row in rows
+    ]

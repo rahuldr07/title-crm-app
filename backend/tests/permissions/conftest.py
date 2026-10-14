@@ -17,9 +17,12 @@ from titlecrm.modules.permissions.models import (
     Role,
     RoleMember,
 )
+from titlecrm.modules.staff.models import Department
 
 LEAD = frozenset(
     {
+        "people.view",
+        "departments.view",
         "leave.approve",
         "attendance.approve_overtime",
         "attendance.approve_corrections",
@@ -54,6 +57,12 @@ ADMIN = LEAD | {
     "orders.reopen",
     "orders.backdate",
     "pricing",
+    "people.view",
+    "people.manage",
+    "people.pay.view",
+    "people.pay.manage",
+    "departments.view",
+    "departments.manage",
 }
 
 
@@ -95,6 +104,13 @@ async def join_role(engine: AsyncEngine, tenant: UUID, account: UUID, key: Built
     async with transaction(engine, company(tenant)) as ctx:
         ctx.db.add(RoleMember(tenant_id=tenant, role_id=role, account_id=account))
     return role
+
+
+async def new_department(engine: AsyncEngine, tenant: UUID) -> UUID:
+    made = uuid7()
+    async with transaction(engine, company(tenant)) as ctx:
+        ctx.db.add(Department(id=made, tenant_id=tenant, code=f"d_{made.hex[:12]}", name=made.hex))
+    return made
 
 
 async def join_department(

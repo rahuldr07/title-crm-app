@@ -2,7 +2,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import Any
-from uuid import UUID, uuid7
+from uuid import UUID
 
 import pytest
 from sqlalchemy import Engine, text
@@ -15,6 +15,7 @@ from tests.permissions.conftest import (
     held,
     join_department,
     join_role,
+    new_department,
     person,
     role_of,
     signed_in_as,
@@ -201,7 +202,7 @@ async def by_role(engine: AsyncEngine, tenant: UUID, manager: UUID) -> dict[str,
 
 
 async def by_department(engine: AsyncEngine, tenant: UUID, manager: UUID) -> dict[str, Any]:
-    department = uuid7()
+    department = await new_department(engine, tenant)
     await join_department(engine, tenant, manager, department)
     return edit("department", department, MANAGE, "deny")
 

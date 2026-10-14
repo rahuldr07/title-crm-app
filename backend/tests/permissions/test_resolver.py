@@ -18,6 +18,7 @@ from tests.permissions.conftest import (
     held,
     join_department,
     join_role,
+    new_department,
     person,
     role_of,
 )
@@ -90,7 +91,8 @@ async def test_a_deny_in_one_department_beats_an_allow_in_another(
     company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     both, only = await person(company_engine, tenant), await person(company_engine, tenant)
-    allowing, denying = uuid7(), uuid7()
+    allowing = await new_department(company_engine, tenant)
+    denying = await new_department(company_engine, tenant)
     for department in (allowing, denying):
         await join_department(company_engine, tenant, both, department)
     await join_department(company_engine, tenant, only, allowing)
@@ -110,7 +112,10 @@ async def test_a_person_deny_beats_a_role_allow(company_engine: AsyncEngine, ten
 async def test_a_person_allow_does_not_lift_a_department_deny(
     company_engine: AsyncEngine, tenant: UUID
 ) -> None:
-    who, department = await person(company_engine, tenant), uuid7()
+    who, department = (
+        await person(company_engine, tenant),
+        await new_department(company_engine, tenant),
+    )
     await join_department(company_engine, tenant, who, department)
     await grant(company_engine, tenant, "payroll.approve", DENY, department_id=department)
     await grant(company_engine, tenant, "payroll.approve", ALLOW, account_id=who)
@@ -163,7 +168,12 @@ async def test_a_grant_needs_a_catalog_capability_and_exactly_one_subject(
         await grant(company_engine, tenant, "loans.approve", ALLOW)
     with pytest.raises(IntegrityError, match="ck_grants_one_subject"):
         await grant(
-            company_engine, tenant, "loans.approve", ALLOW, account_id=who, department_id=uuid7()
+            company_engine,
+            tenant,
+            "loans.approve",
+            ALLOW,
+            account_id=who,
+            department_id=await new_department(company_engine, tenant),
         )
 
 
