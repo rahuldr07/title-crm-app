@@ -4,6 +4,7 @@ from datetime import date
 from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.errors import Conflict
 from titlecrm.modules.auth import seats_in_use
 from titlecrm.modules.company.models import Calendar, CompanySettings, Holiday, OrderStatus
 from titlecrm.modules.company.schemas import CompanyOut, HolidayFilter, HolidayOut, StatusOut
@@ -17,7 +18,9 @@ async def company(ctx: RequestContext) -> CompanyOut:
 
 async def _profile(ctx: RequestContext) -> CompanyOut:
     tenant = await current_workspace(ctx)
-    found = (await ctx.db.scalars(select(CompanySettings))).one()
+    found = await ctx.db.scalar(select(CompanySettings))
+    if found is None:
+        raise Conflict("company.settings_missing", "This company has no settings row yet.")
     return CompanyOut(
         id=tenant.id,
         name=tenant.name,
@@ -77,6 +80,9 @@ async def workflow_statuses(ctx: RequestContext) -> list[WorkflowStatus]:
     ]
 
 
+DEFAULT_CLIENT_ZONE = "America/New_York"
+
+
 @dataclass(frozen=True, slots=True)
 class ClientCalendar:
     zone: str
@@ -84,8 +90,10 @@ class ClientCalendar:
 
 
 async def client_calendar(ctx: RequestContext) -> ClientCalendar:
-    found = (await ctx.db.scalars(select(CompanySettings))).one()
+    found = await ctx.db.scalar(select(CompanySettings))
     days = await ctx.db.scalars(
         select(Holiday.day).where(Holiday.removed_at.is_(None), Holiday.calendar == Calendar.CLIENT)
     )
-    return ClientCalendar(found.client_tz, frozenset(days))
+    return ClientCalendar(
+        found.client_tz if found is not None else DEFAULT_CLIENT_ZONE, frozenset(days)
+    )

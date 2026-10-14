@@ -4,8 +4,8 @@ from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Conflict, NotFound
-from titlecrm.modules.company.models import CompanySettings, Holiday, OrderStatus
+from titlecrm.core.errors import Conflict, Invalid, NotFound
+from titlecrm.modules.company.models import CompanySettings, Holiday, OrderStatus, StatusKind
 from titlecrm.modules.company.queries import _profile
 from titlecrm.modules.company.schemas import (
     CompanyOut,
@@ -56,13 +56,33 @@ async def remove_holiday(ctx: RequestContext, holiday: UUID) -> None:
         raise NotFound("company.holiday_not_found", "There is no such holiday.")
 
 
+def _check_flags(found: OrderStatus, changes: dict[str, object]) -> None:
+    flips = {
+        name
+        for name in ("pauses_clock", "needs_reason")
+        if name in changes and changes[name] != getattr(found, name)
+    }
+    if flips and (found.is_locked or found.kind is StatusKind.TERMINAL):
+        raise Invalid(
+            "company.status_locked",
+            f"{found.name} is a closing status; its pause and reason flags cannot change.",
+        )
+    if changes.get("pauses_clock") and found.kind is StatusKind.MAIN:
+        raise Invalid(
+            "company.main_status_cannot_pause",
+            f"{found.name} is a main status; only an exception status can pause the clock.",
+        )
+
+
 async def change_status(ctx: RequestContext, status_id: UUID, body: StatusUpdate) -> StatusOut:
     ctx.require("settings.workflow.manage")
     await ctx.set_command("company.change_status")
     found = await ctx.db.get(OrderStatus, status_id)
     if found is None:
         raise NotFound("company.status_not_found", "There is no such status.")
-    for name, value in body.model_dump(exclude_none=True).items():
+    changes = body.model_dump(exclude_none=True)
+    _check_flags(found, changes)
+    for name, value in changes.items():
         setattr(found, name, value)
     await ctx.db.flush()
     return StatusOut.model_validate(found)
