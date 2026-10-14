@@ -406,3 +406,56 @@ async def extra_work(
         for claim in approved
     )
     return sorted(found, key=lambda w: (w.work_on, w.staff_member_id, w.kind))
+
+
+@dataclass(frozen=True, slots=True)
+class MonthFacts:
+    staff_member_id: UUID
+    present_days: int
+    absent_days: frozenset[date]
+    missing_punch_days: int
+    claims: tuple[tuple[date, int], ...]
+    overtime_rate_bps: int
+
+
+async def pay_facts(
+    ctx: RequestContext, members: Collection[UUID], first: date, last: date
+) -> dict[UUID, MonthFacts]:
+    ids = list(members)
+    if not ids:
+        return {}
+    settings = await load_config(ctx)
+    present: dict[UUID, int] = dict.fromkeys(ids, 0)
+    absent: dict[UUID, set[date]] = {i: set() for i in ids}
+    missing: dict[UUID, int] = dict.fromkeys(ids, 0)
+    for item in await compute_days(ctx, ids, first, last):
+        status = item.record.status
+        who = item.staff_member_id
+        if status is rules.DayStatus.PRESENT:
+            present[who] += 1
+        elif status is rules.DayStatus.MISSING_PUNCH:
+            missing[who] += 1
+        elif status is rules.DayStatus.ABSENT and not item.holiday:
+            absent[who].add(item.record.work_on)
+    claims: dict[UUID, list[tuple[date, int]]] = {i: [] for i in ids}
+    rows = await ctx.db.scalars(
+        select(OvertimeClaim).where(
+            OvertimeClaim.staff_member_id.in_(ids),
+            OvertimeClaim.work_on >= first,
+            OvertimeClaim.work_on <= last,
+            OvertimeClaim.decision == Decision.APPROVED,
+        )
+    )
+    for claim in rows:
+        claims[claim.staff_member_id].append((claim.work_on, claim.minutes))
+    return {
+        i: MonthFacts(
+            i,
+            present[i],
+            frozenset(absent[i]),
+            missing[i],
+            tuple(sorted(claims[i])),
+            settings.overtime_rate_bps,
+        )
+        for i in ids
+    }

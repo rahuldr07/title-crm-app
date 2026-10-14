@@ -1,11 +1,13 @@
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import or_, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.crypto import unseal
 from titlecrm.core.errors import NotFound
 from titlecrm.modules.auth import account_statuses
 from titlecrm.modules.staff.loading import (
@@ -238,3 +240,82 @@ async def account_of_member(ctx: RequestContext, member: UUID) -> UUID | None:
 async def existing_members(ctx: RequestContext, ids: Collection[UUID]) -> set[UUID]:
     rows = await ctx.db.scalars(select(StaffMember.id).where(StaffMember.id.in_(list(ids))))
     return set(rows)
+
+
+class Payee:
+    id: UUID
+    full_name: str
+    employee_code: str | None
+    status: str
+    joined_on: date
+    left_on: date | None
+    account_id: UUID | None
+    annual_ctc: Decimal
+    regime: str
+    department_names: tuple[str, ...]
+    bank_ifsc: str | None
+    bank_account_name: str | None
+    has_bank_account: bool
+    has_uan: bool
+    has_esic_number: bool
+    has_pan: bool
+
+
+async def payees(ctx: RequestContext, ids: Collection[UUID] | None = None) -> list[Payee]:
+    query = select(StaffMember, StaffPay).outerjoin(
+        StaffPay, StaffPay.staff_member_id == StaffMember.id
+    )
+    if ids is not None:
+        query = query.where(StaffMember.id.in_(ids))
+    found = (await ctx.db.execute(query.order_by(StaffMember.full_name, StaffMember.id))).all()
+    names: dict[UUID, list[str]] = {}
+    if found:
+        rows = await ctx.db.execute(
+            select(StaffDepartment.staff_member_id, Department.name)
+            .join(Department, Department.id == StaffDepartment.department_id)
+            .where(StaffDepartment.staff_member_id.in_([m.id for m, _ in found]))
+            .order_by(Department.name)
+        )
+        for member, name in rows:
+            names.setdefault(member, []).append(name)
+    return [
+        Payee(
+            id=m.id,
+            full_name=m.full_name,
+            employee_code=m.employee_code,
+            status=m.employment_status.value,
+            joined_on=m.joined_on,
+            left_on=m.left_on,
+            account_id=m.account_id,
+            annual_ctc=p.annual_ctc if p else Decimal(0),
+            regime=p.tax_regime.value if p else "new",
+            department_names=tuple(names.get(m.id, ())),
+            bank_ifsc=p.bank_ifsc if p else None,
+            bank_account_name=p.bank_account_name if p else None,
+            has_bank_account=bool(p and p.bank_account_encrypted),
+            has_uan=bool(p and p.uan_encrypted),
+            has_esic_number=bool(p and p.esic_number_encrypted),
+            has_pan=bool(p and p.pan_encrypted),
+        )
+        for m, p in found
+    ]
+
+
+async def pay_identifiers(
+    ctx: RequestContext, ids: Collection[UUID], fields: Collection[str]
+) -> dict[UUID, dict[str, str]]:
+    wanted = [f for f in fields if f in {"pan", "uan", "esic_number", "bank_account"}]
+    found: dict[UUID, dict[str, str]] = {}
+    if not ids or not wanted:
+        return found
+    rows = await ctx.db.scalars(select(StaffPay).where(StaffPay.staff_member_id.in_(ids)))
+    for row in rows:
+        shown: dict[str, str] = {}
+        for name in wanted:
+            sealed = getattr(row, f"{name}_encrypted")
+            if sealed is not None:
+                shown[name] = await unseal(
+                    ctx, sealed, "staff_pay_details", f"{name}_encrypted", row.id
+                )
+        found[row.staff_member_id] = shown
+    return found

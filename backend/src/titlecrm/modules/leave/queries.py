@@ -1,4 +1,5 @@
 from collections.abc import Collection
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
@@ -337,3 +338,59 @@ async def available_on(
         return present
     away = await approved_by_day(ctx, ids, on, on)
     return {i: present.get(i, False) and away.get((i, on), Decimal(0)) < rules.ONE for i in ids}
+
+
+@dataclass(frozen=True, slots=True)
+class LeaveOnDay:
+    staff_member_id: UUID
+    day: date
+    weight: Decimal
+    unpaid: Decimal
+
+
+async def pay_leave(
+    ctx: RequestContext, members: Collection[UUID], first: date, last: date
+) -> list[LeaveOnDay]:
+    ids = list(members)
+    if not ids:
+        return []
+    holidays = await staff_holidays(ctx, first - timedelta(days=366), last + timedelta(days=366))
+    policy = await policy_spec(ctx)
+    rows = await ctx.db.scalars(
+        select(LeaveRequest)
+        .where(
+            LeaveRequest.staff_member_id.in_(ids),
+            LeaveRequest.status == rules.Status.APPROVED,
+            LeaveRequest.starts_on <= last,
+            LeaveRequest.ends_on >= first,
+        )
+        .order_by(LeaveRequest.starts_on, LeaveRequest.id)
+    )
+    found: list[LeaveOnDay] = []
+    for row in rows:
+        days = rules.counted_days(row.starts_on, row.ends_on, holidays, policy)
+        weight = rules.HALF if row.half_day else rules.ONE
+        shares = rules.allocate_unpaid([weight] * len(days), row.unpaid_days or rules.ZERO)
+        found.extend(
+            LeaveOnDay(row.staff_member_id, day, weight, share)
+            for day, share in zip(days, shares, strict=True)
+            if first <= day <= last
+        )
+    return found
+
+
+async def encashable_days(ctx: RequestContext, member: UUID, on: date) -> Decimal:
+    who = await person(ctx, member)
+    policy = await policy_spec(ctx)
+    total = rules.ZERO
+    rows = await ctx.db.scalars(
+        select(LeaveType).where(
+            LeaveType.retired_at.is_(None),
+            LeaveType.encashable.is_(True),
+            LeaveType.paid.is_(True),
+        )
+    )
+    for row in rows:
+        found = await balance_of(ctx, who, (spec_of(row), policy), (on, on))
+        total += found.left
+    return total
