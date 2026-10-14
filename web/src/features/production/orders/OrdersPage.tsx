@@ -1,3 +1,5 @@
+import { wallNow } from '@/shared/lib/clock'
+import { feeCell } from '@/domain/orders/orderFee'
 import { useStageName } from '@/domain/company/naming'
 import { useEffect, useMemo } from 'react'
 import { useSearch } from '@tanstack/react-router'
@@ -168,7 +170,7 @@ export default function Orders() {
 
   const withFee = can('pricing')
   const exportOrders = () => {
-    const out = downloadCSV(csvName('orders'), [
+    const out = downloadCSV(csvName('orders', book.server ? wallNow() : undefined), [
       ['Order', 'Client', 'Product', 'Property', 'County', 'State', 'Stage', `Due (${TZ})`, `Received (${TZ})`, ...(withFee ? ['Fee'] : []), ...STAGES.map((s) => stageName(s))],
       ...base.map((o) => [
         o.id,
@@ -180,7 +182,7 @@ export default function Orders() {
         st(o.stt),
         fmtDT(o.due),
         fmtDT(o.recv),
-        ...(withFee ? [o.fee] : []),
+        ...(withFee ? [feeCell(o)] : []),
         ...STAGES.map((s) => (o.a[s] ? whoName(o.a[s]) : '')),
       ]),
     ])

@@ -16,13 +16,14 @@ import { useOrders, type EditedOrder } from '@/domain/orders/orders'
 import { receivedDays, receivedOn } from '@/domain/orders/received'
 import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
-import { fmtDate, iso, money, parseIso } from '@/shared/lib/format'
+import { fmtDate, iso, parseIso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { receivedCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useClients } from '@/domain/company/clients'
 import { intakeByClient } from './intake'
+import { totalCents, totalLabel } from '@/domain/orders/orderFee'
 import { Note } from '@/shared/ui/Layout'
 
 const val = (n: number) => (n ? <b className="mono">{n}</b> : <span className="gr">—</span>)
@@ -125,7 +126,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                   ),
                   sort: x.count,
                 },
-                ...(pricing ? [{ v: money(x.value), mono: true, sort: x.value }] : []),
+                ...(pricing ? [{ v: totalLabel(x.value), mono: true, sort: totalCents(x.value) }] : []),
                 { v: x.terms, small: true, tone: 'gr' },
               ],
             }))}
