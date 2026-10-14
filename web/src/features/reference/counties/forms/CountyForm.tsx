@@ -124,8 +124,13 @@ export function CountyForm({
         <Field label="County" name="n">
           <Input field id="cy-n" autoComplete="off" />
         </Field>
-        <Field label="State" name="st" deps={['n']}>
-          <Input field id="cy-s" maxLength={2} placeholder="PA" autoComplete="off" />
+        <Field
+          label="State"
+          name="st"
+          deps={['n']}
+          hint={server && county ? 'The state of a county on the server cannot be changed. Remove it and add it again under the right state.' : undefined}
+        >
+          <Input field id="cy-s" maxLength={2} placeholder="PA" autoComplete="off" readOnly={server && county !== null} />
         </Field>
         <Field
           label="Recorder index starts"

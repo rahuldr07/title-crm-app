@@ -32,7 +32,7 @@ function Counties() {
   const { openModal, closeModal, toast } = useUi()
   const { can, me } = useSession()
   const notBuilt = useNotBuilt()
-  const { counties, linkTypes, check } = useCoverage()
+  const { counties, linkTypes, check, server } = useCoverage()
   const checkedAge = lastCheckAge()
   const search = useSearch({ from: '/counties' })
   const [query, setQuery] = useState('')
@@ -43,7 +43,7 @@ function Counties() {
     navigate({ to: '/counties', search: f === 'all' ? {} : { f }, replace: true })
 
   const isAdmin = can(COUNTY_EDITOR)
-  const editsTypes = can(LINK_TYPE_EDITOR)
+  const editsTypes = can(LINK_TYPE_EDITOR) && !server
   const readOnly = isAdmin ? null : refusal(me, COUNTY_EDITOR, 'Changing a county record')
   const linkOf = (c: County, k: string) => c.links[k] ?? { u: '', s: 'none' as const }
 

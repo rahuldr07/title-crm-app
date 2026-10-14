@@ -16,7 +16,7 @@ interface Coverage {
 const store = createStore<Coverage>({ counties: COUNTIES, linkTypes: LINKTYPES, check: LINKCHECK, server: false, manage: false })
 
 export function setServerCoverage(counties: County[], check: LinkCheckConfig, manage: boolean): void {
-  store.set({ counties, linkTypes: linkTypesFrom(LINKTYPES, counties), check, server: true, manage })
+  store.set({ counties, linkTypes: linkTypesFrom(store.get().linkTypes, counties), check, server: true, manage })
 }
 
 export function leaveServerCoverage(): void {
@@ -43,7 +43,10 @@ export const linkCheckRefusal = (actor: Actor): string | null =>
       ? null
       : SERVER_REFUSAL('Changing the link check — its schedule, who it tells, or running it')
     : refusal(actor, COUNTY_EDITOR, 'Changing the link check — its schedule, who it tells, or running it')
-const typeRefusal = (actor: Actor) => refusal(actor, LINK_TYPE_EDITOR, 'Changing the link types')
+const typeRefusal = (actor: Actor) =>
+  store.get().server
+    ? 'The server does not store link types yet, so they cannot be changed while it is connected.'
+    : refusal(actor, LINK_TYPE_EDITOR, 'Changing the link types')
 
 export const currentCounties = (): County[] => store.get().counties
 export const currentLinkTypes = (): LinkType[] => store.get().linkTypes
