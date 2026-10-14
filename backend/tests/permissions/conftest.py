@@ -30,6 +30,7 @@ STAFF = frozenset(
         "privacy.request",
         "orders.view",
         "assign.own",
+        "loans.request",
     }
 )
 LEAD = STAFF | {
@@ -54,6 +55,14 @@ ADMIN = LEAD | {
     "leave.manage",
     "privacy.requests.manage",
     "loans.approve",
+    "loans.view",
+    "loans.manage",
+    "petty_cash.view",
+    "petty_cash.record",
+    "petty_cash.count",
+    "petty_cash.manage",
+    "recruitment.view",
+    "recruitment.manage",
     "payroll.approve",
     "payroll.publish",
     "payroll.view",

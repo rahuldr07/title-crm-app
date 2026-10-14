@@ -165,21 +165,23 @@ async def join_candidate(ctx: RequestContext, candidate_id: UUID, body: JoinCrea
     )
     if problem is not None:
         raise refused(problem)
-    departments = (
-        body.department_ids
-        if body.department_ids is not None
-        else ([opening.department_id] if opening.department_id else [])
-    )
+    departments: list[UUID] = []
+    if body.department_ids is not None:
+        departments = body.department_ids
+    elif opening.department_id is not None:
+        departments = [opening.department_id]
     person = await hire_staff(
         ctx,
-        StaffCreate(
-            full_name=found.full_name,
-            work_email=body.work_email,
-            employee_code=body.employee_code,
-            phone_e164=body.phone_e164,
-            born_on=body.born_on,
-            joined_on=body.joined_on,
-            department_ids=departments,
+        StaffCreate.model_validate(
+            {
+                "full_name": found.full_name,
+                "work_email": body.work_email,
+                "employee_code": body.employee_code,
+                "phone_e164": body.phone_e164,
+                "born_on": body.born_on.isoformat() if body.born_on else None,
+                "joined_on": body.joined_on.isoformat(),
+                "department_ids": departments,
+            }
         ),
         candidate=found.id,
     )

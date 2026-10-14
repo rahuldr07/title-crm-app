@@ -117,10 +117,10 @@ async def move_loan(ctx: RequestContext, loan_id: UUID, body: MoveCreate) -> Non
         if own is not None:
             raise refused(own)
     _, end, action = rules.MOVES[body.move]
-    found.status = end
     if body.move is rules.Move.APPROVE:
         tz = zone(await staff_zone(ctx))
         found.taken_on = local_date(ctx.now, tz)
+    found.status = end
     if deciding:
         found.decided_at = ctx.now
         found.decided_by_id = ctx.user_id

@@ -3,12 +3,19 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
-from titlecrm.core.schemas import Instant, IsoDay, Text
+from titlecrm.core.schemas import Instant, Text
+from titlecrm.core.schemas import IsoDay as _IsoDay
 from titlecrm.modules.recruitment.rules import Employment, OpeningStatus, Stage
 from titlecrm.modules.staff import Code, Email, Phone, StaffOut
 
+
+def _either(value: object) -> object:
+    return value.isoformat() if isinstance(value, date) else value
+
+
+IsoDay = Annotated[date, BeforeValidator(_either), _IsoDay]
 Title = Annotated[Text, Field(min_length=1, max_length=120)]
 Reason = Annotated[Text, Field(min_length=1, max_length=500)]
 Seats = Annotated[int, Field(ge=1, le=50)]
