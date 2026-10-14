@@ -5,7 +5,7 @@ from sqlalchemy.dialects import postgresql
 from migrations.helpers import audit, company_keys, enable_tenant_rls, grant_app, stamps
 
 revision = "0034"
-down_revision = "0031"
+down_revision = "0032"
 branch_labels = None
 depends_on = None
 AUDIT_LOG = sa.table(
