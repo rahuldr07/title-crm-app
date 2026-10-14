@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ForeignKeyConstraint, Index, UniqueConstraint, text
+from sqlalchemy import ForeignKeyConstraint, Index, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
@@ -10,7 +10,15 @@ from titlecrm.modules.counties.rules import LinkHealth
 
 class County(CompanyRecord):
     __tablename__ = "counties"
-    __table_args__ = company_table_args(UniqueConstraint("tenant_id", "state", "name"))
+    __table_args__ = company_table_args(
+        Index(
+            "uq_counties_tenant_id_state_lower_name",
+            "tenant_id",
+            "state",
+            func.lower("name"),
+            unique=True,
+        )
+    )
 
     state: Mapped[str]
     name: Mapped[str]

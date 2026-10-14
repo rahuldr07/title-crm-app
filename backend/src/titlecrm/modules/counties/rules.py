@@ -1,3 +1,5 @@
+import ipaddress
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from urllib.parse import urlsplit
@@ -6,6 +8,11 @@ SLOW_MS = 5000
 UNAUTHORIZED = 401
 FORBIDDEN = 403
 ERROR_FROM = 400
+MAX_PORT = 65535
+MAX_HOST = 253
+MAX_LABEL = 63
+SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
+HOST_AND_PORT = re.compile(r"^[^:/?#]+:[0-9]+(?:[/?#]|$)")
 LOGIN_MARKERS = (
     'type="password"',
     "type='password'",
@@ -49,6 +56,48 @@ class Verdict:
 def target(url: str) -> str:
     stripped = url.strip()
     return stripped if "://" in stripped else f"https://{stripped}"
+
+
+def clean_name(name: str) -> str:
+    return " ".join(name.split())
+
+
+def _host_is_valid(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host.split("%", maxsplit=1)[0])
+    except ValueError:
+        pass
+    else:
+        return True
+    if not host.isprintable():
+        return False
+    try:
+        encoded = host.rstrip(".").encode("idna")
+    except UnicodeError:
+        return False
+    labels = encoded.split(b".")
+    return 0 < len(encoded) <= MAX_HOST and all(0 < len(label) <= MAX_LABEL for label in labels)
+
+
+def valid_address(url: str) -> bool:
+    stripped = url.strip()
+    if not stripped or any(
+        character.isspace() or not character.isprintable() for character in stripped
+    ):
+        return False
+    if "://" not in stripped and SCHEME.match(stripped) and not HOST_AND_PORT.match(stripped):
+        return False
+    try:
+        parts = urlsplit(target(stripped))
+        port = parts.port
+        host = parts.hostname
+    except ValueError:
+        return False
+    if parts.scheme not in ("http", "https") or not host:
+        return False
+    if port is not None and not 1 <= port <= MAX_PORT:
+        return False
+    return _host_is_valid(host)
 
 
 def host_of(url: str) -> str:

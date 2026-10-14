@@ -2,14 +2,31 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from titlecrm.core.schemas import Text
-from titlecrm.modules.counties.rules import LinkHealth
+from titlecrm.modules.counties.rules import LinkHealth, clean_name, valid_address
 
 State = Annotated[Text, Field(pattern=r"^[A-Z]{2}$")]
 Kind = Annotated[Text, Field(pattern=r"^[a-z][a-z0-9_]{0,29}$")]
-Address = Annotated[Text, Field(min_length=1, max_length=2000)]
+
+
+def _address(value: str) -> str:
+    stripped = value.strip()
+    if not valid_address(stripped):
+        raise ValueError("an address is a web link, such as https://records.example.gov/search")
+    return stripped
+
+
+def _name(value: str) -> str:
+    cleaned = clean_name(value)
+    if not cleaned:
+        raise ValueError("a name cannot be blank")
+    return cleaned
+
+
+Address = Annotated[Text, Field(min_length=1, max_length=2000), AfterValidator(_address)]
+CountyName = Annotated[Text, Field(min_length=1, max_length=100), AfterValidator(_name)]
 
 
 class LinkOut(BaseModel):
@@ -38,14 +55,14 @@ class CountyOut(BaseModel):
 
 class CountyCreate(BaseModel):
     state: State
-    name: Annotated[Text, Field(min_length=1, max_length=100)]
+    name: CountyName
     fips: Annotated[Text, Field(pattern=r"^[0-9]{5}$")] | None = None
     index_start_year: Annotated[int, Field(ge=1600, le=2100)] | None = None
     notes: Annotated[Text, Field(max_length=2000)] | None = None
 
 
 class CountyChange(BaseModel):
-    name: Annotated[Text, Field(min_length=1, max_length=100)] | None = None
+    name: CountyName | None = None
     fips: Annotated[Text, Field(pattern=r"^[0-9]{5}$")] | None = None
     index_start_year: Annotated[int, Field(ge=1600, le=2100)] | None = None
     notes: Annotated[Text, Field(max_length=2000)] | None = None

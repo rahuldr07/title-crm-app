@@ -5,6 +5,8 @@ from titlecrm.infrastructure import http_client
 from titlecrm.modules.counties.models import CountyLink
 from titlecrm.modules.counties.rules import Reply, Verdict, classify
 
+BATCH = 200
+
 
 def verdict_for(url: str, fetched: http_client.Fetched) -> Verdict:
     return classify(
@@ -33,20 +35,22 @@ async def check_links(work: Work) -> None:
     if not wanted:
         return
     fetched = await http_client.check([url for url, _ in wanted.values()])
-    async with work.write() as ctx:
-        for link_id, (url, before) in wanted.items():
-            answer = fetched[url]
-            verdict = verdict_for(url, answer)
-            values: dict[str, object] = {
-                "last_status": verdict.health,
-                "last_checked_at": ctx.now,
-                "last_ms": answer.elapsed_ms,
-                "last_error": verdict.detail,
-            }
-            if verdict.health is not before:
-                values["status_since_at"] = ctx.now
-            await ctx.db.execute(
-                update(CountyLink)
-                .where(CountyLink.id == link_id, CountyLink.url == url)
-                .values(**values)
-            )
+    pending = list(wanted.items())
+    for start in range(0, len(pending), BATCH):
+        async with work.write() as ctx:
+            for link_id, (url, before) in pending[start : start + BATCH]:
+                answer = fetched[url]
+                verdict = verdict_for(url, answer)
+                values: dict[str, object] = {
+                    "last_status": verdict.health,
+                    "last_checked_at": ctx.now,
+                    "last_ms": answer.elapsed_ms,
+                    "last_error": verdict.detail,
+                }
+                if verdict.health is not before:
+                    values["status_since_at"] = ctx.now
+                await ctx.db.execute(
+                    update(CountyLink)
+                    .where(CountyLink.id == link_id, CountyLink.url == url)
+                    .values(**values)
+                )

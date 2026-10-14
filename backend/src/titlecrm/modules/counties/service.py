@@ -1,11 +1,11 @@
 from datetime import time
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Conflict, NotFound
+from titlecrm.core.errors import Conflict, Invalid, NotFound
 from titlecrm.core.jobs import defer
 from titlecrm.core.models import Schedule
 from titlecrm.modules.counties.models import County, CountyLink
@@ -21,6 +21,11 @@ from titlecrm.modules.counties.schemas import (
 )
 
 CHECK_JOB = "counties.check_links"
+MAX_LINKS = 2000
+RUNNING = text(
+    "SELECT EXISTS (SELECT 1 FROM procrastinate.procrastinate_jobs"
+    " WHERE task_name = :job AND status = 'doing' AND args ->> 'tenant_id' = :tenant)"
+)
 EVERY_DAY = 0b1111111
 NIGHTLY = time(2, 0)
 
@@ -46,7 +51,9 @@ async def add_county(ctx: RequestContext, body: CountyCreate) -> CountyOut:
     made = await ctx.db.scalar(
         insert(County)
         .values(tenant_id=ctx.tenant_id, **body.model_dump())
-        .on_conflict_do_nothing(index_elements=["tenant_id", "state", "name"])
+        .on_conflict_do_nothing(
+            index_elements=[County.tenant_id, County.state, func.lower(County.name)]
+        )
         .returning(County.id)
     )
     if made is None:
@@ -64,9 +71,13 @@ async def change_county(ctx: RequestContext, county_id: UUID, body: CountyChange
     if changes.get("name") is None:
         changes.pop("name", None)
     renamed = changes.get("name")
-    if renamed is not None and renamed != found.name:
+    if renamed is not None:
         twin = await ctx.db.scalar(
-            select(County.id).where(County.state == found.state, County.name == renamed)
+            select(County.id).where(
+                County.state == found.state,
+                func.lower(County.name) == renamed.lower(),
+                County.id != county_id,
+            )
         )
         if twin is not None:
             raise Conflict("counties.exists", "That county is already on file.")
@@ -89,6 +100,11 @@ async def add_link(ctx: RequestContext, county_id: UUID, body: LinkCreate) -> Li
     await ctx.set_command("counties.add_link")
     if await ctx.db.get(County, county_id) is None:
         raise NotFound("counties.not_found", "There is no such county.")
+    held = await ctx.db.scalar(select(func.count()).select_from(CountyLink))
+    if (held or 0) >= MAX_LINKS:
+        raise Invalid(
+            "counties.too_many_links", f"A company can keep at most {MAX_LINKS} county links."
+        )
     made = await ctx.db.scalar(
         insert(CountyLink)
         .values(
@@ -146,4 +162,6 @@ async def remove_link(ctx: RequestContext, county_id: UUID, link_id: UUID) -> No
 async def run_link_check(ctx: RequestContext) -> None:
     ctx.require("counties.manage")
     await ctx.set_command("counties.run_link_check")
+    if await ctx.db.scalar(RUNNING, {"job": CHECK_JOB, "tenant": str(ctx.tenant_id)}):
+        return
     await defer(ctx, CHECK_JOB, queueing_lock=f"{CHECK_JOB}:{ctx.tenant_id}")

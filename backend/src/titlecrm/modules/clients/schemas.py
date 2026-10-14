@@ -12,6 +12,7 @@ from pydantic import (
     WithJsonSchema,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from titlecrm.core.schemas import ClientZone, IsoDay, Money, Text
 
@@ -70,12 +71,12 @@ class ClientUpdate(BaseModel):
     def required(cls, data: Any) -> Any:
         return _never_null(data, "name", "invoices_every_order", "timezone")
 
-    name: Name | None = None
-    invoices_every_order: StrictBool | None = None
+    name: Name | SkipJsonSchema[None] = None
+    invoices_every_order: StrictBool | SkipJsonSchema[None] = None
     priority_divisor: Divisor | None = None
     rush_divisor: Divisor | None = None
     rush_minimum_hours: Hours | None = None
-    timezone: ClientZone | None = None
+    timezone: ClientZone | SkipJsonSchema[None] = None
 
 
 class ClientOut(BaseModel):
@@ -133,9 +134,9 @@ class RateCardUpdate(BaseModel):
     def required(cls, data: Any) -> Any:
         return _never_null(data, "amount", "priority_surcharge", "rush_surcharge")
 
-    amount: Price | None = None
-    priority_surcharge: Price | None = None
-    rush_surcharge: Price | None = None
+    amount: Price | SkipJsonSchema[None] = None
+    priority_surcharge: Price | SkipJsonSchema[None] = None
+    rush_surcharge: Price | SkipJsonSchema[None] = None
 
 
 class RateCardOut(BaseModel):
