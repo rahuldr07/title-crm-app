@@ -1,0 +1,172 @@
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Card, CardHead } from '@/shared/ui/Card'
+import { Btn } from '@/shared/ui/Button'
+import { Input } from '@/shared/ui/Controls'
+import { DataTable, type DataRow } from '@/shared/ui/DataTable'
+import { Banner } from '@/shared/ui/Banner'
+import { Note } from '@/shared/ui/Layout'
+import { PageHead } from '@/shared/ui/PageHead'
+import { AppError } from '@/shared/lib/errors'
+import { fetchPlatformMe, fetchTenants, passkeyUnavailable, platformSignOut, provisionTenant, signInWithPasskey } from '@/domain/platform/platform.api'
+import { istInstant } from '@/domain/auth/security'
+import { provisionProblem } from '@/domain/platform/provision'
+
+const sentence = (e: unknown, fallback: string) => (e instanceof AppError ? e.message : fallback)
+
+function Alert({ text }: { text: string | null }) {
+  return text ? (
+    <div role="alert">
+      <Banner kind="d" icon="⚑" margin="0 0 12px">
+        {text}
+      </Banner>
+    </div>
+  ) : null
+}
+
+function SignIn({ onDone }: { onDone: () => void }) {
+  const [email, setEmail] = useState('')
+  const [fault, setFault] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const go = async () => {
+    if (!email.trim()) return setFault('Enter your platform email.')
+    setBusy(true)
+    setFault(null)
+    try {
+      await signInWithPasskey(email.trim())
+      onDone()
+    } catch (e) {
+      setFault(sentence(e, 'The passkey was not accepted. Try again.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <PageHead title="Platform console" sub="Platform staff only, with a passkey" />
+      <Card padded>
+        <Alert text={fault} />
+        {passkeyUnavailable() ? <Note>This browser cannot use passkeys, so it cannot sign in here.</Note> : null}
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            void go()
+          }}
+        >
+          <Input label="Platform email" type="email" autoComplete="username webauthn" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <div className="pt-3">
+            <Btn submit disabled={busy || passkeyUnavailable()}>
+              {busy ? 'Waiting for your passkey…' : 'Sign in with a passkey'}
+            </Btn>
+          </div>
+        </form>
+      </Card>
+    </>
+  )
+}
+
+const BLANK = { slug: '', name: '', admin_email: '', admin_name: '' }
+
+function Provision({ onDone }: { onDone: () => void }) {
+  const [form, setForm] = useState(BLANK)
+  const [fault, setFault] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const set = (k: keyof typeof BLANK) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  const submit = async () => {
+    const problem = provisionProblem(form)
+    if (problem) return setFault(problem)
+    setBusy(true)
+    setFault(null)
+    try {
+      await provisionTenant({ slug: form.slug.trim(), name: form.name.trim(), admin_email: form.admin_email.trim(), admin_name: form.admin_name.trim() })
+      setForm(BLANK)
+      onDone()
+    } catch (e) {
+      setFault(sentence(e, 'The company could not be provisioned.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Card top={16} padded>
+      <CardHead title="Provision a company" />
+      <Alert text={fault} />
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <div className="flex gap-3 flex-wrap">
+          <Input label="Company name" value={form.name} onChange={set('name')} />
+          <Input label="Company address name (slug)" mono value={form.slug} onChange={set('slug')} />
+          <Input label="First admin's name" value={form.admin_name} onChange={set('admin_name')} />
+          <Input label="First admin's email" type="email" value={form.admin_email} onChange={set('admin_email')} />
+        </div>
+        <div className="pt-3">
+          <Btn submit disabled={busy}>
+            {busy ? 'Provisioning…' : 'Provision company'}
+          </Btn>
+        </div>
+      </form>
+    </Card>
+  )
+}
+
+function Console({ onOut }: { onOut: () => void }) {
+  const queryClient = useQueryClient()
+  const me = useQuery({ queryKey: ['platform', 'me'], queryFn: fetchPlatformMe, retry: false })
+  const tenants = useQuery({ queryKey: ['platform', 'tenants'], queryFn: fetchTenants, retry: false })
+  const rows: DataRow[] = (tenants.data ?? []).map((t) => ({
+    id: t.id,
+    c: [
+      { v: t.name, s: t.slug },
+      { v: t.status === 'active' ? 'Active' : 'Suspended', tone: t.status === 'active' ? 'ok' : 'warn' },
+      { v: t.plan },
+      { v: `${t.seats_used} / ${t.seats}`, mono: true },
+      { v: t.last_activity_at ? istInstant(t.last_activity_at) : 'Never', sort: t.last_activity_at ?? '' },
+    ],
+  }))
+  return (
+    <>
+      <PageHead
+        title="Platform console"
+        sub={me.data ? `${me.data.name} · ${me.data.email}` : ''}
+        actions={
+          <Btn
+            variant="ghost"
+            onClick={() =>
+              void platformSignOut().finally(() => {
+                queryClient.removeQueries({ queryKey: ['platform'] })
+                onOut()
+              })
+            }
+          >
+            Sign out
+          </Btn>
+        }
+      />
+      <Card top={16}>
+        <CardHead title={`Companies${tenants.data ? ` · ${tenants.data.length}` : ''}`} />
+        <DataTable
+          frame={false}
+          loading={tenants.isPending}
+          cols={[{ l: 'Company', f: 2 }, { l: 'State' }, { l: 'Plan' }, { l: 'Seats' }, { l: 'Last active (IST)' }]}
+          rows={rows}
+          emptyText={tenants.isError ? sentence(tenants.error, 'Companies could not be read.') : 'No companies yet.'}
+        />
+      </Card>
+      <Provision onDone={() => void queryClient.invalidateQueries({ queryKey: ['platform', 'tenants'] })} />
+    </>
+  )
+}
+
+export default function PlatformPage() {
+  const queryClient = useQueryClient()
+  const me = useQuery({ queryKey: ['platform', 'me'], queryFn: fetchPlatformMe, retry: false })
+  if (me.isPending) return <Note>Opening the platform area…</Note>
+  if (me.isError) return <SignIn onDone={() => void queryClient.invalidateQueries({ queryKey: ['platform'] })} />
+  return <Console onOut={() => void queryClient.resetQueries({ queryKey: ['platform'] })} />
+}

@@ -12,6 +12,17 @@ const LinkInfo = z.object({
   factor_needed: z.optional(z.boolean()),
 })
 
+const Impersonation = z.object({ by_name: z.string(), reason: z.string(), ends_at: z.string() })
+
+const SupportAccess = z.object({
+  id: z.string(),
+  granted_by: z.string(),
+  note: z.nullable(z.string()),
+  expires_at: z.string(),
+  revoked_at: z.nullable(z.string()),
+  created_at: z.string(),
+})
+
 const Account = z.object({
   account_id: z.string(),
   tenant_id: z.string(),
@@ -25,6 +36,7 @@ const Account = z.object({
   idle_minutes: z.number(),
   capabilities: z.array(z.string()),
   withheld: z.array(z.string()),
+  impersonation: z.optional(z.nullable(Impersonation)),
 })
 
 const Session = z.object({
@@ -156,3 +168,15 @@ export const completePasswordReset = (token: string, password: string) =>
 
 export const completeRecovery = (token: string, currentPassword: string, password: string) =>
   http.post('/auth/recovery/complete', { token, current_password: currentPassword, password }, { ...anonymous, schema: Step })
+
+export const endImpersonation = async (): Promise<void> => {
+  await http.post('/auth/impersonation/end', undefined, { schema: Step })
+  clearCsrf()
+}
+
+export const fetchSupportAccess = () => http.get('/auth/support-access', { schema: z.array(SupportAccess) })
+
+export const grantSupportAccess = (body: { hours?: number; note?: string }) =>
+  http.post('/auth/support-access/grant', body, { schema: SupportAccess })
+
+export const revokeSupportAccess = () => http.post('/auth/support-access/revoke', undefined, { schema: z.object({ revoked: z.number() }) })

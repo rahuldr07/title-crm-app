@@ -5,7 +5,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { safeNext } from '@/shared/lib/nextPath'
 
-const PUBLIC = new Set(['/signin', '/invite', '/reset-password', '/recover', '/forgot-password'])
+const PUBLIC = new Set(['/platform', '/signin', '/invite', '/reset-password', '/recover', '/forgot-password'])
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { authState } = useSession()

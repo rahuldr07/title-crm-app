@@ -14,6 +14,8 @@ import { RulesTab } from '@/features/production/assignment/tabs/RulesTab'
 import { LevelsTab } from '@/features/production/assignment/tabs/LevelsTab'
 import { openExceptions, useOrderState } from '@/domain/orders/orders'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useAssignmentOnServer } from '@/domain/assignment/useAssignmentServer'
+import { ServerAssignment } from '@/features/production/assignment/server/ServerAssignment'
 
 type AssignTab = 'Live' | 'Exceptions' | 'Capacity' | 'Rules' | 'Levels'
 
@@ -77,9 +79,10 @@ function Assignment() {
 }
 
 export default function AssignmentRoute() {
+  const onServer = useAssignmentOnServer()
   return (
     <RequireCap cap="assign">
-      <Assignment />
+      {onServer ? <ServerAssignment /> : <Assignment />}
     </RequireCap>
   )
 }

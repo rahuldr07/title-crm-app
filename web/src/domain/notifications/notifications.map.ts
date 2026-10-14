@@ -33,6 +33,7 @@ export const KIND_ICON: Record<NotificationKind, string> = {
   link_check_failed: '⚑',
   order_breached: '◷',
   lead_follow_up: '◎',
+  security_alert: '⚿',
 }
 
 export function preferenceChange(list: readonly WirePreference[], kind: NotificationKind, channel: 'in_app' | 'email', on: boolean): PreferenceBody[] {

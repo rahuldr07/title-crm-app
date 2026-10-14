@@ -24,8 +24,10 @@ import { eventName, eventTone, istInstant, methodName, sessionState } from '@/do
 import { AppError } from '@/shared/lib/errors'
 import { log } from '@/shared/lib/log'
 import { SecurityLog } from './SecurityLog'
+import { PrivacyPanel } from './PrivacyPanel'
+import { SupportAccessPanel } from './SupportAccessPanel'
 
-type Tab = 'Devices' | 'Sign-in history' | 'Company log'
+type Tab = 'Devices' | 'Sign-in history' | 'Company log' | 'Privacy' | 'Support access'
 
 const ended = (error: unknown) => (error instanceof AppError ? error.message : 'That did not work. Try again.')
 
@@ -191,7 +193,14 @@ function History() {
 export default function SecurityPage() {
   const { account, can } = useSession()
   const [tab, setTab] = useState<Tab>('Devices')
-  const tabs: Tab[] = account?.capabilities.includes('audit.view') || can('people') ? ['Devices', 'Sign-in history', 'Company log'] : ['Devices', 'Sign-in history']
+  const held = account?.capabilities ?? []
+  const tabs: Tab[] = [
+    'Devices',
+    'Sign-in history',
+    ...(held.includes('audit.view') || can('people') ? (['Company log'] as const) : []),
+    ...(held.includes('privacy.request') || held.includes('privacy.requests.manage') ? (['Privacy'] as const) : []),
+    ...(held.includes('auth.support_access.manage') ? (['Support access'] as const) : []),
+  ]
 
   if (!account) {
     return (
@@ -213,6 +222,8 @@ export default function SecurityPage() {
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === 'Devices' ? <Devices /> : null}
       {tab === 'Sign-in history' ? <History /> : null}
+      {tab === 'Privacy' ? <PrivacyPanel /> : null}
+      {tab === 'Support access' ? <SupportAccessPanel /> : null}
       {tab === 'Company log' ? <SecurityLog onError={(e) => log.warn('Security log', e)} /> : null}
     </>
   )

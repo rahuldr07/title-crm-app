@@ -1,0 +1,64 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { AppError } from '@/shared/lib/errors'
+import { createWriteQueue } from '@/shared/lib/writeQueue'
+import { assignStage, fetchCapacity, fetchExceptions, reassignStage, replaceNow, unassignStage, type PlaceBody, type WireStageCode } from './assignment.api'
+
+const KEY = ['assignment']
+
+const queue = createWriteQueue()
+
+export const useAssignmentWritesPending = queue.usePending
+
+export function useAssignmentOnServer(): boolean {
+  const { account, authState } = useSession()
+  return account !== null && authState === 'authenticated' && account.capabilities.includes('assign.view')
+}
+
+function useScoped<T>(name: string, load: () => Promise<T>) {
+  const { account } = useSession()
+  const on = useAssignmentOnServer()
+  return useQuery({
+    queryKey: [...KEY, name, account?.account_id, account?.tenant_id],
+    queryFn: load,
+    enabled: on,
+    retry: false,
+    staleTime: 10_000,
+  })
+}
+
+export const useServerExceptions = () => useScoped('exceptions', fetchExceptions)
+
+export const useServerCapacity = () => useScoped('capacity', fetchCapacity)
+
+export interface Outcome<T = undefined> {
+  error: string | null
+  confirm: readonly string[]
+  value?: T
+}
+
+const reason = (e: unknown): Outcome => ({
+  error: e instanceof AppError ? e.message : 'The server could not be reached. Try again.',
+  confirm: e instanceof AppError && e.code === 'assignment.soft_block' ? e.confirm : [],
+})
+
+export function useAssignmentWrites() {
+  const queryClient = useQueryClient()
+  const attempt = <T,>(work: () => Promise<T>): Promise<Outcome<T>> =>
+    queue.run(async () => {
+      try {
+        return { error: null, confirm: [], value: await work() }
+      } catch (e) {
+        return reason(e) as Outcome<T>
+      } finally {
+        await queryClient.invalidateQueries({ queryKey: KEY })
+        await queryClient.invalidateQueries({ queryKey: ['orders'] })
+      }
+    })
+  return {
+    assign: (orderId: string, stage: WireStageCode, body: PlaceBody) => attempt(() => assignStage(orderId, stage, body)),
+    reassign: (orderId: string, stage: WireStageCode, body: PlaceBody) => attempt(() => reassignStage(orderId, stage, body)),
+    unassign: (orderId: string, stage: WireStageCode) => attempt(() => unassignStage(orderId, stage)),
+    replace: () => attempt(() => replaceNow()),
+  }
+}

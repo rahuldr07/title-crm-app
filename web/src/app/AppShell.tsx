@@ -10,6 +10,7 @@ import { ModalGuard, useUi, type ModalSpec } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { RequireAuth } from './RequireAuth'
 import { LockScreen } from './LockScreen'
+import { ImpersonationBanner } from './ImpersonationBanner'
 import { TenantScope } from './TenantScope'
 import { focusablesIn } from '@/shared/ui/focusTrap'
 import { useDrawer } from './useDrawer'
@@ -207,6 +208,7 @@ export function AppShell() {
               side
             )}
             <div className="main" inert={drawer.open}>
+              <ImpersonationBanner />
               <TopBar
                 current={current}
                 drawer={drawer}

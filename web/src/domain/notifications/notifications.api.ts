@@ -1,7 +1,7 @@
 import { z } from 'zod/mini'
 import { http } from '@/shared/lib/http/client'
 
-const Kind = z.enum(['link_check_failed', 'order_breached', 'lead_follow_up'])
+const Kind = z.enum(['link_check_failed', 'order_breached', 'lead_follow_up', 'security_alert'])
 
 const Item = z.object({
   id: z.string(),
