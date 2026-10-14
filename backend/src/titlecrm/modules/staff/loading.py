@@ -70,6 +70,13 @@ async def shape(ctx: RequestContext, members: list[StaffMember]) -> list[StaffOu
     accounts = [member.account_id for member in members if member.account_id is not None]
     statuses = await account_statuses(ctx, accounts) if accounts else {}
     roles = await roles_of(ctx, accounts) if accounts else {}
+    manager = "people.manage" in ctx.capabilities
+
+    def personal[T](member: StaffMember, value: T) -> T | None:
+        return (
+            value if manager or (member.account_id and member.account_id == ctx.user_id) else None
+        )
+
     return [
         StaffOut(
             id=member.id,
@@ -82,13 +89,13 @@ async def shape(ctx: RequestContext, members: list[StaffMember]) -> list[StaffOu
             account_status=statuses.get(member.account_id) if member.account_id else None,
             role_id=roles.get(member.account_id) if member.account_id else None,
             department_ids=departments.get(member.id, []),
-            phone_e164=member.phone_e164,
-            personal_email=member.personal_email,
-            address_note=member.address_note,
-            emergency_contact_name=member.emergency_contact_name,
-            emergency_contact_relation=member.emergency_contact_relation,
-            emergency_contact_phone_e164=member.emergency_contact_phone_e164,
-            born_on=member.born_on,
+            phone_e164=personal(member, member.phone_e164),
+            personal_email=personal(member, member.personal_email),
+            address_note=personal(member, member.address_note),
+            emergency_contact_name=personal(member, member.emergency_contact_name),
+            emergency_contact_relation=personal(member, member.emergency_contact_relation),
+            emergency_contact_phone_e164=personal(member, member.emergency_contact_phone_e164),
+            born_on=personal(member, member.born_on),
             joined_on=member.joined_on,
             left_on=member.left_on,
             leaving_reason_note=member.leaving_reason_note,

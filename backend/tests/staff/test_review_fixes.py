@@ -254,3 +254,65 @@ async def test_the_last_day_cannot_be_in_the_future_or_before_joining(
     assert http.post(path, json={"left_on": "2024-12-11", "reason": "x"}).status_code == 200
     moved = http.post(f"{STAFF}/{made['id']}/change", json={"joined_on": "2025-01-01"})
     assert problem(moved) == (422, "staff.left_before_joining")
+
+
+PERSONAL = (
+    "phone_e164",
+    "personal_email",
+    "address_note",
+    "emergency_contact_name",
+    "emergency_contact_relation",
+    "emergency_contact_phone_e164",
+    "born_on",
+)
+
+
+async def test_personal_fields_are_hidden_from_viewers_who_are_not_managers_or_the_person(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    who = await sign_in_admin(app, company_engine, tenant)
+    made = add(
+        http,
+        "Private Person",
+        phone_e164="+919876543210",
+        personal_email="private@home.example",
+        address_note="12 Lake Road",
+        emergency_contact_name="Kin",
+        emergency_contact_relation="Sister",
+        emergency_contact_phone_e164="+919876543211",
+        born_on="1990-02-03",
+    )
+    assert all(made[name] is not None for name in PERSONAL)
+    act_as(app, tenant, "people.view", who=who)
+    for shown in (http.get(f"{STAFF}/{made['id']}").json(), http.get(STAFF).json()[0]):
+        assert all(shown[name] is None for name in PERSONAL), shown
+        assert shown["full_name"] == "Private Person"
+        assert shown["joined_on"] == "2024-12-11"
+    act_as(app, tenant, *admin_caps(), who=who)
+    assert http.get(f"{STAFF}/{made['id']}").json()["phone_e164"] == "+919876543210"
+    async with transaction(company_engine, company(tenant)) as ctx:
+        await ctx.db.execute(
+            update(StaffMember).where(StaffMember.id == UUID(made["id"])).values(account_id=who)
+        )
+    act_as(app, tenant, "people.view", who=who)
+    own = http.get(f"{STAFF}/{made['id']}").json()
+    assert (own["phone_e164"], own["born_on"]) == ("+919876543210", "1990-02-03")
+
+
+async def test_a_qc_pairing_to_a_retired_department_is_refused(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    await sign_in_admin(app, company_engine, tenant)
+    gone = http.post(f"{DEPARTMENTS}/add", json={"name": "Gone"}).json()
+    other = http.post(f"{DEPARTMENTS}/add", json={"name": "Other"}).json()
+    assert http.post(f"{DEPARTMENTS}/{gone['id']}/remove").status_code == 204
+    onto = http.post(
+        f"{DEPARTMENTS}/{other['id']}/change", json={"qc_of_department_id": gone["id"]}
+    )
+    assert problem(onto) == (404, "departments.not_found")
+    created = http.post(
+        f"{DEPARTMENTS}/add", json={"name": "Checker", "qc_of_department_id": gone["id"]}
+    )
+    assert problem(created) == (404, "departments.not_found")

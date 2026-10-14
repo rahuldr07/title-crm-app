@@ -607,13 +607,21 @@ async def create_department(ctx: RequestContext, body: DepartmentCreate) -> Depa
     ctx.require("departments.manage")
     await ctx.set_command("departments.create")
     existing = (
-        await ctx.db.execute(select(Department.id, Department.code, Department.qc_of_department_id))
+        await ctx.db.execute(
+            select(
+                Department.id,
+                Department.code,
+                Department.qc_of_department_id,
+                Department.retired_at,
+            )
+        )
     ).all()
     views = [
         rules.DepartmentView(
             str(row.id), str(row.qc_of_department_id) if row.qc_of_department_id else None
         )
         for row in existing
+        if row.retired_at is None
     ]
     new_id = uuid7()
     refusal = rules.qc_refusal(
@@ -650,7 +658,13 @@ async def change_department(
         raise NotFound("departments.not_found", "There is no such department.")
     changes = body.model_dump(exclude_unset=True)
     if "qc_of_department_id" in changes:
-        others = (await ctx.db.execute(select(Department.id, Department.qc_of_department_id))).all()
+        others = (
+            await ctx.db.execute(
+                select(Department.id, Department.qc_of_department_id).where(
+                    Department.retired_at.is_(None)
+                )
+            )
+        ).all()
         views = [
             rules.DepartmentView(
                 str(row.id), str(row.qc_of_department_id) if row.qc_of_department_id else None
