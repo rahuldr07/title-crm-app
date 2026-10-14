@@ -108,9 +108,10 @@ export function useStaffServer(): void {
   useEffect(() => {
     if (on && data) {
       const names = deptNames(data.departments ?? [])
+      const mayHold = (accountId: string | null) => caps.manageStaff || (accountId !== null && accountId === account?.account_id)
       const fallback = data.roles?.find((r) => r.key === 'staff')?.id ?? data.roles?.[0]?.id ?? ''
       setServerStaff({
-        staff: data.staff ? data.staff.map((s) => personFrom(s, names, fallback)) : null,
+        staff: data.staff ? data.staff.map((s) => personFrom(s, names, fallback, mayHold(s.account_id))) : null,
         depts: data.departments ? data.departments.map((d) => deptFrom(d, names)) : null,
         roles: data.roles ? data.roles.map(roleFrom) : null,
         perms: data.capabilities ? data.capabilities.map(permFrom) : null,
@@ -123,7 +124,7 @@ export function useStaffServer(): void {
       leaveServerStaff()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `caps` is rebuilt from the account each render
-  }, [on, data, error, isPending, caps.viewStaff, caps.manageStaff, caps.viewDepartments, caps.viewRoles, caps.viewPay])
+  }, [on, data, error, isPending, account?.account_id, caps.viewStaff, caps.manageStaff, caps.viewDepartments, caps.viewRoles, caps.viewPay])
 }
 
 const deptIdOf = (name: string): string | undefined => currentStaffBook().wireDepartments.find((d) => d.name === name)?.id

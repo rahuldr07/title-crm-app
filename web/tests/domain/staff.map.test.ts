@@ -74,6 +74,18 @@ describe('personFrom', () => {
     expect(statusText(p)).toBe('Left')
     expect(statusText(personFrom(staff({ employment_status: 'on_notice' }), names, 'x'))).toBe('On notice')
   })
+  it('keeps personal fields the server sent only for someone who may hold them', () => {
+    const full = staff({ personal_email: 'meera@home.test', address_note: '12 Lake Rd', emergency_contact_name: 'Asha', emergency_contact_relation: 'Sister', emergency_contact_phone_e164: '+919800000000' })
+    const own = personFrom(full, names, 'x', true)
+    expect([own.mob, own.addr, own.dob, own.emg.n, own.srv?.personalEmail, own.srv?.born]).toEqual(['+919876543210', '12 Lake Rd', '02/03/1994', 'Asha', 'meera@home.test', '1994-02-03'])
+    const other = personFrom(full, names, 'x', false)
+    expect([other.mob, other.addr, other.dob, other.emg, other.srv?.personalEmail, other.srv?.born]).toEqual(['', '', '', { n: '', rel: '', mob: '' }, null, null])
+    expect(other).toMatchObject({ n: 'Meera Nair', e: 'meera@harbor.test', doj: '11/05/2024' })
+  })
+  it('shows nothing for fields the server returns as null', () => {
+    const redacted = personFrom(staff({ phone_e164: null, born_on: null, personal_email: null, address_note: null }), names, 'x')
+    expect([redacted.mob, redacted.dob, redacted.addr, redacted.srv?.personalEmail]).toEqual(['', '', '', null])
+  })
   it('never carries a sealed pay number onto the person', () => {
     const p = personFrom(staff(), names, 'x')
     expect([p.pan, p.aadhaar, p.uan, p.esicNo, p.bank.acct, p.bank.ifsc]).toEqual(['', '', '', '', '', ''])

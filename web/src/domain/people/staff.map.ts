@@ -35,7 +35,10 @@ export const permFrom = (w: WireCapability): Perm => ({ k: w.key, n: w.descripti
 
 const STATUS_LEFT = 'left'
 
-export function personFrom(w: WireStaff, names: ReadonlyMap<string, string>, fallbackRole: string): Person {
+const NO_EMERGENCY = { n: '', rel: '', mob: '' }
+
+export function personFrom(w: WireStaff, names: ReadonlyMap<string, string>, fallbackRole: string, seePersonal = true): Person {
+  const mine = seePersonal
   return {
     id: w.id,
     n: w.full_name,
@@ -49,12 +52,12 @@ export function personFrom(w: WireStaff, names: ReadonlyMap<string, string>, fal
     avail: 'ok',
     active: w.employment_status !== STATUS_LEFT,
     shift: '',
-    mob: w.phone_e164 ?? '',
-    addr: w.address_note ?? '',
-    emg: { n: w.emergency_contact_name ?? '', rel: w.emergency_contact_relation ?? '', mob: w.emergency_contact_phone_e164 ?? '' },
+    mob: mine ? (w.phone_e164 ?? '') : '',
+    addr: mine ? (w.address_note ?? '') : '',
+    emg: mine ? { n: w.emergency_contact_name ?? '', rel: w.emergency_contact_relation ?? '', mob: w.emergency_contact_phone_e164 ?? '' } : NO_EMERGENCY,
     aadhaar: '',
     doj: usDay(w.joined_on),
-    dob: usDay(w.born_on),
+    dob: mine ? usDay(w.born_on) : '',
     pan: '',
     uan: '',
     esicNo: '',
@@ -67,12 +70,12 @@ export function personFrom(w: WireStaff, names: ReadonlyMap<string, string>, fal
       status: w.employment_status,
       origin: w.origin,
       code: w.employee_code,
-      born: w.born_on,
+      born: mine ? w.born_on : null,
       joined: w.joined_on,
       left: w.left_on,
       leftReason: w.leaving_reason_note,
       roleId: w.role_id,
-      personalEmail: w.personal_email,
+      personalEmail: mine ? w.personal_email : null,
     },
   }
 }
