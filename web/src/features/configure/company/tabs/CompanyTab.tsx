@@ -19,9 +19,10 @@ import { closeSchema } from './closeSchema'
 const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 
 export function CompanyTab({ plan }: { plan: string }) {
-  const { me } = useSession()
+  const { me, identity } = useSession()
   const refuse = useRefusal()
-  const profile = useProfile()
+  const held = useProfile()
+  const profile = identity ? { ...held, name: identity.company_name } : held
   const staff = useStaff()
   const seats = Number(/(\d+)\s*seats?/i.exec(plan)?.[1] ?? 0)
   const active = staff.filter((p) => p.active !== false).length
@@ -59,6 +60,7 @@ export function CompanyTab({ plan }: { plan: string }) {
               field
               id="co-n"
               defaultValue={profile.name}
+              readOnly={identity !== null}
               key={`n-${profile.name}`}
               onBlur={(e) => refuse(setProfile(me, 'name', e.target.value))}
             />
@@ -101,7 +103,7 @@ export function CompanyTab({ plan }: { plan: string }) {
             />
           </Field>
           <Field label="Plan" as="text">
-            <ReadOnly>{plan}</ReadOnly>
+            <ReadOnly>{plan || 'Not on the server yet'}</ReadOnly>
             {over > 0 ? (
               <div className="hint bad">
                 {active} active people on a {seats}-seat plan — {over} over.
