@@ -607,10 +607,20 @@ of the task can start without it.
 - **BE-35 · Backups and restore** · depends on BE-11 · **Not started**
   Point-in-time recovery confirmed on the managed database; a restore rehearsed onto a scratch instance
   with the time it took recorded; repeated every quarter.
-- **BE-36 · Retention and data requests** · depends on BE-09 · **Not started**
-  Retention periods per kind of record (security log at least 13 months, audit log, raw email,
-  documents) and the clean-up jobs; handling DPDP data-principal requests (access, correction, and
-  erasure where payroll record-keeping duties allow it).
+- **BE-36 · Retention and data requests** · depends on BE-09 · **In review** (migration 0033)
+  Built: `retention_settings`, `retention_runs` (append-only) and `data_requests`; capabilities
+  `privacy.request` (everyone) and `privacy.requests.manage` (admin); `/api/privacy` for retention
+  settings and runs, run-now, and requests (file, list, get, export, cancel, process). The nightly
+  `privacy.run_retention` job (02:30 Asia/Kolkata per company, on `schedules`, installed by
+  `provision_tenant`) deletes oldest-first in 1000-row batches, one transaction each, for security
+  events and audit log (13 months floor, `purge_logs` definer function and a table check), auth mail,
+  login challenges and account links, and records the counts in `retention_runs` and a security
+  event. Access builds a JSON export from auth, audit, staff (sealed values only with
+  `people.pay.view` and a step-up), attendance and ratings. Correction applies detail changes.
+  Erasure refuses while employed and keeps payroll records for 8 years after leaving, listing each
+  kept part with reason and date; the rest is anonymised. Deferred: notifications and inbound raw
+  email retention (listed, `enforced: false`, until BE-24 and BE-31 add the tables), documents
+  retention, leave data in the export (BE-26), the 8-year period as a per-company setting.
 - **BE-37 · Company export and offboarding** · depends on BE-22, BE-27 · **Not started**
   A full export of one company's data; suspension, then deletion after the contract's retention
   period.

@@ -389,7 +389,7 @@ async def test_adding_a_link_puts_the_company_on_the_nightly_schedule_once(
     await add(company_engine, admin, {"recorder": "a.example.gov", "tax": "b.example.gov"})
     async with transaction(company_engine, admin, read_only=True) as scoped:
         rows = (
-            await scoped.db.scalars(select(Schedule).where(Schedule.job.like("counties.%")))
+            await scoped.db.scalars(select(Schedule).where(Schedule.job == "counties.check_links"))
         ).all()
     assert [(row.job, row.time_zone) for row in rows] == [
         ("counties.check_links", "America/New_York")

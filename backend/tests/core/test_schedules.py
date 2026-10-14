@@ -46,12 +46,12 @@ def queued(owner: Engine, tenant: UUID | None, name: str) -> int:
         ).scalar_one()
 
 
-async def next_run(engine: AsyncEngine, ctx: RequestContext) -> datetime:
+async def next_run(
+    engine: AsyncEngine, ctx: RequestContext, job: str = "tests.nightly"
+) -> datetime:
     async with transaction(engine, ctx) as scoped:
         return (
-            await scoped.db.scalars(
-                select(Schedule.next_run_at).where(Schedule.job.like("tests.%"))
-            )
+            await scoped.db.scalars(select(Schedule.next_run_at).where(Schedule.job == job))
         ).one()
 
 
@@ -86,7 +86,9 @@ async def test_one_companys_broken_schedule_does_not_stop_the_others(
         company_engine, ctx, "tests.missing", time(2, 0), datetime(2026, 3, 7, 7, tzinfo=UTC)
     )
     await dispatch_due(company_engine, datetime(2026, 3, 7, 12, tzinfo=UTC))
-    assert await next_run(company_engine, ctx) == datetime(2026, 3, 8, 7, 0, tzinfo=UTC)
+    assert await next_run(company_engine, ctx, "tests.missing") == datetime(
+        2026, 3, 8, 7, 0, tzinfo=UTC
+    )
 
 
 async def test_a_broken_time_zone_does_not_stop_another_companys_schedule(
@@ -99,7 +101,9 @@ async def test_a_broken_time_zone_does_not_stop_another_companys_schedule(
         company_engine, ctx, "tests.nightly", time(2, 0), datetime(2026, 3, 7, 6, tzinfo=UTC)
     )
     async with transaction(company_engine, ctx) as scoped:
-        await scoped.db.execute(text("UPDATE schedules SET time_zone = 'Mars/Olympus'"))
+        await scoped.db.execute(
+            text("UPDATE schedules SET time_zone = 'Mars/Olympus' WHERE job = 'tests.nightly'")
+        )
     await schedule(
         company_engine, other, "tests.nightly", time(2, 0), datetime(2026, 3, 7, 7, tzinfo=UTC)
     )

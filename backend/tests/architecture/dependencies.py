@@ -19,6 +19,7 @@ GROUPS = {
     "intake": "business",
     "leads": "business",
     "invoices": "business",
+    "privacy": "business",
     "notifications": "outbound",
     "integrations": "outbound",
     "reports": "reports",
@@ -39,6 +40,7 @@ USES = {
     "orders": {"sla", "assignment"},
     "intake": {"orders"},
     "invoices": {"orders"},
+    "privacy": {"attendance", "orders"},
 }
 
 SYNCHRONOUS = {("titlecrm.modules.auth.passwords", "titlecrm.infrastructure.pwned")}

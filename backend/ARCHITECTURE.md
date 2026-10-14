@@ -167,6 +167,7 @@ through the owner's `__init__.py`.
 | `intake` | business | inbound addresses, raw messages, extraction runs, drafts, accuracy figures | BE-24 |
 | `leads` | business | leads, contacts, notes | BE-23 |
 | `invoices` | business | issued invoices and their lines (frozen), payments, credit notes | BE-22 |
+| `privacy` | business | retention settings and the nightly clean-up's run records, data requests (access, correction, erasure) | BE-36 |
 | `notifications` | outbound | in-app notifications, preferences, outgoing email messages (frozen) | BE-31, frontend C10 |
 | `integrations` | outbound | connections (Slack, QuickBooks, Zapier subscriptions, mailboxes), webhook endpoints, webhook deliveries (frozen) | BE-31 |
 | `reports` | read-only | no tables: the dashboard, alerts, badge counts, reports and exports | BE-21, BE-30 |
@@ -203,6 +204,7 @@ starting declaration:
 | `attendance`, `loans`, `petty_cash`, `recruitment`, `sla`, `leads` | no business module |
 | `leave` | `attendance` |
 | `payroll` | `attendance`, `leave`, `loans` |
+| `privacy` | `attendance`, `orders` |
 | `assignment` | `attendance`, `leave`, `sla` |
 | `orders` | `sla`, `assignment` |
 | `intake` | `orders` |
@@ -679,6 +681,40 @@ schema) and Squawk over the offline SQL of every revision. A revision that must 
 rule names the rule against its number in `EXCLUDED` in `tests/migrations/test_migrations.py`,
 never in a comment inside its SQL. Each migration sets `lock_timeout` to 5 seconds and
 `statement_timeout` to 60, so it fails fast rather than queueing the API behind it.
+
+### Retention and data requests
+
+`privacy` owns `retention_settings` (days to keep per kind, one row per company and kind, absent
+meaning the default), `retention_runs` (append-only: what each nightly run removed) and
+`data_requests`. Minimums live in `privacy.rules.POLICIES`: security events and audit log 397 days
+(13 months, P7, also a table check), auth mail 30, login challenges 1, account links 7, notifications
+30, inbound raw email 30. Notifications and inbound email are listed with `enforced: false` until
+BE-24 and BE-31 add the tables.
+
+`privacy.run_retention` runs per company from the `schedules` table at 02:30 Asia/Kolkata (every
+company gets the row from `install_privacy_defaults`, called by `provision_tenant`). It deletes
+oldest first in batches of 1000, each batch its own short transaction, at most 100 batches per kind,
+and stops a kind early when a batch comes back short. The two logs are append-only for the app role,
+so a `SECURITY DEFINER` function, `purge_logs(kind, before, limit)`, is the only way to remove their
+rows; it runs only in a company's scope and only deletes that company's rows. The run writes a
+`retention_runs` row (counts, batches, whether a ceiling cut it short) and a security event, so a
+clean-up is visible in both places. A deleted audit row of `retention_runs` is not itself audited
+(append-only, not an audited table).
+
+A data request names a subject (account, staff member or both) and a filer. A person files about
+themselves only; `privacy.requests.manage` files about anyone. An admin processes it: access builds a
+JSON export through the owning modules' exports (`auth.export_account`, `staff.export_person`,
+`attendance.export_person`, `orders.export_person`, `audit.export_activity`), each scoped to the one
+person; sealed pay values appear only when the processor holds `people.pay.view` and has stepped up,
+and that reveal writes a security event. Correction applies the named detail changes through
+`staff.correct_person` and renames the account. Erasure is planned by `privacy.rules.plan_erasure`
+and never applied while the person is employed. After they leave, contact details and the sign-in
+account (credentials removed, email replaced, disabled) are anonymised, while the employment and pay
+records are kept for 8 years after leaving (payroll and statutory duty) and anonymised after that;
+every part kept is listed with its reason and end date in the request's `result`. A request that
+anonymises nothing is stored as refused. Nobody processes an erasure or correction about
+themselves. Every filing, processing and export writes a security event beside the audit trigger on
+`data_requests`.
 
 ## 6. Concurrency
 
