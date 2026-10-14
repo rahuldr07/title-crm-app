@@ -23,7 +23,7 @@ from titlecrm.modules.invoices.schemas import (
     UnbilledFilter,
     UnbilledOrderOut,
 )
-from titlecrm.modules.orders import delivered_orders
+from titlecrm.modules.orders import delivered_order_count, delivered_orders
 
 COLUMNS = (
     "Invoice",
@@ -179,3 +179,9 @@ async def export_csv(ctx: RequestContext, wanted: InvoiceFilter) -> str:
             ]
         )
     return out.getvalue()
+
+
+async def unbilled_total(ctx: RequestContext) -> int:
+    return await delivered_order_count(
+        ctx, excluding=select(InvoiceLine.order_id).where(InvoiceLine.order_id.is_not(None))
+    )

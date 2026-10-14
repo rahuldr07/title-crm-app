@@ -44,6 +44,18 @@ class Order(CompanyRecord):
         Index("ix_orders_tenant_id_client_id_received_at", "tenant_id", "client_id", "received_at"),
         Index("ix_orders_tenant_id_client_file_number", "tenant_id", "client_file_number"),
         Index("ix_orders_tenant_id_received_at_id", "tenant_id", "received_at", "id"),
+        Index(
+            "ix_orders_open_due",
+            "tenant_id",
+            "due_at",
+            postgresql_where=text("status_code NOT IN ('sent', 'canceled') AND paused_at IS NULL"),
+        ),
+        Index(
+            "ix_orders_delivered",
+            "tenant_id",
+            "delivered_at",
+            postgresql_where=text("status_code = 'sent' AND delivered_at IS NOT NULL"),
+        ),
         one_of("tier", Tier),
         CheckConstraint("fee >= 0", name="fee"),
         CheckConstraint("lock_version >= 0", name="lock_version"),

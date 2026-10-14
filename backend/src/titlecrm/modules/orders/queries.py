@@ -5,7 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import Select, String, cast, literal, or_, select, tuple_
+from sqlalchemy import Select, String, cast, func, literal, literal_column, or_, select, tuple_
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden, NotFound
@@ -23,7 +23,7 @@ from titlecrm.modules.orders.ratings import (
     settings_out,
     window,
 )
-from titlecrm.modules.orders.rules import SENT
+from titlecrm.modules.orders.rules import CANCELED, SENT
 from titlecrm.modules.orders.schemas import (
     ClientQuality,
     DepartmentQuality,
@@ -103,14 +103,13 @@ class DeliveredOrder:
     fee: Decimal
 
 
-async def delivered_orders(
+def _delivered(
     ctx: RequestContext,
-    *,
-    client_id: UUID | None = None,
-    order_ids: Collection[UUID] | None = None,
-    delivered_before: datetime | None = None,
-    excluding: Select[tuple[UUID | None]] | None = None,
-) -> list[DeliveredOrder]:
+    client_id: UUID | None,
+    order_ids: Collection[UUID] | None,
+    delivered_before: datetime | None,
+    excluding: Select[tuple[UUID | None]] | None,
+) -> Select[tuple[Order]]:
     query = visible_orders(ctx).where(Order.status_code == SENT, Order.delivered_at.is_not(None))
     if client_id is not None:
         query = query.where(Order.client_id == client_id)
@@ -120,6 +119,18 @@ async def delivered_orders(
         query = query.where(Order.delivered_at < delivered_before)
     if excluding is not None:
         query = query.where(Order.id.not_in(excluding))
+    return query
+
+
+async def delivered_orders(
+    ctx: RequestContext,
+    *,
+    client_id: UUID | None = None,
+    order_ids: Collection[UUID] | None = None,
+    delivered_before: datetime | None = None,
+    excluding: Select[tuple[UUID | None]] | None = None,
+) -> list[DeliveredOrder]:
+    query = _delivered(ctx, client_id, order_ids, delivered_before, excluding)
     rows = await ctx.db.scalars(query.order_by(Order.delivered_at, Order.id))
     return [
         DeliveredOrder(
@@ -136,6 +147,26 @@ async def delivered_orders(
         for row in rows
         if row.delivered_at is not None
     ]
+
+
+async def delivered_order_count(
+    ctx: RequestContext, *, excluding: Select[tuple[UUID | None]] | None = None
+) -> int:
+    query = _delivered(ctx, None, None, None, excluding)
+    return await ctx.db.scalar(select(func.count()).select_from(query.subquery())) or 0
+
+
+def visible_order_ids(ctx: RequestContext) -> Select[tuple[UUID]]:
+    return visible_orders(ctx).with_only_columns(Order.id)
+
+
+async def past_due_count(ctx: RequestContext) -> int:
+    late = visible_orders(ctx).where(
+        Order.status_code.not_in([literal_column(f"'{SENT}'"), literal_column(f"'{CANCELED}'")]),
+        Order.paused_at.is_(None),
+        Order.due_at < ctx.now,
+    )
+    return await ctx.db.scalar(select(func.count()).select_from(late.subquery())) or 0
 
 
 def _scope(ctx: RequestContext, wanted: PersonRange | None = None) -> UUID | None:

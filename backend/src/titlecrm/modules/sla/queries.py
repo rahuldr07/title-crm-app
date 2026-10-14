@@ -87,3 +87,7 @@ async def splits(ctx: RequestContext) -> list[SplitOut]:
         select(ProductBudgetSplit).order_by(ProductBudgetSplit.created_at, ProductBudgetSplit.id)
     )
     return [split_out(row) for row in rows]
+
+
+async def on_time_target(ctx: RequestContext) -> int:
+    return (await settings_row(ctx)).on_time_target_bps

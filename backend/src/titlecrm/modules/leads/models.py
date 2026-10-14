@@ -21,6 +21,7 @@ class Lead(CompanyRecord):
     __table_args__ = company_table_args(
         to_account("owner_id"),
         Index("ix_leads_tenant_id_status", "tenant_id", "status"),
+        Index("ix_leads_open", "tenant_id", postgresql_where=text("status NOT IN ('won', 'lost')")),
         CheckConstraint(
             "status IN ('new', 'contacted', 'interested', 'not_now', 'won', 'lost')",
             name="status",

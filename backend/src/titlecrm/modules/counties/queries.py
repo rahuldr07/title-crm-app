@@ -1,7 +1,9 @@
 from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, literal_column, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
@@ -100,3 +102,52 @@ async def link_checks(ctx: RequestContext) -> LinkChecksOut:
 async def require_county(ctx: RequestContext, county_id: UUID) -> None:
     if await ctx.db.get(County, county_id) is None:
         raise NotFound("counties.not_found", "There is no such county.")
+
+
+def _failing() -> list[object]:
+    return [literal_column(f"'{health.value}'") for health in FAILING]
+
+
+@dataclass(frozen=True, slots=True)
+class LinkHealthSummary:
+    links: int
+    failing: int
+    counties: list[str]
+    last_checked_at: datetime | None
+
+
+async def failing_link_count(ctx: RequestContext) -> int:
+    return (
+        await ctx.db.scalar(
+            select(func.count())
+            .select_from(CountyLink)
+            .where(CountyLink.last_status.in_(_failing()))
+        )
+        or 0
+    )
+
+
+async def link_health(ctx: RequestContext) -> LinkHealthSummary:
+    held = (
+        await ctx.db.scalar(
+            select(func.count()).select_from(CountyLink).where(CountyLink.url.is_not(None))
+        )
+        or 0
+    )
+    names = await ctx.db.scalars(
+        select(County.name)
+        .join(
+            CountyLink,
+            (County.tenant_id == CountyLink.tenant_id) & (County.id == CountyLink.county_id),
+        )
+        .where(CountyLink.last_status.in_(_failing()))
+        .distinct()
+        .order_by(County.name)
+        .limit(50)
+    )
+    return LinkHealthSummary(
+        links=held,
+        failing=await failing_link_count(ctx),
+        counties=list(names),
+        last_checked_at=await ctx.db.scalar(select(func.max(CountyLink.last_checked_at))),
+    )

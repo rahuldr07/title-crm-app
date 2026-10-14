@@ -67,6 +67,9 @@ class SlaSettingsUpdate(BaseModel):
     business_weekdays: Annotated[list[Weekday], Field(min_length=1, max_length=7)] | None = None
     buffer_bps: Annotated[int, Field(ge=0, le=5000), BeforeValidator(_not_bool)] | None = None
     at_risk_bps: Annotated[int, Field(ge=1, le=10000), BeforeValidator(_not_bool)] | None = None
+    on_time_target_bps: Annotated[int, Field(ge=1, le=10000), BeforeValidator(_not_bool)] | None = (
+        None
+    )
     shares: SharesIn | None = None
 
 
@@ -77,6 +80,7 @@ class SlaSettingsOut(BaseModel):
     business_weekdays: list[int]
     buffer_bps: int
     at_risk_bps: int
+    on_time_target_bps: int
     shares: SharesOut
     zone: str
 

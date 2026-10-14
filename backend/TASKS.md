@@ -484,11 +484,14 @@ of the task can start without it.
   Due date in ET and IST, price build-up, predicted assignees and county coverage, through the same plan
   function and loader as `create_order`, with a parity test; the fee hidden without `pricing`. The
   payroll, leave and loan previews belong to BE-26 to BE-28.
-- **BE-21 · Dashboard, alerts and badge counts** · depends on BE-16 · **Not started** · waits on: where the on-time target is set
+- **BE-21 · Dashboard, alerts and badge counts** · depends on BE-16 · **In review** (decision P12, migration 0028)
   In `reports`: the dashboard; the alerts (broken links, link check due, past due, lead follow-up,
   departments with nobody available); the badge counts, each one SQL count over the same visibility
   filter as its list, on partial indexes. Polls send the header that keeps them from touching the
   session.
+  Built: `reports` module with no tables (read only, `Query` transactions). `GET /api/dashboard` (`dashboard.view` and `orders.view`): orders received and delivered today and this week in the staff zone (week from Monday), on-time rate over 30 days in basis points against the target, open orders by status, past due, due within 4 hours, at-risk from the SLA standing, load per pipeline department (open orders whose first unfinished stage is that department, and people in it), top five clients by volume over 30 days; `money` (open value, delivered this week) and each client's revenue only with `pricing`. `GET /api/alerts` (`dashboard.view`): broken links, link check due, past due, lead follow-ups, departments with nobody in them, each with `kind`, `severity`, `count`, `names` and a `target` route, and each one only when the viewer holds the capability of its list. `GET /api/badges` (`badges.view`): `past_due`, `follow_ups`, `broken_links`, `unbilled`, each null when the viewer lacks the list's capability (`unbilled` also needs `pricing`). Each count is one SQL count through the owning module's export (`orders.past_due_count`, `leads.follow_up_total`, `counties.failing_link_count`, `invoices.unbilled_total`, `sla.on_time_target`). `X-Poll: 1` already keeps a request from touching the session.
+  P12: `sla_settings.on_time_target_bps` (default 9800, 1 to 10000), set through `POST /api/sla/settings/change` and returned by `GET /api/sla/settings`. Migration 0028 adds it, capabilities `dashboard.view` (admin, lead) and `badges.view` (admin, lead, staff), and partial indexes `ix_orders_open_due`, `ix_orders_delivered`, `ix_leads_open`, `ix_county_links_failing`.
+  Deferred: "nobody available today" counts people in a department who have not left, because attendance and leave (BE-25, BE-26) hold no availability yet; the link check is due when the last check is older than a day and two hours (the nightly schedule), since the check interval is not stored per company; department load by open stage waits for BE-17 placements; the "unassigned stages" and "could not be placed" figures, celebrations and the where-the-time-went breakdown are not served.
 
 ### Phase 3 · Business
 

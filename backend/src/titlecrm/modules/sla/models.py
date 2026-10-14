@@ -55,6 +55,7 @@ class SlaSettings(CompanyRecord):
         ),
         CheckConstraint("buffer_bps BETWEEN 0 AND 5000", name="buffer_bps"),
         CheckConstraint("at_risk_bps BETWEEN 1 AND 10000", name="at_risk_bps"),
+        CheckConstraint("on_time_target_bps BETWEEN 1 AND 10000", name="on_time_target_bps"),
         *share_checks(),
     )
 
@@ -68,6 +69,7 @@ class SlaSettings(CompanyRecord):
     )
     buffer_bps: Mapped[int] = mapped_column(server_default=text("1000"))
     at_risk_bps: Mapped[int] = mapped_column(server_default=text("8000"))
+    on_time_target_bps: Mapped[int] = mapped_column(server_default=text("9800"))
     search_bps: Mapped[int] = mapped_column(server_default=text("5000"))
     search_qc_bps: Mapped[int] = mapped_column(server_default=text("1100"))
     typing_bps: Mapped[int] = mapped_column(server_default=text("2500"))

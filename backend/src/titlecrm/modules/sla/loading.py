@@ -13,6 +13,8 @@ from titlecrm.modules.sla import rules
 from titlecrm.modules.sla.models import ProductBudgetSplit, SlaSettings
 from titlecrm.modules.sla.schemas import SharesOut, SlaSettingsOut, SplitOut
 
+DEFAULT_ON_TIME_TARGET_BPS = 9800
+
 
 def shares_of(row: SlaSettings | ProductBudgetSplit) -> rules.Shares:
     return rules.Shares(
@@ -45,6 +47,7 @@ def default_settings(ctx: RequestContext) -> SlaSettings:
         business_weekdays=[1, 2, 3, 4, 5],
         buffer_bps=1000,
         at_risk_bps=8000,
+        on_time_target_bps=DEFAULT_ON_TIME_TARGET_BPS,
         search_bps=rules.DEFAULT_SHARES.search,
         search_qc_bps=rules.DEFAULT_SHARES.search_qc,
         typing_bps=rules.DEFAULT_SHARES.typing,
@@ -66,6 +69,7 @@ async def present_settings(ctx: RequestContext, row: SlaSettings) -> SlaSettings
         business_weekdays=sorted(row.business_weekdays),
         buffer_bps=row.buffer_bps,
         at_risk_bps=row.at_risk_bps,
+        on_time_target_bps=row.on_time_target_bps,
         shares=shares_out(shares_of(row)),
         zone=(await client_calendar(ctx)).zone,
     )

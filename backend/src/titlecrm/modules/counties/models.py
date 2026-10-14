@@ -35,6 +35,11 @@ class CountyLink(CompanyRecord):
         ),
         UniqueConstraint("tenant_id", "county_id", "kind"),
         Index("ix_county_links_tenant_id_last_status", "tenant_id", "last_status"),
+        Index(
+            "ix_county_links_failing",
+            "tenant_id",
+            postgresql_where=text("last_status IN ('broken', 'moved', 'login_required', 'slow')"),
+        ),
         one_of("last_status", LinkHealth),
     )
 

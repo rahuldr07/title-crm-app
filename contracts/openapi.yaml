@@ -14310,6 +14310,228 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/dashboard:
+    get:
+      tags:
+      - reports
+      summary: Get Dashboard
+      operationId: reports_get_dashboard
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/alerts:
+    get:
+      tags:
+      - reports
+      summary: Get Alerts
+      operationId: reports_get_alerts
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AlertOut'
+                type: array
+                title: Response Reports Get Alerts
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/badges:
+    get:
+      tags:
+      - reports
+      summary: Get Badges
+      operationId: reports_get_badges
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadgesOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /health/live:
     get:
       tags:
@@ -14565,6 +14787,46 @@ components:
       - occurred_at
       - created_by_id
       title: ActivityOut
+    AlertKind:
+      type: string
+      enum:
+      - broken_links
+      - link_check_due
+      - past_due
+      - follow_up
+      - thin_departments
+      title: AlertKind
+    AlertOut:
+      properties:
+        kind:
+          $ref: '#/components/schemas/AlertKind'
+        severity:
+          $ref: '#/components/schemas/Severity'
+        count:
+          type: integer
+          title: Count
+        names:
+          items:
+            type: string
+          type: array
+          title: Names
+        target:
+          type: string
+          title: Target
+        last_checked_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Checked At
+      type: object
+      required:
+      - kind
+      - severity
+      - count
+      - names
+      - target
+      title: AlertOut
     AuditEntryOut:
       properties:
         id:
@@ -14672,6 +14934,35 @@ components:
       - uri
       - qr_svg
       title: AuthenticatorSetupOut
+    BadgesOut:
+      properties:
+        past_due:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Past Due
+        follow_ups:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Follow Ups
+        broken_links:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Broken Links
+        unbilled:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Unbilled
+      type: object
+      required:
+      - past_due
+      - follow_ups
+      - broken_links
+      - unbilled
+      title: BadgesOut
     Calendar:
       type: string
       enum:
@@ -14950,6 +15241,37 @@ components:
           title: Timezone
       type: object
       title: ClientUpdate
+    ClientVolume:
+      properties:
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        orders:
+          type: integer
+          title: Orders
+        revenue:
+          anyOf:
+          - type: string
+            pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+            examples:
+            - '13945.90'
+          - type: 'null'
+          title: Revenue
+      type: object
+      required:
+      - client_id
+      - code
+      - name
+      - orders
+      - revenue
+      title: ClientVolume
     ClientZone:
       type: string
       enum:
@@ -15345,6 +15667,75 @@ components:
       required:
       - token
       title: CsrfOut
+    DashboardMoney:
+      properties:
+        open_value:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Open Value
+          examples:
+          - '13945.90'
+        delivered_week_value:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Delivered Week Value
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - open_value
+      - delivered_week_value
+      title: DashboardMoney
+    DashboardOut:
+      properties:
+        throughput:
+          $ref: '#/components/schemas/Throughput'
+        on_time:
+          $ref: '#/components/schemas/OnTime'
+        open_orders:
+          type: integer
+          title: Open Orders
+        open_by_status:
+          items:
+            $ref: '#/components/schemas/titlecrm__modules__reports__schemas__StatusCount'
+          type: array
+          title: Open By Status
+        past_due:
+          type: integer
+          title: Past Due
+        due_within_4h:
+          type: integer
+          title: Due Within 4H
+        at_risk:
+          type: integer
+          title: At Risk
+        department_load:
+          items:
+            $ref: '#/components/schemas/DepartmentLoad'
+          type: array
+          title: Department Load
+        top_clients:
+          items:
+            $ref: '#/components/schemas/ClientVolume'
+          type: array
+          title: Top Clients
+        money:
+          anyOf:
+          - $ref: '#/components/schemas/DashboardMoney'
+          - type: 'null'
+      type: object
+      required:
+      - throughput
+      - on_time
+      - open_orders
+      - open_by_status
+      - past_due
+      - due_within_4h
+      - at_risk
+      - department_load
+      - top_clients
+      - money
+      title: DashboardOut
     DateFormat:
       type: string
       enum:
@@ -15382,6 +15773,32 @@ components:
       required:
       - name
       title: DepartmentCreate
+    DepartmentLoad:
+      properties:
+        department_id:
+          type: string
+          format: uuid
+          title: Department Id
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        open_orders:
+          type: integer
+          title: Open Orders
+        people:
+          type: integer
+          title: People
+      type: object
+      required:
+      - department_id
+      - code
+      - name
+      - open_orders
+      - people
+      title: DepartmentLoad
     DepartmentOut:
       properties:
         id:
@@ -16685,7 +17102,7 @@ components:
       properties:
         counts:
           items:
-            $ref: '#/components/schemas/StatusCount'
+            $ref: '#/components/schemas/titlecrm__modules__counties__schemas__StatusCount'
           type: array
           title: Counts
         last_checked_at:
@@ -16950,6 +17367,35 @@ components:
       required:
       - reason
       title: NoticeCreate
+    OnTime:
+      properties:
+        delivered:
+          type: integer
+          title: Delivered
+        late:
+          type: integer
+          title: Late
+        rate_bps:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Rate Bps
+        target_bps:
+          type: integer
+          title: Target Bps
+        meets_target:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Meets Target
+      type: object
+      required:
+      - delivered
+      - late
+      - rate_bps
+      - target_bps
+      - meets_target
+      title: OnTime
     OpenStatus:
       type: string
       enum:
@@ -18975,6 +19421,12 @@ components:
       required:
       - revoked
       title: SessionsRevokedOut
+    Severity:
+      type: string
+      enum:
+      - bad
+      - warn
+      title: Severity
     SharesIn:
       properties:
         search:
@@ -19106,6 +19558,9 @@ components:
         at_risk_bps:
           type: integer
           title: At Risk Bps
+        on_time_target_bps:
+          type: integer
+          title: On Time Target Bps
         shares:
           $ref: '#/components/schemas/SharesOut'
         zone:
@@ -19119,6 +19574,7 @@ components:
       - business_weekdays
       - buffer_bps
       - at_risk_bps
+      - on_time_target_bps
       - shares
       - zone
       title: SlaSettingsOut
@@ -19165,6 +19621,13 @@ components:
             minimum: 1.0
           - type: 'null'
           title: At Risk Bps
+        on_time_target_bps:
+          anyOf:
+          - type: integer
+            maximum: 10000.0
+            minimum: 1.0
+          - type: 'null'
+          title: On Time Target Bps
         shares:
           anyOf:
           - $ref: '#/components/schemas/SharesIn'
@@ -19661,18 +20124,6 @@ components:
       - won
       - lost
       title: Status
-    StatusCount:
-      properties:
-        status:
-          $ref: '#/components/schemas/LinkHealth'
-        count:
-          type: integer
-          title: Count
-      type: object
-      required:
-      - status
-      - count
-      title: StatusCount
     StatusKind:
       type: string
       enum:
@@ -19762,6 +20213,27 @@ components:
       - new
       - old
       title: TaxRegime
+    Throughput:
+      properties:
+        received_today:
+          type: integer
+          title: Received Today
+        received_week:
+          type: integer
+          title: Received Week
+        delivered_today:
+          type: integer
+          title: Delivered Today
+        delivered_week:
+          type: integer
+          title: Delivered Week
+      type: object
+      required:
+      - received_today
+      - received_week
+      - delivered_today
+      - delivered_week
+      title: Throughput
     Tier:
       type: string
       enum:
@@ -19940,6 +20412,18 @@ components:
       - last_ms
       - last_error
       title: LinkOut
+    titlecrm__modules__counties__schemas__StatusCount:
+      properties:
+        status:
+          $ref: '#/components/schemas/LinkHealth'
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - status
+      - count
+      title: StatusCount
     titlecrm__modules__orders__rules__EventKind:
       type: string
       enum:
@@ -20003,6 +20487,19 @@ components:
       - actor_id
       - occurred_at
       title: EventOut
+    titlecrm__modules__reports__schemas__StatusCount:
+      properties:
+        status:
+          type: string
+          title: Status
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - status
+      - count
+      title: StatusCount
     titlecrm__modules__staff__models__EventKind:
       type: string
       enum:

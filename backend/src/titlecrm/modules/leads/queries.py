@@ -1,6 +1,7 @@
+from datetime import timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, literal_column, or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
@@ -9,9 +10,10 @@ from titlecrm.modules.leads.loading import (
     present_detail,
     present_many,
     thresholds,
+    today,
     visible_leads,
 )
-from titlecrm.modules.leads.models import Lead
+from titlecrm.modules.leads.models import Lead, LeadActivity
 from titlecrm.modules.leads.schemas import (
     FollowUpCount,
     LeadDetail,
@@ -53,11 +55,32 @@ async def _one(ctx: RequestContext, lead_id: UUID) -> Lead:
     return found
 
 
+def _statuses(values: tuple[str, ...]) -> list[object]:
+    return [literal_column(f"'{value}'") for value in values]
+
+
+async def follow_up_total(ctx: RequestContext) -> int:
+    limits = await thresholds(ctx)
+    day = await today(ctx)
+    last = func.coalesce(
+        select(func.max(LeadActivity.occurred_at))
+        .where(LeadActivity.lead_id == Lead.id)
+        .correlate(Lead)
+        .scalar_subquery(),
+        Lead.created_at,
+    )
+    quiet = and_(
+        Lead.status.not_in(_statuses(rules.RESTING)),
+        last <= ctx.now - timedelta(days=limits.warn_days),
+    )
+    wanted = or_(Lead.flagged, Lead.next_follow_up_on <= day, quiet)
+    counted = visible_leads(ctx).where(Lead.status.not_in(_statuses(rules.CLOSED)), wanted)
+    return await ctx.db.scalar(select(func.count()).select_from(counted.subquery())) or 0
+
+
 async def follow_up_count(ctx: RequestContext) -> FollowUpCount:
     ctx.require("leads.view")
-    rows = list(await ctx.db.scalars(select(Lead).where(Lead.status.not_in(rules.CLOSED))))
-    shown = await present_many(ctx, rows)
-    return FollowUpCount(count=sum(1 for s in shown if s.needs_follow_up))
+    return FollowUpCount(count=await follow_up_total(ctx))
 
 
 async def settings(ctx: RequestContext) -> LeadSettingsOut:
