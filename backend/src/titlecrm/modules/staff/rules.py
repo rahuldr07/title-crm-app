@@ -149,10 +149,28 @@ def qc_refusal(
     return None
 
 
-def leaving_refusal(status: EmploymentStatus, left_on: date, joined_on: date) -> Refusal | None:
+def leaving_refusal(
+    status: EmploymentStatus, left_on: date, joined_on: date, today: date
+) -> Refusal | None:
     if status is EmploymentStatus.LEFT:
         return Refusal(RefusalKind.CONFLICT, "staff.already_left", "This person has already left.")
+    if left_on > today:
+        return Refusal(
+            RefusalKind.INVALID,
+            "staff.left_in_future",
+            "The last day cannot be in the future; put the person on notice until then.",
+        )
     if left_on < joined_on:
+        return Refusal(
+            RefusalKind.INVALID,
+            "staff.left_before_joining",
+            "The last day cannot be before the joining date.",
+        )
+    return None
+
+
+def rejoined_after_leaving(joined_on: date, left_on: date | None) -> Refusal | None:
+    if left_on is not None and joined_on > left_on:
         return Refusal(
             RefusalKind.INVALID,
             "staff.left_before_joining",

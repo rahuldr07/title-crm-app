@@ -145,13 +145,14 @@ async def grant_carrying(ctx: RequestContext, departments: Collection[UUID]) -> 
     return frozenset(found for found in rows if found is not None)
 
 
-async def is_privileged(ctx: RequestContext, account: UUID) -> bool:
+async def is_privileged(ctx: RequestContext, account: UUID, departments: Collection[UUID]) -> bool:
     role = (await roles_of(ctx, [account])).get(account)
     if role is not None and not (await describe_role(ctx, role)).is_default:
         return True
-    if await grant_carrying(ctx, await departments_of(ctx, account)):
+    if await grant_carrying(ctx, departments):
         return True
-    return Held(account, rules.MANAGE) in await effective(ctx)
+    own = await ctx.db.scalar(select(Grant.id).where(Grant.account_id == account).limit(1))
+    return own is not None or Held(account, rules.MANAGE) in await effective(ctx)
 
 
 async def log_department_move(

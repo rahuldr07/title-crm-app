@@ -22,6 +22,7 @@ from titlecrm.modules.permissions import (
     default_role,
     describe_role,
     grant_carrying,
+    is_privileged,
     log_department_move,
     roles_of,
     run_guarded,
@@ -234,6 +235,10 @@ async def change_staff(ctx: RequestContext, member: UUID, body: StaffUpdate) -> 
     found = await lock_member(ctx, member)
     changes = _fields(body, only_set=True)
     _check_dates(changes.get("joined_on"), changes.get("born_on"), today_in(ctx))
+    if "joined_on" in changes:
+        refusal = rules.rejoined_after_leaving(changes["joined_on"], found.left_on)
+        if refusal is not None:
+            raise refused(refusal)
     for name, value in changes.items():
         setattr(found, name, value)
     await _unique(ctx, ctx.db.flush)
@@ -282,11 +287,7 @@ async def invite_staff(
     found.account_id = account
     await ctx.db.flush()
     await set_role(ctx, account, role)
-    departments = list(
-        await ctx.db.scalars(
-            select(StaffDepartment.department_id).where(StaffDepartment.staff_member_id == member)
-        )
-    )
+    departments = await _member_departments(ctx, member)
     if departments:
         if await grant_carrying(ctx, departments):
             ctx.require("permissions.manage")
@@ -332,6 +333,23 @@ async def _clean_up(ctx: RequestContext, found: StaffMember, why: str) -> None:
     )
 
 
+async def _member_departments(ctx: RequestContext, member: UUID) -> list[UUID]:
+    return list(
+        await ctx.db.scalars(
+            select(StaffDepartment.department_id).where(StaffDepartment.staff_member_id == member)
+        )
+    )
+
+
+async def _gate_account(ctx: RequestContext, found: StaffMember) -> None:
+    if found.account_id is None:
+        return
+    held = await _member_departments(ctx, found.id)
+    if await is_privileged(ctx, found.account_id, held):
+        ctx.require("permissions.manage")
+        ctx.require_step_up()
+
+
 async def put_on_notice(ctx: RequestContext, member: UUID, body: NoticeCreate) -> StaffOut:
     ctx.require("people.manage")
     await ctx.set_command("staff.put_on_notice", body.reason)
@@ -349,11 +367,16 @@ async def record_leaving(ctx: RequestContext, member: UUID, body: LeaveCreate) -
     ctx.require("people.manage")
     await ctx.set_command("staff.leave", body.reason)
     found = await lock_member(ctx, member)
-    refusal = rules.leaving_refusal(found.employment_status, body.left_on, found.joined_on)
+    refusal = rules.leaving_refusal(
+        found.employment_status, body.left_on, found.joined_on, today_in(ctx)
+    )
     if refusal is not None:
         raise refused(refusal)
     if found.account_id is not None:
         account = found.account_id
+        if account == ctx.user_id:
+            raise Conflict("staff.own_leave", "Ask another admin to record your own leaving.")
+        await _gate_account(ctx, found)
 
         async def disable() -> None:
             await disable_account(ctx, account)
@@ -387,15 +410,14 @@ async def reactivate(ctx: RequestContext, member: UUID) -> StaffOut:
     found.cleanup_done_at = None
     await ctx.db.flush()
     if was_left and found.account_id is not None:
+        await _gate_account(ctx, found)
         await enable_account(ctx, found.account_id)
-        wanted = list(
-            await ctx.db.scalars(
-                select(StaffDepartment.department_id).where(
-                    StaffDepartment.staff_member_id == member
-                )
-            )
-        )
+        wanted = await _member_departments(ctx, member)
         await set_departments(ctx, found.account_id, wanted)
+        if await grant_carrying(ctx, wanted):
+            await log_department_move(
+                ctx, found.account_id, wanted, [], f"staff.{member}.reactivated"
+            )
     await _event(ctx, member, EventKind.REACTIVATED, {})
     return await one(ctx, found)
 

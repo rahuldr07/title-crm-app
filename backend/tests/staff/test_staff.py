@@ -7,7 +7,7 @@ from sqlalchemy import Engine, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.conftest import provision
-from tests.permissions.conftest import company
+from tests.permissions.conftest import company, person
 from tests.staff.conftest import (
     DEPARTMENTS,
     ROLES,
@@ -284,6 +284,7 @@ async def test_the_last_manager_cannot_be_disabled_by_leaving(
         await ctx.db.execute(
             update(StaffMember).where(StaffMember.id == UUID(me["id"])).values(account_id=who)
         )
+    act_as(app, tenant, *admin_caps(), who=await person(company_engine, tenant))
     refused = http.post(f"{STAFF}/{me['id']}/leave", json={"left_on": "2026-10-01", "reason": "x"})
     assert problem(refused) == (409, "permissions.last_manager")
     still = http.get(f"{STAFF}/{me['id']}").json()

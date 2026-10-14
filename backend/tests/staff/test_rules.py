@@ -49,9 +49,17 @@ def test_a_department_cannot_check_itself_or_a_checker_or_a_checked_one() -> Non
 
 def test_leaving_and_notice_rules() -> None:
     joined = date(2024, 1, 1)
-    assert rules.leaving_refusal(EmploymentStatus.ACTIVE, date(2026, 1, 1), joined) is None
-    assert rules.leaving_refusal(EmploymentStatus.LEFT, date(2026, 1, 1), joined) is not None
-    assert rules.leaving_refusal(EmploymentStatus.ACTIVE, date(2023, 1, 1), joined) is not None
+    today = date(2026, 6, 1)
+    assert rules.leaving_refusal(EmploymentStatus.ACTIVE, date(2026, 1, 1), joined, today) is None
+    assert rules.leaving_refusal(EmploymentStatus.ACTIVE, today, joined, today) is None
+    assert rules.leaving_refusal(EmploymentStatus.LEFT, date(2026, 1, 1), joined, today)
+    assert rules.leaving_refusal(EmploymentStatus.ACTIVE, date(2023, 1, 1), joined, today)
+    future = rules.leaving_refusal(EmploymentStatus.ACTIVE, date(2026, 6, 2), joined, today)
+    assert future is not None
+    assert future.code == "staff.left_in_future"
+    assert rules.rejoined_after_leaving(date(2026, 2, 1), date(2026, 1, 1)) is not None
+    assert rules.rejoined_after_leaving(date(2026, 1, 1), date(2026, 1, 1)) is None
+    assert rules.rejoined_after_leaving(date(2026, 1, 1), None) is None
     assert rules.notice_refusal(EmploymentStatus.ON_NOTICE) is not None
     assert rules.reactivation_refusal(EmploymentStatus.ACTIVE) is not None
     assert rules.reactivation_refusal(EmploymentStatus.LEFT) is None

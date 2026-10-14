@@ -2,10 +2,13 @@ from uuid import UUID
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from tests.permissions.conftest import company
 from tests.staff.conftest import (
     DEPARTMENTS,
+    ROLES,
     STAFF,
     act_as,
     add,
@@ -13,6 +16,8 @@ from tests.staff.conftest import (
     problem,
     sign_in_admin,
 )
+from titlecrm.core.database import transaction
+from titlecrm.modules.staff.models import StaffMember
 
 type Served = tuple[FastAPI, TestClient]
 HISTORY = "/api/permissions/changes/history"
@@ -152,3 +157,100 @@ async def test_ctc_history_is_kept_and_visible_only_to_pay_viewers(
     assert kept[0]["set_by_id"] == str(who)
     act_as(app, tenant, *without("people.pay.view"), who=who)
     assert problem(http.get(f"{path}/history")) == (403, "permissions.missing")
+
+
+def invited(
+    http: TestClient, name: str, role: str | None = None, **extra: object
+) -> dict[str, str]:
+    made = add(http, name, **extra)
+    body: dict[str, str] = {} if role is None else {"role_id": role}
+    done = http.post(f"{STAFF}/{made['id']}/invite", json=body)
+    assert done.status_code == 200, done.text
+    return done.json()["staff"]
+
+
+def lead_role(http: TestClient) -> str:
+    return next(r["id"] for r in http.get(ROLES).json() if r["key"] == "lead")
+
+
+async def test_leaving_a_privileged_account_needs_manage_permissions_and_a_step_up(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    who = await sign_in_admin(app, company_engine, tenant)
+    boss = invited(http, "Boss Person", lead_role(http))
+    plain = invited(http, "Plain Person")
+    body = {"left_on": "2026-10-01", "reason": "Resigned"}
+    act_as(app, tenant, *without("permissions.manage"), who=who)
+    assert problem(http.post(f"{STAFF}/{boss['id']}/leave", json=body)) == (
+        403,
+        "permissions.missing",
+    )
+    assert http.get(f"{STAFF}/{boss['id']}").json()["employment_status"] == "active"
+    act_as(app, tenant, *admin_caps(), who=who, step_up=False)
+    assert problem(http.post(f"{STAFF}/{boss['id']}/leave", json=body)) == (
+        401,
+        "auth.step_up_required",
+    )
+    act_as(app, tenant, *without("permissions.manage"), who=who)
+    assert http.post(f"{STAFF}/{plain['id']}/leave", json=body).status_code == 200
+    act_as(app, tenant, *admin_caps(), who=who)
+    assert http.post(f"{STAFF}/{boss['id']}/leave", json=body).status_code == 200
+    act_as(app, tenant, *without("permissions.manage"), who=who)
+    assert problem(http.post(f"{STAFF}/{boss['id']}/reactivate")) == (403, "permissions.missing")
+    assert http.post(f"{STAFF}/{plain['id']}/reactivate").status_code == 200
+    act_as(app, tenant, *admin_caps(), who=who, step_up=False)
+    assert problem(http.post(f"{STAFF}/{boss['id']}/reactivate")) == (
+        401,
+        "auth.step_up_required",
+    )
+    act_as(app, tenant, *admin_caps(), who=who)
+    back = http.post(f"{STAFF}/{boss['id']}/reactivate")
+    assert back.status_code == 200
+    assert back.json()["employment_status"] == "active"
+
+
+async def test_reactivating_into_a_granting_department_needs_manage_permissions(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    who = await sign_in_admin(app, company_engine, tenant)
+    granting = granting_department(http)
+    made = invited(http, "Dept Leaver", department_ids=[granting])
+    body = {"left_on": "2026-10-01", "reason": "Resigned"}
+    assert http.post(f"{STAFF}/{made['id']}/leave", json=body).status_code == 200
+    act_as(app, tenant, *without("permissions.manage"), who=who)
+    assert problem(http.post(f"{STAFF}/{made['id']}/reactivate")) == (403, "permissions.missing")
+
+
+async def test_nobody_can_record_their_own_leaving(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    who = await sign_in_admin(app, company_engine, tenant)
+    me = add(http, "Myself", work_email="myself@keystone.example")
+    async with transaction(company_engine, company(tenant)) as ctx:
+        await ctx.db.execute(
+            update(StaffMember).where(StaffMember.id == UUID(me["id"])).values(account_id=who)
+        )
+    refused = http.post(
+        f"{STAFF}/{me['id']}/leave", json={"left_on": "2026-10-01", "reason": "Quit"}
+    )
+    assert problem(refused) == (409, "staff.own_leave")
+    assert http.get(f"{STAFF}/{me['id']}").json()["employment_status"] == "active"
+
+
+async def test_the_last_day_cannot_be_in_the_future_or_before_joining(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    await sign_in_admin(app, company_engine, tenant)
+    made = add(http, "Date Person", joined_on="2024-12-11")
+    path = f"{STAFF}/{made['id']}/leave"
+    future = http.post(path, json={"left_on": "2150-01-01", "reason": "x"})
+    assert problem(future) == (422, "staff.left_in_future")
+    early = http.post(path, json={"left_on": "2024-12-10", "reason": "x"})
+    assert problem(early) == (422, "staff.left_before_joining")
+    assert http.post(path, json={"left_on": "2024-12-11", "reason": "x"}).status_code == 200
+    moved = http.post(f"{STAFF}/{made['id']}/change", json={"joined_on": "2025-01-01"})
+    assert problem(moved) == (422, "staff.left_before_joining")
