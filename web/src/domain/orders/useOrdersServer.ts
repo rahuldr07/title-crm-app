@@ -111,9 +111,9 @@ export function useOrderDetail(uuid: string | undefined): { history: HistoryLine
   const history = useMemo(
     () =>
       detail.data
-        ? historyFrom(detail.data.events, { statuses: (k) => statusName(k, statuses) }, (id) => (id ? whoName(id) : 'system'))
+        ? historyFrom(detail.data.events, { statuses: (k) => statusName(k, statuses) }, (id) => (!id ? 'system' : id === account?.account_id ? account.name : whoName(id) === '—' ? 'A teammate' : whoName(id)))
         : null,
-    [detail.data, statuses],
+    [detail.data, statuses, account],
   )
   return { history, failed: detail.isError }
 }

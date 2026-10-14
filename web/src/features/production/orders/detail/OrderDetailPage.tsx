@@ -316,7 +316,7 @@ export default function OrderDetail() {
       <PageHead
         parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
         title={o.prop || o.id}
-        sub={`${o.id} · ${o.cl} · ${o.pr} · ${countyName(o.co, o.st)}, ${o.st}`}
+        sub={`${o.id} · ${o.cl} · ${o.pr} · ${o.co ? `${countyName(o.co, o.st)}, ` : ''}${o.st}`}
         actions={
           <>
             <Chip kind={orderChipKind(o)}>{st(o.stt)}</Chip>

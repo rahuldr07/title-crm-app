@@ -253,7 +253,7 @@ export function partiesOf(o: Order, w: Working = workingOn(o.id)): OrderParties 
     priorEffective: e.oe ?? '',
     parcel: e.pi ?? o.parcel ?? '',
     loanAmount: e.la ?? '',
-    address: e.ad ?? [o.prop, countyName(o.co, o.st), o.st].filter(Boolean).join(', '),
+    address: e.ad ?? [o.prop, o.co ? countyName(o.co, o.st) : '', o.st].filter(Boolean).join(', '),
     namesRun: e.nr ?? '',
     vesting: e.vs ?? '',
     legal: e.ld ?? '',

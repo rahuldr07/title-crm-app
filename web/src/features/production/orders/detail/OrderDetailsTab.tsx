@@ -7,9 +7,10 @@ import { DatePicker } from '@/shared/ui/DatePicker'
 import { LinkButton } from '@/shared/ui/Button'
 import { Rows } from '@/shared/ui/DetailList'
 import type { Go } from '@/shared/hooks/useGo'
-import { PRODUCTS } from '@/data/catalog'
+import { useProducts } from '@/domain/clients/clientBook'
 import type { EditedOrder, OrderEdits, OrderParties } from '@/domain/orders/orders'
 import { hh, type OrderPlan } from '@/domain/assignment/sla'
+import { usd } from '@/domain/clients/clients.map'
 import { istText } from '@/domain/orders/orders.map'
 import { fmtDT, isDate, parseUsDate, toIst, TZ, TZ2, usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
@@ -35,6 +36,7 @@ interface Props {
 export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusWhy, mayOpenCompany, navigate, field, locks, statusNote = null }: Props) {
   const sla = plan.rule
   const srv = o.srv
+  const products = useProducts()
   const statuses = useStatuses()
   const stageName = useStageName()
   return (
@@ -43,7 +45,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
         <Label>Order</Label>
         {locks.header || locks.findings ? (
           <Banner kind="b" icon="◔" margin="0 0 14px">
-            {[locks.header, locks.findings].filter(Boolean).join(' ')}
+            {[...new Set([locks.header, locks.findings].filter(Boolean))].join(' ')}
           </Banner>
         ) : null}
         <Fields>
@@ -59,9 +61,9 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             <Select
               field
               value={o.pr}
-              disabled={!!locks.header}
+              disabled={!!locks.header || !!srv}
               onChange={(v) => field('pr', v)}
-              options={PRODUCTS.map((p) => [p.id, `${p.id} — ${p.n}`] as const)}
+              options={products.map((p) => [p.id, `${p.id} — ${p.n}`] as const)}
             />
           </Field>
           <Field label="Stage" hint={srv ? (statusNote ?? 'Use Move at the top of the page; the server checks the move.') : (statusWhy ?? undefined)}>
@@ -75,6 +77,13 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               options={statuses.filter(([k]) => k === o.stt || (!srv && statusKeys.includes(k))).map(([k]) => [k, statusName(k, statuses)] as const)}
             />
           </Field>
+          {pricing && srv ? (
+            <Field label="Fee" as="text">
+              <ReadOnly>
+                <span className="mono">{srv.feeText === null ? 'not priced' : usd(srv.feeText)}</span>
+              </ReadOnly>
+            </Field>
+          ) : null}
           <Field label="Client" as="text">
             <ReadOnly>{o.cl}</ReadOnly>
           </Field>

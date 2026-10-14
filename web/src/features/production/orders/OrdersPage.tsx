@@ -98,7 +98,7 @@ export default function Orders() {
       c: [
         { v: o.id, mono: true, s: o.cl },
         { v: o.pr },
-        { v: o.prop, s: `${o.co}, ${o.st}` },
+        { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
         { v: st(o.stt), chip: orderChipKind(o) },
         {
           raw: (

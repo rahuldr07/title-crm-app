@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useWatch } from 'react-hook-form'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
@@ -44,6 +44,14 @@ function NewOrder() {
   const { mail } = useSearch({ from: '/orders/new' })
   const form = useZodForm(newOrderSchema, useMemo(() => startingDraft(mail, server ? served[0]?.id : undefined), [mail, server, served]))
   const f = useWatch({ control: form.control, compute: (v) => v })
+  const firstProduct = served[0]?.id
+  useEffect(() => {
+    if (server && firstProduct && !served.some((p) => p.id === form.getValues('product'))) form.setValue('product', firstProduct)
+  }, [server, served, firstProduct, form])
+  const firstClient = clients.find((c) => c.active !== false)?.n
+  useEffect(() => {
+    if (server && firstClient && !clients.some((c) => c.n === form.getValues('client'))) form.setValue('client', firstClient)
+  }, [server, clients, firstClient, form])
   const alert = useFormAlert()
 
   const product = server ? undefined : (PRODUCTS.find((p) => p.id === f.product) ?? PRODUCTS[0])
