@@ -568,12 +568,24 @@ of the task can start without it.
 - **BE-30 · Reports** · depends on BE-17, BE-22 · **Not started**
   Read-only transactions; SQLAlchemy Core aggregations over a 90-day window; CSV and XLSX exports run as
   jobs that write a file.
-- **BE-31 · Notifications and integrations** · depends on BE-05 · **Not started**
+- **BE-31 · Notifications and integrations** · depends on BE-05 · **In review (notifications half)**
   `notifications`: in-app notifications, preferences, frozen outgoing email with Resend idempotency
   keys; the backend for frontend C10. `integrations`: Slack; Zapier REST hooks; signed outgoing webhooks
   with frozen payloads; QuickBooks Online (webhooks and change-data-capture, never polling, because
   reads are metered); optional Gmail and Microsoft Graph mailbox connections (Gmail read scopes need
   Google's annual CASA assessment); Titleflow is blocked on their documentation.
+  Done (notifications): tables `notifications` (unique per recipient and dedupe key), `notification_preferences`
+  (per account and kind: in app, email) and `outgoing_emails` (frozen, sent by `notifications.send_email`
+  through `infrastructure/email.py` under `notification-email/<row id>`, no transaction open); capability
+  `notifications.own` for admin, lead and staff; `notify(ctx, recipients, kind, Notice)` writes both
+  channels per preference in the caller's transaction; endpoints to list (cursor paged, unread count),
+  unread count, mark one or all read, get and set preferences, each limited to the caller's own rows.
+  Producers as `notifications` jobs: broken county links after each link check, late orders and lead
+  follow-ups on nightly schedules (08:30 and 08:00 staff time, installed for every company by
+  `install_notification_defaults`). Deferred: the `integrations` module (Slack, Zapier hooks, signed
+  outgoing webhooks, QuickBooks Online, Gmail and Microsoft Graph mailboxes, Titleflow), which all need
+  credentials and external setup; a per-company recipient setting for link alerts (counties.manage
+  holders for now); the web wiring of C10.
 - **BE-32 · Platform-owner console** · depends on BE-12 · **Not started**
   Tenant directory, plans, seat enforcement, suspend and reactivate, usage, all through the allowlisted
   functions; a jobs page over Procrastinate's tables, which only this module may read.

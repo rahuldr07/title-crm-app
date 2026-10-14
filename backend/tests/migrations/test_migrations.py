@@ -33,6 +33,7 @@ EXCLUDED = {
     "0022": ("require-concurrent-index-creation",),
     "0023": ("constraint-missing-not-valid", "adding-foreign-key-constraint"),
     "0024": ("constraint-missing-not-valid", "require-concurrent-index-creation"),
+    "0031": ("constraint-missing-not-valid", "require-concurrent-index-creation"),
     "0025": ("constraint-missing-not-valid", "require-concurrent-index-creation"),
     "0028": ("constraint-missing-not-valid", "require-concurrent-index-creation"),
 }

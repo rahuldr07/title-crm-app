@@ -48,7 +48,11 @@ def queued(owner: Engine, tenant: UUID | None, name: str) -> int:
 
 async def next_run(engine: AsyncEngine, ctx: RequestContext) -> datetime:
     async with transaction(engine, ctx) as scoped:
-        return (await scoped.db.scalars(select(Schedule.next_run_at))).one()
+        return (
+            await scoped.db.scalars(
+                select(Schedule.next_run_at).where(Schedule.job.like("tests.%"))
+            )
+        ).one()
 
 
 async def test_a_due_schedule_queues_its_job_once_and_moves_to_the_next_local_night(

@@ -24,3 +24,12 @@ async def active_accounts_by_email(ctx: RequestContext, emails: Iterable[str]) -
         )
     )
     return dict(rows.tuples().all())
+
+
+async def active_account_emails(ctx: RequestContext, ids: Iterable[UUID]) -> dict[UUID, str]:
+    rows = await ctx.db.execute(
+        select(Account.id, Account.email).where(
+            Account.id.in_(list(ids)), Account.status == AccountStatus.ACTIVE
+        )
+    )
+    return dict(rows.tuples().all())

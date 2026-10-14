@@ -16,7 +16,7 @@ from tests.conftest import provision, run_jobs
 from titlecrm.core import database
 from titlecrm.core import jobs as core_jobs
 from titlecrm.core.config import settings
-from titlecrm.core.context import RequestContext, Scope, UserActor
+from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.models import Schedule
 from titlecrm.core.schedules import dispatch_due
@@ -388,7 +388,9 @@ async def test_adding_a_link_puts_the_company_on_the_nightly_schedule_once(
 ) -> None:
     await add(company_engine, admin, {"recorder": "a.example.gov", "tax": "b.example.gov"})
     async with transaction(company_engine, admin, read_only=True) as scoped:
-        rows = (await scoped.db.scalars(select(Schedule))).all()
+        rows = (
+            await scoped.db.scalars(select(Schedule).where(Schedule.job.like("counties.%")))
+        ).all()
     assert [(row.job, row.time_zone) for row in rows] == [
         ("counties.check_links", "America/New_York")
     ]
@@ -565,7 +567,8 @@ async def test_results_are_written_in_batches(
     real = core_jobs.transaction
 
     def counting(*args: Any, **kwargs: Any) -> Any:
-        opened.append(not kwargs.get("read_only", False))
+        if args[1].actor == SystemActor("counties.check_links"):
+            opened.append(not kwargs.get("read_only", False))
         return real(*args, **kwargs)
 
     monkeypatch.setattr(county_jobs, "BATCH", 2)

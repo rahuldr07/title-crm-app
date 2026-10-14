@@ -1,11 +1,12 @@
 from sqlalchemy import select, update
 
-from titlecrm.core.jobs import Work, task
+from titlecrm.core.jobs import Work, defer, task
 from titlecrm.infrastructure import http_client
 from titlecrm.modules.counties.models import CountyLink
 from titlecrm.modules.counties.rules import Reply, Verdict, classify
 
 BATCH = 200
+ANNOUNCE_JOB = "notifications.announce_broken_links"
 
 
 def verdict_for(url: str, fetched: http_client.Fetched) -> Verdict:
@@ -54,3 +55,5 @@ async def check_links(work: Work) -> None:
                     .where(CountyLink.id == link_id, CountyLink.url == url)
                     .values(**values)
                 )
+            if start + BATCH >= len(pending):
+                await defer(ctx, ANNOUNCE_JOB, since=work.ctx.now)

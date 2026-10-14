@@ -1,3 +1,5 @@
+from collections import Counter
+from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
 
@@ -87,3 +89,17 @@ async def settings(ctx: RequestContext) -> LeadSettingsOut:
     ctx.require("leads.view")
     limits = await thresholds(ctx)
     return LeadSettingsOut(stale_warn_days=limits.warn_days, stale_bad_days=limits.bad_days)
+
+
+@dataclass(frozen=True, slots=True)
+class FollowUps:
+    owner_id: UUID | None
+    count: int
+
+
+async def follow_ups_by_owner(ctx: RequestContext) -> list[FollowUps]:
+    rows = list(await ctx.db.scalars(select(Lead).where(Lead.status.not_in(rules.CLOSED))))
+    counted: Counter[UUID | None] = Counter(
+        s.owner_id for s in await present_many(ctx, rows) if s.needs_follow_up
+    )
+    return [FollowUps(owner, count) for owner, count in counted.items()]

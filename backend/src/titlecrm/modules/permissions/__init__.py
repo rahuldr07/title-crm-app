@@ -6,4 +6,5 @@ from titlecrm.modules.permissions.membership import roles_of as roles_of
 from titlecrm.modules.permissions.membership import run_guarded as run_guarded
 from titlecrm.modules.permissions.membership import set_departments as set_departments
 from titlecrm.modules.permissions.membership import set_role as set_role
+from titlecrm.modules.permissions.queries import accounts_holding as accounts_holding
 from titlecrm.modules.permissions.queries import capabilities_of as capabilities_of
