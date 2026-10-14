@@ -1573,8 +1573,10 @@ Payroll rules the code states (BE-27):
 - A payslip, its document and an exported file are append-only; an approved run and an approved
   settlement are frozen by triggers; the bank file shows sealed numbers only to a caller with
   `people.pay.view` and a step-up, and logs that it did without logging a number.
-- Nobody approves a run or a settlement that pays them (`core.floors.own_request`, checked against the
-  account and the staff id).
+- Nobody approves an adjustment or a settlement that pays them (`core.floors.own_request`, checked
+  against the account and the staff id). A run's ordinary salary lines are not an adjustment: an admin
+  who is also on the payroll may approve the month, because otherwise a one-admin company cannot run
+  payroll.
 
 ## 13. Porting the TypeScript rules
 
