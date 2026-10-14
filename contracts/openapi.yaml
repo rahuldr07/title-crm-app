@@ -9916,6 +9916,85 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/orders/preview:
+    post:
+      tags:
+      - orders
+      summary: Preview
+      operationId: orders_preview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPreview'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/orders/{order_id}:
     get:
       tags:
@@ -31643,6 +31722,78 @@ components:
       - lock_version
       - stages
       title: OrderOut
+    OrderPreview:
+      properties:
+        received_at:
+          type: string
+          format: date-time
+          title: Received At
+        tier:
+          $ref: '#/components/schemas/Tier'
+        promise_hours:
+          type: integer
+          title: Promise Hours
+        turnaround_hours:
+          type: integer
+          title: Turnaround Hours
+        due_at:
+          type: string
+          format: date-time
+          title: Due At
+        due_client:
+          type: string
+          format: date-time
+          title: Due Client
+        client_zone:
+          type: string
+          title: Client Zone
+        due_staff:
+          type: string
+          format: date-time
+          title: Due Staff
+        staff_zone:
+          type: string
+          title: Staff Zone
+        pricing:
+          anyOf:
+          - $ref: '#/components/schemas/PreviewFee'
+          - type: 'null'
+        checkpoints:
+          additionalProperties:
+            type: string
+            format: date-time
+          type: object
+          title: Checkpoints
+        assignees:
+          items:
+            $ref: '#/components/schemas/PreviewAssignee'
+          type: array
+          title: Assignees
+        first_assignee:
+          anyOf:
+          - $ref: '#/components/schemas/PreviewAssignee'
+          - type: 'null'
+        county:
+          anyOf:
+          - $ref: '#/components/schemas/PreviewCounty'
+          - type: 'null'
+      type: object
+      required:
+      - received_at
+      - tier
+      - promise_hours
+      - turnaround_hours
+      - due_at
+      - due_client
+      - client_zone
+      - due_staff
+      - staff_zone
+      - pricing
+      - checkpoints
+      - assignees
+      - first_assignee
+      - county
+      title: OrderPreview
     OrderReopen:
       properties:
         expected_status:
@@ -32757,6 +32908,99 @@ components:
       required:
       - items
       title: PreferencesChange
+    PreviewAssignee:
+      properties:
+        stage:
+          $ref: '#/components/schemas/Stage'
+        placed:
+          type: boolean
+          title: Placed
+        account_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Account Id
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        day:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Day
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        cause:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cause
+        detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Detail
+        trace:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Trace
+      type: object
+      required:
+      - stage
+      - placed
+      - account_id
+      - name
+      - day
+      - reason
+      - cause
+      - detail
+      - trace
+      title: PreviewAssignee
+    PreviewCounty:
+      properties:
+        county_id:
+          type: string
+          format: uuid
+          title: County Id
+        state:
+          type: string
+          title: State
+        name:
+          type: string
+          title: Name
+        exists:
+          type: boolean
+          title: Exists
+        links:
+          items:
+            $ref: '#/components/schemas/PreviewLink'
+          type: array
+          title: Links
+        failing:
+          type: integer
+          title: Failing
+        healthy:
+          type: boolean
+          title: Healthy
+      type: object
+      required:
+      - county_id
+      - state
+      - name
+      - exists
+      - links
+      - failing
+      - healthy
+      title: PreviewCounty
     PreviewCreate:
       properties:
         leave_type_id:
@@ -32797,6 +33041,49 @@ components:
       - starts_on
       - ends_on
       title: PreviewCreate
+    PreviewFee:
+      properties:
+        fee:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Fee
+          examples:
+          - '13945.90'
+        breakdown:
+          additionalProperties: true
+          type: object
+          title: Breakdown
+      type: object
+      required:
+      - fee
+      - breakdown
+      title: PreviewFee
+    PreviewLink:
+      properties:
+        kind:
+          type: string
+          title: Kind
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        health:
+          type: string
+          title: Health
+        last_checked_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Checked At
+      type: object
+      required:
+      - kind
+      - url
+      - health
+      - last_checked_at
+      title: PreviewLink
     PreviewOut:
       properties:
         days:

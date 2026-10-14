@@ -1,4 +1,4 @@
-from datetime import UTC, timedelta
+from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -14,13 +14,13 @@ from titlecrm.core.refusal import Refusal
 from titlecrm.modules.assignment import (
     Plan,
     assess,
+    ensure_settings,
     load_world,
     person_of,
     refuse_hard,
     soft_codes,
+    trace_json,
 )
-from titlecrm.modules.clients import Quote, quote
-from titlecrm.modules.counties import require_county
 from titlecrm.modules.orders import placement, rules
 from titlecrm.modules.orders.loading import (
     load_statuses,
@@ -50,6 +50,7 @@ from titlecrm.modules.orders.placement import (
 from titlecrm.modules.orders.placement import (
     facts_of as placement_facts,
 )
+from titlecrm.modules.orders.planning import plan_order
 from titlecrm.modules.orders.ratings import (
     missing_ratings,
     present_rating,
@@ -70,7 +71,7 @@ from titlecrm.modules.orders.schemas import (
     ReplaceOut,
     StageAssign,
 )
-from titlecrm.modules.sla import Promised, SlaCalendar, load_calendar, promised_hours
+from titlecrm.modules.sla import SlaCalendar, load_calendar
 
 NUMBER_PREFIX = "ORD"
 NUMBER_WIDTH = 5
@@ -81,59 +82,18 @@ def _number(value: int) -> str:
     return f"{NUMBER_PREFIX}-{value:0{NUMBER_WIDTH}d}"
 
 
-def _breakdown(
-    plan: rules.NewOrderPlan,
-    found: Quote,
-    promise: Promised,
-    tier: rules.Tier,
-    calendar: SlaCalendar,
-) -> dict[str, object]:
-    return {
-        "rate_card_id": str(found.rate_card_id),
-        "promise_rule_id": str(promise.rule_id),
-        "tier": tier.value,
-        "base": f"{plan.base_price:.2f}",
-        "surcharge": f"{plan.surcharge:.2f}",
-        "total": f"{plan.fee:.2f}",
-        "promise_hours": promise.hours,
-        "turnaround_hours": plan.turnaround_hours,
-        "clock": calendar.clock.mode.value,
-        "zone": calendar.zone.key,
-    }
-
-
 async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
     ctx.require("orders.create")
     await ctx.set_command("orders.create")
     await lock_assignment(ctx)
-    received_at = body.received_at or ctx.now
-    late = rules.check_received(received_at, ctx.now, "orders.backdate" in ctx.capabilities)
-    if late is not None:
-        raise refused(late)
-    received_at = received_at.astimezone(UTC)
-    if body.county_id is not None:
-        await require_county(ctx, body.county_id)
-    found = await quote(ctx, body.client_id, body.product_id, body.tier.value, received_at)
-    promise = await promised_hours(ctx, body.client_id, body.product_id)
-    plan = rules.plan_new_order(
-        rules.NewOrder(
-            tier=body.tier,
-            promise_hours=promise.hours,
-            terms=rules.TierTerms(
-                found.priority_divisor, found.rush_divisor, found.rush_minimum_hours
-            ),
-            base_price=found.base_price,
-            fee=found.price,
-            received_at=received_at,
-            statuses=await load_statuses(ctx),
-            may_backdate="orders.backdate" in ctx.capabilities,
-        ),
-        ctx.now,
-    )
-    if isinstance(plan, Refusal):
-        raise refused(plan)
-    calendar = (await load_calendar(ctx)).in_zone(found.timezone)
-    due_at = calendar.due_at(received_at, plan.turnaround_hours)
+    await ensure_settings(ctx)
+    planned = await plan_order(ctx, body)
+    plan = planned.plan
+    due_at = planned.due_at
+    calendar = planned.calendar
+    received_at = planned.received_at
+    found = planned.found
+    promise = planned.promise
     made = Order(
         tenant_id=ctx.tenant_id,
         number=_number(await next_number(ctx, Counter.ORDER)),
@@ -154,26 +114,30 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
         deadline_zone=found.timezone,
         rate_card_id=found.rate_card_id,
         fee=plan.fee,
-        fee_breakdown=_breakdown(plan, found, promise, body.tier, calendar),
+        fee_breakdown=planned.breakdown,
         created_by_id=ctx.user_id,
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    checkpoints = dict(
-        calendar.checkpoints(received_at, plan.turnaround_hours, body.product_id, body.tier.value)
-    )
-    ctx.db.add_all(
-        OrderStage(
+    rows = {
+        stage: OrderStage(
             tenant_id=ctx.tenant_id,
             order_id=made.id,
             stage=stage,
             status=rules.StageStatus.UNPLACED,
-            checkpoint_at=checkpoints[stage.value],
+            checkpoint_at=planned.checkpoints[stage.value],
         )
         for stage in rules.Stage
-    )
+    }
+    ctx.db.add_all(rows.values())
     await ctx.db.flush()
-    await auto_place(ctx, made)
+    for one in planned.placed:
+        write(
+            ctx,
+            rows[rules.Stage(one.stage)],
+            Placement(one.person.account_id, one.day, "auto", trace_json(one.trace), one.reason),
+        )
+    await ctx.db.flush()
     await record_event(
         ctx,
         made.id,

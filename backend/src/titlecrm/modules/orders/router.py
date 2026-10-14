@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.assignment import assignment_settings_router
 from titlecrm.modules.orders import queries, service
+from titlecrm.modules.orders.planning import preview_order
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
     CapacityOut,
@@ -21,6 +22,7 @@ from titlecrm.modules.orders.schemas import (
     OrderFilter,
     OrderMove,
     OrderOut,
+    OrderPreview,
     OrderReopen,
     PersonQuality,
     PersonRange,
@@ -48,6 +50,11 @@ async def list_orders(
 @router.post("/add", status_code=201)
 async def create_order(body: OrderCreate, ctx: Command) -> OrderDetail:
     return await service.create_order(ctx, body)
+
+
+@router.post("/preview")
+async def preview(body: OrderCreate, ctx: Query) -> OrderPreview:
+    return await preview_order(ctx, body)
 
 
 @router.get("/{order_id:uuid}")

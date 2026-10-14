@@ -350,3 +350,54 @@ class ReplaceOut(BaseModel):
     cleared: int
     kept: int
     carried: int
+
+
+class PreviewAssignee(BaseModel):
+    stage: Stage
+    placed: bool
+    account_id: UUID | None
+    name: str | None
+    day: Day | None
+    reason: str | None
+    cause: str | None
+    detail: str | None
+    trace: list[dict[str, Any]]
+
+
+class PreviewLink(BaseModel):
+    kind: str
+    url: str | None
+    health: str
+    last_checked_at: Instant | None
+
+
+class PreviewCounty(BaseModel):
+    county_id: UUID
+    state: str
+    name: str
+    exists: bool
+    links: list[PreviewLink]
+    failing: int
+    healthy: bool
+
+
+class PreviewFee(BaseModel):
+    fee: Money
+    breakdown: dict[str, Any]
+
+
+class OrderPreview(BaseModel):
+    received_at: Instant
+    tier: Tier
+    promise_hours: int
+    turnaround_hours: int
+    due_at: Instant
+    due_client: AwareDatetime
+    client_zone: str
+    due_staff: AwareDatetime
+    staff_zone: str
+    pricing: PreviewFee | None
+    checkpoints: dict[str, Instant]
+    assignees: list[PreviewAssignee]
+    first_assignee: PreviewAssignee | None
+    county: PreviewCounty | None

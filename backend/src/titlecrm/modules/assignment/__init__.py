@@ -2,8 +2,10 @@ from titlecrm.modules.assignment.loading import ensure_settings as ensure_settin
 from titlecrm.modules.assignment.loading import load_world as load_world
 from titlecrm.modules.assignment.planning import GONE as GONE
 from titlecrm.modules.assignment.planning import OrderFacts as OrderFacts
+from titlecrm.modules.assignment.planning import Placed as Placed
 from titlecrm.modules.assignment.planning import Plan as Plan
 from titlecrm.modules.assignment.planning import StageFacts as StageFacts
+from titlecrm.modules.assignment.planning import Unplaced as Unplaced
 from titlecrm.modules.assignment.planning import assess as assess
 from titlecrm.modules.assignment.planning import bump as bump
 from titlecrm.modules.assignment.planning import diagnose as diagnose

@@ -105,6 +105,24 @@ async def require_county(ctx: RequestContext, county_id: UUID) -> None:
         raise NotFound("counties.not_found", "There is no such county.")
 
 
+@dataclass(frozen=True, slots=True)
+class Coverage:
+    id: UUID
+    state: str
+    name: str
+    links: list[CountyLink]
+
+
+async def coverage_of(ctx: RequestContext, county_id: UUID) -> Coverage:
+    found = await ctx.db.get(County, county_id)
+    if found is None:
+        raise NotFound("counties.not_found", "There is no such county.")
+    links = await ctx.db.scalars(
+        select(CountyLink).where(CountyLink.county_id == county_id).order_by(CountyLink.kind)
+    )
+    return Coverage(found.id, found.state, found.name, list(links))
+
+
 async def county_states(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, str]:
     rows = await ctx.db.execute(select(County.id, County.state).where(County.id.in_(list(ids))))
     return dict(rows.tuples().all())
