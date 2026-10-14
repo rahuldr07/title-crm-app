@@ -52,3 +52,45 @@ export type WireBadges = z.infer<typeof Badges>
 export const fetchDashboard = () => http.get('/dashboard', { schema: Dashboard, poll: true })
 export const fetchAlerts = () => http.get('/alerts', { schema: z.array(Alert), poll: true })
 export const fetchBadges = () => http.get('/badges', { schema: Badges, poll: true })
+
+const Kind = z.enum(['received_delivered', 'turnaround', 'productivity', 'quality', 'revenue', 'aging', 'sla_breaches'])
+const Cell = z.nullable(z.union([z.string(), z.number()]))
+
+const ReportOut = z.object({
+  kind: Kind,
+  group: z.string(),
+  since: z.string(),
+  until: z.string(),
+  generated_at: z.string(),
+  columns: z.array(z.object({ key: z.string(), label: z.string(), kind: z.enum(['text', 'count', 'hours', 'score', 'bps', 'money']) })),
+  rows: z.array(z.array(Cell)),
+  totals: z.nullable(z.array(Cell)),
+})
+
+const ExportOut = z.object({
+  id: z.string(),
+  kind: Kind,
+  status: z.enum(['queued', 'done', 'failed']),
+  format: z.enum(['csv', 'xlsx']),
+  error: z.nullable(z.string()),
+  filename: z.nullable(z.string()),
+})
+
+export type ReportKind = z.infer<typeof Kind>
+export type WireReport = z.infer<typeof ReportOut>
+export type ExportFormat = 'csv' | 'xlsx'
+
+export const fetchReport = (kind: ReportKind) => http.get(`/reports/${kind}`, { schema: ReportOut })
+export const addExport = (kind: ReportKind, format: ExportFormat) =>
+  http.post('/reports/exports/add', { kind, format }, { schema: ExportOut })
+export const fetchExport = (id: string) => http.get(`/reports/exports/${id}`, { schema: ExportOut })
+
+export async function downloadExportFile(id: string, name: string): Promise<void> {
+  const res = await fetch(`/api/reports/exports/${id}/file`, { credentials: 'include' })
+  if (!res.ok) throw new Error('download')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(await res.blob())
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}

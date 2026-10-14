@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
+import { Select } from '@/shared/ui/Controls'
 import { Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { LoadFailed } from '@/shared/ui/ErrorBoundary'
@@ -18,6 +19,10 @@ import { Quality } from './quality/Quality'
 import { MoneyTab } from './money/MoneyTab'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useReportExporter } from './reportExport'
+import { useOrderBook } from '@/domain/orders/orderBook'
+import { ServerReport } from './server/ServerReport'
+import { tabsFor } from './server/reportTabs'
+import { useServerExport } from './server/useServerExport'
 
 const TABS = ['Received', 'Assigned', 'Turnaround', 'By staff', 'By department', 'Quality', 'Money'] as const
 type Tab = (typeof TABS)[number]
@@ -119,10 +124,56 @@ function Reports() {
   )
 }
 
+function ServerReports() {
+  const { can } = useSession()
+  const tabs = tabsFor(can)
+  const [id, setId] = useState(tabs[0]?.kind)
+  const [format, setFormat] = useState<'csv' | 'xlsx'>('csv')
+  const exp = useServerExport()
+  const current = tabs.find((t) => t.kind === id) ?? tabs[0]
+  if (!current) return null
+  return (
+    <>
+      <PageHead
+        title="Reports"
+        sub="Everything about the day in one place — what came in, who it went to, how fast, and how good."
+        actions={
+          <>
+            <Select
+              label="Export format"
+              value={format}
+              onChange={setFormat}
+              options={[
+                ['csv', 'CSV'],
+                ['xlsx', 'XLSX'],
+              ]}
+            />
+            <Btn variant="ghost" onClick={() => void exp.run(current.kind, format)} disabled={exp.busy}>
+              {exp.busy ? 'Preparing…' : 'Export'}
+            </Btn>
+          </>
+        }
+      />
+      <Tabs
+        tabs={tabs.map((t) => t.title)}
+        value={current.title}
+        onChange={(t) => setId(tabs.find((x) => x.title === t)?.kind)}
+      >
+        <ServerReport key={current.kind} kind={current.kind} title={current.title} />
+      </Tabs>
+    </>
+  )
+}
+
+function ReportsSwitch() {
+  const server = useOrderBook().server
+  return server ? <ServerReports /> : <Reports />
+}
+
 export default function ReportsRoute() {
   return (
     <RequireCap cap="all">
-      <Reports />
+      <ReportsSwitch />
     </RequireCap>
   )
 }
