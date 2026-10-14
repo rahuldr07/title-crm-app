@@ -21,6 +21,7 @@ from titlecrm.modules.sla.rules import (
     SlaStanding,
     Split,
     add_working_hours,
+    add_working_time,
     check_clock,
     check_shares,
     check_thresholds,
@@ -352,3 +353,60 @@ def test_standing_measures_the_window_in_working_time() -> None:
     assert standing(Moments(monday_late, received, due, None), 8000, calendar) is (
         SlaStanding.AT_RISK
     )
+
+
+ROUND_THE_CLOCK = Calendar(ALWAYS, NO_HOLIDAYS, NY)
+EVERY_DAY = Clock(
+    ClockMode.BUSINESS_HOURS, time(0, 0), time(23, 59), frozenset({1, 2, 3, 4, 5, 6, 7})
+)
+
+
+def test_round_the_clock_arithmetic_is_exact_when_the_moments_carry_a_zone() -> None:
+    start = datetime(2026, 3, 7, 12, 0, tzinfo=NY)
+    due = add_working_time(start, timedelta(hours=24), ALWAYS, NO_HOLIDAYS, NY)
+    assert due == datetime(2026, 3, 8, 17, 0, tzinfo=UTC)
+    end = datetime(2026, 3, 8, 12, 0, tzinfo=NY)
+    assert working_time_between(start, end, ALWAYS, NO_HOLIDAYS, NY) == timedelta(hours=23)
+    assert working_time_between(end, start, ALWAYS, NO_HOLIDAYS, NY) == timedelta(0)
+
+
+def test_business_hours_arithmetic_is_exact_when_the_moments_carry_a_zone() -> None:
+    friday = datetime(2026, 3, 6, 17, 0, tzinfo=NY)
+    monday = datetime(2026, 3, 9, 12, 0, tzinfo=NY)
+    assert working_time_between(friday, monday, BUSINESS, NO_HOLIDAYS, NY) == timedelta(hours=4)
+    begin = datetime(2026, 3, 8, 1, 0, tzinfo=NY)
+    end = datetime(2026, 3, 8, 4, 0, tzinfo=NY)
+    assert working_time_between(begin, end, EVERY_DAY, NO_HOLIDAYS, NY) == timedelta(hours=2)
+    assert add_working_time(
+        begin, timedelta(hours=2), EVERY_DAY, NO_HOLIDAYS, NY
+    ) == end.astimezone(UTC)
+
+
+def test_a_zero_length_working_window_is_on_track_until_it_is_late() -> None:
+    received = ny(2026, 10, 10, 10)
+    due = ny(2026, 10, 11, 10)
+    calendar = Calendar(BUSINESS, NO_HOLIDAYS, NY)
+    one_hour_in = Moments(received + timedelta(hours=1), received, due, None)
+    assert standing(one_hour_in, 8000, calendar) is SlaStanding.ON_TRACK
+    after = Moments(due + timedelta(minutes=1), received, due, None)
+    assert standing(after, 8000, calendar) is SlaStanding.BREACHED
+
+
+def test_paused_working_time_comes_off_both_the_time_used_and_the_window() -> None:
+    received = ny(2026, 10, 7, 9)
+    due = received + timedelta(hours=124)
+    now = received + timedelta(hours=101)
+    paused = timedelta(hours=100)
+    assert standing(Moments(now, received, due, None), 8000, ROUND_THE_CLOCK) is (
+        SlaStanding.AT_RISK
+    )
+    assert standing(Moments(now, received, due, None, paused), 8000, ROUND_THE_CLOCK) is (
+        SlaStanding.ON_TRACK
+    )
+    late = received + timedelta(hours=100 + 20)
+    assert standing(Moments(late, received, due, None, paused), 8000, ROUND_THE_CLOCK) is (
+        SlaStanding.AT_RISK
+    )
+    assert standing(
+        Moments(now, received, due, None, timedelta(hours=500)), 8000, ROUND_THE_CLOCK
+    ) is (SlaStanding.ON_TRACK)
