@@ -16,6 +16,9 @@ import { OnePersonTab } from '@/features/hrms/payslips/tabs/OnePersonTab'
 import { ThisMonthTab } from '@/features/hrms/payslips/tabs/ThisMonthTab'
 import { findPerson } from '@/domain/people/roster'
 import { Note } from '@/shared/ui/Layout'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { usePayrollBook } from '@/domain/payroll/payrollBook'
+import { ServerPayslips } from './server/ServerPayslips'
 
 const TABS = ['This month', 'One person'] as const
 type Tab = (typeof TABS)[number]
@@ -105,11 +108,20 @@ function Payslips() {
 }
 
 export default function PayslipsRoute() {
+  const book = usePayrollBook()
   return (
-    <RequireCap cap="pricing">
-      <ErrorBoundary what="Payslips">
-        <Payslips />
-      </ErrorBoundary>
-    </RequireCap>
+    <ErrorBoundary what="Payslips">
+      <ServerScreen
+        title="Payslips"
+        needs={['payroll.view']}
+        connected={book.server}
+        server={<ServerPayslips />}
+        seed={
+          <RequireCap cap="pricing">
+            <Payslips />
+          </RequireCap>
+        }
+      />
+    </ErrorBoundary>
   )
 }

@@ -19,6 +19,9 @@ import { roleName } from '@/domain/auth/permissions'
 import { usePayslipDownloads } from '@/features/hrms/payslips/usePayslipDownloads'
 import { fmtUsDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { usePayrollBook } from '@/domain/payroll/payrollBook'
+import { ServerPayslipDetail } from '../server/ServerPayslipDetail'
 
 function Row({ label, value, tone }: { label: string; value: number; tone?: 'warn' | 'ok' }) {
   return <DetailRow label={label} value={<b className={`mono ${tone ?? ''}`}>{inr2(value)}</b>} />
@@ -46,7 +49,7 @@ function Why({ head, detail }: { head: string; detail: string }) {
   )
 }
 
-export default function PayslipDetail() {
+function SeedPayslipDetail() {
   const { personId } = useParams({ from: '/payslips/$personId' })
   const { m } = useSearch({ from: '/payslips/$personId' })
   const navigate = useGo()
@@ -307,4 +310,9 @@ export default function PayslipDetail() {
       </Card>
     </>
   )
+}
+
+export default function PayslipDetail() {
+  const book = usePayrollBook()
+  return <ServerScreen title="Payslip" needs={[]} connected={book.server} server={<ServerPayslipDetail />} seed={<SeedPayslipDetail />} />
 }

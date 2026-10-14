@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
@@ -160,5 +160,35 @@ export function usePayrollWrites() {
     discard: (id: string) => attempt(() => discardSettlement(id)),
     approveSettlement: (id: string) => attempt(() => guard('Approving a settlement commits money to a person.', () => approveSettlement(id))),
     paySettlement: (id: string, paidOn: string) => attempt(() => paySettlement(id, paidOn)),
+  }
+}
+
+export function useRunDetails(ids: readonly string[]) {
+  const { account, authState } = useSession()
+  const on = account !== null && authState === 'authenticated'
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: [...PAYROLL_KEY, 'run', id, account?.account_id, account?.tenant_id],
+      queryFn: () => fetchRun(id),
+      enabled: on,
+      retry: false,
+      staleTime: 15_000,
+    })),
+  })
+}
+
+export async function loadPayslip(runId: string, staffId: string): Promise<{ error: string | null; value?: Awaited<ReturnType<typeof fetchPayslip>> }> {
+  try {
+    return { error: null, value: await fetchPayslip(runId, staffId) }
+  } catch (e) {
+    return { error: reason(e) }
+  }
+}
+
+export async function loadMyPayslip(id: string): Promise<{ error: string | null; value?: Awaited<ReturnType<typeof fetchMyPayslip>> }> {
+  try {
+    return { error: null, value: await fetchMyPayslip(id) }
+  } catch (e) {
+    return { error: reason(e) }
   }
 }

@@ -15,8 +15,11 @@ import { inr } from '@/domain/company/money'
 import { usePayslipDownloads } from './usePayslipDownloads'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { usePayrollBook } from '@/domain/payroll/payrollBook'
+import { ServerMyPayslips } from './server/ServerMyPayslips'
 
-export default function MyPayslips() {
+function SeedMyPayslips() {
   const { me } = useSession()
   const navigate = useGo()
   const download = usePayslipDownloads()
@@ -150,4 +153,9 @@ export default function MyPayslips() {
       ) : null}
     </>
   )
+}
+
+export default function MyPayslips() {
+  const book = usePayrollBook()
+  return <ServerScreen title="My payslips" needs={['payslips.own']} connected={book.server} server={<ServerMyPayslips />} seed={<SeedMyPayslips />} />
 }
