@@ -118,13 +118,20 @@ def test_issuing_numbers_freezes_and_totals_the_invoice(
     served: tuple[FastAPI, TestClient], tenant: UUID
 ) -> None:
     http = admin(served, tenant)
-    ids = seed(http, code="MGR", payment_terms_days=45)
+    ids = seed(http, code="MGR", payment_terms_days=5)
     deliver(http, ids)
     deliver(http, ids)
-    made = issue(http, draft(http, ids), issued_on="2026-08-01")
-    assert made["number"] == "INV-2026-0001"
-    assert (made["status"], made["total"], made["due_on"]) == ("overdue", "60.00", "2026-09-15")
-    assert made["client_snapshot"]["payment_terms_days"] == 45
+    first_of_last_month = (datetime.now(ZONE).date().replace(day=1) - timedelta(days=1)).replace(
+        day=1
+    )
+    made = issue(http, draft(http, ids), issued_on=first_of_last_month.isoformat())
+    assert made["number"] == f"INV-{first_of_last_month.year}-0001"
+    assert (made["status"], made["total"], made["due_on"]) == (
+        "overdue",
+        "60.00",
+        (first_of_last_month + timedelta(days=5)).isoformat(),
+    )
+    assert made["client_snapshot"]["payment_terms_days"] == 5
     http.post(f"/api/clients/{ids['client_id']}/change", json={"name": "Renamed"})
     again = http.get(f"{INVOICES}/{made['id']}").json()
     assert again["client_snapshot"]["name"] == "Client MGR"

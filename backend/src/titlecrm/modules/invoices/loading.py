@@ -69,6 +69,14 @@ class Tally:
 
 def shape(ctx: RequestContext, row: Invoice, client: BillingClient, tally: Tally) -> InvoiceOut:
     today = local_date(ctx.now, zone(client.timezone))
+    position = rules.Position(
+        row.issued_on is not None,
+        row.voided_at is not None,
+        row.total,
+        tally.paid,
+        tally.credited,
+        row.due_on,
+    )
     return InvoiceOut(
         id=row.id,
         number=row.number,
@@ -79,17 +87,8 @@ def shape(ctx: RequestContext, row: Invoice, client: BillingClient, tally: Tally
         month=rules.invoice_month(row.period_month, row.issued_on),
         issued_on=row.issued_on,
         due_on=row.due_on,
-        status=rules.standing(
-            rules.Position(
-                row.issued_on is not None,
-                row.voided_at is not None,
-                row.total,
-                tally.paid,
-                tally.credited,
-                row.due_on,
-            ),
-            today,
-        ),
+        status=rules.standing(position, today),
+        partly_paid=rules.is_partly_paid(position),
         line_count=tally.lines,
         subtotal=row.subtotal,
         total=row.total,

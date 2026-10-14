@@ -198,7 +198,9 @@ async def record_payment(
     client = await _client_of(ctx, found.client_id)
     today = local_date(ctx.now, zone(client.timezone))
     received_on = body.received_on or today
-    problem = rules.check_payment(body.amount, await _owed(ctx, found), received_on, today)
+    problem = rules.check_payment(
+        body.amount, await _owed(ctx, found), received_on, found.issued_on or today, today
+    )
     if problem is not None:
         raise refused(problem)
     ctx.db.add(
@@ -226,8 +228,9 @@ async def create_credit_note(
     client = await _client_of(ctx, found.client_id)
     today = local_date(ctx.now, zone(client.timezone))
     issued_on = body.issued_on or today
-    if issued_on > today:
-        raise Conflict("invoices.future_date", "A credit note cannot be dated in the future.")
+    problem = rules.check_credit_date(issued_on, found.issued_on or today, today)
+    if problem is not None:
+        raise refused(problem)
     amount = rules.credit_amount(body.amount, await _owed(ctx, found))
     if isinstance(amount, Refusal):
         raise refused(amount)

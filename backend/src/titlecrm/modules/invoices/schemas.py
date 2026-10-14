@@ -117,6 +117,7 @@ class InvoiceOut(BaseModel):
     issued_on: date | None
     due_on: date | None
     status: InvoiceStatus
+    partly_paid: bool
     line_count: int
     subtotal: Money
     total: Money

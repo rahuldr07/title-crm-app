@@ -1,6 +1,8 @@
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
@@ -18,6 +20,7 @@ from tests.invoices.test_invoices import (
     pay,
 )
 from tests.orders.test_orders import ORDERS, seed
+from titlecrm.modules.invoices import queries
 
 type Served = tuple[FastAPI, TestClient]
 MONEY = {
@@ -157,3 +160,75 @@ def test_an_order_on_a_draft_can_still_be_reopened_and_the_draft_then_cannot_iss
         409,
         "invoices.order_changed",
     )
+
+
+def test_dates_on_an_invoice_are_bounded(served: Served, tenant: UUID) -> None:
+    http = admin(served, tenant)
+    ids = seed(http)
+    deliver(http, ids)
+    made = draft(http, ids)
+    old = (datetime.now(UTC) - timedelta(days=100)).date().isoformat()
+    refused = http.post(f"{INVOICES}/{made['id']}/issue", json={"issued_on": old})
+    assert problem(refused) == (409, "invoices.date_too_old")
+    issued = issue(http, made)
+    early = (date.fromisoformat(issued["issued_on"]) - timedelta(days=1)).isoformat()
+    paid = http.post(
+        f"{INVOICES}/{issued['id']}/payments/add",
+        json={"amount": "1.00", "method": "ach", "received_on": early},
+    )
+    assert problem(paid) == (409, "invoices.date_before_issue")
+    noted = http.post(
+        f"{INVOICES}/{issued['id']}/credit-notes/add",
+        json={"amount": "1.00", "reason_note": "x", "issued_on": early},
+    )
+    assert problem(noted) == (409, "invoices.date_before_issue")
+    today = date.fromisoformat(issued["issued_on"]).isoformat()
+    assert credit(http, issued, "1.00").json()["credit_notes"][0]["issued_on"] == today
+
+
+def overdue_invoice(http: TestClient, code: str) -> tuple[dict[str, str], dict[str, Any]]:
+    ids = seed(http, code=code, payment_terms_days=0)
+    deliver(http, ids)
+    made = draft(http, ids)
+    days_ago = (datetime.now(UTC) - timedelta(days=3)).date().isoformat()
+    return ids, issue(http, made, issued_on=days_ago)
+
+
+def test_a_fully_credited_invoice_is_credited_and_a_part_paid_overdue_one_keeps_its_flag(
+    served: Served, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    _, wiped = overdue_invoice(http, "CRD")
+    assert wiped["status"] == "overdue"
+    assert wiped["partly_paid"] is False
+    assert credit(http, wiped).json()["status"] == "credited"
+    _, part = overdue_invoice(http, "PRT")
+    paid = pay(http, part, "5.00").json()
+    assert (paid["status"], paid["partly_paid"]) == ("overdue", True)
+    credited = http.get(INVOICES, params={"status": "credited"}).json()
+    assert [row["id"] for row in credited] == [wiped["id"]]
+    overdue = http.get(INVOICES, params={"status": "overdue"}).json()
+    assert [row["id"] for row in overdue] == [part["id"]]
+    assert http.get(f"{INVOICES}/matrix", params={"status": "credited"}).json()["grand_total"] == (
+        "30.00"
+    )
+    fixed = issued_invoice(http, orders=1)[1]
+    assert fixed["partly_paid"] is False
+
+
+def test_the_export_is_capped_and_defuses_leading_whitespace(
+    served: Served, tenant: UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    http = admin(served, tenant)
+    ids, _ = issued_invoice(http, orders=1)
+    http.post(f"/api/clients/{ids['client_id']}/change", json={"name": "  =HYPERLINK(1)"})
+    sent = http.get(f"{INVOICES}/export.csv")
+    assert sent.status_code == 200
+    assert "'=HYPERLINK(1)" in sent.text.replace("'  =", "'=")
+    other = seed(http, code="OTH")
+    deliver(http, other)
+    issue(http, draft(http, other))
+    monkeypatch.setattr(queries, "EXPORT_LIMIT", 1)
+    assert problem(http.get(f"{INVOICES}/export.csv")) == (422, "invoices.export_too_large")
+    narrow = http.get(f"{INVOICES}/export.csv", params={"client_id": ids["client_id"]})
+    assert narrow.status_code == 200

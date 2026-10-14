@@ -3,14 +3,15 @@ import io
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import Case, ColumnElement, Select, and_, case, func, select
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.dates import zone
-from titlecrm.modules.clients import billing_clients
+from titlecrm.core.dates import local_date, zone
+from titlecrm.core.errors import Invalid
+from titlecrm.modules.clients import BillingClient, billing_clients
 from titlecrm.modules.invoices import rules
 from titlecrm.modules.invoices.loading import find, present, summaries
-from titlecrm.modules.invoices.models import Invoice, InvoiceLine
+from titlecrm.modules.invoices.models import CreditNote, Invoice, InvoiceLine, Payment
 from titlecrm.modules.invoices.rules import ZERO
 from titlecrm.modules.invoices.schemas import (
     InvoiceDetail,
@@ -38,7 +39,7 @@ COLUMNS = (
     "Credited",
     "Outstanding",
 )
-FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+EXPORT_LIMIT = 5000
 
 
 def _issued_between(
@@ -52,7 +53,61 @@ def _issued_between(
 
 
 def _safe(value: str) -> str:
-    return f"'{value}" if value.startswith(FORMULA_STARTS) else value
+    return rules.defuse(value)
+
+
+async def _today_by_client(ctx: RequestContext) -> Case[date]:
+    ids = set(await ctx.db.scalars(select(Invoice.client_id).distinct()))
+    clients = await billing_clients(ctx, ids) if ids else dict[UUID, BillingClient]()
+    return case(
+        *[
+            (Invoice.client_id == client_id, local_date(ctx.now, zone(found.timezone)))
+            for client_id, found in clients.items()
+        ],
+        else_=local_date(ctx.now, zone("UTC")),
+    )
+
+
+def _status_clause(status: rules.InvoiceStatus, today: Case[date]) -> ColumnElement[bool]:
+    paid = (
+        select(func.coalesce(func.sum(Payment.amount), 0))
+        .where(Payment.invoice_id == Invoice.id)
+        .scalar_subquery()
+    )
+    credited = (
+        select(func.coalesce(func.sum(CreditNote.amount), 0))
+        .where(CreditNote.invoice_id == Invoice.id)
+        .scalar_subquery()
+    )
+    issued = and_(Invoice.issued_on.is_not(None), Invoice.voided_at.is_(None))
+    settled = Invoice.total - paid - credited <= 0
+    late = and_(~settled, Invoice.due_on < today)
+    open_on_time = and_(issued, ~settled, ~late)
+    clauses: dict[rules.InvoiceStatus, ColumnElement[bool]] = {
+        rules.InvoiceStatus.VOID: Invoice.voided_at.is_not(None),
+        rules.InvoiceStatus.DRAFT: and_(Invoice.issued_on.is_(None), Invoice.voided_at.is_(None)),
+        rules.InvoiceStatus.PAID: and_(issued, settled, paid > 0),
+        rules.InvoiceStatus.CREDITED: and_(issued, settled, paid <= 0),
+        rules.InvoiceStatus.OVERDUE: and_(issued, late),
+        rules.InvoiceStatus.PARTLY_PAID: and_(open_on_time, paid > 0),
+        rules.InvoiceStatus.ISSUED: and_(open_on_time, paid <= 0),
+    }
+    return clauses[status]
+
+
+async def _filtered(
+    ctx: RequestContext,
+    query: Select[tuple[Invoice]],
+    status: rules.InvoiceStatus | None,
+    month: str | None = None,
+) -> Select[tuple[Invoice]]:
+    if month is not None:
+        query = query.where(
+            func.coalesce(Invoice.period_month, func.to_char(Invoice.issued_on, "YYYY-MM")) == month
+        )
+    if status is not None:
+        query = query.where(_status_clause(status, await _today_by_client(ctx)))
+    return query
 
 
 async def invoices(ctx: RequestContext, wanted: InvoiceFilter) -> list[InvoiceOut]:
@@ -62,14 +117,9 @@ async def invoices(ctx: RequestContext, wanted: InvoiceFilter) -> list[InvoiceOu
     if wanted.client_id is not None:
         query = query.where(Invoice.client_id == wanted.client_id)
     query = _issued_between(query, wanted.issued_from, wanted.issued_to)
+    query = await _filtered(ctx, query, wanted.status, wanted.month)
     rows = await ctx.db.scalars(query.order_by(Invoice.created_at.desc(), Invoice.id.desc()))
-    shaped = await summaries(ctx, list(rows))
-    return [
-        row
-        for row in shaped
-        if (wanted.status is None or row.status == wanted.status)
-        and (wanted.month is None or row.month == wanted.month)
-    ]
+    return await summaries(ctx, list(rows))
 
 
 async def invoice(ctx: RequestContext, invoice_id: UUID) -> InvoiceDetail:
@@ -107,13 +157,13 @@ async def unbilled(ctx: RequestContext, wanted: UnbilledFilter) -> list[Unbilled
 async def _issued_invoices(
     ctx: RequestContext, status: rules.InvoiceStatus | None, start: date | None, end: date | None
 ) -> list[InvoiceOut]:
-    query = select(Invoice).where(Invoice.issued_on.is_not(None))
-    rows = await ctx.db.scalars(
-        _issued_between(query, start, end).order_by(Invoice.issued_on, Invoice.id)
+    query = await _filtered(
+        ctx,
+        _issued_between(select(Invoice).where(Invoice.issued_on.is_not(None)), start, end),
+        status,
     )
-    return [
-        row for row in await summaries(ctx, list(rows)) if status is None or row.status == status
-    ]
+    rows = await ctx.db.scalars(query.order_by(Invoice.issued_on, Invoice.id))
+    return await summaries(ctx, list(rows))
 
 
 async def matrix(ctx: RequestContext, wanted: MatrixFilter) -> MatrixOut:
@@ -158,7 +208,26 @@ async def matrix(ctx: RequestContext, wanted: MatrixFilter) -> MatrixOut:
 async def export_csv(ctx: RequestContext, wanted: InvoiceFilter) -> str:
     ctx.require("invoices.view")
     ctx.require("pricing")
-    rows = [row for row in await invoices(ctx, wanted) if row.number is not None]
+    query = select(Invoice).where(Invoice.number.is_not(None))
+    if wanted.client_id is not None:
+        query = query.where(Invoice.client_id == wanted.client_id)
+    query = await _filtered(
+        ctx,
+        _issued_between(query, wanted.issued_from, wanted.issued_to),
+        wanted.status,
+        wanted.month,
+    )
+    found = list(
+        await ctx.db.scalars(
+            query.order_by(Invoice.created_at.desc(), Invoice.id.desc()).limit(EXPORT_LIMIT + 1)
+        )
+    )
+    if len(found) > EXPORT_LIMIT:
+        raise Invalid(
+            "invoices.export_too_large",
+            f"That export would hold more than {EXPORT_LIMIT} invoices; narrow the filter.",
+        )
+    rows = await summaries(ctx, found)
     out = io.StringIO(newline="")
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(COLUMNS)

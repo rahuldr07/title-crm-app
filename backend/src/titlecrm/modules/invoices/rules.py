@@ -1,3 +1,4 @@
+import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -11,6 +12,7 @@ from titlecrm.core.money import USD_CENTS
 from titlecrm.core.refusal import Refusal, RefusalKind
 
 DEFAULT_TERMS_DAYS = 30
+FORMULA_STARTS = ("=", "+", "-", "@")
 ZERO = Decimal("0.00")
 
 
@@ -27,6 +29,7 @@ class InvoiceStatus(StrEnum):
     ISSUED = "issued"
     PARTLY_PAID = "partly_paid"
     PAID = "paid"
+    CREDITED = "credited"
     OVERDUE = "overdue"
     VOID = "void"
 
@@ -146,6 +149,22 @@ def plan_draft(
     return _monthly(unbilled, month, tz)
 
 
+def earliest_issue(today: date) -> date:
+    first = today.replace(day=1)
+    return (first - timedelta(days=1)).replace(day=1)
+
+
+def _plain(ch: str) -> bool:
+    return ch.isspace() or unicodedata.category(ch) == "Cc"
+
+
+def defuse(value: str) -> str:
+    lead = next((ch for ch in value if not _plain(ch)), "")
+    if lead in FORMULA_STARTS or (value and unicodedata.category(value[0]) == "Cc"):
+        return f"'{value}"
+    return value
+
+
 def check_issue(total: Decimal, issued_on: date, today: date) -> Refusal | None:
     if total <= 0:
         return _refuse(
@@ -156,6 +175,12 @@ def check_issue(total: Decimal, issued_on: date, today: date) -> Refusal | None:
             RefusalKind.CONFLICT,
             "invoices.future_date",
             "An invoice cannot be dated in the future.",
+        )
+    if issued_on < earliest_issue(today):
+        return _refuse(
+            RefusalKind.CONFLICT,
+            "invoices.date_too_old",
+            f"An invoice cannot be dated before {earliest_issue(today).isoformat()}.",
         )
     return None
 
@@ -176,13 +201,44 @@ def standing(position: Position, today: date) -> InvoiceStatus:
     if not position.issued:
         return InvoiceStatus.DRAFT
     if outstanding(position.total, position.paid, position.credited) <= 0:
-        return InvoiceStatus.PAID
+        return InvoiceStatus.PAID if position.paid > 0 else InvoiceStatus.CREDITED
     if position.due is not None and today > position.due:
         return InvoiceStatus.OVERDUE
     return InvoiceStatus.PARTLY_PAID if position.paid > 0 else InvoiceStatus.ISSUED
 
 
-def check_payment(amount: Decimal, owed: Decimal, received_on: date, today: date) -> Refusal | None:
+def is_partly_paid(position: Position) -> bool:
+    return (
+        position.issued
+        and not position.voided
+        and position.paid > 0
+        and outstanding(position.total, position.paid, position.credited) > 0
+    )
+
+
+def _before_issue(on: date, issued_on: date, what: str) -> Refusal | None:
+    if on < issued_on:
+        return _refuse(
+            RefusalKind.CONFLICT,
+            "invoices.date_before_issue",
+            f"{what} cannot be dated before the invoice was issued on {issued_on.isoformat()}.",
+        )
+    return None
+
+
+def check_credit_date(on: date, issued_on: date, today: date) -> Refusal | None:
+    if on > today:
+        return _refuse(
+            RefusalKind.CONFLICT,
+            "invoices.future_date",
+            "A credit note cannot be dated in the future.",
+        )
+    return _before_issue(on, issued_on, "A credit note")
+
+
+def check_payment(
+    amount: Decimal, owed: Decimal, received_on: date, issued_on: date, today: date
+) -> Refusal | None:
     if amount <= 0:
         return _refuse(
             RefusalKind.CONFLICT, "invoices.payment_not_positive", "A payment has to be above zero."
@@ -193,6 +249,9 @@ def check_payment(amount: Decimal, owed: Decimal, received_on: date, today: date
             "invoices.future_date",
             "A payment cannot be dated in the future.",
         )
+    early = _before_issue(received_on, issued_on, "A payment")
+    if early is not None:
+        return early
     if amount > owed:
         return _refuse(
             RefusalKind.CONFLICT,
