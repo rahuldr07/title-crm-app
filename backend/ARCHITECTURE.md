@@ -170,7 +170,7 @@ through the owner's `__init__.py`.
 | `privacy` | business | retention settings and the nightly clean-up's run records, data requests (access, correction, erasure) | BE-36 |
 | `notifications` | outbound | in-app notifications, preferences, outgoing email messages (frozen) | BE-31, frontend C10 |
 | `integrations` | outbound | connections (Slack, QuickBooks, Zapier subscriptions, mailboxes), webhook endpoints, webhook deliveries (frozen) | BE-31 |
-| `reports` | read-only | no tables: the dashboard, alerts, badge counts, reports and exports | BE-21, BE-30 |
+| `reports` | read-only | `report_exports` only (finished export files as bytea, kept 7 days, until object storage exists); the dashboard, alerts, badge counts and the report tables are read-only queries | BE-21, BE-30 |
 
 `sla` stays a module of its own rather than a file inside `orders`. It has its own tables, its own
 settings screen and the largest calendar logic in the system (business hours, two holiday

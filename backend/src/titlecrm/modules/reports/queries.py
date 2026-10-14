@@ -1,16 +1,18 @@
 from collections import Counter
 from datetime import timedelta
 from decimal import Decimal
+from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.errors import Gone, NotFound
 from titlecrm.modules.counties import failing_link_count, link_health
 from titlecrm.modules.invoices import unbilled_total
 from titlecrm.modules.leads import follow_up_total
 from titlecrm.modules.orders import SENT, SOON_HOURS, past_due_count
 from titlecrm.modules.orders.models import Order
-from titlecrm.modules.reports import rules
+from titlecrm.modules.reports import builders, rules
 from titlecrm.modules.reports.loading import (
     OpenOrder,
     open_orders,
@@ -19,6 +21,9 @@ from titlecrm.modules.reports.loading import (
     visible,
     windows,
 )
+from titlecrm.modules.reports.models import ReportExport
+from titlecrm.modules.reports.presenting import present_export
+from titlecrm.modules.reports.rules import ExportStatus, ReportKind
 from titlecrm.modules.reports.schemas import (
     AlertKind,
     AlertOut,
@@ -26,7 +31,10 @@ from titlecrm.modules.reports.schemas import (
     DashboardMoney,
     DashboardOut,
     DepartmentLoad,
+    ExportOut,
     OnTime,
+    ReportFilter,
+    ReportOut,
     Severity,
     StatusCount,
     Throughput,
@@ -237,3 +245,45 @@ async def badges(ctx: RequestContext) -> BadgesOut:
         if "invoices.view" in held and "pricing" in held
         else None,
     )
+
+
+async def report(ctx: RequestContext, kind: ReportKind, wanted: ReportFilter) -> ReportOut:
+    ctx.require("reports.view")
+    return await builders.produce(ctx, kind, wanted)
+
+
+async def exports(ctx: RequestContext) -> list[ExportOut]:
+    ctx.require("reports.export")
+    rows = await ctx.db.scalars(
+        select(ReportExport)
+        .where(ReportExport.requested_by_id == ctx.user_id, ReportExport.expires_at > ctx.now)
+        .order_by(ReportExport.created_at.desc(), ReportExport.id.desc())
+        .limit(50)
+    )
+    return [present_export(row) for row in rows]
+
+
+async def _own_export(ctx: RequestContext, export_id: UUID) -> ReportExport:
+    row = await ctx.db.scalar(
+        select(ReportExport).where(
+            ReportExport.id == export_id, ReportExport.requested_by_id == ctx.user_id
+        )
+    )
+    if row is None:
+        raise NotFound("reports.export_not_found", "There is no such export.")
+    return row
+
+
+async def export(ctx: RequestContext, export_id: UUID) -> ExportOut:
+    ctx.require("reports.export")
+    return present_export(await _own_export(ctx, export_id))
+
+
+async def export_file(ctx: RequestContext, export_id: UUID) -> tuple[str, str, bytes]:
+    ctx.require("reports.export")
+    row = await _own_export(ctx, export_id)
+    if row.expires_at <= ctx.now:
+        raise Gone("reports.export_expired", "This export has expired. Make a new one.")
+    if row.status is not ExportStatus.DONE or row.content is None or row.filename is None:
+        raise NotFound("reports.export_not_ready", "This export has no file yet.")
+    return row.filename, rules.MEDIA[row.format], row.content

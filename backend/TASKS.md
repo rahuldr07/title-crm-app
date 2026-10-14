@@ -561,9 +561,24 @@ of the task can start without it.
   Built: migration 0017, `counties` module (counties, county_links, rules, job `counties.check_links`, nightly
   schedule created with the first link, `/api/counties`, `/api/link-checks`), `infrastructure/http_client.py`.
   Deferred: link types as a table (kinds are free text), the check interval and notify settings, notifications.
-- **BE-30 · Reports** · depends on BE-17, BE-22 · **Not started**
+- **BE-30 · Reports** · depends on BE-17, BE-22 · **In review**
   Read-only transactions; SQLAlchemy Core aggregations over a 90-day window; CSV and XLSX exports run as
   jobs that write a file.
+  Done (migration 0038): `GET /api/reports/{kind}` for `received_delivered` (by day), `turnaround`
+  (by client, product or stage: delivered, late, on-time basis points, average hours taken and promised),
+  `productivity` (by person), `quality` (by person or stage, needs `quality.view`), `revenue` (by client
+  or month, needs `pricing`), `aging` (open orders in age buckets with past-due counts, value only with
+  `pricing`) and `sla_breaches` (late deliveries plus open overdue orders per deadline day). Each
+  returns typed columns, rows and a totals row; windows default to 90 days in staff time and refuse
+  more than 366; `client_id` and `product_id` filter; every figure respects `visible_order_ids`.
+  Exports: `POST /api/reports/exports/add` (202) queues `reports.run_export`, which runs the same builder
+  with the requester's frozen capabilities and writes CSV (UTF-8 BOM, formula cells neutralised) or XLSX
+  (openpyxl, a CSV with a note when it is missing) into `report_exports.content` (bytea, capped at 5 MB,
+  kept 7 days, swept on the next request); `GET /api/reports/exports`, `/exports/{id}` to poll and
+  `/exports/{id}/file` to download (410 once expired). Exports are visible to their requester only.
+  Capabilities `reports.view` and `reports.export` for admin and lead. Deferred: object storage for the
+  files (waits on hosting, then `content` moves to a key), scheduled and emailed reports, staff
+  productivity targets, web wiring of the reports screens.
 - **BE-31 · Notifications and integrations** · depends on BE-05 · **In review (notifications half)**
   `notifications`: in-app notifications, preferences, frozen outgoing email with Resend idempotency
   keys; the backend for frontend C10. `integrations`: Slack; Zapier REST hooks; signed outgoing webhooks

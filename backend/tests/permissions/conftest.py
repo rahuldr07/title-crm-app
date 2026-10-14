@@ -37,6 +37,8 @@ LEAD = STAFF | {
     "assign.manage",
     "orders.view.all",
     "dashboard.view",
+    "reports.view",
+    "reports.export",
     "people.view",
     "departments.view",
     "leave.approve",

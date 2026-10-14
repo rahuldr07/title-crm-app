@@ -19,6 +19,8 @@ from titlecrm.modules.permissions.models import BuiltinRole
 
 FULL = (
     "dashboard.view",
+    "reports.view",
+    "reports.export",
     "badges.view",
     "orders.view",
     "orders.view.all",

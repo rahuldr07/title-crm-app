@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID
 
 from pydantic import BaseModel
 
-from titlecrm.core.schemas import Money
+from titlecrm.core.schemas import IsoDay, Money
+from titlecrm.modules.reports.rules import ExportFormat, ExportStatus, Grouping, ReportKind
 
 
 class Severity(StrEnum):
@@ -88,3 +89,62 @@ class BadgesOut(BaseModel):
     follow_ups: int | None
     broken_links: int | None
     unbilled: int | None
+
+
+class ColumnKind(StrEnum):
+    TEXT = "text"
+    COUNT = "count"
+    HOURS = "hours"
+    SCORE = "score"
+    BPS = "bps"
+    MONEY = "money"
+
+
+class ReportColumn(BaseModel):
+    key: str
+    label: str
+    kind: ColumnKind
+
+
+Cell = str | int | None
+
+
+class ReportOut(BaseModel):
+    kind: ReportKind
+    group: Grouping
+    since: date
+    until: date
+    generated_at: datetime
+    columns: list[ReportColumn]
+    rows: list[list[Cell]]
+    totals: list[Cell] | None
+
+
+class ReportFilter(BaseModel):
+    group: Grouping | None = None
+    since: IsoDay | None = None
+    until: IsoDay | None = None
+    client_id: UUID | None = None
+    product_id: UUID | None = None
+
+
+class ExportCreate(ReportFilter):
+    kind: ReportKind
+    format: ExportFormat = ExportFormat.CSV
+
+
+class ExportOut(BaseModel):
+    id: UUID
+    kind: ReportKind
+    group: Grouping
+    since: date
+    until: date
+    status: ExportStatus
+    format: ExportFormat
+    note: str | None
+    error: str | None
+    filename: str | None
+    size_bytes: int | None
+    requested_at: datetime
+    completed_at: datetime | None
+    expires_at: datetime
