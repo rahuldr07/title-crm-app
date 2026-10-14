@@ -6,15 +6,18 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 
+from tests.company.test_company import problem
 from tests.invoices.test_invoices import (
+    INVOICES,
     admin,
     credit,
     deliver,
     draft,
+    issue,
     issued_invoice,
     pay,
 )
-from tests.orders.test_orders import seed
+from tests.orders.test_orders import ORDERS, seed
 
 type Served = tuple[FastAPI, TestClient]
 MONEY = {
@@ -112,3 +115,45 @@ def test_the_database_freezes_the_void_note_and_who_issued_an_invoice(
         "UPDATE invoices SET issued_by_id = NULL WHERE id = :i",
     ):
         assert "frozen" in attempt(app, tenant, statement, i=issued["id"]), statement
+
+
+def reopen(http: TestClient, order: dict[str, Any]) -> Any:
+    current = http.get(f"{ORDERS}/{order['id']}").json()
+    return http.post(
+        f"{ORDERS}/{order['id']}/reopen",
+        json={
+            "expected_status": "sent",
+            "lock_version": current["lock_version"],
+            "reason": "Client asked",
+        },
+    )
+
+
+def test_an_order_on_an_issued_invoice_cannot_be_reopened_until_the_invoice_is_credited(
+    served: Served, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http)
+    order = deliver(http, ids)
+    made = issue(http, draft(http, ids))
+    assert problem(reopen(http, order)) == (409, "orders.invoiced")
+    assert http.get(f"{ORDERS}/{order['id']}").json()["status"] == "sent"
+    assert credit(http, made, "10.00").status_code == 201
+    assert problem(reopen(http, order)) == (409, "orders.invoiced")
+    assert credit(http, made).status_code == 201
+    assert reopen(http, order).status_code == 200
+    assert http.get(f"{ORDERS}/{order['id']}").json()["status"] != "sent"
+
+
+def test_an_order_on_a_draft_can_still_be_reopened_and_the_draft_then_cannot_issue(
+    served: Served, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http)
+    order = deliver(http, ids)
+    made = draft(http, ids)
+    assert reopen(http, order).status_code == 200
+    assert problem(http.post(f"{INVOICES}/{made['id']}/issue", json={})) == (
+        409,
+        "invoices.order_changed",
+    )

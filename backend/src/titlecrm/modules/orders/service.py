@@ -4,10 +4,11 @@ from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import DBAPIError
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.counters import next_number
-from titlecrm.core.errors import refused
+from titlecrm.core.errors import Conflict, refused
 from titlecrm.core.models import Counter
 from titlecrm.core.refusal import Refusal
 from titlecrm.modules.clients import Quote, quote
@@ -50,6 +51,7 @@ from titlecrm.modules.sla import Promised, SlaCalendar, load_calendar, promised_
 
 NUMBER_PREFIX = "ORD"
 NUMBER_WIDTH = 5
+INVOICED = "orders_not_reopened_while_invoiced"
 
 
 def _number(value: int) -> str:
@@ -307,7 +309,15 @@ async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -
     order.reopen_reason = body.reason
     order.reopen_note = body.note
     order.delivered_at = None
-    return await _apply(ctx, order, change, rules.EventKind.REOPENED)
+    try:
+        return await _apply(ctx, order, change, rules.EventKind.REOPENED)
+    except DBAPIError as error:
+        if getattr(getattr(error.orig, "diag", None), "constraint_name", None) == INVOICED:
+            raise Conflict(
+                "orders.invoiced",
+                "This order is on an issued invoice; credit the invoice before reopening it.",
+            ) from error
+        raise
 
 
 async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) -> RatingOut:

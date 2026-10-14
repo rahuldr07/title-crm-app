@@ -23,7 +23,7 @@ from titlecrm.modules.invoices.schemas import (
     InvoiceVoid,
     PaymentCreate,
 )
-from titlecrm.modules.orders import DeliveredOrder, delivered_orders
+from titlecrm.modules.orders import DeliveredOrder, delivered_orders, hold_delivered
 
 INVOICE_PREFIX = "INV"
 CREDIT_PREFIX = "CN"
@@ -129,12 +129,9 @@ async def issue_invoice(ctx: RequestContext, invoice_id: UUID, body: InvoiceIssu
     lines = list(
         await ctx.db.scalars(select(InvoiceLine).where(InvoiceLine.invoice_id == found.id))
     )
-    still = {
-        order.id
-        for order in await delivered_orders(
-            ctx, order_ids=[line.order_id for line in lines if line.order_id is not None]
-        )
-    }
+    still = await hold_delivered(
+        ctx, [line.order_id for line in lines if line.order_id is not None]
+    )
     if any(line.order_id not in still for line in lines if line.order_id is not None):
         raise Conflict(
             "invoices.order_changed",
