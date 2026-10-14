@@ -30,9 +30,12 @@ ORIGIN: ContextVar[Origin | None] = ContextVar("titlecrm_origin", default=None)
 def client_address(scope: Scope) -> str | None:
     host = (scope.get("client") or (None, 0))[0]
     try:
-        return str(ipaddress.ip_address(host)) if host else None
+        address = ipaddress.ip_address(host) if host else None
     except ValueError:
         return None
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return str(address.ipv4_mapped)
+    return None if address is None else str(address).split("%", maxsplit=1)[0]
 
 
 class RequestIdMiddleware:

@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import INET
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Choice, CompanyRecord, Record, company_table_args, one_of
-from titlecrm.modules.auth.rules import LinkPurpose, RevokedBecause
+from titlecrm.modules.auth.rules import ChallengeKind, LinkPurpose, RevokedBecause
 
 
 class AccountStatus(StrEnum):
@@ -76,6 +76,10 @@ class LoginChallenge(CompanyRecord):
     __table_args__ = company_table_args(
         ForeignKeyConstraint(["tenant_id", "account_id"], ["accounts.tenant_id", "accounts.id"]),
         Index("ix_login_challenges_token_hash", "token_hash"),
+        CheckConstraint(
+            "kind IN (" + ", ".join(f"'{kind.value}'" for kind in ChallengeKind) + ")",
+            name="kind",
+        ),
         audited=False,
     )
 
@@ -88,6 +92,7 @@ class LoginChallenge(CompanyRecord):
     remember: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     email_code_hash: Mapped[str | None]
     email_code_sent_at: Mapped[datetime | None]
+    kind: Mapped[str]
 
 
 def owned_by_account() -> ForeignKeyConstraint:

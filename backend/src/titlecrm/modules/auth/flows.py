@@ -4,13 +4,13 @@ from dataclasses import dataclass, replace
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import ColumnElement, Row, delete, select, text, update
+from sqlalchemy import ColumnElement, Row, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Resolve
-from titlecrm.core.devices import device_label
+from titlecrm.core.devices import clean_user_agent, device_label
 from titlecrm.core.errors import NotFound, Unauthorized
 from titlecrm.core.security import record
 from titlecrm.modules.auth.models import (
@@ -27,6 +27,7 @@ from titlecrm.modules.auth.rules import (
     CHALLENGE_LIFETIME,
     FACTOR_FAILURES,
     MOST_SESSIONS,
+    ChallengeKind,
     LinkPurpose,
     RevokedBecause,
     SessionState,
@@ -62,7 +63,7 @@ def digest(raw: str) -> bytes:
 
 
 async def open_challenge(
-    ctx: RequestContext, account: UUID, remember: bool = False
+    ctx: RequestContext, account: UUID, kind: ChallengeKind, remember: bool = False
 ) -> tuple[str, UUID]:
     raw, hashed = new_token()
     made = uuid7()
@@ -74,6 +75,7 @@ async def open_challenge(
             token_hash=hashed,
             expires_at=ctx.now + CHALLENGE_LIFETIME,
             remember=remember,
+            kind=kind,
         )
     )
     await ctx.db.flush()
@@ -97,6 +99,7 @@ async def issue_session(
 ) -> tuple[str, UUID]:
     raw, hashed = new_token()
     made = uuid7()
+    agent = clean_user_agent(browser.user_agent)
     ctx.db.add(
         AccountSession(
             id=made,
@@ -106,9 +109,9 @@ async def issue_session(
             method=method,
             last_seen_at=ctx.now,
             expires_at=ctx.now + ABSOLUTE,
-            user_agent=browser.user_agent,
+            user_agent=agent,
             ip_address=browser.ip_address,
-            device=device_label(browser.user_agent),
+            device=device_label(agent),
             remember=browser.remember,
         )
     )
@@ -176,6 +179,13 @@ async def revoke_own_session(ctx: RequestContext, session: UUID) -> bool:
     return session == ctx.session_id
 
 
+async def forget_devices(ctx: RequestContext, account: UUID, keep: bytes | None = None) -> None:
+    gone = [KnownDevice.account_id == account]
+    if keep is not None:
+        gone.append(KnownDevice.token_hash != keep)
+    await ctx.db.execute(delete(KnownDevice).where(*gone))
+
+
 async def end_sign_ins(
     ctx: RequestContext,
     account: UUID,
@@ -203,9 +213,7 @@ async def end_sign_ins(
 
 async def revoke_all_sessions(ctx: RequestContext, account: UUID, keep: bytes | None) -> int:
     revoked = await end_sign_ins(ctx, account, reason=RevokedBecause.SIGNED_OUT_EVERYWHERE)
-    await ctx.db.execute(
-        delete(KnownDevice).where(KnownDevice.account_id == account, KnownDevice.token_hash != keep)
-    )
+    await forget_devices(ctx, account, keep)
     await revoke_links(ctx, account, LinkPurpose.EMAIL_CHANGE)
     await record(ctx, "sessions.revoked_all", account, {"count": revoked})
     return revoked
@@ -348,9 +356,10 @@ async def rotate_session(
         "token_hash": hashed,
         "last_seen_at": ctx.now,
         "passkey_challenge": None,
+        "reauth_failures": (0 if step_up else func.greatest(AccountSession.reauth_failures - 1, 0)),
     }
     if step_up:
-        values |= {"step_up_at": ctx.now, "reauth_failures": 0}
+        values["step_up_at"] = ctx.now
     done = await ctx.db.scalar(
         update(AccountSession)
         .where(

@@ -15,6 +15,7 @@ SYSTEMS = (
     ("Linux", "Linux"),
 )
 UNKNOWN = "Unknown device"
+USER_AGENT_LENGTH = 512
 
 
 def device_label(user_agent: str | None) -> str:
@@ -25,3 +26,10 @@ def device_label(user_agent: str | None) -> str:
     if browser and system:
         return f"{browser} on {system}"
     return browser or system or UNKNOWN
+
+
+def clean_user_agent(user_agent: str | None) -> str | None:
+    if user_agent is None:
+        return None
+    printable = "".join(ch for ch in user_agent if ch.isprintable())
+    return printable[:USER_AGENT_LENGTH] or None

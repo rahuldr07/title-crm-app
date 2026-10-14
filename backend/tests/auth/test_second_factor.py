@@ -250,7 +250,7 @@ async def test_an_enrolled_account_cannot_enrol_again(
     password(client, email)
     for path in ("/api/auth/enrol/totp", "/api/auth/enrol/passkey/options"):
         response = client.post(path)
-        assert (response.status_code, response.json()["code"]) == (409, "auth.already_enrolled")
+        assert (response.status_code, response.json()["code"]) == (409, "auth.wrong_step")
 
 
 def test_without_a_challenge_every_step_is_refused(client: TestClient) -> None:

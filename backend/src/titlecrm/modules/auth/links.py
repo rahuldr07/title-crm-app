@@ -22,6 +22,7 @@ from titlecrm.modules.auth.flows import (
     company_of,
     digest,
     end_sign_ins,
+    forget_devices,
     lock_account,
     lock_own,
     new_token,
@@ -372,6 +373,7 @@ async def complete_reset(
                 .values(password_hash=fresh, password_checked_at=ctx.now if checked else None)
             )
             await end_sign_ins(ctx, link.account_id)
+            await forget_devices(ctx, link.account_id)
             await guards.clear(ctx, link.account_id)
             await revoke_links(ctx, link.account_id)
             await record(ctx, "password.reset", link.account_id)
@@ -398,6 +400,7 @@ async def _strip(
         .values(password_hash=fresh, password_checked_at=ctx.now if checked else None)
     )
     await end_sign_ins(ctx, account)
+    await forget_devices(ctx, account)
     await guards.clear(ctx, account, device)
     await revoke_links(ctx, account)
     await emails.queue(ctx, account, EmailKind.SECOND_FACTORS_REMOVED, me.email, name=me.name)
@@ -560,6 +563,7 @@ async def change_password(
             .values(password_hash=fresh, password_checked_at=ctx.now if checked else None)
         )
         await end_sign_ins(ctx, account, keep=who.session_id)
+        await forget_devices(ctx, account, device)
         await guards.give_back(ctx, account, device, claimed)
         await revoke_links(ctx, account)
         await record(ctx, "password.changed", account)
