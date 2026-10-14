@@ -33,7 +33,13 @@ export type ServerStaffValues = z.output<typeof serverStaffSchema>
 
 const dayOut = (v: string): string | null => (v.trim() ? iso(parseDate(v)) : null)
 
-export function staffBodyFrom(v: ServerStaffValues, departmentIds: readonly string[]): StaffBody & { full_name: string; joined_on: string } {
+export function departmentsToSend(readable: boolean, before: readonly string[], after: readonly string[], toIds: (names: readonly string[]) => string[]): string[] | null {
+  if (!readable) return null
+  const same = before.length === after.length && after.every((n) => before.includes(n))
+  return same ? null : toIds(after)
+}
+
+export function staffBodyFrom(v: ServerStaffValues, departmentIds: readonly string[] | null): StaffBody & { full_name: string; joined_on: string } {
   return {
     full_name: v.name,
     work_email: v.mail || null,
@@ -47,6 +53,6 @@ export function staffBodyFrom(v: ServerStaffValues, departmentIds: readonly stri
     born_on: dayOut(v.dob),
     joined_on: iso(parseDate(v.doj)),
     daily_target_count: Number(v.cap),
-    department_ids: [...departmentIds],
+    ...(departmentIds ? { department_ids: [...departmentIds] } : {}),
   }
 }

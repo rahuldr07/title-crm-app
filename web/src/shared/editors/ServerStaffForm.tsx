@@ -13,7 +13,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useStaff, findPerson } from '@/domain/people/roster'
 import { departmentIds, useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffServer'
 import { staffRefusal, useStaffBook } from '@/domain/people/staffBook'
-import { serverStaffSchema, staffBodyFrom } from './serverStaffSchema'
+import { departmentsToSend, serverStaffSchema, staffBodyFrom } from './serverStaffSchema'
 
 export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefined; onCancel: () => void; onDone: (message: string) => void }) {
   const staff = useStaff()
@@ -41,6 +41,7 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
   })
   const { field: dep } = useController({ control: form.control, name: 'dep' })
   const refused = staffRefusal('manageStaff', id ? 'Saving this record' : 'Adding staff')
+  const readable = book.caps.viewDepartments && !book.unread.includes('departments')
   const live = book.wireDepartments.filter((d) => d.pipeline_position !== null || !d.is_builtin)
 
   return (
@@ -48,7 +49,7 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
       form={form}
       onSubmit={(v) => {
         if (refused) return alert.fail(refused)
-        const body = staffBodyFrom(v, departmentIds(v.dep))
+        const body = staffBodyFrom(v, departmentsToSend(readable, rec?.dep ?? [], v.dep, departmentIds))
         void (id ? writes.change(id, body) : writes.add(body)).then(({ error }) => {
           if (error) return alert.fail(error)
           onDone(id ? `${v.name} saved` : `${v.name} added`)
@@ -83,6 +84,8 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
         </Field>
       </Fields>
 
+      {readable ? (
+        <>
       <div className="mt-4.5">
         <Label>Departments</Label>
       </div>
@@ -102,6 +105,12 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
           </Field>
         ))}
       </div>
+        </>
+      ) : (
+        <Banner kind="b" icon="◔" margin="14px 0 0">
+          Departments are not shown because this account cannot read them. Saving leaves this person’s departments as they are.
+        </Banner>
+      )}
 
       <div className="mt-4.5">
         <Label>Contact</Label>

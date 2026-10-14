@@ -6,7 +6,7 @@ import { leaveProblem, movesFor } from '@/domain/people/lifecycle'
 import { currentStaffBook, staffRefusalOf, NO_STAFF_CAPS } from '@/domain/people/staffBook'
 import { needsStepUp, stepUpFault, stepUpProblem } from '@/domain/people/stepUp'
 import { AppError } from '@/shared/lib/errors'
-import { serverStaffSchema, staffBodyFrom } from '@/shared/editors/serverStaffSchema'
+import { departmentsToSend, serverStaffSchema, staffBodyFrom } from '@/shared/editors/serverStaffSchema'
 import type { WireDepartment, WireStaff } from '@/domain/people/staff.api'
 
 const dept = (over: Partial<WireDepartment> = {}): WireDepartment => ({
@@ -191,6 +191,16 @@ describe('serverStaffSchema', () => {
     expect(parsed.success).toBe(true)
     if (!parsed.success) return
     expect(staffBodyFrom(parsed.data, ['d1'])).toMatchObject({ full_name: 'Meera Nair', work_email: 'meera@harbor.test', employee_code: null, phone_e164: '+919876543210', joined_on: '2024-11-05', born_on: null, daily_target_count: 12, department_ids: ['d1'] })
+  })
+  it('leaves departments out of the body unless they were read and changed', () => {
+    const parsed = serverStaffSchema.safeParse(values)
+    if (!parsed.success) throw new Error('values should parse')
+    const ids = (names: readonly string[]) => names.map((n) => `id-${n}`)
+    expect('department_ids' in staffBodyFrom(parsed.data, departmentsToSend(false, ['Search'], [], ids))).toBe(false)
+    expect('department_ids' in staffBodyFrom(parsed.data, departmentsToSend(true, ['Search'], ['Search'], ids))).toBe(false)
+    expect('department_ids' in staffBodyFrom(parsed.data, departmentsToSend(true, ['Search', 'Typing'], ['Typing', 'Search'], ids))).toBe(false)
+    expect(staffBodyFrom(parsed.data, departmentsToSend(true, ['Search'], ['Search', 'Typing'], ids)).department_ids).toEqual(['id-Search', 'id-Typing'])
+    expect(staffBodyFrom(parsed.data, departmentsToSend(true, ['Search'], [], ids)).department_ids).toEqual([])
   })
   it('refuses a missing name, a bad joining date and a bad number', () => {
     const bad = serverStaffSchema.safeParse({ ...values, name: ' ', doj: 'soon', mob: '12345', cap: '300' })
