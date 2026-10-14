@@ -99,6 +99,9 @@ async def missing_ratings(
     for checker in checkers:
         work = rules.CHECKED[checker]
         rating = given.get(work)
+        finished_at = stages[work].finished_at
+        if rating is not None and (finished_at is None or rating.rated_at <= finished_at):
+            rating = None
         held[work] = rules.Worked(
             stages[work].finished_by_id,
             rating.rated_id if rating else None,

@@ -149,6 +149,11 @@ async def delivered_orders(
     ]
 
 
+async def hold_delivered(ctx: RequestContext, order_ids: Collection[UUID]) -> set[UUID]:
+    query = _delivered(ctx, None, order_ids, None, None).with_for_update(read=True, of=Order)
+    return set(await ctx.db.scalars(query.with_only_columns(Order.id)))
+
+
 async def delivered_order_count(
     ctx: RequestContext, *, excluding: Select[tuple[UUID | None]] | None = None
 ) -> int:
@@ -183,9 +188,12 @@ async def order_ratings(ctx: RequestContext, order_id: UUID) -> list[RatingOut]:
     ctx.require("orders.view")
     if await ctx.db.scalar(visible_orders(ctx).where(Order.id == order_id)) is None:
         raise NotFound("orders.not_found", "There is no such order.")
-    rows = await ctx.db.scalars(
-        select(OrderRating).where(OrderRating.order_id == order_id).order_by(OrderRating.stage)
-    )
+    query = select(OrderRating).where(OrderRating.order_id == order_id)
+    if "quality.view" not in ctx.capabilities:
+        query = query.where(
+            or_(OrderRating.rated_id == ctx.user_id, OrderRating.rater_id == ctx.user_id)
+        )
+    rows = await ctx.db.scalars(query.order_by(OrderRating.stage))
     return [await present_rating(ctx, row) for row in rows]
 
 
