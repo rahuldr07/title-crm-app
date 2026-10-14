@@ -37,6 +37,7 @@ from titlecrm.modules.company.router import statuses_router
 from titlecrm.modules.counties.router import router as counties_router
 from titlecrm.modules.invoices.router import router as invoices_router
 from titlecrm.modules.leads.router import leads_router
+from titlecrm.modules.leave.router import router as leave_router
 from titlecrm.modules.notifications.router import router as notifications_router
 from titlecrm.modules.orders.router import quality_router
 from titlecrm.modules.orders.router import router as orders_router
@@ -136,6 +137,7 @@ def create_app() -> FastAPI:
     app.include_router(reports_router)
     app.include_router(attendance_router)
     app.include_router(notifications_router)
+    app.include_router(leave_router)
     app.add_middleware(CrossSiteMiddleware)
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(FloodLimitMiddleware)

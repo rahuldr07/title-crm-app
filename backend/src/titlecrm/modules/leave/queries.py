@@ -1,0 +1,339 @@
+from collections.abc import Collection
+from datetime import date, timedelta
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy import ColumnElement, select
+
+from titlecrm.core.context import RequestContext
+from titlecrm.core.errors import Forbidden
+from titlecrm.modules.attendance import available_on as attendance_available_on
+from titlecrm.modules.attendance import extra_work
+from titlecrm.modules.company import staff_holidays
+from titlecrm.modules.leave import rules
+from titlecrm.modules.leave.loading import (
+    LIVE,
+    Ask,
+    Viewer,
+    approved_by_day,
+    balance_of,
+    balance_out,
+    booked_for,
+    cover_rules,
+    decider_of,
+    live_type,
+    my_member,
+    parties_of,
+    person,
+    policy_out,
+    policy_row,
+    policy_spec,
+    preview_out,
+    request_out,
+    request_rows,
+    scene,
+    spec_of,
+    type_in_use,
+    type_names,
+    type_out,
+    visible_people,
+    zone_and_today,
+)
+from titlecrm.modules.leave.models import CompOff, LeaveRequest, LeaveType
+from titlecrm.modules.leave.schemas import (
+    BalancesOut,
+    CalendarEntry,
+    CalendarOut,
+    CompOffOut,
+    CoverRuleOut,
+    EligibleOut,
+    PatternOut,
+    PolicyOut,
+    PreviewCreate,
+    PreviewOut,
+    ProblemItem,
+    RangeFilter,
+    RequestFilter,
+    RequestOut,
+    TypeOut,
+)
+from titlecrm.modules.staff import Colleague, department_names
+
+OTHERS = "You can see only your own leave."
+
+
+async def types(ctx: RequestContext) -> list[TypeOut]:
+    ctx.require("leave.request")
+    rows = await ctx.db.scalars(
+        select(LeaveType)
+        .where(LeaveType.retired_at.is_(None))
+        .order_by(LeaveType.name, LeaveType.id)
+    )
+    return [type_out(row, await type_in_use(ctx, row.id)) for row in rows]
+
+
+async def policy(ctx: RequestContext) -> PolicyOut:
+    ctx.require("leave.request")
+    return policy_out(await policy_row(ctx))
+
+
+async def cover_rule_list(ctx: RequestContext) -> list[CoverRuleOut]:
+    ctx.require("leave.view")
+    spec = await policy_spec(ctx)
+    overrides = await cover_rules(ctx)
+    names = await department_names(ctx, overrides.keys()) if overrides else {}
+    return [
+        CoverRuleOut(
+            department_id=department,
+            department_name=names.get(department, ""),
+            minimum_cover=row.minimum_cover
+            if row.minimum_cover is not None
+            else spec.minimum_cover,
+            cover_mode=row.cover_mode if row.cover_mode is not None else spec.cover_mode,
+            overridden=True,
+        )
+        for department, row in sorted(overrides.items(), key=lambda pair: str(pair[0]))
+    ]
+
+
+async def _subject(ctx: RequestContext, wanted: UUID | None) -> Colleague:
+    mine = await my_member(ctx)
+    if wanted is None or wanted == mine:
+        return await person(ctx, mine)
+    ctx.require("leave.view")
+    allowed = {p.id for p in await visible_people(ctx)}
+    if wanted not in allowed:
+        raise Forbidden("leave.not_yours_to_see", OTHERS)
+    return await person(ctx, wanted)
+
+
+async def balances(
+    ctx: RequestContext, staff_member_id: UUID | None = None, on: date | None = None
+) -> BalancesOut:
+    ctx.require("leave.request")
+    who = await _subject(ctx, staff_member_id)
+    _, today = await zone_and_today(ctx)
+    year_of = on or today
+    spec = await policy_spec(ctx)
+    rows = await ctx.db.scalars(
+        select(LeaveType)
+        .where(LeaveType.retired_at.is_(None))
+        .order_by(LeaveType.name, LeaveType.id)
+    )
+    found = [
+        balance_out(row, await balance_of(ctx, who, (spec_of(row), spec), (today, year_of)))
+        for row in rows
+        if row.accrual is not rules.Accrual.NONE or row.is_comp_off
+    ]
+    return BalancesOut(staff_member_id=who.id, full_name=who.full_name, balances=found)
+
+
+async def preview(ctx: RequestContext, body: PreviewCreate) -> PreviewOut:
+    ctx.require("leave.request")
+    mine = await person(ctx, await my_member(ctx))
+    kind = await live_type(ctx, body.leave_type_id)
+    seen = await scene(
+        ctx,
+        mine,
+        kind,
+        Ask(
+            body.starts_on,
+            body.ends_on,
+            body.half_day,
+            body.cover_reason is not None,
+            body.document_ref is not None,
+        ),
+    )
+    plan = rules.plan_request(seen.inputs)
+    clash = rules.check_overlap(
+        body.starts_on,
+        body.ends_on,
+        body.half_day,
+        await booked_for(ctx, mine.id, body.starts_on, body.ends_on),
+    )
+    shown = preview_out(plan, seen.department_names)
+    if clash is not None:
+        shown.problems.append(ProblemItem(code=clash.code, detail=clash.detail))
+        shown.allowed = False
+    return shown
+
+
+async def requests(ctx: RequestContext, wanted: RequestFilter) -> list[RequestOut]:
+    ctx.require("leave.request")
+    mine = await my_member(ctx)
+    if wanted.staff_member_id is not None and wanted.staff_member_id != mine:
+        ctx.require("leave.view")
+    sees_team = "leave.view" in ctx.capabilities
+    people = await visible_people(ctx) if sees_team else [await person(ctx, mine)]
+    if wanted.staff_member_id is not None:
+        people = [p for p in people if p.id == wanted.staff_member_id]
+        if not people:
+            raise Forbidden("leave.not_yours_to_see", OTHERS)
+    conditions: list[ColumnElement[bool]] = []
+    if wanted.status is not None:
+        conditions.append(LeaveRequest.status == wanted.status)
+    if wanted.pending:
+        conditions.append(LeaveRequest.status == rules.Status.WAITING)
+    if wanted.first is not None:
+        conditions.append(LeaveRequest.ends_on >= wanted.first)
+    if wanted.last is not None:
+        conditions.append(LeaveRequest.starts_on <= wanted.last)
+    rows = await request_rows(ctx, [p.id for p in people], *conditions)
+    by_id = {p.id: p for p in people}
+    names = await type_names(ctx)
+    decider = await decider_of(ctx) if "leave.approve" in ctx.capabilities else None
+    _, today = await zone_and_today(ctx)
+    viewer = Viewer(decider, mine, today)
+    return [request_out(r, by_id[r.staff_member_id], names[r.leave_type_id], viewer) for r in rows]
+
+
+async def calendar(ctx: RequestContext, wanted: RangeFilter) -> CalendarOut:
+    ctx.require("leave.request")
+    mine = await my_member(ctx)
+    people = await visible_people(ctx)
+    ids = [p.id for p in people] if "leave.view" in ctx.capabilities else [mine]
+    by_id = {p.id: p for p in people if p.id in ids}
+    names = await type_names(ctx)
+    rows = await ctx.db.scalars(
+        select(LeaveRequest)
+        .where(
+            LeaveRequest.staff_member_id.in_(ids),
+            LeaveRequest.status.in_(LIVE),
+            LeaveRequest.starts_on <= wanted.last,
+            LeaveRequest.ends_on >= wanted.first,
+        )
+        .order_by(LeaveRequest.starts_on, LeaveRequest.id)
+    )
+    holidays = await staff_holidays(ctx, wanted.first, wanted.last)
+    return CalendarOut(
+        entries=[
+            CalendarEntry(
+                request_id=r.id,
+                staff_member_id=r.staff_member_id,
+                full_name=by_id[r.staff_member_id].full_name if r.staff_member_id in by_id else "",
+                leave_type_id=r.leave_type_id,
+                type_name=names[r.leave_type_id],
+                starts_on=r.starts_on,
+                ends_on=r.ends_on,
+                half_day=r.half_day,
+                days=r.days,
+                status=r.status,
+            )
+            for r in rows
+        ],
+        holidays=sorted(holidays),
+    )
+
+
+async def patterns(ctx: RequestContext) -> list[PatternOut]:
+    ctx.require("leave.view")
+    spec = await policy_spec(ctx)
+    _, today = await zone_and_today(ctx)
+    since = today - timedelta(days=spec.pattern_window_days)
+    people = await visible_people(ctx)
+    rows = list(
+        await ctx.db.scalars(
+            select(LeaveRequest).where(
+                LeaveRequest.staff_member_id.in_([p.id for p in people]),
+                LeaveRequest.status == rules.Status.APPROVED,
+                LeaveRequest.ends_on >= since,
+                LeaveRequest.starts_on <= today + timedelta(days=60),
+            )
+        )
+    )
+    holidays = await staff_holidays(ctx, since - timedelta(days=7), today + timedelta(days=70))
+    spans: dict[UUID, list[tuple[date, date]]] = {}
+    for r in rows:
+        spans.setdefault(r.staff_member_id, []).append((r.starts_on, r.ends_on))
+    out: list[PatternOut] = []
+    for p in people:
+        found = rules.absence_pattern(spans.get(p.id, []), holidays, spec, today)
+        if found.total:
+            out.append(
+                PatternOut(
+                    staff_member_id=p.id,
+                    full_name=p.full_name,
+                    total=found.total,
+                    mondays=found.mondays,
+                    fridays=found.fridays,
+                    holiday_bridges=found.holiday_bridges,
+                    flagged=found.flagged,
+                    dates=list(found.dates),
+                )
+            )
+    return sorted(out, key=lambda o: (not o.flagged, -o.total, o.full_name))
+
+
+async def comp_offs(ctx: RequestContext, pending: bool = False) -> list[CompOffOut]:
+    ctx.require("leave.request")
+    mine = await my_member(ctx)
+    people = (
+        await visible_people(ctx) if "leave.view" in ctx.capabilities else [await person(ctx, mine)]
+    )
+    by_id = {p.id: p for p in people}
+    query = select(CompOff).where(CompOff.staff_member_id.in_(list(by_id)))
+    if pending:
+        query = query.where(CompOff.status == "waiting")
+    rows = list(await ctx.db.scalars(query.order_by(CompOff.work_on.desc(), CompOff.id)))
+    decider = await decider_of(ctx) if "leave.approve" in ctx.capabilities else None
+    out: list[CompOffOut] = []
+    for r in rows:
+        who = by_id[r.staff_member_id]
+        allowed = (
+            decider is not None
+            and rules.check_decider(decider, parties_of(who), who.department_ids) is None
+        )
+        out.append(
+            CompOffOut(
+                id=r.id,
+                staff_member_id=who.id,
+                full_name=who.full_name,
+                work_on=r.work_on,
+                kind=r.kind,
+                worked_minutes=r.worked_minutes,
+                days=r.days,
+                reason=r.reason,
+                status=r.status,
+                expires_on=r.expires_on,
+                decided_at=r.decided_at,
+                decision_note=r.decision_note,
+                can_decide=r.status == "waiting" and allowed,
+            )
+        )
+    return out
+
+
+async def comp_off_eligible(ctx: RequestContext) -> list[EligibleOut]:
+    ctx.require("leave.request")
+    mine = await my_member(ctx)
+    _, today = await zone_and_today(ctx)
+    spec = await policy_spec(ctx)
+    first = today - timedelta(days=62)
+    worked = await extra_work(ctx, [mine], first, today)
+    claimed = set(
+        await ctx.db.scalars(
+            select(CompOff.work_on).where(
+                CompOff.staff_member_id == mine, CompOff.status != "declined"
+            )
+        )
+    )
+    best: dict[date, EligibleOut] = {}
+    order = {"holiday": 0, "rest_day": 1, "overtime": 2}
+    for w in sorted(worked, key=lambda w: order[w.kind]):
+        days = rules.comp_days(w.minutes, spec)
+        if days > Decimal(0) and w.work_on not in claimed and w.work_on not in best:
+            best[w.work_on] = EligibleOut(
+                work_on=w.work_on, kind=rules.ExtraKind(w.kind), worked_minutes=w.minutes, days=days
+            )
+    return sorted(best.values(), key=lambda e: e.work_on, reverse=True)
+
+
+async def available_on(
+    ctx: RequestContext, members: Collection[UUID], on: date
+) -> dict[UUID, bool]:
+    ids = list(members)
+    present = await attendance_available_on(ctx, ids, on)
+    if not ids:
+        return present
+    away = await approved_by_day(ctx, ids, on, on)
+    return {i: present.get(i, False) and away.get((i, on), Decimal(0)) < rules.ONE for i in ids}

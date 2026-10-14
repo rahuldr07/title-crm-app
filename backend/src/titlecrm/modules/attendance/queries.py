@@ -1,4 +1,5 @@
 from collections.abc import Collection
+from dataclasses import dataclass
 from datetime import date, timedelta
 from uuid import UUID
 
@@ -25,6 +26,7 @@ from titlecrm.modules.attendance.loading import (
 from titlecrm.modules.attendance.loading import config as load_config
 from titlecrm.modules.attendance.models import (
     Correction,
+    Decision,
     OvertimeClaim,
     Punch,
     RosterDay,
@@ -362,3 +364,45 @@ async def available_on(
         )
         for i in ids
     }
+
+
+@dataclass(frozen=True, slots=True)
+class ExtraWork:
+    staff_member_id: UUID
+    work_on: date
+    kind: str
+    minutes: int
+
+
+async def extra_work(
+    ctx: RequestContext, members: Collection[UUID], first: date, last: date
+) -> list[ExtraWork]:
+    ids = list(members)
+    if not ids:
+        return []
+    found: list[ExtraWork] = []
+    for item in await compute_days(ctx, ids, first, last):
+        record = item.record
+        if record.status is not rules.DayStatus.PRESENT or record.worked_minutes <= 0:
+            continue
+        if item.holiday:
+            found.append(
+                ExtraWork(item.staff_member_id, record.work_on, "holiday", record.worked_minutes)
+            )
+        elif item.slot is None:
+            found.append(
+                ExtraWork(item.staff_member_id, record.work_on, "rest_day", record.worked_minutes)
+            )
+    approved = await ctx.db.scalars(
+        select(OvertimeClaim).where(
+            OvertimeClaim.staff_member_id.in_(ids),
+            OvertimeClaim.work_on >= first,
+            OvertimeClaim.work_on <= last,
+            OvertimeClaim.decision == Decision.APPROVED,
+        )
+    )
+    found.extend(
+        ExtraWork(claim.staff_member_id, claim.work_on, "overtime", claim.minutes)
+        for claim in approved
+    )
+    return sorted(found, key=lambda w: (w.work_on, w.staff_member_id, w.kind))

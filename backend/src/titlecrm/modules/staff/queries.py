@@ -1,5 +1,6 @@
 from collections.abc import Collection
 from dataclasses import dataclass
+from datetime import date
 from uuid import UUID
 
 from sqlalchemy import or_, select
@@ -15,7 +16,7 @@ from titlecrm.modules.staff.loading import (
     pay_out,
     shape,
 )
-from titlecrm.modules.staff.models import StaffDepartment, StaffMember, StaffPay
+from titlecrm.modules.staff.models import Department, StaffDepartment, StaffMember, StaffPay
 from titlecrm.modules.staff.rules import EmploymentStatus
 from titlecrm.modules.staff.schemas import DepartmentOut, EventOut, PayOut, StaffFilter, StaffOut
 
@@ -91,6 +92,7 @@ class Colleague:
     account_id: UUID | None
     status: str
     department_ids: frozenset[UUID]
+    joined_on: date
 
 
 async def colleagues(ctx: RequestContext, ids: Collection[UUID] | None = None) -> list[Colleague]:
@@ -114,6 +116,7 @@ async def colleagues(ctx: RequestContext, ids: Collection[UUID] | None = None) -
             m.account_id,
             m.employment_status.value,
             frozenset(links.get(m.id, ())),
+            m.joined_on,
         )
         for m in members
     ]
@@ -130,3 +133,20 @@ async def members_in_departments(ctx: RequestContext, departments: Collection[UU
         .distinct()
     )
     return list(rows)
+
+
+async def department_names(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, str]:
+    rows = await ctx.db.execute(
+        select(Department.id, Department.name).where(Department.id.in_(ids))
+    )
+    return {row.id: row.name for row in rows}
+
+
+async def lock_departments(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, str]:
+    rows = await ctx.db.execute(
+        select(Department.id, Department.name)
+        .where(Department.id.in_(ids))
+        .order_by(Department.id)
+        .with_for_update(of=Department, key_share=True)
+    )
+    return {row.id: row.name for row in rows}
