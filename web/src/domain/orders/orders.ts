@@ -245,6 +245,11 @@ export interface OrderParties {
   legal: string
 }
 
+export function addressOf(o: Pick<Order, 'prop' | 'co' | 'st'>): string {
+  const county = o.co.trim()
+  return [o.prop.trim(), county ? countyName(county, o.st) : '', o.st.trim()].filter(Boolean).join(', ')
+}
+
 export function partiesOf(o: Order, w: Working = workingOn(o.id)): OrderParties {
   const e = w.edits
   return {
@@ -253,7 +258,7 @@ export function partiesOf(o: Order, w: Working = workingOn(o.id)): OrderParties 
     priorEffective: e.oe ?? '',
     parcel: e.pi ?? o.parcel ?? '',
     loanAmount: e.la ?? '',
-    address: e.ad ?? [o.prop, o.co ? countyName(o.co, o.st) : '', o.st].filter(Boolean).join(', '),
+    address: e.ad ?? addressOf(o),
     namesRun: e.nr ?? '',
     vesting: e.vs ?? '',
     legal: e.ld ?? '',

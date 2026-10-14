@@ -7,7 +7,7 @@ import { DatePicker } from '@/shared/ui/DatePicker'
 import { LinkButton } from '@/shared/ui/Button'
 import { Rows } from '@/shared/ui/DetailList'
 import type { Go } from '@/shared/hooks/useGo'
-import { useProducts } from '@/domain/clients/clientBook'
+import { useBook, useProducts } from '@/domain/clients/clientBook'
 import type { EditedOrder, OrderEdits, OrderParties } from '@/domain/orders/orders'
 import { hh, type OrderPlan } from '@/domain/assignment/sla'
 import { usd } from '@/domain/clients/clients.map'
@@ -37,6 +37,9 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
   const sla = plan.rule
   const srv = o.srv
   const products = useProducts()
+  const book = useBook()
+  const serverProduct = srv ? book.products.find((p) => p.id === srv.productId) : undefined
+  const absent = <span className="gr">not on the server yet</span>
   const statuses = useStatuses()
   const stageName = useStageName()
   return (
@@ -54,29 +57,40 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               <span className="mono">{o.id}</span>
             </ReadOnly>
           </Field>
-          <Field
-            label="Product"
-            hint="Changing the product re-reads the SLA, so the due date and every stage checkpoint move with it."
-          >
-            <Select
-              field
-              value={o.pr}
-              disabled={!!locks.header || !!srv}
-              onChange={(v) => field('pr', v)}
-              options={products.map((p) => [p.id, `${p.id} — ${p.n}`] as const)}
-            />
-          </Field>
-          <Field label="Stage" hint={srv ? (statusNote ?? 'Use Move at the top of the page; the server checks the move.') : (statusWhy ?? undefined)}>
-            <Select<string>
-              field
-              disabled={!!srv}
-              value={o.stt}
-              onChange={(next) => {
-                if (isStatus(next)) field('stt', next)
-              }}
-              options={statuses.filter(([k]) => k === o.stt || (!srv && statusKeys.includes(k))).map(([k]) => [k, statusName(k, statuses)] as const)}
-            />
-          </Field>
+          {srv ? (
+            <Field label="Product" as="text">
+              <ReadOnly>{serverProduct ? `${serverProduct.code} — ${serverProduct.name}` : o.pr}</ReadOnly>
+            </Field>
+          ) : (
+            <Field
+              label="Product"
+              hint="Changing the product re-reads the SLA, so the due date and every stage checkpoint move with it."
+            >
+              <Select
+                field
+                value={o.pr}
+                disabled={!!locks.header}
+                onChange={(v) => field('pr', v)}
+                options={products.map((p) => [p.id, `${p.id} — ${p.n}`] as const)}
+              />
+            </Field>
+          )}
+          {srv ? (
+            <Field label="Stage" hint={statusNote ?? 'Use Move at the top of the page; the server checks the move.'}>
+              <ReadOnly>{statusName(o.stt, statuses)}</ReadOnly>
+            </Field>
+          ) : (
+            <Field label="Stage" hint={statusWhy ?? undefined}>
+              <Select<string>
+                field
+                value={o.stt}
+                onChange={(next) => {
+                  if (isStatus(next)) field('stt', next)
+                }}
+                options={statuses.filter(([k]) => k === o.stt || statusKeys.includes(k)).map(([k]) => [k, statusName(k, statuses)] as const)}
+              />
+            </Field>
+          )}
           {pricing && srv ? (
             <Field label="Fee" as="text">
               <ReadOnly>
@@ -87,49 +101,60 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           <Field label="Client" as="text">
             <ReadOnly>{o.cl}</ReadOnly>
           </Field>
+          {srv ? (
+            <>
+              <Field label="Borrower" as="text"><ReadOnly>{absent}</ReadOnly></Field>
+              <Field label="Effective date" as="text"><ReadOnly>{absent}</ReadOnly></Field>
+              <Field label="Prior effective date" as="text"><ReadOnly>{absent}</ReadOnly></Field>
+              <Field label="Parcel ID" as="text"><ReadOnly>{absent}</ReadOnly></Field>
+            </>
+          ) : (
+            <>
           <Field label="Borrower">
-            <Input
-              field
-              placeholder="not captured"
-              value={parties.borrower}
-              disabled={!!locks.header}
-              onChange={(e) => field('bw', e.target.value)}
-            />
-          </Field>
-          <Field label="Effective date">
-            <DatePicker
-              field
-              zone={TZ}
-              placeholder="not captured"
-              value={parties.effective ? parseUsDate(parties.effective) : null}
-              disabled={!!locks.findings}
-              onChange={(d) => {
-                if (!d || isDate(d)) field('ef', d ? usDate(d) : '')
-              }}
-            />
-          </Field>
-          <Field label="Prior effective date" hint="Update searches run forward from here.">
-            <DatePicker
-              field
-              zone={TZ}
-              placeholder="not captured"
-              value={parties.priorEffective ? parseUsDate(parties.priorEffective) : null}
-              disabled={!!locks.findings}
-              onChange={(d) => {
-                if (!d || isDate(d)) field('oe', d ? usDate(d) : '')
-              }}
-            />
-          </Field>
-          <Field label="Parcel ID">
-            <Input
-              field
-              mono
-              placeholder="not captured"
-              value={parties.parcel}
-              disabled={!!locks.findings}
-              onChange={(e) => field('pi', e.target.value)}
-            />
-          </Field>
+              <Input
+                field
+                placeholder="not captured"
+                value={parties.borrower}
+                disabled={!!locks.header}
+                onChange={(e) => field('bw', e.target.value)}
+              />
+            </Field>
+            <Field label="Effective date">
+              <DatePicker
+                field
+                zone={TZ}
+                placeholder="not captured"
+                value={parties.effective ? parseUsDate(parties.effective) : null}
+                disabled={!!locks.findings}
+                onChange={(d) => {
+                  if (!d || isDate(d)) field('ef', d ? usDate(d) : '')
+                }}
+              />
+            </Field>
+            <Field label="Prior effective date" hint="Update searches run forward from here.">
+              <DatePicker
+                field
+                zone={TZ}
+                placeholder="not captured"
+                value={parties.priorEffective ? parseUsDate(parties.priorEffective) : null}
+                disabled={!!locks.findings}
+                onChange={(d) => {
+                  if (!d || isDate(d)) field('oe', d ? usDate(d) : '')
+                }}
+              />
+            </Field>
+            <Field label="Parcel ID">
+              <Input
+                field
+                mono
+                placeholder="not captured"
+                value={parties.parcel}
+                disabled={!!locks.findings}
+                onChange={(e) => field('pi', e.target.value)}
+              />
+            </Field>
+            </>
+          )}
           {pricing && !srv ? (
             <Field label="Loan amount">
               <Input
@@ -142,20 +167,29 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               />
             </Field>
           ) : null}
+          {srv ? (
+            <>
+              <Field label="Property address" wide as="text"><ReadOnly>{parties.address}</ReadOnly></Field>
+              <Field label="Names run" wide as="text"><ReadOnly>{absent}</ReadOnly></Field>
+            </>
+          ) : (
+            <>
           <Field label="Property address" wide>
-            <Input field id="o-ad" value={parties.address} disabled={!!locks.header}
-              onChange={(e) => field('ad', e.target.value)} />
-          </Field>
-          <Field label="Names run" wide>
-            <Input
-              field
-              id="o-nr"
-              placeholder="each name indexed separately for judgment and lien"
-              value={parties.namesRun}
-              disabled={!!locks.findings}
-              onChange={(e) => field('nr', e.target.value)}
-            />
-          </Field>
+              <Input field id="o-ad" value={parties.address} disabled={!!locks.header}
+                onChange={(e) => field('ad', e.target.value)} />
+            </Field>
+            <Field label="Names run" wide>
+              <Input
+                field
+                id="o-nr"
+                placeholder="each name indexed separately for judgment and lien"
+                value={parties.namesRun}
+                disabled={!!locks.findings}
+                onChange={(e) => field('nr', e.target.value)}
+              />
+            </Field>
+            </>
+          )}
         </Fields>
       </Card>
 

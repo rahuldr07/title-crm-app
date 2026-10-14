@@ -127,3 +127,11 @@ describe('historyFrom', () => {
     expect(rows.map((r) => r[1])).toEqual(['Order received', 'Order cancelled', 'Reopened into upload'])
   })
 })
+
+describe('addressOf', () => {
+  it('leaves out an absent county without a stray comma', async () => {
+    const { addressOf } = await import('@/domain/orders/orders')
+    expect(addressOf({ prop: '9 Oak, Austin', co: '', st: 'TX' })).toBe('9 Oak, Austin, TX')
+    expect(addressOf({ prop: '9 Oak, Austin', co: 'Travis', st: 'TX' })).toBe('9 Oak, Austin, Travis County, TX')
+  })
+})
