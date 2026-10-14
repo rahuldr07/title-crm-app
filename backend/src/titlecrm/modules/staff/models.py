@@ -227,6 +227,29 @@ class StaffPay(CompanyRecord):
     ctc_effective_on: Mapped[date]
 
 
+class StaffCtcHistory(CompanyRecord):
+    __tablename__ = "staff_ctc_history"
+    __table_args__ = company_table_args(
+        to_member(),
+        to_account("set_by_id"),
+        CheckConstraint("annual_ctc >= 0", name="annual_ctc"),
+        Index(
+            "ix_staff_ctc_history_tenant_id_staff_member_id_set_at",
+            "tenant_id",
+            "staff_member_id",
+            "set_at",
+        ),
+        access="append",
+        audited=False,
+    )
+
+    staff_member_id: Mapped[UUID]
+    annual_ctc: Mapped[Decimal]
+    effective_on: Mapped[date]
+    set_by_id: Mapped[UUID | None]
+    set_at: Mapped[datetime]
+
+
 class StaffEvent(CompanyRecord):
     __tablename__ = "staff_events"
     __table_args__ = company_table_args(

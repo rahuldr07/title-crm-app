@@ -14,13 +14,14 @@ from titlecrm.modules.permissions import (
 )
 from titlecrm.modules.staff.models import (
     Department,
+    StaffCtcHistory,
     StaffDepartment,
     StaffEvent,
     StaffMember,
     StaffPay,
 )
 from titlecrm.modules.staff.rules import EmploymentStatus, PayField
-from titlecrm.modules.staff.schemas import DepartmentOut, EventOut, PayOut, StaffOut
+from titlecrm.modules.staff.schemas import CtcEntryOut, DepartmentOut, EventOut, PayOut, StaffOut
 
 COLUMN = {
     PayField.PAN: "pan",
@@ -34,7 +35,9 @@ MISSING = "There is no such person here."
 
 async def lock_member(ctx: RequestContext, member: UUID) -> StaffMember:
     found = await ctx.db.scalar(
-        select(StaffMember).where(StaffMember.id == member).with_for_update(of=StaffMember)
+        select(StaffMember)
+        .where(StaffMember.id == member)
+        .with_for_update(key_share=True, of=StaffMember)
     )
     if found is None:
         raise NotFound("staff.not_found", MISSING)
@@ -150,6 +153,15 @@ async def events_of(ctx: RequestContext, member: UUID) -> list[EventOut]:
         .order_by(StaffEvent.occurred_at.desc(), StaffEvent.id.desc())
     )
     return [EventOut.model_validate(row) for row in rows]
+
+
+async def ctc_entries(ctx: RequestContext, member: UUID) -> list[CtcEntryOut]:
+    rows = await ctx.db.scalars(
+        select(StaffCtcHistory)
+        .where(StaffCtcHistory.staff_member_id == member)
+        .order_by(StaffCtcHistory.set_at.desc(), StaffCtcHistory.id.desc())
+    )
+    return [CtcEntryOut.model_validate(row) for row in rows]
 
 
 def today_in(ctx: RequestContext) -> date:

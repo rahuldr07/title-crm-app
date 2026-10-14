@@ -158,6 +158,16 @@ class PayOut(BaseModel):
     ctc_effective_on: date | None
 
 
+class CtcEntryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    annual_ctc: Money
+    effective_on: date
+    set_by_id: UUID | None
+    set_at: Instant
+
+
 class RevealCreate(BaseModel):
     field: PayField
 

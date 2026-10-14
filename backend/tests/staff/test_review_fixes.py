@@ -92,3 +92,63 @@ async def test_inviting_into_a_granting_department_needs_manage_permissions(
     assert http.get(f"{STAFF}/{made['id']}").json()["account_id"] is None
     act_as(app, tenant, *admin_caps(), who=who)
     assert http.post(f"{STAFF}/{made['id']}/invite", json={}).status_code == 200
+
+
+async def test_setting_sealed_or_bank_fields_needs_a_step_up_but_ctc_alone_does_not(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    who = await sign_in_admin(app, company_engine, tenant)
+    made = add(http, "Pay Person")
+    path = f"{STAFF}/{made['id']}/pay/set"
+    act_as(app, tenant, *admin_caps(), who=who, step_up=False)
+    bodies: list[dict[str, str | None]] = [
+        {"pan": "ABCDE1234F"},
+        {"bank_account": "123456789012"},
+        {"bank_ifsc": "HDFC0001234"},
+        {"bank_account_name": "Pay Person"},
+        {"pan": None},
+    ]
+    for body in bodies:
+        assert problem(http.post(path, json=body)) == (401, "auth.step_up_required"), body
+    assert http.post(path, json={"annual_ctc": "120000.00"}).status_code == 200
+    act_as(app, tenant, *admin_caps(), who=who)
+    assert http.post(path, json={"pan": "ABCDE1234F"}).status_code == 200
+
+
+async def test_pay_is_returned_from_a_write_only_to_a_viewer(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    who = await sign_in_admin(app, company_engine, tenant)
+    made = add(http, "Blind Writer")
+    path = f"{STAFF}/{made['id']}/pay/set"
+    act_as(app, tenant, *without("people.pay.view"), who=who)
+    blind = http.post(path, json={"pan": "ABCDE1234F", "annual_ctc": "99000.00"})
+    assert blind.status_code == 200, blind.text
+    assert blind.json() is None
+    act_as(app, tenant, *admin_caps(), who=who)
+    shown = http.get(f"{STAFF}/{made['id']}/pay").json()
+    assert (shown["has"]["pan"], shown["annual_ctc"]) == (True, "99000.00")
+    assert http.post(path, json={"annual_ctc": "99001.00"}).json()["annual_ctc"] == "99001.00"
+
+
+async def test_ctc_history_is_kept_and_visible_only_to_pay_viewers(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    who = await sign_in_admin(app, company_engine, tenant)
+    made = add(http, "History Person")
+    path = f"{STAFF}/{made['id']}/pay"
+    assert http.get(f"{path}/history").json() == []
+    http.post(f"{path}/set", json={"annual_ctc": "100000.00", "ctc_effective_on": "2025-04-01"})
+    http.post(f"{path}/set", json={"pan": "ABCDE1234F"})
+    http.post(f"{path}/set", json={"annual_ctc": "120000.00", "ctc_effective_on": "2026-04-01"})
+    kept = http.get(f"{path}/history").json()
+    assert [(row["annual_ctc"], row["effective_on"]) for row in kept] == [
+        ("120000.00", "2026-04-01"),
+        ("100000.00", "2025-04-01"),
+    ]
+    assert kept[0]["set_by_id"] == str(who)
+    act_as(app, tenant, *without("people.pay.view"), who=who)
+    assert problem(http.get(f"{path}/history")) == (403, "permissions.missing")

@@ -364,7 +364,11 @@ async def test_pay_is_sealed_never_returned_and_revealed_only_with_step_up(
             assert secret not in response.text
     with owner.connect() as db:
         row = db.execute(
-            text("SELECT pan_encrypted, pan_lookup, bank_account_encrypted FROM staff_pay_details")
+            text(
+                "SELECT pan_encrypted, pan_lookup, bank_account_encrypted FROM staff_pay_details"
+                " WHERE tenant_id = :t"
+            ),
+            {"t": tenant},
         ).one()
         audited = db.execute(
             text(

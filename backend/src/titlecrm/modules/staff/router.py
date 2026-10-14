@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.staff import queries, service
 from titlecrm.modules.staff.schemas import (
+    CtcEntryOut,
     DepartmentCreate,
     DepartmentOut,
     DepartmentUpdate,
@@ -92,8 +93,13 @@ async def get_pay(staff_id: UUID, ctx: Query) -> PayOut:
     return await queries.pay(ctx, staff_id)
 
 
+@router.get("/{staff_id:uuid}/pay/history")
+async def get_pay_history(staff_id: UUID, ctx: Query) -> list[CtcEntryOut]:
+    return await queries.pay_history(ctx, staff_id)
+
+
 @router.post("/{staff_id:uuid}/pay/set")
-async def set_pay(staff_id: UUID, body: PayUpdate, ctx: Command) -> PayOut:
+async def set_pay(staff_id: UUID, body: PayUpdate, ctx: Command) -> PayOut | None:
     return await service.set_pay(ctx, staff_id, body)
 
 

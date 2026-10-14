@@ -8,6 +8,7 @@ from sqlalchemy import or_, select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
 from titlecrm.modules.staff.loading import (
+    ctc_entries,
     department_rows,
     events_of,
     get_member,
@@ -18,7 +19,14 @@ from titlecrm.modules.staff.loading import (
 )
 from titlecrm.modules.staff.models import Department, StaffDepartment, StaffMember, StaffPay
 from titlecrm.modules.staff.rules import EmploymentStatus
-from titlecrm.modules.staff.schemas import DepartmentOut, EventOut, PayOut, StaffFilter, StaffOut
+from titlecrm.modules.staff.schemas import (
+    CtcEntryOut,
+    DepartmentOut,
+    EventOut,
+    PayOut,
+    StaffFilter,
+    StaffOut,
+)
 
 
 def _like(text: str) -> str:
@@ -70,6 +78,12 @@ async def pay(ctx: RequestContext, member: UUID) -> PayOut:
     await get_member(ctx, member)
     row = await ctx.db.scalar(select(StaffPay).where(StaffPay.staff_member_id == member))
     return pay_out(member, row)
+
+
+async def pay_history(ctx: RequestContext, member: UUID) -> list[CtcEntryOut]:
+    ctx.require("people.pay.view")
+    await get_member(ctx, member)
+    return await ctc_entries(ctx, member)
 
 
 async def departments(ctx: RequestContext) -> list[DepartmentOut]:

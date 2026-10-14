@@ -1,5 +1,6 @@
 from collections.abc import Awaitable, Callable
 from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -40,6 +41,7 @@ from titlecrm.modules.staff.loading import (
 from titlecrm.modules.staff.models import (
     Department,
     EventKind,
+    StaffCtcHistory,
     StaffDepartment,
     StaffEvent,
     StaffMember,
@@ -80,6 +82,15 @@ TAKEN = {
         "staff.code_taken",
         "Someone here already has that employee code.",
     ),
+    **dict.fromkeys(
+        (
+            "uq_staff_pay_details_pan_lookup",
+            "uq_staff_pay_details_aadhaar_lookup",
+            "uq_staff_pay_details_uan_lookup",
+            "uq_staff_pay_details_esic_number_lookup",
+        ),
+        ("staff.pay_number_taken", "Another person already has that number on file."),
+    ),
 }
 
 
@@ -92,10 +103,6 @@ async def _unique[T](ctx: RequestContext, work: Callable[[], Awaitable[T]]) -> T
         name = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
         if name in TAKEN:
             raise Conflict(*TAKEN[name]) from error
-        if name and name.startswith("uq_staff_pay_details_"):
-            raise Conflict(
-                "staff.pay_number_taken", "Another person already has that number on file."
-            ) from error
         raise
     await nested.commit()
     return found
@@ -443,10 +450,35 @@ def _plain_fields(body: PayUpdate, problems: dict[str, str]) -> dict[str, Any]:
     return plain
 
 
-async def set_pay(ctx: RequestContext, member: UUID, body: PayUpdate) -> PayOut:
+SEALED_OR_BANK = frozenset(
+    {*(COLUMN[field] for field in PayField), "bank_ifsc", "bank_account_name"}
+)
+
+
+async def _note_ctc(
+    ctx: RequestContext, member: UUID, row: StaffPay, before: tuple[Decimal | None, date | None]
+) -> None:
+    if (row.annual_ctc, row.ctc_effective_on) == before:
+        return
+    await ctx.db.execute(
+        insert(StaffCtcHistory).values(
+            id=uuid7(),
+            tenant_id=ctx.tenant_id,
+            staff_member_id=member,
+            annual_ctc=row.annual_ctc,
+            effective_on=row.ctc_effective_on,
+            set_by_id=ctx.user_id,
+            set_at=ctx.now,
+        )
+    )
+
+
+async def set_pay(ctx: RequestContext, member: UUID, body: PayUpdate) -> PayOut | None:
     ctx.require("people.pay.manage")
+    if SEALED_OR_BANK & body.model_fields_set:
+        ctx.require_step_up()
     await ctx.set_command("staff.set_pay")
-    await get_member(ctx, member)
+    await lock_member(ctx, member)
     row = await _pay_row(ctx, member)
     row_id = row.id if row else uuid7()
     problems: dict[str, str] = {}
@@ -454,6 +486,7 @@ async def set_pay(ctx: RequestContext, member: UUID, body: PayUpdate) -> PayOut:
     plain = _plain_fields(body, problems)
     if problems:
         raise Invalid("staff.pay_invalid", "Some pay details are not valid.", fields=problems)
+    before = (row.annual_ctc, row.ctc_effective_on) if row else (None, None)
     if row is None:
         row = StaffPay(
             id=row_id,
@@ -467,8 +500,9 @@ async def set_pay(ctx: RequestContext, member: UUID, body: PayUpdate) -> PayOut:
         for name, value in {**sealed, **plain}.items():
             setattr(row, name, value)
         await _unique(ctx, ctx.db.flush)
+    await _note_ctc(ctx, member, row, before)
     await _event(ctx, member, EventKind.PAY_CHANGED, {"fields": sorted(body.model_fields_set)})
-    return pay_out(member, row)
+    return pay_out(member, row) if "people.pay.view" in ctx.capabilities else None
 
 
 async def reveal_pay(ctx: RequestContext, member: UUID, body: RevealCreate) -> RevealOut:
