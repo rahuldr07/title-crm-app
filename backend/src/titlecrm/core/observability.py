@@ -23,6 +23,12 @@ SECRET = {
     "aadhaar",
     "bank_account",
     "ifsc",
+    "bank_ifsc",
+    "bank_account_name",
+    "uan",
+    "esic_number",
+    "annual_ctc",
+    "csv",
     "database_url",
 }
 REDACTED = "[redacted]"

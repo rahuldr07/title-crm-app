@@ -166,3 +166,20 @@ def test_sentry_with_a_dsn_keeps_locals_and_personal_data_out() -> None:
         [sys.executable, "-c", probe], capture_output=True, text=True, check=True, timeout=60
     )
     assert result.stdout.split() == ["False", "False", "_before_send"]
+
+
+def test_scrub_hides_pay_fields_and_the_import_file_sent_as_a_request_body() -> None:
+    body = {
+        "pan": "ABCDE1234F",
+        "uan": "100000000001",
+        "esic_number": "1234567890",
+        "bank_account": "123456789012",
+        "bank_ifsc": "HDFC0001234",
+        "bank_account_name": "Uma Sankar",
+        "annual_ctc": "340000.00",
+        "csv": "name,email\nUma,uma@k.example",
+        "tax_regime": "old",
+    }
+    assert scrub({"request": {"data": body}}) == {
+        "request": {"data": {**dict.fromkeys(body, REDACTED), "tax_regime": "old"}}
+    }
