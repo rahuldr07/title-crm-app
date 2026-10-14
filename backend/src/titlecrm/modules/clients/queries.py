@@ -119,6 +119,7 @@ class Quote:
     priority_divisor: int | None
     rush_divisor: int | None
     rush_minimum_hours: int | None
+    timezone: str
 
 
 async def quote(
@@ -164,4 +165,5 @@ async def quote(
         priority_divisor=held.priority_divisor,
         rush_divisor=held.rush_divisor,
         rush_minimum_hours=held.rush_minimum_hours,
+        timezone=held.timezone,
     )

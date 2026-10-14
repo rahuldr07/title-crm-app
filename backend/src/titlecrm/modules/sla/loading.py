@@ -1,5 +1,6 @@
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from dataclasses import dataclass, replace
+from datetime import date, datetime, time, timedelta
+from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -35,8 +36,26 @@ def clock_of(row: SlaSettings) -> rules.Clock:
     )
 
 
+def default_settings(ctx: RequestContext) -> SlaSettings:
+    return SlaSettings(
+        tenant_id=ctx.tenant_id,
+        clock_mode=rules.ClockMode.ALWAYS,
+        business_start=time(9, 0),
+        business_end=time(18, 0),
+        business_weekdays=[1, 2, 3, 4, 5],
+        buffer_bps=1000,
+        at_risk_bps=8000,
+        search_bps=rules.DEFAULT_SHARES.search,
+        search_qc_bps=rules.DEFAULT_SHARES.search_qc,
+        typing_bps=rules.DEFAULT_SHARES.typing,
+        typing_qc_bps=rules.DEFAULT_SHARES.typing_qc,
+        rts_bps=rules.DEFAULT_SHARES.rts,
+    )
+
+
 async def settings_row(ctx: RequestContext) -> SlaSettings:
-    return (await ctx.db.scalars(select(SlaSettings))).one()
+    found = await ctx.db.scalar(select(SlaSettings))
+    return found if found is not None else default_settings(ctx)
 
 
 async def present_settings(ctx: RequestContext, row: SlaSettings) -> SlaSettingsOut:
@@ -73,6 +92,35 @@ class SlaCalendar:
     shares: rules.Shares
     splits: tuple[rules.Split, ...]
 
+    def in_zone(self, name: str) -> SlaCalendar:
+        return replace(self, zone=zone(name))
+
+    def snapshot(self) -> dict[str, Any]:
+        return {
+            "mode": self.clock.mode.value,
+            "start": self.clock.start.strftime("%H:%M"),
+            "end": self.clock.end.strftime("%H:%M"),
+            "weekdays": sorted(self.clock.weekdays),
+            "holidays": sorted(day.isoformat() for day in self.holidays),
+            "zone": self.zone.key,
+        }
+
+    def under(self, held: dict[str, Any] | None) -> SlaCalendar:
+        if held is None:
+            return self
+        clock = rules.Clock(
+            rules.ClockMode(held["mode"]),
+            time.fromisoformat(held["start"]),
+            time.fromisoformat(held["end"]),
+            frozenset(held["weekdays"]),
+        )
+        return replace(
+            self,
+            clock=clock,
+            holidays=frozenset(date.fromisoformat(day) for day in held["holidays"]),
+            zone=zone(held["zone"]),
+        )
+
     def due_at(self, received: datetime, hours: int) -> datetime:
         return rules.add_working_hours(received, hours, self.clock, self.holidays, self.zone)
 
@@ -93,20 +141,11 @@ class SlaCalendar:
         windows = rules.stage_windows(turnaround_hours, self.buffer_bps, shares)
         return rules.stage_checkpoints(received, windows, self.clock, self.holidays, self.zone)
 
-    def standing(
-        self,
-        now: datetime,
-        received: datetime,
-        due: datetime,
-        paused_at: datetime | None,
-        delivered_at: datetime | None,
-    ) -> rules.SlaStanding:
+    def standing(self, moments: rules.Moments, delivered_at: datetime | None) -> rules.SlaStanding:
         if delivered_at is not None:
-            return rules.settled(delivered_at, due)
+            return rules.settled(delivered_at, moments.due)
         return rules.standing(
-            rules.Moments(now, received, due, paused_at),
-            self.at_risk_bps,
-            rules.Calendar(self.clock, self.holidays, self.zone),
+            moments, self.at_risk_bps, rules.Calendar(self.clock, self.holidays, self.zone)
         )
 
 

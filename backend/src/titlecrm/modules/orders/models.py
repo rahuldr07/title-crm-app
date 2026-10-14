@@ -47,6 +47,7 @@ class Order(CompanyRecord):
         one_of("tier", Tier),
         CheckConstraint("fee >= 0", name="fee"),
         CheckConstraint("lock_version >= 0", name="lock_version"),
+        CheckConstraint("paused_working_seconds >= 0", name="paused_working_seconds"),
         CheckConstraint("promise_hours >= 1 AND turnaround_hours >= 1", name="hours"),
         CheckConstraint(
             "(status_code = 'canceled') = (cancelled_at IS NOT NULL AND cancel_reason IS NOT NULL)",
@@ -72,6 +73,9 @@ class Order(CompanyRecord):
     turnaround_hours: Mapped[int]
     due_at: Mapped[datetime]
     paused_at: Mapped[datetime | None]
+    paused_working_seconds: Mapped[int] = mapped_column(server_default=text("0"))
+    pause_clock: Mapped[dict[str, Any] | None]
+    deadline_zone: Mapped[str] = mapped_column(server_default=text("'America/New_York'"))
     rate_card_id: Mapped[UUID | None]
     fee: Mapped[Decimal]
     fee_breakdown: Mapped[dict[str, Any]]

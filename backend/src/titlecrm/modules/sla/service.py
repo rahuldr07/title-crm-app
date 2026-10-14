@@ -13,10 +13,9 @@ from titlecrm.modules.sla import rules
 from titlecrm.modules.sla.loading import (
     clock_of,
     present_settings,
-    settings_row,
     split_out,
 )
-from titlecrm.modules.sla.models import ProductBudgetSplit, PromiseRule
+from titlecrm.modules.sla.models import ProductBudgetSplit, PromiseRule, SlaSettings
 from titlecrm.modules.sla.schemas import (
     PromiseRuleCreate,
     PromiseRuleOut,
@@ -81,10 +80,19 @@ def _refuse(found: Refusal | None) -> None:
         raise refused(found)
 
 
+async def _installed_settings(ctx: RequestContext) -> SlaSettings:
+    await ctx.db.execute(
+        insert(SlaSettings)
+        .values(tenant_id=ctx.tenant_id)
+        .on_conflict_do_nothing(index_elements=["tenant_id"])
+    )
+    return (await ctx.db.scalars(select(SlaSettings))).one()
+
+
 async def change_settings(ctx: RequestContext, body: SlaSettingsUpdate) -> SlaSettingsOut:
     ctx.require("settings.workflow.manage")
     await ctx.set_command("sla.change_settings")
-    row = await settings_row(ctx)
+    row = await _installed_settings(ctx)
     changes: dict[str, Any] = body.model_dump(exclude_none=True, exclude={"shares"})
     for name in ("business_start", "business_end"):
         if name in changes:
@@ -114,25 +122,21 @@ async def set_split(ctx: RequestContext, body: SplitSet) -> SplitOut:
     await require_references(ctx, None, body.product_id)
     shares = _shares(body.shares)
     _refuse(rules.check_shares(shares))
-    found = await ctx.db.scalar(
-        select(ProductBudgetSplit).where(
-            ProductBudgetSplit.product_id.is_not_distinct_from(body.product_id),
-            ProductBudgetSplit.tier.is_not_distinct_from(body.tier),
-        )
+    values = {
+        "search_bps": shares.search,
+        "search_qc_bps": shares.search_qc,
+        "typing_bps": shares.typing,
+        "typing_qc_bps": shares.typing_qc,
+        "rts_bps": shares.rts,
+    }
+    made = await ctx.db.scalars(
+        insert(ProductBudgetSplit)
+        .values(tenant_id=ctx.tenant_id, product_id=body.product_id, tier=body.tier, **values)
+        .on_conflict_do_update(index_elements=["tenant_id", "product_id", "tier"], set_=values)
+        .returning(ProductBudgetSplit)
+        .execution_options(populate_existing=True)
     )
-    if found is None:
-        found = ProductBudgetSplit(
-            tenant_id=ctx.tenant_id, product_id=body.product_id, tier=body.tier
-        )
-        ctx.db.add(found)
-    found.search_bps, found.search_qc_bps, found.typing_bps = (
-        shares.search,
-        shares.search_qc,
-        shares.typing,
-    )
-    found.typing_qc_bps, found.rts_bps = shares.typing_qc, shares.rts
-    await ctx.db.flush()
-    return split_out(found)
+    return split_out(made.one())
 
 
 async def remove_split(ctx: RequestContext, split_id: UUID) -> None:

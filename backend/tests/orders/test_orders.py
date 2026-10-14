@@ -21,13 +21,15 @@ from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity, identity
 from titlecrm.core.errors import Conflict
 from titlecrm.main import create_app
+from titlecrm.modules.clients import require_references
 from titlecrm.modules.clients import service as clients_service
 from titlecrm.modules.clients.schemas import ClientCreate, ProductCreate, RateCardCreate
+from titlecrm.modules.orders import queries as order_queries
 from titlecrm.modules.orders import service
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import OrderCreate, OrderDetail, OrderMove, OrderOut
 from titlecrm.modules.sla import service as sla_service
-from titlecrm.modules.sla.schemas import PromiseRuleCreate
+from titlecrm.modules.sla.schemas import PromiseRuleCreate, SplitSet
 
 PEOPLE: dict[UUID, UUID] = {}
 ORDERS = "/api/orders"
@@ -37,6 +39,7 @@ ALL = (
     "orders.move",
     "orders.cancel",
     "orders.reopen",
+    "orders.backdate",
     "pricing",
     "clients.manage",
     "rates.manage",
@@ -789,3 +792,235 @@ def test_each_company_has_its_own_clock_and_splits(
     assert other.get(SETTINGS).json()["clock_mode"] == "always"
     assert other.get("/api/sla/splits").json() == []
     assert admin(served, tenant).get(SETTINGS).json()["clock_mode"] == "business_hours"
+
+
+def status_id(http: TestClient, code: str) -> str:
+    return next(row["id"] for row in http.get("/api/statuses").json() if row["code"] == code)
+
+
+def flag(http: TestClient, code: str, **flags: bool) -> None:
+    changed = http.post(f"/api/statuses/{status_id(http, code)}/change", json=flags)
+    assert changed.status_code == 200, changed.text
+
+
+async def read(
+    engine: AsyncEngine, tenant: UUID, now: datetime, order: OrderDetail | OrderOut
+) -> OrderDetail:
+    async with transaction(engine, acting(tenant, now)) as scoped:
+        return await order_queries.order(scoped, order.id)
+
+
+async def test_a_non_pausing_exception_status_lets_the_order_come_back_and_starts_no_pause(
+    served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    flag(http, "hold", pauses_clock=False)
+    ids = seed(http)
+    received = ny(2026, 10, 7, 9)
+    made = await place(company_engine, tenant, received, ids)
+    working = await shift(company_engine, tenant, received + timedelta(hours=1), made, "wip")
+    held = await shift(company_engine, tenant, received + timedelta(hours=2), working, "hold")
+    assert (held.status, held.resume_status, held.paused_at) == ("hold", "wip", None)
+    back = await shift(company_engine, tenant, received + timedelta(hours=9), held, "wip")
+    assert (back.status, back.resume_status, back.paused_at) == ("wip", None, None)
+    assert back.due_at == made.due_at
+
+
+async def test_leaving_a_non_pausing_exception_for_a_pausing_one_starts_the_pause_there(
+    served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    flag(http, "hold", pauses_clock=False)
+    ids = seed(http)
+    received = ny(2026, 10, 7, 9)
+    made = await place(company_engine, tenant, received, ids)
+    working = await shift(company_engine, tenant, received + timedelta(hours=1), made, "wip")
+    held = await shift(company_engine, tenant, received + timedelta(hours=2), working, "hold")
+    docs = await shift(company_engine, tenant, received + timedelta(hours=4), held, "doc_req")
+    assert (docs.resume_status, docs.paused_at) == ("wip", received + timedelta(hours=4))
+    quiet = await shift(company_engine, tenant, received + timedelta(hours=7), docs, "hold")
+    assert (quiet.resume_status, quiet.paused_at) == ("wip", None)
+    assert quiet.due_at == made.due_at + timedelta(hours=3)
+    back = await shift(company_engine, tenant, received + timedelta(hours=8), quiet, "wip")
+    assert back.due_at == made.due_at + timedelta(hours=3)
+    assert back.resume_status is None
+
+
+async def test_a_pause_is_credited_with_the_clock_in_force_when_it_started(
+    served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http, hours=24)
+    business_company(http)
+    made = await place(company_engine, tenant, ny(2026, 10, 9, 15), ids)
+    held = await shift(company_engine, tenant, ny(2026, 10, 9, 17), made, "hold")
+    changed = http.post(f"{SETTINGS}/change", json={"clock_mode": "always"})
+    assert changed.status_code == 200, changed.text
+    back = await shift(company_engine, tenant, ny(2026, 10, 12, 10), held, "search")
+    data = http.get(f"{ORDERS}/{made.id}").json()["events"][-1]["data"]
+    assert data["paused_working_seconds"] == 2 * 3600
+    assert data["clock"] == "business_hours"
+    assert local(made.due_at.isoformat()) == (2026, 10, 14, 12, 0)
+    assert local(back.due_at.isoformat()) == (2026, 10, 14, 14, 0)
+
+
+async def test_paused_time_does_not_make_a_fresh_order_look_at_risk(
+    served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http, hours=24)
+    received = ny(2026, 10, 1, 9)
+    made = await place(company_engine, tenant, received, ids)
+    held = await shift(company_engine, tenant, received + timedelta(hours=1), made, "hold")
+    back = await shift(company_engine, tenant, received + timedelta(hours=101), held, "search")
+    assert back.due_at == made.due_at + timedelta(hours=100)
+    soon = await read(company_engine, tenant, received + timedelta(hours=102), back)
+    assert soon.sla_standing is not None
+    assert soon.sla_standing.value == "on_track"
+    nearly = await read(company_engine, tenant, received + timedelta(hours=101 + 21), back)
+    assert nearly.sla_standing is not None
+    assert nearly.sla_standing.value == "at_risk"
+
+
+async def test_an_order_whose_working_window_is_empty_is_on_track_not_at_risk(
+    served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http, hours=24)
+    made = await place(company_engine, tenant, ny(2026, 10, 10, 10), ids)
+    business_company(http)
+    again = await read(company_engine, tenant, ny(2026, 10, 10, 11), made)
+    assert again.sla_standing is not None
+    assert again.sla_standing.value == "on_track"
+
+
+def test_the_clients_rush_minimum_is_not_undercut_by_the_priority_clamp(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http, hours=12, rush_minimum_hours=8)
+    assert create(http, ids, tier="rush")["turnaround_hours"] == 8
+    assert create(http, ids, tier="priority")["turnaround_hours"] == 6
+    assert create(http, ids, tier="standard")["turnaround_hours"] == 12
+
+
+def test_receipt_bounds_need_the_backdate_right_and_are_never_a_500(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant, *(c for c in ALL if c != "orders.backdate"))
+    ids = seed(http)
+    old = (datetime.now(UTC) - timedelta(days=8)).isoformat()
+    week = (datetime.now(UTC) - timedelta(days=6)).isoformat()
+
+    def add(received_at: str) -> Any:
+        return http.post(f"{ORDERS}/add", json={**ids, **ADDRESS, "received_at": received_at})
+
+    assert problem(add(old)) == (422, "orders.received_too_far_back")
+    assert add(week).status_code == 201
+    for ancient in ("0001-01-01T00:00:00Z", "0001-01-01T00:00:00+14:00", "1999-12-31T23:59:59Z"):
+        assert problem(add(ancient))[0] == 422
+    http = admin(served, tenant)
+    assert add(old).status_code == 201
+    for ancient in ("0001-01-01T00:00:00Z", "0001-01-01T00:00:00-12:00", "1999-12-31T23:59:59Z"):
+        assert problem(add(ancient)) == (422, "orders.received_before_2000")
+    for far in ("9999-12-31T23:59:59Z", "9999-12-31T23:59:59-12:00"):
+        assert problem(add(far)) == (422, "orders.received_in_future")
+
+
+async def test_the_deadline_is_counted_in_the_clients_own_zone(
+    served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http, hours=4, timezone="America/Los_Angeles")
+    business_company(http)
+    received = datetime(2026, 10, 9, 23, 0, tzinfo=UTC)
+    async with transaction(company_engine, acting(tenant, received)) as scoped:
+        made = await service.create_order(scoped, OrderCreate.model_validate({**ids, **ADDRESS}))
+    la = ZoneInfo("America/Los_Angeles")
+    due = made.due_at.astimezone(la)
+    assert (due.year, due.month, due.day, due.hour) == (2026, 10, 12, 11)
+    assert made.fee_breakdown is not None
+    assert made.fee_breakdown["zone"] == "America/Los_Angeles"
+
+
+def test_the_rate_card_in_force_is_the_one_on_the_clients_local_day(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http, timezone="America/Los_Angeles")
+    http.post(
+        "/api/rate-cards/add",
+        json={**ids, "effective_from": "2026-10-02", "amount": "40.00"},
+    )
+    before = create(http, ids, received_at="2026-10-02T05:00:00Z")
+    after = create(http, ids, received_at="2026-10-02T08:00:00Z")
+    assert (before["fee"], after["fee"]) == ("30.00", "40.00")
+
+
+def test_the_rate_card_id_is_hidden_without_pricing_like_the_fee(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    order = create(http, seed(http))
+    assert order["rate_card_id"] is not None
+    admin(served, tenant, "orders.view")
+    detail = http.get(f"{ORDERS}/{order['id']}").json()
+    assert (detail["fee"], detail["fee_breakdown"], detail["rate_card_id"]) == (None, None, None)
+    assert http.get(ORDERS).json()[0]["rate_card_id"] is None
+    admin(served, tenant, "orders.view", "pricing")
+    assert http.get(f"{ORDERS}/{order['id']}").json()["rate_card_id"] == order["rate_card_id"]
+
+
+def test_a_company_without_sla_settings_runs_on_the_defaults_and_installs_them_on_a_change(
+    served: tuple[FastAPI, TestClient], tenant: UUID, owner: Engine
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http)
+    with owner.begin() as db:
+        db.execute(text("DELETE FROM sla_settings WHERE tenant_id = :t"), {"t": tenant})
+    shown = http.get(SETTINGS)
+    assert shown.status_code == 200, shown.text
+    assert (shown.json()["clock_mode"], shown.json()["buffer_bps"]) == ("always", 1000)
+    assert http.get(ORDERS).status_code == 200
+    assert http.post(f"{ORDERS}/add", json={**ids, **ADDRESS}).status_code == 201
+    assert http.post(f"{SETTINGS}/change", json={"buffer_bps": 500}).status_code == 200
+    assert http.get(SETTINGS).json()["buffer_bps"] == 500
+    with owner.begin() as db:
+        rows = db.execute(
+            text("SELECT count(*) FROM sla_settings WHERE tenant_id = :t"), {"t": tenant}
+        ).scalar_one()
+    assert rows == 1
+
+
+@pytest.mark.concurrency
+async def test_several_people_setting_the_same_split_at_once_all_succeed_with_one_row(
+    served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    rounds = 8
+
+    async def set_one(gate: asyncio.Barrier, product_id: str, search: int) -> str:
+        shares = {
+            "search": search,
+            "search_qc": 10000 - search,
+            "typing": 0,
+            "typing_qc": 0,
+            "rts": 0,
+        }
+        body = SplitSet.model_validate({"product_id": product_id, "shares": shares})
+        async with transaction(company_engine, acting(tenant, datetime.now(UTC))) as scoped:
+            await require_references(scoped, None, UUID(product_id))
+            await gate.wait()
+            await sla_service.set_split(scoped, body)
+        return "set"
+
+    outcomes: list[object] = []
+    for n in range(rounds):
+        product = http.post("/api/products/add", json={"code": f"R{n}", "name": "Round"}).json()
+        gate = asyncio.Barrier(4)
+        outcomes += await asyncio.gather(
+            *(set_one(gate, product["id"], 1000 * (k + 1)) for k in range(4)),
+            return_exceptions=True,
+        )
+    assert outcomes == ["set"] * (rounds * 4)
+    assert len(http.get("/api/sla/splits").json()) == rounds
