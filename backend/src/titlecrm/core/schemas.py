@@ -54,13 +54,7 @@ Money = Annotated[
 ]
 
 
-def no_nul(value: str) -> str:
-    if "\x00" in value:
-        raise ValueError("text cannot contain a null character")
-    return value
-
-
-Text = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$"), AfterValidator(no_nul)]
+Text = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$")]
 
 
 def not_bool(value: object) -> object:

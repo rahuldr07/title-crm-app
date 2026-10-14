@@ -1599,8 +1599,8 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
             maxLength: 64
+            pattern: ^[^\x00]*$
           - type: 'null'
           title: Kind
       - name: since
@@ -5148,8 +5148,8 @@ paths:
         required: true
         schema:
           type: string
-          pattern: ^[^\x00]*$
           maxLength: 100
+          pattern: ^[^\x00]*$
           title: Capability
       responses:
         '200':
@@ -5972,8 +5972,8 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
             maxLength: 63
+            pattern: ^[^\x00]*$
           - type: 'null'
           title: Table
       - name: row_id
@@ -9715,9 +9715,9 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
             minLength: 1
             maxLength: 40
+            pattern: ^[^\x00]*$
           - type: 'null'
           title: Status
       - name: client_id
@@ -9735,9 +9735,9 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
             minLength: 1
             maxLength: 100
+            pattern: ^[^\x00]*$
           - type: 'null'
           title: Q
       - name: before_received_at
@@ -12099,9 +12099,9 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
             minLength: 1
             maxLength: 100
+            pattern: ^[^\x00]*$
           - type: 'null'
           title: Q
       - name: include_left
@@ -15375,9 +15375,9 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
             minLength: 1
             maxLength: 100
+            pattern: ^[^\x00]*$
           - type: 'null'
           title: Q
       responses:
@@ -24557,7 +24557,7 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^(draft|approved|published)$
           - type: 'null'
           title: Status
       responses:
@@ -26906,7 +26906,7 @@ components:
       properties:
         code:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[0-9]{6}$
           title: Code
       type: object
       required:
@@ -27322,7 +27322,7 @@ components:
       properties:
         code:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[A-Z0-9]{2,8}$
           title: Code
         name:
           type: string
@@ -27748,7 +27748,7 @@ components:
           anyOf:
           - type: string
             maxLength: 254
-            pattern: ^[^\x00]*$
+            pattern: ^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$
           - type: 'null'
           title: Email
         phone:
@@ -27825,7 +27825,7 @@ components:
           anyOf:
           - type: string
             maxLength: 254
-            pattern: ^[^\x00]*$
+            pattern: ^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$
           - type: 'null'
           title: Email
         phone:
@@ -28022,7 +28022,7 @@ components:
         fips:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^[0-9]{5}$
           - type: 'null'
           title: Fips
         index_start_year:
@@ -28045,7 +28045,7 @@ components:
       properties:
         state:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[A-Z]{2}$
           title: State
         name:
           type: string
@@ -28056,7 +28056,7 @@ components:
         fips:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^[0-9]{5}$
           - type: 'null'
           title: Fips
         index_start_year:
@@ -28850,7 +28850,7 @@ components:
         email:
           type: string
           maxLength: 320
-          pattern: ^[^\x00]*$
+          pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
           title: Email
       type: object
       required:
@@ -29583,7 +29583,7 @@ components:
         email:
           type: string
           maxLength: 320
-          pattern: ^[^\x00]*$
+          pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
           title: Email
         name:
           type: string
@@ -30446,7 +30446,7 @@ components:
       properties:
         client_code:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[A-Z0-9]{2,8}$
           title: Client Code
         client_name:
           anyOf:
@@ -30489,7 +30489,7 @@ components:
           type: string
           maxLength: 80
           minLength: 1
-          pattern: ^[^\x00]*$
+          pattern: ^[^\x00]*[^\s\x00][^\x00]*$
           title: Name
         note:
           anyOf:
@@ -30505,7 +30505,7 @@ components:
         states:
           items:
             type: string
-            pattern: ^[^\x00]*$
+            pattern: ^[A-Z]{2}$
           type: array
           maxItems: 60
           title: States
@@ -30643,7 +30643,7 @@ components:
           - type: string
             maxLength: 80
             minLength: 1
-            pattern: ^[^\x00]*$
+            pattern: ^[^\x00]*[^\s\x00][^\x00]*$
           - type: 'null'
           title: Name
         note:
@@ -30662,7 +30662,7 @@ components:
           anyOf:
           - items:
               type: string
-              pattern: ^[^\x00]*$
+              pattern: ^[A-Z]{2}$
             type: array
             maxItems: 60
           - type: 'null'
@@ -31270,12 +31270,12 @@ components:
           title: Property City
         property_state:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[A-Z]{2}$
           title: Property State
         property_zip:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^[0-9]{5}(-[0-9]{4})?$
           - type: 'null'
           title: Property Zip
         received_at:
@@ -32035,7 +32035,7 @@ components:
         code:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^[0-9]{6}$
           - type: 'null'
           title: Code
         recovery_code:
@@ -33274,7 +33274,7 @@ components:
       properties:
         code:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[A-Z0-9_]{2,16}$
           title: Code
         name:
           type: string
@@ -34401,7 +34401,7 @@ components:
           type: string
           maxLength: 120
           minLength: 1
-          pattern: ^[^\x00]*$
+          pattern: ^[^\x00]*[^\s\x00][^\x00]*$
           title: Name
         kind:
           $ref: '#/components/schemas/RuleKind'
@@ -34412,7 +34412,7 @@ components:
         stage:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^(search|search_qc|typing|typing_qc|rts)$
           - type: 'null'
           title: Stage
         client_id:
@@ -34436,7 +34436,7 @@ components:
         state:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^[A-Z]{2}$
           - type: 'null'
           title: State
         person_ids:
@@ -34479,7 +34479,7 @@ components:
           - type: string
             maxLength: 120
             minLength: 1
-            pattern: ^[^\x00]*$
+            pattern: ^[^\x00]*[^\s\x00][^\x00]*$
           - type: 'null'
           title: Name
         enabled:
@@ -34490,7 +34490,7 @@ components:
         stage:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^(search|search_qc|typing|typing_qc|rts)$
           - type: 'null'
           title: Stage
         client_id:
@@ -34514,7 +34514,7 @@ components:
         state:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^[A-Z]{2}$
           - type: 'null'
           title: State
         person_ids:
@@ -34529,7 +34529,7 @@ components:
         clear:
           items:
             type: string
-            pattern: ^[^\x00]*$
+            pattern: ^(stage|client_id|product_id|county_id|state)$
           type: array
           maxItems: 5
           title: Clear
@@ -34557,7 +34557,7 @@ components:
       properties:
         month:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
           title: Month
       type: object
       required:
@@ -34611,7 +34611,7 @@ components:
           title: Password
         reset_code:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[0-9]{4}[- ]?[0-9]{4}$
           title: Reset Code
       type: object
       required:
@@ -34873,7 +34873,7 @@ components:
         month:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
           - type: 'null'
           title: Month
         settings:
@@ -35128,7 +35128,7 @@ components:
       properties:
         code:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[a-z][a-z0-9_]{1,39}$
           title: Code
         name:
           type: string
@@ -35138,7 +35138,7 @@ components:
           title: Name
         starts_at:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
           title: Starts At
         duration_minutes:
           type: integer
@@ -35213,7 +35213,7 @@ components:
         starts_at:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
           - type: 'null'
           title: Starts At
         duration_minutes:
@@ -35402,11 +35402,11 @@ components:
           $ref: '#/components/schemas/ClockMode'
         business_start:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
           title: Business Start
         business_end:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
           title: Business End
         business_weekdays:
           items:
@@ -35448,13 +35448,13 @@ components:
         business_start:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
           - type: 'null'
           title: Business Start
         business_end:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
           - type: 'null'
           title: Business End
         business_weekdays:
@@ -35640,7 +35640,7 @@ components:
           anyOf:
           - type: string
             maxLength: 320
-            pattern: ^[^\x00]*$
+            pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
           - type: 'null'
           title: Work Email
         employee_code:
@@ -35654,14 +35654,14 @@ components:
         phone_e164:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^\+[1-9][0-9]{7,14}$
           - type: 'null'
           title: Phone E164
         personal_email:
           anyOf:
           - type: string
             maxLength: 320
-            pattern: ^[^\x00]*$
+            pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
           - type: 'null'
           title: Personal Email
         address_note:
@@ -35689,7 +35689,7 @@ components:
         emergency_contact_phone_e164:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^\+[1-9][0-9]{7,14}$
           - type: 'null'
           title: Emergency Contact Phone E164
         born_on:
@@ -35890,7 +35890,7 @@ components:
           anyOf:
           - type: string
             maxLength: 320
-            pattern: ^[^\x00]*$
+            pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
           - type: 'null'
           title: Work Email
         employee_code:
@@ -35904,14 +35904,14 @@ components:
         phone_e164:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^\+[1-9][0-9]{7,14}$
           - type: 'null'
           title: Phone E164
         personal_email:
           anyOf:
           - type: string
             maxLength: 320
-            pattern: ^[^\x00]*$
+            pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
           - type: 'null'
           title: Personal Email
         address_note:
@@ -35939,7 +35939,7 @@ components:
         emergency_contact_phone_e164:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^\+[1-9][0-9]{7,14}$
           - type: 'null'
           title: Emergency Contact Phone E164
         born_on:
@@ -36532,7 +36532,7 @@ components:
         plan:
           anyOf:
           - type: string
-            pattern: ^[^\x00]*$
+            pattern: ^[a-z][a-z0-9_-]{1,31}$
           - type: 'null'
           title: Plan
         seats:
@@ -36548,7 +36548,7 @@ components:
       properties:
         slug:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[a-z0-9][a-z0-9-]{1,40}$
           title: Slug
         name:
           type: string
@@ -36559,7 +36559,7 @@ components:
         admin_email:
           type: string
           maxLength: 320
-          pattern: ^[^\x00]*$
+          pattern: ^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$
           title: Admin Email
         admin_name:
           type: string
@@ -36569,7 +36569,7 @@ components:
           title: Admin Name
         plan:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[a-z][a-z0-9_-]{1,31}$
           title: Plan
           default: standard
         seats:
@@ -36814,7 +36814,7 @@ components:
       properties:
         code:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[a-z][a-z0-9_]{1,39}$
           title: Code
         name:
           type: string
@@ -37434,7 +37434,7 @@ components:
       properties:
         kind:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^[a-z][a-z0-9_]{0,29}$
           title: Kind
         url:
           anyOf:
@@ -37877,7 +37877,7 @@ components:
           title: Staff Member Id
         kind:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^(arrears|reimbursement|deduction)$
           title: Kind
         label:
           type: string
@@ -38121,7 +38121,7 @@ components:
           title: State
         days_basis:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^(calendar|fixed)$
           title: Days Basis
         fixed_days:
           type: integer
@@ -38130,7 +38130,7 @@ components:
           title: Fixed Days
         overtime_base:
           type: string
-          pattern: ^[^\x00]*$
+          pattern: ^(gross|basic)$
           title: Overtime Base
         standard_day_minutes:
           type: integer

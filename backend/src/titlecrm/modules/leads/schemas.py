@@ -57,9 +57,10 @@ def _never_null(data: Any, *names: str) -> Any:
 
 class ContactIn(BaseModel):
     full_name: Short | None = None
-    email: Annotated[Text, Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")] | None = (
-        None
-    )
+    email: (
+        Annotated[Text, Field(max_length=254, pattern=r"^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$")]
+        | None
+    ) = None
     phone: Annotated[Text, Field(min_length=1, max_length=40)] | None = None
     role: Short | None = None
     is_main: StrictBool = False
@@ -73,9 +74,10 @@ class ContactIn(BaseModel):
 
 class ContactUpdate(BaseModel):
     full_name: Short | None = None
-    email: Annotated[Text, Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")] | None = (
-        None
-    )
+    email: (
+        Annotated[Text, Field(max_length=254, pattern=r"^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$")]
+        | None
+    ) = None
     phone: Annotated[Text, Field(min_length=1, max_length=40)] | None = None
     role: Short | None = None
     is_main: StrictBool | SkipJsonSchema[None] = None
