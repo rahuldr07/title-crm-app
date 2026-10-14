@@ -1,3 +1,4 @@
+import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
@@ -327,7 +328,7 @@ export default function NewLeadRoute() {
   const server = useLeadBook().server
   return (
     <RequireCap cap="pricing">
-      {server ? <ServerNewLead /> : <NewLead />}
+      <ServerScreen title="New lead" needs={['leads.view']} connected={server} server={<ServerNewLead />} seed={<NewLead />} />
     </RequireCap>
   )
 }

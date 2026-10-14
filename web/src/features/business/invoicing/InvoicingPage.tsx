@@ -1,3 +1,4 @@
+import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useMemo, useState } from 'react'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/Form'
@@ -350,7 +351,7 @@ export default function InvoicingRoute() {
   const server = useInvoiceBook().server
   return (
     <RequireCap cap="pricing">
-      {server ? <ServerInvoicing /> : <Invoicing />}
+      <ServerScreen title="Invoicing" needs={['invoices.view']} connected={server} server={<ServerInvoicing />} seed={<Invoicing />} />
     </RequireCap>
   )
 }

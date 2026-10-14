@@ -1,3 +1,4 @@
+import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
@@ -180,7 +181,7 @@ export default function LeadsRoute() {
   const server = useLeadBook().server
   return (
     <RequireCap cap="pricing">
-      {server ? <ServerLeads /> : <Leads />}
+      <ServerScreen title="Leads" needs={['leads.view']} connected={server} server={<ServerLeads />} seed={<Leads />} />
     </RequireCap>
   )
 }

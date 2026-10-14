@@ -1,3 +1,4 @@
+import { wallNow } from '@/shared/lib/clock'
 import { useMemo, useState } from 'react'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn, Pill } from '@/shared/ui/Button'
@@ -64,7 +65,7 @@ export function ServerInvoicing() {
     const blob = new Blob([out.value], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = csvName('invoices')
+    a.download = csvName('invoices', wallNow())
     document.body.appendChild(a)
     a.click()
     setTimeout(() => {

@@ -1,3 +1,4 @@
+import { ServerScreen } from '@/shared/ui/ServerScreen'
 import type { ReactNode } from 'react'
 import { useWatch } from 'react-hook-form'
 import { useParams } from '@tanstack/react-router'
@@ -286,7 +287,7 @@ export default function Guarded() {
   const server = useLeadBook().server
   return (
     <RequireCap cap="pricing">
-      {server ? <ServerLeadDetail /> : <LeadDetail />}
+      <ServerScreen title="Lead" needs={['leads.view']} connected={server} server={<ServerLeadDetail />} seed={<LeadDetail />} />
     </RequireCap>
   )
 }
