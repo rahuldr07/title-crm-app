@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import CheckConstraint, Index, Time, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
+from titlecrm.core.orm import Choice, CompanyRecord, Record, company_table_args, one_of, table_args
 
 
 class Counter(StrEnum):
@@ -69,3 +69,16 @@ class CompanyKeyset(CompanyRecord):
 
     purpose: Mapped[KeyPurpose] = mapped_column(Choice(KeyPurpose))
     keyset: Mapped[str]
+
+
+class JobFailure(Record):
+    __tablename__ = "job_failures"
+    __table_args__ = table_args(
+        Index("ix_job_failures_job_id", "job_id"), access="append", audited=False
+    )
+
+    job_id: Mapped[int]
+    task_name: Mapped[str]
+    attempt: Mapped[int]
+    gave_up: Mapped[bool]
+    error: Mapped[str]

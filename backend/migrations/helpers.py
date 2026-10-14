@@ -48,13 +48,22 @@ ANONYMOUS_ONLY = """
     RAISE EXCEPTION '% runs only in the anonymous scope', '{name}' USING ERRCODE = '42501';
   END IF;
 """
+PLATFORM_ONLY = """
+  IF current_setting('app.scope', true) IS DISTINCT FROM 'platform' THEN
+    RAISE EXCEPTION '% runs only in the platform scope', '{name}' USING ERRCODE = '42501';
+  END IF;
+"""
 DEFINER = "LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp"
 
 
-def create_definer(signature: str, body: str, *, anonymous_only: bool = True) -> None:
-    guard = (
-        ANONYMOUS_ONLY.format(name=signature.split("(", maxsplit=1)[0]) if anonymous_only else ""
-    )
+def create_definer(
+    signature: str, body: str, *, anonymous_only: bool = True, platform_only: bool = False
+) -> None:
+    name = signature.split("(", maxsplit=1)[0]
+    if platform_only:
+        guard = PLATFORM_ONLY.format(name=name)
+    else:
+        guard = ANONYMOUS_ONLY.format(name=name) if anonymous_only else ""
     op.execute(body.replace("{header}", DEFINER).replace("{guard}", guard))
     op.execute(f"REVOKE ALL ON FUNCTION {signature} FROM PUBLIC")
     op.execute(f"GRANT EXECUTE ON FUNCTION {signature} TO {APP_ROLE}")
@@ -169,3 +178,14 @@ def account_table(
     )
     enable_tenant_rls(name)
     grant_app(name, "crud")
+
+
+CURRENT_SCOPE = "(SELECT current_setting('app.scope', true))"
+
+
+def enable_platform_rls(table: str) -> None:
+    op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
+    op.execute(
+        f"CREATE POLICY platform_only ON {table}"
+        f" USING ({CURRENT_SCOPE} = 'platform') WITH CHECK ({CURRENT_SCOPE} = 'platform')"
+    )

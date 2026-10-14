@@ -13,19 +13,21 @@ from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
 from titlecrm.core.crypto import seal, unseal
 from titlecrm.core.errors import Conflict, Unauthorized
-from titlecrm.core.security import record
-from titlecrm.modules.auth import emails, guards
-from titlecrm.modules.auth.factors import (
+from titlecrm.core.passkeys import (
     authenticated,
     authentication,
     credential_id,
+    registered,
+    registration,
+)
+from titlecrm.core.security import record
+from titlecrm.modules.auth import emails, guards
+from titlecrm.modules.auth.factors import (
     matching_step,
     new_recovery_codes,
     new_seed,
     normal_recovery_code,
     provisioning,
-    registered,
-    registration,
     shown,
 )
 from titlecrm.modules.auth.flows import Browser, issue_session, revoke_links

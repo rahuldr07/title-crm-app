@@ -129,6 +129,12 @@ forbidden_modules = [
   "httpx2",
 ]
 
+[[tool.importlinter.contracts]]
+name = "only the tenants module reads the job tables"
+type = "protected"
+protected_modules = ["titlecrm.modules.tenants.queue"]
+allowed_importers = ["titlecrm.modules.tenants"]
+
 [tool.pyrefly]
 preset = "strict"
 project-includes = ["src", "tests", "migrations", "scripts"]

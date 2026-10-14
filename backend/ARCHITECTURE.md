@@ -496,7 +496,7 @@ Every transaction has one scope, set by the `after_begin` listener:
 | Scope | Used for | Reaches |
 | --- | --- | --- |
 | `tenant` | everything a company does | that company's rows through the policies |
-| `platform` | the owner console | only the allowlisted functions |
+| `platform` | the owner console | only the allowlisted functions, and the platform tables (`platform_*`, `job_failures`), whose policy admits this scope alone |
 | `anonymous` | sign-in, invite and reset links, inbound webhooks | only the allowlisted functions |
 
 The allowlisted functions are `SECURITY DEFINER`, set `search_path = pg_catalog, public, pg_temp`
@@ -506,7 +506,7 @@ only what their caller needs, and are listed in `tests/architecture/`. A test re
 `SECURITY DEFINER` function from `pg_proc` and fails on one that is not on the list. The expected
 members: account lookup by email for sign-in, token lookup for invites and resets, tenant lookup by
 inbound address for intake, tenant lookup by endpoint secret for webhooks, the usage aggregates
-and the suspend and plan changes for the owner console, provisioning a new company, and the
+and the suspend and plan changes for the owner console (`platform_tenants()`, `platform_change_plan()`, `platform_set_status()`, `platform_usage()`), provisioning a new company, and the
 four that let the platform-scope jobs cross companies: `claim_due_schedules()`,
 `advance_schedule()`, `count_unhandled_events()` and `extend_audit_partitions()`. Each refuses to
 run outside the platform scope. `provision_tenant()` also runs `install_default_roles()`, a plain

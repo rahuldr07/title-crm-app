@@ -586,9 +586,22 @@ of the task can start without it.
   outgoing webhooks, QuickBooks Online, Gmail and Microsoft Graph mailboxes, Titleflow), which all need
   credentials and external setup; a per-company recipient setting for link alerts (counties.manage
   holders for now); the web wiring of C10.
-- **BE-32 · Platform-owner console** · depends on BE-12 · **Not started**
+- **BE-32 · Platform-owner console** · depends on BE-12 · **In review**
   Tenant directory, plans, seat enforcement, suspend and reactivate, usage, all through the allowlisted
   functions; a jobs page over Procrastinate's tables, which only this module may read.
+  Done (migration 0036): `/api/platform` routes for the directory, one company, provisioning with
+  the first admin invite (queued as `auth.first_invite`), plan and seat changes (a limit below the
+  seats in use is refused under the seat lock), suspend and reactivate with a reason (suspension
+  revokes every session in one statement and the existing lookups already refuse a suspended
+  company), monthly usage (orders, active accounts, storage fixed at 0 and flagged unmeasured), the
+  jobs page (counts, recent failures with their error, retry of a failed job) and a platform event
+  log; four platform-only `SECURITY DEFINER` functions; platform accounts sign in only with a
+  passkey (`platform_accounts`, `platform_passkeys`, `platform_sessions`, invited by
+  `python -m titlecrm.platform_account`); `job_failures` stores each failed attempt's error; the
+  import-linter contract keeps `tenants/queue.py` the only reader of the job tables (the counties
+  running check moved behind `tenants.job_running`); webauthn helpers moved to `core/passkeys.py`.
+  Deferred: real storage measurement, plan catalogue and billing (S1), platform account recovery and
+  passkey management, impersonation (BE-34).
 - **BE-33 · Retire web/server** · depends on frontend D4 · **Not started**
   Once every navigation group reads from the backend, delete `web/server`; the backend owns migrations
   and RLS.

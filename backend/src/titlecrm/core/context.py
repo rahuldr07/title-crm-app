@@ -79,6 +79,10 @@ class RequestContext:
             raise Forbidden("auth.passkey_required", PASSKEY_NEEDED)
         raise Forbidden("permissions.missing", f"This needs the {capability} permission.")
 
+    def require_platform(self) -> None:
+        if self.scope is not Scope.PLATFORM:
+            raise Forbidden("platform.only", "This is for platform staff only.")
+
     def require_step_up(self) -> None:
         if self.stepped_up_at is None or self.now - self.stepped_up_at >= STEP_UP:
             raise Unauthorized(

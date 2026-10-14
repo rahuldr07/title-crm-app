@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import OPTIONS, create_engine, transaction
+from titlecrm.core.models import JobFailure
 
 log = logging.getLogger("titlecrm.jobs")
 
@@ -29,6 +30,7 @@ type JobFunction = Callable[..., Awaitable[None]]
 
 ENGINE: ContextVar[AsyncEngine | None] = ContextVar("jobs_engine", default=None)
 STALLED_AFTER_SECONDS = 120
+ERROR_LENGTH = 500
 ATTEMPTS: dict[str, int] = {}
 
 
@@ -78,8 +80,9 @@ def task(
             )
             try:
                 await checked(Work(ctx, ENGINE.get() or default_engine()), **facts)
-            except Exception:
+            except Exception as error:
                 final = job.attempts + 1 >= attempts
+                await note_failure(job, name, final, error)
                 log.exception(
                     "job %s %s failed on attempt %s%s",
                     name,
@@ -101,6 +104,24 @@ def task(
         return function
 
     return register
+
+
+async def note_failure(job: Job, name: str, final: bool, error: Exception) -> None:
+    platform = RequestContext(scope=Scope.PLATFORM, actor=SystemActor(name))
+    message = f"{type(error).__name__}: {error}"[:ERROR_LENGTH]
+    try:
+        async with transaction(ENGINE.get() or default_engine(), platform) as ctx:
+            ctx.db.add(
+                JobFailure(
+                    job_id=job.id or 0,
+                    task_name=name,
+                    attempt=job.attempts + 1,
+                    gave_up=final,
+                    error=message,
+                )
+            )
+    except Exception:
+        log.exception("could not record the failure of job %s %s", name, job.id)
 
 
 def _encode(name: str, key: str, value: object) -> str | int:

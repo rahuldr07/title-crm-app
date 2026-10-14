@@ -2,11 +2,14 @@ from uuid import UUID
 
 from sqlalchemy import update
 
+from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.crypto import unseal
+from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work, task
 from titlecrm.infrastructure import email
 from titlecrm.modules.auth.emails import filled
 from titlecrm.modules.auth.models import AuthEmail
+from titlecrm.modules.auth.service import send_first_invite
 
 
 @task("auth.send_email", attempts=6)
@@ -33,3 +36,12 @@ async def send_email(work: Work, email_id: UUID) -> None:
             .where(AuthEmail.id == email_id, AuthEmail.sent_at.is_(None))
             .values(sent_at=ctx.now, sealed_token=None, provider_id=provider)
         )
+
+
+@task("auth.first_invite", attempts=5)
+async def first_invite(work: Work, company: UUID) -> None:
+    scoped = RequestContext(
+        scope=Scope.TENANT, actor=SystemActor("auth.first_invite"), tenant_id=company
+    )
+    async with transaction(work.engine, scoped) as ctx:
+        await send_first_invite(ctx)

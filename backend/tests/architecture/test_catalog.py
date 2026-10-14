@@ -10,6 +10,13 @@ from titlecrm.metadata import metadata
 TABLES = metadata().tables
 SELF_SCOPED = {"tenants": "id"}
 GLOBAL = {"capabilities"}
+PLATFORM = {
+    "platform_accounts",
+    "platform_passkeys",
+    "platform_sessions",
+    "platform_events",
+    "job_failures",
+}
 VIEWS = {"capability_sources": "read", "effective_capabilities": "read"}
 DEFINERS = {
     "purge_logs",
@@ -24,6 +31,10 @@ DEFINERS = {
     "challenge_by_token",
     "link_by_token",
     "extend_audit_partitions",
+    "platform_tenants",
+    "platform_change_plan",
+    "platform_set_status",
+    "platform_usage",
 }
 PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")
@@ -48,7 +59,9 @@ def db(owner: Engine) -> Iterator[Connection]:
 
 def test_every_table_is_scoped_to_a_company_or_declared_global() -> None:
     assert [
-        name for name, table in TABLES.items() if not tenant_column(table) and name not in GLOBAL
+        name
+        for name, table in TABLES.items()
+        if not tenant_column(table) and name not in GLOBAL | PLATFORM
     ] == []
 
 

@@ -5,10 +5,10 @@ from sqlalchemy import Row, delete, exists, func, select, update
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound, TooMany, refused
+from titlecrm.core.passkeys import registered, registration
 from titlecrm.core.security import record
 from titlecrm.modules.auth import challenges, emails
 from titlecrm.modules.auth.challenges import AuthenticatorSetup, issue_recovery_codes
-from titlecrm.modules.auth.factors import registered, registration
 from titlecrm.modules.auth.flows import lock_own, revoke_links, signed_in_account
 from titlecrm.modules.auth.links import recent_emails
 from titlecrm.modules.auth.models import (

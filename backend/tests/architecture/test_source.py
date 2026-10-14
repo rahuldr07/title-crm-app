@@ -34,7 +34,7 @@ def missing_require(source: str, exported: set[str] | None = None) -> list[str]:
             and isinstance(call.func, ast.Attribute)
             and isinstance(call.func.value, ast.Name)
             and call.func.value.id == "ctx"
-            and call.func.attr == "require"
+            and call.func.attr in {"require", "require_platform"}
         ):
             found.append(node.name)
     return found

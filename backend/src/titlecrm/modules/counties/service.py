@@ -1,7 +1,7 @@
 from datetime import time
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
@@ -19,13 +19,10 @@ from titlecrm.modules.counties.schemas import (
     LinkCreate,
     LinkOut,
 )
+from titlecrm.modules.tenants import job_running
 
 CHECK_JOB = "counties.check_links"
 MAX_LINKS = 2000
-RUNNING = text(
-    "SELECT EXISTS (SELECT 1 FROM procrastinate.procrastinate_jobs"
-    " WHERE task_name = :job AND status = 'doing' AND args ->> 'tenant_id' = :tenant)"
-)
 EVERY_DAY = 0b1111111
 NIGHTLY = time(2, 0)
 
@@ -162,6 +159,6 @@ async def remove_link(ctx: RequestContext, county_id: UUID, link_id: UUID) -> No
 async def run_link_check(ctx: RequestContext) -> None:
     ctx.require("counties.manage")
     await ctx.set_command("counties.run_link_check")
-    if await ctx.db.scalar(RUNNING, {"job": CHECK_JOB, "tenant": str(ctx.tenant_id)}):
+    if await job_running(ctx, CHECK_JOB):
         return
     await defer(ctx, CHECK_JOB, queueing_lock=f"{CHECK_JOB}:{ctx.tenant_id}")
