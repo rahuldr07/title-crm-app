@@ -34,6 +34,7 @@ from titlecrm.modules.clients.router import clients_router, products_router, rat
 from titlecrm.modules.company.router import router as company_router
 from titlecrm.modules.company.router import statuses_router
 from titlecrm.modules.counties.router import router as counties_router
+from titlecrm.modules.orders.router import quality_router
 from titlecrm.modules.orders.router import router as orders_router
 from titlecrm.modules.permissions import capabilities_of
 from titlecrm.modules.permissions.router import router as permissions_router
@@ -120,6 +121,7 @@ def create_app() -> FastAPI:
     app.include_router(sla_router)
     app.include_router(sla_settings_router)
     app.include_router(orders_router)
+    app.include_router(quality_router)
     app.add_middleware(CrossSiteMiddleware)
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(FloodLimitMiddleware)

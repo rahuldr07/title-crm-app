@@ -1,7 +1,9 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
+from uuid import UUID
 
 from titlecrm.core.money import USD_CENTS
 from titlecrm.core.refusal import Refusal, RefusalKind
@@ -42,6 +44,7 @@ class EventKind(StrEnum):
     MOVED = "moved"
     CANCELLED = "cancelled"
     REOPENED = "reopened"
+    RATED = "rated"
 
 
 MAIN = "main"
@@ -426,4 +429,167 @@ def reopen(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> Chang
         stage_owning(statuses, target.code),
         seen.reason,
         seen.note,
+    )
+
+
+CHECKED = {Stage.SEARCH_QC: Stage.SEARCH, Stage.TYPING_QC: Stage.TYPING}
+CHECKER_OF = {stage: checker for checker, stage in CHECKED.items()}
+RATED_STAGES = tuple(CHECKED.values())
+CRITERIA = ("accuracy", "completeness", "format")
+DEFECT_AT = 3
+SCORE_MIN = 1
+SCORE_MAX = 5
+CENT = Decimal("0.01")
+PERCENT = Decimal(100)
+
+
+@dataclass(frozen=True, slots=True)
+class Scores:
+    accuracy: int
+    completeness: int
+    format: int
+
+    def values(self) -> tuple[int, int, int]:
+        return (self.accuracy, self.completeness, self.format)
+
+
+@dataclass(frozen=True, slots=True)
+class RateFacts:
+    order_status: str
+    rater: UUID
+    work_finished: bool
+    rated: UUID | None
+    checker_status: StageStatus
+    checker_finisher: UUID | None
+
+
+@dataclass(frozen=True, slots=True)
+class Worked:
+    finisher: UUID | None
+    rated: UUID | None
+    rater: UUID | None
+    checker_finisher: UUID | None
+
+
+@dataclass(frozen=True, slots=True)
+class Summary:
+    count: int
+    accuracy: Decimal | None
+    completeness: Decimal | None
+    format: Decimal | None
+    overall: Decimal | None
+    defects: int
+    defect_rate: Decimal | None
+
+
+def _forbidden(code: str, detail: str) -> Refusal:
+    return Refusal(RefusalKind.FORBIDDEN, code, detail)
+
+
+def check_scores(scores: Scores) -> Refusal | None:
+    if any(not SCORE_MIN <= value <= SCORE_MAX for value in scores.values()):
+        return _invalid("quality.score_range", "Every score is a whole number from 1 to 5.")
+    return None
+
+
+def check_threshold(threshold: int) -> Refusal | None:
+    if not SCORE_MIN <= threshold < SCORE_MAX:
+        return _invalid("quality.threshold_range", "A defect line is a score from 1 to 4.")
+    return None
+
+
+def overall(scores: Scores) -> Decimal:
+    return (Decimal(sum(scores.values())) / 3).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def is_defect(scores: Scores, threshold: int = DEFECT_AT) -> bool:
+    return min(scores.values()) <= threshold
+
+
+def lowest(scores: Scores) -> str | None:
+    floor = min(scores.values())
+    if floor >= SCORE_MAX:
+        return None
+    return CRITERIA[scores.values().index(floor)]
+
+
+def rate_unfinished() -> Refusal:
+    return _conflict(
+        "quality.nothing_to_rate",
+        "The stage has not been finished by anyone yet, so there is nothing to rate.",
+    )
+
+
+def rate(facts: RateFacts) -> Refusal | None:
+    if facts.order_status == CANCELED:
+        return _conflict("orders.locked", "A canceled order cannot be changed.")
+    if not facts.work_finished or facts.rated is None:
+        return rate_unfinished()
+    if facts.checker_status not in (StageStatus.IN_PROGRESS, StageStatus.FINISHED):
+        return _conflict(
+            "quality.qc_not_open",
+            "A stage is rated while its QC stage is open, before the QC stage finishes.",
+        )
+    if facts.rater == facts.rated:
+        return _forbidden(
+            "quality.self_rating", "That stage is your own work, and nobody rates their own stage."
+        )
+    if facts.checker_status is StageStatus.FINISHED and facts.checker_finisher != facts.rater:
+        return _forbidden(
+            "quality.not_qc_finisher",
+            "Only the person who finished the QC stage can change its rating.",
+        )
+    return None
+
+
+def unrated(
+    checkers: tuple[Stage, ...],
+    finishing_now: frozenset[Stage],
+    mover: UUID | None,
+    held: Mapping[Stage, Worked],
+) -> list[Stage]:
+    missing: list[Stage] = []
+    for checker in checkers:
+        stage = CHECKED[checker]
+        work = held.get(stage)
+        closer = mover if checker in finishing_now else work.checker_finisher if work else None
+        counts = (
+            work is not None
+            and work.finisher is not None
+            and work.rated == work.finisher
+            and work.rater is not None
+            and work.rater != work.finisher
+            and work.rater == closer
+        )
+        if not counts:
+            missing.append(stage)
+    return missing
+
+
+def rating_required(missing: list[Stage]) -> Refusal | None:
+    if not missing:
+        return None
+    names = ", ".join(stage.value for stage in missing)
+    return _conflict(
+        "quality.rating_required",
+        f"QC ratings are required before this move, and {names} has no rating from someone"
+        " other than the person who worked it.",
+    )
+
+
+def _average(total: int, count: int, per: int) -> Decimal:
+    return (Decimal(total) / (count * per)).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def summarize(count: int, accuracy: int, completeness: int, format: int, defects: int) -> Summary:
+    if count == 0:
+        return Summary(0, None, None, None, None, 0, None)
+    return Summary(
+        count,
+        _average(accuracy, count, 1),
+        _average(completeness, count, 1),
+        _average(format, count, 1),
+        _average(accuracy + completeness + format, count, 3),
+        defects,
+        (Decimal(defects) * PERCENT / count).quantize(CENT, rounding=ROUND_HALF_UP),
     )

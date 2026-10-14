@@ -13,6 +13,7 @@ from tests.conftest import provision
 from tests.permissions.conftest import (
     ADMIN,
     LEAD,
+    STAFF,
     company,
     grant,
     held,
@@ -63,7 +64,11 @@ async def test_a_new_company_gets_admin_lead_and_staff_roles(
 async def test_default_grants_follow_the_owner_decisions(
     company_engine: AsyncEngine, tenant: UUID
 ) -> None:
-    assert await role_grants(company_engine, tenant) == {"admin": set(ADMIN), "lead": set(LEAD)}
+    assert await role_grants(company_engine, tenant) == {
+        "admin": set(ADMIN),
+        "lead": set(LEAD),
+        "staff": set(STAFF),
+    }
 
 
 async def test_joining_the_admin_role_is_all_a_first_account_needs(
@@ -83,7 +88,7 @@ async def test_a_role_grant_reaches_its_members_only(
     await join_role(company_engine, tenant, lead, BuiltinRole.LEAD)
     await join_role(company_engine, tenant, other, BuiltinRole.STAFF)
     assert await held(company_engine, tenant, lead) == LEAD
-    assert await held(company_engine, tenant, other) == frozenset()
+    assert await held(company_engine, tenant, other) == STAFF
 
 
 async def test_a_deny_in_one_department_beats_an_allow_in_another(

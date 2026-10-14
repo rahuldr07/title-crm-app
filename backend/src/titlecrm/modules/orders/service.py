@@ -3,6 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.counters import next_number
@@ -19,7 +20,20 @@ from titlecrm.modules.orders.loading import (
     present_detail,
     state_of,
 )
-from titlecrm.modules.orders.models import Order, OrderEvent, OrderStage
+from titlecrm.modules.orders.models import (
+    Order,
+    OrderEvent,
+    OrderRating,
+    OrderRatingRevision,
+    OrderStage,
+    QualitySettings,
+)
+from titlecrm.modules.orders.ratings import (
+    missing_ratings,
+    present_rating,
+    quality_row,
+    settings_out,
+)
 from titlecrm.modules.orders.schemas import (
     OrderCancel,
     OrderCreate,
@@ -27,6 +41,10 @@ from titlecrm.modules.orders.schemas import (
     OrderMove,
     OrderOut,
     OrderReopen,
+    QualitySettingsOut,
+    QualitySettingsUpdate,
+    RatingCreate,
+    RatingOut,
 )
 from titlecrm.modules.sla import Promised, SlaCalendar, load_calendar, promised_hours
 
@@ -253,6 +271,11 @@ async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> Or
     )
     if isinstance(change, Refusal):
         raise refused(change)
+    unrated = await missing_ratings(
+        ctx, order.id, change.finish_stages, change.status == rules.SENT
+    )
+    if unrated is not None:
+        raise refused(unrated)
     return await _apply(ctx, order, change, rules.EventKind.MOVED)
 
 
@@ -285,3 +308,101 @@ async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -
     order.reopen_note = body.note
     order.delivered_at = None
     return await _apply(ctx, order, change, rules.EventKind.REOPENED)
+
+
+async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) -> RatingOut:
+    ctx.require("quality.rate")
+    await ctx.set_command("quality.rate")
+    order = await lock_order(ctx, order_id)
+    stage = rules.Stage(body.stage.value)
+    held = {
+        s.stage: s
+        for s in await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order.id))
+    }
+    work, checker = held[stage], held[rules.CHECKER_OF[stage]]
+    current = await ctx.db.scalar(
+        select(OrderRating).where(OrderRating.order_id == order.id, OrderRating.stage == stage)
+    )
+    scores = rules.Scores(body.accuracy, body.completeness, body.format)
+    threshold = (await quality_row(ctx)).defect_threshold
+    refusal = (
+        rules.rate(
+            rules.RateFacts(
+                order.status_code,
+                ctx.user_id or UUID(int=0),
+                work.status is rules.StageStatus.FINISHED,
+                work.finished_by_id,
+                checker.status,
+                checker.finished_by_id,
+            )
+        )
+        or rules.check_scores(scores)
+        or rules.check_threshold(threshold)
+    )
+    rated = work.finished_by_id
+    if refusal is not None or rated is None:
+        raise refused(refusal or rules.rate_unfinished())
+    figures = {
+        "rater_id": ctx.user_id,
+        "accuracy": scores.accuracy,
+        "completeness": scores.completeness,
+        "format": scores.format,
+        "overall": rules.overall(scores),
+        "defect": rules.is_defect(scores, threshold),
+        "note": body.note,
+        "rated_at": ctx.now,
+    }
+    if current is None:
+        current = OrderRating(
+            tenant_id=ctx.tenant_id,
+            order_id=order.id,
+            stage=stage,
+            rated_id=rated,
+            revision=1,
+            **figures,
+        )
+        ctx.db.add(current)
+    else:
+        ctx.db.add(
+            OrderRatingRevision(
+                tenant_id=ctx.tenant_id,
+                rating_id=current.id,
+                revision=current.revision,
+                **{name: getattr(current, name) for name in figures},
+            )
+        )
+        for name, value in figures.items():
+            setattr(current, name, value)
+        current.rated_id = rated
+        current.revision += 1
+    await ctx.db.flush()
+    await _record(
+        ctx,
+        order.id,
+        rules.EventKind.RATED,
+        note=body.note,
+        data={
+            "stage": stage.value,
+            "overall": f"{figures['overall']:.2f}",
+            "defect": figures["defect"],
+            "revision": current.revision,
+        },
+    )
+    return await present_rating(ctx, current)
+
+
+async def change_quality_settings(
+    ctx: RequestContext, body: QualitySettingsUpdate
+) -> QualitySettingsOut:
+    ctx.require("settings.workflow.manage")
+    await ctx.set_command("quality.change_settings")
+    await ctx.db.execute(
+        insert(QualitySettings)
+        .values(tenant_id=ctx.tenant_id)
+        .on_conflict_do_nothing(index_elements=["tenant_id"])
+    )
+    row = await quality_row(ctx)
+    for name, value in body.model_dump(exclude_none=True).items():
+        setattr(row, name, value)
+    await ctx.db.flush()
+    return settings_out(row)
