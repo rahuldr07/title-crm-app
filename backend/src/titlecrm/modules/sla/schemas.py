@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
-from titlecrm.core.schemas import Text
+from titlecrm.core.schemas import Text, WholeNumber
 from titlecrm.modules.sla.rules import ClockMode, SlaStanding
 
 
@@ -14,19 +14,19 @@ def _not_bool(value: Any) -> Any:
 
 
 Clock24 = Annotated[Text, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
-Bps = Annotated[int, Field(ge=0, le=10000)]
-Weekday = Annotated[int, Field(ge=1, le=7)]
+Bps = Annotated[WholeNumber, Field(ge=0, le=10000)]
+Weekday = Annotated[WholeNumber, Field(ge=1, le=7)]
 TierName = Literal["standard", "priority", "rush"]
 
 
 class PromiseRuleCreate(BaseModel):
     client_id: UUID | None = None
     product_id: UUID | None = None
-    promise_hours: Annotated[int, Field(ge=1, le=720)]
+    promise_hours: Annotated[WholeNumber, Field(ge=1, le=720)]
 
 
 class PromiseRuleUpdate(BaseModel):
-    promise_hours: Annotated[int, Field(ge=1, le=720)]
+    promise_hours: Annotated[WholeNumber, Field(ge=1, le=720)]
 
 
 class PromiseRuleOut(BaseModel):

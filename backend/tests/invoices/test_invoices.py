@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.company.test_company import problem
 from tests.conftest import provision
-from tests.orders.test_orders import ORDERS, PEOPLE, create, move, seed
+from tests.orders.test_orders import ORDERS, PEOPLE, create, move, seed, waive_ratings
 from tests.orders.test_orders import admin as order_admin
 from tests.permissions.conftest import person
 from titlecrm.core.context import RequestContext, Scope, UserActor
@@ -51,6 +51,7 @@ def admin(served: tuple[FastAPI, TestClient], tenant: UUID, *capabilities: str) 
 
 
 def deliver(http: TestClient, ids: dict[str, str]) -> dict[str, Any]:
+    waive_ratings(http)
     order = create(http, ids)
     for to in PIPELINE:
         moved = move(http, order, to)

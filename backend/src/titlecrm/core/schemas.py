@@ -55,6 +55,15 @@ Money = Annotated[
 
 
 Text = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$")]
+
+
+def not_bool(value: object) -> object:
+    if isinstance(value, bool):
+        raise ValueError("a whole number, not true or false")
+    return value
+
+
+WholeNumber = Annotated[int, BeforeValidator(not_bool)]
 Instant = Annotated[AwareDatetime, Strict(), AfterValidator(lambda value: value.astimezone(UTC))]
 Day = Annotated[date, Strict()]
 

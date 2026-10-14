@@ -4929,11 +4929,11 @@ paths:
       summary: Change Permissions
       operationId: permissions_change_permissions
       requestBody:
-        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PermissionChangeCreate'
+        required: true
       responses:
         '201':
           description: Successful Response
@@ -4941,109 +4941,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PermissionChangeOut'
-        '400':
-          description: Bad Request
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '401':
-          description: Unauthorized
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '403':
-          description: Forbidden
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '404':
-          description: Not Found
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '409':
-          description: Conflict
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '410':
-          description: Gone
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '413':
-          description: Content Too Large
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '422':
-          description: Unprocessable Content
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '429':
-          description: Too Many Requests
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '500':
-          description: Internal Server Error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-    get:
-      tags:
-      - permissions
-      summary: Changes
-      operationId: permissions_changes
-      parameters:
-      - name: before_at
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Before At
-      - name: before_id
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Before Id
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 200
-          minimum: 1
-          default: 50
-          title: Limit
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ChangeEntryOut'
-                title: Response Permissions Changes
         '400':
           description: Bad Request
           content:
@@ -5439,6 +5336,110 @@ paths:
                   $ref: '#/components/schemas/CapabilityOut'
                 type: array
                 title: Response Permissions Capabilities
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/changes/history:
+    get:
+      tags:
+      - permissions
+      summary: Changes
+      operationId: permissions_changes
+      parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChangeEntryOut'
+                title: Response Permissions Changes
         '400':
           description: Bad Request
           content:
@@ -16523,14 +16524,14 @@ components:
       properties:
         stale_warn_days:
           type: integer
-          maximum: 365.0
-          minimum: 1.0
           title: Stale Warn Days
+          ge: 1
+          le: 365
         stale_bad_days:
           type: integer
-          maximum: 730.0
-          minimum: 2.0
           title: Stale Bad Days
+          ge: 2
+          le: 730
       type: object
       required:
       - stale_warn_days
@@ -18078,9 +18079,9 @@ components:
           title: Product Id
         promise_hours:
           type: integer
-          maximum: 720.0
-          minimum: 1.0
           title: Promise Hours
+          ge: 1
+          le: 720
       type: object
       required:
       - promise_hours
@@ -18117,9 +18118,9 @@ components:
       properties:
         promise_hours:
           type: integer
-          maximum: 720.0
-          minimum: 1.0
           title: Promise Hours
+          ge: 1
+          le: 720
       type: object
       required:
       - promise_hours
@@ -18144,9 +18145,9 @@ components:
           title: Rating Required
         defect_threshold:
           type: integer
-          maximum: 4.0
-          minimum: 1.0
           title: Defect Threshold
+          ge: 1
+          le: 4
       type: object
       title: QualitySettingsUpdate
     RateCardCreate:
@@ -18303,19 +18304,19 @@ components:
           $ref: '#/components/schemas/RatingStage'
         accuracy:
           type: integer
-          maximum: 5.0
-          minimum: 1.0
           title: Accuracy
+          ge: 1
+          le: 5
         completeness:
           type: integer
-          maximum: 5.0
-          minimum: 1.0
           title: Completeness
+          ge: 1
+          le: 5
         format:
           type: integer
-          maximum: 5.0
-          minimum: 1.0
           title: Format
+          ge: 1
+          le: 5
         note:
           anyOf:
           - type: string
@@ -18978,29 +18979,29 @@ components:
       properties:
         search:
           type: integer
-          maximum: 10000.0
-          minimum: 0.0
           title: Search
+          ge: 0
+          le: 10000
         search_qc:
           type: integer
-          maximum: 10000.0
-          minimum: 0.0
           title: Search Qc
+          ge: 0
+          le: 10000
         typing:
           type: integer
-          maximum: 10000.0
-          minimum: 0.0
           title: Typing
+          ge: 0
+          le: 10000
         typing_qc:
           type: integer
-          maximum: 10000.0
-          minimum: 0.0
           title: Typing Qc
+          ge: 0
+          le: 10000
         rts:
           type: integer
-          maximum: 10000.0
-          minimum: 0.0
           title: Rts
+          ge: 0
+          le: 10000
       type: object
       required:
       - search
@@ -19013,29 +19014,29 @@ components:
       properties:
         search:
           type: integer
-          maximum: 10000.0
-          minimum: 0.0
           title: Search
+          ge: 0
+          le: 10000
         search_qc:
           type: integer
-          maximum: 10000.0
-          minimum: 0.0
           title: Search Qc
+          ge: 0
+          le: 10000
         typing:
           type: integer
-          maximum: 10000.0
-          minimum: 0.0
           title: Typing
+          ge: 0
+          le: 10000
         typing_qc:
           type: integer
-          maximum: 10000.0
-          minimum: 0.0
           title: Typing Qc
+          ge: 0
+          le: 10000
         rts:
           type: integer
-          maximum: 10000.0
-          minimum: 0.0
           title: Rts
+          ge: 0
+          le: 10000
       type: object
       required:
       - search
@@ -19143,8 +19144,8 @@ components:
           anyOf:
           - items:
               type: integer
-              maximum: 7.0
-              minimum: 1.0
+              ge: 1
+              le: 7
             type: array
             maxItems: 7
             minItems: 1
@@ -19311,10 +19312,10 @@ components:
           - '2026-10-02'
         daily_target_count:
           type: integer
-          maximum: 200.0
-          minimum: 0.0
           title: Daily Target Count
           default: 10
+          ge: 0
+          le: 200
         department_ids:
           items:
             type: string
@@ -19559,9 +19560,9 @@ components:
           - '2026-10-02'
         daily_target_count:
           type: integer
-          maximum: 200.0
-          minimum: 0.0
           title: Daily Target Count
+          ge: 0
+          le: 200
         department_ids:
           items:
             type: string

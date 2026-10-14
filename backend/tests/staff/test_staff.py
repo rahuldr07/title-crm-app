@@ -181,7 +181,7 @@ async def test_capabilities_are_checked_on_every_route(
         ("get", DEPARTMENTS),
         ("get", ROLES),
         ("get", "/api/permissions/capabilities"),
-        ("get", "/api/permissions/changes"),
+        ("get", "/api/permissions/changes/history"),
     ):
         assert problem(getattr(http, method)(path)) == (403, "permissions.missing"), path
     for path, body in (
@@ -660,13 +660,16 @@ async def test_capabilities_and_changes_are_listed(
                 "reason": reason,
             },
         )
-    page = http.get("/api/permissions/changes", params={"limit": 1}).json()
+    page = http.get("/api/permissions/changes/history", params={"limit": 1}).json()
     assert [p["reason"] for p in page] == ["second"]
     nxt = http.get(
-        "/api/permissions/changes",
+        "/api/permissions/changes/history",
         params={"limit": 5, "before_at": page[0]["at"], "before_id": page[0]["id"]},
     ).json()
     assert [p["reason"] for p in nxt] == ["first"]
     assert (
-        http.get("/api/permissions/changes", params={"before_id": page[0]["id"]}).status_code == 422
+        http.get(
+            "/api/permissions/changes/history", params={"before_id": page[0]["id"]}
+        ).status_code
+        == 422
     )

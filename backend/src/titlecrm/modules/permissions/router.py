@@ -69,7 +69,7 @@ async def capabilities(ctx: Query) -> list[CapabilityOut]:
     return await queries.capabilities(ctx)
 
 
-@router.get("/changes")
+@router.get("/changes/history")
 async def changes(
     wanted: Annotated[ChangeFilter, fastapi.Query()], ctx: Query
 ) -> list[ChangeEntryOut]:

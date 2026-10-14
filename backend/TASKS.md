@@ -429,7 +429,7 @@ of the task can start without it.
   and `grants.department_id` to `departments`; account disabling and custom-role deletion take the
   `permissions:<company>` lock and run `permissions.rules.check_managers` on the effective set read
   inside a SAVEPOINT, as the change command does; role create, rename and delete, and the roles,
-  catalog and change-history reads (`GET /api/permissions/roles`, `/capabilities`, `/changes`).
+  catalog and change-history reads (`GET /api/permissions/roles`, `/capabilities`, `/changes/history`).
 - **BE-14 · Clients, rates and SLA settings** · depends on BE-12 · **In review**
   Clients and products; effective-dated rate cards by client × product with tier surcharges; client
   promise rules; stage budgets (percentages of the time left after the buffer); clock settings and
