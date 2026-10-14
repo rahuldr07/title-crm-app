@@ -25,7 +25,7 @@ export function Sidebar({
   drawer: Drawer
   onClose: () => void
 }) {
-  const { me, tenant, switchTenant, roleLabel, setNavOpen, memberships } = useSession()
+  const { me, tenant, switchTenant, roleLabel, setNavOpen, memberships, identity } = useSession()
   const seeded = useWorkspaces()
   const leads = useLeads()
   const counts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length }
@@ -39,7 +39,9 @@ export function Sidebar({
     navigate({ to: `/${route}` })
   }
 
-  const workspaces = memberships.length
+  const workspaces = identity
+    ? [{ id: tenant.id, name: tenant.name, plan: tenant.plan }]
+    : memberships.length
     ? memberships.map((m) => ({ id: m.id, name: m.name, plan: m.plan }))
     : seeded.map((t) => ({ id: t.id, name: t.name, plan: t.plan }))
 

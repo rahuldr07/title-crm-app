@@ -1,11 +1,13 @@
-import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { SEEDED_TENANT_ID, useWorkspaces } from '@/domain/company/company'
 import type { Person, Tenant } from '@/data/types'
 import { newPerson } from '@/domain/people/people'
 import { authorityFor, can as canFor, roleName, setServerAuthority, useAuthority } from './permissions'
 import { endSession as endApiSession, fetchMe, fetchMemberships, type Membership } from '@/shared/lib/api'
-import { fetchAccount, signOut as endAccountSession, type Account } from './auth.api'
+import { fetchAccount, pollAccount, signOut as endAccountSession, type Account } from './auth.api'
+import { capabilitiesFor, roleKindFor, roleLabelFor } from './serverCaps'
+import { clearLastSeen, readLastSeen, writeLastSeen, type LastSeen } from './lastSeen'
 import { AppError } from '@/shared/lib/errors'
 import { announceSignOut, onSignOutElsewhere } from './crossTab'
 import { onUnauthorized } from '@/shared/lib/http/client'
@@ -31,7 +33,7 @@ interface SessionValue {
   serverAnswered: boolean
   memberships: Membership[]
   account: Account | null
-  refreshAccount: () => Promise<void>
+  identity: LastSeen | null
   signInAs: (id: string) => void
   signOut: () => Promise<void>
   switchTenant: (id: string) => void
@@ -45,6 +47,8 @@ const SessionContext = createContext<SessionValue | null>(null)
 
 const isServerTenantId = (id: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+
+const POLL_MS = 60_000
 
 const NO_TENANT: Tenant = { id: '', name: '', plan: '', state: '' }
 
@@ -88,19 +92,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     staleTime: 5 * 60_000,
   })
   const locked = account.error instanceof AppError && account.error.idle
-  const [lastAccount, setLastAccount] = useState<Account | null>(null)
-  if (account.data && account.data !== lastAccount) setLastAccount(account.data)
-  const known = account.data ?? (locked ? lastAccount : null)
-  const onBackend = account.isSuccess
+  const [seen, setSeen] = useState<LastSeen | null>(readLastSeen)
+  const fresh = account.data
+  if (fresh && (seen?.account_id !== fresh.account_id || seen.name !== fresh.name || seen.email !== fresh.email || seen.company_name !== fresh.company_name || seen.tenant_id !== fresh.tenant_id)) {
+    setSeen({ account_id: fresh.account_id, tenant_id: fresh.tenant_id, email: fresh.email, name: fresh.name, company_name: fresh.company_name })
+  }
   const backendAnswered = account.error instanceof AppError && account.error.status === 401
   const unreachable = account.error instanceof AppError && account.error.status === 0
+  const ended = backendAnswered && !locked
+  const known = ended ? null : (account.data ?? null)
+  const identity = ended ? null : (known ? seen : locked ? seen : null)
+  const onBackend = known !== null
+  const answered = onBackend || backendAnswered
 
   const memberships = useQuery({
     queryKey: ['memberships'],
     queryFn: () => fetchMemberships(null),
     retry: false,
     staleTime: 5 * 60_000,
-    enabled: account.isError && !backendAnswered && !unreachable,
+    enabled: account.isError && account.data === undefined && !backendAnswered && !unreachable,
   })
 
   const tenantId = isServerTenantId(pickedTenantId)
@@ -114,47 +124,44 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     queryFn: () => fetchMe(header),
     retry: false,
     staleTime: 5 * 60_000,
-    enabled: header !== null,
+    enabled: header !== null && !onBackend && !identity,
   })
 
-  const serverCaps = me.data?.capabilities
+  const accountCaps = useMemo(() => (known ? capabilitiesFor(known.capabilities) : null), [known])
+  const serverCaps = accountCaps ?? me.data?.capabilities
 
   const bootstrapping =
     account.isPending ||
-    (account.isError && !backendAnswered && !unreachable && (memberships.isPending || (header !== null && me.isPending)))
+    (account.isError && account.data === undefined && !backendAnswered && !unreachable && (memberships.isPending || (header !== null && me.isPending)))
 
   const authState: AuthState = bootstrapping
     ? 'loading'
-    : onBackend || me.isSuccess
-      ? 'authenticated'
-      : locked
-        ? 'locked'
-        : meId
+    : locked
+      ? 'locked'
+      : onBackend || me.isSuccess
+        ? 'authenticated'
+        : meId && !backendAnswered
           ? 'demo'
           : 'anonymous'
 
   const staff = useStaff()
   const person = useMemo<Person>(() => {
+    if (identity) {
+      return {
+        ...newPerson(),
+        id: identity.account_id,
+        n: identity.name,
+        e: identity.email,
+        r: roleKindFor(accountCaps ?? []),
+      }
+    }
     const ref = me.data?.person?.ref
-    const email = known?.email.toLowerCase()
-    const byEmail = email ? staff.find((s) => (s.e ?? '').toLowerCase() === email) : undefined
-    const named = known ? { ...(staff.find((s) => s.r === 'admin') ?? newPerson()), n: known.name } : undefined
-    return (
-      byEmail ??
-      named ??
-      findPerson(staff, ref) ??
-      findPerson(staff, meId) ??
-      staff[0] ??
-      newPerson()
-    )
-  }, [known, me.data?.person?.ref, meId, staff])
+    return findPerson(staff, ref) ?? findPerson(staff, meId) ?? staff[0] ?? newPerson()
+  }, [identity, accountCaps, me.data?.person?.ref, meId, staff])
 
   const workspaces = useWorkspaces()
   const tenant = useMemo<Tenant>(() => {
-    if (known) {
-      const seeded = workspaces.find((t) => t.id === SEEDED_TENANT_ID)
-      return { id: SEEDED_TENANT_ID, name: known.company_name, plan: seeded?.plan ?? '', state: seeded?.state ?? '' }
-    }
+    if (identity) return { id: identity.tenant_id, name: identity.company_name, plan: '', state: '' }
     const fromServer = memberships.data?.find((t) => t.id === tenantId)
     if (fromServer) {
       return { id: fromServer.id, name: fromServer.name, plan: fromServer.plan, state: fromServer.state }
@@ -164,7 +171,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return { id: t.id, name: t.name, plan: t.plan, state: t.state }
     }
     return workspaces.find((t) => t.id === tenantId) ?? workspaces[0] ?? NO_TENANT
-  }, [known, memberships.data, me.data, tenantId, workspaces])
+  }, [identity, memberships.data, me.data, tenantId, workspaces])
 
   const themeOwner = authState === 'authenticated' || authState === 'demo' || authState === 'locked' ? person.id : null
   const ownTheme = useMemo(() => themeFor(themeOwner), [themeOwner])
@@ -178,9 +185,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     document.body.classList.toggle('navopen', navOpen)
   }, [navOpen])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setServerAuthority(serverCaps ? person.id : null, serverCaps ?? null)
   }, [serverCaps, person.id])
+
+  useEffect(() => {
+    if (known) writeLastSeen({ account_id: known.account_id, tenant_id: known.tenant_id, email: known.email, name: known.name, company_name: known.company_name })
+    else if (authState === 'anonymous') clearLastSeen()
+  }, [known, authState])
 
   useEffect(() => {
     setLogContext({ tenant: tenant.id || undefined, role: themeOwner ? person.r : undefined })
@@ -203,30 +215,57 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const forget = useCallback(async () => {
     endSeedSession()
+    clearLastSeen()
+    setSeen(null)
     setMeId(null)
     await queryClient.resetQueries()
   }, [queryClient])
 
+  const signedInOnServer = known !== null || identity !== null
+
   const signOut = useCallback(async () => {
-    await Promise.all([endAccountSession(), endApiSession()])
+    if (signedInOnServer) await endAccountSession()
+    else await endApiSession()
     announceSignOut()
     await forget()
-  }, [forget])
-
-  const refreshAccount = useCallback(async () => {
-    await queryClient.resetQueries({ queryKey: ['account'] })
-  }, [queryClient])
+  }, [forget, signedInOnServer])
 
   useEffect(() => onSignOutElsewhere(() => void forget()), [forget])
 
   useEffect(
     () =>
       onUnauthorized((error) => {
-        if (error.idle) void queryClient.invalidateQueries({ queryKey: ['account'] })
-        else void signOut()
+        if (error.idle) {
+          void queryClient.invalidateQueries({ queryKey: ['account'] })
+          return
+        }
+        announceSignOut()
+        void forget()
       }),
-    [signOut, queryClient],
+    [forget, queryClient],
   )
+
+  const watching = authState === 'authenticated' && known !== null
+
+  useEffect(() => {
+    if (!watching) return
+    const check = () => {
+      if (document.visibilityState === 'hidden') return
+      pollAccount()
+        .then((next) => queryClient.setQueryData(['account'], next))
+        .catch((error: unknown) => {
+          if (error instanceof AppError && error.status === 401) void queryClient.invalidateQueries({ queryKey: ['account'] })
+        })
+    }
+    const timer = setInterval(check, POLL_MS)
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [watching, queryClient])
 
   const value = useMemo<SessionValue>(
     () => ({
@@ -236,10 +275,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       navOpen,
       authority,
       authState,
-      serverAnswered: onBackend || backendAnswered || locked,
+      serverAnswered: answered || locked,
       memberships: memberships.data ?? [],
       account: known,
-      refreshAccount,
+      identity,
       signInAs,
       signOut,
       switchTenant: setTenantId,
@@ -250,9 +289,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       setNavOpen,
       can,
-      roleLabel: roleName(person.r),
+      roleLabel: accountCaps ? roleLabelFor(accountCaps) : roleName(person.r),
     }),
-    [person, tenant, theme, themeOwner, navOpen, authority, authState, onBackend, backendAnswered, locked, memberships.data, known, refreshAccount, signInAs, signOut, can],
+    [person, tenant, theme, themeOwner, navOpen, authority, authState, answered, locked, memberships.data, known, identity, accountCaps, signInAs, signOut, can],
   )
 
   return <SessionContext value={value}>{children}</SessionContext>

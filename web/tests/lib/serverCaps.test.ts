@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import { capabilitiesFor, landingFor, roleKindFor, roleLabelFor, routeOf } from '@/domain/auth/serverCaps'
+import { visitable } from '@/domain/auth/permissions'
+
+const OWNER = ['orders.view', 'orders.create', 'orders.move', 'pricing', 'clients.view', 'permissions.manage', 'company.view', 'company.manage', 'settings.workflow.manage']
+const READER = ['counties.view', 'clients.view']
+
+describe('capabilitiesFor', () => {
+  it('maps the server keys onto the keys the screens ask for', () => {
+    const caps = capabilitiesFor(OWNER)
+    for (const k of ['own', 'all', 'assign', 'qc', 'pricing', 'config', 'people', 'export']) expect(caps).toContain(k)
+  })
+  it('keeps the server keys themselves, so the server-backed groups still read them', () => {
+    expect(capabilitiesFor(OWNER)).toContain('clients.view')
+  })
+  it('gives a reader of reference data nothing beyond their own work', () => {
+    const caps = capabilitiesFor(READER)
+    expect(caps).toContain('own')
+    for (const k of ['all', 'pricing', 'people', 'config', 'assign']) expect(caps).not.toContain(k)
+  })
+  it('does not invent pricing', () => {
+    expect(capabilitiesFor(['orders.view', 'orders.move'])).not.toContain('pricing')
+  })
+})
+
+describe('roleKindFor and roleLabelFor', () => {
+  it('names the account from what it holds', () => {
+    expect(roleLabelFor(capabilitiesFor(OWNER))).toBe('Company admin')
+    expect(roleKindFor(capabilitiesFor(['orders.view']))).toBe('lead')
+    expect(roleLabelFor(capabilitiesFor(READER))).toBe('Staff')
+  })
+})
+
+describe('landingFor', () => {
+  const has = (caps: string[]) => capabilitiesFor(caps)
+  it('goes to next when the server capabilities allow the screen', () => {
+    expect(landingFor(has(OWNER), '/billing?x=1')).toBe('/billing?x=1')
+  })
+  it('falls back to the role landing when they do not', () => {
+    expect(landingFor(has(READER), '/billing')).toBe('/mywork')
+    expect(landingFor(has(['orders.view']), '/billing')).toBe('/dash')
+    expect(landingFor(has(OWNER), undefined)).toBe('/dash')
+  })
+  it('reads the route from a path with a query or fragment', () => {
+    expect(routeOf('/orders/4?tab=a#x')).toBe('orders')
+    expect(routeOf('/')).toBe('')
+  })
+})
+
+describe('visitable', () => {
+  it('asks only for the capability the route needs', () => {
+    const has = (k: string) => k === 'pricing'
+    expect(visitable(has, 'billing')).toBe(true)
+    expect(visitable(has, 'dash')).toBe(false)
+    expect(visitable(has, 'orders')).toBe(true)
+  })
+})

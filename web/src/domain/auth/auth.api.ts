@@ -1,6 +1,7 @@
 import { z } from 'zod/mini'
 import { http } from '@/shared/lib/http/client'
 import { clearCsrf } from '@/shared/lib/http/csrf'
+import { AppError } from '@/shared/lib/errors'
 
 const Step = z.object({ next: z.string(), methods: z.optional(z.array(z.string())) })
 
@@ -104,8 +105,14 @@ export const resendEmailCode = () => http.post('/auth/sign-in/email-code/resend'
 
 export const fetchAccount = () => http.get('/auth/me', { probe: true, schema: Account })
 
+export const pollAccount = () => http.get('/auth/me', { probe: true, poll: true, schema: Account })
+
 export async function signOut(): Promise<void> {
-  await http.post('/auth/sign-out', undefined, anonymous).catch(() => null)
+  try {
+    await http.post('/auth/sign-out', undefined, anonymous)
+  } catch (error) {
+    if (!(error instanceof AppError && error.status === 401)) throw error
+  }
   clearCsrf()
 }
 

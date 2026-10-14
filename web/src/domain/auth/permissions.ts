@@ -95,11 +95,14 @@ export function visibleNav(person: Person | undefined): NavGroup[] {
 
 export const routeNeeds = (route: string): string | null => NAVPERM[route] ?? null
 
-export function mayVisit(person: Person | undefined, route: string): boolean {
-  if (route === 'dash') return can(person, 'all')
+export function visitable(has: (capability: string) => boolean, route: string): boolean {
+  if (route === 'dash') return has('all')
   const need = routeNeeds(route)
-  return !need || can(person, need)
+  return !need || has(need)
 }
+
+export const mayVisit = (person: Person | undefined, route: string): boolean =>
+  visitable((k) => can(person, k), route)
 
 export const decidesOwn = (parties: readonly string[], deciderId: string): boolean =>
   parties.includes(deciderId)
