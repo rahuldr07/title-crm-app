@@ -49,3 +49,20 @@ export function downloadCSV(name: string, rows: CsvRow[]): CsvResult {
   }
   return result
 }
+
+export function downloadText(name: string, text: string, type = 'text/csv;charset=utf-8'): void {
+  try {
+    const blob = new Blob([text], { type })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = name
+    document.body.appendChild(a)
+    a.click()
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href)
+      a.remove()
+    }, 0)
+  } catch {
+    return
+  }
+}

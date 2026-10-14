@@ -25,6 +25,9 @@ import { RegisterTab } from '@/features/hrms/payroll/tabs/RegisterTab'
 import { RunTab, type PayrollTab as Tab } from '@/features/hrms/payroll/tabs/RunTab'
 import { bankFile } from './payrollFiles'
 import { Note } from '@/shared/ui/Layout'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { usePayrollBook } from '@/domain/payroll/payrollBook'
+import { ServerPayroll } from './server/ServerPayroll'
 
 function Payroll() {
   const navigate = useGo()
@@ -261,9 +264,18 @@ function Payroll() {
 }
 
 export default function PayrollRoute() {
+  const book = usePayrollBook()
   return (
-    <RequireCap cap="pricing">
-      <Payroll />
-    </RequireCap>
+    <ServerScreen
+      title="Payroll"
+      needs={['payroll.view']}
+      connected={book.server}
+      server={<ServerPayroll />}
+      seed={
+        <RequireCap cap="pricing">
+          <Payroll />
+        </RequireCap>
+      }
+    />
   )
 }
