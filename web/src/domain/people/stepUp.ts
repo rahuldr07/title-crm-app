@@ -22,3 +22,14 @@ export function stepUpFault(e: unknown): string {
   if (e instanceof AppError && e.status === 422) return 'That did not match. Check it and try again.'
   return e instanceof AppError ? e.message : 'Could not confirm it is you. Try again.'
 }
+
+export async function guarded<T>(confirm: () => Promise<boolean>, afterConfirm: () => Promise<unknown>, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (e) {
+    if (!needsStepUp(e)) throw e
+    if (!(await confirm())) throw e
+    await afterConfirm()
+    return await run()
+  }
+}

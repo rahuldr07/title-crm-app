@@ -10,12 +10,9 @@ import {
 } from 'react'
 import { toast } from 'sonner'
 import { Btn } from './Button'
+import { createModalSlot, type ModalSpec } from './modalSlot'
 
-export interface ModalSpec {
-  title: string
-  body: ReactNode
-  footer?: ReactNode
-}
+export type { ModalSpec }
 
 interface Layer extends ModalSpec {
   close: () => void
@@ -42,6 +39,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<ModalSpec | null>(null)
   const [layers, setLayers] = useState<Layer[]>([])
   const guard = useRef<(() => boolean) | null>(null)
+  const slot = useMemo(() => createModalSlot(setModal), [])
 
   const confirmLeave = useCallback(
     () =>
@@ -78,21 +76,21 @@ export function UiProvider({ children }: { children: ReactNode }) {
   )
 
   const closeModal = useCallback(() => {
-    if (!guard.current?.()) return setModal(null)
+    if (!guard.current?.()) return slot.close()
     void confirmLeave().then((leave) => {
-      if (leave) setModal(null)
+      if (leave) slot.close()
     })
-  }, [confirmLeave])
+  }, [confirmLeave, slot])
 
   const closeAll = useCallback(() => {
     guard.current = null
-    setModal(null)
+    slot.close()
     for (const layer of layers) layer.close()
-  }, [layers])
+  }, [layers, slot])
 
   const value = useMemo<UiValue>(
-    () => ({ modal, layers, guard, openModal: setModal, closeModal, closeAll, confirmLeave, toast }),
-    [modal, layers, closeModal, closeAll, confirmLeave],
+    () => ({ modal, layers, guard, openModal: slot.open, closeModal, closeAll, confirmLeave, toast }),
+    [modal, layers, slot, closeModal, closeAll, confirmLeave],
   )
 
   return <UiContext value={value}>{children}</UiContext>

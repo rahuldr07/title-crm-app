@@ -7,7 +7,7 @@ import { Note } from '@/shared/ui/Layout'
 import { Banner } from '@/shared/ui/Banner'
 import { useUi } from '@/shared/ui/UiProvider'
 import { stepUpWithCode, stepUpWithPassword, stepUpWithRecovery } from '@/domain/people/staff.api'
-import { STEP_UP_LABEL, needsStepUp, stepUpFault, stepUpProblem, type StepUpMethod } from '@/domain/people/stepUp'
+import { STEP_UP_LABEL, guarded, stepUpFault, stepUpProblem, type StepUpMethod } from '@/domain/people/stepUp'
 
 const CALL: Record<StepUpMethod, (value: string) => Promise<unknown>> = {
   password: stepUpWithPassword,
@@ -109,27 +109,23 @@ export function useStepUp(): StepUp {
           <StepUpForm
             why={why}
             onCancel={() => {
-              closeModal()
               resolve(false)
+              closeModal()
             }}
             onConfirmed={() => {
-              closeModal()
               resolve(true)
+              closeModal()
             }}
           />
         ),
+        onClose: () => resolve(false),
       })
     })
-  const guard = async <T,>(why: string, run: () => Promise<T>): Promise<T> => {
-    try {
-      return await run()
-    } catch (e) {
-      if (!needsStepUp(e)) throw e
-      const ok = await confirm(why)
-      if (!ok) throw e
-      await queryClient.invalidateQueries({ queryKey: ['account'] })
-      return await run()
-    }
-  }
+  const guard = <T,>(why: string, run: () => Promise<T>): Promise<T> =>
+    guarded(
+      () => confirm(why),
+      () => queryClient.invalidateQueries({ queryKey: ['account'] }),
+      run,
+    )
   return { confirm, guard }
 }
