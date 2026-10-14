@@ -994,6 +994,85 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/auth/proof-challenge:
+    get:
+      tags:
+      - auth
+      summary: Proof Challenge
+      operationId: auth_proof_challenge
+      parameters:
+      - name: purpose
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Purpose'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProofChallengeOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/auth/csrf:
     get:
       tags:
@@ -27199,6 +27278,13 @@ components:
             pattern: ^[^\x00]*$
           - type: 'null'
           title: Company
+        proof:
+          anyOf:
+          - type: string
+            maxLength: 8192
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Proof
       type: object
       required:
       - email
@@ -28363,6 +28449,13 @@ components:
           type: boolean
           title: Remember
           default: false
+        proof:
+          anyOf:
+          - type: string
+            maxLength: 8192
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Proof
       type: object
       required:
       - email
@@ -29313,6 +29406,22 @@ components:
       required:
       - promise_hours
       title: PromiseRuleUpdate
+    ProofChallengeOut:
+      properties:
+        required:
+          type: boolean
+          title: Required
+        challenge:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Challenge
+      type: object
+      required:
+      - required
+      - challenge
+      title: ProofChallengeOut
     PunchCreate:
       properties:
         direction:
@@ -29394,6 +29503,13 @@ components:
       - flag_reason
       - located
       title: PunchOut
+    Purpose:
+      type: string
+      enum:
+      - sign_in
+      - reset
+      - recovery
+      title: Purpose
     QualitySettingsOut:
       properties:
         rating_required:

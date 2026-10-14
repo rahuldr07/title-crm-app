@@ -13,6 +13,7 @@ class PasswordSignInCreate(BaseModel):
     password: Annotated[Text, Field(max_length=1024)]
     company: Annotated[Text, Field(max_length=100)] | None = None
     remember: StrictBool = False
+    proof: Annotated[Text, Field(max_length=8192)] | None = None
 
 
 class NextStepOut(BaseModel):
@@ -180,6 +181,12 @@ class RecoveryCompleteCreate(LinkPasswordCreate):
 class LinkRequestCreate(BaseModel):
     email: Annotated[Text, Field(max_length=320)]
     company: Annotated[Text, Field(max_length=100)] | None = None
+    proof: Annotated[Text, Field(max_length=8192)] | None = None
+
+
+class ProofChallengeOut(BaseModel):
+    required: bool
+    challenge: dict[str, Any] | None
 
 
 class PasswordResetCreate(LinkPasswordCreate):

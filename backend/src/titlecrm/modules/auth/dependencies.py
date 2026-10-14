@@ -13,6 +13,7 @@ from titlecrm.core.dependencies import Identity, identity
 from titlecrm.core.errors import Forbidden, Unauthorized
 from titlecrm.modules.auth.flows import LOOKUP, SIGNED_OUT, digest
 from titlecrm.modules.auth.guards import ClientFailures
+from titlecrm.modules.auth.proofs import Gate
 from titlecrm.modules.auth.rules import PASSKEY_METHOD, SessionState, due_for_touch, ended, idle
 
 COOKIE = "__Host-Http-tcrm_sid"
@@ -32,6 +33,10 @@ def csrf_token(session: UUID) -> str:
 
 def client_failures(request: Request) -> ClientFailures:
     return request.app.state.client_failures
+
+
+def proof_gate(request: Request) -> Gate:
+    return request.app.state.proof_gate
 
 
 def device_hash(request: Request) -> bytes | None:

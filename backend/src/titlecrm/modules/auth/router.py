@@ -1,7 +1,7 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from math import ceil
 from typing import Annotated, Any
 from uuid import UUID
@@ -39,6 +39,7 @@ from titlecrm.modules.auth.dependencies import (
     client_failures,
     csrf_token,
     device_hash,
+    proof_gate,
 )
 from titlecrm.modules.auth.flows import (
     FIND,
@@ -66,6 +67,7 @@ from titlecrm.modules.auth.flows import (
 from titlecrm.modules.auth.flows import Browser as SessionBrowser
 from titlecrm.modules.auth.models import Account, AccountSession, EmailKind, LoginChallenge
 from titlecrm.modules.auth.passwords import verify_password
+from titlecrm.modules.auth.proofs import Purpose
 from titlecrm.modules.auth.rules import (
     ABSOLUTE,
     CHALLENGE_LIFETIME,
@@ -109,6 +111,7 @@ from titlecrm.modules.auth.schemas import (
     PasswordChangeCreate,
     PasswordResetCreate,
     PasswordSignInCreate,
+    ProofChallengeOut,
     RecoveryCodeCreate,
     RecoveryCodesOut,
     RecoveryCompleteCreate,
@@ -142,6 +145,7 @@ MISSED = "That did not match; try again, or use another method."
 FIELD = {"password": "password", "totp": "code", "passkey": "credential", "recovery_code": "code"}
 BREACHED = "This password appeared in a data breach; reset it to sign in."
 FACTOR_STEP_UP = "Confirm it is you with your passkey, authenticator code or a recovery code."
+PROOF_PURPOSE = {LinkPurpose.RESET: Purpose.RESET, LinkPurpose.RECOVERY: Purpose.RECOVERY}
 type Knows = Callable[[RequestContext, Reauth], Awaitable[bool]]
 
 
@@ -260,6 +264,7 @@ async def sign_in_with_password(
 ) -> ChallengeOut:
     client, limiter = client_key(request.scope), client_failures(request)
     with limiter.attempt(client):
+        proof_gate(request).demand(Purpose.SIGN_IN, client, body.proof, datetime.now(UTC))
         email = normal_email(body.email)
         engine = request.app.state.engine
         anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.sign_in"))
@@ -282,6 +287,7 @@ async def sign_in_with_password(
                 matched.append((row, fresh))
         if not matched:
             limiter.failed(client)
+            proof_gate(request).failed(Purpose.SIGN_IN, client)
             where = {"client": client}
             for row in checked:
                 claim = claims[row.account_id]
@@ -552,6 +558,17 @@ async def me(ctx: Query) -> MeOut:
         idle_minutes=int(IDLE.total_seconds() // 60),
         capabilities=sorted(ctx.capabilities),
         withheld=sorted(ctx.withheld),
+    )
+
+
+@router.get("/proof-challenge")
+async def proof_challenge(purpose: Purpose, request: Request) -> ProofChallengeOut:
+    client, gate = client_key(request.scope), proof_gate(request)
+    if not gate.required(purpose, client):
+        return ProofChallengeOut(required=False, challenge=None)
+    found = gate.issue(purpose, client, datetime.now(UTC))
+    return ProofChallengeOut(
+        required=True, challenge={"parameters": found.parameters, "signature": found.signature}
     )
 
 
@@ -888,6 +905,9 @@ def request_link(
     resolve: Resolve,
 ) -> NextStepOut:
     engine, client = request.app.state.engine, client_key(request.scope)
+    asked, gate = PROOF_PURPOSE[purpose], proof_gate(request)
+    gate.demand(asked, client, body.proof, datetime.now(UTC))
+    gate.failed(asked, client)
     tasks.add_task(links.request_link, engine, purpose, body, client, resolve)
     return NextStepOut(next="check_email")
 
