@@ -24,7 +24,6 @@ const Preference = z.object({ kind: Kind, label: z.string(), in_app: z.boolean()
 
 export type NotificationKind = z.infer<typeof Kind>
 export type WireNotification = z.infer<typeof Item>
-export type WireNotificationPage = z.infer<typeof Page>
 export type WirePreference = z.infer<typeof Preference>
 
 export interface PreferenceBody {

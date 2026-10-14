@@ -24,6 +24,7 @@ import { useInvoicesServer } from '@/domain/invoices/useInvoicesServer'
 import { useLeadsServer } from '@/domain/leads/useLeadsServer'
 import { useReportsServer } from '@/domain/reports/useReportsServer'
 import { useAttendanceServer } from '@/domain/attendance/useAttendanceServer'
+import { useLeaveServer } from '@/domain/leave/useLeaveServer'
 import { useNotificationsServer } from '@/domain/notifications/useNotificationsServer'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { setLogContext } from '@/shared/lib/log'
@@ -118,6 +119,7 @@ export function AppShell() {
   useReportsServer()
   useNotificationsServer()
   useAttendanceServer()
+  useLeaveServer()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)

@@ -2,7 +2,7 @@ import { istStamp } from '@/shared/lib/ist'
 import type { WireAlert, WireBadges, WireDashboard } from './reports.api'
 import type { Alert } from '@/domain/alerts/alerts'
 
-export const percentOf = (bps: number): number => bps / 100
+const percentOf = (bps: number): number => bps / 100
 
 export interface OnTimeView {
   pct: number | null

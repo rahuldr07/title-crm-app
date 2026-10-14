@@ -130,11 +130,9 @@ export type WireSettings = z.infer<typeof Settings>
 export type WirePunch = z.infer<typeof Punch>
 export type WireDay = z.infer<typeof Day>
 export type WireToday = z.infer<typeof Today>
-export type WireRosterRow = z.infer<typeof RosterRow>
 export type WireCorrection = z.infer<typeof Correction>
 export type WireOvertime = z.infer<typeof Overtime>
 export type WireSwap = z.infer<typeof Swap>
-export type WireLate = z.infer<typeof Late>
 export type DayStatusCode = z.infer<typeof DayStatus>
 export type CorrectionKindCode = z.infer<typeof CorrectionKind>
 

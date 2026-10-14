@@ -4,13 +4,9 @@ const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: '
 
 const CLOCK = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true })
 
-const WEEKDAY = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short' })
-
 export const istDay = (at: Date): string => DAY.format(at)
 
 export const istClock = (instant: string | Date): string => CLOCK.format(typeof instant === 'string' ? new Date(instant) : instant)
-
-export const istWeekday = (at: Date): string => WEEKDAY.format(at)
 
 export function addDays(day: string, n: number): string {
   const [y, m, d] = day.split('-').map(Number)
@@ -22,8 +18,6 @@ export function dayDate(day: string): Date {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1)
 }
-
-export const dayWeekday = (day: string): number => dayDate(day).getDay()
 
 export const dayLabel = (day: string): string => fmtDate(dayDate(day))
 

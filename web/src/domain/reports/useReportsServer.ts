@@ -4,7 +4,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { fetchAlerts, fetchBadges, fetchDashboard } from './reports.api'
 import { leaveServerReports, setServerReports, type ReportCaps, type ReportSlice } from './reportsBook'
 
-export const REPORTS_KEY = ['reports']
+const REPORTS_KEY = ['reports']
 
 const capsOf = (held: readonly string[]): ReportCaps => ({
   dashboard: held.includes('dashboard.view'),

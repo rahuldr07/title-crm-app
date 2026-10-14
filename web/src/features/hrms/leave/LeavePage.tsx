@@ -21,6 +21,9 @@ import type { Leave } from '@/data/types'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { useLeaveBook } from '@/domain/leave/leaveBook'
+import { ServerLeave } from './ServerLeave'
 
 function LeaveScreen() {
   const staff = useStaff()
@@ -261,4 +264,7 @@ function LeaveScreen() {
   )
 }
 
-export default LeaveScreen
+export default function LeaveRoute() {
+  const book = useLeaveBook()
+  return <ServerScreen title="Leave" needs={['leave.request']} connected={book.server} server={<ServerLeave />} seed={<LeaveScreen />} />
+}

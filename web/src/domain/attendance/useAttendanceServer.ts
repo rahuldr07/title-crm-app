@@ -43,7 +43,7 @@ import {
 } from './attendance.api'
 import { leaveServerAttendance, setServerAttendance, type AttendanceCaps, type AttendanceSlice } from './attendanceBook'
 
-export const ATTENDANCE_KEY = ['attendance']
+const ATTENDANCE_KEY = ['attendance']
 
 const queue = createWriteQueue()
 

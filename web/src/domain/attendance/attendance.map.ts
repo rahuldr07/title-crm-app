@@ -95,9 +95,6 @@ export function nextPunch(onTheClock: boolean): 'in' | 'out' {
   return onTheClock ? 'out' : 'in'
 }
 
-export const pendingCount = (c: readonly { decision: unknown }[], o: readonly { decision: unknown }[], s: readonly { decision: unknown }[]): number =>
-  [...c, ...o, ...s].filter((x) => x.decision === null).length
-
 export const toDecide = (c: readonly WireCorrection[], o: readonly WireOvertime[], s: readonly WireSwap[]): number =>
   [...c, ...o, ...s].filter((x) => x.can_decide).length
 

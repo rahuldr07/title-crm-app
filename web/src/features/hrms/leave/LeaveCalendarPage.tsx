@@ -15,6 +15,9 @@ import { HOLIDAYS } from '@/data/people'
 import { fmtDate, iso, midnight, monthLabel, parseIso, usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { LeaveForm } from './forms/LeaveForm'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { useLeaveBook } from '@/domain/leave/leaveBook'
+import { ServerCalendar } from './server/ServerCalendar'
 import type { ChipKind, Leave, LeaveType, Person } from '@/data/types'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -57,7 +60,7 @@ function monthGrid(month: Date): Date[] {
   )
 }
 
-export default function LeaveCalendarPage() {
+function SeedCalendar() {
   const { me, can } = useSession()
   const { openModal, closeModal, toast } = useUi()
   const navigate = useGo()
@@ -308,4 +311,9 @@ export default function LeaveCalendarPage() {
       </div>
     </>
   )
+}
+
+export default function LeaveCalendarPage() {
+  const book = useLeaveBook()
+  return <ServerScreen title="Leave calendar" needs={['leave.request']} connected={book.server} server={<ServerCalendar />} seed={<SeedCalendar />} />
 }

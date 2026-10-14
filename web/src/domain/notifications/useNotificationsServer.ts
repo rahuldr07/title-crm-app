@@ -14,7 +14,7 @@ import {
 } from './notifications.api'
 import { leaveServerNotifications, setServerNotifications } from './notificationsBook'
 
-export const NOTICE_KEY = ['notifications']
+const NOTICE_KEY = ['notifications']
 
 const queue = createWriteQueue()
 

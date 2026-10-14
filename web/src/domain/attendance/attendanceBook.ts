@@ -46,8 +46,6 @@ const store = createStore<AttendanceBook>(OFF)
 
 export const useAttendanceBook = (): AttendanceBook => useStore(store)
 
-export const currentAttendanceBook = (): AttendanceBook => store.get()
-
 export const setServerAttendance = (next: Omit<AttendanceBook, 'server'>): void => store.set({ server: true, ...next })
 
 export function leaveServerAttendance(): void {
