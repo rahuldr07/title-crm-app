@@ -1417,6 +1417,8 @@ A stage finishes when the order enters a status that belongs to a later stage, o
 Search to WIP or RTS to Upload finishes nothing, and Search finishes on entering Search QC. A
 move back into an earlier stage reopens that stage and every later one.
 
+An attendance day is the staff-zone date of the shift's start. A punch is stored with that `work_on`: the nearest rostered shift whose window, widened by four hours on each side, holds the moment, else the staff-zone date of the punch. Worked minutes, late minutes and overtime are computed from the punches and the roster on read and never stored.
+
 ### Rounding
 
 Every rounding in a rule names its rule from `core.money`:

@@ -1,0 +1,588 @@
+from datetime import date, time, timedelta
+from decimal import Decimal
+from uuid import UUID, uuid7
+
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
+
+from titlecrm.core.context import RequestContext
+from titlecrm.core.dates import start_of_day
+from titlecrm.core.errors import Conflict, Invalid, NotFound, refused
+from titlecrm.modules.attendance import rules
+from titlecrm.modules.attendance.loading import (
+    compute_days,
+    config,
+    decider_of,
+    live_sites,
+    lock_person,
+    my_member,
+    person,
+    punch_out,
+    shift_out,
+    site_out,
+    slots_for,
+    work_day_for,
+    zone_and_today,
+)
+from titlecrm.modules.attendance.models import (
+    AttendanceSettings,
+    Correction,
+    CoverResponse,
+    Decision,
+    LateReview,
+    OvertimeClaim,
+    Punch,
+    PunchSource,
+    RosterDay,
+    RosterEntry,
+    RosterSource,
+    Shift,
+    ShiftSwap,
+    Site,
+)
+from titlecrm.modules.attendance.schemas import (
+    CorrectionCreate,
+    DecisionCreate,
+    EntrySet,
+    LateReasonCreate,
+    LateWaive,
+    OvertimeCreate,
+    PatternSet,
+    PunchCreate,
+    PunchOut,
+    SettingsOut,
+    SettingsUpdate,
+    ShiftCreate,
+    ShiftOut,
+    ShiftUpdate,
+    SiteCreate,
+    SiteOut,
+    SiteUpdate,
+    SwapCreate,
+    SwapResponse,
+)
+from titlecrm.modules.staff import Colleague
+
+MOST_BACK_DAYS = 62
+CORRECTION_SPAN = timedelta(hours=36)
+OPEN = "That request has already been decided."
+
+
+def _parse_clock(value: str) -> time:
+    return time(int(value[:2]), int(value[3:]))
+
+
+async def _site(ctx: RequestContext, site_id: UUID) -> Site:
+    found = await ctx.db.scalar(select(Site).where(Site.id == site_id, Site.removed_at.is_(None)))
+    if found is None:
+        raise NotFound("attendance.site_not_found", "There is no such site.")
+    return found
+
+
+async def create_site(ctx: RequestContext, body: SiteCreate) -> SiteOut:
+    ctx.require("attendance.manage")
+    await ctx.set_command("attendance.create_site")
+    made = Site(
+        tenant_id=ctx.tenant_id,
+        name=body.name,
+        latitude=Decimal(str(body.latitude)),
+        longitude=Decimal(str(body.longitude)),
+        radius_metres=body.radius_metres,
+    )
+    ctx.db.add(made)
+    await ctx.db.flush()
+    return site_out(made)
+
+
+async def change_site(ctx: RequestContext, site_id: UUID, body: SiteUpdate) -> SiteOut:
+    ctx.require("attendance.manage")
+    await ctx.set_command("attendance.change_site")
+    found = await _site(ctx, site_id)
+    changes = body.model_dump(exclude_unset=True)
+    for key, value in changes.items():
+        if value is None:
+            raise Invalid("attendance.site_field", f"{key} cannot be cleared.")
+        setattr(found, key, Decimal(str(value)) if key in {"latitude", "longitude"} else value)
+    await ctx.db.flush()
+    return site_out(found)
+
+
+async def remove_site(ctx: RequestContext, site_id: UUID) -> None:
+    ctx.require("attendance.manage")
+    await ctx.set_command("attendance.remove_site")
+    (await _site(ctx, site_id)).removed_at = ctx.now
+    await ctx.db.flush()
+
+
+async def _shift(ctx: RequestContext, shift_id: UUID) -> Shift:
+    found = await ctx.db.scalar(
+        select(Shift).where(Shift.id == shift_id, Shift.retired_at.is_(None))
+    )
+    if found is None:
+        raise NotFound("attendance.shift_not_found", "There is no such shift.")
+    return found
+
+
+async def create_shift(ctx: RequestContext, body: ShiftCreate) -> ShiftOut:
+    ctx.require("attendance.manage")
+    await ctx.set_command("attendance.create_shift")
+    taken = await ctx.db.scalar(select(Shift.id).where(Shift.code == body.code))
+    if taken is not None:
+        raise Conflict("attendance.shift_code_taken", "A shift already uses that code.")
+    made = Shift(
+        tenant_id=ctx.tenant_id,
+        code=body.code,
+        name=body.name,
+        starts_time=_parse_clock(body.starts_at),
+        duration_minutes=body.duration_minutes,
+        colour=body.colour,
+    )
+    ctx.db.add(made)
+    await ctx.db.flush()
+    return shift_out(made)
+
+
+async def change_shift(ctx: RequestContext, shift_id: UUID, body: ShiftUpdate) -> ShiftOut:
+    ctx.require("attendance.manage")
+    await ctx.set_command("attendance.change_shift")
+    found = await _shift(ctx, shift_id)
+    changes = body.model_dump(exclude_unset=True)
+    if changes.get("name", "x") is None or changes.get("starts_at", "x") is None:
+        raise Invalid("attendance.shift_field", "A shift's name and start cannot be cleared.")
+    if changes.get("duration_minutes", 60) is None:
+        raise Invalid("attendance.shift_field", "A shift's length cannot be cleared.")
+    if "name" in changes:
+        found.name = changes["name"]
+    if "starts_at" in changes:
+        found.starts_time = _parse_clock(changes["starts_at"])
+    if "duration_minutes" in changes:
+        found.duration_minutes = changes["duration_minutes"]
+    if "colour" in changes:
+        found.colour = changes["colour"]
+    await ctx.db.flush()
+    return shift_out(found)
+
+
+async def retire_shift(ctx: RequestContext, shift_id: UUID) -> None:
+    ctx.require("attendance.manage")
+    await ctx.set_command("attendance.retire_shift")
+    found = await _shift(ctx, shift_id)
+    used = await ctx.db.scalar(select(RosterDay.id).where(RosterDay.shift_id == shift_id).limit(1))
+    if used is not None:
+        raise Conflict("attendance.shift_in_use", "Someone's weekly roster still uses this shift.")
+    found.retired_at = ctx.now
+    await ctx.db.flush()
+
+
+async def set_pattern(ctx: RequestContext, body: PatternSet) -> None:
+    ctx.require("attendance.manage")
+    await ctx.set_command("attendance.set_pattern")
+    await person(ctx, body.staff_member_id)
+    for shift_id in {s for s in body.days.values() if s is not None}:
+        await _shift(ctx, shift_id)
+    for weekday, shift_id in body.days.items():
+        await ctx.db.execute(
+            insert(RosterDay)
+            .values(
+                id=uuid7(),
+                tenant_id=ctx.tenant_id,
+                staff_member_id=body.staff_member_id,
+                weekday=weekday,
+                shift_id=shift_id,
+            )
+            .on_conflict_do_update(
+                index_elements=["tenant_id", "staff_member_id", "weekday"],
+                set_={"shift_id": shift_id},
+            )
+        )
+
+
+async def _write_entry(
+    ctx: RequestContext, member: UUID, on: date, shift_id: UUID | None, source: RosterSource
+) -> None:
+    await ctx.db.execute(
+        insert(RosterEntry)
+        .values(
+            id=uuid7(),
+            tenant_id=ctx.tenant_id,
+            staff_member_id=member,
+            work_on=on,
+            shift_id=shift_id,
+            source=source,
+        )
+        .on_conflict_do_update(
+            index_elements=["tenant_id", "staff_member_id", "work_on"],
+            set_={"shift_id": shift_id, "source": source},
+        )
+    )
+
+
+async def set_entry(ctx: RequestContext, body: EntrySet) -> None:
+    ctx.require("attendance.manage")
+    await ctx.set_command("attendance.set_entry")
+    await person(ctx, body.staff_member_id)
+    if body.shift_id is not None:
+        await _shift(ctx, body.shift_id)
+    await _write_entry(ctx, body.staff_member_id, body.work_on, body.shift_id, RosterSource.CHANGE)
+
+
+async def change_settings(ctx: RequestContext, body: SettingsUpdate) -> SettingsOut:
+    ctx.require("attendance.manage")
+    await ctx.set_command("attendance.change_settings")
+    values = body.model_dump()
+    await ctx.db.execute(
+        insert(AttendanceSettings)
+        .values(id=uuid7(), tenant_id=ctx.tenant_id, **values)
+        .on_conflict_do_update(index_elements=["tenant_id"], set_=values)
+    )
+    return SettingsOut(**values)
+
+
+async def punch(ctx: RequestContext, body: PunchCreate) -> PunchOut:
+    ctx.require("attendance.punch")
+    await ctx.set_command("attendance.punch")
+    member = await my_member(ctx)
+    await lock_person(ctx, member)
+    latest = await ctx.db.scalar(
+        select(Punch)
+        .where(Punch.staff_member_id == member)
+        .order_by(Punch.punched_at.desc())
+        .limit(1)
+    )
+    mark = rules.Mark(latest.direction, latest.punched_at) if latest else None
+    open_now = rules.is_open(mark, ctx.now)
+    if body.direction is rules.Direction.IN and open_now:
+        raise Conflict("attendance.already_in", "You are already checked in.")
+    if body.direction is rules.Direction.OUT and not open_now:
+        raise Conflict("attendance.not_in", "Check in first.")
+    sites = await live_sites(ctx)
+    located = body.location_consent and body.latitude is not None
+    placement = rules.place(
+        body.latitude if located else None,
+        body.longitude if located else None,
+        [
+            rules.SiteSpec(s.id, float(s.latitude), float(s.longitude), s.radius_metres)
+            for s in sites
+        ],
+    )
+    made = Punch(
+        tenant_id=ctx.tenant_id,
+        staff_member_id=member,
+        direction=body.direction,
+        punched_at=ctx.now,
+        work_on=await work_day_for(ctx, member, ctx.now),
+        source=PunchSource.APP,
+        location_consent=body.location_consent,
+        latitude=Decimal(str(body.latitude)) if located and body.latitude is not None else None,
+        longitude=Decimal(str(body.longitude)) if located and body.longitude is not None else None,
+        accuracy_metres=body.accuracy_metres if located else None,
+        site_id=placement.site_id,
+        flag_reason=placement.flag,
+        created_by_id=ctx.user_id,
+    )
+    ctx.db.add(made)
+    await ctx.db.flush()
+    return punch_out(made)
+
+
+async def _past_day(ctx: RequestContext, on: date) -> None:
+    _, today = await zone_and_today(ctx)
+    if on > today:
+        raise Invalid("attendance.future_day", "That day has not happened yet.")
+    if (today - on).days > MOST_BACK_DAYS:
+        raise Invalid("attendance.too_old", f"Ask within {MOST_BACK_DAYS} days of the day.")
+
+
+async def request_correction(ctx: RequestContext, body: CorrectionCreate) -> UUID:
+    ctx.require("attendance.punch")
+    await ctx.set_command("attendance.request_correction")
+    member = await my_member(ctx)
+    await _past_day(ctx, body.work_on)
+    problem = rules.check_correction(body.kind.value, body.claimed_in_at, body.claimed_out_at)
+    if problem is not None:
+        raise refused(problem)
+    tz, _ = await zone_and_today(ctx)
+    base = start_of_day(body.work_on, tz)
+    for claimed in (body.claimed_in_at, body.claimed_out_at):
+        if (
+            claimed is not None
+            and not base - timedelta(hours=12) <= claimed <= base + CORRECTION_SPAN
+        ):
+            raise Invalid("attendance.correction_range", "The time is too far from that day.")
+    await lock_person(ctx, member)
+    open_one = await ctx.db.scalar(
+        select(Correction.id).where(
+            Correction.staff_member_id == member,
+            Correction.work_on == body.work_on,
+            Correction.decision.is_(None),
+        )
+    )
+    if open_one is not None:
+        raise Conflict("attendance.correction_open", "A correction for that day is waiting.")
+    made = Correction(
+        tenant_id=ctx.tenant_id,
+        staff_member_id=member,
+        work_on=body.work_on,
+        kind=body.kind,
+        claimed_in_at=body.claimed_in_at,
+        claimed_out_at=body.claimed_out_at,
+        reason=body.reason,
+    )
+    ctx.db.add(made)
+    await ctx.db.flush()
+    return made.id
+
+
+async def _check_decision(
+    ctx: RequestContext, parties: list[UUID], subject: Colleague
+) -> rules.Decider:
+    decider = await decider_of(ctx)
+    problem = rules.check_decider(decider, parties, subject.department_ids)
+    if problem is not None:
+        raise refused(problem)
+    return decider
+
+
+def _stamp(
+    ctx: RequestContext, row: Correction | OvertimeClaim | ShiftSwap, body: DecisionCreate
+) -> None:
+    row.decision = body.decision
+    row.decided_at = ctx.now
+    row.decided_by_id = ctx.user_id
+    row.decision_note = body.note
+
+
+async def decide_correction(ctx: RequestContext, correction_id: UUID, body: DecisionCreate) -> None:
+    ctx.require("attendance.approve_corrections")
+    await ctx.set_command("attendance.decide_correction")
+    found = await ctx.db.scalar(
+        select(Correction).where(Correction.id == correction_id).with_for_update()
+    )
+    if found is None:
+        raise NotFound("attendance.correction_not_found", "There is no such correction.")
+    if found.decision is not None:
+        raise Conflict("attendance.already_decided", OPEN)
+    subject = await person(ctx, found.staff_member_id)
+    await _check_decision(
+        ctx, [subject.id, *([subject.account_id] if subject.account_id else [])], subject
+    )
+    _stamp(ctx, found, body)
+    if body.decision is Decision.APPROVED:
+        await lock_person(ctx, found.staff_member_id)
+        for direction, at in (
+            (rules.Direction.IN, found.claimed_in_at),
+            (rules.Direction.OUT, found.claimed_out_at),
+        ):
+            if at is not None:
+                ctx.db.add(
+                    Punch(
+                        tenant_id=ctx.tenant_id,
+                        staff_member_id=found.staff_member_id,
+                        direction=direction,
+                        punched_at=at,
+                        work_on=found.work_on,
+                        source=PunchSource.CORRECTION,
+                        created_by_id=ctx.user_id,
+                    )
+                )
+    await ctx.db.flush()
+
+
+async def claim_overtime(ctx: RequestContext, body: OvertimeCreate) -> UUID:
+    ctx.require("attendance.punch")
+    await ctx.set_command("attendance.claim_overtime")
+    member = await my_member(ctx)
+    await _past_day(ctx, body.work_on)
+    await lock_person(ctx, member)
+    settings = await config(ctx)
+    (day,) = await compute_days(ctx, [member], body.work_on, body.work_on)
+    first = body.work_on.replace(day=1)
+    following = (first + timedelta(days=32)).replace(day=1)
+    claimed = await ctx.db.scalar(
+        select(func.coalesce(func.sum(OvertimeClaim.minutes), 0)).where(
+            OvertimeClaim.staff_member_id == member,
+            OvertimeClaim.work_on >= first,
+            OvertimeClaim.work_on < following,
+            OvertimeClaim.decision.is_distinct_from(Decision.REFUSED),
+        )
+    )
+    problem = rules.check_overtime(
+        body.minutes,
+        day.record.overtime_minutes,
+        settings.overtime_min_minutes,
+        int(claimed or 0),
+        settings.overtime_monthly_cap_minutes,
+    )
+    if problem is not None:
+        raise refused(problem)
+    live = await ctx.db.scalar(
+        select(OvertimeClaim.id).where(
+            OvertimeClaim.staff_member_id == member,
+            OvertimeClaim.work_on == body.work_on,
+            OvertimeClaim.decision.is_distinct_from(Decision.REFUSED),
+        )
+    )
+    if live is not None:
+        raise Conflict("attendance.overtime_claimed", "Overtime for that day is already claimed.")
+    made = OvertimeClaim(
+        tenant_id=ctx.tenant_id,
+        staff_member_id=member,
+        work_on=body.work_on,
+        minutes=body.minutes,
+        computed_minutes=day.record.overtime_minutes,
+        reason=body.reason,
+    )
+    if not settings.overtime_needs_approval:
+        made.decision = Decision.APPROVED
+        made.decided_at = ctx.now
+        made.decision_note = "Approval is not required."
+    ctx.db.add(made)
+    await ctx.db.flush()
+    return made.id
+
+
+async def decide_overtime(ctx: RequestContext, claim_id: UUID, body: DecisionCreate) -> None:
+    ctx.require("attendance.approve_overtime")
+    await ctx.set_command("attendance.decide_overtime")
+    found = await ctx.db.scalar(
+        select(OvertimeClaim).where(OvertimeClaim.id == claim_id).with_for_update()
+    )
+    if found is None:
+        raise NotFound("attendance.overtime_not_found", "There is no such overtime claim.")
+    if found.decision is not None:
+        raise Conflict("attendance.already_decided", OPEN)
+    subject = await person(ctx, found.staff_member_id)
+    await _check_decision(
+        ctx, [subject.id, *([subject.account_id] if subject.account_id else [])], subject
+    )
+    _stamp(ctx, found, body)
+    await ctx.db.flush()
+
+
+async def request_swap(ctx: RequestContext, body: SwapCreate) -> UUID:
+    ctx.require("attendance.punch")
+    await ctx.set_command("attendance.request_swap")
+    member = await my_member(ctx)
+    _, today = await zone_and_today(ctx)
+    if body.work_on < today:
+        raise Invalid("attendance.swap_past", "Choose today or a later day.")
+    cover = await person(ctx, body.cover_staff_member_id)
+    if cover.id == member or cover.status == "left":
+        raise Invalid("attendance.swap_cover", "Choose someone else who still works here.")
+    await lock_person(ctx, member)
+    taken = await ctx.db.scalar(
+        select(ShiftSwap.id).where(
+            ShiftSwap.requester_staff_member_id == member,
+            ShiftSwap.work_on == body.work_on,
+            ShiftSwap.decision.is_(None),
+        )
+    )
+    if taken is not None:
+        raise Conflict("attendance.swap_open", "A swap for that day is waiting.")
+    made = ShiftSwap(
+        tenant_id=ctx.tenant_id,
+        requester_staff_member_id=member,
+        cover_staff_member_id=cover.id,
+        work_on=body.work_on,
+        reason=body.reason,
+    )
+    ctx.db.add(made)
+    await ctx.db.flush()
+    return made.id
+
+
+async def respond_to_swap(ctx: RequestContext, swap_id: UUID, body: SwapResponse) -> None:
+    ctx.require("attendance.punch")
+    await ctx.set_command("attendance.respond_to_swap")
+    member = await my_member(ctx)
+    found = await ctx.db.scalar(select(ShiftSwap).where(ShiftSwap.id == swap_id).with_for_update())
+    if found is None or found.cover_staff_member_id != member:
+        raise NotFound("attendance.swap_not_found", "There is no such swap waiting for you.")
+    if found.decision is not None or found.cover_response is not None:
+        raise Conflict("attendance.already_decided", OPEN)
+    found.cover_response = CoverResponse.AGREED if body.agree else CoverResponse.DECLINED
+    found.cover_responded_at = ctx.now
+    if not body.agree:
+        found.decision = Decision.REFUSED
+        found.decided_at = ctx.now
+        found.decided_by_id = ctx.user_id
+        found.decision_note = "The cover declined."
+    await ctx.db.flush()
+
+
+async def decide_swap(ctx: RequestContext, swap_id: UUID, body: DecisionCreate) -> None:
+    ctx.require("attendance.approve_swaps")
+    await ctx.set_command("attendance.decide_swap")
+    found = await ctx.db.scalar(select(ShiftSwap).where(ShiftSwap.id == swap_id).with_for_update())
+    if found is None:
+        raise NotFound("attendance.swap_not_found", "There is no such swap.")
+    if found.decision is not None:
+        raise Conflict("attendance.already_decided", OPEN)
+    requester = await person(ctx, found.requester_staff_member_id)
+    cover = await person(ctx, found.cover_staff_member_id)
+    parties = [requester.id, cover.id]
+    parties += [p.account_id for p in (requester, cover) if p.account_id]
+    await _check_decision(ctx, parties, requester)
+    if body.decision is Decision.APPROVED:
+        if found.cover_response is not CoverResponse.AGREED:
+            raise Conflict("attendance.cover_not_agreed", "The cover has not agreed yet.")
+        _, today = await zone_and_today(ctx)
+        if found.work_on < today:
+            raise Conflict("attendance.swap_past", "That day has passed.")
+        for locked in sorted([requester.id, cover.id]):
+            await lock_person(ctx, locked)
+        slots = await slots_for(ctx, [requester.id, cover.id], found.work_on, found.work_on)
+        mine = slots[(requester.id, found.work_on)]
+        theirs = slots[(cover.id, found.work_on)]
+        await _write_entry(
+            ctx, requester.id, found.work_on, theirs.shift_id if theirs else None, RosterSource.SWAP
+        )
+        await _write_entry(
+            ctx, cover.id, found.work_on, mine.shift_id if mine else None, RosterSource.SWAP
+        )
+    _stamp(ctx, found, body)
+    await ctx.db.flush()
+
+
+async def add_late_reason(ctx: RequestContext, body: LateReasonCreate) -> None:
+    ctx.require("attendance.punch")
+    await ctx.set_command("attendance.add_late_reason")
+    member = await my_member(ctx)
+    await _past_day(ctx, body.work_on)
+    await ctx.db.execute(
+        insert(LateReview)
+        .values(
+            id=uuid7(),
+            tenant_id=ctx.tenant_id,
+            staff_member_id=member,
+            work_on=body.work_on,
+            reason=body.reason,
+        )
+        .on_conflict_do_update(
+            index_elements=["tenant_id", "staff_member_id", "work_on"],
+            set_={"reason": body.reason},
+        )
+    )
+
+
+async def waive_late(ctx: RequestContext, body: LateWaive) -> None:
+    ctx.require("attendance.approve_corrections")
+    await ctx.set_command("attendance.waive_late")
+    subject = await person(ctx, body.staff_member_id)
+    await _check_decision(
+        ctx, [subject.id, *([subject.account_id] if subject.account_id else [])], subject
+    )
+    values = {"waived": body.waived, "waived_by_id": ctx.user_id if body.waived else None}
+    await ctx.db.execute(
+        insert(LateReview)
+        .values(
+            id=uuid7(),
+            tenant_id=ctx.tenant_id,
+            staff_member_id=subject.id,
+            work_on=body.work_on,
+            **values,
+        )
+        .on_conflict_do_update(
+            index_elements=["tenant_id", "staff_member_id", "work_on"], set_=values
+        )
+    )

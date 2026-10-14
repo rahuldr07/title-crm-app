@@ -1,3 +1,5 @@
+from collections.abc import Collection
+from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import or_, select
@@ -80,3 +82,51 @@ async def department(ctx: RequestContext, department_id: UUID) -> DepartmentOut:
     if not found:
         raise NotFound("departments.not_found", "There is no such department.")
     return found[0]
+
+
+@dataclass(frozen=True, slots=True)
+class Colleague:
+    id: UUID
+    full_name: str
+    account_id: UUID | None
+    status: str
+    department_ids: frozenset[UUID]
+
+
+async def colleagues(ctx: RequestContext, ids: Collection[UUID] | None = None) -> list[Colleague]:
+    query = select(StaffMember)
+    if ids is not None:
+        query = query.where(StaffMember.id.in_(ids))
+    members = list(await ctx.db.scalars(query.order_by(StaffMember.full_name, StaffMember.id)))
+    links: dict[UUID, set[UUID]] = {}
+    if members:
+        rows = await ctx.db.execute(
+            select(StaffDepartment.staff_member_id, StaffDepartment.department_id).where(
+                StaffDepartment.staff_member_id.in_([m.id for m in members])
+            )
+        )
+        for member, department in rows:
+            links.setdefault(member, set()).add(department)
+    return [
+        Colleague(
+            m.id,
+            m.full_name,
+            m.account_id,
+            m.employment_status.value,
+            frozenset(links.get(m.id, ())),
+        )
+        for m in members
+    ]
+
+
+async def member_of_account(ctx: RequestContext, account: UUID) -> UUID | None:
+    return await ctx.db.scalar(select(StaffMember.id).where(StaffMember.account_id == account))
+
+
+async def members_in_departments(ctx: RequestContext, departments: Collection[UUID]) -> list[UUID]:
+    rows = await ctx.db.scalars(
+        select(StaffDepartment.staff_member_id)
+        .where(StaffDepartment.department_id.in_(departments))
+        .distinct()
+    )
+    return list(rows)

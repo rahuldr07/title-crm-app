@@ -125,3 +125,10 @@ async def clear_department(ctx: RequestContext, department: UUID) -> None:
 
 async def run_guarded(ctx: RequestContext, apply: Callable[[], Awaitable[None]]) -> None:
     await guarded(ctx, apply)
+
+
+async def departments_of(ctx: RequestContext, account: UUID) -> frozenset[UUID]:
+    rows = await ctx.db.scalars(
+        select(DepartmentMember.department_id).where(DepartmentMember.account_id == account)
+    )
+    return frozenset(rows)
