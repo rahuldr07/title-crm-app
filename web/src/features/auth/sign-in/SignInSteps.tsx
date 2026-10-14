@@ -19,6 +19,8 @@ import {
   nextStage,
   noService,
   sentence,
+  tooManyCodes,
+  wrongStep,
   type Stage,
 } from './signInFlow'
 
@@ -38,8 +40,10 @@ export function PasswordStep({
   onNoService,
   onSignedIn,
   serverAnswered,
+  notice,
 }: {
   company: string
+  notice?: string | undefined
   onStage: (stage: Stage, values: Values) => void
   onNoService: (values: Values) => Promise<string | null>
   onSignedIn: () => Promise<void>
@@ -50,6 +54,11 @@ export function PasswordStep({
   const go = useGo()
   const alert = useFormAlert()
   const [showPassword, setShowPassword] = useState(false)
+  const failAlert = alert.fail
+
+  useEffect(() => {
+    if (notice) failAlert(notice)
+  }, [notice, failAlert])
 
   const submit = async (values: Values) => {
     alert.clear()
@@ -139,7 +148,7 @@ export function CompanyStep({
 }: {
   companies: string[]
   values: Values
-  onBack: () => void
+  onBack: (notice?: string) => void
   onStage: (stage: Stage) => void
   onSignedIn: () => Promise<void>
 }) {
@@ -154,6 +163,8 @@ export function CompanyStep({
       if (step === 'signed_in') await onSignedIn()
       else onStage(nextStage(step, values.email.trim()))
     } catch (error) {
+      const stale = wrongStep(error)
+      if (stale) return onBack(stale)
       alert.fail(sentence(error, 'That company would not sign you in. Try again.'))
     } finally {
       setBusy(null)
@@ -181,7 +192,7 @@ export function CompanyStep({
         ))}
       </ul>
       <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-      <Press className="si-back" onClick={onBack}>
+      <Press className="si-back" onClick={() => onBack()}>
         ← Use a different email
       </Press>
     </>
@@ -194,10 +205,11 @@ export function CodeStep({
   onSignedIn,
 }: {
   email: string
-  onBack: () => void
+  onBack: (notice?: string) => void
   onSignedIn: () => Promise<void>
 }) {
   const alert = useFormAlert()
+  const [capped, setCapped] = useState(false)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const working = useRef(false)
@@ -220,6 +232,8 @@ export function CodeStep({
       accepted = true
       await onSignedIn()
     } catch (error) {
+      const stale = accepted ? null : wrongStep(error)
+      if (stale) return onBack(stale)
       if (!accepted) setCode('')
       alert.fail(
         accepted
@@ -240,6 +254,9 @@ export function CodeStep({
       setSends((n) => n + 1)
       setCode('')
     } catch (error) {
+      const stale = wrongStep(error)
+      if (stale) return onBack(stale)
+      if (tooManyCodes(error)) setCapped(true)
       alert.fail(sentence(error, 'The code could not be sent again. Try in a minute.'))
     }
   }
@@ -270,7 +287,9 @@ export function CodeStep({
       </form>
       <p className="si-resend">
         Didn’t get it? Check spam, or{' '}
-        {left > 0 ? (
+        {capped ? (
+          <span>no more codes can be sent for now</span>
+        ) : left > 0 ? (
           <span>send a new code in {left}s</span>
         ) : (
           <Press className="si-link" onClick={handled(resend)}>
@@ -280,14 +299,14 @@ export function CodeStep({
         .
       </p>
       <p className="si-hint">The code works once, for 10 minutes. You won’t be asked again on this browser.</p>
-      <Press className="si-back" onClick={onBack}>
+      <Press className="si-back" onClick={() => onBack()}>
         ← Back to sign in
       </Press>
     </>
   )
 }
 
-export function FactorStep({ onBack }: { onBack: () => void }) {
+export function FactorStep({ onBack }: { onBack: (notice?: string) => void }) {
   return (
     <>
       <div className="si-badge" aria-hidden="true">
@@ -298,7 +317,7 @@ export function FactorStep({ onBack }: { onBack: () => void }) {
         Your account uses an authenticator app or a passkey. Signing in with those comes to this screen
         soon; until then, ask your administrator to reset your second factors.
       </p>
-      <Press className="si-submit" onClick={onBack}>
+      <Press className="si-submit" onClick={() => onBack()}>
         Back to sign in
       </Press>
     </>

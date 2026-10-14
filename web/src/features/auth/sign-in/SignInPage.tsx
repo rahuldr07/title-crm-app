@@ -82,7 +82,7 @@ export default function SignIn() {
 
   if (authState !== 'anonymous' && authState !== 'locked') return <SignOutCard />
 
-  const back = () => setStage({ kind: 'password' })
+  const back = (notice?: string) => setStage(notice ? { kind: 'password', notice } : { kind: 'password' })
 
   return (
     <div className="si">
@@ -97,6 +97,7 @@ export default function SignIn() {
             {stage.kind === 'password' ? (
               <PasswordStep
                 company={COMPANY_NAME}
+                notice={stage.notice}
                 onNoService={onSeed}
                 serverAnswered={serverAnswered}
                 onSignedIn={signedIn}

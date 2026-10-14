@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseLastSeen } from '@/domain/auth/lastSeen'
-import { noService } from '@/features/auth/sign-in/signInFlow'
+import { noService, sentence, tooManyCodes, wrongStep } from '@/features/auth/sign-in/signInFlow'
 import { AppError } from '@/shared/lib/errors'
 
 describe('parseLastSeen', () => {
@@ -25,5 +25,20 @@ describe('noService', () => {
     expect(noService(new AppError('notFound', undefined, 404), false)).toBe(false)
     expect(noService(new AppError('server', undefined, 500), false)).toBe(false)
     expect(noService(new Error('schema'), false)).toBe(false)
+  })
+})
+
+describe('the sign-in step errors', () => {
+  it('sends a stale step back to the password with the server’s sentence', () => {
+    const stale = new AppError('conflict', 'That step does not belong to this sign-in; start again with your password.', 409, { code: 'auth.wrong_step' })
+    expect(wrongStep(stale)).toBe('That step does not belong to this sign-in; start again with your password.')
+    expect(wrongStep(new AppError('conflict', 'x', 409, { code: 'auth.other' }))).toBeNull()
+    expect(wrongStep(new Error('x'))).toBeNull()
+  })
+  it('knows a code cap and words the wait', () => {
+    const capped = new AppError('validation', 'Too many codes were sent.', 429, { code: 'auth.too_many_codes', retryAfter: 600 })
+    expect(tooManyCodes(capped)).toBe(true)
+    expect(tooManyCodes(new AppError('validation', 'x', 429, { code: 'auth.sent_recently' }))).toBe(false)
+    expect(sentence(capped, 'fallback')).toBe('Too many codes were sent. Try again in 10 minutes.')
   })
 })

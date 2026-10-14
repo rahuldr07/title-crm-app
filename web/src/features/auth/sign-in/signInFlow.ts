@@ -2,7 +2,7 @@ import { AppError } from '@/shared/lib/errors'
 import type { SignInStep } from '@/domain/auth/auth.api'
 
 export type Stage =
-  | { kind: 'password' }
+  | { kind: 'password'; notice?: string }
   | { kind: 'company'; companies: string[] }
   | { kind: 'code'; email: string }
   | { kind: 'factor' }
@@ -18,12 +18,23 @@ export const companiesIn = (error: unknown): string[] =>
         .filter(Boolean)
     : []
 
+const WRONG_STEP = 'auth.wrong_step'
+const TOO_MANY_CODES = 'auth.too_many_codes'
+
+export const wrongStep = (error: unknown): string | null =>
+  error instanceof AppError && error.code === WRONG_STEP && error.status === 409
+    ? error.message || 'That step does not belong to this sign-in. Start again with your password.'
+    : null
+
+export const tooManyCodes = (error: unknown): boolean =>
+  error instanceof AppError && error.code === TOO_MANY_CODES
+
 export const noService = (error: unknown, serverAnswered: boolean): boolean =>
   !serverAnswered && error instanceof AppError && error.status === 0
 
 export function sentence(error: unknown, fallback: string): string {
   if (!(error instanceof AppError)) return fallback
-  if (error.code === 'auth.too_many_attempts' || error.code === 'auth.sent_recently') {
+  if (error.code === 'auth.too_many_attempts' || error.code === 'auth.sent_recently' || error.code === TOO_MANY_CODES) {
     const wait = error.retryAfter
     return wait ? `${error.message} Try again in ${waitText(wait)}.` : error.message
   }
