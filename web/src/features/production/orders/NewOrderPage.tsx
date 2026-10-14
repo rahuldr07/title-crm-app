@@ -10,7 +10,7 @@ import { useSearch } from '@tanstack/react-router'
 import { PRODUCTS } from '@/data/catalog'
 import { currentBook, useProducts } from '@/domain/clients/clientBook'
 import { orderRefusal, useOrderBook } from '@/domain/orders/orderBook'
-import { useOrderWrites, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
+import { useOrderWrites, useOrderWritesPending, waitForOrder } from '@/domain/orders/useOrdersServer'
 import { etWall } from '@/domain/orders/orders.map'
 import { addOrder, allOrders, nextOrderId, pipelineLoad } from '@/domain/orders/orders'
 import { previewAssign } from '@/domain/assignment/engine'
@@ -108,10 +108,12 @@ function NewOrder() {
                 property_state: d.st,
                 ...(d.ref.trim() ? { client_file_number: d.ref.trim() } : {}),
               })
-              .then((out) => {
+              .then(async (out) => {
                 if (out.failure) return alert.fail(out.failure.message)
-                toast(`${out.number ?? 'The order'} taken — the server set the due date to ${out.due ? fmtDT(etWall(out.due)) : ''} ${TZ}`)
-                navigate({ to: '/orders/$orderId', params: { orderId: out.number ?? '' } })
+                const number = out.number ?? ''
+                toast(`${number || 'The order'} taken — the server set the due date to ${out.due ? fmtDT(etWall(out.due)) : ''} ${TZ}`)
+                if (number) await waitForOrder(number)
+                navigate({ to: '/orders/$orderId', params: { orderId: number } })
               })
             return
           }

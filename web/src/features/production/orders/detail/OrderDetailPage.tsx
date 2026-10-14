@@ -22,7 +22,7 @@ import { markRated, rateRefusal, ratedForSending, unratedStages } from '@/domain
 import { statusChoices } from '@/domain/orders/statusMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
-import { useOrderDetail, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
+import { useOrderByNumber, useOrderDetail, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
 import { useServerMoves } from './useServerMoves'
 import { Banner } from '@/shared/ui/Banner'
 import { refusal } from '@/domain/auth/permissions'
@@ -97,10 +97,11 @@ export default function OrderDetail() {
   const book = useOrderBook()
   const writing = useOrderWritesPending()
   const base = orderById(orderId)
+  const lookup = useOrderByNumber(orderId, book.server && !base && !book.loading)
   const detail = useOrderDetail(base?.srv?.uuid)
   const server = useServerMoves(base ? orderAsEdited(base) : undefined)
 
-  if (!base && book.server && book.loading) {
+  if (!base && book.server && (book.loading || lookup.loading)) {
     return (
       <Note top={12}>
         Loading the order from the server.

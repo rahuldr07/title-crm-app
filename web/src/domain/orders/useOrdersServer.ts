@@ -17,6 +17,7 @@ import {
   createOrder,
   fetchOrder,
   fetchOrderPage,
+  fetchOrdersMatching,
   moveOrder,
   reopenOrder,
   type NewOrderBody,
@@ -25,10 +26,23 @@ import {
 } from './orders.api'
 import { failureOf, type Failure } from './orderMoves'
 import { historyFrom, orderFrom, type HistoryLine, type Lookups } from './orders.map'
-import { leaveServerOrders, setServerOrders, type OrderCaps } from './orderBook'
+import { holdServerOrder, leaveServerOrders, setServerOrders, whenOrderHeld, type OrderCaps } from './orderBook'
+import { ambiguousFailure, attemptKey, madeByAttempt, searchTermFor } from './createLookup'
+import { wallNow } from '@/shared/lib/clock'
 import { statusCode } from '@/domain/clients/clients.map'
 
 const KEY = ['orders']
+
+const unsure = new Map<string, number>()
+
+async function findMade(body: NewOrderBody, startedAt: number): Promise<WireOrder | undefined> {
+  const rows = await fetchOrdersMatching(searchTermFor(body), body.client_id)
+  return rows.find((w) => madeByAttempt(w, body, startedAt))
+}
+
+export async function waitForOrder(number: string): Promise<boolean> {
+  return whenOrderHeld(number, 4000)
+}
 
 const queue = createWriteQueue()
 
@@ -60,14 +74,44 @@ async function readAllOrders(): Promise<Loaded> {
   return { orders, truncated: true }
 }
 
-export function useOrdersServer(): void {
-  const { account, authState } = useSession()
-  const on = account !== null && authState === 'authenticated'
-  const caps = capsOf(account?.capabilities ?? [])
+function useOrderLookups(): Lookups {
   const clients = useClients()
   const book = useBook()
   const { counties } = useCoverage()
   const statuses = useStatuses()
+  return useMemo<Lookups>(
+    () => ({
+      clients: new Map(clients.flatMap((c) => (c.id ? [[c.id, c.n] as const] : []))),
+      products: new Map(book.products.map((p) => [p.id, p.code])),
+      counties: new Map(counties.flatMap((c) => (c.id ? [[c.id, c.n] as const] : []))),
+      statuses: (key) => statusName(key, statuses),
+    }),
+    [clients, book.products, counties, statuses],
+  )
+}
+
+export function useOrderByNumber(number: string, missing: boolean): { loading: boolean } {
+  const { account, authState } = useSession()
+  const look = useOrderLookups()
+  const on = missing && account !== null && authState === 'authenticated' && number !== ''
+  const q = useQuery({
+    queryKey: ['order-by-number', account?.account_id, account?.tenant_id, number],
+    queryFn: async () => (await fetchOrdersMatching(number)).find((w) => w.number === number) ?? null,
+    enabled: on,
+    retry: false,
+    staleTime: 30_000,
+  })
+  const found = q.data
+  useEffect(() => {
+    if (found) holdServerOrder(orderFrom(found, look))
+  }, [found, look])
+  return { loading: on && q.isPending }
+}
+
+export function useOrdersServer(): void {
+  const { account, authState } = useSession()
+  const on = account !== null && authState === 'authenticated'
+  const caps = capsOf(account?.capabilities ?? [])
 
   const read = useQuery({
     queryKey: [...KEY, account?.account_id, account?.tenant_id, caps.view],
@@ -77,15 +121,7 @@ export function useOrdersServer(): void {
     staleTime: 30_000,
   })
 
-  const look = useMemo<Lookups>(
-    () => ({
-      clients: new Map(clients.flatMap((c) => (c.id ? [[c.id, c.n] as const] : []))),
-      products: new Map(book.products.map((p) => [p.id, p.code])),
-      counties: new Map(counties.flatMap((c) => (c.id ? [[c.id, c.n] as const] : []))),
-      statuses: (key) => statusName(key, statuses),
-    }),
-    [clients, book.products, counties, statuses],
-  )
+  const look = useOrderLookups()
 
   const { data, error } = read
   useEffect(() => {
@@ -131,6 +167,7 @@ export function useOrderWrites() {
   const refetch = async () => {
     await queryClient.invalidateQueries({ queryKey: KEY })
     await queryClient.invalidateQueries({ queryKey: ['order'] })
+    await queryClient.invalidateQueries({ queryKey: ['order-by-number'] })
   }
 
   const attempt = (order: string, work: () => Promise<Partial<Outcome>>): Promise<Outcome> =>
@@ -149,8 +186,33 @@ export function useOrderWrites() {
   return {
     create: (body: NewOrderBody) =>
       attempt('the new order', async () => {
-        const made = await createOrder(body)
-        return { number: made.number, due: made.due_at }
+        const key = attemptKey(body)
+        const earlier = unsure.get(key)
+        if (earlier !== undefined) {
+          const already = await findMade(body, earlier)
+          if (already) {
+            unsure.delete(key)
+            return { number: already.number, due: already.due_at }
+          }
+        }
+        const startedAt = wallNow().getTime()
+        try {
+          const made = await createOrder(body)
+          unsure.delete(key)
+          return { number: made.number, due: made.due_at }
+        } catch (e) {
+          if (!(e instanceof AppError) || !ambiguousFailure(e)) {
+            unsure.delete(key)
+            throw e
+          }
+          unsure.set(key, earlier ?? startedAt)
+          const landed = await findMade(body, earlier ?? startedAt).catch(() => null)
+          if (landed) {
+            unsure.delete(key)
+            return { number: landed.number, due: landed.due_at }
+          }
+          throw new AppError(e.kind, 'The server did not confirm the order. Nothing is lost: pressing Take in again first looks for it, so it is not placed twice.', e.status, { ...(e.code ? { code: e.code } : {}) })
+        }
       }),
     move: (o: Order, to: string, reason: string, note: string) =>
       attempt(o.id, async () => {

@@ -79,6 +79,12 @@ export const fetchOrderPage = (cursor?: OrderCursor) => {
   return http.get(`/orders?${query.toString()}`, { schema: z.array(Order) })
 }
 
+export const fetchOrdersMatching = (q: string, clientId?: string) => {
+  const query = new URLSearchParams({ limit: '50', q })
+  if (clientId) query.set('client_id', clientId)
+  return http.get(`/orders?${query.toString()}`, { schema: z.array(Order) })
+}
+
 export const fetchOrder = (id: string) => http.get(`/orders/${id}`, { schema: OrderDetail })
 
 export interface NewOrderBody {
