@@ -639,7 +639,11 @@ Two layers, because they answer different questions.
   page and `(tenant_id, table_name, row_id)` for one row's history; each new partition gets them on
   ATTACH. They were built on the parent without `CONCURRENTLY` (impossible on a partitioned table;
   0011 is excused from Squawk's rule for that alone) while `audit_log` held only test data. A column
-  the trigger must not copy (a ciphertext) is named in `audit(table, exclude=...)`.
+  the trigger must not copy (a ciphertext) is named in `audit(table, exclude=...)`. So are money
+  columns (`invoices`, `invoice_lines`, `payments`, `credit_notes`, `orders.fee` and
+  `fee_breakdown`, `leads.expected_value`, `staff_pay_details.annual_ctc`), because `audit.view` does
+  not imply `pricing`. History that has to be kept is a table of its own: `staff_ctc_history` is
+  append-only and read only with `people.pay.view`.
 - **DDL and role changes.** pgaudit, set up by BE-11 on the managed database:
   `shared_preload_libraries` includes `pgaudit`, `pgaudit.log = 'ddl, role'`,
   `pgaudit.log_relation = off`, output to the host's log sink. The test image cannot load it.

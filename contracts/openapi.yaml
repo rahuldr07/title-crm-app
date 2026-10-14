@@ -11002,6 +11002,90 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/pay/history:
+    get:
+      tags:
+      - staff
+      summary: Get Pay History
+      operationId: staff_get_pay_history
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CtcEntryOut'
+                title: Response Staff Get Pay History
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/staff/{staff_id}/pay/set:
     post:
       tags:
@@ -11028,7 +11112,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PayOut'
+                anyOf:
+                - $ref: '#/components/schemas/PayOut'
+                - type: 'null'
+                title: Response Staff Set Pay
         '400':
           description: Bad Request
           content:
@@ -20981,6 +21068,40 @@ components:
       required:
       - token
       title: CsrfOut
+    CtcEntryOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        annual_ctc:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Annual Ctc
+          examples:
+          - '13945.90'
+        effective_on:
+          type: string
+          format: date
+          title: Effective On
+        set_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Set By Id
+        set_at:
+          type: string
+          format: date-time
+          title: Set At
+      type: object
+      required:
+      - id
+      - annual_ctc
+      - effective_on
+      - set_by_id
+      - set_at
+      title: CtcEntryOut
     DashboardMoney:
       properties:
         open_value:
@@ -21878,6 +21999,9 @@ components:
           title: Due On
         status:
           $ref: '#/components/schemas/InvoiceStatus'
+        partly_paid:
+          type: boolean
+          title: Partly Paid
         line_count:
           type: integer
           title: Line Count
@@ -21953,6 +22077,7 @@ components:
       - issued_on
       - due_on
       - status
+      - partly_paid
       - line_count
       - subtotal
       - total
@@ -22024,6 +22149,9 @@ components:
           title: Due On
         status:
           $ref: '#/components/schemas/InvoiceStatus'
+        partly_paid:
+          type: boolean
+          title: Partly Paid
         line_count:
           type: integer
           title: Line Count
@@ -22075,6 +22203,7 @@ components:
       - issued_on
       - due_on
       - status
+      - partly_paid
       - line_count
       - subtotal
       - total
@@ -22090,6 +22219,7 @@ components:
       - issued
       - partly_paid
       - paid
+      - credited
       - overdue
       - void
       title: InvoiceStatus
