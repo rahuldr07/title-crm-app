@@ -1,7 +1,11 @@
 from collections import defaultdict
+from collections.abc import Collection
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import String, cast, literal, or_, select, tuple_
+from sqlalchemy import Select, String, cast, literal, or_, select, tuple_
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden, NotFound
@@ -19,6 +23,7 @@ from titlecrm.modules.orders.ratings import (
     settings_out,
     window,
 )
+from titlecrm.modules.orders.rules import SENT
 from titlecrm.modules.orders.schemas import (
     ClientQuality,
     DepartmentQuality,
@@ -83,6 +88,54 @@ async def order(ctx: RequestContext, order_id: UUID) -> OrderDetail:
     if found is None:
         raise NotFound("orders.not_found", "There is no such order.")
     return await present_detail(ctx, found)
+
+
+@dataclass(frozen=True, slots=True)
+class DeliveredOrder:
+    id: UUID
+    number: str
+    client_id: UUID
+    client_file_number: str | None
+    property_street: str
+    property_city: str
+    property_state: str
+    delivered_at: datetime
+    fee: Decimal
+
+
+async def delivered_orders(
+    ctx: RequestContext,
+    *,
+    client_id: UUID | None = None,
+    order_ids: Collection[UUID] | None = None,
+    delivered_before: datetime | None = None,
+    excluding: Select[tuple[UUID | None]] | None = None,
+) -> list[DeliveredOrder]:
+    query = visible_orders(ctx).where(Order.status_code == SENT, Order.delivered_at.is_not(None))
+    if client_id is not None:
+        query = query.where(Order.client_id == client_id)
+    if order_ids is not None:
+        query = query.where(Order.id.in_(order_ids))
+    if delivered_before is not None:
+        query = query.where(Order.delivered_at < delivered_before)
+    if excluding is not None:
+        query = query.where(Order.id.not_in(excluding))
+    rows = await ctx.db.scalars(query.order_by(Order.delivered_at, Order.id))
+    return [
+        DeliveredOrder(
+            row.id,
+            row.number,
+            row.client_id,
+            row.client_file_number,
+            row.property_street,
+            row.property_city,
+            row.property_state,
+            row.delivered_at,
+            row.fee,
+        )
+        for row in rows
+        if row.delivered_at is not None
+    ]
 
 
 def _scope(ctx: RequestContext, wanted: PersonRange | None = None) -> UUID | None:

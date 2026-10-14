@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     StrictBool,
@@ -19,8 +20,17 @@ from titlecrm.core.schemas import ClientZone, IsoDay, Money, Text
 ClientCode = Annotated[Text, Field(pattern=r"^[A-Z0-9]{2,8}$")]
 ProductCode = Annotated[Text, Field(pattern=r"^[A-Z0-9_]{2,16}$")]
 Name = Annotated[Text, Field(min_length=1, max_length=120)]
-Divisor = Annotated[int, Field(ge=1, le=100)]
-Hours = Annotated[int, Field(ge=1, le=720)]
+
+
+def _not_bool(value: Any) -> Any:
+    if isinstance(value, bool):
+        raise ValueError("a whole number, not true or false")
+    return value
+
+
+Divisor = Annotated[int, Field(ge=1, le=100), BeforeValidator(_not_bool)]
+Hours = Annotated[int, Field(ge=1, le=720), BeforeValidator(_not_bool)]
+TermsDays = Annotated[int, Field(ge=0, le=365), BeforeValidator(_not_bool)]
 
 
 PRICE_CEILING = Decimal(10) ** 11
@@ -59,6 +69,7 @@ class ClientCreate(BaseModel):
     code: ClientCode
     name: Name
     invoices_every_order: StrictBool = False
+    payment_terms_days: TermsDays = 30
     priority_divisor: Divisor | None = None
     rush_divisor: Divisor | None = None
     rush_minimum_hours: Hours | None = None
@@ -69,10 +80,11 @@ class ClientUpdate(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def required(cls, data: Any) -> Any:
-        return _never_null(data, "name", "invoices_every_order", "timezone")
+        return _never_null(data, "name", "invoices_every_order", "payment_terms_days", "timezone")
 
     name: Name | SkipJsonSchema[None] = None
     invoices_every_order: StrictBool | SkipJsonSchema[None] = None
+    payment_terms_days: TermsDays | SkipJsonSchema[None] = None
     priority_divisor: Divisor | None = None
     rush_divisor: Divisor | None = None
     rush_minimum_hours: Hours | None = None
@@ -87,6 +99,7 @@ class ClientOut(BaseModel):
     name: str
     active: bool
     invoices_every_order: bool
+    payment_terms_days: int
     priority_divisor: int | None
     rush_divisor: int | None
     rush_minimum_hours: int | None

@@ -492,11 +492,20 @@ of the task can start without it.
 
 ### Phase 3 · Business
 
-- **BE-22 · Invoicing and payments** · depends on BE-15 · **Not started** · waits on: invoice per order or per month
-  "Delivered, not yet invoiced" as a query; issuing takes the next invoice number and writes the frozen
-  invoice and its lines (unique per order); credit notes for corrections; payments with an overpayment
-  guard; statuses computed at read time; client × month matrix; exports. Amounts in `Decimal` (the
-  prototype's float arithmetic turns 1.005 into 1.00).
+- **BE-22 · Invoicing and payments** · depends on BE-15 · **In review** (migration 0025)
+  Built: `invoices`, `invoice_lines` (unique per order), `payments` and `credit_notes` (append-only),
+  with a trigger that freezes an issued invoice and its lines; `clients.payment_terms_days` (default
+  30); counter kind `credit_note`; capabilities `invoices.view`, `invoices.manage`, `payments.record`,
+  each also needing `pricing`. "Delivered, not yet invoiced" is a query over `orders.delivered_at`
+  (`GET /api/invoices/unbilled`). A draft is one client and month (or one order when the client
+  invoices every order); issuing takes the next number under the counter row lock and freezes
+  the lines, totals and a client snapshot. Credit notes (partial or full, never above what is owed),
+  payments (409 `invoices.overpayment`), draft voiding, statuses computed at read time in the
+  client's zone, the client × month matrix and a synchronous CSV export. All amounts are `Decimal`
+  rounded with `USD_CENTS`.
+  Deferred: sending an invoice by email and the PDF (BE-31 and the `pdf` queue), QuickBooks ids,
+  invoice-level cost lines, voiding a payment, and a credit note that returns its orders to the
+  unbilled list.
 - **BE-23 · Leads** · depends on BE-12 · **Not started**
   Leads, contacts, statuses, staleness computed at read time, import. A won lead calls
   `clients.create_client` in the same transaction, unique on the lead id (missing in the prototype).

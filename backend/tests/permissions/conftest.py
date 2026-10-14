@@ -64,6 +64,9 @@ ADMIN = LEAD | {
     "departments.manage",
     "quality.rate",
     "quality.view",
+    "invoices.view",
+    "invoices.manage",
+    "payments.record",
 }
 
 

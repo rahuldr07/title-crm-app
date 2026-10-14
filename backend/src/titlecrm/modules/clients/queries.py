@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -20,6 +21,31 @@ from titlecrm.modules.clients.schemas import (
     RateLookup,
     RateOut,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class BillingClient:
+    id: UUID
+    code: str
+    name: str
+    timezone: str
+    invoices_every_order: bool
+    payment_terms_days: int
+
+
+async def billing_clients(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, BillingClient]:
+    rows = await ctx.db.scalars(select(Client).where(Client.id.in_(ids)))
+    return {
+        row.id: BillingClient(
+            row.id,
+            row.code,
+            row.name,
+            row.timezone,
+            row.invoices_every_order,
+            row.payment_terms_days,
+        )
+        for row in rows
+    }
 
 
 async def clients(ctx: RequestContext, wanted: ClientFilter) -> list[ClientOut]:

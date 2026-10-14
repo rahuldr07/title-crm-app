@@ -1,10 +1,17 @@
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from titlecrm.core.schemas import Text
 from titlecrm.modules.sla.rules import ClockMode, SlaStanding
+
+
+def _not_bool(value: Any) -> Any:
+    if isinstance(value, bool):
+        raise ValueError("a whole number, not true or false")
+    return value
+
 
 Clock24 = Annotated[Text, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
 Bps = Annotated[int, Field(ge=0, le=10000)]
@@ -58,8 +65,8 @@ class SlaSettingsUpdate(BaseModel):
     business_start: Clock24 | None = None
     business_end: Clock24 | None = None
     business_weekdays: Annotated[list[Weekday], Field(min_length=1, max_length=7)] | None = None
-    buffer_bps: Annotated[int, Field(ge=0, le=5000)] | None = None
-    at_risk_bps: Annotated[int, Field(ge=1, le=10000)] | None = None
+    buffer_bps: Annotated[int, Field(ge=0, le=5000), BeforeValidator(_not_bool)] | None = None
+    at_risk_bps: Annotated[int, Field(ge=1, le=10000), BeforeValidator(_not_bool)] | None = None
     shares: SharesIn | None = None
 
 

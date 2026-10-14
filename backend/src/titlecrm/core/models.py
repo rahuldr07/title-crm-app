@@ -11,6 +11,7 @@ from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
 class Counter(StrEnum):
     ORDER = "order"
     INVOICE = "invoice"
+    CREDIT_NOTE = "credit_note"
 
 
 class TenantCounter(CompanyRecord):

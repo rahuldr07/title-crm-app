@@ -12174,6 +12174,951 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/invoices:
+    get:
+      tags:
+      - invoices
+      summary: List Invoices
+      operationId: invoices_list_invoices
+      parameters:
+      - name: client_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/InvoiceStatus'
+          - type: 'null'
+          title: Status
+      - name: month
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+          - type: 'null'
+          title: Month
+      - name: issued_from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued From
+      - name: issued_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued To
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvoiceOut'
+                title: Response Invoices List Invoices
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/unbilled:
+    get:
+      tags:
+      - invoices
+      summary: Unbilled Orders
+      operationId: invoices_unbilled_orders
+      parameters:
+      - name: client_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UnbilledOrderOut'
+                title: Response Invoices Unbilled Orders
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/matrix:
+    get:
+      tags:
+      - invoices
+      summary: Invoice Matrix
+      operationId: invoices_invoice_matrix
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/InvoiceStatus'
+          - type: 'null'
+          title: Status
+      - name: issued_from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued From
+      - name: issued_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued To
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatrixOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/export.csv:
+    get:
+      tags:
+      - invoices
+      summary: Export Invoices
+      operationId: invoices_export_invoices
+      parameters:
+      - name: client_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/InvoiceStatus'
+          - type: 'null'
+          title: Status
+      - name: month
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+          - type: 'null'
+          title: Month
+      - name: issued_from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued From
+      - name: issued_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued To
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/csv:
+              schema:
+                type: string
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/drafts/add:
+    post:
+      tags:
+      - invoices
+      summary: Create Draft
+      operationId: invoices_create_draft
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/{invoice_id}:
+    get:
+      tags:
+      - invoices
+      summary: Get Invoice
+      operationId: invoices_get_invoice
+      parameters:
+      - name: invoice_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Invoice Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/{invoice_id}/issue:
+    post:
+      tags:
+      - invoices
+      summary: Issue Invoice
+      operationId: invoices_issue_invoice
+      parameters:
+      - name: invoice_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Invoice Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceIssue'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/{invoice_id}/void:
+    post:
+      tags:
+      - invoices
+      summary: Void Draft
+      operationId: invoices_void_draft
+      parameters:
+      - name: invoice_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Invoice Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceVoid'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/{invoice_id}/payments/add:
+    post:
+      tags:
+      - invoices
+      summary: Record Payment
+      operationId: invoices_record_payment
+      parameters:
+      - name: invoice_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Invoice Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/{invoice_id}/credit-notes/add:
+    post:
+      tags:
+      - invoices
+      summary: Create Credit Note
+      operationId: invoices_create_credit_note
+      parameters:
+      - name: invoice_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Invoice Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditNoteCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /health/live:
     get:
       tags:
@@ -12568,6 +13513,12 @@ components:
           type: boolean
           title: Invoices Every Order
           default: false
+        payment_terms_days:
+          type: integer
+          maximum: 365.0
+          minimum: 0.0
+          title: Payment Terms Days
+          default: 30
         priority_divisor:
           anyOf:
           - type: integer
@@ -12615,6 +13566,9 @@ components:
         invoices_every_order:
           type: boolean
           title: Invoices Every Order
+        payment_terms_days:
+          type: integer
+          title: Payment Terms Days
         priority_divisor:
           anyOf:
           - type: integer
@@ -12640,6 +13594,7 @@ components:
       - name
       - active
       - invoices_every_order
+      - payment_terms_days
       - priority_divisor
       - rush_divisor
       - rush_minimum_hours
@@ -12714,6 +13669,11 @@ components:
         invoices_every_order:
           type: boolean
           title: Invoices Every Order
+        payment_terms_days:
+          type: integer
+          maximum: 365.0
+          minimum: 0.0
+          title: Payment Terms Days
         priority_divisor:
           anyOf:
           - type: integer
@@ -12943,6 +13903,74 @@ components:
       - notes
       - links
       title: CountyOut
+    CreditNoteCreate:
+      properties:
+        amount:
+          anyOf:
+          - type: string
+            pattern: ^(0\.(0[1-9]|[1-9][0-9]?)|[1-9][0-9]{0,11}(\.[0-9]{1,2})?)$
+            examples:
+            - '25.50'
+          - type: 'null'
+          title: Amount
+        reason_note:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Reason Note
+        issued_on:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued On
+      type: object
+      required:
+      - reason_note
+      title: CreditNoteCreate
+    CreditNoteOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          type: string
+          title: Number
+        invoice_id:
+          type: string
+          format: uuid
+          title: Invoice Id
+        issued_on:
+          type: string
+          format: date
+          title: Issued On
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+        reason_note:
+          type: string
+          title: Reason Note
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - number
+      - invoice_id
+      - issued_on
+      - amount
+      - reason_note
+      - created_at
+      title: CreditNoteOut
     CsrfOut:
       properties:
         token:
@@ -13126,6 +14154,28 @@ components:
           title: Qc Of Department Id
       type: object
       title: DepartmentUpdate
+    DraftCreate:
+      properties:
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        month:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+          - type: 'null'
+          title: Month
+        order_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Order Id
+      type: object
+      required:
+      - client_id
+      title: DraftCreate
     EmailChangeCreate:
       properties:
         email:
@@ -13463,6 +14513,277 @@ components:
       - email
       - expires_at
       title: InvitedOut
+    InvoiceDetail:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Number
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        client_code:
+          type: string
+          title: Client Code
+        client_name:
+          type: string
+          title: Client Name
+        period_month:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Period Month
+        month:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Month
+        issued_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Issued On
+        due_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Due On
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        line_count:
+          type: integer
+          title: Line Count
+        subtotal:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Subtotal
+          examples:
+          - '13945.90'
+        total:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Total
+          examples:
+          - '13945.90'
+        paid:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Paid
+          examples:
+          - '13945.90'
+        credited:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Credited
+          examples:
+          - '13945.90'
+        outstanding:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Outstanding
+          examples:
+          - '13945.90'
+        voided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Voided At
+        void_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Void Note
+        client_snapshot:
+          additionalProperties: true
+          type: object
+          title: Client Snapshot
+        lines:
+          items:
+            $ref: '#/components/schemas/LineOut'
+          type: array
+          title: Lines
+        payments:
+          items:
+            $ref: '#/components/schemas/PaymentOut'
+          type: array
+          title: Payments
+        credit_notes:
+          items:
+            $ref: '#/components/schemas/CreditNoteOut'
+          type: array
+          title: Credit Notes
+      type: object
+      required:
+      - id
+      - number
+      - client_id
+      - client_code
+      - client_name
+      - period_month
+      - month
+      - issued_on
+      - due_on
+      - status
+      - line_count
+      - subtotal
+      - total
+      - paid
+      - credited
+      - outstanding
+      - voided_at
+      - void_note
+      - client_snapshot
+      - lines
+      - payments
+      - credit_notes
+      title: InvoiceDetail
+    InvoiceIssue:
+      properties:
+        issued_on:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued On
+      type: object
+      title: InvoiceIssue
+    InvoiceOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Number
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        client_code:
+          type: string
+          title: Client Code
+        client_name:
+          type: string
+          title: Client Name
+        period_month:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Period Month
+        month:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Month
+        issued_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Issued On
+        due_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Due On
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        line_count:
+          type: integer
+          title: Line Count
+        subtotal:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Subtotal
+          examples:
+          - '13945.90'
+        total:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Total
+          examples:
+          - '13945.90'
+        paid:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Paid
+          examples:
+          - '13945.90'
+        credited:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Credited
+          examples:
+          - '13945.90'
+        outstanding:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Outstanding
+          examples:
+          - '13945.90'
+        voided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Voided At
+      type: object
+      required:
+      - id
+      - number
+      - client_id
+      - client_code
+      - client_name
+      - period_month
+      - month
+      - issued_on
+      - due_on
+      - status
+      - line_count
+      - subtotal
+      - total
+      - paid
+      - credited
+      - outstanding
+      - voided_at
+      title: InvoiceOut
+    InvoiceStatus:
+      type: string
+      enum:
+      - draft
+      - issued
+      - partly_paid
+      - paid
+      - overdue
+      - void
+      title: InvoiceStatus
+    InvoiceVoid:
+      properties:
+        note:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Note
+      type: object
+      required:
+      - note
+      title: InvoiceVoid
     LeaveCreate:
       properties:
         left_on:
@@ -13482,6 +14803,45 @@ components:
       - left_on
       - reason
       title: LeaveCreate
+    LineOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        order_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Order Id
+        description:
+          type: string
+          title: Description
+        quantity:
+          type: integer
+          title: Quantity
+        unit_amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Unit Amount
+          examples:
+          - '13945.90'
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - id
+      - order_id
+      - description
+      - quantity
+      - unit_amount
+      - amount
+      title: LineOut
     LinkChange:
       properties:
         url:
@@ -13564,6 +14924,95 @@ components:
       required:
       - email
       title: LinkRequestCreate
+    MatrixCell:
+      properties:
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        month:
+          type: string
+          title: Month
+        invoices:
+          type: integer
+          title: Invoices
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - client_id
+      - month
+      - invoices
+      - amount
+      title: MatrixCell
+    MatrixClient:
+      properties:
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        total:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Total
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - client_id
+      - code
+      - name
+      - total
+      title: MatrixClient
+    MatrixOut:
+      properties:
+        months:
+          items:
+            type: string
+          type: array
+          title: Months
+        clients:
+          items:
+            $ref: '#/components/schemas/MatrixClient'
+          type: array
+          title: Clients
+        cells:
+          items:
+            $ref: '#/components/schemas/MatrixCell'
+          type: array
+          title: Cells
+        month_totals:
+          additionalProperties:
+            type: string
+            pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+            examples:
+            - '13945.90'
+          type: object
+          title: Month Totals
+        grand_total:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Grand Total
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - months
+      - clients
+      - cells
+      - month_totals
+      - grand_total
+      title: MatrixOut
     MeOut:
       properties:
         account_id:
@@ -14524,6 +15973,87 @@ components:
           - '2026-10-02'
       type: object
       title: PayUpdate
+    PaymentCreate:
+      properties:
+        amount:
+          type: string
+          pattern: ^(0\.(0[1-9]|[1-9][0-9]?)|[1-9][0-9]{0,11}(\.[0-9]{1,2})?)$
+          title: Amount
+          examples:
+          - '25.50'
+        received_on:
+          anyOf:
+          - type: string
+            format: date
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Received On
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        reference:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Reference
+      type: object
+      required:
+      - amount
+      - method
+      title: PaymentCreate
+    PaymentMethod:
+      type: string
+      enum:
+      - ach
+      - wire
+      - check
+      - card
+      - other
+      title: PaymentMethod
+    PaymentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        invoice_id:
+          type: string
+          format: uuid
+          title: Invoice Id
+        received_on:
+          type: string
+          format: date
+          title: Received On
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        reference:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reference
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - invoice_id
+      - received_on
+      - amount
+      - method
+      - reference
+      - created_at
+      title: PaymentOut
     PermissionChangeCreate:
       properties:
         grants:
@@ -16387,6 +17917,59 @@ components:
       - priority
       - rush
       title: Tier
+    UnbilledOrderOut:
+      properties:
+        order_id:
+          type: string
+          format: uuid
+          title: Order Id
+        number:
+          type: string
+          title: Number
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        client_code:
+          type: string
+          title: Client Code
+        client_name:
+          type: string
+          title: Client Name
+        invoices_every_order:
+          type: boolean
+          title: Invoices Every Order
+        client_file_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client File Number
+        delivered_at:
+          type: string
+          format: date-time
+          title: Delivered At
+        month:
+          type: string
+          title: Month
+        fee:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Fee
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - order_id
+      - number
+      - client_id
+      - client_code
+      - client_name
+      - invoices_every_order
+      - client_file_number
+      - delivered_at
+      - month
+      - fee
+      title: UnbilledOrderOut
     UnlockCreate:
       properties:
         password:
