@@ -24426,7 +24426,7 @@ components:
       properties:
         csv:
           type: string
-          maxLength: 900000
+          maxLength: 250000
           minLength: 1
           pattern: ^[^\x00]*$
           title: Csv
@@ -24505,7 +24505,7 @@ components:
       properties:
         csv:
           type: string
-          maxLength: 900000
+          maxLength: 250000
           minLength: 1
           pattern: ^[^\x00]*$
           title: Csv

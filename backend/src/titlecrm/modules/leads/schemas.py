@@ -21,7 +21,7 @@ Short = Annotated[Text, Field(min_length=1, max_length=120)]
 Note = Annotated[Text, Field(min_length=1, max_length=2000)]
 Reason = Annotated[Text, Field(min_length=1, max_length=500)]
 ClientCode = Annotated[Text, Field(pattern=r"^[A-Z0-9]{2,8}$")]
-Csv = Annotated[Text, Field(min_length=1, max_length=900_000)]
+Csv = Annotated[Text, Field(min_length=1, max_length=250_000)]
 
 
 class OpenStatus(StrEnum):

@@ -178,7 +178,7 @@ class RevealOut(BaseModel):
 
 
 class ImportCreate(BaseModel):
-    csv: Annotated[Text, Field(min_length=1, max_length=900_000)]
+    csv: Annotated[Text, Field(min_length=1, max_length=250_000)]
     dry_run: StrictBool = False
 
 

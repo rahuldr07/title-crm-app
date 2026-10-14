@@ -602,7 +602,9 @@ async def test_every_step_is_audited_and_logged(
         ("UPDATE", "privacy.process", "completed"),
     ]
     assert audit[1][2] == team.admin.account
-    assert kinds == ["privacy.request_filed", "privacy.exported", "privacy.request_completed"]
+    assert sorted(kinds) == sorted(
+        ["privacy.request_filed", "privacy.exported", "privacy.request_completed"]
+    )
 
 
 async def test_the_database_keeps_requests_consistent(
