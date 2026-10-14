@@ -37,6 +37,7 @@ from titlecrm.modules.leads.schemas import (
 )
 
 IMPORT_ROWS = 1000
+NOT_CSV = "The file is not valid CSV."
 IMPORT_COLUMNS = (
     "company_name",
     "location_note",
@@ -138,10 +139,10 @@ async def change_lead(ctx: RequestContext, lead_id: UUID, body: LeadUpdate) -> L
             found.lost_reason = None
         found.status = status
         del changes["status"]
-    if found.status in ("won", "lost"):
-        found.flagged = False
     for name, value in changes.items():
         setattr(found, name, value)
+    if found.status in ("won", "lost"):
+        found.flagged = False
     await ctx.db.flush()
     return await present_detail(ctx, found)
 
@@ -316,21 +317,29 @@ def _describe(error: ValidationError) -> list[str]:
     ]
 
 
+def _read_import(text: str) -> list[dict[str, str | None]]:
+    try:
+        reader = csv.DictReader(io.StringIO(text))
+        header = [h.strip().lower() for h in reader.fieldnames or []]
+        missing = [c for c in ("company_name", "note") if c not in header]
+        if missing:
+            raise Invalid(
+                "leads.import_header",
+                f"The first row must name the columns, including {', '.join(missing)}.",
+            )
+        reader.fieldnames = header
+        rows = list(reader)
+    except csv.Error as error:
+        raise Invalid("leads.import_invalid", NOT_CSV) from error
+    if len(rows) > IMPORT_ROWS:
+        raise Invalid("leads.import_too_long", f"Import at most {IMPORT_ROWS} rows at a time.")
+    return rows
+
+
 async def import_leads(ctx: RequestContext, body: ImportRequest) -> ImportReport:
     ctx.require("leads.manage")
     await ctx.set_command("leads.import")
-    reader = csv.DictReader(io.StringIO(body.csv))
-    header = [h.strip().lower() for h in reader.fieldnames or []]
-    missing = [c for c in ("company_name", "note") if c not in header]
-    if missing:
-        raise Invalid(
-            "leads.import_header",
-            f"The first row must name the columns, including {', '.join(missing)}.",
-        )
-    reader.fieldnames = header
-    rows = list(reader)
-    if len(rows) > IMPORT_ROWS:
-        raise Invalid("leads.import_too_long", f"Import at most {IMPORT_ROWS} rows at a time.")
+    rows = _read_import(body.csv)
     cells = [
         {k: (v or "").strip() for k, v in row.items() if k in IMPORT_COLUMNS and isinstance(v, str)}
         for row in rows

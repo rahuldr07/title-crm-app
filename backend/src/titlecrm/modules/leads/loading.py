@@ -35,7 +35,7 @@ async def lock_lead(ctx: RequestContext, lead_id: UUID) -> Lead:
     found = await ctx.db.scalar(
         visible_leads(ctx)
         .where(Lead.id == lead_id)
-        .with_for_update(of=Lead)
+        .with_for_update(key_share=True, of=Lead)
         .execution_options(populate_existing=True)
     )
     if found is None:
