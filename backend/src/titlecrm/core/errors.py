@@ -1,5 +1,6 @@
 from collections.abc import Mapping, Sequence
 from http import HTTPStatus
+from typing import Self
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -13,6 +14,7 @@ from titlecrm.core.refusal import Refusal, RefusalKind
 
 class Problem(Exception):
     status = HTTPStatus.INTERNAL_SERVER_ERROR
+    subject: str | None = None
 
     def __init__(
         self,
@@ -37,6 +39,10 @@ class Unauthorized(Problem):
 
 class Forbidden(Problem):
     status = HTTPStatus.FORBIDDEN
+
+    def about(self, subject: str) -> Self:
+        self.subject = subject
+        return self
 
 
 class NotFound(Problem):

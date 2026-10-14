@@ -76,8 +76,10 @@ class RequestContext:
         if capability in self.capabilities:
             return
         if capability in self.withheld:
-            raise Forbidden("auth.passkey_required", PASSKEY_NEEDED)
-        raise Forbidden("permissions.missing", f"This needs the {capability} permission.")
+            raise Forbidden("auth.passkey_required", PASSKEY_NEEDED).about(capability)
+        raise Forbidden("permissions.missing", f"This needs the {capability} permission.").about(
+            capability
+        )
 
     def require_platform(self) -> None:
         if self.scope is not Scope.PLATFORM:

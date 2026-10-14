@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Annotated
@@ -9,8 +10,9 @@ from fastapi import Depends, Request
 
 from titlecrm.core.context import RequestContext, Resolved, Scope, UserActor
 from titlecrm.core.database import transaction
-from titlecrm.core.errors import Unauthorized
+from titlecrm.core.errors import Problem, Unauthorized
 from titlecrm.core.middleware import request_id
+from titlecrm.core.refusals import log_refusal
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,17 +68,30 @@ def _resolver(request: Request) -> Resolve:
     return found
 
 
+@asynccontextmanager
+async def _scoped(
+    request: Request, who: Identity, *, read_only: bool
+) -> AsyncIterator[RequestContext]:
+    opened = _context(request, who)
+    try:
+        async with transaction(request.app.state.engine, opened, read_only=read_only) as ctx:
+            yield ctx
+    except Problem as refusal:
+        await log_refusal(request.app.state.engine, request, opened, refusal)
+        raise
+
+
 async def _command(
     request: Request, who: Annotated[Identity, Depends(identity)]
 ) -> AsyncIterator[RequestContext]:
-    async with transaction(request.app.state.engine, _context(request, who)) as ctx:
+    async with _scoped(request, who, read_only=False) as ctx:
         yield ctx
 
 
 async def _query(
     request: Request, who: Annotated[Identity, Depends(identity)]
 ) -> AsyncIterator[RequestContext]:
-    async with transaction(request.app.state.engine, _context(request, who), read_only=True) as ctx:
+    async with _scoped(request, who, read_only=True) as ctx:
         yield ctx
 
 
