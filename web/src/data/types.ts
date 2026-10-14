@@ -12,6 +12,7 @@ export interface Dept {
   auto: boolean
   pair: string | null
   qc: boolean
+  builtin?: boolean | undefined
 }
 
 export interface Perm {
@@ -47,8 +48,23 @@ interface Emergency {
   mob: string
 }
 
+interface ServerPerson {
+  accountId: string | null
+  accountStatus: string | null
+  status: 'active' | 'on_notice' | 'left'
+  origin: 'hired' | 'added' | 'imported'
+  code: string | null
+  born: string | null
+  joined: string
+  left: string | null
+  leftReason: string | null
+  roleId: string | null
+  personalEmail: string | null
+}
+
 export interface Person {
   id: string
+  srv?: ServerPerson | undefined
   n: string
   dep: string[]
   r: string

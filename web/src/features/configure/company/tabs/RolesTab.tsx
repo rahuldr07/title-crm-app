@@ -8,6 +8,8 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useRoles, usePerms } from '@/domain/auth/roles'
 import { useStaff } from '@/domain/people/roster'
 import { RoleForm, RoleDelete } from '@/shared/editors/RoleForm'
+import { ServerRoleForm, ServerRoleDelete } from '@/shared/editors/ServerRoleForm'
+import { useStaffBook } from '@/domain/people/staffBook'
 import { PermsManager, type PermView } from '@/features/configure/company/forms/PermsManager'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { Note } from '@/shared/ui/Layout'
@@ -28,6 +30,8 @@ export function RolesTab({
   const ROLELIST = useRoles()
   const PERMS = usePerms()
   const STAFF = useStaff()
+  const staffBook = useStaffBook()
+  const server = staffBook.server && !staffBook.unread.includes('roles') && staffBook.caps.viewRoles
   const holders = (id: string) => STAFF.filter((s) => s.r === id && s.active !== false)
 
   const exportRoles = () =>
@@ -70,14 +74,18 @@ export function RolesTab({
     openModal({
       title: id ? `Edit ${ROLELIST.find((r) => r.id === id)?.n ?? ''}` : 'Add a role',
       body: (
-        <RoleForm
-          id={id}
-          isAdmin={isAdmin}
-          onCancel={closeModal}
-          onManagePerms={() => managePerms()}
-          onRemove={(x) => confirmRemove(x)}
-          onDone={(m) => { closeModal(); toast(m) }}
-        />
+        server ? (
+          <ServerRoleForm id={id} onCancel={closeModal} onRemove={(x) => confirmRemove(x)} onDone={(m) => { closeModal(); toast(m) }} />
+        ) : (
+          <RoleForm
+            id={id}
+            isAdmin={isAdmin}
+            onCancel={closeModal}
+            onManagePerms={() => managePerms()}
+            onRemove={(x) => confirmRemove(x)}
+            onDone={(m) => { closeModal(); toast(m) }}
+          />
+        )
       ),
     })
 
@@ -85,11 +93,15 @@ export function RolesTab({
     openModal({
       title: `Remove ${ROLELIST.find((r) => r.id === id)?.n ?? ''}?`,
       body: (
-        <RoleDelete
-          id={id}
-          onCancel={() => editRole(id)}
-          onDone={(m) => { closeModal(); toast(m) }}
-        />
+        server ? (
+          <ServerRoleDelete id={id} onCancel={() => editRole(id)} onDone={(m) => { closeModal(); toast(m) }} />
+        ) : (
+          <RoleDelete
+            id={id}
+            onCancel={() => editRole(id)}
+            onDone={(m) => { closeModal(); toast(m) }}
+          />
+        )
       ),
     })
 
@@ -99,7 +111,7 @@ export function RolesTab({
         sub={`What each role can do, and who holds it. ${ROLELIST.length} roles in ${tenantName}.`}
         actions={
           <>
-            {isAdmin ? (
+            {isAdmin && !server ? (
               <Btn
                 variant="ghost"
                 onClick={() => managePerms()}
@@ -123,10 +135,15 @@ export function RolesTab({
           </>
         }
       />
-      {authority === 'server' ? (
+      {authority === 'server' && server ? (
+        <Banner kind="b" title="The server decides what each role can do">
+          The table shows what the server grants each role. Roles are named, described and removed here;
+          what a role can do changes through a reviewed permission change.
+        </Banner>
+      ) : authority === 'server' ? (
         <Banner kind="r" title="The server decides what each role can do">
-          While the server is connected, it holds every role's capabilities. Changes made here edit this
-          workspace's local roles and do not change what anyone can do until roles are managed on the server.
+          The roles could not be read from the server, so this table is the bundled seed and edits here do
+          not change what anyone can do. Reload to try again.
         </Banner>
       ) : null}
 

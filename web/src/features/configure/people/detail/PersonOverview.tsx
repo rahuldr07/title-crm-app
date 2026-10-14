@@ -14,6 +14,8 @@ import type { DayLoad } from '@/domain/orders/dayLoad'
 import type { useLevels } from '@/domain/assignment/levels'
 import { averageText, type StageWork, type standing } from '@/domain/quality/quality'
 import { PersonStatutory } from './PersonStatutory'
+import { PersonPay } from './PersonPay'
+import { useStaffBook } from '@/domain/people/staffBook'
 import { PersonLevelCard } from './PersonLevelCard'
 import { CONTACT_WITHHELD, contactRows, emergencyView } from './personDetail'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -66,6 +68,7 @@ export function PersonOverview({
   onEdit: (() => void) | undefined
 }) {
   const stageName = useStageName()
+  const serverStaff = useStaffBook().server
   const emergency = emergencyView(person, maySeePersonal)
   return (
     <>
@@ -179,12 +182,16 @@ export function PersonOverview({
           )}
         </Card>
 
-        <PersonStatutory
-          person={person}
-          maySeePersonal={maySeePersonal}
-          aadhaarShown={aadhaarShown}
-          onShowAadhaar={onShowAadhaar}
-        />
+        {serverStaff ? (
+          <PersonPay personId={person.id} maySeePersonal={maySeePersonal} />
+        ) : (
+          <PersonStatutory
+            person={person}
+            maySeePersonal={maySeePersonal}
+            aadhaarShown={aadhaarShown}
+            onShowAadhaar={onShowAadhaar}
+          />
+        )}
       </div>
 
       <div className="two mt-4">

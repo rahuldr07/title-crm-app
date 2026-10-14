@@ -3,6 +3,8 @@ import { useStaff, findPerson } from '@/domain/people/roster'
 import { StaffForm, type StaffSave } from './StaffForm'
 import { StaffDelete } from './StaffDelete'
 import { RoleForm } from './RoleForm'
+import { ServerStaffForm } from './ServerStaffForm'
+import { currentStaffBook } from '@/domain/people/staffBook'
 import type { Person } from '@/data/types'
 
 export function useStaffEditor() {
@@ -12,7 +14,21 @@ export function useStaffEditor() {
   const nameOf = (id: string) => findPerson(staff, id)?.n ?? ''
 
   const editStaff = (id?: string, draft?: Partial<Person> | null, save?: StaffSave) =>
-    openModal({
+    currentStaffBook().server
+      ? openModal({
+          title: id ? `Edit ${nameOf(id)}` : 'Add staff',
+          body: (
+            <ServerStaffForm
+              id={id}
+              onCancel={closeModal}
+              onDone={(m) => {
+                closeModal()
+                toast(m)
+              }}
+            />
+          ),
+        })
+      : openModal({
       title: id ? `Edit ${nameOf(id)}` : 'Add staff',
       body: (
         <StaffForm

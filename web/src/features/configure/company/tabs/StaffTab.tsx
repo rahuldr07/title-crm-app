@@ -16,6 +16,10 @@ import { loadOf, useDayLoads } from '@/domain/orders/dayLoad'
 import { Note } from '@/shared/ui/Layout'
 import { Field } from '@/shared/ui/Form'
 import { Checkbox } from '@/shared/ui/Controls'
+import { StaffImport } from '@/shared/editors/StaffImport'
+import { useStaffBook } from '@/domain/people/staffBook'
+import { useUi } from '@/shared/ui/UiProvider'
+import { statusText } from '@/domain/people/staff.map'
 
 export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOpenRoles: () => void }) {
   const navigate = useGo()
@@ -25,6 +29,8 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
   const STAFF = useStaff()
   const loads = useDayLoads(STAFF)
   const [showOff, setShowOff] = useState(false)
+  const server = useStaffBook().server
+  const { openModal, closeModal, toast } = useUi()
 
   const list = STAFF.filter((s) => showOff || s.active !== false)
   const off = STAFF.filter((s) => s.active === false).length
@@ -60,8 +66,8 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
       { v: roleName(s.r), chip: s.r === 'admin' ? 'b' : s.r === 'staff' ? 'n' : 'r' },
       { v: s.cap ? `${loadOf(loads, s.id)} / ${s.cap}` : '—', mono: true },
       {
-        v: s.active === false ? 'Disabled' : labelOf(AVAIL, s.avail)[0],
-        chip: s.active === false ? 'n' : labelOf(AVAIL, s.avail)[1],
+        v: server ? statusText(s) : s.active === false ? 'Disabled' : labelOf(AVAIL, s.avail)[0],
+        chip: s.active === false || s.srv?.status === 'on_notice' ? (s.srv?.status === 'on_notice' ? 'r' : 'n') : server ? 'v' : labelOf(AVAIL, s.avail)[1],
       },
       {
         raw: (
@@ -99,7 +105,7 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
                 fontSize: 'var(--t-small)',
                 color: 'var(--gr)',
               }}
-              label={<>{' '}Show disabled</>}
+              label={<>{' '}{server ? 'Show people who left' : 'Show disabled'}</>}
             >
               <Checkbox field checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />
             </Field>
@@ -108,7 +114,22 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
             </Btn>
             <Btn
               variant="ghost"
-              onClick={() => notBuilt('Bulk import', 'a file picker and a column mapper', exportStaff)}
+              onClick={() =>
+                server
+                  ? openModal({
+                      title: 'Import staff',
+                      body: (
+                        <StaffImport
+                          onCancel={closeModal}
+                          onDone={(m) => {
+                            closeModal()
+                            toast(m)
+                          }}
+                        />
+                      ),
+                    })
+                  : notBuilt('Bulk import', 'a file picker and a column mapper', exportStaff)
+              }
             >
               Bulk import
             </Btn>

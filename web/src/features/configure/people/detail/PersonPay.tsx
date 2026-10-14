@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Btn } from '@/shared/ui/Button'
+import { Card, Label } from '@/shared/ui/Card'
+import { DetailRow } from '@/shared/ui/DetailList'
+import { Note } from '@/shared/ui/Layout'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { useUi } from '@/shared/ui/UiProvider'
+import { useStepUp } from '@/shared/editors/StepUp'
+import { fetchPay, revealPay, type PayField } from '@/domain/people/staff.api'
+import { PAY_FIELDS, REVEAL_WHY, hide, maskFor, onFile, type Shown } from '@/domain/people/pay'
+import { staffRefusal, useStaffBook } from '@/domain/people/staffBook'
+import { AppError } from '@/shared/lib/errors'
+import { inr } from '@/domain/company/money'
+import { fmtUsDate } from '@/shared/lib/format'
+import { usDay } from '@/domain/people/staff.map'
+import { STATUTORY_WITHHELD } from './personDetail'
+
+export function PersonPay({ personId, maySeePersonal }: { personId: string; maySeePersonal: boolean }) {
+  const { account } = useSession()
+  const book = useStaffBook()
+  const { toast } = useUi()
+  const { guard } = useStepUp()
+  const [shown, setShown] = useState<Shown>({})
+  const [busy, setBusy] = useState<PayField | null>(null)
+  const readable = book.caps.viewPay
+  const pay = useQuery({
+    queryKey: ['staff-pay', account?.account_id, account?.tenant_id, personId],
+    queryFn: () => fetchPay(personId),
+    enabled: readable,
+    retry: false,
+    staleTime: 30_000,
+  })
+  const refusal = staffRefusal('viewPay', 'Showing pay details')
+
+  const reveal = async (field: PayField) => {
+    setBusy(field)
+    try {
+      const done = await guard(REVEAL_WHY, () => revealPay(personId, field))
+      setShown((prev) => ({ ...prev, [field]: done.value }))
+    } catch (e) {
+      toast(e instanceof AppError ? e.message : 'Could not show that. Try again.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <Card padded>
+      <Label>Statutory and pay</Label>
+      {!maySeePersonal || !readable ? (
+        <Note margin="10px 0 0">{refusal ?? STATUTORY_WITHHELD}</Note>
+      ) : pay.isError ? (
+        <Note margin="10px 0 0">The pay details could not be read from the server. Reload to try again.</Note>
+      ) : !pay.data ? (
+        <Note margin="10px 0 0">Loading the pay details.</Note>
+      ) : (
+        <>
+          {PAY_FIELDS.map(({ field, label }, i) => {
+            const has = onFile(pay.data, field)
+            const value = shown[field]
+            return (
+              <DetailRow
+                key={field}
+                gap={14}
+                center
+                last={i === PAY_FIELDS.length - 1 && !pay.data.bank_ifsc}
+                label={label}
+                value={
+                  <span className="flex items-center gap-2">
+                    <b className="mono">{!has ? <span className="bad">not on record</span> : value ?? maskFor(field)}</b>
+                    {has && value === undefined ? (
+                      <Btn variant="ghost" small disabled={busy === field} onClick={() => void reveal(field)} aria-label={`Show ${label}`}>
+                        Show
+                      </Btn>
+                    ) : null}
+                    {value !== undefined ? (
+                      <Btn variant="ghost" small onClick={() => setShown((prev) => hide(prev, field))} aria-label={`Hide ${label}`}>
+                        Hide
+                      </Btn>
+                    ) : null}
+                  </span>
+                }
+              />
+            )
+          })}
+          {pay.data.bank_ifsc ? <DetailRow gap={14} label="IFSC" value={<span className="mono">{pay.data.bank_ifsc}</span>} /> : null}
+          {pay.data.bank_account_name ? <DetailRow gap={14} label="Account name" value={pay.data.bank_account_name} /> : null}
+          <DetailRow gap={14} label="Tax regime" value={pay.data.tax_regime === 'old' ? 'Old regime' : 'New regime'} />
+          <DetailRow
+            gap={14}
+            label="Annual CTC"
+            last
+            value={
+              <span className="mono">
+                {inr(Number(pay.data.annual_ctc))}
+                {pay.data.ctc_effective_on ? ` · from ${fmtUsDate(usDay(pay.data.ctc_effective_on))}` : ''}
+              </span>
+            }
+          />
+          <Note top={10}>
+            Sealed numbers stay hidden until you ask. Showing one asks you to confirm it is you and is written to the audit log.
+          </Note>
+        </>
+      )}
+    </Card>
+  )
+}

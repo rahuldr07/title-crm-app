@@ -107,7 +107,7 @@ async function request<T>(method: Method, path: string, body: unknown, opts: Req
     const error = e instanceof AppError ? e : new AppError('server')
     const level = error.status === 0 || error.status >= 500 ? 'warn' : 'info'
     log[level](`${method} ${path} failed`, { status: error.status, code: error.code }, { requestId: error.requestId ?? undefined })
-    if (error.kind === 'unauthorized' && !opts.probe) unauthorized?.(error)
+    if (error.kind === 'unauthorized' && !opts.probe && !error.stepUp) unauthorized?.(error)
     throw error
   }
 }

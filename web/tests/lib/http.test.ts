@@ -193,6 +193,15 @@ describe('a 401', () => {
     ])
   })
 
+  it('that only asks for a fresh identity check does not end the session', async () => {
+    const hook = vi.fn()
+    const off = onUnauthorized(hook)
+    serve(problem(401, { code: 'auth.step_up_required' }))
+    expect(await failure(http.post('/staff/s1/pay/reveal', { field: 'pan' }, { csrf: false }))).toMatchObject({ code: 'auth.step_up_required', stepUp: true })
+    off()
+    expect(hook).not.toHaveBeenCalled()
+  })
+
   it('on a probe is an answer, not a lost session', async () => {
     const hook = vi.fn()
     const off = onUnauthorized(hook)

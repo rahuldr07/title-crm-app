@@ -7,6 +7,8 @@ import { Chip } from '@/shared/ui/Chip'
 import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { DeptForm, DeptDelete } from '@/features/configure/company/forms/DeptForm'
+import { ServerDeptForm, ServerDeptDelete } from '@/features/configure/company/forms/ServerDeptForm'
+import { useStaffBook } from '@/domain/people/staffBook'
 import { useStaff } from '@/domain/people/roster'
 import { moveDept, useDepartments } from '@/domain/company/departments'
 import { useLiveWork } from '@/domain/orders/liveWork'
@@ -21,15 +23,19 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
   const refuse = useRefusal()
   const { openModal, closeModal, toast } = useUi()
   const depts = useDepartments()
+  const server = useStaffBook().server
   const stageName = useStageName()
   const STAFF = useStaff()
   const { dwork } = useLiveWork()
+
+  const DeptFormFor = server ? ServerDeptForm : DeptForm
+  const DeptDeleteFor = server ? ServerDeptDelete : DeptDelete
 
   const editDept = (id?: string) =>
     openModal({
       title: id ? `Edit ${stageName(depts.find((d) => d.id === id)?.n ?? '')}` : 'Add a department',
       body: (
-        <DeptForm
+        <DeptFormFor
           id={id}
           onCancel={closeModal}
           onDone={(m) => { closeModal(); toast(m) }}
@@ -42,7 +48,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
     openModal({
       title: `Remove ${stageName(depts.find((d) => d.id === id)?.n ?? '')}?`,
       body: (
-        <DeptDelete
+        <DeptDeleteFor
           id={id}
           onCancel={() => editDept(id)}
           onDone={(m) => { closeModal(); toast(m) }}
@@ -167,7 +173,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
                     <RowActions
                       name={stageName(d.n)}
                       actions={[
-                        ...moveActions(stageName(d.n), i, depts.length, (dir) => refuse(moveDept(me, d.id, dir))),
+                        ...(server ? [] : moveActions(stageName(d.n), i, depts.length, (dir) => refuse(moveDept(me, d.id, dir)))),
                         { label: 'Edit', onSelect: () => editDept(d.id) },
                       ]}
                     />

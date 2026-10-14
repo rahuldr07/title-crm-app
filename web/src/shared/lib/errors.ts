@@ -47,6 +47,10 @@ export class AppError extends Error {
   get idle(): boolean {
     return this.code === 'auth.session_idle'
   }
+
+  get stepUp(): boolean {
+    return this.code === 'auth.step_up_required'
+  }
 }
 
 export const errorFor = (status: number, detail?: string | null, facts?: ErrorFacts): AppError =>

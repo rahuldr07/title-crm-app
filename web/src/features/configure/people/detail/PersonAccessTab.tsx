@@ -10,6 +10,9 @@ import { labelOf } from '@/shared/lib/format'
 import { roleName } from '@/domain/auth/permissions'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { cx } from '@/shared/ui/style'
+import { useDepartments } from '@/domain/company/departments'
+import { PersonLifecycle } from './PersonLifecycle'
+import { useStaffBook } from '@/domain/people/staffBook'
 
 export function PersonAccessTab({
   person,
@@ -27,6 +30,8 @@ export function PersonAccessTab({
   onRoles: (() => void) | undefined
 }) {
   const stageName = useStageName()
+  const serverStaff = useStaffBook().server
+  const depts = useDepartments()
   const change = (label: string) =>
     onEdit ? (
       <Btn variant="ghost" small onClick={onEdit}>
@@ -82,7 +87,7 @@ export function PersonAccessTab({
 
         <Card padded>
           <Label>Departments — what they can be assigned</Label>
-          {STAGES.map((d) => {
+          {(serverStaff ? depts.map((x) => x.n) : STAGES).map((d) => {
             const inIt = person.dep.includes(d)
             return (
               <div className="rw py-2 px-0" key={d}>
@@ -109,6 +114,9 @@ export function PersonAccessTab({
         </Card>
       </div>
 
+      {serverStaff ? (
+        <PersonLifecycle person={person} />
+      ) : (
       <Card padded top={16}>
         <Label>Account</Label>
         <Rows bare>
@@ -143,6 +151,7 @@ export function PersonAccessTab({
           {onEdit ? null : ' Changing this record needs the “people” capability.'}
         </Note>
       </Card>
+      )}
     </>
   )
 }

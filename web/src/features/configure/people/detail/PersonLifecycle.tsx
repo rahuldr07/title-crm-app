@@ -1,0 +1,227 @@
+import { useState } from 'react'
+import { Btn } from '@/shared/ui/Button'
+import { Card, Label } from '@/shared/ui/Card'
+import { Row, Rows } from '@/shared/ui/DetailList'
+import { Field, Fields, FormActions } from '@/shared/ui/Form'
+import { Select, Textarea } from '@/shared/ui/Controls'
+import { DatePicker } from '@/shared/ui/DatePicker'
+import { Banner } from '@/shared/ui/Banner'
+import { Note } from '@/shared/ui/Layout'
+import { useUi } from '@/shared/ui/UiProvider'
+import { useRoles } from '@/domain/auth/roles'
+import { useStepUp } from '@/shared/editors/StepUp'
+import { staffRefusal } from '@/domain/people/staffBook'
+import { useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffServer'
+import { leaveProblem, movesFor, lifecycleOf } from '@/domain/people/lifecycle'
+import { statusText, usDay } from '@/domain/people/staff.map'
+import { fmtUsDate, iso, TZ2, isDate } from '@/shared/lib/format'
+import type { Person } from '@/data/types'
+
+function ReasonModal({ title, verb, onCancel, onSubmit }: { title: string; verb: string; onCancel: () => void; onSubmit: (reason: string, day: string) => Promise<string | null> }) {
+  const [reason, setReason] = useState('')
+  const [day, setDay] = useState<Date | null>(null)
+  const [fault, setFault] = useState<string | null>(null)
+  const dated = title.startsWith('Record')
+  const go = () => {
+    if (!reason.trim()) return setFault('A reason is required, so the record explains itself later.')
+    if (dated && !isDate(day)) return setFault('Choose the last working day.')
+    void onSubmit(reason.trim(), day && isDate(day) ? iso(day) : '').then((failed) => failed && setFault(failed))
+  }
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault()
+        go()
+      }}
+    >
+      {fault ? (
+        <div role="alert">
+          <Banner kind="d" icon="⚑" margin="0 0 12px">
+            {fault}
+          </Banner>
+        </div>
+      ) : null}
+      <Fields>
+        {dated ? (
+          <Field label="Last working day" wide>
+            <DatePicker label="Last working day" zone={TZ2} value={day} onChange={setDay} />
+          </Field>
+        ) : null}
+        <Field label="Reason" wide>
+          <Textarea field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      </Fields>
+      <FormActions>
+        <Btn variant="ghost" onClick={onCancel}>
+          Cancel
+        </Btn>
+        <Btn submit>{verb}</Btn>
+      </FormActions>
+    </form>
+  )
+}
+
+export function PersonLifecycle({ person }: { person: Person }) {
+  const roles = useRoles()
+  const writes = useStaffWrites()
+  const pending = useStaffWritesPending()
+  const { confirm } = useStepUp()
+  const { openModal, closeModal, toast } = useUi()
+  const [role, setRole] = useState(person.srv?.roleId ?? roles.find((r) => r.lock && r.p.length < 5)?.id ?? roles[0]?.id ?? '')
+  const moves = movesFor(person)
+  const manage = staffRefusal('manageStaff', 'Changing this record')
+  const invite = staffRefusal('invite', 'Inviting someone to sign in') ?? manage
+  const status = lifecycleOf(person)
+
+  const report = (failed: string | null, done: string) => {
+    if (failed) toast(failed)
+    else toast(done)
+    return failed
+  }
+
+  const runGuarded = async <T extends { error: string | null; code?: string }>(why: string, work: () => Promise<T>): Promise<T> => {
+    const first = await work()
+    if (first.code !== 'auth.step_up_required') return first
+    const confirmed = await confirm(why)
+    return confirmed ? work() : first
+  }
+
+  return (
+    <Card padded top={16}>
+      <Label>Employment</Label>
+      <Rows bare>
+        <Row
+          icon={<span className={status === 'active' ? 'ok' : status === 'on_notice' ? 'warn' : 'bad'}>{status === 'active' ? '✓' : '⚑'}</span>}
+          title={statusText(person)}
+          detail={
+            status === 'left'
+              ? `Left ${fmtUsDate(usDay(person.srv?.left ?? null))}${person.srv?.leftReason ? ` — ${person.srv.leftReason}` : ''}. Their sign-in is off and their history is kept.`
+              : status === 'on_notice'
+                ? 'Still working, and will leave. Record the last day when it comes.'
+                : 'Counted in capacity and eligible for assignment.'
+          }
+          right={
+            moves.reactivate ? (
+              <Btn
+                variant="ghost"
+                small
+                disabled={!!manage || pending}
+                title={manage ?? undefined}
+                onClick={() => void writes.reactivate(person.id).then(({ error }) => report(error, `${person.n} is active again`))}
+              >
+                {status === 'left' ? 'Re-enable' : 'Back to active'}
+              </Btn>
+            ) : undefined
+          }
+        />
+        {person.srv?.accountId ? (
+          <Row icon={<span className="ok">✓</span>} title="Can sign in" detail={`Account ${person.srv.accountStatus ?? 'active'}.`} right={undefined} />
+        ) : (
+          <Row
+            icon={<span className="gr">·</span>}
+            title="No sign-in yet"
+            detail={person.e ? `An invitation goes to ${person.e}.` : 'Add a work email, then invite them.'}
+            right={undefined}
+          />
+        )}
+      </Rows>
+
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        {moves.invite || moves.role ? (
+          <div className="min-w-48">
+            <Select<string> label="Role" value={role} onChange={setRole} options={roles.map((r) => [r.id, r.n] as const)} />
+          </div>
+        ) : null}
+        {moves.invite ? (
+          <Btn
+            variant="ghost"
+            disabled={!!invite || !person.e || pending}
+            title={invite ?? (person.e ? undefined : 'Add a work email first.')}
+            onClick={() =>
+              void runGuarded('Inviting someone into a role with more than the basic access', () => writes.invite(person.id, role || null)).then((r) =>
+                report(r.error, `Invitation sent to ${person.e}`),
+              )
+            }
+          >
+            Invite to sign in
+          </Btn>
+        ) : null}
+        {moves.role ? (
+          <Btn
+            variant="ghost"
+            disabled={!!manage || pending || role === person.srv?.roleId}
+            title={manage ?? undefined}
+            onClick={() => void runGuarded('Changing someone’s role', () => writes.setRole(person.id, role)).then((r) => report(r.error, 'Role changed'))}
+          >
+            Change role
+          </Btn>
+        ) : null}
+        {moves.notice ? (
+          <Btn
+            variant="ghost"
+            disabled={!!manage || pending}
+            title={manage ?? undefined}
+            onClick={() =>
+              openModal({
+                title: `Put ${person.n} on notice`,
+                body: (
+                  <ReasonModal
+                    title="Put on notice"
+                    verb="Put on notice"
+                    onCancel={closeModal}
+                    onSubmit={async (reason) => {
+                      const { error: failed } = await writes.notice(person.id, reason)
+                      if (!failed) {
+                        closeModal()
+                        toast(`${person.n} is on notice`)
+                      }
+                      return failed
+                    }}
+                  />
+                ),
+              })
+            }
+          >
+            Put on notice
+          </Btn>
+        ) : null}
+        {moves.leave ? (
+          <Btn
+            variant="danger"
+            disabled={!!manage || pending}
+            title={manage ?? undefined}
+            onClick={() =>
+              openModal({
+                title: `Record ${person.n} leaving`,
+                body: (
+                  <ReasonModal
+                    title="Record leaving"
+                    verb="Record leaving"
+                    onCancel={closeModal}
+                    onSubmit={async (reason, day) => {
+                      const problem = leaveProblem(day, person.srv?.joined ?? '')
+                      if (problem) return problem
+                      const { error: failed } = await writes.leave(person.id, day, reason)
+                      if (!failed) {
+                        closeModal()
+                        toast(`${person.n} has left`)
+                      }
+                      return failed
+                    }}
+                  />
+                ),
+              })
+            }
+          >
+            Record leaving
+          </Btn>
+        ) : null}
+      </div>
+      <Note top={12}>
+        Leaving turns the sign-in off, takes them out of every department and marks their open stages, future leave and loans for clean-up. Their ratings and hours stay in every report.
+      </Note>
+    </Card>
+  )
+}
+
