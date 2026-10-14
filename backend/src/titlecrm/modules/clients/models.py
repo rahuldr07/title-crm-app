@@ -16,11 +16,13 @@ class Client(CompanyRecord):
         CheckConstraint("priority_divisor >= 1", name="priority_divisor"),
         CheckConstraint("rush_divisor >= 1", name="rush_divisor"),
         CheckConstraint("rush_minimum_hours >= 1", name="rush_minimum_hours"),
+        CheckConstraint("payment_terms_days BETWEEN 0 AND 365", name="payment_terms_days"),
     )
 
     code: Mapped[str]
     name: Mapped[str]
     active: Mapped[bool] = mapped_column(server_default=text("true"))
+    payment_terms_days: Mapped[int] = mapped_column(server_default=text("30"))
     invoices_every_order: Mapped[bool] = mapped_column(server_default=text("false"))
     priority_divisor: Mapped[int | None]
     rush_divisor: Mapped[int | None]

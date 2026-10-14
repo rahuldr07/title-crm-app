@@ -558,6 +558,14 @@ are shared across companies and leave gaps. The row lock serialises numbering wi
 which at 90 orders a day costs nothing. A draft order gets its number when it is confirmed, not
 when the email arrives.
 
+### Invoice numbers
+
+An invoice has no number while it is a draft. Issuing takes `next_number(ctx, INVOICE)` after locking
+the invoice row, so a rolled-back issue hands its number out again and issued numbers have no gaps.
+The number is `INV-<issue year>-<4 digits>`; the sequence does not restart each year. Credit notes
+use their own counter, `CN-<4 digits>`. Payments and credit notes are checked against the balance
+while the invoice row is locked, so two payments cannot overpay it.
+
 ### Money and time columns
 
 - Money: `numeric(14,2)`, `Decimal` in Python, a fixed-point string on the wire (`"13945.90"`).
