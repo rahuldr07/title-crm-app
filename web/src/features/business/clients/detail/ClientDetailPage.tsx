@@ -62,8 +62,12 @@ function ClientDetail() {
   }
 
   const c = client
-  const outstanding = r2(c.total - c.paid)
-  const collected = c.total ? Math.round((c.paid / c.total) * 100) : 0
+  const figures = c.total !== undefined && c.paid !== undefined && c.orders !== undefined
+  const total = c.total ?? 0
+  const paid = c.paid ?? 0
+  const outstanding = r2(total - paid)
+  const collected = total ? Math.round((paid / total) * 100) : 0
+  const nOrders = c.orders ?? 0
   const unbilled = unbilledOrders(c, invoicesNow())
   const mine = invoicesNow().filter((x) => x.cl === c.n).sort((a, b) => +b.issued - +a.issued)
   const theirSla = sla.filter((s) => s.cl === c.n)
@@ -143,30 +147,30 @@ function ClientDetail() {
       <Kpis>
         <Kpi
           title="Orders"
-          value={c.orders.toLocaleString()}
-          detail="lifetime"
+          value={figures ? nOrders.toLocaleString() : '—'}
+          detail={figures ? 'lifetime' : 'not on the server yet'}
           hint="How this client is served"
           onClick={() => setTab('Turnaround')}
         />
         <Kpi
           title="Invoiced"
-          value={money(c.total)}
-          detail="lifetime"
+          value={figures ? money(total) : '—'}
+          detail={figures ? 'lifetime' : 'not on the server yet'}
           hint="Every invoice"
           onClick={() => setTab('Invoices')}
         />
         <Kpi
           title="Paid"
-          value={<span className="ok">{money(c.paid)}</span>}
-          detail={`${collected}% collected`}
+          value={figures ? <span className="ok">{money(paid)}</span> : '—'}
+          detail={figures ? `${collected}% collected` : 'not on the server yet'}
           hint="Every invoice"
           onClick={() => setTab('Invoices')}
         />
         <Kpi
           title="Outstanding"
-          value={money(outstanding)}
-          tone={outstanding > 0 ? 'warn' : undefined}
-          detail={outstanding > 0 ? 'still to collect' : 'all settled'}
+          value={figures ? money(outstanding) : '—'}
+          tone={figures && outstanding > 0 ? 'warn' : undefined}
+          detail={!figures ? 'not on the server yet' : outstanding > 0 ? 'still to collect' : 'all settled'}
           hint="What is still owed"
           onClick={openOutstanding}
         />
@@ -177,7 +181,7 @@ function ClientDetail() {
 
       {server ? (
         <Note top={12}>
-          Orders, invoiced, paid and outstanding are not on the server yet, so they read zero here. Email, phone and deal
+          Orders, invoiced, paid and outstanding are not on the server yet, so they show a dash here. Email, phone and deal
           value are not either.
         </Note>
       ) : null}
@@ -200,7 +204,7 @@ function ClientDetail() {
             </Btn>
           }
         >
-          {c.orders.toLocaleString()} orders, of which {mine.reduce((a, i) => a + i.orders, 0).toLocaleString()} are billed on
+          {nOrders.toLocaleString()} orders, of which {mine.reduce((a, i) => a + i.orders, 0).toLocaleString()} are billed on
           {' '}{mine.length} invoices. Either work
           that never completed, or billing that never happened.
           <div className="bs">Worth reconciling before it becomes a year of drift.</div>
@@ -334,7 +338,7 @@ function ClientDetail() {
       <PageHead
         parent={{ to: '/company', search: { tab: 'Clients' }, label: 'Clients' }}
         title={c.n}
-        sub={`Client code ${c.dn} · ${c.orders.toLocaleString()} orders · ${c.terms || 'Net 30'}`}
+        sub={`Client code ${c.dn} · ${figures ? nOrders.toLocaleString() : '—'} orders · ${c.terms || 'Net 30'}`}
         actions={
           <>
             {c.active === false ? <Chip kind="n">Inactive</Chip> : null}

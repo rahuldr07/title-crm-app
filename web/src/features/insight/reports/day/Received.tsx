@@ -143,7 +143,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                       <span>
                         <b>{c.n}</b>
                         <div className="sd gr">
-                          {c.orders.toLocaleString()} orders all time · terms {c.terms}
+                          {(c.orders ?? 0).toLocaleString()} orders all time · terms {c.terms}
                         </div>
                       </span>
                       <span>

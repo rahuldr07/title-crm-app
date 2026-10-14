@@ -131,7 +131,7 @@ export function ClientForm({
       {c && !onServer ? (
         <Banner kind="b" icon="◔" margin="16px 0 0">
           <span className="text-small">
-            <b>{c.orders.toLocaleString()} orders</b> and <b>{money(c.total)}</b> invoiced to date.
+            <b>{(c.orders ?? 0).toLocaleString()} orders</b> and <b>{money(c.total ?? 0)}</b> invoiced to date.
             Changing the code does not rewrite past order numbers.
           </span>
         </Banner>
@@ -182,9 +182,11 @@ export function ClientDelete({
       <Note plain size="body">
         {c.orders ? (
           <>
-            They have <b>{c.orders.toLocaleString()} orders</b> and <b>{money(c.total)}</b> invoiced.
+            They have <b>{c.orders.toLocaleString()} orders</b> and <b>{money(c.total ?? 0)}</b> invoiced.
             Removing them takes that history with them.
           </>
+        ) : c.orders === undefined ? (
+          'The server does not hold their order history yet, so none is counted here.'
         ) : (
           'They have no orders or invoices.'
         )}

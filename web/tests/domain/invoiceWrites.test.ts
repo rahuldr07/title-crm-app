@@ -12,7 +12,7 @@ const LEAD = { id: 'sk', r: 'lead' }
 const SEP = new Date(2026, 8, 3, 12)
 const client = (n: string) => must(CLIENTS.find((c) => c.n === n), n)
 const moreOrders = (n: string, extra: number) =>
-  expect(saveClient(BILLING, { ...client(n), orders: client(n).orders + extra }, n)).toBeNull()
+  expect(saveClient(BILLING, { ...client(n), orders: (client(n).orders ?? 0) + extra }, n)).toBeNull()
 const draft = (cl: string, orders = 1, amt = 100, issued = SEP) => ({ cl, issued, orders, amt })
 const register = () => invoicesNow().map((i) => i.id)
 

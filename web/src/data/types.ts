@@ -150,15 +150,18 @@ export interface Client {
   id?: string | undefined
   n: string
   dn: string
-  orders: number
-  inv: number
-  total: number
-  paid: number
+  orders?: number | undefined
+  inv?: number | undefined
+  total?: number | undefined
+  paid?: number | undefined
   e: string
   p: string
   terms: string
   active: boolean
   deal?: number | undefined
+  priorityDivisor?: number | null | undefined
+  rushDivisor?: number | null | undefined
+  rushMinimumHours?: number | null | undefined
 }
 
 export type OrderStatus =

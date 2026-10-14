@@ -42,9 +42,14 @@ describe('clientFrom', () => {
     expect(clientFrom(wireClient()).terms).toBe('Net 30')
   })
 
-  it('keeps figures the server does not hold at zero', () => {
+  it('leaves figures the server does not hold undefined, never zero', () => {
     const c = clientFrom(wireClient())
-    expect([c.orders, c.inv, c.total, c.paid]).toEqual([0, 0, 0, 0])
+    expect([c.orders, c.inv, c.total, c.paid]).toEqual([undefined, undefined, undefined, undefined])
+  })
+
+  it('carries the client’s tier terms', () => {
+    const c = clientFrom({ ...wireClient(), priority_divisor: 3, rush_divisor: 6, rush_minimum_hours: 2 })
+    expect([c.priorityDivisor, c.rushDivisor, c.rushMinimumHours]).toEqual([3, 6, 2])
   })
 })
 

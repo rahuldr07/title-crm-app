@@ -19,7 +19,7 @@ export function exportEverything(pricing: boolean): CsvResult[] {
 
   const clients = downloadCSV(csvName('clients'), [
     ['Client', 'Display name', 'Orders all time', ...priced(['Invoiced', 'Total', 'Paid']), 'Terms', 'Email'],
-    ...currentClients().map((c) => [c.n, c.dn, c.orders, ...priced([c.inv, c.total, c.paid]), c.terms, c.e]),
+    ...currentClients().map((c) => [c.n, c.dn, c.orders ?? '', ...priced([c.inv ?? '', c.total ?? '', c.paid ?? '']), c.terms, c.e]),
   ])
 
   const staff = downloadCSV(csvName('staff'), [

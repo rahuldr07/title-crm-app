@@ -203,7 +203,7 @@ describe('orders with no invoice', () => {
 
   it('counts what the invoices leave out', () => {
     const mgr = CLIENTS.find((c) => c.n === 'MGR')!
-    expect(unbilledOrders({ ...mgr, orders: mgr.orders + 7 }, invoicesNow())).toBe(7)
+    expect(unbilledOrders({ ...mgr, orders: (mgr.orders ?? 0) + 7 }, invoicesNow())).toBe(7)
   })
 })
 

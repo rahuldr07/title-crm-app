@@ -122,7 +122,7 @@ export function invoicesNow(clients: Client[] = currentClients()): Invoice[] {
 
 export function unbilledOrders(client: Pick<Client, 'n' | 'orders'>, invoices: Invoice[]): number {
   const billed = invoices.filter((i) => i.cl === client.n).reduce((a, i) => a + i.orders, 0)
-  return Math.max(0, client.orders - billed)
+  return Math.max(0, (client.orders ?? 0) - billed)
 }
 
 const monthNo = (d: Date) => d.getFullYear() * 12 + d.getMonth()

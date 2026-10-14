@@ -28,14 +28,13 @@ export function clientFrom(w: WireClient): Client {
     id: w.id,
     n: w.name,
     dn: w.code,
-    orders: 0,
-    inv: 0,
-    total: 0,
-    paid: 0,
     e: '',
     p: '',
     terms: w.invoices_every_order ? PER_ORDER : DEFAULT_TERMS,
     active: w.active,
+    priorityDivisor: w.priority_divisor,
+    rushDivisor: w.rush_divisor,
+    rushMinimumHours: w.rush_minimum_hours,
   }
 }
 

@@ -116,7 +116,7 @@ function NewLead() {
           <span className="bi">⚑</span>
           <div>
             <div className="bt">{dupeClient.n} is already a client</div>
-            {dupeClient.orders.toLocaleString()} orders, {money(dupeClient.total)} invoiced. Worth
+            {(dupeClient.orders ?? 0).toLocaleString()} orders, {money(dupeClient.total ?? 0)} invoiced. Worth
             checking before anyone cold-calls them.
           </div>
           <div className="ba">
