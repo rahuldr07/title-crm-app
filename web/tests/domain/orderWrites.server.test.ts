@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppError } from '@/shared/lib/errors'
+import { wallNow } from '@/shared/lib/clock'
 import type { Order } from '@/data/types'
 
 const api = vi.hoisted(() => ({
@@ -55,7 +56,7 @@ const landed = (number: string) => ({
   property_street: '12 Main St',
   property_city: 'Johnstown',
   property_state: 'PA',
-  received_at: new Date().toISOString(),
+  received_at: wallNow().toISOString(),
   due_at: '2026-10-16T14:00:00Z',
 })
 

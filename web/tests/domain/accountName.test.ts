@@ -5,7 +5,7 @@ const staff = [
   { n: 'Meera Nair', srv: { accountId: 'acc-1' } },
   { n: 'Dev Rao', srv: { accountId: 'acc-2' } },
   { n: 'No Login', srv: { accountId: null } },
-] as Parameters<typeof accountName>[1]
+]
 
 const me = { accountId: 'acc-9', name: 'Owner' }
 

@@ -225,7 +225,7 @@ export function addNote(actor: OrderActor, id: string, text: string, defect = fa
   return null
 }
 
-export const SERVER_FINISH = 'This order is on the server. Move it from the status control on the order, because stages are not finished here.'
+const SERVER_FINISH = 'This order is on the server. Move it from the status control on the order, because stages are not finished here.'
 
 export type Finish = { done: true; from: string; to: string } | { done: false; why: string }
 

@@ -1,6 +1,6 @@
 import type { NewOrderBody, WireOrder } from './orders.api'
 
-export const ATTEMPT_SLACK_MS = 120_000
+const ATTEMPT_SLACK_MS = 120_000
 
 export const searchTermFor = (body: NewOrderBody): string => body.client_file_number?.trim() || body.property_street.trim()
 

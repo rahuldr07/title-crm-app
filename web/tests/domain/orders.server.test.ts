@@ -43,7 +43,7 @@ const wire = (over: Partial<WireOrder> = {}): WireOrder =>
     lock_version: 1,
     stages: [],
     ...over,
-  }) as WireOrder
+  })
 
 const caps = { view: true, create: true, move: true, cancel: true, reopen: true }
 const ADMIN = { id: 'acc-admin', r: 'admin', n: 'Owner' }

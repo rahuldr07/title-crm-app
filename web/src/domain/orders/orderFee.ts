@@ -3,11 +3,11 @@ import { usd } from '@/domain/clients/clients.map'
 import { fromCents, sumMoney, toCents } from '@/domain/invoices/invoices.map'
 import { money } from '@/shared/lib/format'
 
-export const NOT_PRICED = 'not priced'
+const NOT_PRICED = 'not priced'
 
 export type FeeView = Pick<Order, 'fee' | 'srv'>
 
-export const feeAmount = (o: FeeView): string | null => (o.srv ? o.srv.feeText : fromCents(BigInt(Math.round(o.fee * 100))))
+const feeAmount = (o: FeeView): string | null => (o.srv ? o.srv.feeText : fromCents(BigInt(Math.round(o.fee * 100))))
 
 export const feeLabel = (o: FeeView): string => {
   const amount = feeAmount(o)
