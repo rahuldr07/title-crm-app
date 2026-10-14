@@ -3,7 +3,7 @@ import io
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import Case, ColumnElement, Select, and_, case, func, select
+from sqlalchemy import ColumnElement, Date, Select, and_, case, func, literal, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
@@ -56,19 +56,25 @@ def _safe(value: str) -> str:
     return rules.defuse(value)
 
 
-async def _today_by_client(ctx: RequestContext) -> Case[date]:
+async def _today_by_client(ctx: RequestContext) -> ColumnElement[date]:
     ids = set(await ctx.db.scalars(select(Invoice.client_id).distinct()))
     clients = await billing_clients(ctx, ids) if ids else dict[UUID, BillingClient]()
+    fallback = literal(local_date(ctx.now, zone("UTC")), type_=Date())
+    if not clients:
+        return fallback
     return case(
         *[
-            (Invoice.client_id == client_id, local_date(ctx.now, zone(found.timezone)))
+            (
+                Invoice.client_id == client_id,
+                literal(local_date(ctx.now, zone(found.timezone)), type_=Date()),
+            )
             for client_id, found in clients.items()
         ],
-        else_=local_date(ctx.now, zone("UTC")),
+        else_=fallback,
     )
 
 
-def _status_clause(status: rules.InvoiceStatus, today: Case[date]) -> ColumnElement[bool]:
+def _status_clause(status: rules.InvoiceStatus, today: ColumnElement[date]) -> ColumnElement[bool]:
     paid = (
         select(func.coalesce(func.sum(Payment.amount), 0))
         .where(Payment.invoice_id == Invoice.id)

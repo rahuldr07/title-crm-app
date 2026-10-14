@@ -232,3 +232,11 @@ def test_the_export_is_capped_and_defuses_leading_whitespace(
     assert problem(http.get(f"{INVOICES}/export.csv")) == (422, "invoices.export_too_large")
     narrow = http.get(f"{INVOICES}/export.csv", params={"client_id": ids["client_id"]})
     assert narrow.status_code == 200
+
+
+def test_filtering_by_status_works_before_any_invoice_exists(served: Served, tenant: UUID) -> None:
+    http = admin(served, tenant)
+    for status in ("draft", "issued", "partly_paid", "paid", "credited", "overdue", "void"):
+        assert http.get(INVOICES, params={"status": status}).json() == []
+        assert http.get(f"{INVOICES}/matrix", params={"status": status}).status_code == 200
+        assert http.get(f"{INVOICES}/export.csv", params={"status": status}).status_code == 200
