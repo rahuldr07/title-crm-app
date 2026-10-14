@@ -48,7 +48,7 @@ const STAGE_NAME: Record<string, string> = {
   rts: 'RTS',
 }
 
-const stageLabel = (code: string): string => STAGE_NAME[code] ?? code
+export const stageLabel = (code: string): string => STAGE_NAME[code] ?? code
 
 const SENT = 'sent'
 

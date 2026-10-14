@@ -12,6 +12,10 @@ import { currentBook, useProducts } from '@/domain/clients/clientBook'
 import { orderRefusal, useOrderBook } from '@/domain/orders/orderBook'
 import { useOrderWrites, useOrderWritesPending, waitForOrder } from '@/domain/orders/useOrdersServer'
 import { etWall } from '@/domain/orders/orders.map'
+import type { NewOrderBody } from '@/domain/orders/orders.api'
+import { useOrderPreview } from '@/domain/orders/useOrderPreview'
+import { previewView } from '@/domain/orders/orderPreview.map'
+import { useStageName } from '@/domain/company/naming'
 import { addOrder, allOrders, nextOrderId, pipelineLoad } from '@/domain/orders/orders'
 import { previewAssign } from '@/domain/assignment/engine'
 import { findCounty } from '@/domain/counties/links'
@@ -67,6 +71,30 @@ function NewOrder() {
   const county = f.county ? findCounty(f.county, f.st) : undefined
   const fee = feeFor(productFee, tier.up)
   const dupe = duplicateOf(f, allOrders)
+  const stageName = useStageName()
+  const wire = useMemo(() => {
+    if (!server) return null
+    const client = clients.find((c) => c.n === f.client)
+    const wireProduct = currentBook().products.find((p) => p.code === f.product)
+    const address = splitAddress(f.addr)
+    const where = counties.find((c) => c.n === f.county.trim() && c.st === f.st)
+    if (!client?.id || !wireProduct || !address) return null
+    const tier: NewOrderBody['tier'] = f.tier === 'priority' || f.tier === 'rush' ? f.tier : 'standard'
+    const body: NewOrderBody = {
+      client_id: client.id,
+      product_id: wireProduct.id,
+      tier,
+      ...(where?.id ? { county_id: where.id } : {}),
+      property_street: address.street,
+      property_city: address.city,
+      property_state: f.st,
+    }
+    return body
+  }, [server, clients, counties, f.client, f.product, f.addr, f.county, f.st, f.tier])
+  const asked = useOrderPreview(wire, server && book.caps.create)
+  const live = useMemo(() => (asked.data ? previewView(asked.data, stageName) : null), [asked.data, stageName])
+  const liveState = !server || !wire ? 'off' : asked.isError ? 'failed' : asked.data ? 'ready' : 'loading'
+  const liveError = asked.error instanceof Error ? asked.error.message : null
 
   const preview = useMemo(
     () =>
@@ -162,6 +190,9 @@ function NewOrder() {
             pricing={pricing}
             server={server}
             working={writing}
+            live={live}
+            liveState={liveState}
+            liveError={liveError}
             navigate={navigate}
           />
         </div>
