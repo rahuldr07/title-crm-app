@@ -279,12 +279,25 @@ BEGIN
   IF TG_OP <> 'INSERT' THEN
     RAISE EXCEPTION 'a payslip snapshot is frozen' USING ERRCODE = '23514';
   END IF;
-  IF TG_TABLE_NAME = 'payroll_payslips' AND NOT EXISTS (
+  IF NOT EXISTS (
     SELECT FROM public.payroll_runs r
     WHERE r.tenant_id = NEW.tenant_id AND r.id = NEW.run_id AND r.status = 'draft'
   ) THEN
     RAISE EXCEPTION 'payslips are written only while their run is still a draft'
       USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END
+$$
+"""
+GUARD_DOCUMENTS = """
+CREATE FUNCTION guard_payslip_document() RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF TG_OP <> 'INSERT' THEN
+    RAISE EXCEPTION 'a payslip document is frozen' USING ERRCODE = '23514';
   END IF;
   RETURN NEW;
 END
@@ -675,9 +688,10 @@ def upgrade() -> None:
             "pdf_state IN ('deferred')", name=op.f("ck_payroll_documents_pdf_state")
         ),
     )
+    op.execute(GUARD_DOCUMENTS)
     op.execute(
-        "CREATE TRIGGER guard_payslip BEFORE INSERT OR UPDATE OR DELETE ON payroll_documents"
-        " FOR EACH ROW EXECUTE FUNCTION guard_payslip()"
+        "CREATE TRIGGER guard_payslip_document BEFORE INSERT OR UPDATE OR DELETE"
+        " ON payroll_documents FOR EACH ROW EXECUTE FUNCTION guard_payslip_document()"
     )
     company_table("payroll_documents", access="append")
     op.create_table(
@@ -771,6 +785,7 @@ def downgrade() -> None:
     for function in (
         "guard_settlement",
         "guard_pay_adjustment",
+        "guard_payslip_document",
         "guard_payslip",
         "guard_pay_run",
     ):

@@ -14,7 +14,7 @@ Bps = Annotated[int, Field(ge=0, le=10000), NotBool]
 Whole = Annotated[int, Field(ge=0, le=100000), NotBool]
 FinancialYear = Annotated[int, Field(ge=2000, le=2200), NotBool]
 Quarter = Annotated[int, Field(ge=1, le=4), NotBool]
-Version = Annotated[int, Field(ge=1), NotBool]
+Version = Annotated[int, Field(ge=0, le=1_000_000), NotBool]
 
 
 class RateOut(BaseModel):
@@ -75,7 +75,7 @@ class SettingsOut(BaseModel):
 
 
 class SettingsUpdate(BaseModel):
-    version: Annotated[int, Field(ge=0), NotBool]
+    version: Version
     state: StateName
     days_basis: Annotated[Text, Field(pattern=r"^(calendar|fixed)$")]
     fixed_days: Annotated[int, Field(ge=20, le=31), NotBool]
