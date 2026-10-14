@@ -5,8 +5,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StrictBool
 
-from titlecrm.core.schemas import Instant, IsoDay, Money, MonthKey, NotBool, Text
+from titlecrm.core.schemas import Instant, IsoDay, Money, NotBool, Text
 
+MonthKey = Annotated[Text, Field(pattern=r"^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$")]
 Label = Annotated[Text, Field(min_length=1, max_length=80)]
 Note = Annotated[Text, Field(min_length=1, max_length=300)]
 StateName = Annotated[Text, Field(min_length=1, max_length=64)]

@@ -138,9 +138,10 @@ def _money(found: object, key: str) -> Decimal:
         raise Bad(f"{key} is an amount in rupees")
     try:
         amount = Decimal(found)
+        exact = amount.is_finite() and amount == amount.quantize(Decimal("0.01"))
     except InvalidOperation:
         raise Bad(f"{key} is an amount in rupees") from None
-    if not amount.is_finite() or amount != amount.quantize(Decimal("0.01")):
+    if not exact:
         raise Bad(f"{key} has at most two decimal places")
     if not 0 <= amount <= MOST_MONEY:
         raise Bad(f"{key} is between 0 and {MOST_MONEY}")

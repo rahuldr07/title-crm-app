@@ -327,3 +327,14 @@ async def test_every_payroll_route_needs_its_capability(
     sign_in(app, tenant, payroll.second, without=("payroll.publish",))
     http.post(f"{PAYROLL}/runs/{run}/approve")
     assert problem(http.post(f"{PAYROLL}/runs/{run}/publish")) == (403, "permissions.missing")
+
+
+async def test_a_month_outside_the_supported_years_is_a_validation_error_not_a_crash(
+    served: Served, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    sign_in(app, tenant, payroll.admin)
+    assert http.post(f"{PAYROLL}/runs/add", json={"month": "0000-01"}).status_code == 422
+    assert http.post(f"{PAYROLL}/settings/preview", json={"month": "0000-01"}).status_code == 422
+    old = http.post(f"{PAYROLL}/settings/preview", json={"month": "1900-01"})
+    assert problem(old) == (409, "payroll.rate_missing")
