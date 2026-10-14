@@ -1,4 +1,3 @@
-from titlecrm.modules.staff.privacy import account_of_member as account_of_member
 from titlecrm.modules.staff.privacy import correct_person as correct_person
 from titlecrm.modules.staff.privacy import erase_contact_details as erase_contact_details
 from titlecrm.modules.staff.privacy import erase_employment_record as erase_employment_record

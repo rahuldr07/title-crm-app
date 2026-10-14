@@ -104,6 +104,33 @@ def operation_id(route: APIRoute) -> str:
     return f"{route.tags[0]}_{route.name}"
 
 
+ROUTERS = (
+    auth_router,
+    permissions_router,
+    audit_router,
+    company_router,
+    counties_router,
+    statuses_router,
+    clients_router,
+    products_router,
+    rates_router,
+    sla_router,
+    sla_settings_router,
+    orders_router,
+    assignment_reads_router,
+    staff_router,
+    departments_router,
+    quality_router,
+    invoices_router,
+    leads_router,
+    reports_router,
+    attendance_router,
+    notifications_router,
+    leave_router,
+    privacy_router,
+)
+
+
 def create_app() -> FastAPI:
     load("models")
     load("jobs")
@@ -119,29 +146,8 @@ def create_app() -> FastAPI:
     app.state.identify = auth_dependencies.identify
     app.state.resolve = capabilities_of
     app.state.client_failures = ClientFailures()
-    app.include_router(auth_router)
-    app.include_router(permissions_router)
-    app.include_router(audit_router)
-    app.include_router(company_router)
-    app.include_router(counties_router)
-    app.include_router(statuses_router)
-    app.include_router(clients_router)
-    app.include_router(products_router)
-    app.include_router(rates_router)
-    app.include_router(sla_router)
-    app.include_router(sla_settings_router)
-    app.include_router(orders_router)
-    app.include_router(assignment_reads_router)
-    app.include_router(staff_router)
-    app.include_router(departments_router)
-    app.include_router(quality_router)
-    app.include_router(invoices_router)
-    app.include_router(leads_router)
-    app.include_router(reports_router)
-    app.include_router(attendance_router)
-    app.include_router(notifications_router)
-    app.include_router(leave_router)
-    app.include_router(privacy_router)
+    for router in ROUTERS:
+        app.include_router(router)
     app.add_middleware(CrossSiteMiddleware)
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(FloodLimitMiddleware)

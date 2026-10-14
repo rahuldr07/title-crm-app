@@ -63,10 +63,6 @@ async def member_facts(ctx: RequestContext, member: UUID) -> tuple[str, date | N
     return found.employment_status.value, found.left_on, has_pay
 
 
-async def account_of_member(ctx: RequestContext, member: UUID) -> UUID | None:
-    return await ctx.db.scalar(select(StaffMember.account_id).where(StaffMember.id == member))
-
-
 async def export_person(ctx: RequestContext, member: UUID, reveal: bool) -> dict[str, Any]:
     found = await ctx.db.get(StaffMember, member)
     if found is None:
