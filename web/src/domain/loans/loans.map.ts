@@ -17,11 +17,11 @@ export const money = (v: string): number => {
   return Number.isFinite(n) ? n : 0
 }
 
-export const isOpen = (l: Pick<WireLoan, 'status'>): boolean => l.status === 'active' || l.status === 'paused'
+const isOpen = (l: Pick<WireLoan, 'status'>): boolean => l.status === 'active' || l.status === 'paused'
 
 export const totalOutstanding = (loans: readonly WireLoan[]): number => loans.filter(isOpen).reduce((a, l) => a + Math.round(money(l.outstanding) * 100), 0) / 100
 
-export const MOVES_FOR: Record<LoanStatusCode, readonly LoanMove[]> = {
+const MOVES_FOR: Record<LoanStatusCode, readonly LoanMove[]> = {
   requested: ['approve', 'reject'],
   active: ['pause'],
   paused: ['resume'],

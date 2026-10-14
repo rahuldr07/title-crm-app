@@ -16,6 +16,9 @@ import { OpeningForm } from '@/features/hrms/recruitment/forms/OpeningForm'
 import { addOpening, joinCandidate, joinDraft, moveCandidate, nextStage, useBoard } from './hiring'
 import type { Candidate, HireStage, Opening } from '@/data/types'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { useHiringBook } from '@/domain/recruitment/hiringBook'
+import { ServerHiring } from './server/ServerHiring'
 
 const COLUMN_MIN = 168
 
@@ -243,11 +246,17 @@ function Recruitment() {
 }
 
 export default function RecruitmentRoute() {
-  return (
+  const book = useHiringBook()
+  const seed = (
     <RequireCap cap="people">
       <ErrorBoundary what="Recruitment">
         <Recruitment />
       </ErrorBoundary>
     </RequireCap>
+  )
+  return (
+    <ErrorBoundary what="Recruitment">
+      <ServerScreen title="Recruitment" needs={['recruitment.view']} connected={book.server} server={<ServerHiring />} seed={seed} />
+    </ErrorBoundary>
   )
 }

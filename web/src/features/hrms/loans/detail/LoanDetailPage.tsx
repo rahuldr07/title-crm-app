@@ -1,3 +1,6 @@
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { useLoansBook } from '@/domain/loans/loansBook'
+import { ServerLoanDetail } from '@/features/hrms/loans/server/ServerLoanDetail'
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useParams, useSearch } from '@tanstack/react-router'
@@ -27,7 +30,7 @@ type Tab = (typeof TABS)[number]
 
 const isTab = (v: unknown): v is Tab => TABS.includes(v as Tab)
 
-export default function LoanDetail() {
+function LoanDetail() {
   const { loanId } = useParams({ from: '/loans/$loanId' })
   const { tab: tabParam } = useSearch({ from: '/loans/$loanId' })
   const go = useGo()
@@ -167,4 +170,9 @@ export default function LoanDetail() {
       </Tabs>
     </>
   )
+}
+
+export default function LoanDetailRoute() {
+  const book = useLoansBook()
+  return <ServerScreen title="Loan" needs={['loans.request']} connected={book.server} server={<ServerLoanDetail />} seed={<LoanDetail />} />
 }

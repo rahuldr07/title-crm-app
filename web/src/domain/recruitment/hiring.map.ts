@@ -14,7 +14,7 @@ export const STAGE_LABEL: Record<StageCode, string> = {
 
 export const EMPLOYMENT_LABEL: Record<EmploymentCode, string> = { full_time: 'Full time', part_time: 'Part time', contract: 'Contract', intern: 'Intern' }
 
-export const nextStage = (stage: StageCode): StageCode | null => {
+const nextStage = (stage: StageCode): StageCode | null => {
   const at = PIPELINE.indexOf(stage)
   return at < 0 ? null : (PIPELINE[at + 1] ?? null)
 }

@@ -30,6 +30,9 @@ import { PettyLedger } from './PettyLedger'
 import { PettySettings } from './PettySettings'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { cx } from '@/shared/ui/style'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { usePettyBook } from '@/domain/pettyCash/pettyBook'
+import { ServerPetty } from './server/ServerPetty'
 
 const LOW = 0.2
 
@@ -337,11 +340,17 @@ function PettyCash() {
 }
 
 export default function PettyCashRoute() {
-  return (
+  const book = usePettyBook()
+  const seed = (
     <RequireCap cap="pricing">
       <ErrorBoundary what="Petty cash">
         <PettyCash />
       </ErrorBoundary>
     </RequireCap>
+  )
+  return (
+    <ErrorBoundary what="Petty cash">
+      <ServerScreen title="Petty cash" needs={['petty_cash.view']} connected={book.server} server={<ServerPetty />} seed={seed} />
+    </ErrorBoundary>
   )
 }

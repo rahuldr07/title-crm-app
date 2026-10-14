@@ -9,7 +9,7 @@ export interface HiringCaps {
   people: boolean
 }
 
-export const NO_HIRING_CAPS: HiringCaps = { view: false, manage: false, people: false }
+const NO_HIRING_CAPS: HiringCaps = { view: false, manage: false, people: false }
 
 export interface HiringBook {
   server: boolean

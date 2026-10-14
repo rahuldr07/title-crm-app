@@ -10,7 +10,7 @@ export interface PettyCaps {
   manage: boolean
 }
 
-export const NO_PETTY_CAPS: PettyCaps = { view: false, record: false, count: false, manage: false }
+const NO_PETTY_CAPS: PettyCaps = { view: false, record: false, count: false, manage: false }
 
 export interface PettyBook {
   server: boolean

@@ -5,9 +5,7 @@ export const num = (v: string): number => {
   return Number.isFinite(n) ? n : 0
 }
 
-export const sumCents = (values: readonly string[]): number => values.reduce((a, v) => a + Math.round(num(v) * 100), 0) / 100
 
-export const spentWithin = (rows: readonly WireLedgerRow[], since: string): WireLedgerRow[] => rows.filter((r) => r.kind === 'debit' && r.occurred_on >= since)
 
 export const unvouched = (rows: readonly WireLedgerRow[]): WireLedgerRow[] => rows.filter((r) => r.kind === 'debit' && !r.receipt)
 
@@ -20,4 +18,3 @@ export const amountProblem = (v: string): string | null => {
   return null
 }
 
-export const money = (v: string): string => Number(v).toFixed(2)

@@ -3,7 +3,6 @@ import { http } from '@/shared/lib/http/client'
 
 const Kind = z.enum(['loan', 'advance'])
 const Status = z.enum(['requested', 'active', 'paused', 'rejected', 'cancelled', 'closed'])
-const Move = z.enum(['approve', 'reject', 'pause', 'resume', 'cancel'])
 const Action = z.enum(['requested', 'approved', 'rejected', 'paused', 'resumed', 'cancelled', 'closed'])
 
 const Loan = z.object({
@@ -64,15 +63,10 @@ const Settings = z.object({
 })
 
 export type WireLoan = z.infer<typeof Loan>
-export type WireLimit = z.infer<typeof Limit>
-export type WireLoanPreview = z.infer<typeof Preview>
-export type WireLoanDetail = z.infer<typeof Detail>
 export type WireLoanSettings = z.infer<typeof Settings>
-export type WireScheduleRow = z.infer<typeof Row>
 export type LoanKindCode = z.infer<typeof Kind>
 export type LoanStatusCode = z.infer<typeof Status>
-export type LoanMove = z.infer<typeof Move>
-export type LoanActionCode = z.infer<typeof Action>
+export type LoanMove = 'approve' | 'reject' | 'pause' | 'resume' | 'cancel'
 
 export interface LoanTerms {
   kind: LoanKindCode

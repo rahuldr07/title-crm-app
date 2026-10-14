@@ -1,0 +1,218 @@
+import { useState } from 'react'
+import { Banner } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
+import { Card, CardHead } from '@/shared/ui/Card'
+import { DataTable } from '@/shared/ui/DataTable'
+import { Input, Select, Textarea } from '@/shared/ui/Controls'
+import { Field, Fields, FormActions } from '@/shared/ui/Form'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { Note } from '@/shared/ui/Layout'
+import { PageHead } from '@/shared/ui/PageHead'
+import { useUi } from '@/shared/ui/UiProvider'
+import { inr2 } from '@/domain/company/money'
+import { pettyRefusal, usePettyBook } from '@/domain/pettyCash/pettyBook'
+import { usePettyWrites, usePettyWritesPending } from '@/domain/pettyCash/usePettyServer'
+import { amountProblem, num, overCeiling, unvouched } from '@/domain/pettyCash/petty.map'
+import type { EntryKindCode } from '@/domain/pettyCash/petty.api'
+
+function Fault({ text }: { text: string | null }) {
+  return text ? (
+    <div role="alert">
+      <Banner kind="d" icon="⚑" margin="0 0 12px">
+        {text}
+      </Banner>
+    </div>
+  ) : null
+}
+
+function EntryModal({ boxId, onDone }: { boxId: string; onDone: (m: string) => void }) {
+  const writes = usePettyWrites()
+  const busy = usePettyWritesPending()
+  const [kind, setKind] = useState<EntryKindCode>('debit')
+  const [what, setWhat] = useState('')
+  const [party, setParty] = useState('')
+  const [amount, setAmount] = useState('')
+  const [receipt, setReceipt] = useState('yes')
+  const [fault, setFault] = useState<string | null>(null)
+  const send = async () => {
+    const problem = amountProblem(amount) ?? (what.trim() ? null : 'Say what it was for.')
+    if (problem) return setFault(problem)
+    const out = await writes.entry(boxId, { kind, what: what.trim(), ...(party.trim() ? { party: party.trim() } : {}), amount: Number(amount).toFixed(2), receipt: receipt === 'yes' })
+    if (out.error) return setFault(out.error)
+    onDone('Entry recorded')
+  }
+  return (
+    <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
+      <Fault text={fault} />
+      <Fields>
+        <Field label="Kind">
+          <Select label="Kind" value={kind} onChange={setKind} options={[['debit', 'Paid out'], ['credit', 'Cash in']]} />
+        </Field>
+        <Field label="Amount">
+          <Input label="Amount" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <Field label="What for" wide>
+          <Input label="What for" value={what} onChange={(e) => setWhat(e.target.value)} />
+        </Field>
+        <Field label="Paid to or received from">
+          <Input label="Paid to or received from" value={party} onChange={(e) => setParty(e.target.value)} />
+        </Field>
+        <Field label="Receipt">
+          <Select label="Receipt" value={receipt} onChange={setReceipt} options={[['yes', 'Have a receipt'], ['no', 'No receipt']]} />
+        </Field>
+      </Fields>
+      <FormActions>
+        <Btn submit disabled={busy}>
+          Record
+        </Btn>
+      </FormActions>
+    </form>
+  )
+}
+
+function CountModal({ boxId, onDone }: { boxId: string; onDone: (m: string) => void }) {
+  const writes = usePettyWrites()
+  const busy = usePettyWritesPending()
+  const [counted, setCounted] = useState('')
+  const [note, setNote] = useState('')
+  const [fault, setFault] = useState<string | null>(null)
+  const send = async () => {
+    const n = Number(counted)
+    if (!counted.trim() || !Number.isFinite(n) || n < 0) return setFault('Enter what you counted.')
+    const out = await writes.count(boxId, { counted: n.toFixed(2), ...(note.trim() ? { note: note.trim() } : {}) })
+    if (out.error) return setFault(out.error)
+    onDone('Count recorded')
+  }
+  return (
+    <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
+      <Fault text={fault} />
+      <Fields>
+        <Field label="Cash counted">
+          <Input label="Cash counted" type="number" min={0} value={counted} onChange={(e) => setCounted(e.target.value)} />
+        </Field>
+        <Field label="Note" wide>
+          <Textarea label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+      </Fields>
+      <FormActions>
+        <Btn submit disabled={busy}>
+          Save count
+        </Btn>
+      </FormActions>
+    </form>
+  )
+}
+
+export function ServerPetty() {
+  const book = usePettyBook()
+  const { openModal, closeModal, toast } = useUi()
+  const box = book.boxes.find((b) => !b.retired) ?? book.boxes[0]
+  const done = (m: string) => {
+    closeModal()
+    toast(m)
+  }
+  const recordRefusal = pettyRefusal(book, 'Recording an entry', 'record', 'ledger')
+  const countRefusal = pettyRefusal(book, 'Counting the box', 'count', 'counts')
+
+  if (!box) {
+    return (
+      <>
+        <PageHead title="Petty cash" />
+        {book.unread.includes('boxes') ? (
+          <Banner kind="d" icon="⚑" title="Petty cash could not be read from the server">
+            Reload to try again.
+          </Banner>
+        ) : (
+          <Note top={12}>No cash box is set up yet. A company admin opens one.</Note>
+        )}
+      </>
+    )
+  }
+
+  const noReceipt = unvouched(book.ledger)
+  const over = overCeiling(book.ledger, box)
+
+  return (
+    <>
+      <PageHead
+        title="Petty cash"
+        sub={`${box.name} · kept by ${box.custodian_name}`}
+        actions={
+          <>
+            <Btn variant="ghost" disabled={!!countRefusal} title={countRefusal ?? undefined} onClick={() => openModal({ title: 'Count the box', body: <CountModal boxId={box.id} onDone={done} /> })}>
+              Count the box
+            </Btn>
+            <Btn disabled={!!recordRefusal} title={recordRefusal ?? undefined} onClick={() => openModal({ title: 'Petty cash entry', body: <EntryModal boxId={box.id} onDone={done} /> })}>
+              New entry
+            </Btn>
+          </>
+        }
+      />
+      {book.unread.length ? (
+        <Banner kind="d" icon="⚑" title="Part of petty cash could not be read from the server">
+          {book.unread.join(', ')}. Reload to try again.
+        </Banner>
+      ) : null}
+      <Kpis>
+        <Kpi title="Balance" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
+        <Kpi title="Last counted" value={box.last_counted_on ?? 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
+        <Kpi title="No receipt" value={box.unvouched} detail="payments without a voucher" />
+      </Kpis>
+      {box.count_due ? (
+        <Banner kind="r" icon="⚠" title="A count is due" top={14}>
+          Until someone independent has counted the box, the ledger balance is a figure rather than a fact.
+        </Banner>
+      ) : null}
+      {noReceipt.length ? (
+        <Banner kind="d" icon="⚑" title={`${noReceipt.length} payment${noReceipt.length === 1 ? '' : 's'} with no receipt`} top={14}>
+          {noReceipt.map((e) => `${e.what} (${inr2(num(e.amount))})`).join(' · ')}
+        </Banner>
+      ) : null}
+      {over.length ? (
+        <Banner kind="r" icon="⚠" title={`${over.length} payment${over.length === 1 ? '' : 's'} above the ${inr2(num(box.entry_limit))} cash ceiling`} top={14}>
+          Larger payments belong on a bank transfer against an invoice.
+        </Banner>
+      ) : null}
+      <Card top={16}>
+        <CardHead title="Ledger" />
+        <DataTable
+          noun="entries"
+          min={760}
+          cols={[{ l: 'Voucher', w: 90, f: 0 }, { l: 'Date', w: 110, f: 0 }, { l: 'What' }, { l: 'Party', w: 150, f: 0 }, { l: 'Amount', w: 120, f: 0 }, { l: 'Balance', w: 120, f: 0 }, { l: 'Receipt', w: 90, f: 0 }]}
+          rows={book.ledger.map((r) => ({
+            id: r.id,
+            c: [
+              { v: r.voucher, mono: true },
+              { v: r.occurred_on, mono: true },
+              { v: r.what },
+              { v: r.party ?? '—' },
+              { v: `${r.kind === 'credit' ? '+' : '−'}${inr2(num(r.amount))}`, mono: true },
+              { v: inr2(num(r.balance_after)), mono: true },
+              { v: r.kind === 'debit' ? (r.receipt ? 'Yes' : 'No') : '—' },
+            ],
+          }))}
+          emptyText="Nothing has been recorded yet."
+        />
+      </Card>
+      <Card top={16}>
+        <CardHead title="Counts" />
+        <DataTable
+          noun="counts"
+          min={560}
+          cols={[{ l: 'When', w: 200, f: 0 }, { l: 'Counted', w: 120, f: 0 }, { l: 'Expected', w: 120, f: 0 }, { l: 'Difference', w: 120, f: 0 }, { l: 'Note' }]}
+          rows={book.counts.map((c) => ({
+            id: c.id,
+            c: [
+              { v: c.counted_at, mono: true },
+              { v: inr2(num(c.counted)), mono: true },
+              { v: c.expected ? inr2(num(c.expected)) : '—', mono: true },
+              { v: c.variance ? inr2(num(c.variance)) : '—', mono: true, bad: num(c.variance ?? '0') !== 0 },
+              { v: c.note ?? '—' },
+            ],
+          }))}
+          emptyText="The box has not been counted yet."
+        />
+      </Card>
+    </>
+  )
+}

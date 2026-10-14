@@ -10,7 +10,7 @@ export interface LoanCaps {
   manage: boolean
 }
 
-export const NO_LOAN_CAPS: LoanCaps = { request: false, view: false, approve: false, manage: false }
+const NO_LOAN_CAPS: LoanCaps = { request: false, view: false, approve: false, manage: false }
 
 export interface LoansBook {
   server: boolean

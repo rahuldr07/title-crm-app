@@ -24,6 +24,9 @@ import { fmtDate, labelOf } from '@/shared/lib/format'
 import { DataTable } from '@/shared/ui/DataTable'
 import { loanRows } from './loans'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { useLoansBook } from '@/domain/loans/loansBook'
+import { ServerLoans } from './server/ServerLoans'
 
 
 const TABS: [LoanStatus | 'all', string][] = [
@@ -287,9 +290,10 @@ function Loans() {
 }
 
 export default function LoansRoute() {
+  const book = useLoansBook()
   return (
     <ErrorBoundary what="Loans & advances">
-      <Loans />
+      <ServerScreen title="Loans & advances" needs={['loans.request']} connected={book.server} server={<ServerLoans />} seed={<Loans />} />
     </ErrorBoundary>
   )
 }

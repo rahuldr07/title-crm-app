@@ -1,3 +1,6 @@
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { useLoansBook } from '@/domain/loans/loansBook'
+import { ServerNewLoan } from './server/LoanTerms'
 import { useWatch } from 'react-hook-form'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
@@ -142,5 +145,6 @@ function NewLoan() {
 }
 
 export default function NewLoanRoute() {
-  return <NewLoan />
+  const book = useLoansBook()
+  return <ServerScreen title="New request" needs={['loans.request']} connected={book.server} server={<ServerNewLoan />} seed={<NewLoan />} />
 }
