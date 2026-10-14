@@ -9797,6 +9797,177 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/orders/{order_id}/ratings:
+    get:
+      tags:
+      - orders
+      summary: Order Ratings
+      operationId: orders_order_ratings
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RatingOut'
+                title: Response Orders Order Ratings
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/orders/{order_id}/ratings/rate:
+    post:
+      tags:
+      - orders
+      summary: Rate Order
+      operationId: orders_rate_order
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RatingCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/staff:
     get:
       tags:
@@ -11403,6 +11574,606 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/quality/settings:
+    get:
+      tags:
+      - quality
+      summary: Quality Settings
+      operationId: quality_quality_settings
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualitySettingsOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/quality/settings/change:
+    post:
+      tags:
+      - quality
+      summary: Change Quality Settings
+      operationId: quality_change_quality_settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualitySettingsUpdate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualitySettingsOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/quality/people:
+    get:
+      tags:
+      - quality
+      summary: Quality By Person
+      operationId: quality_quality_by_person
+      parameters:
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Since
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Until
+      - name: stage
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/RatingStage'
+          - type: 'null'
+          title: Stage
+      - name: person_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Person Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PersonQuality'
+                title: Response Quality Quality By Person
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/quality/departments:
+    get:
+      tags:
+      - quality
+      summary: Quality By Department
+      operationId: quality_quality_by_department
+      parameters:
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Since
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Until
+      - name: stage
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/RatingStage'
+          - type: 'null'
+          title: Stage
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DepartmentQuality'
+                title: Response Quality Quality By Department
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/quality/clients:
+    get:
+      tags:
+      - quality
+      summary: Quality By Client
+      operationId: quality_quality_by_client
+      parameters:
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Since
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Until
+      - name: stage
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/RatingStage'
+          - type: 'null'
+          title: Stage
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClientQuality'
+                title: Response Quality Quality By Client
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/quality/entries:
+    get:
+      tags:
+      - quality
+      summary: Quality Entries
+      operationId: quality_quality_entries
+      parameters:
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Since
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Until
+      - name: stage
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/RatingStage'
+          - type: 'null'
+          title: Stage
+      - name: person_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Person Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RatingEntry'
+                title: Response Quality Quality Entries
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /health/live:
     get:
       tags:
@@ -11874,6 +12645,64 @@ components:
       - rush_minimum_hours
       - timezone
       title: ClientOut
+    ClientQuality:
+      properties:
+        count:
+          type: integer
+          title: Count
+        accuracy:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Accuracy
+        completeness:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Completeness
+        format:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Format
+        overall:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Overall
+        defects:
+          type: integer
+          title: Defects
+        defect_rate:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Defect Rate
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+      type: object
+      required:
+      - count
+      - accuracy
+      - completeness
+      - format
+      - overall
+      - defects
+      - defect_rate
+      - client_id
+      title: ClientQuality
     ClientUpdate:
       properties:
         name:
@@ -12215,6 +13044,62 @@ components:
       - description
       - people
       title: DepartmentOut
+    DepartmentQuality:
+      properties:
+        count:
+          type: integer
+          title: Count
+        accuracy:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Accuracy
+        completeness:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Completeness
+        format:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Format
+        overall:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Overall
+        defects:
+          type: integer
+          title: Defects
+        defect_rate:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Defect Rate
+        department:
+          $ref: '#/components/schemas/RatingStage'
+      type: object
+      required:
+      - count
+      - accuracy
+      - completeness
+      - format
+      - overall
+      - defects
+      - defect_rate
+      - department
+      title: DepartmentQuality
     DepartmentUpdate:
       properties:
         name:
@@ -13704,6 +14589,64 @@ components:
       - gained
       - lost
       title: PermissionImpactPreview
+    PersonQuality:
+      properties:
+        count:
+          type: integer
+          title: Count
+        accuracy:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Accuracy
+        completeness:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Completeness
+        format:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Format
+        overall:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Overall
+        defects:
+          type: integer
+          title: Defects
+        defect_rate:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Defect Rate
+        person_id:
+          type: string
+          format: uuid
+          title: Person Id
+      type: object
+      required:
+      - count
+      - accuracy
+      - completeness
+      - format
+      - overall
+      - defects
+      - defect_rate
+      - person_id
+      title: PersonQuality
     ProductCreate:
       properties:
         code:
@@ -13817,6 +14760,31 @@ components:
       required:
       - promise_hours
       title: PromiseRuleUpdate
+    QualitySettingsOut:
+      properties:
+        rating_required:
+          type: boolean
+          title: Rating Required
+        defect_threshold:
+          type: integer
+          title: Defect Threshold
+      type: object
+      required:
+      - rating_required
+      - defect_threshold
+      title: QualitySettingsOut
+    QualitySettingsUpdate:
+      properties:
+        rating_required:
+          type: boolean
+          title: Rating Required
+        defect_threshold:
+          type: integer
+          maximum: 4.0
+          minimum: 1.0
+          title: Defect Threshold
+      type: object
+      title: QualitySettingsUpdate
     RateCardCreate:
       properties:
         client_id:
@@ -13965,6 +14933,248 @@ components:
       - priority
       - rush
       title: RateOut
+    RatingCreate:
+      properties:
+        stage:
+          $ref: '#/components/schemas/RatingStage'
+        accuracy:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Accuracy
+        completeness:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Completeness
+        format:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Format
+        note:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - stage
+      - accuracy
+      - completeness
+      - format
+      title: RatingCreate
+    RatingEntry:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        order_id:
+          type: string
+          format: uuid
+          title: Order Id
+        order_number:
+          type: string
+          title: Order Number
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        stage:
+          $ref: '#/components/schemas/RatingStage'
+        rated_id:
+          type: string
+          format: uuid
+          title: Rated Id
+        rater_id:
+          type: string
+          format: uuid
+          title: Rater Id
+        accuracy:
+          type: integer
+          title: Accuracy
+        completeness:
+          type: integer
+          title: Completeness
+        format:
+          type: integer
+          title: Format
+        overall:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Overall
+        defect:
+          type: boolean
+          title: Defect
+        lowest_criterion:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lowest Criterion
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        rated_at:
+          type: string
+          format: date-time
+          title: Rated At
+      type: object
+      required:
+      - id
+      - order_id
+      - order_number
+      - client_id
+      - stage
+      - rated_id
+      - rater_id
+      - accuracy
+      - completeness
+      - format
+      - overall
+      - defect
+      - lowest_criterion
+      - note
+      - rated_at
+      title: RatingEntry
+    RatingOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        order_id:
+          type: string
+          format: uuid
+          title: Order Id
+        stage:
+          $ref: '#/components/schemas/RatingStage'
+        rated_id:
+          type: string
+          format: uuid
+          title: Rated Id
+        rater_id:
+          type: string
+          format: uuid
+          title: Rater Id
+        accuracy:
+          type: integer
+          title: Accuracy
+        completeness:
+          type: integer
+          title: Completeness
+        format:
+          type: integer
+          title: Format
+        overall:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Overall
+        defect:
+          type: boolean
+          title: Defect
+        lowest_criterion:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lowest Criterion
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        rated_at:
+          type: string
+          format: date-time
+          title: Rated At
+        revision:
+          type: integer
+          title: Revision
+        revisions:
+          items:
+            $ref: '#/components/schemas/RatingRevisionOut'
+          type: array
+          title: Revisions
+      type: object
+      required:
+      - id
+      - order_id
+      - stage
+      - rated_id
+      - rater_id
+      - accuracy
+      - completeness
+      - format
+      - overall
+      - defect
+      - lowest_criterion
+      - note
+      - rated_at
+      - revision
+      - revisions
+      title: RatingOut
+    RatingRevisionOut:
+      properties:
+        revision:
+          type: integer
+          title: Revision
+        rater_id:
+          type: string
+          format: uuid
+          title: Rater Id
+        accuracy:
+          type: integer
+          title: Accuracy
+        completeness:
+          type: integer
+          title: Completeness
+        format:
+          type: integer
+          title: Format
+        overall:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Overall
+        defect:
+          type: boolean
+          title: Defect
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        rated_at:
+          type: string
+          format: date-time
+          title: Rated At
+      type: object
+      required:
+      - revision
+      - rater_id
+      - accuracy
+      - completeness
+      - format
+      - overall
+      - defect
+      - note
+      - rated_at
+      title: RatingRevisionOut
+    RatingStage:
+      type: string
+      enum:
+      - search
+      - typing
+      title: RatingStage
     RecoveryCodeCreate:
       properties:
         code:
@@ -15302,6 +16512,7 @@ components:
       - moved
       - cancelled
       - reopened
+      - rated
       title: EventKind
     titlecrm__modules__orders__schemas__EventOut:
       properties:

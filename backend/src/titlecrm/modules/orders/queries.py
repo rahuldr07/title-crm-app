@@ -4,10 +4,34 @@ from uuid import UUID
 from sqlalchemy import String, cast, literal, or_, select, tuple_
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import NotFound
+from titlecrm.core.errors import Forbidden, NotFound
+from titlecrm.modules.company import staff_zone
+from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.loading import present_detail, shape, visible_orders
-from titlecrm.modules.orders.models import Order, OrderStage
-from titlecrm.modules.orders.schemas import OrderDetail, OrderFilter, OrderOut
+from titlecrm.modules.orders.models import Order, OrderRating, OrderStage
+from titlecrm.modules.orders.ratings import (
+    FIGURES,
+    figures_of,
+    present_rating,
+    quality_row,
+    ranged,
+    scores_of,
+    settings_out,
+    window,
+)
+from titlecrm.modules.orders.schemas import (
+    ClientQuality,
+    DepartmentQuality,
+    OrderDetail,
+    OrderFilter,
+    OrderOut,
+    PersonQuality,
+    PersonRange,
+    QualityRange,
+    QualitySettingsOut,
+    RatingEntry,
+    RatingOut,
+)
 from titlecrm.modules.sla import load_calendar
 
 
@@ -59,3 +83,102 @@ async def order(ctx: RequestContext, order_id: UUID) -> OrderDetail:
     if found is None:
         raise NotFound("orders.not_found", "There is no such order.")
     return await present_detail(ctx, found)
+
+
+def _scope(ctx: RequestContext, wanted: PersonRange | None = None) -> UUID | None:
+    if "quality.view" in ctx.capabilities:
+        return wanted.person_id if wanted is not None else None
+    if ctx.user_id is None:
+        raise Forbidden("permissions.missing", "This needs the quality.view permission.")
+    if wanted is not None and wanted.person_id not in (None, ctx.user_id):
+        raise Forbidden("permissions.missing", "This needs the quality.view permission.")
+    return ctx.user_id
+
+
+async def order_ratings(ctx: RequestContext, order_id: UUID) -> list[RatingOut]:
+    ctx.require("orders.view")
+    if await ctx.db.scalar(visible_orders(ctx).where(Order.id == order_id)) is None:
+        raise NotFound("orders.not_found", "There is no such order.")
+    rows = await ctx.db.scalars(
+        select(OrderRating).where(OrderRating.order_id == order_id).order_by(OrderRating.stage)
+    )
+    return [await present_rating(ctx, row) for row in rows]
+
+
+async def quality_settings(ctx: RequestContext) -> QualitySettingsOut:
+    ctx.require("settings.workflow.view")
+    return settings_out(await quality_row(ctx))
+
+
+async def quality_by_person(ctx: RequestContext, wanted: PersonRange) -> list[PersonQuality]:
+    ctx.require("quality.own")
+    only = _scope(ctx, wanted)
+    bounds = window(wanted, await staff_zone(ctx))
+    query = ranged(select(OrderRating.rated_id, *FIGURES), wanted, bounds)
+    if only is not None:
+        query = query.where(OrderRating.rated_id == only)
+    rows = await ctx.db.execute(query.group_by(OrderRating.rated_id).order_by(OrderRating.rated_id))
+    return [PersonQuality(person_id=row[0], **figures_of(row, 1).model_dump()) for row in rows]
+
+
+async def quality_by_department(
+    ctx: RequestContext, wanted: QualityRange
+) -> list[DepartmentQuality]:
+    ctx.require("quality.view")
+    bounds = window(wanted, await staff_zone(ctx))
+    query = ranged(select(OrderRating.stage, *FIGURES), wanted, bounds)
+    rows = await ctx.db.execute(query.group_by(OrderRating.stage).order_by(OrderRating.stage))
+    return [
+        DepartmentQuality(department=row[0].value, **figures_of(row, 1).model_dump())
+        for row in rows
+    ]
+
+
+async def quality_by_client(ctx: RequestContext, wanted: QualityRange) -> list[ClientQuality]:
+    ctx.require("quality.view")
+    bounds = window(wanted, await staff_zone(ctx))
+    query = ranged(
+        select(Order.client_id, *FIGURES).join(Order, Order.id == OrderRating.order_id),
+        wanted,
+        bounds,
+    )
+    rows = await ctx.db.execute(query.group_by(Order.client_id).order_by(Order.client_id))
+    return [ClientQuality(client_id=row[0], **figures_of(row, 1).model_dump()) for row in rows]
+
+
+async def quality_entries(ctx: RequestContext, wanted: PersonRange) -> list[RatingEntry]:
+    ctx.require("quality.own")
+    only = _scope(ctx, wanted)
+    bounds = window(wanted, await staff_zone(ctx))
+    query = ranged(
+        select(OrderRating, Order.number, Order.client_id).join(
+            Order, Order.id == OrderRating.order_id
+        ),
+        wanted,
+        bounds,
+    )
+    if only is not None:
+        query = query.where(OrderRating.rated_id == only)
+    rows = await ctx.db.execute(
+        query.order_by(OrderRating.rated_at.desc(), OrderRating.id.desc()).limit(wanted.limit)
+    )
+    return [
+        RatingEntry(
+            id=row.id,
+            order_id=row.order_id,
+            order_number=number,
+            client_id=client_id,
+            stage=row.stage.value,
+            rated_id=row.rated_id,
+            rater_id=row.rater_id,
+            accuracy=row.accuracy,
+            completeness=row.completeness,
+            format=row.format,
+            overall=row.overall,
+            defect=row.defect,
+            lowest_criterion=rules.lowest(scores_of(row)),
+            note=row.note,
+            rated_at=row.rated_at,
+        )
+        for row, number, client_id in rows.tuples()
+    ]

@@ -1,7 +1,18 @@
+from datetime import date
+from decimal import Decimal
+from enum import StrEnum
 from typing import Annotated, Any, Self
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, Field, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    Field,
+    PlainSerializer,
+    StrictBool,
+    model_validator,
+)
+from pydantic.json_schema import SkipJsonSchema
 
 from titlecrm.core.schemas import Instant, Money, Text
 from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Standing, Tier
@@ -124,3 +135,122 @@ class OrderOut(BaseModel):
 
 class OrderDetail(OrderOut):
     events: list[EventOut]
+
+
+Score = Annotated[int, Field(ge=1, le=5)]
+
+
+class RatingStage(StrEnum):
+    SEARCH = "search"
+    TYPING = "typing"
+
+
+class RatingCreate(BaseModel):
+    stage: RatingStage
+    accuracy: Score
+    completeness: Score
+    format: Score
+    note: Note | None = None
+
+
+class RatingRevisionOut(BaseModel):
+    revision: int
+    rater_id: UUID
+    accuracy: int
+    completeness: int
+    format: int
+    overall: Annotated[Decimal, PlainSerializer(lambda v: f"{v:.2f}", return_type=str)]
+    defect: bool
+    note: str | None
+    rated_at: Instant
+
+
+class RatingOut(BaseModel):
+    id: UUID
+    order_id: UUID
+    stage: RatingStage
+    rated_id: UUID
+    rater_id: UUID
+    accuracy: int
+    completeness: int
+    format: int
+    overall: Annotated[Decimal, PlainSerializer(lambda v: f"{v:.2f}", return_type=str)]
+    defect: bool
+    lowest_criterion: str | None
+    note: str | None
+    rated_at: Instant
+    revision: int
+    revisions: list[RatingRevisionOut]
+
+
+class QualitySettingsOut(BaseModel):
+    rating_required: bool
+    defect_threshold: int
+
+
+class QualitySettingsUpdate(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def required(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            for name in ("rating_required", "defect_threshold"):
+                if name in data and data[name] is None:
+                    raise ValueError(f"{name} cannot be cleared")
+        return data
+
+    rating_required: StrictBool | SkipJsonSchema[None] = None
+    defect_threshold: Annotated[int, Field(ge=1, le=4)] | SkipJsonSchema[None] = None
+
+
+class QualityRange(BaseModel):
+    since: date | None = None
+    until: date | None = None
+    stage: RatingStage | None = None
+
+
+class PersonRange(QualityRange):
+    person_id: UUID | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 50
+
+
+Percent = Annotated[Decimal, PlainSerializer(lambda v: f"{v:.2f}", return_type=str)]
+
+
+class QualityFigures(BaseModel):
+    count: int
+    accuracy: Percent | None
+    completeness: Percent | None
+    format: Percent | None
+    overall: Percent | None
+    defects: int
+    defect_rate: Percent | None
+
+
+class PersonQuality(QualityFigures):
+    person_id: UUID
+
+
+class DepartmentQuality(QualityFigures):
+    department: RatingStage
+
+
+class ClientQuality(QualityFigures):
+    client_id: UUID
+
+
+class RatingEntry(BaseModel):
+    id: UUID
+    order_id: UUID
+    order_number: str
+    client_id: UUID
+    stage: RatingStage
+    rated_id: UUID
+    rater_id: UUID
+    accuracy: int
+    completeness: int
+    format: int
+    overall: Percent
+    defect: bool
+    lowest_criterion: str | None
+    note: str | None
+    rated_at: Instant

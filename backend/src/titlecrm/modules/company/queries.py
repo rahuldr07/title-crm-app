@@ -81,6 +81,7 @@ async def workflow_statuses(ctx: RequestContext) -> list[WorkflowStatus]:
 
 
 DEFAULT_CLIENT_ZONE = "America/New_York"
+DEFAULT_STAFF_ZONE = "Asia/Kolkata"
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,3 +98,8 @@ async def client_calendar(ctx: RequestContext) -> ClientCalendar:
     return ClientCalendar(
         found.client_tz if found is not None else DEFAULT_CLIENT_ZONE, frozenset(days)
     )
+
+
+async def staff_zone(ctx: RequestContext) -> str:
+    found = await ctx.db.scalar(select(CompanySettings.staff_tz))
+    return found if found is not None else DEFAULT_STAFF_ZONE

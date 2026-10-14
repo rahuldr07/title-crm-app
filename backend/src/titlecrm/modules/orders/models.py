@@ -136,3 +136,71 @@ class OrderEvent(CompanyRecord):
     data: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     actor_id: Mapped[UUID | None]
     occurred_at: Mapped[datetime]
+
+
+class QualitySettings(CompanyRecord):
+    __tablename__ = "quality_settings"
+    __table_args__ = company_table_args(
+        UniqueConstraint("tenant_id"),
+        CheckConstraint("defect_threshold BETWEEN 1 AND 4", name="defect_threshold"),
+    )
+
+    rating_required: Mapped[bool] = mapped_column(server_default=text("true"))
+    defect_threshold: Mapped[int] = mapped_column(server_default=text("3"))
+
+
+class OrderRating(CompanyRecord):
+    __tablename__ = "order_ratings"
+    __table_args__ = company_table_args(
+        ForeignKeyConstraint(["tenant_id", "order_id"], ["orders.tenant_id", "orders.id"]),
+        to_account("rated_id"),
+        to_account("rater_id"),
+        UniqueConstraint("tenant_id", "order_id", "stage"),
+        Index("ix_order_ratings_tenant_id_rated_id_rated_at", "tenant_id", "rated_id", "rated_at"),
+        Index("ix_order_ratings_tenant_id_rated_at", "tenant_id", "rated_at"),
+        CheckConstraint("stage IN ('search', 'typing')", name="stage"),
+        CheckConstraint(
+            "accuracy BETWEEN 1 AND 5 AND completeness BETWEEN 1 AND 5 AND format BETWEEN 1 AND 5",
+            name="scores",
+        ),
+        CheckConstraint("overall BETWEEN 1 AND 5", name="overall"),
+        CheckConstraint("rater_id <> rated_id", name="no_self_rating"),
+        CheckConstraint("revision >= 1", name="revision"),
+    )
+
+    order_id: Mapped[UUID]
+    stage: Mapped[Stage] = mapped_column(Choice(Stage))
+    rated_id: Mapped[UUID]
+    rater_id: Mapped[UUID]
+    accuracy: Mapped[int]
+    completeness: Mapped[int]
+    format: Mapped[int]
+    overall: Mapped[Decimal]
+    defect: Mapped[bool]
+    note: Mapped[str | None]
+    rated_at: Mapped[datetime]
+    revision: Mapped[int] = mapped_column(server_default=text("1"))
+
+
+class OrderRatingRevision(CompanyRecord):
+    __tablename__ = "order_rating_revisions"
+    __table_args__ = company_table_args(
+        ForeignKeyConstraint(
+            ["tenant_id", "rating_id"], ["order_ratings.tenant_id", "order_ratings.id"]
+        ),
+        to_account("rater_id"),
+        UniqueConstraint("tenant_id", "rating_id", "revision"),
+        access="append",
+        audited=False,
+    )
+
+    rating_id: Mapped[UUID]
+    revision: Mapped[int]
+    rater_id: Mapped[UUID]
+    accuracy: Mapped[int]
+    completeness: Mapped[int]
+    format: Mapped[int]
+    overall: Mapped[Decimal]
+    defect: Mapped[bool]
+    note: Mapped[str | None]
+    rated_at: Mapped[datetime]

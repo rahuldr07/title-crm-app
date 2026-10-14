@@ -87,6 +87,11 @@ def seed(http: TestClient, code: str = "MGR", hours: int = 24, **client: Any) ->
     return ids
 
 
+def waive_ratings(http: TestClient) -> None:
+    done = http.post("/api/quality/settings/change", json={"rating_required": False})
+    assert done.status_code == 200, done.text
+
+
 def create(http: TestClient, ids: dict[str, str], **extra: Any) -> dict[str, Any]:
     made = http.post(f"{ORDERS}/add", json={**ids, **ADDRESS, **extra})
     assert made.status_code == 201, made.text
@@ -227,6 +232,7 @@ def test_the_happy_path_moves_through_every_status_to_sent_and_records_events(
     served: tuple[FastAPI, TestClient], tenant: UUID
 ) -> None:
     http = admin(served, tenant)
+    waive_ratings(http)
     order = create(http, seed(http))
     for step, to in enumerate(
         ["wip", "search_qc", "typing", "typing_qc", "rts", "upload", "sent"], start=1
@@ -266,6 +272,7 @@ def test_a_move_from_a_stage_reopens_later_stages_when_going_back(
     served: tuple[FastAPI, TestClient], tenant: UUID
 ) -> None:
     http = admin(served, tenant)
+    waive_ratings(http)
     order = create(http, seed(http))
     for to in ("wip", "search_qc", "typing", "typing_qc"):
         order = {**order, **move(http, order, to).json()}
@@ -312,6 +319,7 @@ def test_reopen_a_sent_order_with_a_reason(
     served: tuple[FastAPI, TestClient], tenant: UUID
 ) -> None:
     http = admin(served, tenant)
+    waive_ratings(http)
     order = create(http, seed(http))
     for to in ("wip", "search_qc", "typing", "typing_qc", "rts", "upload", "sent"):
         order = {**order, **move(http, order, to).json()}
