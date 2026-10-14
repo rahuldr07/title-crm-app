@@ -827,7 +827,8 @@ body.dark .si-hero-in .si-logo-crop {
 .si-code-box:focus {
   border-color: var(--si-teal);
   box-shadow: var(--ring);
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   transform: translateY(-1px);
 }
 .si-code-box[data-filled] {

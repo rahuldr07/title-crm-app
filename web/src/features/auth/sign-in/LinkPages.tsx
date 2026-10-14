@@ -27,7 +27,12 @@ const box = 'h-12.5 border-(--si-line) bg-card px-12 py-0 focus:border-(--si-tea
 function useLink(purpose: LinkPurpose) {
   const hash = useRouterState({ select: (s) => s.location.hash })
   const [token] = useState(() => tokenFromHash(hash))
+  const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<LinkState>({ kind: 'checking' })
+
+  useEffect(() => {
+    if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+  }, [])
 
   useEffect(() => {
     let live = true
@@ -43,6 +48,7 @@ function useLink(purpose: LinkPurpose) {
     checkLink(token)
       .then((info) => {
         if (info.purpose !== purpose) return settle({ kind: 'expired', renewable: false })
+        if (info.renewable) return settle({ kind: 'expired', renewable: true })
         settle({ kind: 'ready', factorNeeded: info.factor_needed ?? false })
       })
       .catch((error: unknown) => {
@@ -52,12 +58,17 @@ function useLink(purpose: LinkPurpose) {
     return () => {
       live = false
     }
-  }, [token, purpose])
+  }, [token, purpose, attempt])
 
-  return { token, state, setState }
+  const retry = () => {
+    setState({ kind: 'checking' })
+    setAttempt((n) => n + 1)
+  }
+
+  return { token, state, setState, retry }
 }
 
-function Failed({ message }: { message: string }) {
+function Failed({ message, retry }: { message: string; retry: () => void }) {
   return (
     <>
       <Badge>
@@ -67,7 +78,7 @@ function Failed({ message }: { message: string }) {
       <p className="si-sub" role="alert">
         {message}
       </p>
-      <Press className="si-submit" label="Try again" onClick={() => window.location.reload()}>
+      <Press className="si-submit" label="Try again" onClick={retry}>
         Try again
       </Press>
       <BackToSignIn />
@@ -93,7 +104,7 @@ function NotSupported() {
 
 export function InvitePage() {
   useTitlePart('page', 'Set your password')
-  const { token, state, setState } = useLink('invite')
+  const { token, state, setState, retry } = useLink('invite')
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
   const alert = useFormAlert()
@@ -110,7 +121,7 @@ export function InvitePage() {
   return (
     <LinkShell>
       {state.kind === 'checking' ? <Checking /> : null}
-      {state.kind === 'failed' ? <Failed message={state.message} /> : null}
+      {state.kind === 'failed' ? <Failed message={state.message} retry={retry} /> : null}
       {state.kind === 'expired' ? <ExpiredCard state={state} renew={renew} busy={busy} again="/signin" alert={alert} /> : null}
       {state.kind === 'renewed' ? (
         <Sent title="Check your email">A new invitation is on its way. The link in it works once, for 24 hours.</Sent>
@@ -140,7 +151,7 @@ export function InvitePage() {
 
 export function ResetPage() {
   useTitlePart('page', 'Reset your password')
-  const { token, state, setState } = useLink('reset')
+  const { token, state, setState, retry } = useLink('reset')
   const [done, setDone] = useState(false)
   const [needsFactor, setNeedsFactor] = useState(false)
   const alert = useFormAlert()
@@ -148,7 +159,7 @@ export function ResetPage() {
   return (
     <LinkShell>
       {state.kind === 'checking' ? <Checking /> : null}
-      {state.kind === 'failed' ? <Failed message={state.message} /> : null}
+      {state.kind === 'failed' ? <Failed message={state.message} retry={retry} /> : null}
       {state.kind === 'expired' ? <ExpiredCard state={state} busy={false} again="/forgot-password" alert={alert} /> : null}
       {state.kind === 'ready' && (state.factorNeeded || needsFactor) ? <NotSupported /> : null}
       {state.kind === 'ready' && !state.factorNeeded && !needsFactor && done ? (
@@ -179,14 +190,14 @@ const isFactor = (error: unknown): boolean => error instanceof AppError && (erro
 
 export function RecoverPage() {
   useTitlePart('page', 'Recover your account')
-  const { token, state, setState } = useLink('recovery')
+  const { token, state, setState, retry } = useLink('recovery')
   const [done, setDone] = useState(false)
   const alert = useFormAlert()
 
   return (
     <LinkShell>
       {state.kind === 'checking' ? <Checking /> : null}
-      {state.kind === 'failed' ? <Failed message={state.message} /> : null}
+      {state.kind === 'failed' ? <Failed message={state.message} retry={retry} /> : null}
       {state.kind === 'expired' ? <ExpiredCard state={state} busy={false} again="/signin" alert={alert} /> : null}
       {state.kind === 'ready' && done ? (
         <Finished title="Account recovered">Your second factors were removed and every session signed out. Sign in with your new password.</Finished>

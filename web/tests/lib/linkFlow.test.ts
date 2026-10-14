@@ -6,6 +6,10 @@ describe('tokenFromHash', () => {
     expect(tokenFromHash('#abc_DEF-123')).toBe('abc_DEF-123')
     expect(tokenFromHash('')).toBe('')
   })
+  it('reads a malformed escape as no token instead of throwing', () => {
+    expect(tokenFromHash('#abc%E0%A4%A')).toBe('')
+    expect(tokenFromHash('#a%20b')).toBe('a b')
+  })
 })
 
 describe('strengthOf', () => {

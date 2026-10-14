@@ -126,6 +126,10 @@ function Meter({ password }: { password: string }) {
   )
 }
 
+function Username() {
+  return <Input bare label="Username" className="sr-only" type="text" autoComplete="username" tabIndex={-1} readOnly value="" onChange={() => undefined} />
+}
+
 function Secret({ id, name, label, auto, placeholder, focus }: { id: string; name: string; label: string; auto: string; placeholder: string; focus?: boolean }) {
   const [shown, setShown] = useState(false)
   return (
@@ -171,6 +175,7 @@ export function NewPasswordForm({
       <h1 className="si-welcome">{title}</h1>
       <p className="si-sub">{lead}</p>
       <Form form={form} onSubmit={(v) => void run(v).catch((e: unknown) => log.error('Link', e))} className="si-form" guard={false}>
+        <Username />
         <Secret id="si-new" name="password" label="New password" auto="new-password" placeholder={`At least ${PASSWORD_MIN} characters`} focus />
         <Meter password={typed} />
         <Secret id="si-confirm" name="confirm" label="Confirm password" auto="new-password" placeholder="Type it again" />
@@ -205,6 +210,7 @@ export function RecoveryForm({ submit }: { submit: (current: string, password: s
       <h1 className="si-welcome">Recover your account</h1>
       <p className="si-sub">Enter your current password and choose a new one. Your lost second factors are removed.</p>
       <Form form={form} onSubmit={(v) => void run(v).catch((e: unknown) => log.error('Link', e))} className="si-form" guard={false}>
+ <Username />
         <Secret id="si-current" name="current" label="Current password" auto="current-password" placeholder="Your current password" focus />
         <Secret id="si-new" name="password" label="New password" auto="new-password" placeholder={`At least ${PASSWORD_MIN} characters`} />
         <Meter password={typed} />

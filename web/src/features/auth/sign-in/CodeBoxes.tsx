@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { Input } from '@/shared/ui/Controls'
-import { CODE_LENGTH, digitsOnly } from './signInFlow'
+import { CODE_LENGTH, clearCode, digitAt, editCode, isComplete } from './signInFlow'
 
 export function CodeBoxes({
   value,
@@ -17,29 +17,34 @@ export function CodeBoxes({
 }) {
   const boxes = useRef<(HTMLInputElement | null)[]>([])
 
+  const was = useRef(disabled)
+
   useEffect(() => {
     boxes.current[0]?.focus()
   }, [])
 
-  const put = (code: string, at: number) => {
-    onChange(code)
-    boxes.current[Math.min(at, CODE_LENGTH - 1)]?.focus()
-    if (code.length === CODE_LENGTH) onComplete(code)
+  useEffect(() => {
+    if (was.current && !disabled && !value) boxes.current[0]?.focus()
+    was.current = disabled
+  }, [disabled, value])
+
+  const put = (edit: { code: string; at: number }) => {
+    onChange(edit.code)
+    boxes.current[edit.at]?.focus()
+    if (isComplete(edit.code)) onComplete(edit.code)
   }
 
-  const typed = (index: number, raw: string) => {
-    const digits = digitsOnly(raw)
-    if (!digits) return
-    const code = digitsOnly(value.slice(0, index) + digits)
-    put(code, code.length)
+  const typed = (index: number, raw: string, typing = true) => {
+    const edit = editCode(value, index, raw, typing)
+    if (edit.code !== value) put(edit)
   }
 
   const key = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Backspace') {
       event.preventDefault()
-      const cut = value[index] ? index : Math.max(0, index - 1)
-      onChange(value.slice(0, cut))
-      boxes.current[cut]?.focus()
+      const edit = clearCode(value, index)
+      onChange(edit.code)
+      boxes.current[edit.at]?.focus()
     } else if (event.key === 'ArrowLeft') {
       boxes.current[Math.max(0, index - 1)]?.focus()
     } else if (event.key === 'ArrowRight') {
@@ -47,10 +52,9 @@ export function CodeBoxes({
     }
   }
 
-  const pasted = (event: ClipboardEvent<HTMLInputElement>) => {
+  const pasted = (index: number, event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault()
-    const code = digitsOnly(event.clipboardData.getData('text'))
-    if (code) put(code, code.length)
+    typed(index, event.clipboardData.getData('text'), false)
   }
 
   return (
@@ -67,13 +71,13 @@ export function CodeBoxes({
           inputMode="numeric"
           autoComplete={index === 0 ? 'one-time-code' : 'off'}
           maxLength={CODE_LENGTH}
-          value={value[index] ?? ''}
+          value={digitAt(value, index)}
           disabled={disabled}
           {...(invalid ? { 'aria-invalid': true } : {})}
-          data-filled={value[index] ? '' : undefined}
+          data-filled={digitAt(value, index) ? '' : undefined}
           onChange={(event) => typed(index, event.target.value)}
           onKeyDown={(event) => key(index, event)}
-          onPaste={pasted}
+          onPaste={(event) => pasted(index, event)}
           onFocus={(event) => event.target.select()}
         />
       ))}

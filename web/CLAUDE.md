@@ -301,6 +301,50 @@ log for `audit.view`; labels and IST times are in `src/domain/auth/security.ts`.
 Signing out in one tab signs out the others (`crossTab.ts`, a BroadcastChannel
 with a storage-event fallback).
 
+**A signed-in server user is that account, not a seed person.** While `/auth/me` answers, `SessionProvider`
+builds `me` from the account (name, email, id; the role label comes from the capabilities, `roleLabelFor()`),
+takes the company from `tenant_id` and `company_name`, and feeds `capabilitiesFor(account.capabilities)`
+(`serverCaps.ts`) to `setServerAuthority()`, so `can()`, the nav, `routeNeeds()`, `mayVisit()` and every
+write's `refusal()` read the server's answer. The server keys are kept as they are (the server-backed groups
+read `clients.view`, `counties.manage` and the rest), and the screens' own needs are derived from them:
+
+| Screen need | Held when the account has any of |
+| --- | --- |
+| `own` | always |
+| `all` (Dashboard, Intake, Reports, Attendance) | `orders.view` |
+| `assign` (Assignment) | `orders.move` |
+| `qc` (QC ratings) | `orders.move` |
+| `pricing` (Billing, Leads, Payroll, Payslips, Petty cash) | `pricing` itself, never derived |
+| `config` (Integrations, workflow editors) | `settings.workflow.manage` or `company.manage` |
+| `people` (Company, Hiring, Company log) | `permissions.manage` or `company.view` |
+| `export` | `company.manage` |
+
+The role chip is Company admin with `people`, Lead with `all`, otherwise Staff. The company switcher lists
+only the account's own company for a server user (the seed workspaces are not theirs), and `TenantScope`
+does not hide anything for a server user. Screens still on seed data (everything outside Reference,
+Clients and SLA) show that seed data under the real company's name until they migrate; a server user's
+writes there pass the capability check but change the bundled seed only. The lock holds the whole shell:
+`AppShell` makes the sidebar, skip link, top bar, page and palette inert, closes every open modal, the
+drawer and the palette on lock, and `useShortcuts` and Ctrl+K do nothing while `authState` is `locked`.
+`SessionProvider` refetches `['account']` every 60 s and on window focus (`poll: true`, so it does not
+keep the session alive), which is what shows the lock without a failing request. A failed refetch that is
+not a 401 keeps the user signed in on the last good account. The last name, email, company and ids are
+kept in `sessionStorage` (`lastSeen.ts`) so a reload while locked greets the right person. Sign-out
+forgets and broadcasts only when the server confirmed it (or answered 401); otherwise the error shows and
+the session stays.
+
+**The demo fallback.** `PasswordStep` falls back to `onSeed` only on a status-0 failure (network or timeout)
+while no server has answered (`noService()`); a 404, 5xx or contract mismatch is shown as an error.
+`onSignedIn` runs outside that `try`. `'demo'` needs `!backendAnswered`. `.env.production` still sets
+`VITE_DEMO_IDENTITY=true`, because `journeys.mjs` and `smoke.mjs` need it (they block `/api`); that is a
+risk for any real deployment of this build, since an unreachable API plus any roster email signs in as that
+person with no password check. Remove it from the deployed environment before real records are connected.
+After a real sign-in the page awaits `/auth/me` and lands on `next` only when the server capabilities allow
+it (`landingFor()`), else on `/dash` or `/mywork`; a failed `/auth/me` shows an error instead of bouncing.
+`next` must be a same-site path (`safeNext()`: no `//`, no backslash, no control characters), and
+`RequireAuth` keeps the query string in it. Link tokens are read from the fragment once, the fragment is
+removed with `history.replaceState`, and a malformed escape is an expired link.
+
 **Migrating a screen: do it a navigation group at a time, not a screen at a
 time.** A group shares its data, so a half-migrated group is the only genuinely
 confusing state — half a register from the API and half from the bundle, with no

@@ -95,7 +95,7 @@ function Devices() {
           raw: s.current ? (
             <span className="gr text-small">You are here</span>
           ) : (
-            <Btn small variant="ghost" disabled={busy !== null} onClick={() => void run(s.id, () => revokeSession(s.id), `Signed out ${s.device}.`)}>
+            <Btn small variant="ghost" aria-label={`Sign out ${s.device}`} disabled={busy !== null} onClick={() => void run(s.id, () => revokeSession(s.id), `Signed out ${s.device}.`)}>
               Sign out
             </Btn>
           ),

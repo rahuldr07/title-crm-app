@@ -12,7 +12,13 @@ export type LinkState =
   | { kind: 'renewed' }
   | { kind: 'failed'; message: string }
 
-export const tokenFromHash = (hash: string): string => decodeURIComponent(hash.replace(/^#/, '')).trim()
+export function tokenFromHash(hash: string): string {
+  try {
+    return decodeURIComponent(hash.replace(/^#/, '')).trim()
+  } catch {
+    return ''
+  }
+}
 
 export const linkExpired = (error: unknown): boolean => error instanceof AppError && error.code === 'auth.link_expired'
 
