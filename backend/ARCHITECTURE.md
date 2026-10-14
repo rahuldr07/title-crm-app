@@ -878,7 +878,17 @@ section is the specification; this file adds only where it sits:
   `sign_in_code`, the code sealed like a link token). The code is stored as an HMAC under
   `TITLECRM_SESSION_SECRET` bound to the challenge id, lasts 10 minutes, works once, is resent at
   most once a minute (`POST /api/auth/sign-in/email-code/resend`, 429 `auth.sent_recently`), and
-  a miss counts like any second-factor miss (5 end the challenge). Success issues a `password`
+  a miss counts like any second-factor miss (5 end the challenge, and each also adds one to the
+  account's `sign_in_guards` count, so the account wait applies across challenges). An account
+  opens at most 10 email-code challenges an hour (429 `auth.too_many_codes` with `Retry-After`,
+  checked after the password matched). **Challenge kind:** every `login_challenges` row carries
+  the stage it was opened for, `email_code` (a new browser, only the email code finishes it),
+  `second_factor` (the account has a factor or the policy requires one: authenticator, passkey or
+  recovery code) or `enrol` (no factor yet: `/enrol/*`). Each challenge endpoint and `finish()`
+  accept only their own kind and answer 409 `auth.wrong_step` otherwise, so a password alone
+  cannot enrol an authenticator through a pending email code, and resend or the email code cannot
+  stand in for a second factor. The known-browser cookie is set and the browser remembered only
+  by `finish()`, once the code or factor is proven. Success issues a `password`
   session, remembers the browser and mails a `new_device` notice. It is not a second factor for
   passkey-only capabilities. **Remember me:** the sign-in body's `remember` is kept on the
   challenge and the session; a remembered session cookie gets `Max-Age` of the 12-hour limit (and
@@ -995,9 +1005,22 @@ section is the specification; this file adds only where it sits:
   password matched stays counted until then, and a matched sign-in gives back the claims of the
   other companies the email belongs to;
 - a completed sign-in sets `__Host-Http-tcrm_device` (a year, one token per browser) and remembers
-  its SHA-256 in `known_devices` for that account, at most 10 per account. A known browser skips the
-  account's wait and its disable and has 5 failures of its own before it falls back to them, so an
-  outsider who knows the email can lock only unknown browsers out;
+  its SHA-256 in `known_devices` for that account, at most 10 per account. A password reset, a
+  recovery, an admin sign-out and a password change delete the account's `known_devices` rows
+  (`flows.forget_devices`; a password change keeps the caller's own browser, as signing out
+  everywhere does). A known browser skips the account's wait and its disable and has 5 failures of
+  its own before it falls back to them, so an outsider who knows the email can lock only unknown
+  browsers out;
+- the address stored with sessions and security events (`client_address`) is the plain IPv4 or
+  IPv6 literal: an IPv4-mapped address is stored as IPv4 and an IPv6 zone id (`fe80::1%eth0`) is
+  dropped, because `CAST(... AS inet)` refuses it. A stored `user_agent` is cut to 512
+  characters with control characters removed (`core/devices.clean_user_agent`). The address and
+  `X-Forwarded-For` come from uvicorn's proxy-headers handling of `FORWARDED_ALLOW_IPS`, so the
+  load balancer named there must overwrite `X-Forwarded-For`, not append to it, or a client could
+  choose its own logged address;
+- migration 0015 replaced `record_security_event(uuid, uuid, text, jsonb)` with the 8-argument
+  function in one step, so the release step runs migrations with the API drained (no old pod
+  calls the dropped 4-argument signature while it is gone);
 - every client (`client_key`: IPv4, an IPv4-mapped address as IPv4, IPv6 by /64) may fail sign-in
   or a second factor 100 times an hour, counted in memory per process by `guards.ClientFailures` on
   `app.state`; an attempt still running counts as a failure until it ends, so a burst cannot get
@@ -1014,7 +1037,8 @@ section is the specification; this file adds only where it sits:
   with a conditional UPDATE on the old token hash, so of two at once only one wins. Both are gated
   only by the session's own `reauth_failures`: a wrong answer is 422, the 5th revokes the session,
   and the account's counter never blocks them. Only a step-up sets that count back to 0, so the
-  password at unlock cannot buy more guesses at the second factor. The first transaction claims
+  password at unlock cannot buy more guesses at the second factor; a successful unlock gives back
+  only the try it claimed itself, so unlocking again and again never locks the session out. The first transaction claims
   that counter and reads the password hash, Argon2 runs with no transaction open, and the second
   takes the account row lock, then records the outcome; a 5th miss revokes the session before it
   adds to the account's counter. The passkey challenge for both
