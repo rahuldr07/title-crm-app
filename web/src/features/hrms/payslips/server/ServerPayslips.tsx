@@ -21,6 +21,8 @@ import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { monthName, newestFirst, num, rupees, runStatus } from '@/domain/payroll/payroll.map'
 import { loadPayslip, useRunDetails } from '@/domain/payroll/usePayrollServer'
 import type { WireRun, WireSlipSummary } from '@/domain/payroll/payroll.api'
+import { fmtDate } from '@/shared/lib/format'
+import { dayDate, istDay } from '@/shared/lib/ist'
 import { downloadPayslip } from './downloads'
 
 const TABS = ['This month', 'One person'] as const
@@ -109,7 +111,7 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
             <Kpi title="Payslips out" value={d.totals.people} detail="visible to each person" />
             <Kpi title="Total net" value={<span className="ok text-h1">{rupees(d.totals.net)}</span>} detail="as credited" icon="›" hint="Gross less deductions" onClick={credited} />
             <Kpi title="With a deduction for unpaid days" value={<span className={withLop.length ? 'warn' : 'ok'}>{withLop.length}</span>} tone={withLop.length ? 'warn' : undefined} detail="the ones people query" icon="›" hint="Filter the list to just these" onClick={() => setOnly('lop')} />
-            <Kpi title="Published" value={<span className="text-h3">{run.published_at ? new Date(run.published_at).toLocaleDateString('en-IN') : '—'}</span>} detail="open the run" icon="›" onClick={() => go({ to: '/payroll' })} />
+            <Kpi title="Published" value={<span className="text-h3">{run.published_at ? fmtDate(dayDate(istDay(new Date(run.published_at)))) : '—'}</span>} detail="open the run" icon="›" onClick={() => go({ to: '/payroll' })} />
           </Kpis>
           <div className="fbar" role="group" aria-label="Which payslips">
             <Pill on={only === 'all'} onClick={() => setOnly('all')}>

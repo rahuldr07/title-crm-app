@@ -10,6 +10,8 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
+import { fmtDate } from '@/shared/lib/format'
+import { dayDate, istDay } from '@/shared/lib/ist'
 import { RUNSTEPS } from '@/data/hrms'
 import { payrollRefusal, usePayrollBook } from '@/domain/payroll/payrollBook'
 import { moneyProblem, monthName, rupees, runStatus, stepOf } from '@/domain/payroll/payroll.map'
@@ -204,7 +206,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
     <>
       <Banner kind={run.status === 'published' ? 'v' : run.status === 'approved' ? 'b' : 'r'} icon={run.status === 'published' ? '✓' : '◷'} title={`${monthName(month)} — ${label}`} actions={action ? <Btn disabled={busy} onClick={action.go}>{action.text}</Btn> : undefined}>
         {note}
-        {run.approved_at ? ` Approved ${new Date(run.approved_at).toLocaleDateString('en-IN')}.` : ''}
+        {run.approved_at ? ` Approved ${fmtDate(dayDate(istDay(new Date(run.approved_at))))}.` : ''}
         {d.live ? ' These figures are live.' : ''}
       </Banner>
 
