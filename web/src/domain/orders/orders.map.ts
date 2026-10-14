@@ -60,6 +60,7 @@ function stageFrom(w: WireStage): ServerStage {
     status,
     checkpoint: w.checkpoint_at ? etWall(w.checkpoint_at) : null,
     finished: w.finished_at ? etWall(w.finished_at) : null,
+    finishedBy: w.finished_by_id,
   }
 }
 

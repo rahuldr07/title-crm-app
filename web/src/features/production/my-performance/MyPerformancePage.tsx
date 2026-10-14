@@ -33,7 +33,14 @@ import { Note } from '@/shared/ui/Layout'
 import { LineChart } from '@/shared/ui/Chart'
 import { TZ2 } from '@/shared/lib/format'
 
-export default function MyPerformance() {
+import { ServerPerformance } from './ServerPerformance'
+import { useOrderBook } from '@/domain/orders/orderBook'
+
+export default function MyPerformanceRoute() {
+  return useOrderBook().server ? <ServerPerformance /> : <MyPerformance />
+}
+
+function MyPerformance() {
   const everyone = useStaff()
   const { me, can } = useSession()
   const stageName = useStageName()

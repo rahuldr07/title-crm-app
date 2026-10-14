@@ -204,6 +204,7 @@ export interface ServerStage {
   status: 'unplaced' | 'assigned' | 'in_progress' | 'finished'
   checkpoint: Date | null
   finished: Date | null
+  finishedBy: string | null
 }
 
 export interface ServerOrder {

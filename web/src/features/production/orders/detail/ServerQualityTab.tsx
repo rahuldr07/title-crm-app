@@ -1,0 +1,184 @@
+import { useState } from 'react'
+import { Banner } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
+import { Card, CardHead } from '@/shared/ui/Card'
+import { Chip } from '@/shared/ui/Chip'
+import { Field, Fields } from '@/shared/ui/Form'
+import { Input, Select } from '@/shared/ui/Controls'
+import { Rows } from '@/shared/ui/DetailList'
+import { Inline } from '@/shared/ui/Layout'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { useUi } from '@/shared/ui/UiProvider'
+import { whoName } from '@/domain/people/roster'
+import { QC_CRITERIA, QC_SCALE, scoreBand } from '@/domain/quality/quality'
+import {
+  EMPTY_DRAFT,
+  RATED_STAGES,
+  STAGE_TITLE,
+  defectLine,
+  draftBody,
+  draftFrom,
+  draftProblem,
+  isDefectDraft,
+  rateChance,
+  type Draft,
+} from '@/domain/quality/quality.map'
+import type { RatedStage, WireRating } from '@/domain/quality/quality.api'
+import { useOrderRatings, useQualityCaps, useQualitySettings, useRateOrder, useRatingWritesPending } from '@/domain/quality/useQualityServer'
+import type { ServerOrder } from '@/data/types'
+
+const FIELDS = ['accuracy', 'completeness', 'format'] as const
+
+const who = (id: string, me: string | undefined) => (id === me ? 'you' : whoName(id) === '—' ? 'a teammate' : whoName(id))
+
+function Scores({ draft, set, label }: { draft: Draft; set: (next: Draft) => void; label: string }) {
+  return (
+    <Fields style={{ gap: 11 }}>
+      {QC_CRITERIA.map(([name, , question], i) => {
+        const key = FIELDS[i] ?? 'accuracy'
+        return (
+          <Field key={name} label={name} hint={question}>
+            <Select
+              field
+              label={`${name} for ${label}`}
+              value={draft[key]}
+              onChange={(v) => set({ ...draft, [key]: v })}
+              options={[['', '— score —'], ...QC_SCALE.map(([n, text]) => [String(n), `${n} · ${text}`] as const)]}
+            />
+          </Field>
+        )
+      })}
+      <Field label="Comment" wide>
+        <Input field label={`Comment for ${label}`} placeholder="What specifically — field, page, what was wrong" value={draft.note} onChange={(e) => set({ ...draft, note: e.target.value })} />
+      </Field>
+    </Fields>
+  )
+}
+
+function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: RatedStage; rating: WireRating | undefined; defectAt: number }) {
+  const { account } = useSession()
+  const caps = useQualityCaps()
+  const rate = useRateOrder()
+  const pending = useRatingWritesPending()
+  const { toast } = useUi()
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
+  const [fault, setFault] = useState<string | null>(null)
+  const me = account?.account_id
+  const chance = rateChance(srv, stage, me ?? null)
+  const title = STAGE_TITLE[stage] ?? stage
+  const person = chance.ratedId ?? rating?.rated_id ?? null
+  const band = rating ? scoreBand(Number(rating.overall)) : null
+  const off = !caps.rate ? 'Your account cannot enter ratings. It needs the “quality.rate” capability.' : chance.ok ? null : chance.why
+
+  const submit = async () => {
+    const problem = draftProblem(draft)
+    if (problem) return setFault(problem)
+    setFault(null)
+    const failed = await rate(srv.uuid, draftBody(stage, draft))
+    if (failed) return setFault(failed)
+    setEditing(false)
+    toast(rating ? `${title} rating updated` : `${title} rated`)
+  }
+
+  const open = () => {
+    setDraft(rating ? draftFrom(rating) : EMPTY_DRAFT)
+    setFault(null)
+    setEditing(true)
+  }
+
+  return (
+    <div className="rw grid-cols-[1fr] gap-3">
+      <Inline wrap gap={11}>
+        <span>
+          <b>{person ? who(person, me) : 'Nobody has finished it yet'}</b>
+          <div className="sd">{title}</div>
+        </span>
+        <span className="ml-auto">
+          {rating && band ? (
+            <Chip kind={rating.defect ? 'd' : band.chip}>
+              {rating.overall} · {rating.defect ? 'Defect' : band.label}
+            </Chip>
+          ) : (
+            <Chip kind="r">Not rated</Chip>
+          )}
+        </span>
+      </Inline>
+      {rating ? (
+        <div className="sd">
+          Accuracy {rating.accuracy} · Completeness {rating.completeness} · Formatting {rating.format}
+          {rating.lowest_criterion ? ` · lowest: ${rating.lowest_criterion}` : ''}. Rated by {who(rating.rater_id, me)}
+          {rating.revision > 1 ? `, revised ${rating.revision - 1} time${rating.revision === 2 ? '' : 's'}` : ''}.
+          {rating.note ? <div>{rating.note}</div> : null}
+        </div>
+      ) : null}
+      {!editing && off && !rating ? <div className="sd">{off}</div> : null}
+      {editing ? (
+        <>
+          {fault ? (
+            <div role="alert">
+              <Banner kind="d" icon="⚑" margin="0 0 8px">
+                {fault}
+              </Banner>
+            </div>
+          ) : null}
+          <Scores draft={draft} set={setDraft} label={person ? who(person, me) : title} />
+          <div className="sd">{isDefectDraft(draft, defectAt) ? `This will count as a defect. ${defectLine(defectAt)}` : defectLine(defectAt)}</div>
+          <Inline gap={9}>
+            <Btn disabled={pending} onClick={() => void submit()}>
+              {rating ? 'Save the new rating' : 'Save rating'}
+            </Btn>
+            <Btn variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </Btn>
+          </Inline>
+        </>
+      ) : !off ? (
+        <Inline gap={9}>
+          <Btn variant={rating ? 'ghost' : 'primary'} small={!!rating} onClick={open}>
+            {rating ? 'Change the rating' : `Rate ${title}`}
+          </Btn>
+        </Inline>
+      ) : rating ? (
+        <div className="sd">{off}</div>
+      ) : null}
+      {rating && rating.revisions.length ? (
+        <div className="sd">Earlier: {rating.revisions.map((r) => `${r.overall} by ${who(r.rater_id, me)}`).join(' · ')}</div>
+      ) : null}
+    </div>
+  )
+}
+
+export function ServerQualityTab({ srv }: { srv: ServerOrder }) {
+  const ratings = useOrderRatings(srv.uuid)
+  const settings = useQualitySettings()
+  const unrated = RATED_STAGES.filter((s) => !ratings.data?.some((r) => r.stage === s))
+
+  return (
+    <>
+      <Banner kind={ratings.data && !unrated.length ? 'v' : 'r'} icon={ratings.data && !unrated.length ? '✓' : '★'} title={ratings.data && !unrated.length ? 'Rated — both worked stages scored' : 'Search and Typing are scored by whoever checks them'}>
+        Each worked stage is scored 1 to 5 on accuracy, completeness and formatting, by someone other than the person who did it, while its QC stage is open.{' '}
+        {settings.required ? 'This company asks for a rating before an order is Sent.' : settings.required === false ? 'Ratings are not required before sending.' : ''}
+        <div className="bs">
+          Scale: {QC_SCALE.map(([n, label]) => `${n} ${label}`).join(' · ')}. <b>1 is the worst outcome, 5 the best.</b> {defectLine(settings.defectAt)}
+        </div>
+      </Banner>
+      <Card>
+        <CardHead title="Rate the people on this order" actions={<span className="gr text-small">{RATED_STAGES.length} rated stages</span>} />
+        {ratings.isError ? (
+          <Banner kind="d" icon="⚑" margin="12px">
+            The ratings could not be read from the server. Reload to try again.
+          </Banner>
+        ) : ratings.isPending ? (
+          <div className="p-4 gr">Loading the ratings.</div>
+        ) : (
+          <Rows bare>
+            {RATED_STAGES.map((s) => (
+              <StageRow key={s} srv={srv} stage={s} rating={ratings.data?.find((r) => r.stage === s)} defectAt={settings.defectAt} />
+            ))}
+          </Rows>
+        )}
+      </Card>
+    </>
+  )
+}

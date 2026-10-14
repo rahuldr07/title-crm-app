@@ -46,6 +46,7 @@ import { OrderDetailsTab } from './OrderDetailsTab'
 import { OrderDocumentsTab } from './OrderDocumentsTab'
 import { OrderHistoryTab } from './OrderHistoryTab'
 import { OrderNotesTab } from './OrderNotesTab'
+import { ServerQualityTab } from './ServerQualityTab'
 import { OrderQualityTab } from './OrderQualityTab'
 import {
   costTotalOf,
@@ -384,7 +385,7 @@ export default function OrderDetail() {
           />
         ) : null}
 
-        {tab === 'Quality' && srv ? notOnServer('QC ratings') : null}
+        {tab === 'Quality' && srv ? <ServerQualityTab srv={srv} /> : null}
 
         {tab === 'Quality' && !srv ? (
           <OrderQualityTab

@@ -14,6 +14,8 @@ import { RangeBar } from '@/shared/ui/RangeBar'
 import { DEFAULT_RANGE, inRange, resolveRange, type RangeState } from '@/shared/lib/range'
 import { median } from '@/shared/lib/stats'
 import { averageText, ratedPeople, stageWorkOf, standing } from '@/domain/quality/quality'
+import { ServerQuality } from './ServerQuality'
+import { useOrderBook } from '@/domain/orders/orderBook'
 import { QcTeamFocus } from './QcTeamFocus'
 import { QcStaffDetail } from './QcStaffDetail'
 import type { Delivery } from '@/data/deliveries'
@@ -36,6 +38,7 @@ export function Quality({
   loading: boolean
 }) {
   const [sub, setSub] = useState<'The scores' | 'How scoring works'>('The scores')
+  const server = useOrderBook().server
 
   return (
     <>
@@ -48,6 +51,8 @@ export function Quality({
       />
       {sub === 'How scoring works' ? (
         <QcScoringConfig />
+      ) : server ? (
+        <ServerQuality />
       ) : (
         <Scores
           deliveries={deliveries}
