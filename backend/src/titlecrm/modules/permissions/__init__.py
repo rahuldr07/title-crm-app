@@ -2,6 +2,9 @@ from titlecrm.modules.permissions.membership import clear_department as clear_de
 from titlecrm.modules.permissions.membership import default_role as default_role
 from titlecrm.modules.permissions.membership import departments_of as departments_of
 from titlecrm.modules.permissions.membership import describe_role as describe_role
+from titlecrm.modules.permissions.membership import grant_carrying as grant_carrying
+from titlecrm.modules.permissions.membership import is_privileged as is_privileged
+from titlecrm.modules.permissions.membership import log_department_move as log_department_move
 from titlecrm.modules.permissions.membership import roles_of as roles_of
 from titlecrm.modules.permissions.membership import run_guarded as run_guarded
 from titlecrm.modules.permissions.membership import set_departments as set_departments

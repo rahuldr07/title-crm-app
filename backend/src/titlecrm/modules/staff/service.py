@@ -20,6 +20,8 @@ from titlecrm.modules.permissions import (
     clear_department,
     default_role,
     describe_role,
+    grant_carrying,
+    log_department_move,
     roles_of,
     run_guarded,
     set_departments,
@@ -132,7 +134,28 @@ async def _live_departments(ctx: RequestContext, wanted: list[UUID]) -> list[UUI
     return unique
 
 
+async def _gate_departments(
+    ctx: RequestContext, member: StaffMember, before: set[UUID], wanted: list[UUID]
+) -> tuple[set[UUID], set[UUID]] | None:
+    added, removed = set(wanted) - before, before - set(wanted)
+    if member.account_id is None or member.employment_status is EmploymentStatus.LEFT:
+        return None
+    if not await grant_carrying(ctx, added | removed):
+        return None
+    ctx.require("permissions.manage")
+    ctx.require_step_up()
+    return added, removed
+
+
 async def _write_departments(ctx: RequestContext, member: StaffMember, wanted: list[UUID]) -> None:
+    before = set(
+        await ctx.db.scalars(
+            select(StaffDepartment.department_id).where(
+                StaffDepartment.staff_member_id == member.id
+            )
+        )
+    )
+    moved = await _gate_departments(ctx, member, before, wanted)
     await ctx.db.execute(
         delete(StaffDepartment).where(
             StaffDepartment.staff_member_id == member.id,
@@ -152,6 +175,10 @@ async def _write_departments(ctx: RequestContext, member: StaffMember, wanted: l
         )
     if member.account_id is not None and member.employment_status is not EmploymentStatus.LEFT:
         await set_departments(ctx, member.account_id, wanted)
+    if moved is not None and member.account_id is not None:
+        await log_department_move(
+            ctx, member.account_id, moved[0], moved[1], f"staff.{member.id}.departments"
+        )
 
 
 def _fields(body: StaffCreate | StaffUpdate, *, only_set: bool) -> dict[str, Any]:
@@ -254,7 +281,11 @@ async def invite_staff(
         )
     )
     if departments:
+        if await grant_carrying(ctx, departments):
+            ctx.require("permissions.manage")
+            ctx.require_step_up()
         await set_departments(ctx, account, departments)
+        await log_department_move(ctx, account, departments, [], f"staff.{member}.invited")
     await _event(ctx, member, EventKind.INVITED, {"role_id": str(role)})
     return StaffInvitedOut(staff=await one(ctx, found), expires_at=expires)
 

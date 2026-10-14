@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
 from uuid import UUID, uuid7
 
@@ -7,12 +7,14 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound, refused
+from titlecrm.core.security import record
 from titlecrm.modules.permissions import rules
 from titlecrm.modules.permissions.models import (
     EFFECTIVE,
     BuiltinRole,
     DepartmentMember,
     Grant,
+    PermissionEvent,
     Role,
     RoleMember,
 )
@@ -132,3 +134,46 @@ async def departments_of(ctx: RequestContext, account: UUID) -> frozenset[UUID]:
         select(DepartmentMember.department_id).where(DepartmentMember.account_id == account)
     )
     return frozenset(rows)
+
+
+async def grant_carrying(ctx: RequestContext, departments: Collection[UUID]) -> frozenset[UUID]:
+    if not departments:
+        return frozenset()
+    rows = await ctx.db.scalars(
+        select(Grant.department_id).where(Grant.department_id.in_(departments)).distinct()
+    )
+    return frozenset(found for found in rows if found is not None)
+
+
+async def is_privileged(ctx: RequestContext, account: UUID) -> bool:
+    role = (await roles_of(ctx, [account])).get(account)
+    if role is not None and not (await describe_role(ctx, role)).is_default:
+        return True
+    if await grant_carrying(ctx, await departments_of(ctx, account)):
+        return True
+    return Held(account, rules.MANAGE) in await effective(ctx)
+
+
+async def log_department_move(
+    ctx: RequestContext,
+    account: UUID,
+    added: Collection[UUID],
+    removed: Collection[UUID],
+    reason: str,
+) -> None:
+    event = uuid7()
+    moved = {
+        "account_id": str(account),
+        "added": sorted(str(item) for item in added),
+        "removed": sorted(str(item) for item in removed),
+    }
+    await ctx.db.execute(
+        pg_insert(PermissionEvent).values(
+            id=event,
+            tenant_id=ctx.tenant_id,
+            actor_id=ctx.user_id,
+            reason=reason,
+            detail={"change": {"departments": moved}, "gained": [], "lost": []},
+        )
+    )
+    await record(ctx, "permissions.department_moved", ctx.user_id, {"event": str(event), **moved})
