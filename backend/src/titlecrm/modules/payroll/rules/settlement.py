@@ -82,6 +82,7 @@ class Leaving:
     gratuity_spec: GratuitySpec
     encashable_days: Decimal
     fixed_term: bool
+    salary_paid: bool = False
 
 
 def settle(found: Leaving) -> Settlement:
@@ -109,8 +110,17 @@ def settle(found: Leaving) -> Settlement:
     )
     adjustments = base.adjustments
     lines = (
-        pay.Line("salary", "Salary to the last working day", slip.gross),
-        pay.Line("deductions", "Deductions on that salary", -slip.total_deductions),
+        pay.Line(
+            "salary",
+            "Salary to the last working day"
+            + (" (paid in the pay run)" if found.salary_paid else ""),
+            ZERO if found.salary_paid else slip.gross,
+        ),
+        pay.Line(
+            "deductions",
+            "Deductions on that salary",
+            ZERO if found.salary_paid else -slip.total_deductions,
+        ),
         pay.Line("encashment", "Leave encashment", encashment),
         pay.Line("gratuity", "Gratuity", grat.amount),
         *(pay.Line("recovery", e.label, -e.amount) for e in adjustments.deductions),

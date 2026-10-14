@@ -302,7 +302,7 @@ def compute(inputs: Inputs) -> Slip:
     esi = statutory.employee_state_insurance(wages, covered, rates.esi)
     pt = statutory.professional_tax(gross, month.month, rates.professional_tax)
     regime = rates.tds_old if person.regime == "old" else rates.tds_new
-    left = tax.months_left(month)
+    left = 1 if person.left_on else tax.months_left(month)
     projected = earlier.taxable_gross + gross + structure.gross * (left - 1)
     tds = tax.monthly_tds(projected, earlier.tds, left, regime, adjustments.declared)
     other = sum((e.amount for e in adjustments.deductions), ZERO)

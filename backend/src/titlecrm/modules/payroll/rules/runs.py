@@ -1,5 +1,7 @@
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
 
@@ -7,6 +9,7 @@ from titlecrm.core.floors import own_request
 from titlecrm.core.refusal import Refusal, RefusalKind
 
 SHOWN = 5
+MONTHS = 12
 
 
 class RunStatus(StrEnum):
@@ -76,5 +79,21 @@ def check_documents(slips: Sequence[DocumentState]) -> Refusal | None:
             "payroll.documents_pending",
             f"{len(missing)} payslip documents are still being prepared ({shown})."
             " Publish once they are ready.",
+        )
+    return None
+
+
+def eligible(joined_on: date, left_on: date | None, annual_ctc: Decimal, month: date) -> bool:
+    following = date(month.year + month.month // MONTHS, month.month % MONTHS + 1, 1)
+    last = following - timedelta(days=1)
+    return annual_ctc > 0 and joined_on <= last and (left_on is None or left_on >= month)
+
+
+def check_month(month: date, today: date) -> Refusal | None:
+    if month > today.replace(day=1):
+        return Refusal(
+            RefusalKind.INVALID,
+            "payroll.month_future",
+            "A pay run can be made for this month or an earlier one, not a month still to come.",
         )
     return None

@@ -194,3 +194,26 @@ def paid_tax(frame: Frame) -> bool:
 
 def esi_in_period(month: date, starts: tuple[int, ...]) -> date:
     return statutory.esi_period(month, starts)[0]
+
+
+def document_of(frame: Frame, company: str, net_words: str) -> dict[str, Any]:
+    o = frame.outputs
+    return {
+        "company": company,
+        "title": f"Payslip for {frame.month.strftime('%B %Y')}",
+        "month": frame.month.strftime("%Y-%m"),
+        "employee": {
+            "staff_id": frame.staff_id,
+            "name": frame.name,
+            "employee_code": frame.employee_code,
+            "departments": list(frame.departments),
+        },
+        "days": o["days"],
+        "earnings": o["earnings"],
+        "deductions": o["deductions"],
+        "reimbursements": o["reimbursements"],
+        "employer": o["employer"],
+        "totals": o["totals"],
+        "net_in_words": net_words,
+        "pdf": "deferred",
+    }

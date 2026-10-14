@@ -238,7 +238,20 @@ BEGIN
     RETURN OLD;
   END IF;
   IF OLD.status = 'draft' THEN
+    IF NEW.status = 'published' THEN
+      RAISE EXCEPTION 'a draft pay run cannot be published' USING ERRCODE = '23514';
+    END IF;
     RETURN NEW;
+  END IF;
+  IF OLD.status = 'approved' AND NEW.status = 'published' AND EXISTS (
+    SELECT FROM public.payroll_payslips p
+    WHERE p.tenant_id = NEW.tenant_id AND p.run_id = NEW.id AND NOT EXISTS (
+      SELECT FROM public.payroll_documents d
+      WHERE d.tenant_id = p.tenant_id AND d.payslip_id = p.id
+    )
+  ) THEN
+    RAISE EXCEPTION 'every payslip needs its document before the run is published'
+      USING ERRCODE = '23514';
   END IF;
   IF NEW.period_month IS DISTINCT FROM OLD.period_month
     OR NEW.approved_at IS DISTINCT FROM OLD.approved_at

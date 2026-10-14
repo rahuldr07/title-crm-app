@@ -291,10 +291,6 @@ class CostOut(BaseModel):
     remit: list[RemitOut]
 
 
-class RunMove(BaseModel):
-    expected_status: Annotated[Text, Field(pattern=r"^(draft|approved)$")]
-
-
 class ExportOut(BaseModel):
     kind: str
     period: str
