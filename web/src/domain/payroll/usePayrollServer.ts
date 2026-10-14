@@ -1,46 +1,24 @@
 import { useEffect } from 'react'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
-import { useStepUp } from '@/shared/editors/StepUp'
 import {
-  addAdjustment,
-  approveRun,
-  approveSettlement,
-  bankFile,
-  changeSettings,
-  confirmRate,
-  createRun,
-  createSettlement,
-  deleteRun,
-  discardSettlement,
-  ecrFile,
-  esiFile,
   fetchCost,
   fetchMine,
   fetchMyPayslip,
   fetchPayslip,
   fetchRates,
   fetchRegister,
-  fetchRegisterCsv,
   fetchRun,
   fetchRuns,
   fetchSettings,
   fetchSettlements,
   fetchStructures,
-  form138,
-  paySettlement,
   previewSettings,
   previewSettlement,
-  publishRun,
-  removeAdjustment,
-  setStructure,
-  type AdjustmentBody,
   type PreviewBody,
-  type SettingsBody,
   type SettlementBody,
-  type StructureBody,
 } from './payroll.api'
 import { leavePayrollServer, setServerPayroll, type PayrollCaps, type PayrollSlice } from './payrollBook'
 
@@ -126,42 +104,11 @@ export function useSettlementPreview(body: SettlementBody | null) {
   return useScoped(['settlement-preview', body], body !== null, () => previewSettlement(body as SettlementBody), 5_000)
 }
 
-const reason = (e: unknown): string => (e instanceof AppError ? e.message : 'The server could not be reached. Try again.')
+export const reason = (e: unknown): string => (e instanceof AppError ? e.message : 'The server could not be reached. Try again.')
 
-export function usePayrollWrites() {
-  const queryClient = useQueryClient()
-  const { guard } = useStepUp()
-  const attempt = <T,>(work: () => Promise<T>): Promise<{ error: string | null; value?: T }> =>
-    queue.run(async () => {
-      try {
-        return { error: null, value: await work() }
-      } catch (e) {
-        return { error: reason(e) }
-      } finally {
-        await queryClient.invalidateQueries({ queryKey: PAYROLL_KEY })
-      }
-    })
-  return {
-    createRun: (month: string) => attempt(() => createRun(month)),
-    deleteRun: (id: string) => attempt(() => deleteRun(id)),
-    adjust: (runId: string, body: AdjustmentBody) => attempt(() => addAdjustment(runId, body)),
-    unadjust: (runId: string, id: string) => attempt(() => removeAdjustment(runId, id)),
-    approve: (id: string) => attempt(() => guard('Approving a pay run freezes every figure in it.', () => approveRun(id))),
-    publish: (id: string) => attempt(() => publishRun(id)),
-    bank: (id: string) => attempt(() => guard('The bank file carries account numbers.', () => bankFile(id))),
-    ecr: (id: string) => attempt(() => guard('The provident fund file carries UAN numbers.', () => ecrFile(id))),
-    esi: (id: string) => attempt(() => guard('The ESI file carries insurance numbers.', () => esiFile(id))),
-    form138: (year: number, quarter: number) => attempt(() => guard('The tax return carries PAN numbers.', () => form138(year, quarter))),
-    registerCsv: (id: string) => attempt(() => fetchRegisterCsv(id)),
-    settings: (body: SettingsBody) => attempt(() => changeSettings(body)),
-    structure: (body: StructureBody) => attempt(() => setStructure(body)),
-    confirmRate: (id: string) => attempt(() => confirmRate(id)),
-    settle: (body: SettlementBody) => attempt(() => createSettlement(body)),
-    discard: (id: string) => attempt(() => discardSettlement(id)),
-    approveSettlement: (id: string) => attempt(() => guard('Approving a settlement commits money to a person.', () => approveSettlement(id))),
-    paySettlement: (id: string, paidOn: string) => attempt(() => paySettlement(id, paidOn)),
-  }
-}
+export const PAYROLL_KEY_OF = PAYROLL_KEY
+
+export const payrollQueue = queue
 
 export function useRunDetails(ids: readonly string[]) {
   const { account, authState } = useSession()

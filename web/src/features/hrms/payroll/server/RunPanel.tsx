@@ -13,7 +13,8 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { RUNSTEPS } from '@/data/hrms'
 import { payrollRefusal, usePayrollBook } from '@/domain/payroll/payrollBook'
 import { moneyProblem, monthName, rupees, runStatus, stepOf } from '@/domain/payroll/payroll.map'
-import { usePayrollRun, usePayrollWrites, usePayrollWritesPending } from '@/domain/payroll/usePayrollServer'
+import { usePayrollRun, usePayrollWritesPending } from '@/domain/payroll/usePayrollServer'
+import { usePayrollWrites } from '@/shared/editors/usePayrollWrites'
 import type { AdjustmentKind, WireRun, WireSlipSummary } from '@/domain/payroll/payroll.api'
 
 const KINDS: [AdjustmentKind, string][] = [

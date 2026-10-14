@@ -21,7 +21,7 @@ import { fmtUsDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
-import { ServerPayslipDetail } from '../server/ServerPayslipDetail'
+import { ServerPayslipDetail } from '@/features/hrms/payslips/server/ServerPayslipDetail'
 
 function Row({ label, value, tone }: { label: string; value: number; tone?: 'warn' | 'ok' }) {
   return <DetailRow label={label} value={<b className={`mono ${tone ?? ''}`}>{inr2(value)}</b>} />

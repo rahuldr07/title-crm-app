@@ -11,7 +11,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { monthName, num, rupees } from '@/domain/payroll/payroll.map'
 import { loadMyPayslip, useMyPayslip } from '@/domain/payroll/usePayrollServer'
-import { LoanCard } from '../LoanCard'
+import { LoanCard } from '@/features/hrms/payslips/LoanCard'
 import { downloadPayslip } from './downloads'
 
 export function ServerMyPayslips() {
@@ -86,10 +86,11 @@ export function ServerMyPayslips() {
                   variant="ghost"
                   small
                   aria-label={`Download the ${monthName(s.month)} payslip`}
-                  onClick={async () => {
-                    const out = await loadMyPayslip(s.payslip_id)
-                    toast(out.error ?? (out.value ? downloadPayslip(out.value, tenant.name) : 'The payslip could not be read.'))
-                  }}
+                  onClick={() =>
+                    void loadMyPayslip(s.payslip_id).then((out) => {
+                      toast(out.error ?? (out.value ? downloadPayslip(out.value, tenant.name) : 'The payslip could not be read.'))
+                    })
+                  }
                 >
                   Download
                 </Btn>

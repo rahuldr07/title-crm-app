@@ -232,24 +232,16 @@ const SettingsPreview = z.object({
   cost_change: Money,
 })
 
-export type WireTotals = z.infer<typeof Totals>
 export type WireRun = z.infer<typeof Run>
-export type WireCheck = z.infer<typeof Check>
-export type WireAdjustment = z.infer<typeof Adjustment>
 export type WireSlipSummary = z.infer<typeof SlipSummary>
-export type WireRunDetail = z.infer<typeof RunDetail>
 export type WireLine = z.infer<typeof Line>
 export type WirePayslip = z.infer<typeof Payslip>
 export type WireMine = z.infer<typeof Mine>
-export type WireRegister = z.infer<typeof Register>
-export type WireCost = z.infer<typeof Cost>
 export type WireExport = z.infer<typeof Export>
 export type WireForm138 = z.infer<typeof Form138>
 export type WireSettlement = z.infer<typeof Settlement>
 export type WireSettings = z.infer<typeof Settings>
 export type WireStructure = z.infer<typeof Structure>
-export type WireRate = z.infer<typeof Rate>
-export type WireSettingsPreview = z.infer<typeof SettingsPreview>
 
 export type AdjustmentKind = 'arrears' | 'reimbursement' | 'deduction'
 

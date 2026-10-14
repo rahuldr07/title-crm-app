@@ -16,7 +16,7 @@ export const signedRupees = (v: string): string => {
   return n < 0 ? `−${inr2(Math.abs(n))}` : inr2(n)
 }
 
-export const daysText = (v: string): string => String(num(v))
+const daysText = (v: string): string => String(num(v))
 
 export function monthName(key: string): string {
   const [y, m] = key.split('-')
@@ -36,7 +36,7 @@ export function monthsBack(today: string, count: number): string[] {
   return out
 }
 
-export const RUN_STATUS: Record<string, [label: string, kind: ChipKind, note: string]> = {
+const RUN_STATUS: Record<string, [label: string, kind: ChipKind, note: string]> = {
   draft: ['Draft', 'n', 'Live figures. They move as attendance, leave and salaries change, and nothing is committed until the run is approved.'],
   approved: ['Approved', 'r', 'Signed off and frozen. Payslips are built and their documents are being prepared, then the run can be published.'],
   published: ['Published', 'v', 'Payslips are released to each person and the statutory files can be drawn.'],
@@ -50,11 +50,9 @@ export const newestFirst = (runs: readonly WireRun[]): WireRun[] => [...runs].so
 
 export const runFor = (runs: readonly WireRun[], month: string): WireRun | undefined => runs.find((r) => r.month === month)
 
-export const latestPublished = (runs: readonly WireRun[]): WireRun | undefined => newestFirst(runs).find((r) => r.status === 'published')
-
 type Bag = Record<string, unknown>
 
-export function pick(bag: Bag | undefined, ...path: string[]): unknown {
+function pick(bag: Bag | undefined, ...path: string[]): unknown {
   let at: unknown = bag
   for (const key of path) {
     if (typeof at !== 'object' || at === null) return undefined
@@ -63,14 +61,12 @@ export function pick(bag: Bag | undefined, ...path: string[]): unknown {
   return at
 }
 
-export const factText = (bag: Bag | undefined, ...path: string[]): string => {
+const factText = (bag: Bag | undefined, ...path: string[]): string => {
   const v = pick(bag, ...path)
   return typeof v === 'string' || typeof v === 'number' ? String(v) : '0'
 }
 
-export const factBool = (bag: Bag | undefined, ...path: string[]): boolean => pick(bag, ...path) === true
-
-export const lopOf = (p: Pick<WirePayslip, 'days'>): string => factText(p.days, 'lop')
+const factBool = (bag: Bag | undefined, ...path: string[]): boolean => pick(bag, ...path) === true
 
 export function dayFacts(p: Pick<WirePayslip, 'days'>): [string, string][] {
   const d = p.days
@@ -118,7 +114,7 @@ export function whyFigures(p: WirePayslip): Why[] {
   return out
 }
 
-export function linesRows(lines: readonly WireLine[]): [string, string][] {
+function linesRows(lines: readonly WireLine[]): [string, string][] {
   return lines.map((l) => [l.label, l.amount])
 }
 
@@ -158,7 +154,7 @@ export function form138Csv(f: WireForm138): CsvRow[] {
 
 export const form138Stem = (f: Pick<WireForm138, 'financial_year' | 'quarter'>): string => `form-138-fy${f.financial_year}-${f.quarter}`.toLowerCase().replace(/\s+/g, '-')
 
-export const MONEY = /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/
+const MONEY = /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/
 
 export const moneyProblem = (text: string, what: string): string | null => (MONEY.test(text.trim()) ? null : `${what} is an amount in rupees like 2500 or 2500.50.`)
 
@@ -201,7 +197,7 @@ export const settlementBody = (i: SettlementInput): SettlementBody => ({
   fixed_term: i.fixedTerm,
 })
 
-export const SETTLEMENT_STATUS: Record<string, [string, ChipKind]> = {
+const SETTLEMENT_STATUS: Record<string, [string, ChipKind]> = {
   preview: ['Preview', 'n'],
   draft: ['Draft', 'r'],
   approved: ['Approved', 'b'],
@@ -233,7 +229,7 @@ export interface SettingsInput {
   salaryCreditDay: string
 }
 
-export const bpsText = (bps: number): string => String(bps / 100)
+const bpsText = (bps: number): string => String(bps / 100)
 
 export function settingsInput(s: WireSettings, base: WireStructure | undefined): SettingsInput {
   return {
@@ -289,7 +285,7 @@ export function settingsBody(i: SettingsInput, version: number): SettingsBody {
   }
 }
 
-export const structureProposal = (i: SettingsInput) => ({
+const structureProposal = (i: SettingsInput) => ({
   basic_bps: bps(i.basicPct) ?? 0,
   hra_bps_of_basic: bps(i.hraPct) ?? 0,
   gratuity_bps_of_basic: bps(i.gratuityPct) ?? 0,

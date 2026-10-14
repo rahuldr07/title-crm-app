@@ -34,10 +34,11 @@ function Download({ run, who, name }: { run: WireRun; who: WireSlipSummary; name
       variant="ghost"
       small
       aria-label={`Download ${who.name}’s ${name} payslip`}
-      onClick={async () => {
-        const out = await loadPayslip(run.id, who.staff_member_id)
-        toast(out.error ?? (out.value ? downloadPayslip(out.value, tenant.name) : 'The payslip could not be read.'))
-      }}
+      onClick={() =>
+        void loadPayslip(run.id, who.staff_member_id).then((out) => {
+          toast(out.error ?? (out.value ? downloadPayslip(out.value, tenant.name) : 'The payslip could not be read.'))
+        })
+      }
     >
       Download
     </Btn>

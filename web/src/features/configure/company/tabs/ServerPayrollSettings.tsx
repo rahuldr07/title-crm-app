@@ -11,7 +11,8 @@ import { istDay } from '@/shared/lib/ist'
 import { wallNow } from '@/shared/lib/clock'
 import { payrollRefusal, usePayrollBook } from '@/domain/payroll/payrollBook'
 import { changeText, defaultStructure, monthName, previewBody, rupees, settingsBody, settingsInput, settingsProblem, structureBody, type SettingsInput } from '@/domain/payroll/payroll.map'
-import { usePayrollRates, usePayrollSettings, usePayrollStructures, usePayrollWrites, usePayrollWritesPending, useSettingsPreview } from '@/domain/payroll/usePayrollServer'
+import { usePayrollRates, usePayrollSettings, usePayrollStructures, usePayrollWritesPending, useSettingsPreview } from '@/domain/payroll/usePayrollServer'
+import { usePayrollWrites } from '@/shared/editors/usePayrollWrites'
 import type { WireSettings, WireStructure } from '@/domain/payroll/payroll.api'
 
 function Form({ settings, base }: { settings: WireSettings; base: WireStructure | undefined }) {
@@ -144,11 +145,10 @@ function Rates() {
             <Btn
               variant="ghost"
               small
-              onClick={async () => {
+              onClick={() => {
                 const refused = payrollRefusal(book, 'Confirming a rate', 'manage')
                 if (refused) return toast(refused)
-                const out = await writes.confirmRate(r.id)
-                toast(out.error ?? 'Rate confirmed')
+                void writes.confirmRate(r.id).then((out) => toast(out.error ?? 'Rate confirmed'))
               }}
             >
               Confirm
