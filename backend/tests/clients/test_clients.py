@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -368,3 +369,75 @@ def test_the_database_refuses_what_the_service_would_not_allow(
             {"t": tenant},
         )
     assert client["id"]
+
+
+def test_clearing_a_required_client_field_is_refused_not_a_server_error(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = new_client(http)
+    for field in ("name", "timezone", "invoices_every_order"):
+        refused = http.post(f"{CLIENTS}/{made['id']}/change", json={field: None})
+        assert refused.status_code == 422
+    cleared = http.post(
+        f"{CLIENTS}/{made['id']}/change", json={"rush_divisor": None, "priority_divisor": None}
+    )
+    assert cleared.status_code == 200
+    assert http.get(f"{CLIENTS}/{made['id']}").json()["name"] == made["name"]
+
+
+def test_clearing_a_required_rate_card_field_is_refused(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    card = http.post(f"{RATES}/add", json={"effective_from": "2026-01-01", "amount": "5"}).json()
+    for field in ("amount", "priority_surcharge", "rush_surcharge"):
+        assert http.post(f"{RATES}/{card['id']}/change", json={field: None}).status_code == 422
+    assert http.post(f"{RATES}/{card['id']}/change", json={}).status_code == 200
+
+
+def test_a_rate_card_price_must_fit_the_order_fee(
+    served: tuple[FastAPI, TestClient], tenant: UUID, owner: Engine
+) -> None:
+    http = admin(served, tenant)
+    biggest = "99999999999.99"
+    sent = {"effective_from": "2026-01-01", "amount": biggest}
+    for extra in (
+        {"amount": "100000000000.00"},
+        {"priority_surcharge": "100000000000"},
+        {"rush_surcharge": "999999999999.99"},
+    ):
+        assert http.post(f"{RATES}/add", json={**sent, **extra}).status_code == 422
+    top = http.post(
+        f"{RATES}/add", json={**sent, "priority_surcharge": biggest, "rush_surcharge": biggest}
+    )
+    assert top.status_code == 201
+    assert (
+        http.post(f"{RATES}/{top.json()['id']}/change", json={"rush_surcharge": "100000000000"})
+    ).status_code == 422
+    ask = {"client_id": str(uuid7()), "product_id": str(uuid7()), "on": "2026-02-01"}
+    quoted = http.get(f"{RATES}/lookup", params=ask).json()
+    with owner.connect() as db:
+        stored = db.execute(
+            text("SELECT (:fee)::numeric(14,2)"), {"fee": Decimal(quoted["rush"])}
+        ).scalar_one()
+    assert stored == Decimal(quoted["rush"]) == Decimal("199999999999.98")
+
+
+def test_the_lookup_prefers_a_specific_card_over_a_newer_general_one(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    client, product = new_client(http), new_product(http)
+    specific = http.post(
+        f"{RATES}/add",
+        json={
+            "client_id": client["id"],
+            "product_id": product["id"],
+            "effective_from": "2026-01-01",
+            "amount": "30.00",
+        },
+    ).json()
+    http.post(f"{RATES}/add", json={"effective_from": "2026-06-01", "amount": "20.00"})
+    ask = {"client_id": client["id"], "product_id": product["id"], "on": "2026-07-01"}
+    assert http.get(f"{RATES}/lookup", params=ask).json()["card"]["id"] == specific["id"]

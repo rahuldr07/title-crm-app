@@ -1,9 +1,18 @@
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool, WithJsonSchema
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    WithJsonSchema,
+    model_validator,
+)
+from pydantic.json_schema import SkipJsonSchema
 
 from titlecrm.core.schemas import ClientZone, IsoDay, Money, Text
 
@@ -14,19 +23,32 @@ Divisor = Annotated[int, Field(ge=1, le=100)]
 Hours = Annotated[int, Field(ge=1, le=720)]
 
 
-def _not_negative(value: Decimal) -> Decimal:
+PRICE_CEILING = Decimal(10) ** 11
+
+
+def _price(value: Decimal) -> Decimal:
     if value < 0:
         raise ValueError("a price is not negative")
+    if value >= PRICE_CEILING:
+        raise ValueError("a price is below 100000000000.00")
     return value
+
+
+def _never_null(data: Any, *names: str) -> Any:
+    if isinstance(data, dict):
+        for name in names:
+            if name in data and data[name] is None:
+                raise ValueError(f"{name} cannot be cleared")
+    return data
 
 
 Price = Annotated[
     Money,
-    AfterValidator(_not_negative),
+    AfterValidator(_price),
     WithJsonSchema(
         {
             "type": "string",
-            "pattern": r"^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$",
+            "pattern": r"^(0|[1-9][0-9]{0,10})(\.[0-9]{1,2})?$",
             "examples": ["29.00"],
         }
     ),
@@ -44,12 +66,17 @@ class ClientCreate(BaseModel):
 
 
 class ClientUpdate(BaseModel):
-    name: Name | None = None
-    invoices_every_order: StrictBool | None = None
+    @model_validator(mode="before")
+    @classmethod
+    def required(cls, data: Any) -> Any:
+        return _never_null(data, "name", "invoices_every_order", "timezone")
+
+    name: Name | SkipJsonSchema[None] = None
+    invoices_every_order: StrictBool | SkipJsonSchema[None] = None
     priority_divisor: Divisor | None = None
     rush_divisor: Divisor | None = None
     rush_minimum_hours: Hours | None = None
-    timezone: ClientZone | None = None
+    timezone: ClientZone | SkipJsonSchema[None] = None
 
 
 class ClientOut(BaseModel):
@@ -102,9 +129,14 @@ class RateCardCreate(BaseModel):
 
 
 class RateCardUpdate(BaseModel):
-    amount: Price | None = None
-    priority_surcharge: Price | None = None
-    rush_surcharge: Price | None = None
+    @model_validator(mode="before")
+    @classmethod
+    def required(cls, data: Any) -> Any:
+        return _never_null(data, "amount", "priority_surcharge", "rush_surcharge")
+
+    amount: Price | SkipJsonSchema[None] = None
+    priority_surcharge: Price | SkipJsonSchema[None] = None
+    rush_surcharge: Price | SkipJsonSchema[None] = None
 
 
 class RateCardOut(BaseModel):

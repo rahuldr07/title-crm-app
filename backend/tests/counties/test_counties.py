@@ -14,12 +14,14 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tests.company.test_company import act_as, problem, served
 from tests.conftest import provision, run_jobs
 from titlecrm.core import database
+from titlecrm.core import jobs as core_jobs
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.models import Schedule
 from titlecrm.core.schedules import dispatch_due
 from titlecrm.infrastructure import http_client
+from titlecrm.modules.counties import jobs as county_jobs
 from titlecrm.modules.counties import service
 from titlecrm.modules.counties.models import CountyLink
 from titlecrm.modules.counties.rules import LinkHealth
@@ -433,3 +435,212 @@ async def test_the_checker_refuses_to_run_inside_a_transaction(
     async with transaction(company_engine, admin):
         with pytest.raises(RuntimeError, match="transaction open"):
             await http_client.check(["https://a.example.gov"])
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "javascript:alert(1)",
+        "JaVaScript:alert(1)",
+        "data:text/html,hi",
+        "file:///etc/passwd",
+        "ftp://records.example.gov/x",
+        "http://",
+        "https:///path",
+        "http://a.example:0/",
+        "http://a.example:99999/",
+        "http://a.example:abc/",
+        "http://a..example/",
+        "http://[::1/",
+        "https://exa mple.gov/",
+        "https://records.example.gov/a b",
+        "https://" + "a" * 64 + ".example/",
+        "https://records.example.gov/" + "a" * 2000,
+        "   ",
+        "records.example.gov\x7f",
+    ],
+)
+def test_a_saved_address_must_be_a_web_link(
+    url: str, served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    app, http = served
+    act_as(app, tenant, VIEW, MANAGE)
+    cambria = county(http)
+    path = f"{COUNTIES}/{cambria['id']}/links"
+    assert http.post(f"{path}/add", json={"kind": "tax", "url": url}).status_code == 422
+    made = link(http, cambria["id"], "recorder", "records.example.gov")
+    assert http.post(f"{path}/{made['id']}/change", json={"url": url}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "records.example.gov",
+        "http://records.example.gov/search?q=1",
+        "https://records.example.gov:8443/x",
+        "records.example.gov:8080/x",
+        "https://93.184.215.14/",
+        "https://[2001:db8::1]:443/",
+        "  https://records.example.gov  ",
+        "https://bücher.example/",
+    ],
+)
+def test_ordinary_web_links_are_accepted(
+    url: str, served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    app, http = served
+    act_as(app, tenant, VIEW, MANAGE)
+    cambria = county(http)
+    made = link(http, cambria["id"], "recorder", url)
+    assert made["url"] == url.strip()
+
+
+def test_county_names_are_unique_ignoring_case_and_spacing(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    app, http = served
+    act_as(app, tenant, VIEW, MANAGE)
+    first = county(http, "Cambria")
+    for twin in ("cambria", "CAMBRIA ", "  Cambria", "cAmBrIa"):
+        assert problem(http.post(f"{COUNTIES}/add", json={"state": "PA", "name": twin})) == (
+            409,
+            "counties.exists",
+        )
+    assert http.post(f"{COUNTIES}/add", json={"state": "TX", "name": "cambria"}).status_code == 201
+    spaced = http.post(f"{COUNTIES}/add", json={"state": "PA", "name": "  St   Marys "})
+    assert spaced.json()["name"] == "St Marys"
+    assert problem(http.post(f"{COUNTIES}/add", json={"state": "PA", "name": "st marys"})) == (
+        409,
+        "counties.exists",
+    )
+    other = county(http, "Luzerne")
+    clash = http.post(f"{COUNTIES}/{other['id']}/change", json={"name": " CAMBRIA"})
+    assert problem(clash) == (409, "counties.exists")
+    same = http.post(f"{COUNTIES}/{first['id']}/change", json={"name": "CAMBRIA"})
+    assert (same.status_code, same.json()["name"]) == (200, "CAMBRIA")
+    assert http.post(f"{COUNTIES}/add", json={"state": "PA", "name": "   "}).status_code == 422
+
+
+def test_a_company_cannot_hold_more_links_than_the_cap(
+    served: tuple[FastAPI, TestClient], tenant: UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app, http = served
+    act_as(app, tenant, VIEW, MANAGE)
+    monkeypatch.setattr(service, "MAX_LINKS", 3)
+    cambria = county(http)
+    for kind in ("a", "b", "c"):
+        link(http, cambria["id"], kind, "records.example.gov")
+    full = http.post(
+        f"{COUNTIES}/{cambria['id']}/links/add", json={"kind": "d", "url": "records.example.gov"}
+    )
+    assert problem(full) == (422, "counties.too_many_links")
+    first = http.get(f"{COUNTIES}/{cambria['id']}/links").json()[0]
+    changed = http.post(
+        f"{COUNTIES}/{cambria['id']}/links/{first['id']}/change", json={"url": "x.example.gov"}
+    )
+    assert changed.status_code == 200
+    http.post(f"{COUNTIES}/{cambria['id']}/links/{first['id']}/remove")
+    assert (
+        http.post(
+            f"{COUNTIES}/{cambria['id']}/links/add",
+            json={"kind": "d", "url": "records.example.gov"},
+        ).status_code
+        == 201
+    )
+
+
+async def test_results_are_written_in_batches(
+    company_engine: AsyncEngine,
+    admin: RequestContext,
+    jobs: None,
+    stub: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await add(
+        company_engine,
+        admin,
+        {f"k{n}": f"https://records.example.gov/{'ok' if n % 2 else 'gone'}" for n in range(5)},
+    )
+    opened: list[bool] = []
+    real = core_jobs.transaction
+
+    def counting(*args: Any, **kwargs: Any) -> Any:
+        opened.append(not kwargs.get("read_only", False))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(county_jobs, "BATCH", 2)
+    monkeypatch.setattr(core_jobs, "transaction", counting)
+    async with transaction(company_engine, admin) as scoped:
+        await service.run_link_check(scoped)
+    await run_jobs(company_engine)
+    found = await results(company_engine, admin)
+    assert all(row.last_checked_at is not None for row in found.values())
+    assert sum(opened) == 3
+
+
+async def test_a_manual_check_is_skipped_while_one_is_running(
+    company_engine: AsyncEngine, admin: RequestContext, owner: Engine, jobs: None, stub: None
+) -> None:
+    running = text(
+        "INSERT INTO procrastinate.procrastinate_jobs (queue_name, task_name, args, status)"
+        " VALUES ('default', 'counties.check_links',"
+        " jsonb_build_object('tenant_id', CAST(:t AS text)), 'doing') RETURNING id"
+    )
+    with owner.begin() as db:
+        job = db.execute(running, {"t": str(admin.tenant_id)}).scalar_one()
+    try:
+        async with transaction(company_engine, admin) as scoped:
+            await service.run_link_check(scoped)
+        with owner.connect() as db:
+            waiting = db.execute(
+                text(
+                    "SELECT count(*) FROM procrastinate.procrastinate_jobs WHERE"
+                    " task_name = 'counties.check_links' AND status = 'todo'"
+                    " AND args ->> 'tenant_id' = :t"
+                ),
+                {"t": str(admin.tenant_id)},
+            ).scalar_one()
+        assert waiting == 0
+    finally:
+        with owner.begin() as db:
+            db.execute(
+                text("DELETE FROM procrastinate.procrastinate_jobs WHERE id = :id"), {"id": job}
+            )
+    async with transaction(company_engine, admin) as scoped:
+        await service.run_link_check(scoped)
+    with owner.connect() as db:
+        waiting = db.execute(
+            text(
+                "SELECT count(*) FROM procrastinate.procrastinate_jobs WHERE"
+                " task_name = 'counties.check_links' AND status = 'todo'"
+                " AND args ->> 'tenant_id' = :t"
+            ),
+            {"t": str(admin.tenant_id)},
+        ).scalar_one()
+    assert waiting == 1
+    await run_jobs(company_engine)
+
+
+async def test_one_bad_address_already_on_file_does_not_stop_the_check(
+    company_engine: AsyncEngine,
+    admin: RequestContext,
+    owner: Engine,
+    jobs: None,
+    stub: None,
+) -> None:
+    await add(
+        company_engine,
+        admin,
+        {"good": "https://records.example.gov/ok", "bad": "https://records.example.gov/gone"},
+    )
+    with owner.begin() as db:
+        db.execute(
+            text("UPDATE county_links SET url = 'http://a.example:99999/' WHERE kind = 'bad'")
+        )
+    async with transaction(company_engine, admin) as scoped:
+        await service.run_link_check(scoped)
+    await run_jobs(company_engine)
+    found = await results(company_engine, admin)
+    assert found["good"].last_status is LinkHealth.OK
+    assert found["bad"].last_status is LinkHealth.BROKEN
+    assert found["bad"].last_error
