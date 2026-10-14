@@ -854,12 +854,18 @@ has to be allowed for the intake address.
 
 ## 9. Outbound: notifications, email, integrations
 
-- An in-app notification is a row written by the `notifications.*` job the business command
-  queued. It appears within seconds of the change, and the business module never imports
-  `notifications`.
-- An email is a frozen row in `notifications` (recipient, subject, template and template version,
-  the rendered body) written by the job, then sent with Resend's idempotency key derived from the
-  row id. A retry sends exactly the same content.
+- An in-app notification is a row in `notifications` written by a `notifications.*` job. Outbound
+  is the one group that may import business modules, so the producers (broken links after a link
+  check, late orders and lead follow-ups on a nightly schedule) are jobs in `notifications` that
+  read the other modules through their `__init__.py`; the business module never imports
+  `notifications`. Every producer passes a dedupe key, unique per recipient, so a retried or
+  repeated job notifies once. `notify(ctx, recipients, kind, Notice)` writes the in-app row and the
+  email row for each recipient according to that person's saved preference (per kind: in app,
+  email), falling back to the kind's default, in the caller's transaction.
+- An email is a frozen row in `outgoing_emails` (recipient, subject, rendered body) written by
+  `notify` and queued as `notifications.send_email` in the same transaction. The job reads the row,
+  sends outside any transaction under the key `notification-email/<row id>`, then stamps
+  `sent_at`. A retry sends exactly the same content under the same key and a sent row is skipped.
 - An outgoing webhook is a frozen row in `integrations` (endpoint, event type, payload, signature
   per Standard Webhooks), delivered by a job with backoff. A retry sends the same payload.
 - Sign-in mail (invites, resets, email changes, recovery and their notices) does not go through

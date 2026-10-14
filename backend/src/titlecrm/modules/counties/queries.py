@@ -151,3 +151,31 @@ async def link_health(ctx: RequestContext) -> LinkHealthSummary:
         counties=list(names),
         last_checked_at=await ctx.db.scalar(select(func.max(CountyLink.last_checked_at))),
     )
+
+
+@dataclass(frozen=True, slots=True)
+class BrokenLink:
+    id: UUID
+    county: str
+    state: str
+    kind: str
+    since: datetime
+
+
+async def links_broken_since(ctx: RequestContext, since: datetime) -> list[BrokenLink]:
+    rows = (
+        await ctx.db.execute(
+            select(CountyLink, County)
+            .join(
+                County,
+                (County.tenant_id == CountyLink.tenant_id) & (County.id == CountyLink.county_id),
+            )
+            .where(CountyLink.last_status.in_(FAILING), CountyLink.status_since_at >= since)
+            .order_by(County.state, County.name, CountyLink.kind)
+        )
+    ).tuples()
+    return [
+        BrokenLink(link.id, county.name, county.state, link.kind, link.status_since_at)
+        for link, county in rows
+        if link.status_since_at is not None
+    ]

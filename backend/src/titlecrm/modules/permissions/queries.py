@@ -171,3 +171,10 @@ async def changes(ctx: RequestContext, wanted: ChangeFilter) -> list[ChangeEntry
         )
         for row in rows
     ]
+
+
+async def accounts_holding(ctx: RequestContext, capability: str) -> set[UUID]:
+    rows = await ctx.db.scalars(
+        select(EFFECTIVE.c.account_id).where(EFFECTIVE.c.capability == capability)
+    )
+    return set(rows)

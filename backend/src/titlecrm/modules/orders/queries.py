@@ -266,3 +266,24 @@ async def quality_entries(ctx: RequestContext, wanted: PersonRange) -> list[Rati
         )
         for row, number, client_id in rows.tuples()
     ]
+
+
+@dataclass(frozen=True, slots=True)
+class LateOrder:
+    id: UUID
+    number: str
+    due_at: datetime
+
+
+async def late_orders(ctx: RequestContext, since: datetime) -> list[LateOrder]:
+    rows = await ctx.db.scalars(
+        visible_orders(ctx)
+        .where(
+            Order.due_at < ctx.now,
+            Order.due_at >= since,
+            Order.paused_at.is_(None),
+            Order.status_code.not_in([SENT, rules.CANCELED]),
+        )
+        .order_by(Order.due_at, Order.id)
+    )
+    return [LateOrder(row.id, row.number, row.due_at) for row in rows]
