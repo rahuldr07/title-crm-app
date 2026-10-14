@@ -23,6 +23,8 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Checkbox, Select, Textarea } from '@/shared/ui/Controls'
 import { Inline } from '@/shared/ui/Layout'
+import { ServerLeadDetail } from '@/features/business/leads/ServerLeadDetail'
+import { useLeadBook } from '@/domain/leads/leadBook'
 import { ContactForm } from './ContactForm'
 import { LeadBanner } from './LeadBanner'
 import { LeadContacts } from './LeadContacts'
@@ -281,9 +283,10 @@ function LeadDetail() {
 }
 
 export default function Guarded() {
+  const server = useLeadBook().server
   return (
     <RequireCap cap="pricing">
-      <LeadDetail />
+      {server ? <ServerLeadDetail /> : <LeadDetail />}
     </RequireCap>
   )
 }

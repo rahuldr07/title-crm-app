@@ -13,6 +13,8 @@ import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { whoName } from '@/domain/people/roster'
 import { followUpCount, isStale, lastTouch, leadAge, needsFollowUp, staleness, useLeads } from '@/domain/leads/leads'
 import { Note } from '@/shared/ui/Layout'
+import { ServerLeads } from './ServerLeads'
+import { useLeadBook } from '@/domain/leads/leadBook'
 
 const COLS = [
   { l: 'Company', w: 210 },
@@ -175,9 +177,10 @@ function Leads() {
 }
 
 export default function LeadsRoute() {
+  const server = useLeadBook().server
   return (
     <RequireCap cap="pricing">
-      <Leads />
+      {server ? <ServerLeads /> : <Leads />}
     </RequireCap>
   )
 }

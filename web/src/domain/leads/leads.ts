@@ -3,6 +3,7 @@ import { LSTATUS } from '@/data/budget'
 import { daysSince, labelOf } from '@/shared/lib/format'
 import { createStore, useStore } from '@/shared/lib/store'
 import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
+import { currentLeadBook } from './leadBook'
 import { saveClient } from '@/domain/company/clients'
 import type { Client, Lead } from '@/data/types'
 
@@ -70,4 +71,7 @@ export const staleness = (l: Lead): Staleness => {
 
 export const needsFollowUp = (l: Lead) => !['won', 'lost'].includes(l.st) && (l.flag || isStale(l))
 
-export const followUpCount = (leads: readonly Lead[] = currentLeads()) => leads.filter(needsFollowUp).length
+export const followUpCount = (leads: readonly Lead[] = currentLeads()): number => {
+  const book = currentLeadBook()
+  return book.server && book.followUps !== null ? book.followUps : leads.filter(needsFollowUp).length
+}

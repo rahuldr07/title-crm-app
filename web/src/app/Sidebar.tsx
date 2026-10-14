@@ -6,6 +6,7 @@ import { initials } from '@/shared/lib/format'
 import { usePastDueCount } from '@/domain/orders/orderCounts'
 import { useBrokenLinks } from '@/domain/counties/links'
 import { followUpCount, useLeads } from '@/domain/leads/leads'
+import { useLeadBook } from '@/domain/leads/leadBook'
 import { useWorkspaces } from '@/domain/company/company'
 import { Chip } from '@/shared/ui/Chip'
 import { Row, Rows } from '@/shared/ui/DetailList'
@@ -28,6 +29,7 @@ export function Sidebar({
   const { me, tenant, switchTenant, roleLabel, setNavOpen, memberships, identity } = useSession()
   const seeded = useWorkspaces()
   const leads = useLeads()
+  useLeadBook()
   const counts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length }
   const { openModal, closeModal } = useUi()
   const navigate = useGo()

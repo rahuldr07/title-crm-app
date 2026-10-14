@@ -21,6 +21,8 @@ import { now } from '@/shared/lib/clock'
 import { addLead, leadAge, useLeads } from '@/domain/leads/leads'
 import { useSession } from '@/domain/auth/SessionProvider'
 import type { Lead } from '@/data/types'
+import { ServerNewLead } from './ServerNewLead'
+import { useLeadBook } from '@/domain/leads/leadBook'
 import { blankLead, newLeadSchema, type NewLeadInput } from './newLeadSchema'
 
 const NOTE_STARTERS = [
@@ -322,9 +324,10 @@ function NewLead() {
 }
 
 export default function NewLeadRoute() {
+  const server = useLeadBook().server
   return (
     <RequireCap cap="pricing">
-      <NewLead />
+      {server ? <ServerNewLead /> : <NewLead />}
     </RequireCap>
   )
 }
