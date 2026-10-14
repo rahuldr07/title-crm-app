@@ -1,0 +1,78 @@
+import { useState } from 'react'
+import { Banner } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
+import { DataTable, type DataRow } from '@/shared/ui/DataTable'
+import { Note } from '@/shared/ui/Layout'
+import { useStaff } from '@/domain/people/roster'
+import { csvName, downloadCSV } from '@/shared/lib/csv'
+import { useUi } from '@/shared/ui/UiProvider'
+import { addDays } from '@/shared/lib/ist'
+import { istToday, useDays } from '@/domain/attendance/useAttendanceServer'
+import { minutesText, monthRange, monthTotals } from '@/domain/attendance/attendance.map'
+
+export function MonthPanel() {
+  const { toast } = useUi()
+  const staff = useStaff()
+  const [anchor, setAnchor] = useState(istToday)
+  const { first, last, label } = monthRange(anchor)
+  const upTo = last > istToday() ? istToday() : last
+  const days = useDays(first, upTo, true)
+  const names = new Map(staff.map((p) => [p.id, p.n]))
+
+  if (days.isPending) return <Note>Loading {label}.</Note>
+  if (days.isError) {
+    return (
+      <Banner kind="d" icon="⚑" title="The month could not be read from the server">
+        Reload to try again.
+      </Banner>
+    )
+  }
+  const totals = monthTotals(days.data)
+  const rows: DataRow[] = [...totals].map(([id, x]) => ({
+    id,
+    c: [
+      { v: names.get(id) ?? 'A teammate' },
+      { v: x.present, mono: true },
+      { v: x.late, mono: true, tone: x.late ? 'warn' : undefined },
+      { v: x.absent, mono: true, tone: x.absent ? 'bad' : undefined },
+      { v: x.missing, mono: true, tone: x.missing ? 'warn' : undefined },
+      { v: minutesText(x.worked), mono: true },
+      { v: x.overtime ? minutesText(x.overtime) : '—', mono: true },
+    ],
+  }))
+
+  const exportMonth = () => {
+    const out = downloadCSV(csvName(`attendance-${first.slice(0, 7)}`), [
+      ['Employee', 'Days present', 'Days late', 'Days absent', 'Missing punches', 'Worked', 'Overtime'],
+      ...[...totals].map(([id, x]) => [names.get(id) ?? '', x.present, x.late, x.absent, x.missing, minutesText(x.worked), minutesText(x.overtime)]),
+    ])
+    toast(`${out.name} — ${out.rows.length - 1} people`)
+  }
+
+  return (
+    <>
+      <div className="fbar">
+        <Btn variant="ghost" small onClick={() => setAnchor(addDays(first, -1))}>
+          ← Earlier
+        </Btn>
+        <b>{label}</b>
+        <Btn variant="ghost" small disabled={last >= istToday()} onClick={() => setAnchor(addDays(last, 1))}>
+          Later →
+        </Btn>
+        <Btn variant="ghost" small onClick={exportMonth}>
+          Export
+        </Btn>
+      </div>
+      <DataTable
+        noun="people"
+        min={780}
+        cols={[{ l: 'Who' }, { l: 'Present', w: 90, f: 0 }, { l: 'Late', w: 80, f: 0 }, { l: 'Absent', w: 90, f: 0 }, { l: 'Missing', w: 90, f: 0 }, { l: 'Worked', w: 110, f: 0 }, { l: 'Overtime', w: 110, f: 0 }]}
+        rows={rows}
+        emptyText="Nobody has a rostered day in this month yet."
+      />
+      <Note top={12}>
+        Counted by the server in India time from punches and the roster. Rest days and holidays are not counted as absent. A day with only one punch shows as a missing punch until a correction is approved.
+      </Note>
+    </>
+  )
+}

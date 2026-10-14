@@ -1,0 +1,80 @@
+import { useState, type ReactNode } from 'react'
+import { Banner } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
+import { Card, Label } from '@/shared/ui/Card'
+import { Chip } from '@/shared/ui/Chip'
+import { Inline } from '@/shared/ui/Layout'
+import { useUi } from '@/shared/ui/UiProvider'
+import { withLocation } from '@/domain/attendance/workingDay'
+import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
+import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attendance/useAttendanceServer'
+import { DAY_STATUS, dayLine, flagText, minutesText, nextPunch, punchAt } from '@/domain/attendance/attendance.map'
+import { dayLabel } from '@/shared/lib/ist'
+
+export function PunchCard({ extra }: { extra?: ReactNode }) {
+  const book = useAttendanceBook()
+  const writes = useAttendanceWrites()
+  const busy = useAttendanceWritesPending()
+  const { toast } = useUi()
+  const [waiting, setWaiting] = useState(false)
+  const refused = attendanceRefusal(book, 'The time clock', 'punch', 'today')
+  const t = book.today
+  const next = nextPunch(t?.on_the_clock ?? false)
+
+  const go = () =>
+    withLocation((fix, error) => {
+      setWaiting(true)
+      void writes
+        .punch({
+          direction: next,
+          location_consent: fix !== null,
+          ...(fix ? { latitude: fix.lat, longitude: fix.lng, accuracy_metres: fix.acc } : {}),
+        })
+        .then((out) => {
+          setWaiting(false)
+          if (out.error) return toast(out.error)
+          const when = out.value ? punchAt(out.value) : ''
+          toast(`${next === 'in' ? 'Checked in' : 'Checked out'} at ${when} IST${fix ? '' : ` · ${error ?? 'no location'}`}`)
+        })
+    })
+
+  return (
+    <Card padded bottom={16}>
+      <Inline wrap gap={16}>
+        <div className="flex-1 min-w-55">
+          <Label>Today{t ? ` — ${dayLabel(t.day.work_on)}` : ''}</Label>
+          {t ? (
+            <>
+              <div className="text-body mt-1.5">
+                <Chip kind={DAY_STATUS[t.day.status][1]}>{DAY_STATUS[t.day.status][0]}</Chip>{' '}
+                <span className="gr">{t.day.shift_name ?? 'No shift on your roster today'}</span>
+              </div>
+              <div className="gr text-small mt-2">{dayLine(t.day)}</div>
+              {t.punches.map((p) => (
+                <div className="gr text-label mt-1" key={p.id}>
+                  {p.direction === 'in' ? 'In' : 'Out'} at <b className="mono">{punchAt(p)} IST</b>
+                  {p.located ? '' : ' · no location'}
+                  {flagText(p) ? <span className="warn"> · {flagText(p)}</span> : null}
+                </div>
+              ))}
+              {t.day.worked_minutes ? <div className="gr text-label mt-1">Worked so far: {minutesText(t.day.worked_minutes)}</div> : null}
+            </>
+          ) : (
+            <div className="gr text-small mt-2">{book.noRecord ? 'Your account has no staff record, so there is no time clock for it.' : 'Today could not be read.'}</div>
+          )}
+        </div>
+        <Inline wrap gap={9}>
+          <Btn disabled={!!refused || busy || waiting || !t} title={refused ?? undefined} onClick={go}>
+            {next === 'in' ? 'Check in' : 'Check out'}
+          </Btn>
+          {extra}
+        </Inline>
+      </Inline>
+      {refused && book.noRecord ? (
+        <Banner kind="r" icon="◷" top={12}>
+          {refused}
+        </Banner>
+      ) : null}
+    </Card>
+  )
+}

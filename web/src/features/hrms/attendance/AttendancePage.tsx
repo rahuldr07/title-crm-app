@@ -18,6 +18,9 @@ import { now } from '@/shared/lib/clock'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import type { Person } from '@/data/types'
 import { onLeaveOn } from '@/domain/leave/leave'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
+import { ServerAttendance } from './ServerAttendance'
 import { TodayTab } from './tabs/TodayTab'
 import { RosterTab } from './tabs/RosterTab'
 import { MonthTab } from './tabs/MonthTab'
@@ -168,9 +171,10 @@ function Attendance() {
 }
 
 export default function AttendanceRoute() {
+  const book = useAttendanceBook()
   return (
     <RequireCap cap="all">
-      <Attendance />
+      <ServerScreen title="Attendance and time" needs={['attendance.punch']} connected={book.server} server={<ServerAttendance />} seed={<Attendance />} />
     </RequireCap>
   )
 }

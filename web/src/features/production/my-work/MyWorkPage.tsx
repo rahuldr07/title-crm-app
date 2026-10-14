@@ -19,6 +19,8 @@ import { SwapForm } from '@/features/production/my-work/forms/SwapForm'
 import { OvertimeForm } from '@/features/production/my-work/forms/OvertimeForm'
 import { NeedsYou } from './NeedsYou'
 import { TodayCard } from './TodayCard'
+import { PunchStrip } from '@/shared/ui/clock/PunchStrip'
+import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { DaySizingDetail, FinishedTodayDetail, PastCheckpointDetail } from './MyWorkDetails'
 import { YourUpdatesCard } from './YourUpdatesCard'
 import { MyQueue } from './MyQueue'
@@ -53,6 +55,7 @@ export default function MyWork() {
   const stageName = useStageName()
   const { openModal, closeModal, toast } = useUi()
   const clock = useTimeclock()
+  const attendance = useAttendanceBook()
   const navigate = useGo()
   const qcLog = useQcLog()
   const updates = useUpdates()
@@ -231,22 +234,26 @@ export default function MyWork() {
       <div className="mw">
         <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
 
-        <TodayCard
-          shift={shift}
-          mark={mark}
-          rest={rest}
-          actions={
-            <>
-              {clockActions}
-              <Btn variant="ghost" onClick={askSwap}>
-                Swap a shift
-              </Btn>
-              <Btn variant="ghost" onClick={() => navigate({ to: '/leave' })}>
-                Leave
-              </Btn>
-            </>
-          }
-        />
+        {attendance.server ? (
+          <PunchStrip />
+        ) : (
+          <TodayCard
+            shift={shift}
+            mark={mark}
+            rest={rest}
+            actions={
+              <>
+                {clockActions}
+                <Btn variant="ghost" onClick={askSwap}>
+                  Swap a shift
+                </Btn>
+                <Btn variant="ghost" onClick={() => navigate({ to: '/leave' })}>
+                  Leave
+                </Btn>
+              </>
+            }
+          />
+        )}
 
         <Kpis>
           <Kpi
