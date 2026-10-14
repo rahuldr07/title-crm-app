@@ -412,6 +412,16 @@ def test_statistics_need_a_quality_capability(
         assert problem(http.get(f"/api/quality/{path}")) == (403, "permissions.missing")
 
 
+def test_a_range_outside_the_calendar_is_refused_not_a_crash(
+    served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
+) -> None:
+    http = acting(served, tenant, crew.checker, "quality.view", "quality.own", "orders.view")
+    for path in ("people", "departments", "clients", "entries"):
+        for since in ("0001-01-01", "9999-12-31"):
+            assert http.get(f"/api/quality/{path}", params={"since": since}).status_code == 422
+        assert http.get(f"/api/quality/{path}", params={"since": "2026-01-01"}).status_code == 200
+
+
 def test_entries_carry_the_defect_flag_the_weakest_criterion_and_the_order(
     served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
 ) -> None:

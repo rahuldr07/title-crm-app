@@ -73,6 +73,8 @@ Day = Annotated[date, Strict()]
 def _iso_day(value: object) -> object:
     if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
         raise ValueError("a date is a string like 2026-10-02")
+    if not "1900" <= value[:4] <= "2200":
+        raise ValueError("a date between the years 1900 and 2200")
     return value
 
 

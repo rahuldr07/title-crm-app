@@ -11741,6 +11741,8 @@ paths:
           anyOf:
           - type: string
             format: date
+            examples:
+            - '2026-10-02'
           - type: 'null'
           title: Since
       - name: until
@@ -11750,6 +11752,8 @@ paths:
           anyOf:
           - type: string
             format: date
+            examples:
+            - '2026-10-02'
           - type: 'null'
           title: Until
       - name: stage
@@ -11862,6 +11866,8 @@ paths:
           anyOf:
           - type: string
             format: date
+            examples:
+            - '2026-10-02'
           - type: 'null'
           title: Since
       - name: until
@@ -11871,6 +11877,8 @@ paths:
           anyOf:
           - type: string
             format: date
+            examples:
+            - '2026-10-02'
           - type: 'null'
           title: Until
       - name: stage
@@ -11965,6 +11973,8 @@ paths:
           anyOf:
           - type: string
             format: date
+            examples:
+            - '2026-10-02'
           - type: 'null'
           title: Since
       - name: until
@@ -11974,6 +11984,8 @@ paths:
           anyOf:
           - type: string
             format: date
+            examples:
+            - '2026-10-02'
           - type: 'null'
           title: Until
       - name: stage
@@ -12068,6 +12080,8 @@ paths:
           anyOf:
           - type: string
             format: date
+            examples:
+            - '2026-10-02'
           - type: 'null'
           title: Since
       - name: until
@@ -12077,6 +12091,8 @@ paths:
           anyOf:
           - type: string
             format: date
+            examples:
+            - '2026-10-02'
           - type: 'null'
           title: Until
       - name: stage

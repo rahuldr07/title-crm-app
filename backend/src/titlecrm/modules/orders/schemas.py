@@ -1,4 +1,3 @@
-from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Any, Self
@@ -14,7 +13,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from titlecrm.core.schemas import Instant, Money, NotBool, Text
+from titlecrm.core.schemas import Instant, IsoDay, Money, NotBool, Text
 from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Standing, Tier
 from titlecrm.modules.sla import SlaStanding
 
@@ -203,8 +202,8 @@ class QualitySettingsUpdate(BaseModel):
 
 
 class QualityRange(BaseModel):
-    since: date | None = None
-    until: date | None = None
+    since: IsoDay | None = None
+    until: IsoDay | None = None
     stage: RatingStage | None = None
 
 
