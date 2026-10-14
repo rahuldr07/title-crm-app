@@ -123,6 +123,7 @@ class Fuzzer:
                     id=uuid7(),
                     token_hash=challenge_hash,
                     expires_at=func.now() + CHALLENGE_LIFETIME,
+                    kind="enrol",
                     **who,
                 )
             )

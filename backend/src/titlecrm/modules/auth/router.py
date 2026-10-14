@@ -1,7 +1,8 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
+from math import ceil
 from typing import Annotated, Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -75,10 +76,13 @@ from titlecrm.modules.auth.rules import (
     IDLE,
     ONE_FACTOR_METHOD,
     RESEND_GAP,
+    ChallengeKind,
     ChallengeState,
     LinkPurpose,
     RevokedBecause,
+    challenge_kind,
     email_code_needed,
+    email_code_retry,
     normal_email,
     usable,
 )
@@ -174,6 +178,25 @@ def forget(response: Response, name: str) -> None:
     response.delete_cookie(name, path="/", secure=True, httponly=True, samesite="strict")
 
 
+async def refuse_code_flood(ctx: RequestContext, account: UUID) -> None:
+    opened = (
+        await ctx.db.scalars(
+            select(LoginChallenge.created_at).where(
+                LoginChallenge.account_id == account,
+                LoginChallenge.kind == ChallengeKind.EMAIL_CODE,
+                LoginChallenge.created_at > ctx.now - timedelta(hours=1),
+            )
+        )
+    ).all()
+    wait = email_code_retry(opened, ctx.now)
+    if wait is not None:
+        raise TooMany(
+            "auth.too_many_codes",
+            "Too many sign-in codes were sent for this account; try again later.",
+            headers={"retry-after": str(max(1, ceil(wait.total_seconds())))},
+        )
+
+
 async def after_password(
     engine: AsyncEngine,
     matched: tuple[Row[Any], str | None],
@@ -217,7 +240,11 @@ async def after_password(
                     ctx, account.account_id, ONE_FACTOR_METHOD, browser.seen()
                 )
                 return Opened(session=token)
-            raw, made = await open_challenge(ctx, account.account_id, browser.remember)
+            if needs_code:
+                await refuse_code_flood(ctx, account.account_id)
+            raw, made = await open_challenge(
+                ctx, account.account_id, challenge_kind(needs_code, bool(methods)), browser.remember
+            )
             if needs_code:
                 pending = Pending(made, account.tenant_id, account.account_id)
                 await challenges.send_email_code(ctx, pending)
@@ -294,7 +321,6 @@ async def sign_in_with_password(
             response, CHALLENGE_COOKIE, opened.challenge, int(CHALLENGE_LIFETIME.total_seconds())
         )
         if opened.methods == [EMAIL_CODE_METHOD]:
-            cookie(response, DEVICE_COOKIE, raw_device, int(DEVICE_LIFETIME.total_seconds()))
             return ChallengeOut(next="email_code", methods=opened.methods)
         return ChallengeOut(
             next="second_factor" if opened.methods else "enrol_second_factor",
@@ -303,7 +329,9 @@ async def sign_in_with_password(
 
 
 @asynccontextmanager
-async def challenged(request: Request) -> AsyncIterator[tuple[RequestContext, Pending]]:
+async def challenged(
+    request: Request, *kinds: ChallengeKind
+) -> AsyncIterator[tuple[RequestContext, Pending]]:
     raw = request.cookies.get(CHALLENGE_COOKIE)
     engine = request.app.state.engine
     anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.challenge"))
@@ -314,21 +342,28 @@ async def challenged(request: Request) -> AsyncIterator[tuple[RequestContext, Pe
         ChallengeState(found.expires_at, found.used_at, found.failures), now
     ):
         raise Unauthorized("auth.challenge_expired", EXPIRED)
-    pending = Pending(found.challenge_id, found.tenant_id, found.account_id)
+    pending = Pending(found.challenge_id, found.tenant_id, found.account_id, kinds=kinds)
     async with transaction(engine, company_of(pending.tenant_id, pending.account_id)) as ctx:
         await ctx.db.execute(
             select(Account.id).where(Account.id == pending.account_id).with_for_update()
         )
+        await challenges.require_stage(ctx, pending, pending.kinds)
         yield ctx, pending
 
 
-async def complete(request: Request, response: Response, method: str, check: Check) -> SignedInOut:
+async def complete(
+    request: Request,
+    response: Response,
+    method: str,
+    check: Check,
+    kinds: tuple[ChallengeKind, ...],
+) -> SignedInOut:
     client, limiter = client_key(request.scope), client_failures(request)
     device = request.cookies.get(DEVICE_COOKIE) or new_token()[0]
     seen = SessionBrowser(request.headers.get("user-agent"), client_address(request.scope))
     remember = False
     with limiter.attempt(client):
-        async with challenged(request) as (ctx, pending):
+        async with challenged(request, *kinds) as (ctx, pending):
             codes = await check(ctx, pending)
             token = None
             if codes is None:
@@ -380,12 +415,13 @@ async def sign_in_with_email_code(
         response,
         EMAIL_CODE_METHOD,
         lambda ctx, found: challenges.use_email_code(ctx, found, body.code),
+        (ChallengeKind.EMAIL_CODE,),
     )
 
 
 @router.post("/sign-in/email-code/resend")
 async def resend_email_code(request: Request) -> NextStepOut:
-    async with challenged(request) as (ctx, pending):
+    async with challenged(request, ChallengeKind.EMAIL_CODE) as (ctx, pending):
         sent = await challenges.send_email_code(ctx, pending)
     if not sent:
         raise TooMany(
@@ -398,7 +434,7 @@ async def resend_email_code(request: Request) -> NextStepOut:
 
 @router.post("/enrol/totp")
 async def start_authenticator(request: Request) -> AuthenticatorSetupOut:
-    async with challenged(request) as (ctx, pending):
+    async with challenged(request, ChallengeKind.ENROL) as (ctx, pending):
         setup = await challenges.start_totp(ctx, pending)
     return AuthenticatorSetupOut(secret=setup.secret, uri=setup.uri, qr_svg=setup.qr_svg)
 
@@ -408,13 +444,17 @@ async def confirm_authenticator(
     body: AuthenticatorCodeCreate, request: Request, response: Response
 ) -> SignedInOut:
     return await complete(
-        request, response, "totp", lambda ctx, found: challenges.confirm_totp(ctx, found, body.code)
+        request,
+        response,
+        "totp",
+        lambda ctx, found: challenges.confirm_totp(ctx, found, body.code),
+        (ChallengeKind.ENROL,),
     )
 
 
 @router.post("/enrol/passkey/options")
 async def start_passkey(request: Request) -> PasskeyOptionsOut:
-    async with challenged(request) as (ctx, pending):
+    async with challenged(request, ChallengeKind.ENROL) as (ctx, pending):
         return PasskeyOptionsOut(options=await challenges.start_passkey(ctx, pending))
 
 
@@ -425,6 +465,7 @@ async def add_passkey(body: PasskeyCreate, request: Request, response: Response)
         response,
         "passkey",
         lambda ctx, found: challenges.add_passkey(ctx, found, body.credential, body.name),
+        (ChallengeKind.ENROL,),
     )
 
 
@@ -433,13 +474,17 @@ async def sign_in_with_authenticator(
     body: AuthenticatorCodeCreate, request: Request, response: Response
 ) -> SignedInOut:
     return await complete(
-        request, response, "totp", lambda ctx, found: challenges.use_totp(ctx, found, body.code)
+        request,
+        response,
+        "totp",
+        lambda ctx, found: challenges.use_totp(ctx, found, body.code),
+        (ChallengeKind.SECOND_FACTOR,),
     )
 
 
 @router.post("/sign-in/passkey/options")
 async def passkey_options(request: Request) -> PasskeyOptionsOut:
-    async with challenged(request) as (ctx, pending):
+    async with challenged(request, ChallengeKind.SECOND_FACTOR) as (ctx, pending):
         return PasskeyOptionsOut(options=await challenges.passkey_options(ctx, pending))
 
 
@@ -452,6 +497,7 @@ async def sign_in_with_passkey(
         response,
         "passkey",
         lambda ctx, found: challenges.use_passkey(ctx, found, body.credential),
+        (ChallengeKind.SECOND_FACTOR,),
     )
 
 
@@ -464,6 +510,7 @@ async def sign_in_with_recovery_code(
         response,
         "recovery_code",
         lambda ctx, found: challenges.use_recovery_code(ctx, found, body.code),
+        (ChallengeKind.SECOND_FACTOR,),
     )
 
 

@@ -46,11 +46,13 @@ from titlecrm.modules.auth.rules import (
     FACTOR_FAILURES,
     ONE_FACTOR_METHOD,
     RESEND_GAP,
+    ChallengeKind,
     email_code_valid,
     normal_email_code,
 )
 
 EXPIRED = "This sign-in has expired; enter your password again."
+WRONG_STEP = "That step does not belong to this sign-in; start again with your password."
 
 
 def new_email_code() -> str:
@@ -71,6 +73,7 @@ class Pending:
     tenant_id: UUID
     account_id: UUID
     holder: type[LoginChallenge] | type[AccountLink] = LoginChallenge
+    kinds: tuple[ChallengeKind, ...] = ()
 
 
 type Check = Callable[[RequestContext, Pending], Awaitable[list[str] | None]]
@@ -105,12 +108,17 @@ async def refuse_if_enrolled(ctx: RequestContext, account: UUID) -> None:
 
 
 async def finish(
-    ctx: RequestContext, found: Pending, method: str, browser: Browser, device: bytes
+    ctx: RequestContext,
+    found: Pending,
+    method: str,
+    browser: Browser,
+    device: bytes,
 ) -> str:
     claimed = await ctx.db.scalar(
         update(LoginChallenge)
         .where(
             LoginChallenge.id == found.challenge_id,
+            LoginChallenge.kind.in_(found.kinds),
             LoginChallenge.used_at.is_(None),
             LoginChallenge.failures < FACTOR_FAILURES,
             LoginChallenge.expires_at > ctx.now,
@@ -130,7 +138,22 @@ async def finish(
     return token
 
 
+def wrong_step() -> Conflict:
+    return Conflict("auth.wrong_step", WRONG_STEP)
+
+
+async def require_stage(
+    ctx: RequestContext, found: Pending, kinds: tuple[ChallengeKind, ...]
+) -> None:
+    kind = await ctx.db.scalar(
+        select(LoginChallenge.kind).where(LoginChallenge.id == found.challenge_id)
+    )
+    if kind not in kinds:
+        raise wrong_step()
+
+
 async def send_email_code(ctx: RequestContext, found: Pending) -> bool:
+    await require_stage(ctx, found, (ChallengeKind.EMAIL_CODE,))
     sent = await ctx.db.scalar(
         select(LoginChallenge.email_code_sent_at).where(LoginChallenge.id == found.challenge_id)
     )
@@ -158,6 +181,7 @@ async def send_email_code(ctx: RequestContext, found: Pending) -> bool:
 
 
 async def use_email_code(ctx: RequestContext, found: Pending, code: str) -> list[str] | None:
+    await require_stage(ctx, found, (ChallengeKind.EMAIL_CODE,))
     normal = normal_email_code(code)
     row = (
         await ctx.db.execute(

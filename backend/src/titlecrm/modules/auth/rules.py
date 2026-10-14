@@ -25,6 +25,7 @@ MOST_DEVICES = 10
 DEVICE_LIFETIME = timedelta(days=365)
 INVITE_WINDOW = timedelta(days=14)
 RESEND_GAP = timedelta(minutes=1)
+EMAIL_CODE_CHALLENGES_PER_HOUR = 10
 LINKS_PER_HOUR = 5
 LINKS_PER_DAY = 10
 PASSKEY_METHOD = "password+passkey"
@@ -81,6 +82,25 @@ class ChallengeState:
 
 def usable(state: ChallengeState, now: datetime) -> bool:
     return state.used_at is None and now < state.expires_at and state.failures < FACTOR_FAILURES
+
+
+class ChallengeKind(StrEnum):
+    EMAIL_CODE = "email_code"
+    SECOND_FACTOR = "second_factor"
+    ENROL = "enrol"
+
+
+def challenge_kind(needs_code: bool, has_factor: bool) -> ChallengeKind:
+    if needs_code:
+        return ChallengeKind.EMAIL_CODE
+    return ChallengeKind.SECOND_FACTOR if has_factor else ChallengeKind.ENROL
+
+
+def email_code_retry(opened: Sequence[datetime], now: datetime) -> timedelta | None:
+    hour = sorted(at for at in opened if now - at < timedelta(hours=1))
+    if len(hour) < EMAIL_CODE_CHALLENGES_PER_HOUR:
+        return None
+    return hour[-EMAIL_CODE_CHALLENGES_PER_HOUR] + timedelta(hours=1) - now
 
 
 class RevokedBecause(StrEnum):

@@ -13,6 +13,7 @@ from titlecrm.modules.auth import emails, rules
 from titlecrm.modules.auth.factors import new_reset_code, shown_reset_code
 from titlecrm.modules.auth.flows import (
     end_sign_ins,
+    forget_devices,
     open_reset,
     privileged,
     revoke_links,
@@ -99,6 +100,7 @@ async def revoke_account_sessions(ctx: RequestContext, account: UUID) -> Session
     if await ctx.db.scalar(select(Account.id).where(Account.id == account)) is None:
         raise NotFound("auth.account_not_found", "There is no such account in this company.")
     revoked = await end_sign_ins(ctx, account, reason=RevokedBecause.ADMIN_REVOKED)
+    await forget_devices(ctx, account)
     await revoke_links(ctx, account, LinkPurpose.EMAIL_CHANGE)
     await record(
         ctx, "sessions.revoked_by_admin", account, {"by": str(ctx.user_id), "sessions": revoked}
