@@ -1,12 +1,85 @@
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
-from migrations.helpers import company_keys, enable_tenant_rls, grant_app, stamps
+from migrations.helpers import audit, company_keys, enable_tenant_rls, grant_app, stamps
 
 revision = "0034"
 down_revision = "0029"
 branch_labels = None
 depends_on = None
+AUDIT_LOG = sa.table(
+    "audit_log",
+    sa.column("table_name", sa.Text()),
+    sa.column("old_values", postgresql.JSONB()),
+    sa.column("new_values", postgresql.JSONB()),
+)
+MONEY: dict[str, tuple[str, ...]] = {
+    "invoices": ("subtotal", "total"),
+    "invoice_lines": ("unit_amount", "amount"),
+    "payments": ("amount",),
+    "credit_notes": ("amount",),
+    "leads": ("expected_value",),
+    "orders": ("fee", "fee_breakdown"),
+}
+GUARD_BODY = """
+CREATE OR REPLACE FUNCTION guard_issued_invoice() RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'invoices' THEN
+    IF OLD.issued_on IS NOT NULL AND (
+      NEW.number IS DISTINCT FROM OLD.number
+      OR NEW.client_id IS DISTINCT FROM OLD.client_id
+      OR NEW.period_month IS DISTINCT FROM OLD.period_month
+      OR NEW.issued_on IS DISTINCT FROM OLD.issued_on
+      OR NEW.due_on IS DISTINCT FROM OLD.due_on
+      OR NEW.subtotal IS DISTINCT FROM OLD.subtotal
+      OR NEW.total IS DISTINCT FROM OLD.total
+      OR NEW.client_snapshot IS DISTINCT FROM OLD.client_snapshot
+      OR NEW.voided_at IS DISTINCT FROM OLD.voided_at
+      {frozen}
+    ) THEN
+      RAISE EXCEPTION 'an issued invoice is frozen' USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+  END IF;
+  {lines}
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END
+$$
+"""
+MORE_FROZEN = """OR NEW.void_note IS DISTINCT FROM OLD.void_note
+      OR NEW.created_by_id IS DISTINCT FROM OLD.created_by_id
+      OR NEW.issued_by_id IS DISTINCT FROM OLD.issued_by_id"""
+LINES_BEFORE = """IF EXISTS (
+    SELECT FROM invoices i
+    WHERE i.tenant_id = OLD.tenant_id AND i.id = OLD.invoice_id AND i.issued_on IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'the lines of an issued invoice are frozen' USING ERRCODE = '23514';
+  END IF;"""
+LINES_AFTER = """IF TG_OP <> 'INSERT' AND EXISTS (
+    SELECT FROM invoices i
+    WHERE i.tenant_id = OLD.tenant_id AND i.id = OLD.invoice_id AND i.issued_on IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'the lines of an issued invoice are frozen' USING ERRCODE = '23514';
+  END IF;
+  IF TG_OP <> 'DELETE' AND EXISTS (
+    SELECT FROM invoices i
+    WHERE i.tenant_id = NEW.tenant_id AND i.id = NEW.invoice_id AND i.issued_on IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'the lines of an issued invoice are frozen' USING ERRCODE = '23514';
+  END IF;"""
+
+
+def reaudit(exclusions: dict[str, tuple[str, ...]]) -> None:
+    for table, columns in exclusions.items():
+        op.execute(f"DROP TRIGGER audit ON {table}")
+        audit(table, exclude=columns)
 
 
 def upgrade() -> None:
@@ -47,7 +120,33 @@ def upgrade() -> None:
         " SELECT gen_random_uuid(), tenant_id, staff_member_id, annual_ctc, ctc_effective_on, now()"
         " FROM staff_pay_details WHERE annual_ctc > 0"
     )
+    reaudit(MONEY)
+    for table, columns in MONEY.items():
+        names = sa.cast(
+            postgresql.array(list(columns), type_=sa.Text()), postgresql.ARRAY(sa.Text())
+        )
+        op.execute(
+            sa.update(AUDIT_LOG)
+            .where(AUDIT_LOG.c.table_name == table)
+            .values(
+                old_values=AUDIT_LOG.c.old_values.op("-")(names),
+                new_values=AUDIT_LOG.c.new_values.op("-")(names),
+            )
+        )
+    op.execute(GUARD_BODY.replace("{frozen}", MORE_FROZEN).replace("{lines}", LINES_AFTER))
+    op.execute("DROP TRIGGER guard_issued ON invoice_lines")
+    op.execute(
+        "CREATE TRIGGER guard_issued BEFORE INSERT OR UPDATE OR DELETE ON invoice_lines"
+        " FOR EACH ROW EXECUTE FUNCTION guard_issued_invoice()"
+    )
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER guard_issued ON invoice_lines")
+    op.execute(GUARD_BODY.replace("{frozen}", "").replace("{lines}", LINES_BEFORE))
+    op.execute(
+        "CREATE TRIGGER guard_issued BEFORE UPDATE OR DELETE ON invoice_lines"
+        " FOR EACH ROW EXECUTE FUNCTION guard_issued_invoice()"
+    )
+    reaudit(dict.fromkeys(MONEY, ()))
     op.drop_table("staff_ctc_history")
