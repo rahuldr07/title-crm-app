@@ -100,8 +100,10 @@ export const workingOn = (id: string): Working => store.get()[id] ?? EMPTY
 
 export const orderStates = (): Readonly<Record<string, Working>> => store.get()
 
-export const change = (id: string, fn: (w: Working) => Working) =>
+export const change = (id: string, fn: (w: Working) => Working) => {
+  if (orderById(id)?.srv) return
   store.update((state) => ({ ...state, [id]: fn(state[id] ?? EMPTY) }))
+}
 
 
 export type { OrderDoc }
@@ -223,6 +225,7 @@ export function useOrders(): EditedOrder[] {
 }
 
 export function orderAsEdited(base: Order, w: Working = workingOn(base.id)): EditedOrder {
+  if (base.srv) return { ...base }
   const merged: EditedOrder = { ...base, ...w.edits, a: w.assign ?? base.a }
   if (w.edits.pr && w.edits.pr !== base.pr) {
     merged.fee = PRODUCTS.find((p) => p.id === w.edits.pr)?.fee ?? base.fee

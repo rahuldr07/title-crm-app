@@ -9,18 +9,22 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { orderLabel, ordersFor, partiesOf, useOrders, workingOn } from '@/domain/orders/orders'
 import { FINDINGS_WORK, setOrderField, stageWorkRefusal } from '@/domain/orders/orderWrites'
-import { PRODUCTS } from '@/data/catalog'
-import { TZ, fmtDT, money } from '@/shared/lib/format'
 import { countyName } from '@/domain/counties/counties'
+import { useProducts } from '@/domain/clients/clientBook'
+import { feeLabel } from '@/domain/orders/orderFee'
+import { TZ, fmtDT } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { cx } from '@/shared/ui/style'
+
+const NOT_ON_SERVER = 'This order is on the server, which does not hold vesting or the legal description yet, so they are not captured here.'
 
 const TABS = ['Capture', 'Preview', 'Documents'] as const
 type Tab = (typeof TABS)[number]
 
 export default function CommitmentReport() {
   const { can, me } = useSession()
+  const products = useProducts()
   const { toast } = useUi()
   const refuse = (refused: string | null) => {
     if (refused) toast(refused)
@@ -38,9 +42,11 @@ export default function CommitmentReport() {
         sub={can('all') ? 'There are no orders to build a commitment from.' : 'You are not on any order, so there is none to build a commitment from.'}
       />
     )
-  const prod = PRODUCTS.find((p) => p.id === o.pr)
+  const prod = products.find((p) => p.id === o.pr)
+  const product = prod ? `${prod.id} — ${prod.n}` : o.pr
+  const onServer = !!o.srv
   const { vesting, legal } = partiesOf(o, workingOn(o.id))
-  const locked = stageWorkRefusal(me, o.id, FINDINGS_WORK)
+  const locked = onServer ? NOT_ON_SERVER : stageWorkRefusal(me, o.id, FINDINGS_WORK)
 
   const docs = [
     ['Search package', true],
@@ -48,7 +54,7 @@ export default function CommitmentReport() {
     ['Open mortgages', true],
     ['Judgment and lien report', !!o.a['Search QC']],
     ['Tax status', !!o.a['Typing']],
-    ['Cover letter', !!o.done],
+    ['Cover letter', o.srv ? o.srv.standing === 'done' : !!o.done],
   ] as [string, boolean][]
 
   return (
@@ -76,7 +82,7 @@ export default function CommitmentReport() {
                 />
               </Field>
               <Field label="Product">
-                <Input field readOnly value={`${prod?.id} — ${prod?.n}`} />
+                <Input field readOnly value={product} />
               </Field>
               <Field label="Vesting" wide hint={locked ?? undefined}>
                 <Input
@@ -88,7 +94,7 @@ export default function CommitmentReport() {
                   onChange={(e) => refuse(setOrderField(me, o.id, 'vs', e.target.value))}
                 />
               </Field>
-              <Field label="Legal description" wide>
+              <Field label="Legal description" wide hint={locked ?? undefined}>
                 <Textarea
                   disabled={!!locked}
                   field
@@ -110,12 +116,12 @@ export default function CommitmentReport() {
                 rows={[
                   ['Order number', <span className="mono">{o.id}</span>],
                   ['Client', o.cl],
-                  ['Product', `${prod?.id} — ${prod?.n}`],
+                  ['Product', product],
                   ['Property', o.prop],
-                  ['County', `${countyName(o.co, o.st)}, ${o.st}`],
+                  ['County', o.co.trim() ? `${countyName(o.co.trim(), o.st)}, ${o.st}` : o.st],
                   ['Received', <span className="mono">{`${fmtDT(o.recv)} ${TZ}`}</span>],
                   ['Due', <span className="mono">{`${fmtDT(o.due)} ${TZ}`}</span>],
-                  ...(can('pricing') ? [['Fee', <span className="mono">{money(o.fee)}</span>] as [string, ReactNode]] : []),
+                  ...(can('pricing') ? [['Fee', <span className="mono">{feeLabel(o)}</span>] as [string, ReactNode]] : []),
                   ['Vesting', vesting || '—'],
                   ['Legal description', legal || '—'],
                 ]}

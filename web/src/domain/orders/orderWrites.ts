@@ -34,9 +34,12 @@ const HEADER: readonly (keyof OrderEdits)[] = ['pr', 'bw', 'ad', 'la']
 
 const EVERY = 'someone who sees every order (the “all” capability)'
 
+const ON_SERVER = (doing: string) => `This order is on the server, which does not hold ${doing} yet, so it cannot be changed here.`
+
 export function stageWorkRefusal(actor: OrderActor, id: string, doing: string): string | null {
   const base = orderById(id)
   if (!base) return 'That order is not here.'
+  if (base.srv) return ON_SERVER(doing)
   if (can(actor, 'all')) return null
   const o = orderAsEdited(base)
   if (!mayOpenOrder(actor, o)) return `${id} is not assigned to you, so it is not yours to change. Someone who sees every order (the “all” capability) can.`
@@ -50,9 +53,13 @@ export function stageWorkRefusal(actor: OrderActor, id: string, doing: string): 
 export const headerRefusal = (actor: OrderActor): string | null =>
   refusal(actor, 'all', 'Changing an order’s product, borrower, property address or loan amount')
 
+const serverRefusal = (id: string, doing: string): string | null => (orderById(id)?.srv ? ON_SERVER(doing) : null)
+
 export const FINDINGS_WORK = 'editing what the search found'
 
 function fieldRefusal(actor: OrderActor, id: string, key: keyof OrderEdits): string | null {
+  const onServer = serverRefusal(id, 'these fields')
+  if (onServer) return onServer
   if (HEADER.includes(key)) return headerRefusal(actor)
   if (key === 'stt') return stageWorkRefusal(actor, id, 'moving its status')
   return stageWorkRefusal(actor, id, FINDINGS_WORK)
@@ -126,7 +133,7 @@ export function setOrderField<K extends keyof OrderEdits>(
   key: K,
   value: OrderEdits[K],
 ): string | null {
-  const refused = key === 'stt' ? statusRefusal(actor, id, String(value)) : fieldRefusal(actor, id, key)
+  const refused = key === 'stt' ? (serverRefusal(id, 'stage moves') ?? statusRefusal(actor, id, String(value))) : fieldRefusal(actor, id, key)
   if (refused) return refused
   const detail = fieldDetail(id, key, value)
   change(id, (w) => ({
@@ -155,7 +162,7 @@ export function setAssignee(
   personId: string | null,
   { overTarget = false }: { overTarget?: boolean } = {},
 ): string | null {
-  const refused = refusal(actor, 'assign', 'Assigning work')
+  const refused = refusal(actor, 'assign', 'Assigning work') ?? serverRefusal(id, 'stage owners')
   if (refused) return refused
   const base = orderById(id)
   const current = base ? orderAsEdited(base).a : {}
@@ -177,7 +184,7 @@ export function setAssignee(
 }
 
 export function setAssignments(actor: OrderActor, id: string, next: Assignments): string | null {
-  const refused = refusal(actor, 'assign', 'Assigning work')
+  const refused = refusal(actor, 'assign', 'Assigning work') ?? serverRefusal(id, 'stage owners')
   if (refused) return refused
   for (const [stage, personId] of Object.entries(next)) {
     const paired = personId ? selfReviewAt({ ...next, [stage]: null }, stage, personId) : null
@@ -193,7 +200,7 @@ export function setAssignments(actor: OrderActor, id: string, next: Assignments)
 }
 
 export function addCost(actor: OrderActor, id: string, what: string, amt: number): string | null {
-  const refused = refusal(actor, 'pricing', 'Adding a cost to an order')
+  const refused = refusal(actor, 'pricing', 'Adding a cost to an order') ?? serverRefusal(id, 'costs')
   if (refused) return refused
   const by = actor.n
   change(id, (w) => ({
@@ -218,11 +225,14 @@ export function addNote(actor: OrderActor, id: string, text: string, defect = fa
   return null
 }
 
+export const SERVER_FINISH = 'This order is on the server. Move it from the status control on the order, because stages are not finished here.'
+
 export type Finish = { done: true; from: string; to: string } | { done: false; why: string }
 
 export function finishStage(actor: OrderActor, id: string): Finish {
   const base = orderById(id)
   if (!base) return { done: false, why: 'That order is not here.' }
+  if (base.srv) return { done: false, why: SERVER_FINISH }
   const o = orderAsEdited(base)
   const i = curIdx(o)
   if (i >= ASSIGN_STAGES.length) return { done: false, why: `${o.id} has already been sent.` }

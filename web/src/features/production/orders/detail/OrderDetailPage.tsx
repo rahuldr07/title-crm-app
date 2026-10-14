@@ -313,7 +313,7 @@ export default function OrderDetail() {
 
   return (
     <>
-      <OrderKeys n={openNext} f={finish} r={rate} />
+      <OrderKeys {...(srv ? {} : { n: openNext, f: finish, r: rate })} />
       <PageHead
         parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
         title={o.prop || o.id}
