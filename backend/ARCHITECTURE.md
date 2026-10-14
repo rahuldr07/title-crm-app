@@ -1558,6 +1558,24 @@ Components are rounded and then summed, in the order the rules state. Every rate
 comes from the effective-dated statutory tables in `payroll`, never from code, and each is confirmed
 with the payroll provider or CA before go-live (`TASKS.md`, "Payroll and statutory facts").
 
+Payroll rules the code states (BE-27):
+
+- A rate row is `(kind, state, effective_on)`; the row in force on the last day of the month is used,
+  and a month with no row for a needed table is refused (409 `payroll.rate_missing`) rather than
+  computed with a default. Each row carries `confirm_with_ca`, which editing raises again.
+- One function (`pay.compute`) builds a payslip from `Inputs`. A draft run calls it on every read; approval
+  calls it once and freezes the inputs and outputs, so a snapshot can be audited by re-running the
+  same inputs. Nothing else computes pay.
+- ESI coverage is decided when a contribution period (Apr to Sep, Oct to Mar) starts, from the structure
+  gross, and is read back from the first payslip of the period afterwards.
+- TDS is the projected annual tax less tax already deducted, over the months left in the financial
+  year; earlier months not yet approved are assumed at the structure gross and listed in the snapshot.
+- A payslip, its document and an exported file are append-only; an approved run and an approved
+  settlement are frozen by triggers; the bank file shows sealed numbers only to a caller with
+  `people.pay.view` and a step-up, and logs that it did without logging a number.
+- Nobody approves a run or a settlement that pays them (`core.floors.own_request`, checked against the
+  account and the staff id).
+
 ## 13. Porting the TypeScript rules
 
 The rules in `web/src/domain` (6,118 lines in 61 files) are not pure: nearly every function reads a
