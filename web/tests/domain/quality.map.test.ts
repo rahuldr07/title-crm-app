@@ -13,6 +13,7 @@ import {
   scoreText,
   windowFor,
 } from '@/domain/quality/quality.map'
+import { setClock } from './clock'
 import { windowOf } from '@/domain/quality/qualityView'
 import type { WireEntry, WireRating } from '@/domain/quality/quality.api'
 import type { ServerOrder, ServerStage } from '@/data/types'
@@ -102,8 +103,10 @@ describe('windows', () => {
   it('sends the range as days', () => {
     expect(windowFor({ from: new Date(2026, 7, 1), to: new Date(2026, 7, 3) }, { stage: 'search' })).toEqual({ since: '2026-08-01', until: '2026-08-03', stage: 'search' })
   })
-  it('counts a period back from the pinned today', () => {
+  it('counts a period back from the real day, not the pinned seed day', () => {
+    setClock(() => new Date(2026, 9, 14, 9, 0))
     expect(windowOf('all')).toEqual({})
-    expect(windowOf('30')).toEqual({ since: '2026-07-05', until: '2026-08-03' })
+    expect(windowOf('30')).toEqual({ since: '2026-09-15', until: '2026-10-14' })
+    expect(windowOf('90')).toEqual({ since: '2026-07-17', until: '2026-10-14' })
   })
 })

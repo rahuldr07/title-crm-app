@@ -1,4 +1,4 @@
-import { now } from '@/shared/lib/clock'
+import { wallNow } from '@/shared/lib/clock'
 import type { Window } from './quality.api'
 import { iso } from '@/shared/lib/format'
 
@@ -12,7 +12,7 @@ export const SPANS: readonly (readonly [Span, string])[] = [
 
 export function windowOf(span: Span): Window {
   if (span === 'all') return {}
-  const t = now()
+  const t = wallNow()
   const from = new Date(t.getFullYear(), t.getMonth(), t.getDate() - (Number(span) - 1))
   return { since: iso(from), until: iso(t) }
 }

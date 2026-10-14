@@ -81,7 +81,7 @@ export const fmtDT = (d: Date) => `${fmtDate(d)} ${fmtTime(d)}`
 
 export const fmtHour = (hr: number): string => `${hr}:00 ${TZ}`
 
-export const hrs = (h: number) => new Date(now().getTime() + h * 3600000)
+export const hrs = (h: number, from: Date = now()) => new Date(from.getTime() + h * 3600000)
 
 export const signed = (n: number, sym: string, digits: string) => (n < 0 ? '\u2212' : '') + sym + digits
 

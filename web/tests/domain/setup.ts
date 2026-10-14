@@ -18,7 +18,7 @@ vi.mock('@/shared/lib/store', async (load) => {
 vi.mock('@/shared/lib/clock', async (load) => {
   const real = await load<typeof import('@/shared/lib/clock')>()
   const { heldClock } = await import('./clock')
-  return { now: (): Date => heldClock() ?? real.now() }
+  return { now: (): Date => heldClock() ?? real.now(), wallNow: (): Date => heldClock() ?? real.wallNow() }
 })
 
 afterEach(() => {

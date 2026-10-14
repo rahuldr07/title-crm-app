@@ -22,7 +22,7 @@ function toCSV(rows: CsvRow[]): string {
   return rows.map((r) => r.map(q).join(',')).join('\r\n')
 }
 
-export const csvName = (thing: string) => `${thing}-${iso(now())}.csv`
+export const csvName = (thing: string, at: Date = now()) => `${thing}-${iso(at)}.csv`
 
 export interface CsvResult {
   name: string

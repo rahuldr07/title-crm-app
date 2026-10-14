@@ -77,10 +77,10 @@ export function divisorFor(tier: string, terms: TierTerms = {}): number {
   return 1
 }
 
-export function dueFor(client: string, product: string, tier: string, terms: TierTerms = {}): Due {
+export function dueFor(client: string, product: string, tier: string, terms: TierTerms = {}, from?: Date): Due {
   const base = slaRuleFor(client, product).h
   const h = tierHours(base, tier, terms)
-  return { h, at: hrs(h), base }
+  return { h, at: hrs(h, from), base }
 }
 
 const sharesFor = (pr: string): Record<string, number> => {
