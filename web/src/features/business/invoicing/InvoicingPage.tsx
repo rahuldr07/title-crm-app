@@ -31,6 +31,8 @@ import {
   invoicesNow,
 } from '@/domain/invoices/invoices'
 import type { Invoice } from '@/data/types'
+import { ServerInvoicing } from './ServerInvoicing'
+import { useInvoiceBook } from '@/domain/invoices/invoiceBook'
 import { InvoiceMatrix } from './InvoiceMatrix'
 import { InvoiceTable } from './InvoiceTable'
 import { OutstandingList } from './OutstandingList'
@@ -345,9 +347,10 @@ function Invoicing() {
 }
 
 export default function InvoicingRoute() {
+  const server = useInvoiceBook().server
   return (
     <RequireCap cap="pricing">
-      <Invoicing />
+      {server ? <ServerInvoicing /> : <Invoicing />}
     </RequireCap>
   )
 }

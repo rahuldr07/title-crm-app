@@ -20,6 +20,7 @@ import { useBookServer } from '@/domain/clients/useBookServer'
 import { useSlaServer } from '@/domain/sla/useSlaServer'
 import { useOrdersServer } from '@/domain/orders/useOrdersServer'
 import { useStaffServer } from '@/domain/people/useStaffServer'
+import { useInvoicesServer } from '@/domain/invoices/useInvoicesServer'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { setLogContext } from '@/shared/lib/log'
 import { Toaster } from '@/shared/ui/primitives/sonner'
@@ -108,6 +109,7 @@ export function AppShell() {
   useSlaServer()
   useOrdersServer()
   useStaffServer()
+  useInvoicesServer()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)
