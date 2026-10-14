@@ -58,6 +58,7 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                             "404",
                             "409",
                             "410",
+                            "413",
                             "422",
                             "429",
                             "5xx",
