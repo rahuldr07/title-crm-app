@@ -9,7 +9,8 @@ import { Rows } from '@/shared/ui/DetailList'
 import { Inline } from '@/shared/ui/Layout'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
-import { whoName } from '@/domain/people/roster'
+import { accountName } from '@/domain/people/accountName'
+import { useStaff } from '@/domain/people/roster'
 import { QC_CRITERIA, QC_SCALE, scoreBand } from '@/domain/quality/quality'
 import {
   EMPTY_DRAFT,
@@ -29,7 +30,6 @@ import type { ServerOrder } from '@/data/types'
 
 const FIELDS = ['accuracy', 'completeness', 'format'] as const
 
-const who = (id: string, me: string | undefined) => (id === me ? 'you' : whoName(id) === '—' ? 'a teammate' : whoName(id))
 
 function Scores({ draft, set, label }: { draft: Draft; set: (next: Draft) => void; label: string }) {
   return (
@@ -65,6 +65,8 @@ function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: R
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const [fault, setFault] = useState<string | null>(null)
   const me = account?.account_id
+  const staff = useStaff()
+  const who = (id: string, mine: string | undefined) => (id === mine ? 'you' : accountName(id, staff, { accountId: mine, name: account?.name }, 'a teammate'))
   const chance = rateChance(srv, stage, me ?? null)
   const title = STAGE_TITLE[stage] ?? stage
   const person = chance.ratedId ?? rating?.rated_id ?? null

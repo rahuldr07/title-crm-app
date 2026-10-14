@@ -8,7 +8,8 @@ import { Rows } from '@/shared/ui/DetailList'
 import { Chip } from '@/shared/ui/Chip'
 import { Note } from '@/shared/ui/Layout'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { whoName } from '@/domain/people/roster'
+import { accountName } from '@/domain/people/accountName'
+import { useStaff } from '@/domain/people/roster'
 import { useQualityCaps, useQualityStats } from '@/domain/quality/useQualityServer'
 import { SPANS, spanLabel, windowOf, type Span } from '@/domain/quality/qualityView'
 import { STAGE_TITLE, combine, rateText, scoreText } from '@/domain/quality/quality.map'
@@ -22,7 +23,8 @@ export function ServerPerformance() {
   const people = mine.data?.people ?? null
   const figures = people ? combine(people.filter((p) => p.id === account?.account_id)) : null
   const entries = (mine.data?.entries ?? []).filter((e) => e.ratedId === account?.account_id)
-  const who = (id: string) => (id === account?.account_id ? 'you' : whoName(id) === '—' ? 'a teammate' : whoName(id))
+  const staff = useStaff()
+  const who = (id: string) => (id === account?.account_id ? 'you' : accountName(id, staff, { accountId: account?.account_id, name: account?.name }, 'a teammate'))
 
   return (
     <>

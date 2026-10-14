@@ -7,7 +7,8 @@ import { useClients } from '@/domain/company/clients'
 import { useBook } from '@/domain/clients/clientBook'
 import { useCoverage } from '@/domain/counties/counties'
 import { useStatuses, statusName } from '@/domain/company/statuses'
-import { whoName } from '@/domain/people/roster'
+import { accountName } from '@/domain/people/accountName'
+import { useStaff } from '@/domain/people/roster'
 import type { Order } from '@/data/types'
 import {
   MAX_PAGES,
@@ -101,6 +102,7 @@ export function useOrderDetail(uuid: string | undefined): { history: HistoryLine
   const { account, authState } = useSession()
   const on = account !== null && authState === 'authenticated' && !!uuid
   const statuses = useStatuses()
+  const staff = useStaff()
   const detail = useQuery({
     queryKey: ['order', account?.account_id, account?.tenant_id, uuid],
     queryFn: () => fetchOrder(uuid ?? ''),
@@ -111,9 +113,9 @@ export function useOrderDetail(uuid: string | undefined): { history: HistoryLine
   const history = useMemo(
     () =>
       detail.data
-        ? historyFrom(detail.data.events, { statuses: (k) => statusName(k, statuses) }, (id) => (!id ? 'system' : id === account?.account_id ? account.name : whoName(id) === '—' ? 'A teammate' : whoName(id)))
+        ? historyFrom(detail.data.events, { statuses: (k) => statusName(k, statuses) }, (id) => (!id ? 'system' : accountName(id, staff, { accountId: account?.account_id, name: account?.name })))
         : null,
-    [detail.data, statuses, account],
+    [detail.data, statuses, account, staff],
   )
   return { history, failed: detail.isError }
 }

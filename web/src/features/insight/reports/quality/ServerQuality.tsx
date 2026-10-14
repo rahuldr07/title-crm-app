@@ -7,7 +7,9 @@ import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Seg } from '@/shared/ui/Tabs'
 import { Note } from '@/shared/ui/Layout'
 import { useClients } from '@/domain/company/clients'
-import { whoName } from '@/domain/people/roster'
+import { accountName } from '@/domain/people/accountName'
+import { useStaff } from '@/domain/people/roster'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { useQualityCaps, useQualitySettings, useQualityStats } from '@/domain/quality/useQualityServer'
 import { SPANS, spanLabel, windowOf, type Span } from '@/domain/quality/qualityView'
 import { STAGE_TITLE, combine, defectLine, rateText, scoreText, type Figures } from '@/domain/quality/quality.map'
@@ -55,6 +57,8 @@ export function ServerQuality() {
   const caps = useQualityCaps()
   const settings = useQualitySettings()
   const clients = useClients()
+  const staff = useStaff()
+  const { account } = useSession()
   const [span, setSpan] = useState<Span>('all')
   const stats = useQualityStats(windowOf(span), 'team')
 
@@ -70,7 +74,7 @@ export function ServerQuality() {
   const data = stats.data
   const people = data?.people ?? []
   const all = combine(people)
-  const nameOfPerson = (id: string) => (whoName(id) === '—' ? 'A teammate' : whoName(id))
+  const nameOfPerson = (id: string) => accountName(id, staff, { accountId: account?.account_id, name: account?.name })
   const nameOfClient = (id: string) => clients.find((c) => c.id === id)?.n ?? 'A client'
 
   return (
