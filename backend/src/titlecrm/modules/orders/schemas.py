@@ -14,7 +14,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from titlecrm.core.schemas import Instant, Money, Text, WholeNumber
+from titlecrm.core.schemas import Instant, Money, NotBool, Text
 from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Standing, Tier
 from titlecrm.modules.sla import SlaStanding
 
@@ -137,7 +137,7 @@ class OrderDetail(OrderOut):
     events: list[EventOut]
 
 
-Score = Annotated[WholeNumber, Field(ge=1, le=5)]
+Score = Annotated[int, Field(ge=1, le=5), NotBool]
 
 
 class RatingStage(StrEnum):
@@ -199,7 +199,7 @@ class QualitySettingsUpdate(BaseModel):
         return data
 
     rating_required: StrictBool | SkipJsonSchema[None] = None
-    defect_threshold: Annotated[WholeNumber, Field(ge=1, le=4)] | SkipJsonSchema[None] = None
+    defect_threshold: Annotated[int, Field(ge=1, le=4), NotBool] | SkipJsonSchema[None] = None
 
 
 class QualityRange(BaseModel):

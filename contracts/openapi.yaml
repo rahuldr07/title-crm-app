@@ -16524,14 +16524,14 @@ components:
       properties:
         stale_warn_days:
           type: integer
+          maximum: 365.0
+          minimum: 1.0
           title: Stale Warn Days
-          ge: 1
-          le: 365
         stale_bad_days:
           type: integer
+          maximum: 730.0
+          minimum: 2.0
           title: Stale Bad Days
-          ge: 2
-          le: 730
       type: object
       required:
       - stale_warn_days
@@ -18079,9 +18079,9 @@ components:
           title: Product Id
         promise_hours:
           type: integer
+          maximum: 720.0
+          minimum: 1.0
           title: Promise Hours
-          ge: 1
-          le: 720
       type: object
       required:
       - promise_hours
@@ -18118,9 +18118,9 @@ components:
       properties:
         promise_hours:
           type: integer
+          maximum: 720.0
+          minimum: 1.0
           title: Promise Hours
-          ge: 1
-          le: 720
       type: object
       required:
       - promise_hours
@@ -18145,9 +18145,9 @@ components:
           title: Rating Required
         defect_threshold:
           type: integer
+          maximum: 4.0
+          minimum: 1.0
           title: Defect Threshold
-          ge: 1
-          le: 4
       type: object
       title: QualitySettingsUpdate
     RateCardCreate:
@@ -18304,19 +18304,19 @@ components:
           $ref: '#/components/schemas/RatingStage'
         accuracy:
           type: integer
+          maximum: 5.0
+          minimum: 1.0
           title: Accuracy
-          ge: 1
-          le: 5
         completeness:
           type: integer
+          maximum: 5.0
+          minimum: 1.0
           title: Completeness
-          ge: 1
-          le: 5
         format:
           type: integer
+          maximum: 5.0
+          minimum: 1.0
           title: Format
-          ge: 1
-          le: 5
         note:
           anyOf:
           - type: string
@@ -18979,29 +18979,29 @@ components:
       properties:
         search:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Search
-          ge: 0
-          le: 10000
         search_qc:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Search Qc
-          ge: 0
-          le: 10000
         typing:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Typing
-          ge: 0
-          le: 10000
         typing_qc:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Typing Qc
-          ge: 0
-          le: 10000
         rts:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Rts
-          ge: 0
-          le: 10000
       type: object
       required:
       - search
@@ -19014,29 +19014,29 @@ components:
       properties:
         search:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Search
-          ge: 0
-          le: 10000
         search_qc:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Search Qc
-          ge: 0
-          le: 10000
         typing:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Typing
-          ge: 0
-          le: 10000
         typing_qc:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Typing Qc
-          ge: 0
-          le: 10000
         rts:
           type: integer
+          maximum: 10000.0
+          minimum: 0.0
           title: Rts
-          ge: 0
-          le: 10000
       type: object
       required:
       - search
@@ -19144,8 +19144,8 @@ components:
           anyOf:
           - items:
               type: integer
-              ge: 1
-              le: 7
+              maximum: 7.0
+              minimum: 1.0
             type: array
             maxItems: 7
             minItems: 1
@@ -19312,10 +19312,10 @@ components:
           - '2026-10-02'
         daily_target_count:
           type: integer
+          maximum: 200.0
+          minimum: 0.0
           title: Daily Target Count
           default: 10
-          ge: 0
-          le: 200
         department_ids:
           items:
             type: string
@@ -19560,9 +19560,9 @@ components:
           - '2026-10-02'
         daily_target_count:
           type: integer
+          maximum: 200.0
+          minimum: 0.0
           title: Daily Target Count
-          ge: 0
-          le: 200
         department_ids:
           items:
             type: string

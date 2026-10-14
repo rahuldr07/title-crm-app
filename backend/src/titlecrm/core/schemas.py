@@ -63,7 +63,9 @@ def not_bool(value: object) -> object:
     return value
 
 
-WholeNumber = Annotated[int, BeforeValidator(not_bool)]
+NotBool = BeforeValidator(not_bool)
+
+
 Instant = Annotated[AwareDatetime, Strict(), AfterValidator(lambda value: value.astimezone(UTC))]
 Day = Annotated[date, Strict()]
 

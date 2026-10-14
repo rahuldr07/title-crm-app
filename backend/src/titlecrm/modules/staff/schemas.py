@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from titlecrm.core.schemas import Instant, IsoDay, Money, Text, WholeNumber
+from titlecrm.core.schemas import Instant, IsoDay, Money, NotBool, Text
 from titlecrm.modules.staff.models import EventKind, TaxRegime
 from titlecrm.modules.staff.rules import EmploymentStatus, Origin, PayField
 
@@ -16,7 +16,7 @@ Email = Annotated[Text, Field(max_length=320, pattern=EMAIL)]
 Phone = Annotated[Text, Field(pattern=PHONE)]
 Note = Annotated[Text, Field(max_length=500)]
 Code = Annotated[Text, Field(min_length=1, max_length=40)]
-Target = Annotated[WholeNumber, Field(ge=0, le=200)]
+Target = Annotated[int, Field(ge=0, le=200), NotBool]
 Reason = Annotated[Text, Field(min_length=1, max_length=500)]
 
 

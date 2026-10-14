@@ -13,7 +13,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from titlecrm.core.schemas import ClientZone, IsoDay, Money, Text, WholeNumber
+from titlecrm.core.schemas import ClientZone, IsoDay, Money, NotBool, Text
 from titlecrm.modules.leads.rules import Staleness
 
 Name = Annotated[Text, Field(min_length=1, max_length=120)]
@@ -200,8 +200,8 @@ class LeadSettingsOut(BaseModel):
 
 
 class LeadSettingsUpdate(BaseModel):
-    stale_warn_days: Annotated[WholeNumber, Field(ge=1, le=365)]
-    stale_bad_days: Annotated[WholeNumber, Field(ge=2, le=730)]
+    stale_warn_days: Annotated[int, Field(ge=1, le=365), NotBool]
+    stale_bad_days: Annotated[int, Field(ge=2, le=730), NotBool]
 
     @model_validator(mode="after")
     def ordered(self) -> LeadSettingsUpdate:
