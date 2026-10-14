@@ -43,9 +43,9 @@ from titlecrm.modules.notifications.router import router as notifications_router
 from titlecrm.modules.orders.router import assignment_router as assignment_reads_router
 from titlecrm.modules.orders.router import quality_router
 from titlecrm.modules.orders.router import router as orders_router
-from titlecrm.modules.permissions import capabilities_of
 from titlecrm.modules.payroll.router import router as payroll_router
 from titlecrm.modules.payroll.router import slips_router as payslips_router
+from titlecrm.modules.permissions import capabilities_of
 from titlecrm.modules.permissions.router import router as permissions_router
 from titlecrm.modules.privacy.router import router as privacy_router
 from titlecrm.modules.reports.router import router as reports_router

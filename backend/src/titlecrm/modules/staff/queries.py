@@ -242,6 +242,7 @@ async def existing_members(ctx: RequestContext, ids: Collection[UUID]) -> set[UU
     return set(rows)
 
 
+@dataclass(frozen=True, slots=True)
 class Payee:
     id: UUID
     full_name: str
