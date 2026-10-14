@@ -94,6 +94,7 @@ WORKFLOW = "  PERFORM public.install_workflow_defaults(p_id);\n"
 SLA = "  PERFORM public.install_sla_defaults(p_id);\n"
 STAFF = "  PERFORM public.install_staff_defaults(p_id);\n"
 PRIVACY = "  PERFORM public.install_privacy_defaults(p_id);\n"
+NOTIFY = "  PERFORM public.install_notification_defaults(p_id);\n"
 
 
 def legacy_provision(extra: str) -> str:
@@ -204,13 +205,13 @@ def upgrade() -> None:
     op.execute(DEFAULTS)
     op.execute(f"REVOKE ALL ON FUNCTION {DEFAULTS_SIGNATURE} FROM PUBLIC")
     op.execute("SELECT install_privacy_defaults(t.id) FROM tenants t")
-    op.execute(legacy_provision(WORKFLOW + SLA + STAFF + PRIVACY))
+    op.execute(legacy_provision(WORKFLOW + SLA + STAFF + NOTIFY + PRIVACY))
     add_capabilities(*CAPABILITIES)
 
 
 def downgrade() -> None:
     remove_capabilities(*(key for key, _, _ in CAPABILITIES))
-    op.execute(legacy_provision(WORKFLOW + SLA + STAFF))
+    op.execute(legacy_provision(WORKFLOW + SLA + STAFF + NOTIFY))
     op.execute("DELETE FROM schedules WHERE job = 'privacy.run_retention'")
     op.execute(f"DROP FUNCTION {DEFAULTS_SIGNATURE}")
     op.execute(f"DROP FUNCTION {PURGE_SIGNATURE}")
