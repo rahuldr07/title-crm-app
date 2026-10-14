@@ -70,10 +70,13 @@ Instant = Annotated[AwareDatetime, Strict(), AfterValidator(lambda value: value.
 Day = Annotated[date, Strict()]
 
 
+DAY_PATTERN = r"^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+
+
 def _iso_day(value: object) -> object:
     if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
         raise ValueError("a date is a string like 2026-10-02")
-    if not "1900" <= value[:4] <= "2200":
+    if not re.fullmatch(DAY_PATTERN, value):
         raise ValueError("a date between the years 1900 and 2200")
     return value
 
@@ -81,7 +84,9 @@ def _iso_day(value: object) -> object:
 IsoDay = Annotated[
     date,
     BeforeValidator(_iso_day),
-    WithJsonSchema({"type": "string", "format": "date", "examples": ["2026-10-02"]}),
+    WithJsonSchema(
+        {"type": "string", "format": "date", "pattern": DAY_PATTERN, "examples": ["2026-10-02"]}
+    ),
 ]
 MonthKey = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$")]
 

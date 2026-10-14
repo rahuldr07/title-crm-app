@@ -78,7 +78,7 @@ async def test_staff_validation_and_duplicates(
         f"{STAFF}/add", json={"full_name": "Y", "employee_code": "E1", "joined_on": "2024-01-01"}
     )
     assert problem(dup_code) == (409, "staff.code_taken")
-    future = http.post(f"{STAFF}/add", json={"full_name": "Z", "joined_on": "2999-01-01"})
+    future = http.post(f"{STAFF}/add", json={"full_name": "Z", "joined_on": "2199-01-01"})
     assert problem(future) == (422, "staff.joined_in_future")
     assert (
         problem(
