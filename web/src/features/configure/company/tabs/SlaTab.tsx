@@ -37,9 +37,12 @@ export function SlaTab({ initialSub }: { initialSub?: string }) {
       {sla.server && sub !== 'Client promise' && !sla.settings ? (
         <Note bottom={14}>
           {sla.caps.view
-            ? 'The server could not be read for these settings, so this tab shows the seed values and cannot be changed.'
+            ? 'The server could not be read for these settings, so this tab shows the seed values and cannot be changed. Reload to try again.'
             : 'Your account cannot view workflow settings on the server, so this tab shows the seed values and cannot be changed.'}
         </Note>
+      ) : null}
+      {sla.server && sub === 'Stage budgets' && sla.settings && sla.unread.includes('holidays') ? (
+        <Note bottom={14}>The holidays could not be read from the server, so they are not shown. Reload to try again.</Note>
       ) : null}
       {sla.server && sub === 'Stage budgets' && sla.settings && sla.tierSplits ? (
         <Note bottom={14}>
@@ -71,7 +74,8 @@ function ClientPromise() {
 
   const setHours = async (i: number, typed: string) => {
     const rule = sla[i]
-    if (!server || !rule?.id) return refuse(setSlaHours(me, i, typed))
+    if (!server) return refuse(setSlaHours(me, i, typed))
+    if (!rule?.id) return refuse(mayManage() ?? 'That rule is not on the server, so it cannot be changed here.')
     const h = parseInt(typed, 10)
     if (!(h >= 1 && h <= 720)) return refuse('A promise is between 1 and 720 hours.')
     if (h === rule.h) return
@@ -126,6 +130,13 @@ function ClientPromise() {
         sub="Where due dates come from. Change a number here and every new order moves with it."
         actions={<Btn onClick={addRule}>＋ Add rule</Btn>}
       />
+
+      {server ? (
+        <Note bottom={14}>
+          The check for products promised faster than they take is off while the server is connected: the server does not
+          hold how long each product takes, so it cannot say which are under-promised.
+        </Note>
+      ) : null}
 
       {under.length ? (
         <Banner

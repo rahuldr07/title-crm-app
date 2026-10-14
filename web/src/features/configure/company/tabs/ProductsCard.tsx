@@ -41,7 +41,7 @@ export function ProductsCard() {
       <CardHead
         title="Products"
         actions={
-          <Btn small disabled={!caps.manageClients} onClick={() => edit()}>
+          <Btn small disabled={bookRefusal('manageClients', 'clients.manage', 'Changing a product') !== null} onClick={() => edit()}>
             ＋ Add product
           </Btn>
         }

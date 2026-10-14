@@ -106,5 +106,5 @@ export const removePromiseRule = (id: string) => http.post(`/promise-rules/${id}
 
 export const fetchStatuses = () => http.get('/statuses', { schema: z.array(Status) })
 
-export const changeStatus = (id: string, body: { name: string; pauses_clock: boolean; needs_reason: boolean }) =>
+export const changeStatus = (id: string, body: { name?: string; pauses_clock?: boolean; needs_reason?: boolean }) =>
   http.post(`/statuses/${id}/change`, body, { schema: Status })

@@ -6,7 +6,8 @@ import { Input } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useUi } from '@/shared/ui/UiProvider'
-import { dayLabel, holidaysFrom } from '@/domain/sla/sla.map'
+import { dayLabel, holidayYearRefusal, holidayYears, holidaysFrom } from '@/domain/sla/sla.map'
+import { now } from '@/shared/lib/clock'
 import { slaRefusal, useSlaBook } from '@/domain/sla/slaBook'
 import { useSlaWrites } from '@/domain/sla/useSlaServer'
 
@@ -35,11 +36,12 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
   const [day, setDay] = useState('')
   const [name, setName] = useState('')
   const rows = holidaysFrom(sla.holidays, calendar)
+  const years = holidayYears(now().getFullYear())
   const mayManage = () => slaRefusal('manageHolidays', 'company.manage', 'Changing holidays')
 
   const add = async () => {
     if (!day || !name.trim()) return refuse('A holiday needs a date and a name.')
-    const refused = mayManage() ?? (await writes.addHoliday(day, name.trim(), calendar))
+    const refused = mayManage() ?? holidayYearRefusal(day, now().getFullYear()) ?? (await writes.addHoliday(day, name.trim(), calendar))
     refuse(refused)
     if (!refused) {
       setDay('')
@@ -75,7 +77,7 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
       )}
       <Inline gap={8} wrap align="end">
         <Field layout="bare" label={`${label} date`}>
-          <Input field type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+          <Input field type="date" min={`${years[0]}-01-01`} max={`${years[years.length - 1]}-12-31`} value={day} onChange={(e) => setDay(e.target.value)} />
         </Field>
         <Field layout="bare" label={`${label} name`}>
           <Input field value={name} placeholder="Name" onChange={(e) => setName(e.target.value)} />

@@ -100,3 +100,13 @@ describe('holidays', () => {
     expect(dayLabel('2026-10-12')).toBe('10/12/2026')
   })
 })
+
+describe('holiday years', () => {
+  it('reads a year back and two ahead, and refuses a date outside them', async () => {
+    const { holidayYears, holidayYearRefusal } = await import('@/domain/sla/sla.map')
+    expect(holidayYears(2026)).toEqual([2025, 2026, 2027, 2028])
+    expect(holidayYearRefusal('2028-07-04', 2026)).toBeNull()
+    expect(holidayYearRefusal('2029-01-01', 2026)).toMatch(/2025 to 2028/)
+    expect(holidayYearRefusal('2024-12-31', 2026)).toMatch(/2025 to 2028/)
+  })
+})

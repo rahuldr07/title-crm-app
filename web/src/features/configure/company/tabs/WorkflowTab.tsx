@@ -155,6 +155,7 @@ export function WorkflowTab() {
             <Note bottom={14}>
               One name per concept, used on every screen and every export. Renaming here renames it
               everywhere.
+              {server ? ' Names of order statuses belong to the server while it is connected: change them on the Stages tab.' : ''}
             </Note>
             <div className="tsc">
               <MatrixTable label="Names used across the product">
@@ -174,6 +175,7 @@ export function WorkflowTab() {
                         <Input
                           style={{ maxWidth: 190 }}
                           label={`Display name for ${r.concept}`}
+                          disabled={server && r.status !== null}
                           defaultValue={r.name}
                           key={`${r.concept}-${r.name}`}
                           onBlur={(e) => refuse(setNaming(me, r.concept, e.target.value))}

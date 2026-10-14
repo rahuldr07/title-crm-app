@@ -9,6 +9,8 @@ export interface SlaCaps {
   manageHolidays: boolean
 }
 
+export type SlaSlice = 'settings' | 'splits' | 'products' | 'holidays'
+
 export interface ServerSla {
   settings: WireSettings | null
   budget: Budget | null
@@ -17,6 +19,7 @@ export interface ServerSla {
   tierSplits: number
   holidays: WireHoliday[]
   caps: SlaCaps
+  unread: SlaSlice[]
 }
 
 interface Sla extends ServerSla {
@@ -25,7 +28,7 @@ interface Sla extends ServerSla {
 
 const NO_CAPS: SlaCaps = { view: false, manage: false, viewHolidays: false, manageHolidays: false }
 
-const OFF: Sla = { server: false, settings: null, budget: null, run: null, splitIds: {}, tierSplits: 0, holidays: [], caps: NO_CAPS }
+const OFF: Sla = { server: false, settings: null, budget: null, run: null, splitIds: {}, tierSplits: 0, holidays: [], caps: NO_CAPS, unread: [] }
 
 let seeded: { budget: Budget; run: ClockCfg['run'] } | null = null
 

@@ -1,4 +1,5 @@
 import { ASSIGN_STAGES } from '@/data/org'
+import { fmtDate } from '@/shared/lib/format'
 import type { Budget } from '@/domain/company/companyStore'
 import type { WireProduct } from '@/domain/clients/clients.api'
 import type { WireHoliday, WireSettings, WireShares, WireSplit } from './sla.api'
@@ -61,7 +62,21 @@ export const WEEKDAYS: readonly (readonly [number, string])[] = [
 export const toggleWeekday = (days: readonly number[], day: number, on: boolean): number[] =>
   WEEKDAYS.map(([d]) => d).filter((d) => (d === day ? on : days.includes(d)))
 
+const HOLIDAY_YEARS_BACK = 1
+const HOLIDAY_YEARS_AHEAD = 2
+
+export const holidayYears = (year: number): number[] =>
+  Array.from({ length: HOLIDAY_YEARS_BACK + HOLIDAY_YEARS_AHEAD + 1 }, (_, i) => year - HOLIDAY_YEARS_BACK + i)
+
+export const holidayYearRefusal = (iso: string, year: number): string | null => {
+  const typed = Number(iso.slice(0, 4))
+  const years = holidayYears(year)
+  const first = years[0] ?? year
+  const last = years[years.length - 1] ?? year
+  return typed >= first && typed <= last ? null : `Holidays are kept from ${first} to ${last}. Pick a date in that range.`
+}
+
 export const dayLabel = (iso: string): string => {
   const [y, m, d] = iso.split('-').map(Number)
-  return y && m && d ? `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}/${y}` : iso
+  return y && m && d ? fmtDate(new Date(y, m - 1, d)) : iso
 }

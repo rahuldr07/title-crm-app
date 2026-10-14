@@ -15,6 +15,8 @@ export interface BookCaps {
   manageWorkflow: boolean
 }
 
+export type BookSlice = 'clients' | 'products' | 'rules' | 'statuses' | 'rates'
+
 export interface ServerBook {
   clients: Client[] | null
   sla: SlaRule[] | null
@@ -23,10 +25,13 @@ export interface ServerBook {
   products: WireProduct[]
   rates: WireRate[]
   caps: BookCaps
+  unread: BookSlice[]
 }
 
 interface Book {
   server: boolean
+  unread: BookSlice[]
+  rulesLive: boolean
   statusDetail: Record<string, WireStatus>
   products: WireProduct[]
   rates: WireRate[]
@@ -46,7 +51,7 @@ type Seeded = Pick<CompanyState, 'clients' | 'sla' | 'statuses' | 'naming'>
 
 let seeded: Seeded | null = null
 
-const store = createStore<Book>({ server: false, statusDetail: {}, products: [], rates: [], caps: NO_CAPS })
+const store = createStore<Book>({ server: false, unread: [], rulesLive: false, statusDetail: {}, products: [], rates: [], caps: NO_CAPS })
 
 export const useBook = (): Book => useStore(store)
 
@@ -58,7 +63,7 @@ export function setServerBook(book: ServerBook): void {
     const held = companyStore.get()
     seeded = { clients: held.clients, sla: held.sla, statuses: held.statuses, naming: held.naming }
   }
-  store.set({ server: true, ...rest })
+  store.set({ server: true, rulesLive: sla !== null, ...rest })
   companyStore.update((prev) => ({
     ...prev,
     clients: clients ?? prev.clients,
@@ -89,6 +94,34 @@ export function useProducts(): Product[] {
 const DENIED = (doing: string, capability: string) =>
   `${doing} needs the “${capability}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
 
+const NEEDS: Record<keyof BookCaps, BookSlice[]> = {
+  viewClients: [],
+  manageClients: ['clients', 'products'],
+  viewRates: [],
+  manageRates: ['rates'],
+  viewWorkflow: [],
+  manageWorkflow: ['rules', 'statuses', 'clients', 'products'],
+}
+
+const SLICE_NAME: Record<BookSlice, string> = {
+  clients: 'the clients',
+  products: 'the products',
+  rules: 'the turnaround rules',
+  statuses: 'the statuses',
+  rates: 'the rate cards',
+}
+
+export const unreadNote = (slices: readonly BookSlice[], unread: readonly BookSlice[]): string | null => {
+  const blocked = slices.filter((s) => unread.includes(s))
+  return blocked.length
+    ? `The server could not be read for ${blocked.map((s) => SLICE_NAME[s]).join(' and ')}, so changes here are off. Reload to try again.`
+    : null
+}
+
 export function bookRefusal(capability: keyof BookCaps, name: string, doing: string): string | null {
-  return store.get().caps[capability] ? null : DENIED(doing, name)
+  const { caps, unread, server } = store.get()
+  if (!caps[capability]) return DENIED(doing, name)
+  if (!server) return null
+  const unreadNote_ = unreadNote(NEEDS[capability], unread)
+  return unreadNote_ ? `${doing} is off. ${unreadNote_}` : null
 }

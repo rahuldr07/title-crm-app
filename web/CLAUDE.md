@@ -238,6 +238,27 @@ answer to `setServerAuthority()` in `src/domain/auth/permissions.ts`, so the
 `can()` / `refusal()` every write calls give the same answer as the screen;
 there is no second reader. The Reference group (County coverage and Link check) is the first group migrated: `useCoverageServer()` in `src/domain/counties/useCoverageServer.ts`, mounted once in `AppShell`, reads `/api/counties` and `/api/link-checks` through `counties.api.ts` whenever `/auth/me` answers, maps them to the `County` shape with `counties.map.ts`, and puts them in the same coverage store the screens already read (`server` on it says which is in force). Writes go through `useCoverageWrites()` while on the server and through the store functions in `counties.ts` otherwise; the server has no link types, check schedule or notify setting, so those stay seed-side and the schedule controls are disabled on the server. With no server, or when the read fails, the store is the seed, which is what the demo, smoke and journeys run on. The Clients group is the second: `useBookServer()` in `src/domain/clients/useBookServer.ts`, mounted beside it in `AppShell`, reads `/api/clients`, `/products`, `/rate-cards`, `/promise-rules` and `/statuses` (each only when the account holds `clients.view`, `rates.view` and `pricing`, or `settings.workflow.view`) through `clients.api.ts` and `clients.map.ts`, and puts clients, turnaround rules and statuses in the company store the screens already read, with `useBook()` in `clientBook.ts` saying `server` and holding products, rate cards and the server capabilities; leaving the server restores the seed it replaced. Writes go through `useBookWrites()` and refuse on the server's `clients.manage`, `rates.manage` and `settings.workflow.manage`. Rate cards (a client's Rates tab, shown only with `pricing`) and products are server-only; money from the server stays a decimal string and is only parsed by `amountOf()` and shown by `usd()`. The SLA engine is the third: `useSlaServer()` in `src/domain/sla/useSlaServer.ts`, mounted in `AppShell`, reads `/api/sla/settings`, `/sla/splits` and `/company/holidays` (this and next year) through `sla.api.ts` and `sla.map.ts`, puts stage shares, product splits, buffer and clock mode in the company store, and keeps the rest in `slaBook.ts` (`useSlaBook()`). Company › SLA › Stage budgets and How the clock runs write through `useSlaWrites()`; the clock tab also holds the business day, working days, at-risk threshold and the two holiday lists (US client holidays move deadlines, India staff holidays do not). The server has no email, phone, terms other than per-order, deal value, order or invoice totals, status colours, status add, delete or reorder, clock start, deadline zone, pause list or tier splits editing, so those stay seed-side and are disabled or noted while connected. Everything else on screen is still seed data.
 
+**Reading and writing the three server groups.** Each resource is read on its own (`Promise.allSettled`
+style, `read()` in `useBookServer.ts` and `useSlaServer.ts`), so one failing GET marks only its slice as
+unread (`unread` on `useBook()` and `useSlaBook()`) instead of dropping the whole group back to the seed.
+Products are fetched only with `clients.view`. While connected, a write whose slice is unread is refused by
+`bookRefusal()` and the screens say "could not be read" and disable the control; a write never falls through
+to the seed store while connected. All writes of a group go through one queue (`writeQueue.ts`), the controls
+that depend on them are disabled while one is pending, and a weekday or pause toggle is computed from the
+latest query data (`setWeekday`, a status change sends only the changed field). Query keys carry the
+account and company ids, and the rate cards in the store are cleared when the account stops being priced.
+Client money (`orders`, `inv`, `total`, `paid`) is `undefined` on a server client, never `0`: the Clients
+list shows a dash and leaves the columns out of the CSV, and the client page shows the same note. The
+server does not hold how long a product takes, so the under-promise banner is off while connected and says
+so. Link types, check schedule and the notify setting stay seed-side, so the Link types editor is hidden
+while connected and a refetch keeps whatever the store holds. A county's state is read-only on the server.
+County link writes re-diff against fresh data after the county change, treat a duplicate link as done, and
+refuse a county with no id. Holidays are read for the year before and two after the current one and a date
+outside that range is refused in the form. `tierHours()` takes the client's `priority_divisor`,
+`rush_divisor` and `rush_minimum_hours` (null means the default 2, 4 and 4) and rounds half up like the
+backend; `tests/domain/tierTerms.test.ts` checks it against the backend's defaults, custom values and the
+constants in `backend/.../orders/rules.py`.
+
 **One transport.** Every request goes through `http` in
 `src/shared/lib/http/client.ts` (`get`, `post`, `put`, `patch`, `del`, each
 returning the parsed JSON, `undefined` for a 204), and it speaks the FastAPI
@@ -290,7 +311,7 @@ Mailpit with `backend/scripts/dev.sh`; codes land in the inbox on :8025).
 on this device" (12 h cookie, otherwise a browser session), a company picker
 when the email has several, then the emailed 6-digit code on a browser the
 account has not used (`SignInSteps.tsx`, `CodeBoxes.tsx`). Authenticator,
-passkey and recovery steps show a not-supported card until they are built.
+passkey and recovery steps show a not-supported card until they are built. A 409 `auth.wrong_step` on the code or company step returns to the password step with the server's sentence; a 429 `auth.too_many_codes` on a resend shows the message and turns the resend link off.
 The emailed links open public screens in `LinkPages.tsx` (`/invite`, `/reset-password`, `/recover`,
 `/forgot-password`); the token rides in the URL fragment, is checked with `/auth/links/check`, and a
 used or expired link offers a renewed invitation or a new reset request. A reset that needs a second

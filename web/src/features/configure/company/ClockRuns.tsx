@@ -14,10 +14,10 @@ import { useRefusal } from "@/shared/hooks/useRefusal";
 import { Inline, Note } from "@/shared/ui/Layout";
 import { Holidays } from "@/features/configure/company/Holidays";
 import { slaRefusal, useSlaBook } from "@/domain/sla/slaBook";
-import { useSlaWrites } from "@/domain/sla/useSlaServer";
-import { modeFrom, runFrom, toBps, toggleWeekday, WEEKDAYS } from "@/domain/sla/sla.map";
+import { useSlaWrites, useSlaWritesPending } from "@/domain/sla/useSlaServer";
+import { modeFrom, runFrom, toBps, WEEKDAYS } from "@/domain/sla/sla.map";
 import { bookRefusal, useBook } from "@/domain/clients/clientBook";
-import { useBookWrites } from "@/domain/clients/useBookServer";
+import { useBookWrites, useBookWritesPending } from "@/domain/clients/useBookServer";
 
 export function ClockRuns() {
   const { me } = useSession();
@@ -29,20 +29,25 @@ export function ClockRuns() {
   const settings = sla.server ? sla.settings : null;
   const book = useBook();
   const bookWrites = useBookWrites();
-  const serverPause = settings
+  const slaPending = useSlaWritesPending();
+  const bookPending = useBookWritesPending();
+  const serverPause = book.server
     ? Object.values(book.statusDetail)
         .filter((s) => s.kind !== "terminal")
-        .map((s) => ({ id: s.id, name: s.name, on: s.pauses_clock, needs: s.needs_reason }))
+        .map((s) => ({ id: s.id, name: s.name, on: s.pauses_clock }))
     : null;
+  const pauseUnreadable = (book.server || settings !== null) && !(serverPause && serverPause.length > 0);
   const pauseRows: { key: string; name: string; on: boolean }[] = serverPause
     ? serverPause.map((s) => ({ key: s.id, name: s.name, on: s.on }))
-    : Object.entries(clock.pause).map(([k, v]) => ({ key: k, name: k, on: v }));
+    : settings
+      ? []
+      : Object.entries(clock.pause).map(([k, v]) => ({ key: k, name: k, on: v }));
   const togglePause = async (key: string, on: boolean) => {
     const row = serverPause?.find((s) => s.id === key);
     if (!row) return refuse(setPause(me, key, on));
     refuse(
       bookRefusal("manageWorkflow", "settings.workflow.manage", "Changing which statuses pause the clock") ??
-        (await bookWrites.saveStatus(row.id, { name: row.name, pauses_clock: on, needs_reason: row.needs })),
+        (await bookWrites.saveStatus(row.id, { pauses_clock: on })),
     );
   };
   const mayManage = () =>
@@ -53,6 +58,8 @@ export function ClockRuns() {
     );
   const save = async (body: Parameters<typeof writes.change>[0]) =>
     refuse(mayManage() ?? (await writes.change(body)));
+  const saveDay = async (day: number, on: boolean) =>
+    refuse(mayManage() ?? (await writes.setWeekday(day, on)));
   const paused = pauseRows.filter((r) => r.on).length;
 
   const field = (
@@ -133,7 +140,7 @@ export function ClockRuns() {
             )}
           </div>
           {settings ? (
-            <div className="mt-4 grid gap-3.5">
+            <fieldset disabled={slaPending} className="m-0 mt-4 grid min-w-0 gap-3.5 border-0 p-0">
               {settings.clock_mode === "business_hours" ? (
                 <>
                   <Field
@@ -190,13 +197,7 @@ export function ClockRuns() {
                             field
                             checked={settings.business_weekdays.includes(d)}
                             onChange={(e) =>
-                              void save({
-                                business_weekdays: toggleWeekday(
-                                  settings.business_weekdays,
-                                  d,
-                                  e.target.checked,
-                                ),
-                              })
+                              void saveDay(d, e.target.checked)
                             }
                           />
                         </Field>
@@ -257,7 +258,7 @@ export function ClockRuns() {
                   <span className="gr text-small">%</span>
                 </Inline>
               </Field>
-            </div>
+            </fieldset>
           ) : null}
           <Note top={12}>
             {settings?.clock_mode === "business_hours" ||
@@ -269,14 +270,21 @@ export function ClockRuns() {
 
         <Card padded>
           <Label>Pause the clock while waiting on the client</Label>
-          {settings ? (
+          {settings && !pauseUnreadable ? (
             <Note margin="0 0 10px">
               Each status keeps its own setting. A change here applies to the
               next move into or out of that status.
             </Note>
           ) : null}
+          {pauseUnreadable ? (
+            <Note margin="0 0 10px">
+              {book.caps.viewWorkflow
+                ? "The statuses could not be read from the server, so which of them pause the clock is not shown and cannot be changed. Reload to try again."
+                : "Your account cannot view workflow settings on the server, so which statuses pause the clock is not shown."}
+            </Note>
+          ) : null}
           <fieldset
-            disabled={settings !== null && !book.caps.manageWorkflow}
+            disabled={bookPending || (serverPause !== null && !book.caps.manageWorkflow) || pauseUnreadable}
             className="m-0 min-w-0 border-0 p-0"
           >
             <div className="grid gap-2">
@@ -318,7 +326,7 @@ export function ClockRuns() {
           <Note top={12}>
             A paused order still shows on the board — it just stops burning the
             promise.{" "}
-            {paused === 0 ? (
+            {paused === 0 && !pauseUnreadable ? (
               <b className="warn">
                 Nothing is paused, so time spent waiting on the client counts
                 against you.
