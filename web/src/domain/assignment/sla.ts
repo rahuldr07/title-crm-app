@@ -62,11 +62,9 @@ export function tierHours(base: number, tier: string, terms: TierTerms = {}): nu
   if (tierOf(tier).mult >= 1) return Math.max(1, Math.round(base))
   const priority = Math.max(Math.min(base, TIER_MINIMUM_HOURS), divided(base, terms.priorityDivisor || PRIORITY_DIVISOR))
   if (tier === 'priority') return priority
-  const rush = Math.max(
-    Math.min(base, terms.rushMinimumHours || TIER_MINIMUM_HOURS),
-    divided(base, terms.rushDivisor || RUSH_DIVISOR),
-  )
-  return Math.min(rush, priority)
+  const floor = Math.min(base, terms.rushMinimumHours || TIER_MINIMUM_HOURS)
+  const rush = Math.max(floor, divided(base, terms.rushDivisor || RUSH_DIVISOR))
+  return Math.max(Math.min(rush, priority), floor)
 }
 
 export function minimumFor(tier: string, terms: TierTerms = {}): number {

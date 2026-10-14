@@ -9,8 +9,9 @@ const backend = (base: number, tier: 'standard' | 'priority' | 'rush', terms: { 
   const divided = (b: number, d: number) => Math.floor(b / d + 0.5)
   const priority = Math.max(Math.min(base, 4), divided(base, terms.p ?? 2))
   if (tier === 'priority') return priority
-  const rush = Math.max(Math.min(base, terms.m ?? 4), divided(base, terms.r ?? 4))
-  return Math.min(rush, priority)
+  const floor = Math.min(base, terms.m ?? 4)
+  const rush = Math.max(floor, divided(base, terms.r ?? 4))
+  return Math.max(Math.min(rush, priority), floor)
 }
 
 describe('tier hours against the backend rule', () => {
@@ -26,7 +27,7 @@ describe('tier hours against the backend rule', () => {
     expect(source).toContain(`MINIMUM_HOURS = ${TIER_MINIMUM_HOURS}`)
     expect(source).toContain(`PRIORITY_DIVISOR = ${PRIORITY_DIVISOR}`)
     expect(source).toContain(`RUSH_DIVISOR = ${RUSH_DIVISOR}`)
-    expect(source).toContain('return min(rush, priority)')
+    expect(source).toContain('return max(min(rush, priority), floor)')
     expect(source).toContain('ROUND_HALF_UP')
   })
 
@@ -55,5 +56,9 @@ describe('tier hours against the backend rule', () => {
 
   it('never makes rush slower than priority', () => {
     expect(tierHours(48, 'rush', { rushDivisor: 1, priorityDivisor: 2 })).toBe(24)
+  })
+
+  it('keeps a client’s rush minimum even when priority is quicker', () => {
+    expect(tierHours(12, 'rush', { rushMinimumHours: 8 })).toBe(8)
   })
 })
