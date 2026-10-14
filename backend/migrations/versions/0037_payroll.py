@@ -221,6 +221,7 @@ BEFORE = (
     "  PERFORM public.install_workflow_defaults(p_id);\n"
     "  PERFORM public.install_sla_defaults(p_id);\n"
     "  PERFORM public.install_staff_defaults(p_id);\n"
+    "  PERFORM public.install_notification_defaults(p_id);\n"
     "  PERFORM public.install_privacy_defaults(p_id);\n"
 )
 AFTER = BEFORE + "  PERFORM public.install_payroll_defaults(p_id);\n"
