@@ -47,16 +47,41 @@ export interface Due {
 }
 
 export const TIER_MINIMUM_HOURS = 4
+export const PRIORITY_DIVISOR = 2
+export const RUSH_DIVISOR = 4
 
-export function tierHours(base: number, tier: string): number {
-  const t = tierOf(tier)
-  if (t.mult >= 1) return Math.max(1, Math.round(base))
-  return Math.max(Math.min(base, TIER_MINIMUM_HOURS), Math.round(base * t.mult))
+export interface TierTerms {
+  priorityDivisor?: number | null | undefined
+  rushDivisor?: number | null | undefined
+  rushMinimumHours?: number | null | undefined
 }
 
-export function dueFor(client: string, product: string, tier: string): Due {
+const divided = (base: number, divisor: number): number => Math.floor(base / divisor + 0.5)
+
+export function tierHours(base: number, tier: string, terms: TierTerms = {}): number {
+  if (tierOf(tier).mult >= 1) return Math.max(1, Math.round(base))
+  const priority = Math.max(Math.min(base, TIER_MINIMUM_HOURS), divided(base, terms.priorityDivisor || PRIORITY_DIVISOR))
+  if (tier === 'priority') return priority
+  const rush = Math.max(
+    Math.min(base, terms.rushMinimumHours || TIER_MINIMUM_HOURS),
+    divided(base, terms.rushDivisor || RUSH_DIVISOR),
+  )
+  return Math.min(rush, priority)
+}
+
+export function minimumFor(tier: string, terms: TierTerms = {}): number {
+  return tier === 'rush' ? terms.rushMinimumHours || TIER_MINIMUM_HOURS : TIER_MINIMUM_HOURS
+}
+
+export function divisorFor(tier: string, terms: TierTerms = {}): number {
+  if (tier === 'priority') return terms.priorityDivisor || PRIORITY_DIVISOR
+  if (tier === 'rush') return terms.rushDivisor || RUSH_DIVISOR
+  return 1
+}
+
+export function dueFor(client: string, product: string, tier: string, terms: TierTerms = {}): Due {
   const base = slaRuleFor(client, product).h
-  const h = tierHours(base, tier)
+  const h = tierHours(base, tier, terms)
   return { h, at: hrs(h), base }
 }
 

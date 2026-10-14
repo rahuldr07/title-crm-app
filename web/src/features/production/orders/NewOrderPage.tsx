@@ -40,7 +40,8 @@ function NewOrder() {
   const productFee = product?.fee ?? 0
   const tier = tierOf(f.tier)
   const sla = slaRuleFor(f.client, f.product)
-  const due = useMemo(() => dueFor(f.client, f.product, f.tier), [f.client, f.product, f.tier])
+  const terms = clients.find((c) => c.n === f.client)
+  const due = useMemo(() => dueFor(f.client, f.product, f.tier, terms), [f.client, f.product, f.tier, terms])
   const county = f.county ? findCounty(f.county, f.st) : undefined
   const fee = feeFor(productFee, tier.up)
   const dupe = duplicateOf(f, allOrders)
@@ -96,6 +97,7 @@ function NewOrder() {
           <NewOrderAside
             f={f}
             due={due}
+            terms={terms}
             sla={sla}
             tier={tier}
             productId={productId}

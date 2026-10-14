@@ -6,7 +6,7 @@ import type { Go } from '@/shared/hooks/useGo'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { County, CountyLink, Tier } from '@/data/types'
 import type { PreviewSlot } from '@/domain/assignment/engine'
-import { isDefaultRule, TIER_MINIMUM_HOURS, type Due, type SlaRule } from '@/domain/assignment/sla'
+import { divisorFor, isDefaultRule, minimumFor, type Due, type SlaRule, type TierTerms } from '@/domain/assignment/sla'
 import { whoName } from '@/domain/people/roster'
 import { LSTATE } from '@/domain/counties/links'
 import { useCoverage } from '@/domain/counties/counties'
@@ -29,6 +29,7 @@ function AsideLabel({ children }: { children: string }) {
 interface Props {
   f: Draft
   due: Due
+  terms: TierTerms | undefined
   sla: SlaRule
   tier: Tier
   productId: string
@@ -43,6 +44,7 @@ interface Props {
 export function NewOrderAside({
   f,
   due,
+  terms,
   sla,
   tier,
   productId,
@@ -75,8 +77,8 @@ export function NewOrderAside({
           {isDefaultRule(sla)
             ? `the ${due.base}h default for ${productId}`
             : `${sla.cl} × ${sla.pr} is ${due.base}h`}
-          {tier.mult !== 1 ? `, ${tier.n.toLowerCase()} at ×${tier.mult}` : ''}
-          {tier.mult !== 1 && due.h > Math.round(due.base * tier.mult) ? `, held at the ${TIER_MINIMUM_HOURS}h minimum` : ''}.
+          {tier.mult !== 1 ? `, ${tier.n.toLowerCase()} at ÷${divisorFor(tier.id, terms)}` : ''}
+          {tier.mult !== 1 && due.h > Math.floor(due.base / divisorFor(tier.id, terms) + 0.5) ? `, held at the ${minimumFor(tier.id, terms)}h minimum` : ''}.
         </Note>
 
         <AsideLabel>Coverage</AsideLabel>
