@@ -6,6 +6,7 @@ from sqlalchemy import update
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.jobs import Work, task
 from titlecrm.infrastructure import email
+from titlecrm.modules.auth import security_findings
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.counties import links_broken_since
 from titlecrm.modules.leads import follow_ups_by_owner
@@ -17,6 +18,8 @@ from titlecrm.modules.orders import late_orders
 from titlecrm.modules.permissions import accounts_holding
 
 BREACH_LOOKBACK = timedelta(days=2)
+WATCH_LOOKBACK = timedelta(hours=2)
+SWEEP_LOOKBACK = timedelta(hours=26)
 
 
 @task("notifications.send_email", attempts=6)
@@ -103,3 +106,28 @@ async def announce_follow_ups(work: Work) -> None:
                     f"lead-follow-up:{day.isoformat()}:{entry.owner_id or 'unowned'}",
                 ),
             )
+
+
+async def announce_security(work: Work, lookback: timedelta) -> None:
+    async with work.write() as ctx:
+        found = await security_findings(ctx, ctx.now - lookback)
+        if not found:
+            return
+        recipients = await accounts_holding(ctx, "audit.view")
+        for finding in found:
+            await notify(
+                ctx,
+                recipients,
+                Kind.SECURITY_ALERT,
+                Notice(finding.title, finding.body, "/security", finding.key),
+            )
+
+
+@task("notifications.watch_security", attempts=3)
+async def watch_security(work: Work) -> None:
+    await announce_security(work, WATCH_LOOKBACK)
+
+
+@task("notifications.sweep_security", attempts=3)
+async def sweep_security(work: Work) -> None:
+    await announce_security(work, SWEEP_LOOKBACK)

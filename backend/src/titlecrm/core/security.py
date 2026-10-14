@@ -4,14 +4,34 @@ from uuid import UUID
 
 from sqlalchemy import text
 
-from titlecrm.core.context import RequestContext
+from titlecrm.core.context import RequestContext, Scope
 from titlecrm.core.devices import device_label
+from titlecrm.core.jobs import app, defer
 from titlecrm.core.middleware import ORIGIN
 
 RECORD = text(
     "SELECT record_security_event(:tenant, :account, :kind, CAST(:detail AS jsonb),"
     " CAST(:ip AS inet), :device, :session, :request)"
 )
+
+
+WATCHED = frozenset(
+    {
+        "sign_in.failed",
+        "permission.refused",
+        "sessions.revoked_all",
+        "sessions.revoked_others",
+        "sessions.revoked_by_admin",
+    }
+)
+WATCH_JOB = "notifications.watch_security"
+
+
+async def watch(ctx: RequestContext) -> None:
+    if ctx.scope is Scope.TENANT and WATCH_JOB in app.tasks:
+        await defer(
+            ctx, "notifications.watch_security", queueing_lock=f"{WATCH_JOB}:{ctx.tenant_id}"
+        )
 
 
 async def record(
@@ -37,3 +57,5 @@ async def record(
             "request": origin.request_id if origin else ctx.request_id,
         },
     )
+    if kind in WATCHED:
+        await watch(ctx)

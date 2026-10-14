@@ -238,3 +238,115 @@ def seat_refusal(in_use: int, seats: int) -> Refusal | None:
         "auth.seats_full",
         f"All {seats} seats are taken; disable someone or ask for more seats.",
     )
+
+
+FAILED_SIGN_INS = 5
+FAILED_SIGN_IN_ADDRESSES = 3
+REFUSALS = 10
+REVOKED_SESSIONS = 10
+ALERT_WINDOW = timedelta(hours=1)
+NETWORK_HISTORY = timedelta(days=90)
+SHOWN_NAMES = 3
+
+
+class Alert(StrEnum):
+    FAILED_SIGN_INS = "failed_sign_ins"
+    REFUSALS = "permission_refusals"
+    REVOCATIONS = "mass_revocation"
+    NEW_NETWORK = "new_network"
+    SUPPORT_SESSION = "support_session"
+
+
+@dataclass(frozen=True, slots=True)
+class Mark:
+    at: datetime
+    address: str | None = None
+    weight: int = 1
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    title: str
+    body: str
+    key: str
+
+
+def burst(marks: Sequence[Mark], window: timedelta, weight: int, addresses: int = 0) -> int:
+    ordered = sorted(marks, key=lambda mark: mark.at)
+    inside: dict[str | None, int] = {}
+    total = busiest = start = 0
+    for mark in ordered:
+        total += mark.weight
+        inside[mark.address] = inside.get(mark.address, 0) + 1
+        while mark.at - ordered[start].at >= window:
+            gone = ordered[start]
+            total -= gone.weight
+            inside[gone.address] -= 1
+            if not inside[gone.address]:
+                del inside[gone.address]
+            start += 1
+        distinct = len(inside.keys() - {None})
+        if total >= weight and distinct >= addresses:
+            busiest = max(busiest, total)
+    return busiest
+
+
+def new_networks(recent: frozenset[str], earlier: frozenset[str]) -> frozenset[str]:
+    return recent - earlier if earlier else frozenset()
+
+
+def count_of(count: int, word: str) -> str:
+    return f"{count} {word}" if count == 1 else f"{count} {word}s"
+
+
+def failed_sign_ins(who: str, ref: str, marks: Sequence[Mark], day: str) -> Finding | None:
+    found = burst(marks, ALERT_WINDOW, FAILED_SIGN_INS, FAILED_SIGN_IN_ADDRESSES)
+    if not found:
+        return None
+    return Finding(
+        f"Repeated failed sign-ins for {who}",
+        f"{count_of(found, 'failed sign-in')} from at least {FAILED_SIGN_IN_ADDRESSES} networks"
+        " within an hour. Someone may be guessing the password.",
+        f"{Alert.FAILED_SIGN_INS.value}:{day}:{ref}",
+    )
+
+
+def refusals(who: str, ref: str, marks: Sequence[Mark], day: str) -> Finding | None:
+    found = burst(marks, ALERT_WINDOW, REFUSALS)
+    if not found:
+        return None
+    return Finding(
+        f"Many refused actions by {who}",
+        f"{count_of(found, 'request')} within an hour were refused for lack of permission.",
+        f"{Alert.REFUSALS.value}:{day}:{ref}",
+    )
+
+
+def revocations(marks: Sequence[Mark], day: str) -> Finding | None:
+    found = burst(marks, ALERT_WINDOW, REVOKED_SESSIONS)
+    if not found:
+        return None
+    return Finding(
+        "Many sessions were ended at once",
+        f"{count_of(found, 'session')} were signed out within an hour.",
+        f"{Alert.REVOCATIONS.value}:{day}",
+    )
+
+
+def new_network(who: str, ref: str, blocks: frozenset[str]) -> Finding | None:
+    if not blocks:
+        return None
+    shown = sorted(blocks)
+    return Finding(
+        f"{who} signed in from a new network",
+        f"A sign-in came from {', '.join(shown[:SHOWN_NAMES])}, not seen in the last 90 days.",
+        f"{Alert.NEW_NETWORK.value}:{ref}:{'|'.join(shown)}",
+    )
+
+
+def support_session(by: str, who: str, reason: str, ref: str) -> Finding:
+    return Finding(
+        "A support session was started",
+        f"{by} from platform support signed in as {who}. Reason given: {reason}",
+        f"{Alert.SUPPORT_SESSION.value}:{ref}",
+    )

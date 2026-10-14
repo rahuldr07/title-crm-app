@@ -147,6 +147,7 @@ async def test_a_company_default_off_kind_sends_no_email_until_chosen(
         "link_check_failed": (True, False),
         "order_breached": (True, False),
         "lead_follow_up": (True, True),
+        "security_alert": (True, True),
     }
     body = {"items": [{"kind": "order_breached", "in_app": True, "email": True}]}
     assert http.post(f"{BASE}/preferences/change", json=body).status_code == 200
