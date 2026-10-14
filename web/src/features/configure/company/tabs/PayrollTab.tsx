@@ -13,6 +13,9 @@ import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Checkbox, Input } from '@/shared/ui/Controls'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { usePayrollBook } from '@/domain/payroll/payrollBook'
+import { ServerPayrollSettings } from './ServerPayrollSettings'
 
 const WAGE_RULE = 50
 
@@ -64,6 +67,11 @@ function Num({
 
 export function PayrollTab() {
   const { can } = useSession()
+  const book = usePayrollBook()
+  return <ServerScreen title="Payroll settings" needs={['payroll.view']} connected={book.server} server={<ServerPayrollSettings />} seed={<SeedPayrollTab can={can} />} />
+}
+
+function SeedPayrollTab({ can }: { can: (k: string) => boolean }) {
   if (!can('pricing'))
     return (
       <Card>
