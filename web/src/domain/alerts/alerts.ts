@@ -7,6 +7,8 @@ import { pastDueCount } from '@/domain/orders/orderCounts'
 import { followUpCount } from '@/domain/leads/leads'
 import { now } from '@/shared/lib/clock'
 import { fmtDate } from '@/shared/lib/format'
+import { currentReportsBook } from '@/domain/reports/reportsBook'
+import { alertFrom } from '@/domain/reports/reports.map'
 
 const thinDepts = () =>
   currentDepts().filter(
@@ -22,6 +24,8 @@ export interface Alert {
 }
 
 export function alerts(): Alert[] {
+  const book = currentReportsBook()
+  if (book.server) return book.alerts.map(alertFrom)
   const out: Alert[] = []
   const bl = brokenLinks()
   if (bl.length) {

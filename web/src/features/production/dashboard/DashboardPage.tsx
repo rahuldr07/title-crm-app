@@ -26,6 +26,9 @@ import { useStaff } from '@/domain/people/roster'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 import { dashRows } from './dashboard'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { useReportsBook } from '@/domain/reports/reportsBook'
+import { ServerDashboard } from './ServerDashboard'
 
 const clickToSee = <span className="text-mini"> · click to see</span>
 
@@ -334,9 +337,16 @@ function Dashboard() {
 }
 
 export default function DashboardRoute() {
+  const book = useReportsBook()
   return (
     <RequireCap cap="all">
-      <Dashboard />
+      <ServerScreen
+        title="Dashboard"
+        needs={['dashboard.view', 'orders.view']}
+        connected={book.server && !book.loading}
+        server={<ServerDashboard />}
+        seed={<Dashboard />}
+      />
     </RequireCap>
   )
 }

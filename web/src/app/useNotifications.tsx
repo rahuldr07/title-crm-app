@@ -5,6 +5,7 @@ import { useDepartments } from '@/domain/company/departments'
 import { useStaff } from '@/domain/people/roster'
 import { alerts } from '@/domain/alerts/alerts'
 import { useOrders } from '@/domain/orders/orders'
+import { useReportsBook } from '@/domain/reports/reportsBook'
 import { Empty } from '@/shared/ui/Banner'
 import { Row, Rows } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
@@ -17,6 +18,7 @@ export function useNotifications() {
   useStaff()
   useDepartments()
   useOrders()
+  const server = useReportsBook().server
   const list = alerts()
 
   const open = () =>
@@ -43,10 +45,12 @@ export function useNotifications() {
               />
             ))}
           </Rows>
-          <Note size="label" top={12}>
-            Going to {check.notify === 'admins' ? 'company admins' : check.notify}. Change who under
-            Link monitor.
-          </Note>
+          {server ? null : (
+            <Note size="label" top={12}>
+              Going to {check.notify === 'admins' ? 'company admins' : check.notify}. Change who under
+              Link monitor.
+            </Note>
+          )}
         </>
       ) : (
         <div className="empty py-6.5 px-2.5">

@@ -22,6 +22,7 @@ import { useOrdersServer } from '@/domain/orders/useOrdersServer'
 import { useStaffServer } from '@/domain/people/useStaffServer'
 import { useInvoicesServer } from '@/domain/invoices/useInvoicesServer'
 import { useLeadsServer } from '@/domain/leads/useLeadsServer'
+import { useReportsServer } from '@/domain/reports/useReportsServer'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { setLogContext } from '@/shared/lib/log'
 import { Toaster } from '@/shared/ui/primitives/sonner'
@@ -112,6 +113,7 @@ export function AppShell() {
   useStaffServer()
   useInvoicesServer()
   useLeadsServer()
+  useReportsServer()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)

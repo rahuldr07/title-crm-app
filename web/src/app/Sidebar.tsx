@@ -15,6 +15,8 @@ import { IconButton } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { navBadge } from './badges'
+import { useReportsBook } from '@/domain/reports/reportsBook'
+import { navCountsFrom } from '@/domain/reports/reports.map'
 import { Note } from '@/shared/ui/Layout'
 
 export function Sidebar({
@@ -30,7 +32,9 @@ export function Sidebar({
   const seeded = useWorkspaces()
   const leads = useLeads()
   useLeadBook()
-  const counts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length }
+  const reports = useReportsBook()
+  const seedCounts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length }
+  const counts = reports.server ? navCountsFrom(reports.badges) : seedCounts
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
 
