@@ -265,8 +265,8 @@ def test_a_new_company_has_the_fourteen_default_statuses_and_they_can_be_renamed
     assert [by[c]["is_locked"] for c in ("rts", "sent", "canceled")] == [False, True, True]
     renamed = http.post(f"{STATUSES}/{by['wip']['id']}/change", json={"name": "Working"})
     assert renamed.json()["name"] == "Working"
-    paused = http.post(f"{STATUSES}/{by['rts']['id']}/change", json={"pauses_clock": True})
-    assert paused.json()["pauses_clock"] is True
+    paused = http.post(f"{STATUSES}/{by['hold']['id']}/change", json={"pauses_clock": False})
+    assert paused.json()["pauses_clock"] is False
     assert problem(http.post(f"{STATUSES}/{uuid7()}/change", json={"name": "x"})) == (
         404,
         "company.status_not_found",

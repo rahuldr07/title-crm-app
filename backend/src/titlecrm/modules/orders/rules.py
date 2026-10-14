@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
@@ -50,6 +50,18 @@ TERMINAL = "terminal"
 SENT = "sent"
 CANCELED = "canceled"
 MINIMUM_HOURS = 4
+BACKDATE_DAYS = 7
+EARLIEST_RECEIPT = datetime(2000, 1, 1, tzinfo=UTC)
+STAGE_OF_STATUS = {
+    "search": Stage.SEARCH,
+    "wip": Stage.SEARCH,
+    "search_qc": Stage.SEARCH_QC,
+    "typing": Stage.TYPING,
+    "typing_qc": Stage.TYPING_QC,
+    "rts": Stage.RTS,
+    "upload": Stage.RTS,
+}
+STAGE_ORDER = tuple(Stage)
 SOON_HOURS = 4
 PRIORITY_DIVISOR = 2
 RUSH_DIVISOR = 4
@@ -81,6 +93,7 @@ class NewOrder:
     fee: Decimal
     received_at: datetime
     statuses: tuple[Status, ...]
+    may_backdate: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,10 +151,6 @@ def standing(status: str, paused_at: datetime | None, due_at: datetime, now: dat
     return Standing.OPEN
 
 
-def stage_of(code: str) -> Stage | None:
-    return Stage(code) if code in Stage else None
-
-
 def _invalid(code: str, detail: str) -> Refusal:
     return Refusal(RefusalKind.INVALID, code, detail)
 
@@ -162,20 +171,33 @@ def tier_hours(base: int, tier: Tier, terms: TierTerms) -> int:
     )
     if tier is Tier.PRIORITY:
         return priority
-    rush = max(
-        min(base, terms.rush_minimum_hours or MINIMUM_HOURS),
-        _divided(base, terms.rush_divisor or RUSH_DIVISOR),
-    )
-    return min(rush, priority)
+    floor = min(base, terms.rush_minimum_hours or MINIMUM_HOURS)
+    rush = max(floor, _divided(base, terms.rush_divisor or RUSH_DIVISOR))
+    return max(min(rush, priority), floor)
 
 
 def main_chain(statuses: tuple[Status, ...]) -> list[Status]:
     return sorted((s for s in statuses if s.kind == MAIN), key=lambda s: s.position)
 
 
-def plan_new_order(draft: NewOrder, now: datetime) -> NewOrderPlan | Refusal:
-    if draft.received_at > now + timedelta(minutes=1):
+def check_received(received_at: datetime, now: datetime, may_backdate: bool) -> Refusal | None:
+    if received_at < EARLIEST_RECEIPT:
+        return _invalid("orders.received_before_2000", "An order cannot be received before 2000.")
+    if received_at > now + timedelta(minutes=1):
         return _invalid("orders.received_in_future", "An order cannot be received in the future.")
+    if not may_backdate and received_at < now - timedelta(days=BACKDATE_DAYS):
+        return _invalid(
+            "orders.received_too_far_back",
+            f"An order cannot be received more than {BACKDATE_DAYS} days back without the right"
+            " to backdate.",
+        )
+    return None
+
+
+def plan_new_order(draft: NewOrder, now: datetime) -> NewOrderPlan | Refusal:
+    late = check_received(draft.received_at, now, draft.may_backdate)
+    if late is not None:
+        return late
     chain = main_chain(draft.statuses)
     if not chain:
         return _invalid("orders.no_first_status", "The company has no main status to start from.")
@@ -237,16 +259,30 @@ def _blank(text: str | None) -> bool:
     return text is None or not text.strip()
 
 
-def _stage_positions(statuses: tuple[Status, ...]) -> dict[Stage, int]:
-    return {stage: found.position for stage in Stage if (found := _find(statuses, stage.value))}
+def stage_owning(statuses: tuple[Status, ...], code: str) -> Stage | None:
+    target = _find(statuses, code)
+    if target is None or target.kind != MAIN:
+        return None
+    owner: Stage | None = None
+    for status in main_chain(statuses):
+        owner = STAGE_OF_STATUS.get(status.code, owner)
+        if status.code == code:
+            return owner
+    return None
 
 
-def _finished_between(statuses: tuple[Status, ...], start: int, end: int) -> tuple[Stage, ...]:
-    return tuple(s for s, at in _stage_positions(statuses).items() if start <= at < end)
+def _stage_index(stage: Stage | None) -> int | None:
+    return STAGE_ORDER.index(stage) if stage is not None else None
 
 
-def _reopened_from(statuses: tuple[Status, ...], start: int) -> tuple[Stage, ...]:
-    return tuple(s for s, at in _stage_positions(statuses).items() if at >= start)
+def _finished_between(left: Stage | None, entered: Stage | None) -> tuple[Stage, ...]:
+    start, end = _stage_index(left), _stage_index(entered)
+    return STAGE_ORDER[start:end] if start is not None and end is not None else ()
+
+
+def _reopened_from(stage: Stage | None) -> tuple[Stage, ...]:
+    at = _stage_index(stage)
+    return STAGE_ORDER[at:] if at is not None else ()
 
 
 def _open_status(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> Status | Refusal:
@@ -301,32 +337,39 @@ def _effects(
     now: datetime,
 ) -> Change:
     current, target = between
-    paused_at, resume, due_at = state.paused_at, state.resume_status, state.due_at
+    paused_at: datetime | None = state.paused_at
     resumed_from: datetime | None = None
-    if target.pauses_clock:
-        paused_at = paused_at or now
+    if target.kind == EXCEPTION:
         resume = state.status if current.kind == MAIN else state.resume_status
     else:
-        resumed_from = paused_at
-        paused_at, resume = None, None
+        resume = None
+    if target.kind == EXCEPTION and target.pauses_clock:
+        paused_at = paused_at or now
+    elif paused_at is not None:
+        resumed_from, paused_at = paused_at, None
     finish: tuple[Stage, ...] = ()
     reopen_stages: tuple[Stage, ...] = ()
+    start: Stage | None = None
     if target.code == SENT:
-        finish = tuple(Stage)
-    elif current.kind == MAIN and target.kind != EXCEPTION:
-        if target.position > current.position:
-            finish = _finished_between(statuses, current.position, target.position)
-        else:
-            reopen_stages = _reopened_from(statuses, target.position)
+        finish = STAGE_ORDER
+    elif target.kind == MAIN:
+        start = stage_owning(statuses, target.code)
+        if current.kind == MAIN:
+            before = stage_owning(statuses, current.code)
+            moved = (_stage_index(start) or 0) - (_stage_index(before) or 0)
+            if moved > 0:
+                finish = _finished_between(before, start)
+            elif moved < 0:
+                reopen_stages = _reopened_from(start)
     return Change(
         target.code,
         resume,
         paused_at,
-        due_at,
+        state.due_at,
         resumed_from,
         finish,
         reopen_stages,
-        stage_of(target.code),
+        start,
         seen.reason,
         seen.note,
     )
@@ -379,8 +422,8 @@ def reopen(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> Chang
         state.due_at,
         None,
         (),
-        _reopened_from(statuses, target.position),
-        stage_of(target.code),
+        _reopened_from(stage_owning(statuses, target.code)),
+        stage_owning(statuses, target.code),
         seen.reason,
         seen.note,
     )

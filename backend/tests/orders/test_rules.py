@@ -23,6 +23,7 @@ NO_TERMS = TierTerms(None, None, None)
 
 MAIN = ["search", "wip", "search_qc", "typing", "typing_qc", "rts", "upload"]
 EXCEPTIONS = ["doc_req", "hold", "fee_approval", "eff_date", "clarification"]
+QUIET = "quiet"
 
 
 def statuses() -> tuple[Status, ...]:
@@ -31,6 +32,7 @@ def statuses() -> tuple[Status, ...]:
         Status(code, "exception", len(MAIN) + i, True, True, False)
         for i, code in enumerate(EXCEPTIONS, 1)
     ]
+    found += [Status(QUIET, "exception", 20, False, True, False)]
     found += [
         Status("sent", "terminal", 13, False, False, True),
         Status("canceled", "terminal", 14, False, True, True),
@@ -76,8 +78,11 @@ def draft(
     fee: str = "30.00",
     received_at: datetime = NOW,
     known: tuple[Status, ...] = STATUSES,
+    may_backdate: bool = False,
 ) -> NewOrder:
-    return NewOrder(tier, 24, NO_TERMS, Decimal("30.00"), Decimal(fee), received_at, known)
+    return NewOrder(
+        tier, 24, NO_TERMS, Decimal("30.00"), Decimal(fee), received_at, known, may_backdate
+    )
 
 
 @pytest.mark.parametrize(
@@ -99,6 +104,11 @@ def draft(
         (24, Tier.RUSH, TierTerms(None, 12, 6), 6),
         (48, Tier.RUSH, TierTerms(2, 1, None), 24),
         (48, Tier.RUSH, TierTerms(4, 2, None), 12),
+        (12, Tier.RUSH, TierTerms(None, None, 8), 8),
+        (12, Tier.PRIORITY, TierTerms(None, None, 8), 6),
+        (12, Tier.STANDARD, TierTerms(None, None, 8), 12),
+        (6, Tier.RUSH, TierTerms(None, None, 8), 6),
+        (24, Tier.RUSH, TierTerms(None, None, 20), 20),
     ],
 )
 def test_tiers_halve_and_quarter_never_below_four_hours_or_slower_than_standard(
@@ -114,6 +124,23 @@ def test_a_faster_tier_is_never_slower_than_a_slower_one(base: int) -> None:
     rush = rules.tier_hours(base, Tier.RUSH, NO_TERMS)
     assert rush <= priority <= standard
     assert rush >= min(base, rules.MINIMUM_HOURS)
+
+
+@pytest.mark.parametrize("base", range(1, 60))
+@pytest.mark.parametrize("minimum", [None, 1, 4, 8, 30])
+@pytest.mark.parametrize("divisors", [(None, None), (2, 4), (3, 12), (1, 1)])
+def test_the_clients_rush_minimum_holds_after_every_clamp_and_tiers_stay_ordered(
+    base: int, minimum: int | None, divisors: tuple[int | None, int | None]
+) -> None:
+    terms = TierTerms(divisors[0], divisors[1], minimum)
+    standard = rules.tier_hours(base, Tier.STANDARD, terms)
+    priority = rules.tier_hours(base, Tier.PRIORITY, terms)
+    rush = rules.tier_hours(base, Tier.RUSH, terms)
+    assert priority <= standard
+    assert rush <= standard
+    assert rush >= min(base, minimum or rules.MINIMUM_HOURS)
+    if minimum is None:
+        assert rush <= priority
 
 
 def test_a_new_order_starts_on_the_first_main_status_with_a_due_time() -> None:
@@ -141,6 +168,28 @@ def test_a_fee_below_the_card_or_a_future_receipt_is_refused() -> None:
     assert refusal(empty) == (RefusalKind.INVALID, "orders.no_first_status")
 
 
+def test_receipt_more_than_a_week_back_needs_the_backdate_right() -> None:
+    old = NOW - timedelta(days=7, minutes=1)
+    refused = rules.plan_new_order(draft(Tier.STANDARD, received_at=old), NOW)
+    assert refusal(refused) == (RefusalKind.INVALID, "orders.received_too_far_back")
+    edge = NOW - timedelta(days=7)
+    assert isinstance(
+        rules.plan_new_order(draft(Tier.STANDARD, received_at=edge), NOW), rules.NewOrderPlan
+    )
+    allowed = rules.plan_new_order(draft(Tier.STANDARD, received_at=old, may_backdate=True), NOW)
+    assert isinstance(allowed, rules.NewOrderPlan)
+
+
+def test_receipt_before_the_year_2000_is_refused_even_with_the_backdate_right() -> None:
+    for year in (1, 1999):
+        early = datetime(year, 1, 1, tzinfo=UTC)
+        refused = rules.plan_new_order(
+            draft(Tier.STANDARD, received_at=early, may_backdate=True), NOW
+        )
+        assert refusal(refused) == (RefusalKind.INVALID, "orders.received_before_2000")
+        assert rules.check_received(early, NOW, True) is not None
+
+
 def test_the_pipeline_moves_forward_back_and_into_exceptions() -> None:
     targets = rules.allowed_targets(state("wip"), STATUSES)
     assert targets[:2] == ["search_qc", "search"]
@@ -151,7 +200,7 @@ def test_the_pipeline_moves_forward_back_and_into_exceptions() -> None:
         "search_qc",
         "wip",
     ]
-    assert set(targets[2:]) == set(EXCEPTIONS)
+    assert set(targets[2:]) == {*EXCEPTIONS, QUIET}
     assert rules.allowed_targets(state("upload"), STATUSES)[0] == "sent"
     assert "search" not in rules.allowed_targets(state("search"), STATUSES)
 
@@ -185,11 +234,34 @@ def test_leaving_a_stage_forward_finishes_it() -> None:
     assert result.start_stage is Stage.TYPING
 
 
-def test_moving_through_a_status_without_a_stage_finishes_nothing() -> None:
+def test_wip_means_search_started_so_it_does_not_finish_search() -> None:
     result = change(rules.move(state("search"), STATUSES, seen("search", "wip"), NOW))
-    assert (result.finish_stages, result.start_stage) == ((Stage.SEARCH,), None)
+    assert (result.finish_stages, result.reopen_stages) == ((), ())
+    assert result.start_stage is Stage.SEARCH
     qc = change(rules.move(state("wip"), STATUSES, seen("wip", "search_qc"), NOW))
-    assert (qc.finish_stages, qc.start_stage) == ((), Stage.SEARCH_QC)
+    assert (qc.finish_stages, qc.start_stage) == ((Stage.SEARCH,), Stage.SEARCH_QC)
+
+
+def test_upload_means_rts_uploading_so_it_does_not_finish_rts_and_sent_does() -> None:
+    result = change(rules.move(state("rts"), STATUSES, seen("rts", "upload"), NOW))
+    assert (result.finish_stages, result.reopen_stages) == ((), ())
+    assert result.start_stage is Stage.RTS
+    sent = change(rules.move(state("upload"), STATUSES, seen("upload", "sent"), NOW))
+    assert sent.finish_stages == tuple(Stage)
+
+
+def test_a_move_inside_one_stage_neither_finishes_nor_reopens_it() -> None:
+    back = change(rules.move(state("wip"), STATUSES, seen("wip", "search"), NOW))
+    assert (back.finish_stages, back.reopen_stages) == ((), ())
+    assert back.start_stage is Stage.SEARCH
+    upload_back = change(rules.move(state("upload"), STATUSES, seen("upload", "rts"), NOW))
+    assert (upload_back.finish_stages, upload_back.reopen_stages) == ((), ())
+
+
+def test_going_back_from_a_later_stage_into_wip_reopens_search() -> None:
+    result = change(rules.move(state("search_qc"), STATUSES, seen("search_qc", "wip"), NOW))
+    assert result.reopen_stages == tuple(Stage)
+    assert result.start_stage is Stage.SEARCH
 
 
 def test_a_backward_move_reopens_the_stages_from_there() -> None:
@@ -283,6 +355,49 @@ def test_leaving_an_exception_hands_the_pause_start_to_the_service_to_count() ->
     assert result.finish_stages == ()
 
 
+def test_a_non_pausing_exception_still_remembers_where_to_return_and_starts_no_pause() -> None:
+    result = change(rules.move(state("wip"), STATUSES, seen("wip", QUIET, "Why"), NOW))
+    assert (result.status, result.resume_status, result.paused_at) == (QUIET, "wip", None)
+    assert result.resumed_from is None
+    held = state(QUIET, resume="wip")
+    assert rules.allowed_targets(held, STATUSES)[0] == "wip"
+    back = change(rules.move(held, STATUSES, seen(QUIET, "wip"), NOW))
+    assert (back.status, back.resume_status, back.paused_at, back.resumed_from) == (
+        "wip",
+        None,
+        None,
+        None,
+    )
+
+
+def test_a_pausing_to_a_quiet_exception_ends_the_pause_and_keeps_the_way_back() -> None:
+    paused = NOW - timedelta(hours=3)
+    held = state("hold", resume="typing", paused=paused)
+    result = change(rules.move(held, STATUSES, seen("hold", QUIET, "Quiet now"), NOW))
+    assert (result.status, result.resume_status, result.paused_at) == (QUIET, "typing", None)
+    assert result.resumed_from == paused
+
+
+def test_a_quiet_to_a_pausing_exception_starts_the_pause_and_keeps_the_way_back() -> None:
+    held = state(QUIET, resume="typing")
+    result = change(rules.move(held, STATUSES, seen(QUIET, "hold", "Now stopped"), NOW))
+    assert (result.status, result.resume_status, result.paused_at) == ("hold", "typing", NOW)
+    assert result.resumed_from is None
+
+
+def test_pausing_to_pausing_keeps_the_running_pause_and_the_way_back() -> None:
+    paused = NOW - timedelta(hours=4)
+    held = state("hold", resume="typing", paused=paused)
+    result = change(rules.move(held, STATUSES, seen("hold", "doc_req", "Docs"), NOW))
+    assert (result.resume_status, result.paused_at, result.resumed_from) == ("typing", paused, None)
+
+
+def test_returning_to_the_main_chain_clears_the_way_back() -> None:
+    held = state(QUIET, resume="wip")
+    result = change(rules.move(held, STATUSES, seen(QUIET, "wip"), NOW))
+    assert result.resume_status is None
+
+
 def test_cancel_needs_a_reason_and_is_terminal() -> None:
     assert refusal(rules.cancel(state("wip"), STATUSES, seen("wip"))) == (
         RefusalKind.INVALID,
@@ -324,7 +439,8 @@ def test_only_a_sent_order_reopens_and_only_with_a_reason() -> None:
 def test_reopening_returns_to_the_last_main_status_by_default() -> None:
     result = change(rules.reopen(state("sent"), STATUSES, seen("sent", reason="Wrong file")))
     assert result.status == "upload"
-    assert result.reopen_stages == ()
+    assert result.reopen_stages == (Stage.RTS,)
+    assert result.start_stage is Stage.RTS
     assert result.paused_at is None
 
 

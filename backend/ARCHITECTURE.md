@@ -1371,6 +1371,35 @@ the working weekdays, read in `client_tz`, minus the `client` holidays; `staff` 
 move a deadline. A pause counts the working time between `paused_at` and the move out, so a
 weekend hold costs nothing in business mode and its wall time in the round-the-clock mode.
 
+Pausing and returning are two separate things on an order. `resume_status_code` is set whenever
+an order moves from the main chain into any exception status, is kept while it moves from one
+exception to another, and is cleared only on a return to the main chain, so an exception whose
+`pauses_clock` is off never strands the order. `paused_at` is the pause: entering a pausing status
+from a non-pausing one starts it, leaving for a non-pausing status ends it and credits the time,
+and moving between two pausing statuses leaves it running.
+
+The credit is worked out with the clock in force when the pause started. Starting a pause stores
+that clock (mode, business hours, working days, client holidays and zone) in `orders.pause_clock`;
+the resume reads the working time and pushes `due_at` and the unfinished checkpoints with that
+snapshot, so changing the settings or the holiday list during a pause cannot change what it
+costs. `orders.paused_working_seconds` adds up every credited pause; the SLA standing subtracts
+it from both the time used and the window, so a long hold does not make an order look at risk.
+A window of no working time reads as on track until the order is late.
+
+An order is dated in one zone: the client's own `clients.timezone` (it defaults to New York).
+The rate card is chosen by the order's receipt day in that zone, the due date, the checkpoints
+and the standing use the same zone, and the zone is stored as `orders.deadline_zone` so a later
+change to the client does not move deadlines already promised. The company `client_tz` still
+sets the zone shown with the clock settings and the zone of the holiday calendar. Arithmetic on
+instants is always done in UTC, so a value that carries a zone cannot shift an hour across a DST
+change. `received_at` may be at most 7 days back unless the caller holds `orders.backdate`, can
+never be before 2000, and can never be in the future.
+
+A stage finishes when the order enters a status that belongs to a later stage, or Sent. WIP
+(search started) belongs to Search and Upload (RTS uploading) belongs to RTS, so moving
+Search to WIP or RTS to Upload finishes nothing, and Search finishes on entering Search QC. A
+move back into an earlier stage reopens that stage and every later one.
+
 ### Rounding
 
 Every rounding in a rule names its rule from `core.money`:

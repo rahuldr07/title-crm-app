@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -55,6 +55,7 @@ def _breakdown(
         "promise_hours": promise.hours,
         "turnaround_hours": plan.turnaround_hours,
         "clock": calendar.clock.mode.value,
+        "zone": calendar.zone.key,
     }
 
 
@@ -62,6 +63,10 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
     ctx.require("orders.create")
     await ctx.set_command("orders.create")
     received_at = body.received_at or ctx.now
+    late = rules.check_received(received_at, ctx.now, "orders.backdate" in ctx.capabilities)
+    if late is not None:
+        raise refused(late)
+    received_at = received_at.astimezone(UTC)
     if body.county_id is not None:
         await require_county(ctx, body.county_id)
     found = await quote(ctx, body.client_id, body.product_id, body.tier.value, received_at)
@@ -77,12 +82,13 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
             fee=found.price,
             received_at=received_at,
             statuses=await load_statuses(ctx),
+            may_backdate="orders.backdate" in ctx.capabilities,
         ),
         ctx.now,
     )
     if isinstance(plan, Refusal):
         raise refused(plan)
-    calendar = await load_calendar(ctx)
+    calendar = (await load_calendar(ctx)).in_zone(found.timezone)
     due_at = calendar.due_at(received_at, plan.turnaround_hours)
     made = Order(
         tenant_id=ctx.tenant_id,
@@ -101,6 +107,7 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
         promise_hours=promise.hours,
         turnaround_hours=plan.turnaround_hours,
         due_at=due_at,
+        deadline_zone=found.timezone,
         rate_card_id=found.rate_card_id,
         fee=plan.fee,
         fee_breakdown=_breakdown(plan, found, promise, body.tier, calendar),
@@ -154,11 +161,17 @@ async def _apply(
     before = order.status_code
     order.status_code = change.status
     order.resume_status_code = change.resume_status
+    live = (await load_calendar(ctx)).in_zone(order.deadline_zone)
+    calendar = live.under(order.pause_clock) if change.resumed_from is not None else live
+    if order.paused_at is None and change.paused_at is not None:
+        order.pause_clock = live.snapshot()
+    if change.paused_at is None:
+        order.pause_clock = None
     order.paused_at = change.paused_at
-    calendar = await load_calendar(ctx)
     paused_for = timedelta(0)
     if change.resumed_from is not None:
         paused_for = calendar.working_between(change.resumed_from, ctx.now)
+        order.paused_working_seconds += int(paused_for.total_seconds())
     previous_due = order.due_at
     order.due_at = calendar.push(change.due_at, paused_for) if paused_for else change.due_at
     shifted = order.due_at != previous_due
@@ -186,7 +199,7 @@ async def _apply(
         data=data,
     )
     await ctx.db.flush()
-    return await present(ctx, order, calendar)
+    return await present(ctx, order, live)
 
 
 async def _touch_stages(

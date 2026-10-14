@@ -52,6 +52,7 @@ ADMIN = LEAD | {
     "orders.move",
     "orders.cancel",
     "orders.reopen",
+    "orders.backdate",
     "pricing",
 }
 

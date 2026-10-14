@@ -1,3 +1,4 @@
+from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy import Select, select
@@ -9,7 +10,7 @@ from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.models import Order, OrderEvent, OrderStage
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import EventOut, OrderDetail, OrderOut, StageOut
-from titlecrm.modules.sla import SlaCalendar, load_calendar
+from titlecrm.modules.sla import Moments, SlaCalendar, load_calendar
 
 STAGE_ORDER = list(Stage)
 
@@ -65,8 +66,15 @@ def shape(
         standing=rules.standing(order.status_code, order.paused_at, order.due_at, ctx.now),
         sla_standing=None
         if order.status_code == rules.CANCELED
-        else calendar.standing(
-            ctx.now, order.received_at, order.due_at, order.paused_at, order.delivered_at
+        else calendar.in_zone(order.deadline_zone).standing(
+            Moments(
+                ctx.now,
+                order.received_at,
+                order.due_at,
+                order.paused_at,
+                timedelta(seconds=order.paused_working_seconds),
+            ),
+            order.delivered_at,
         ),
         property_street=order.property_street,
         property_city=order.property_city,
@@ -79,7 +87,7 @@ def shape(
         due_at=order.due_at,
         paused_at=order.paused_at,
         delivered_at=order.delivered_at,
-        rate_card_id=order.rate_card_id,
+        rate_card_id=order.rate_card_id if priced else None,
         fee=order.fee if priced else None,
         fee_breakdown=order.fee_breakdown if priced else None,
         cancelled_at=order.cancelled_at,

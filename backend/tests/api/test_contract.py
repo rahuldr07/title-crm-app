@@ -40,7 +40,8 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                     "|invite/accept$|recovery/complete$|second-factor-reset/complete$|password$"
                     "|email-change/confirm$|sign-ins$|security-events$)"
                     "|counties/(add$|[^/]+/(change$|links/(add$|[^/]+/change$)))"
-                    "|permissions/changes|sla/(settings/change|splits/set)$|audit/entries$|orders$)"
+                    "|permissions/changes|sla/(settings/change|splits/set)$|audit/entries$"
+                    "|orders$|orders/add$)"
                 ),
                 "checks": {
                     "positive_data_acceptance": {

@@ -248,3 +248,50 @@ async def test_two_invites_at_once_cannot_both_take_the_last_seat(
             {"id": tenant},
         ).scalar_one()
     assert holding == 2
+
+
+def status_by_code(http: TestClient, code: str) -> dict[str, Any]:
+    return next(row for row in http.get("/api/statuses").json() if row["code"] == code)
+
+
+def test_status_flags_are_refused_where_they_would_break_the_pipeline(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    app, http = served
+    act_as(app, tenant, "settings.workflow.view", "settings.workflow.manage")
+
+    def change(code: str, **flags: bool) -> Any:
+        return http.post(f"/api/statuses/{status_by_code(http, code)['id']}/change", json=flags)
+
+    for code in ("sent", "canceled"):
+        assert problem(change(code, pauses_clock=True)) == (422, "company.status_locked")
+        assert problem(
+            change(code, needs_reason=not status_by_code(http, code)["needs_reason"])
+        ) == (
+            422,
+            "company.status_locked",
+        )
+    assert problem(change("wip", pauses_clock=True)) == (422, "company.main_status_cannot_pause")
+    assert change("wip", pauses_clock=False).status_code == 200
+    assert (
+        change("sent", needs_reason=status_by_code(http, "sent")["needs_reason"]).status_code == 200
+    )
+    renamed = http.post(
+        f"/api/statuses/{status_by_code(http, 'sent')['id']}/change", json={"name": "Delivered"}
+    )
+    assert renamed.status_code == 200
+    assert change("wip", needs_reason=True).status_code == 200
+    assert change("hold", pauses_clock=False, needs_reason=False).status_code == 200
+    assert status_by_code(http, "hold")["pauses_clock"] is False
+    assert status_by_code(http, "sent")["pauses_clock"] is False
+    assert status_by_code(http, "wip")["pauses_clock"] is False
+
+
+def test_a_company_without_its_settings_row_gets_a_clear_refusal(
+    served: tuple[FastAPI, TestClient], tenant: UUID, owner: Engine
+) -> None:
+    app, http = served
+    act_as(app, tenant, "company.view")
+    with owner.begin() as db:
+        db.execute(text("DELETE FROM company_settings WHERE tenant_id = :t"), {"t": tenant})
+    assert problem(http.get(COMPANY)) == (409, "company.settings_missing")

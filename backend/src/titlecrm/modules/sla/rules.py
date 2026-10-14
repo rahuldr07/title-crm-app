@@ -58,6 +58,7 @@ class Moments:
     received: datetime
     due: datetime
     paused_at: datetime | None
+    paused: timedelta = timedelta(0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,7 +164,7 @@ def add_working_time(
     if span < timedelta(0):
         raise ValueError("a span to add cannot be negative")
     if clock.mode is ClockMode.ALWAYS or span == timedelta(0):
-        return (start + span).astimezone(UTC)
+        return start.astimezone(UTC) + span
     if (found := check_clock(clock)) is not None:
         raise ValueError(found.detail)
     remaining = span
@@ -200,6 +201,7 @@ def working_time_between(
     holidays: frozenset[date],
     zone: ZoneInfo,
 ) -> timedelta:
+    begin, end = begin.astimezone(UTC), end.astimezone(UTC)
     if end <= begin:
         return timedelta(0)
     if clock.mode is ClockMode.ALWAYS:
@@ -237,6 +239,10 @@ def standing(moments: Moments, at_risk_bps: int, calendar: Calendar) -> SlaStand
     received = moments.received
     window = working_time_between(received, moments.due, c.clock, c.holidays, c.zone)
     used = working_time_between(received, moments.now, c.clock, c.holidays, c.zone)
+    window = max(window - moments.paused, timedelta(0))
+    used = max(used - moments.paused, timedelta(0))
+    if window == timedelta(0):
+        return SlaStanding.ON_TRACK
     if used // MICROSECOND * FULL >= at_risk_bps * (window // MICROSECOND):
         return SlaStanding.AT_RISK
     return SlaStanding.ON_TRACK
