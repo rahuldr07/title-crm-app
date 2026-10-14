@@ -12,6 +12,7 @@ SELF_SCOPED = {"tenants": "id"}
 GLOBAL = {"capabilities"}
 VIEWS = {"capability_sources": "read", "effective_capabilities": "read"}
 DEFINERS = {
+    "purge_logs",
     "provision_tenant",
     "claim_due_schedules",
     "advance_schedule",

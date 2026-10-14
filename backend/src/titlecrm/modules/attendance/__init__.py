@@ -1,2 +1,3 @@
+from titlecrm.modules.attendance.privacy import export_person as export_person
 from titlecrm.modules.attendance.queries import available_on as available_on
 from titlecrm.modules.attendance.queries import extra_work as extra_work
