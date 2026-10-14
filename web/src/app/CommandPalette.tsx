@@ -10,17 +10,20 @@ export function CommandPalette({
   onOpenChange,
   landing,
   onHelp,
+  enabled,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   landing: RefObject<HTMLElement | null>
   onHelp: () => void
+  enabled: boolean
 }) {
   const { me } = useSession()
   const navigate = useGo()
   const helpNext = useRef(false)
 
   useEffect(() => {
+    if (!enabled) return
     const onKey = (e: KeyboardEvent) => {
       if (!isPaletteKey(e)) return
       e.preventDefault()
@@ -29,7 +32,7 @@ export function CommandPalette({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onOpenChange])
+  }, [open, onOpenChange, enabled])
 
   return (
     <Palette

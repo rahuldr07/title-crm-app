@@ -7,6 +7,9 @@ import { roleName } from '@/domain/auth/permissions'
 import { COMPANY_NAME, LOGO_HEIGHT } from '@/data/brand'
 import { initials } from '@/shared/lib/format'
 import { log } from '@/shared/lib/log'
+import { AppError } from '@/shared/lib/errors'
+import { FormAlert } from '@/shared/ui/Form'
+import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { ArrowIcon, LockIcon, Street } from './SignInArt'
 import { Mark } from './Mark'
 
@@ -15,12 +18,16 @@ export function SignOutCard() {
   const navigate = useGo()
   const stageName = useStageName()
   const [leaving, setLeaving] = useState(false)
+  const alert = useFormAlert()
 
   const leave = async () => {
     setLeaving(true)
+    alert.clear()
     try {
       await signOut()
       navigate({ to: '/signin', replace: true })
+    } catch (error) {
+      alert.fail(error instanceof AppError ? `${error.message} You are still signed in.` : 'Sign-out did not go through. You are still signed in.')
     } finally {
       setLeaving(false)
     }
@@ -52,6 +59,7 @@ export function SignOutCard() {
           You {can('all') ? 'can' : 'cannot'} see every order, and {can('pricing') ? 'can' : 'cannot'} see pricing
           and invoices. Your role decides which screens exist at all.
         </p>
+        <FormAlert alert={alert} title="Could not sign you out" margin={0} />
         <Press
           className="si-submit"
           label={leaving ? 'Signing out…' : 'Sign out'}

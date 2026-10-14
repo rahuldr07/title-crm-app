@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { IconButton, Press } from '@/shared/ui/Button'
 import { Checkbox, Input } from '@/shared/ui/Controls'
 import { Field, Form, FormAlert } from '@/shared/ui/Form'
@@ -12,11 +11,11 @@ import { ArrowIcon, EyeIcon, LockIcon, MailIcon } from './SignInArt'
 import { CodeBoxes } from './CodeBoxes'
 import { signInSchema } from './signInSchema'
 import {
-  CODE_LENGTH,
   RESEND_SECONDS,
   companiesIn,
   companyLabel,
   maskEmail,
+  isComplete,
   nextStage,
   noService,
   sentence,
@@ -38,11 +37,13 @@ export function PasswordStep({
   onStage,
   onNoService,
   onSignedIn,
+  serverAnswered,
 }: {
   company: string
   onStage: (stage: Stage, values: Values) => void
   onNoService: (values: Values) => Promise<string | null>
   onSignedIn: () => Promise<void>
+  serverAnswered: boolean
 }) {
   const form = useZodForm(signInSchema, { email: '', password: '', remember: false })
   const busy = form.formState.isSubmitting
@@ -52,25 +53,35 @@ export function PasswordStep({
 
   const submit = async (values: Values) => {
     alert.clear()
+    let step: Awaited<ReturnType<typeof signIn>>
     try {
-      const step = await signIn(values.email.trim(), values.password, values.remember)
-      if (step === 'signed_in') return await onSignedIn()
-      onStage(nextStage(step, values.email.trim()), values)
+      step = await signIn(values.email.trim(), values.password, values.remember)
     } catch (error) {
       const companies = companiesIn(error)
       if (companies.length) return onStage({ kind: 'company', companies }, values)
-      if (noService(error)) {
+      if (noService(error, serverAnswered)) {
         const refused = await onNoService(values)
         if (refused) alert.fail(refused)
         return
       }
       alert.fail(sentence(error, 'That email and password did not match.'))
+      return
+    }
+    await finish(step, values)
+  }
+
+  const finish = async (step: Awaited<ReturnType<typeof signIn>>, values: Values) => {
+    if (step !== 'signed_in') return onStage(nextStage(step, values.email.trim()), values)
+    try {
+      await onSignedIn()
+    } catch (error) {
+      alert.fail(sentence(error, 'You are signed in, but your account could not be read. Try again in a moment.'))
     }
   }
 
   return (
     <>
-      <h2 className="si-welcome">Welcome back</h2>
+      <h2 className="si-welcome" tabIndex={-1}>Welcome back</h2>
       <p className="si-sub">Sign in to your {company} workspace</p>
       <Form form={form} onSubmit={handled(submit)} className="si-form" guard={false}>
         <Field label="Work Email" id="si-email" name="email">
@@ -140,8 +151,8 @@ export function CompanyStep({
     setBusy(company)
     try {
       const step = await signIn(values.email.trim(), values.password, values.remember, company)
-      if (step === 'signed_in') return await onSignedIn()
-      onStage(nextStage(step, values.email.trim()))
+      if (step === 'signed_in') await onSignedIn()
+      else onStage(nextStage(step, values.email.trim()))
     } catch (error) {
       alert.fail(sentence(error, 'That company would not sign you in. Try again.'))
     } finally {
@@ -151,7 +162,7 @@ export function CompanyStep({
 
   return (
     <>
-      <h2 className="si-welcome">Choose a workspace</h2>
+      <h2 className="si-welcome" tabIndex={-1}>Choose a workspace</h2>
       <p className="si-sub">{values.email} belongs to more than one company.</p>
       <ul className="si-pick">
         {companies.map((company) => (
@@ -186,10 +197,10 @@ export function CodeStep({
   onBack: () => void
   onSignedIn: () => Promise<void>
 }) {
-  const queryClient = useQueryClient()
   const alert = useFormAlert()
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
+  const working = useRef(false)
   const [sends, setSends] = useState(1)
   const [left, setLeft] = useState(RESEND_SECONDS)
 
@@ -199,17 +210,24 @@ export function CodeStep({
   }, [sends])
 
   const confirm = async (value: string) => {
-    if (value.length !== CODE_LENGTH || busy) return
+    if (!isComplete(value) || working.current) return
+    working.current = true
     alert.clear()
     setBusy(true)
+    let accepted = false
     try {
       await confirmEmailCode(value)
-      await queryClient.resetQueries()
+      accepted = true
       await onSignedIn()
     } catch (error) {
-      setCode('')
-      alert.fail(sentence(error, 'That code did not match. Try again.'))
+      if (!accepted) setCode('')
+      alert.fail(
+        accepted
+          ? sentence(error, 'You are signed in, but your account could not be read. Try again in a moment.')
+          : sentence(error, 'That code did not match. Try again.'),
+      )
     } finally {
+      working.current = false
       setBusy(false)
     }
   }
@@ -231,7 +249,7 @@ export function CodeStep({
       <div className="si-badge" aria-hidden="true">
         <MailIcon />
       </div>
-      <h2 className="si-welcome">Check your email</h2>
+      <h2 className="si-welcome" tabIndex={-1}>Check your email</h2>
       <p className="si-sub">
         This browser is new to your account, so we sent a 6-digit code to <b className="si-strong">{maskEmail(email)}</b>.
       </p>
@@ -245,7 +263,7 @@ export function CodeStep({
       >
         <CodeBoxes value={code} onChange={setCode} onComplete={(value) => void confirm(value)} disabled={busy} invalid={!!alert.fault} />
         <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-        <Press submit className="si-submit" label={busy ? 'Checking…' : 'Verify and sign in'} disabled={busy || code.length !== CODE_LENGTH}>
+        <Press submit className="si-submit" label={busy ? 'Checking…' : 'Verify and sign in'} disabled={busy || !isComplete(code)}>
           {busy ? <span className="si-spin" aria-hidden="true" /> : null}
           {busy ? 'Checking…' : 'Verify and sign in'}
         </Press>
@@ -275,7 +293,7 @@ export function FactorStep({ onBack }: { onBack: () => void }) {
       <div className="si-badge" aria-hidden="true">
         <LockIcon />
       </div>
-      <h2 className="si-welcome">One more step</h2>
+      <h2 className="si-welcome" tabIndex={-1}>One more step</h2>
       <p className="si-sub">
         Your account uses an authenticator app or a passkey. Signing in with those comes to this screen
         soon; until then, ask your administrator to reset your second factors.

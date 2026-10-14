@@ -5,9 +5,10 @@ import { otherDialogOpen, singleKeysOn, typingIn, type SingleKey } from '@/share
 export type ShortcutKeys = Partial<Record<SingleKey, () => void>>
 
 export function useShortcuts(keys: ShortcutKeys) {
-  const { me } = useSession()
+  const { me, authState } = useSession()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (authState === 'locked') return
       const run = keys[e.key as SingleKey]
       if (!run || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return
       if (!singleKeysOn(me.id) || typingIn(document.activeElement) || otherDialogOpen()) return
@@ -16,5 +17,5 @@ export function useShortcuts(keys: ShortcutKeys) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [keys, me.id])
+  }, [keys, me.id, authState])
 }

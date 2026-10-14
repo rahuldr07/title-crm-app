@@ -11,6 +11,7 @@ import { RouteError } from './RouteError'
 import { NotFound } from './NotFound'
 import { RoutePending } from './RoutePending'
 import { useDateFormat } from '@/shared/hooks/useDateFormat'
+import { safeNext } from '@/shared/lib/nextPath'
 
 const rootRoute = createRootRoute({
   component: AppShell,
@@ -174,10 +175,8 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/signin',
     validateSearch: (search: Record<string, unknown>): { next?: string } => {
-      const next = search.next
-      return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//')
-        ? { next }
-        : {}
+      const next = safeNext(search.next)
+      return next ? { next } : {}
     },
     component: page(() => import('@/features/auth/sign-in/SignInPage')),
   }),

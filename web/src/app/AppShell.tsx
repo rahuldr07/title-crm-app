@@ -100,7 +100,7 @@ export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const current = routeIdOf(pathname)
   const { authState, setNavOpen, tenant, can } = useSession()
-  const { openModal } = useUi()
+  const { openModal, closeAll } = useUi()
   useCoverageServer()
   useBookServer()
   useSlaServer()
@@ -139,8 +139,19 @@ export function AppShell() {
 
   const signedIn = (authState === 'authenticated' || authState === 'demo' || authState === 'locked') && !LINK_ROUTES.has(pathname)
   const locked = authState === 'locked'
+  const wasLocked = useRef(false)
+
+  useEffect(() => {
+    if (locked && !wasLocked.current) {
+      closeAll()
+      setPalette(false)
+      setOpen(false)
+    }
+    wasLocked.current = locked
+  }, [locked, closeAll, setOpen])
+
   const help = useCallback(() => openModal({ title: 'Keyboard shortcuts', body: <ShortcutHelp /> }), [openModal])
-  useShortcuts(signedIn ? { '?': help } : {})
+  useShortcuts(signedIn && !locked ? { '?': help } : {})
   useTitlePart('workspace', signedIn ? tenant.name : undefined)
   const bottomNav = drawer.offCanvas && !can('all')
   const side = <Sidebar current={current} drawer={drawer} onClose={() => setOpen(false)} />
@@ -150,6 +161,7 @@ export function AppShell() {
       <RequireAuth>
         {signedIn ? (
           <div className="app">
+            <div className="contents" inert={locked}>
             <Anchor
               href="#main"
               className="skip"
@@ -176,7 +188,7 @@ export function AppShell() {
             ) : (
               side
             )}
-            <div className="main" inert={drawer.open || locked}>
+            <div className="main" inert={drawer.open}>
               <TopBar
                 current={current}
                 drawer={drawer}
@@ -202,7 +214,8 @@ export function AppShell() {
                   }}
                 /> : null}
             </div>
-            <CommandPalette open={palette} onOpenChange={setPalette} landing={main} onHelp={help} />
+            <CommandPalette open={palette && !locked} onOpenChange={setPalette} landing={main} onHelp={help} enabled={!locked} />
+            </div>
             {locked ? <LockScreen /> : null}
           </div>
         ) : (

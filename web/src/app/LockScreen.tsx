@@ -9,13 +9,13 @@ import { AppError } from '@/shared/lib/errors'
 import { useGo } from '@/shared/hooks/useGo'
 
 export function LockScreen() {
-  const { account, signOut } = useSession()
+  const { identity, signOut } = useSession()
   const queryClient = useQueryClient()
   const navigate = useGo()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [fault, setFault] = useState<string | null>(null)
-  const name = account?.name ?? ''
+  const name = identity?.name ?? ''
   const first = name.split(' ')[0] ?? ''
 
   const submit = async () => {
@@ -29,7 +29,7 @@ export function LockScreen() {
     } catch (error) {
       const ended = error instanceof AppError && error.status === 401
       if (ended) {
-        await signOut()
+        await signOut().catch(() => null)
         navigate({ to: '/signin', replace: true })
         return
       }
@@ -78,7 +78,9 @@ export function LockScreen() {
         <Press
           className="si-back"
           onClick={() => {
-            void signOut().then(() => navigate({ to: '/signin', replace: true }))
+            signOut()
+              .then(() => navigate({ to: '/signin', replace: true }))
+              .catch(() => setFault('Could not sign out. Check your connection and try again.'))
           }}
         >
           {first ? `Not ${first}? Sign out` : 'Sign out instead'}

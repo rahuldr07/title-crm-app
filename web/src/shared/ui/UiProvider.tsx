@@ -29,6 +29,7 @@ interface UiValue {
   guard: Guard
   openModal: (spec: ModalSpec) => void
   closeModal: () => void
+  closeAll: () => void
   confirmLeave: () => Promise<boolean>
   toast: (message: string) => void
 }
@@ -83,9 +84,15 @@ export function UiProvider({ children }: { children: ReactNode }) {
     })
   }, [confirmLeave])
 
+  const closeAll = useCallback(() => {
+    guard.current = null
+    setModal(null)
+    for (const layer of layers) layer.close()
+  }, [layers])
+
   const value = useMemo<UiValue>(
-    () => ({ modal, layers, guard, openModal: setModal, closeModal, confirmLeave, toast }),
-    [modal, layers, closeModal, confirmLeave],
+    () => ({ modal, layers, guard, openModal: setModal, closeModal, closeAll, confirmLeave, toast }),
+    [modal, layers, closeModal, closeAll, confirmLeave],
   )
 
   return <UiContext value={value}>{children}</UiContext>

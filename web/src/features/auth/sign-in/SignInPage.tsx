@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useGo } from '@/shared/hooks/useGo'
@@ -7,6 +7,8 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { COMPANY_NAME } from '@/data/brand'
 import { can as capabilityOf, mayVisit, roleName } from '@/domain/auth/permissions'
+import { fetchAccount } from '@/domain/auth/auth.api'
+import { capabilitiesFor, landingFor } from '@/domain/auth/serverCaps'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { ADMIN_EMAIL } from '@/domain/auth/credentials'
 import { signInOnSeed } from '@/domain/auth/seedSession'
@@ -38,7 +40,7 @@ function Steps({ stage }: { stage: Stage }) {
 }
 
 export default function SignIn() {
-  const { authState, serverAnswered, signInAs, refreshAccount } = useSession()
+  const { authState, serverAnswered, signInAs } = useSession()
   useTitlePart('page', authState === 'anonymous' || authState === 'locked' ? 'Sign in' : 'Sign out')
   const { toast } = useUi()
   const navigate = useGo()
@@ -46,6 +48,14 @@ export default function SignIn() {
   const next = useRouterState({ select: (s) => (s.location.search as { next?: string }).next })
   const [stage, setStage] = useState<Stage>({ kind: 'password' })
   const [values, setValues] = useState<Values | null>(null)
+  const heading = useRef<HTMLDivElement>(null)
+  const was = useRef(stage.kind)
+
+  useEffect(() => {
+    if (was.current === stage.kind) return
+    was.current = stage.kind
+    if (stage.kind !== 'code') heading.current?.querySelector<HTMLElement>('h2')?.focus()
+  }, [stage.kind])
 
   const landing = (personId: string) => {
     const person = personById(personId)
@@ -55,9 +65,9 @@ export default function SignIn() {
   }
 
   const signedIn = async () => {
-    await queryClient.resetQueries()
-    await refreshAccount()
-    navigate({ to: next ?? '/dash', replace: true })
+    await queryClient.resetQueries({ predicate: (q) => q.queryKey[0] !== 'account' })
+    const account = await queryClient.fetchQuery({ queryKey: ['account'], queryFn: fetchAccount, staleTime: 0 })
+    navigate({ to: landingFor(capabilitiesFor(account.capabilities), next), replace: true })
   }
 
   const onSeed = async ({ email, password }: Values): Promise<string | null> => {
@@ -83,11 +93,12 @@ export default function SignIn() {
             <Mark height={88} crop={220} />
           </div>
           <Steps stage={stage} />
-          <div className="si-stage" key={stage.kind}>
+          <div className="si-stage" key={stage.kind} ref={heading}>
             {stage.kind === 'password' ? (
               <PasswordStep
                 company={COMPANY_NAME}
                 onNoService={onSeed}
+                serverAnswered={serverAnswered}
                 onSignedIn={signedIn}
                 onStage={(to, typed) => {
                   setValues(typed)

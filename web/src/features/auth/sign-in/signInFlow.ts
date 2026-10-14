@@ -18,8 +18,8 @@ export const companiesIn = (error: unknown): string[] =>
         .filter(Boolean)
     : []
 
-export const noService = (error: unknown): boolean =>
-  !(error instanceof AppError) || ['network', 'timeout', 'notFound', 'server'].includes(error.kind)
+export const noService = (error: unknown, serverAnswered: boolean): boolean =>
+  !serverAnswered && error instanceof AppError && error.status === 0
 
 export function sentence(error: unknown, fallback: string): string {
   if (!(error instanceof AppError)) return fallback
@@ -44,7 +44,41 @@ export const nextStage = (step: SignInStep, email: string): Stage => {
   return { kind: 'factor' }
 }
 
-export const digitsOnly = (raw: string): string => raw.replace(/\D/g, '').slice(0, CODE_LENGTH)
+export const digitsOnly = (raw: string): string => raw.normalize('NFKC').replace(/\D/g, '').slice(0, CODE_LENGTH)
+
+const BLANK = ' '
+
+const cellsOf = (code: string): string[] =>
+  Array.from({ length: CODE_LENGTH }, (_, i) => (/^\d$/.test(code[i] ?? '') ? (code[i] ?? BLANK) : BLANK))
+
+const joined = (cells: string[]): string => cells.join('').trimEnd()
+
+export const isComplete = (code: string): boolean => /^\d+$/.test(code) && code.length === CODE_LENGTH
+
+export const digitAt = (code: string, index: number): string => (/^\d$/.test(code[index] ?? '') ? (code[index] ?? '') : '')
+
+export interface CodeEdit {
+  code: string
+  at: number
+}
+
+export function editCode(code: string, index: number, raw: string, typing = true): CodeEdit {
+  const cells = cellsOf(code)
+  const old = cells[index] ?? BLANK
+  let digits = digitsOnly(raw)
+  if (!digits) return { code, at: index }
+  if (typing && digits.length === 2 && old !== BLANK) digits = digits[0] === old ? (digits[1] ?? '') : (digits[0] ?? '')
+  const start = digits.length >= CODE_LENGTH ? 0 : index
+  for (let i = 0; i < digits.length && start + i < CODE_LENGTH; i++) cells[start + i] = digits[i] ?? BLANK
+  return { code: joined(cells), at: Math.min(start + digits.length, CODE_LENGTH - 1) }
+}
+
+export function clearCode(code: string, index: number): CodeEdit {
+  const cells = cellsOf(code)
+  const cut = cells[index] !== BLANK ? index : Math.max(0, index - 1)
+  cells[cut] = BLANK
+  return { code: joined(cells), at: cut }
+}
 
 export function maskEmail(email: string): string {
   const [user = '', domain = ''] = email.split('@')
