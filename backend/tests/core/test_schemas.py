@@ -1,11 +1,12 @@
 import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Annotated
 
 import pytest
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
-from titlecrm.core.schemas import Day, Instant, Money, MonthKey
+from titlecrm.core.schemas import Day, Instant, Money, MonthKey, Text
 
 
 class Sample(BaseModel):
@@ -92,3 +93,13 @@ def test_money_is_a_string_in_the_contract() -> None:
     schema = Sample.model_json_schema()["properties"]["fee"]
     assert schema["type"] == "string"
     assert schema["pattern"].startswith("^-?")
+
+
+class Contact(BaseModel):
+    email: Annotated[Text, Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+
+
+def test_a_narrower_pattern_still_refuses_a_null_character() -> None:
+    with pytest.raises(ValidationError):
+        Contact.model_validate({"email": "0@0.\x00"})
+    assert Contact.model_validate({"email": "a@b.co"}).email == "a@b.co"
