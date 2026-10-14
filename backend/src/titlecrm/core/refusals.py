@@ -52,9 +52,33 @@ async def log_refusal(
         tenant_id=who.tenant_id,
         session_id=who.session_id,
         request_id=request_id(request) or who.request_id,
+        impersonation=who.impersonation,
     )
     try:
         async with transaction(engine, own) as ctx:
             await record(ctx, kind, who.user_id, detail)
     except Exception:
         log.exception("could not log the refused request %s", own.request_id)
+
+
+async def log_impersonated(engine: AsyncEngine, request: Request, who: RequestContext) -> None:
+    if who.user_id is None or who.tenant_id is None or request.headers.get("x-poll") == "1":
+        return
+    own = RequestContext(
+        scope=Scope.TENANT,
+        actor=who.actor,
+        tenant_id=who.tenant_id,
+        session_id=who.session_id,
+        request_id=request_id(request) or who.request_id,
+        impersonation=who.impersonation,
+    )
+    try:
+        async with transaction(engine, own) as ctx:
+            await record(
+                ctx,
+                "impersonation.action",
+                who.user_id,
+                {"route": route_of(request), "method": request.method},
+            )
+    except Exception:
+        log.exception("could not log the support action %s", own.request_id)

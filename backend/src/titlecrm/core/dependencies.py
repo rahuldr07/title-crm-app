@@ -8,11 +8,11 @@ from uuid import UUID, uuid7
 import structlog
 from fastapi import Depends, Request
 
-from titlecrm.core.context import RequestContext, Resolved, Scope, UserActor
+from titlecrm.core.context import Impersonation, RequestContext, Resolved, Scope, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Problem, Unauthorized
 from titlecrm.core.middleware import request_id
-from titlecrm.core.refusals import log_refusal
+from titlecrm.core.refusals import log_impersonated, log_refusal
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +25,7 @@ class Identity:
     passkey_session: bool = False
     withheld: frozenset[str] = frozenset()
     second_factor_required: bool = True
+    impersonation: Impersonation | None = None
 
 
 type Resolve = Callable[[RequestContext], Awaitable[Resolved]]
@@ -44,6 +45,7 @@ def _context(request: Request, who: Identity) -> RequestContext:
         passkey_session=who.passkey_session,
         second_factor_required=who.second_factor_required,
         withheld=who.withheld,
+        impersonation=who.impersonation,
         request_id=request_id(request) or f"req_{uuid7().hex}",
     )
 
@@ -79,6 +81,9 @@ async def _scoped(
     except Problem as refusal:
         await log_refusal(request.app.state.engine, request, opened, refusal)
         raise
+    finally:
+        if opened.impersonation is not None:
+            await log_impersonated(request.app.state.engine, request, opened)
 
 
 async def _command(

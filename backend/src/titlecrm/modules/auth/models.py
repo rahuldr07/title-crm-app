@@ -46,6 +46,7 @@ class AccountSession(CompanyRecord):
     __table_args__ = company_table_args(
         ForeignKeyConstraint(["tenant_id", "account_id"], ["accounts.tenant_id", "accounts.id"]),
         Index("ix_account_sessions_token_hash", "token_hash"),
+        CheckConstraint("impersonation IS NULL OR method = 'impersonation'", name="impersonation"),
         CheckConstraint(
             "revoked_reason IS NULL OR revoked_reason IN ("
             + ", ".join(f"'{reason.value}'" for reason in RevokedBecause)
@@ -69,6 +70,7 @@ class AccountSession(CompanyRecord):
     device: Mapped[str | None]
     remember: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     revoked_reason: Mapped[str | None]
+    impersonation: Mapped[dict[str, Any] | None]
 
 
 class LoginChallenge(CompanyRecord):
@@ -297,3 +299,18 @@ class SecondFactorReset(CompanyRecord):
     expires_at: Mapped[datetime]
     completed_at: Mapped[datetime | None]
     cancelled_at: Mapped[datetime | None]
+
+
+class SupportAccessGrant(CompanyRecord):
+    __tablename__ = "support_access_grants"
+    __table_args__ = company_table_args(
+        ForeignKeyConstraint(["tenant_id", "granted_by"], ["accounts.tenant_id", "accounts.id"]),
+        ForeignKeyConstraint(["tenant_id", "revoked_by"], ["accounts.tenant_id", "accounts.id"]),
+        CheckConstraint("(revoked_at IS NULL) = (revoked_by IS NULL)", name="revocation"),
+    )
+
+    granted_by: Mapped[UUID]
+    note: Mapped[str | None]
+    expires_at: Mapped[datetime]
+    revoked_at: Mapped[datetime | None]
+    revoked_by: Mapped[UUID | None]

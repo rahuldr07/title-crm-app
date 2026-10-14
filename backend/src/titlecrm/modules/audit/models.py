@@ -32,3 +32,4 @@ class AuditEntry(Base):
     request_id: Mapped[str | None]
     command: Mapped[str | None]
     reason: Mapped[str | None]
+    impersonator_id: Mapped[UUID | None]

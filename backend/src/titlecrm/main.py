@@ -131,7 +131,6 @@ ROUTERS = (
     leave_router,
     privacy_router,
     platform_router,
-    router,
 )
 
 
@@ -152,6 +151,7 @@ def create_app() -> FastAPI:
     app.state.client_failures = ClientFailures()
     app.state.proof_gate = Gate()
     for router in ROUTERS:
+        app.include_router(router)
     app.add_middleware(CrossSiteMiddleware)
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(FloodLimitMiddleware)

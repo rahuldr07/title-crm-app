@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, StrictBool, model_validator
 
-from titlecrm.core.schemas import Instant, Text
+from titlecrm.core.schemas import Instant, NotBool, Text
 
 EMAIL = r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"
 
@@ -20,6 +20,12 @@ class NextStepOut(BaseModel):
     next: str
 
 
+class ImpersonationBannerOut(BaseModel):
+    by_name: str
+    reason: str
+    ends_at: Instant
+
+
 class MeOut(BaseModel):
     account_id: UUID
     tenant_id: UUID
@@ -33,6 +39,7 @@ class MeOut(BaseModel):
     idle_minutes: int
     capabilities: list[str]
     withheld: list[str]
+    impersonation: ImpersonationBannerOut | None
 
 
 class CsrfOut(BaseModel):
@@ -268,3 +275,30 @@ class SignInPolicyOut(BaseModel):
 class SignInPolicyUpdate(BaseModel):
     second_factor_required: StrictBool
     email_code_new_devices: StrictBool | None = None
+
+
+class SupportAccessCreate(BaseModel):
+    hours: Annotated[int, Field(ge=1, le=168), NotBool] = 24
+    note: Annotated[Text, Field(max_length=500)] | None = None
+
+
+class SupportAccessOut(BaseModel):
+    id: UUID
+    granted_by: UUID
+    note: str | None
+    expires_at: Instant
+    revoked_at: Instant | None
+    created_at: Instant
+
+
+class ImpersonationCreate(BaseModel):
+    tenant_id: UUID
+    account_id: UUID
+    reason: Annotated[Text, Field(min_length=10, max_length=500)]
+    minutes: Annotated[int, Field(ge=1, le=60), NotBool] = 30
+
+
+class ImpersonationOut(BaseModel):
+    tenant_id: UUID
+    account_id: UUID
+    expires_at: Instant

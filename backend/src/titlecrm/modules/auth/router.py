@@ -12,7 +12,7 @@ from fastapi import Query as QueryParam
 from sqlalchemy import Row, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from titlecrm.core.context import STEP_UP, RequestContext, Scope, SystemActor
+from titlecrm.core.context import STEP_UP, RequestContext, Scope, SystemActor, blocked
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Command, Identity, Query, Resolve, Resolver
 from titlecrm.core.devices import device_label
@@ -29,6 +29,7 @@ from titlecrm.modules.auth import (
     queries,
     second_factors,
     service,
+    support,
 )
 from titlecrm.modules.auth.challenges import EXPIRED, Check, Pending, methods_of
 from titlecrm.modules.auth.dependencies import (
@@ -96,6 +97,9 @@ from titlecrm.modules.auth.schemas import (
     EmailChangeCreate,
     EmailCodeCreate,
     HistoryFilter,
+    ImpersonationBannerOut,
+    ImpersonationCreate,
+    ImpersonationOut,
     InviteCreate,
     InvitedOut,
     LinkCreate,
@@ -128,6 +132,8 @@ from titlecrm.modules.auth.schemas import (
     SignInPolicyOut,
     SignInPolicyUpdate,
     StepUpOut,
+    SupportAccessCreate,
+    SupportAccessOut,
     UnlockCreate,
 )
 
@@ -136,6 +142,7 @@ STAFF_ZONE = ZoneInfo("Asia/Kolkata")
 CHALLENGE = text("SELECT * FROM challenge_by_token(:hash)")
 COMPANY = text("SELECT slug, name FROM tenants WHERE id = :tenant")
 PARITY = text("SELECT 1")
+END_SUPPORT = text("SELECT end_impersonation(:session)")
 VERIFIES = 3
 FAILED = (
     "Those details do not match an account, or it has had too many tries;"
@@ -523,9 +530,13 @@ async def sign_in_with_recovery_code(
 @router.post("/sign-out")
 async def sign_out(request: Request, response: Response) -> NextStepOut:
     engine = request.app.state.engine
-    target = await locked_session(engine, request.cookies.get(COOKIE))
+    target = await locked_session(engine, request.cookies.get(COOKIE), signing_out=True)
     async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
-        await revoke_session(ctx, target.session_id, target.account_id, RevokedBecause.SIGNED_OUT)
+        ended = (await ctx.db.execute(END_SUPPORT, {"session": target.session_id})).scalar_one()
+        if not ended:
+            await revoke_session(
+                ctx, target.session_id, target.account_id, RevokedBecause.SIGNED_OUT
+            )
     forget(response, COOKIE)
     return NextStepOut(next="signed_out")
 
@@ -558,6 +569,13 @@ async def me(ctx: Query) -> MeOut:
         idle_minutes=int(IDLE.total_seconds() // 60),
         capabilities=sorted(ctx.capabilities),
         withheld=sorted(ctx.withheld),
+        impersonation=None
+        if ctx.impersonation is None
+        else ImpersonationBannerOut(
+            by_name=ctx.impersonation.name,
+            reason=ctx.impersonation.reason,
+            ends_at=session.expires_at,
+        ),
     )
 
 
@@ -586,6 +604,7 @@ async def sessions(ctx: Query) -> list[SessionOut]:
 
 @router.post("/sessions/{session_id}/revoke")
 async def revoke(session_id: UUID, ctx: Command, response: Response) -> NextStepOut:
+    ctx.forbid_impersonation()
     if not await revoke_own_session(ctx, session_id):
         return NextStepOut(next="revoked")
     forget(response, COOKIE)
@@ -594,6 +613,7 @@ async def revoke(session_id: UUID, ctx: Command, response: Response) -> NextStep
 
 @router.post("/sign-out-everywhere")
 async def sign_out_everywhere(ctx: Command, request: Request, response: Response) -> NextStepOut:
+    ctx.forbid_impersonation()
     await revoke_all_sessions(ctx, signed_in_account(ctx), device_hash(request))
     forget(response, COOKIE)
     return NextStepOut(next="signed_out")
@@ -601,6 +621,7 @@ async def sign_out_everywhere(ctx: Command, request: Request, response: Response
 
 @router.post("/sessions/sign-out-others")
 async def sign_out_others(ctx: Command) -> RevokedCountOut:
+    ctx.forbid_impersonation()
     return RevokedCountOut(revoked=await revoke_other_sessions(ctx, signed_in_account(ctx)))
 
 
@@ -631,6 +652,8 @@ async def revoke_account_session(
 
 
 async def target_of(request: Request, who: Identity | None) -> Reauth:
+    if who is not None and who.impersonation is not None:
+        raise blocked()
     if who is None:
         return await locked_session(request.app.state.engine, request.cookies.get(COOKIE))
     if who.session_id is None:
@@ -973,6 +996,8 @@ async def complete_recovery(
 
 @router.post("/password")
 async def change_password(body: PasswordChangeCreate, request: Request, who: Who) -> NextStepOut:
+    if who.impersonation is not None:
+        raise blocked()
     await links.change_password(
         request.app.state.engine, who, body, client_key(request.scope), device_hash(request)
     )
@@ -989,3 +1014,34 @@ async def request_email_change(body: EmailChangeCreate, ctx: Command) -> NextSte
 async def confirm_email_change(body: LinkCreate, request: Request) -> NextStepOut:
     await links.confirm_email_change(request.app.state.engine, body.token)
     return NextStepOut(next="email_changed")
+
+
+@router.post("/impersonation", status_code=201)
+async def start_impersonation(
+    body: ImpersonationCreate, ctx: Command, response: Response
+) -> ImpersonationOut:
+    started, token = await support.start(ctx, body)
+    session_cookie(response, token, False)
+    return started
+
+
+@router.post("/impersonation/end")
+async def end_impersonation(ctx: Command, response: Response) -> NextStepOut:
+    await support.end(ctx)
+    forget(response, COOKIE)
+    return NextStepOut(next="signed_out")
+
+
+@router.get("/support-access")
+async def support_access(ctx: Query) -> list[SupportAccessOut]:
+    return await support.open_grants(ctx)
+
+
+@router.post("/support-access", status_code=201)
+async def grant_support_access(body: SupportAccessCreate, ctx: Command) -> SupportAccessOut:
+    return await support.grant_access(ctx, body)
+
+
+@router.post("/support-access/revoke")
+async def revoke_support_access(ctx: Command) -> RevokedCountOut:
+    return RevokedCountOut(revoked=await support.revoke_access(ctx))

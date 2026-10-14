@@ -7,7 +7,7 @@ from fastapi import Depends, Request
 from sqlalchemy import text
 
 from titlecrm.core.config import settings
-from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
+from titlecrm.core.context import Impersonation, RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity, identity
 from titlecrm.core.errors import Forbidden, Unauthorized
@@ -44,6 +44,12 @@ def device_hash(request: Request) -> bytes | None:
     return digest(raw) if raw else None
 
 
+def impersonation_of(found: dict[str, str] | None) -> Impersonation | None:
+    if not found:
+        return None
+    return Impersonation(UUID(found["by"]), UUID(found["tenant"]), found["name"], found["reason"])
+
+
 async def identify(request: Request) -> Identity:
     raw = request.cookies.get(COOKIE)
     if not raw:
@@ -73,4 +79,5 @@ async def identify(request: Request) -> Identity:
         stepped_up_at=found.step_up_at,
         passkey_session=found.method == PASSKEY_METHOD,
         second_factor_required=found.second_factor_required,
+        impersonation=impersonation_of(found.impersonation),
     )

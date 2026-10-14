@@ -39,6 +39,11 @@ EXCLUDED = {
         "adding-foreign-key-constraint",
         "prefer-robust-stmts",
     ),
+    "0035": (
+        "constraint-missing-not-valid",
+        "require-concurrent-index-creation",
+        "prefer-robust-stmts",
+    ),
     "0031": ("constraint-missing-not-valid", "require-concurrent-index-creation"),
     "0025": ("constraint-missing-not-valid", "require-concurrent-index-creation"),
     "0028": ("constraint-missing-not-valid", "require-concurrent-index-creation"),

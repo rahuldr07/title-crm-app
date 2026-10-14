@@ -37,6 +37,7 @@ PASSKEY_ONLY = {
     "auth.accounts.invite",
     "auth.second_factors.reset",
     "auth.sign_in_policy.manage",
+    "auth.support_access.manage",
     "loans.approve",
     "payroll.approve",
     "payroll.publish",
@@ -221,7 +222,7 @@ async def test_the_last_manager_rule_counts_managers_whatever_they_signed_in_wit
 def test_the_catalog_marks_exactly_the_passkey_only_capabilities(owner: Engine) -> None:
     with owner.connect() as db:
         marked = set(db.execute(select(Capability.key).where(Capability.needs_passkey)).scalars())
-    assert marked == PASSKEY_ONLY
+    assert marked == PASSKEY_ONLY | {"platform.impersonate"}
 
 
 async def test_session_by_token_returns_how_the_session_signed_in_and_stays_anonymous_only(

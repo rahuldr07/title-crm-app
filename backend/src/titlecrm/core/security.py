@@ -22,6 +22,8 @@ async def record(
     session: UUID | None = None,
 ) -> None:
     origin = ORIGIN.get()
+    if ctx.impersonation is not None:
+        detail = {**(detail or {}), "impersonator": str(ctx.impersonation.by)}
     await ctx.db.execute(
         RECORD,
         {

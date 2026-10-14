@@ -34,7 +34,9 @@ async def capabilities_of(ctx: RequestContext) -> Resolved:
             .where(EFFECTIVE.c.account_id == ctx.user_id)
         )
     ).all()
-    strict = ctx.second_factor_required and not ctx.passkey_session
+    strict = (ctx.second_factor_required or ctx.impersonation is not None) and (
+        not ctx.passkey_session
+    )
     held = frozenset(row.capability for row in rows if not (strict and row.needs_passkey))
     return Resolved(held, frozenset(row.capability for row in rows) - held)
 

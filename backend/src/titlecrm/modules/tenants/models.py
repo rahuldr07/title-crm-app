@@ -17,7 +17,15 @@ class TenantStatus(StrEnum):
 class Tenant(Record):
     __tablename__ = "tenants"
     __table_args__ = table_args(
-        one_of("status", TenantStatus), CheckConstraint("seats >= 1", name="seats"), access="read"
+        one_of("status", TenantStatus),
+        CheckConstraint("seats >= 1", name="seats"),
+        Index(
+            "uq_tenants_is_platform",
+            "is_platform",
+            unique=True,
+            postgresql_where=text("is_platform"),
+        ),
+        access="read",
     )
 
     slug: Mapped[str] = mapped_column(unique=True)
@@ -25,6 +33,7 @@ class Tenant(Record):
     status: Mapped[TenantStatus] = mapped_column(Choice(TenantStatus), default=TenantStatus.ACTIVE)
     plan: Mapped[str] = mapped_column(server_default=text("'standard'"))
     seats: Mapped[int] = mapped_column(server_default=text("50"))
+    is_platform: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
 
 
 class PlatformStatus(StrEnum):

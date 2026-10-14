@@ -17,14 +17,15 @@ SCOPE = text(
     "SELECT set_config('app.scope', :scope, true),"
     " set_config('app.tenant_id', :tenant, true),"
     " set_config('app.user_id', :user, true),"
-    " set_config('app.request_id', :request, true)"
+    " set_config('app.request_id', :request, true),"
+    " set_config('app.impersonator', :impersonator, true)"
 )
 FIRST_LOCK = text(
     "SELECT txid_current_if_assigned() IS NULL AND NOT EXISTS"
     " (SELECT FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory')"
 )
 ASSIGNMENT_LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
-SCHEMA_REVISION = "0036"
+SCHEMA_REVISION = "0035"
 REVISION = text("SELECT version_num FROM alembic_version")
 PRIVILEGED = text(
     "SELECT r.rolsuper OR r.rolbypassrls"

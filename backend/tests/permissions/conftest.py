@@ -60,6 +60,7 @@ ADMIN = LEAD | {
     "auth.accounts.invite",
     "auth.second_factors.reset",
     "auth.sign_in_policy.manage",
+    "auth.support_access.manage",
     "company.view",
     "company.manage",
     "counties.view",

@@ -12,6 +12,23 @@ COMMAND = text(
     "SELECT set_config('app.command', :command, true), set_config('app.reason', :reason, true)"
 )
 STEP_UP = timedelta(minutes=5)
+IMPERSONATION_BLOCKED = (
+    "This is not allowed in a support session; ask the person to do it themselves."
+)
+BLOCKED_IN_SUPPORT = frozenset(
+    {
+        "permissions.manage",
+        "people.pay.manage",
+        "payroll.approve",
+        "payroll.publish",
+        "loans.approve",
+        "auth.second_factors.reset",
+        "auth.accounts.invite",
+        "auth.sign_in_policy.manage",
+        "auth.support_access.manage",
+        "auth.sessions.revoke",
+    }
+)
 PASSKEY_NEEDED = (
     "This needs a sign-in with a passkey or security key; add one in your settings, then sign in"
     " with it."
@@ -38,6 +55,14 @@ type Actor = UserActor | SystemActor
 
 
 @dataclass(frozen=True, slots=True)
+class Impersonation:
+    by: UUID
+    tenant_id: UUID
+    name: str
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
 class Resolved:
     held: frozenset[str]
     withheld: frozenset[str] = frozenset()
@@ -57,6 +82,7 @@ class RequestContext:
     passkey_session: bool = False
     second_factor_required: bool = True
     withheld: frozenset[str] = frozenset()
+    impersonation: Impersonation | None = None
 
     def __post_init__(self) -> None:
         if (self.scope is Scope.TENANT) != (self.tenant_id is not None):
@@ -73,8 +99,12 @@ class RequestContext:
         return self.actor.user_id if isinstance(self.actor, UserActor) else None
 
     def require(self, capability: str) -> None:
+        if self.impersonation is not None and capability in BLOCKED_IN_SUPPORT:
+            raise blocked().about(capability)
         if capability in self.capabilities:
             return
+        if capability in self.withheld and self.impersonation is not None:
+            raise blocked().about(capability)
         if capability in self.withheld:
             raise Forbidden("auth.passkey_required", PASSKEY_NEEDED).about(capability)
         raise Forbidden("permissions.missing", f"This needs the {capability} permission.").about(
@@ -85,7 +115,16 @@ class RequestContext:
         if self.scope is not Scope.PLATFORM:
             raise Forbidden("platform.only", "This is for platform staff only.")
 
+    def forbid_impersonation(self) -> None:
+        if self.impersonation is not None:
+            raise blocked()
+
+    def require_passkey_session(self) -> None:
+        if not self.passkey_session:
+            raise Forbidden("auth.passkey_required", PASSKEY_NEEDED)
+
     def require_step_up(self) -> None:
+        self.forbid_impersonation()
         if self.stepped_up_at is None or self.now - self.stepped_up_at >= STEP_UP:
             raise Unauthorized(
                 "auth.step_up_required",
@@ -102,4 +141,9 @@ class RequestContext:
             "tenant": str(self.tenant_id or ""),
             "user": str(self.user_id or ""),
             "request": self.request_id,
+            "impersonator": str(self.impersonation.by) if self.impersonation else "",
         }
+
+
+def blocked() -> Forbidden:
+    return Forbidden("auth.impersonation_blocked", IMPERSONATION_BLOCKED)

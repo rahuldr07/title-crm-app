@@ -35,6 +35,8 @@ DEFINERS = {
     "platform_change_plan",
     "platform_set_status",
     "platform_usage",
+    "start_impersonation",
+    "end_impersonation",
 }
 PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")

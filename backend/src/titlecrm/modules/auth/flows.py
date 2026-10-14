@@ -7,7 +7,7 @@ from uuid import UUID, uuid7
 from sqlalchemy import ColumnElement, Row, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
+from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor, blocked
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Resolve
 from titlecrm.core.devices import clean_user_agent, device_label
@@ -319,13 +319,17 @@ async def own_sessions(ctx: RequestContext) -> list[SessionOut]:
     return await live_sessions(ctx, signed_in_account(ctx))
 
 
-async def locked_session(engine: AsyncEngine, raw: str | None) -> Reauth:
+async def locked_session(
+    engine: AsyncEngine, raw: str | None, *, signing_out: bool = False
+) -> Reauth:
     anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.unlock"))
     async with transaction(engine, anonymous) as ctx:
         found = (await ctx.db.execute(LOOKUP, {"hash": digest(raw or "")})).one_or_none()
         now = ctx.now
     if found is None or ended(SessionState(found.last_seen_at, found.expires_at), now):
         raise Unauthorized("auth.signed_out", SIGNED_OUT)
+    if found.impersonation is not None and not signing_out:
+        raise blocked()
     return Reauth(found.session_id, found.tenant_id, found.account_id, digest(raw or ""))
 
 

@@ -37,3 +37,4 @@ class AuditEntryOut(BaseModel):
     request_id: str | None
     command: str | None
     reason: str | None
+    impersonator_id: UUID | None
