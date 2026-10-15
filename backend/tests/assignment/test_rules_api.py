@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tests.assignment.conftest import BOSS, LEAD, Crew, acts, by_stage, seed
 from tests.orders.test_orders import create
 from tests.permissions.conftest import company
+from titlecrm.core.context import RequestContext
 from titlecrm.core.database import lock_assignment, transaction
 from titlecrm.modules.assignment import service
 
@@ -266,9 +267,9 @@ def test_every_settings_command_takes_the_assignment_lock(
     taken: list[int] = []
     real = service.lock_assignment
 
-    async def counted(ctx: object) -> None:
+    async def counted(ctx: RequestContext) -> None:
         taken.append(1)
-        await real(ctx)  # type: ignore[arg-type]
+        await real(ctx)
 
     monkeypatch.setattr(service, "lock_assignment", counted)
     http = acts(served, tenant)
