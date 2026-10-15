@@ -147,7 +147,7 @@ through the owner's `__init__.py`.
 
 | Module | Group | Owns | Built in |
 | --- | --- | --- | --- |
-| `tenants` | foundation | companies (workspaces), plans, seats, suspension, the owner console, usage functions | BE-12, BE-32 |
+| `tenants` | foundation | companies (workspaces), plans, seats, suspension, retention and scheduled deletion, company exports (`company_exports`), the owner console, usage functions | BE-12, BE-32, BE-37 |
 | `auth` | foundation | accounts, identities, sessions, credentials (passwords, TOTP seeds, passkeys, recovery codes), login challenges, one-time tokens, admin second-factor reset requests, failure counters, device cookies, the security log | BE-08 |
 | `permissions` | foundation | capabilities, roles, role and department membership, grants by role, department and person, the resolver views, permission-change events | BE-09 |
 | `audit` | foundation | the audit trigger, the partitioned `audit_log`, the audit screen's reads | BE-09 |
@@ -716,6 +716,30 @@ every part kept is listed with its reason and end date in the request's `result`
 anonymises nothing is stored as refused. Nobody processes an erasure or correction about
 themselves. Every filing, processing and export writes a security event beside the audit trigger on
 `data_requests`.
+
+### Company export and offboarding
+
+`tenants` owns `company_exports` (a finished ZIP as bytea, capped at 50 MB, kept 7 days, with its
+SHA-256). `tenants.run_export` reads every table that has a `tenant_id`, plus the company's own
+`tenants` row, under that company's row-level security, and writes one JSON file per table with
+a manifest and a README. Columns that hold sealed pay values (`*_encrypted`, `*_lookup`), every
+binary column, and password or code hashes are omitted and never decrypted; tables that hold only
+sign-in secrets or the company's keys (`SKIPPED_TABLES`) are not exported. The requester alone can
+read the file: a company admin (`company.export`, passkey-only, step-up) through `/api/company/exports`,
+a platform operator through `/api/platform/tenants/{id}/exports`, whose rows are reached only
+through `SECURITY DEFINER` functions and keyed on the platform account.
+
+A suspension stamps `tenants.suspended_at`; `retention_days` (default 90, 30 to 3650) is the
+contract period after it. Deletion is explicit: `deletion/mark` (passkey session, suspended past
+retention), then `deletion/confirm` (passkey session, the company's slug typed, and a finished,
+unexpired, downloaded export made after the suspension). `tenants.offboarding_sweep` (hourly)
+only flags overdue companies as `due`. Confirming queues `tenants.delete_company`, which runs
+`platform_erase_batch` in short transactions until nothing is left. That function refuses unless
+both steps are on the row, the company is suspended past retention and is not the platform's own,
+so no other path deletes a company. Deletion switches off the audit trigger and the frozen-record
+guards for that company's rows only, while the function runs; the platform events record the mark,
+the confirmation (with the export's hash) and the deletion, and the `tenants` DELETE audit row
+stays.
 
 ## 6. Concurrency
 

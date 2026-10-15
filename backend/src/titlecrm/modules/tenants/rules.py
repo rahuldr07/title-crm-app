@@ -166,7 +166,7 @@ DELETION_REFUSALS = {
         "tenants.deletion_not_marked",
         "Mark the company for deletion first.",
     ),
-    "confirmed": (
+    "locked": (
         RefusalKind.CONFLICT,
         "tenants.deletion_confirmed",
         "Deletion is already confirmed and cannot be cancelled.",

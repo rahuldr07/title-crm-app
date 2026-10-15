@@ -657,9 +657,24 @@ of the task can start without it.
   kept part with reason and date; the rest is anonymised. Deferred: notifications and inbound raw
   email retention (listed, `enforced: false`, until BE-24 and BE-31 add the tables), documents
   retention, leave data in the export (BE-26), the 8-year period as a per-company setting.
-- **BE-37 · Company export and offboarding** · depends on BE-22, BE-27 · **Not started**
+- **BE-37 · Company export and offboarding** · depends on BE-22, BE-27 · **In review**
   A full export of one company's data; suspension, then deletion after the contract's retention
-  period.
+  period. Migration 0040 adds `company_exports` (bytea ZIP, 50 MB cap, 7-day expiry, SHA-256), the
+  `company.export` capability (admin, passkey-only, blocked in support sessions) and eight columns
+  on `tenants` (`retention_days` default 90, `suspended_at`, the deletion marks). Export: a company
+  admin (`POST /api/company/exports/add`, step-up) or a platform operator (`POST
+  /api/platform/tenants/{id}/exports/add`, passkey session) queues `tenants.run_export`, which
+  writes one JSON file per table with only that company's rows, a manifest and a README. Sealed
+  pay values are never decrypted: the `_encrypted` and `_lookup` columns, every binary column and
+  password and code hashes are omitted, and the README says so. Only the requester can read or
+  download a file. Deletion: `retention/change`, `deletion/mark` (suspended past retention),
+  `deletion/confirm` (typed slug, a finished export made after the suspension, already
+  downloaded), `deletion/cancel` (before confirm); the hourly `tenants.offboarding_sweep` flags
+  overdue companies as `due` and never deletes by itself; confirming queues
+  `tenants.delete_company`, which calls `platform_erase_batch` until the company and its audit rows
+  are gone, leaving one `tenants` DELETE audit row and the platform events. Deferred: a web screen,
+  deleting stored files once object storage exists, emailing the operator when a company becomes
+  due. Coordinator: rechain `down_revision` of 0040 and `SCHEMA_REVISION` on merge.
 - **BE-38 · Staging seed data** · depends on BE-15 · **In review**
   `scripts/seed.py`: demo companies, people, counties, orders and pay history, ported from
   `web/server/db/seed.ts` and the front end's seed, so staging shows the design's figures.

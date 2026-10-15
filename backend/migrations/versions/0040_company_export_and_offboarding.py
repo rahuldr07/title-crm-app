@@ -180,7 +180,7 @@ BEGIN
   ELSIF cur.deletion_marked_at IS NULL THEN
     RETURN QUERY SELECT 'not_marked'::text;
   ELSIF cur.deletion_confirmed_at IS NOT NULL THEN
-    RETURN QUERY SELECT 'confirmed'::text;
+    RETURN QUERY SELECT 'locked'::text;
   ELSE
     UPDATE public.tenants
       SET deletion_marked_at = NULL, deletion_marked_by = NULL, updated_at = now()

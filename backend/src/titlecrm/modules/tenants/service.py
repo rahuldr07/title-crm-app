@@ -22,6 +22,7 @@ from titlecrm.modules.tenants.rules import (
 from titlecrm.modules.tenants.schemas import (
     DeletionConfirm,
     DeletionOut,
+    DeletionState,
     ExportOut,
     ReasonCreate,
     RetentionChange,
@@ -109,6 +110,12 @@ async def _set_status(
     ctx: RequestContext, tenant: UUID, status: str, body: ReasonCreate, kind: str
 ) -> StatusChangedOut:
     await ctx.set_command(f"tenants.{status}", body.reason)
+    if status == "active":
+        current = await queries.one_tenant(ctx, tenant)
+        if current.deletion_state is DeletionState.CONFIRMED:
+            raise Conflict(
+                "tenants.deletion_confirmed", "Deletion is confirmed; the company cannot return."
+            )
     row = (await ctx.db.execute(STATUS, {"tenant": tenant, "status": status})).one_or_none()
     if row is None:
         raise NotFound("tenants.not_found", MISSING)
