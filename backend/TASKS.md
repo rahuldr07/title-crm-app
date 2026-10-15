@@ -553,12 +553,12 @@ of the task can start without it.
   loan and period, perquisite value) and the loan-limit preview; petty-cash ledger and blind counts
   with the custodian floor; recruitment pipeline where Joined calls `staff.create_staff` in the same
   transaction, unique on the candidate id.
-
-### Phase 6 · Reference, reports, integrations, platform
-
   Review fixes 1 to 12 (migration 0042, rechained at merge): loan preview returns no schedule when the request has problems or runs past the policy term, and starts in the staff zone month; pause and resume apply the own-request floor; loan recovery locks the open loans before computing and clamps to the outstanding balance; positive and non-negative Money types (`PositiveMoney`, `NonNegativeMoney`) on loans, petty cash and payroll inputs, and IntegrityErrors are mapped by constraint name; full and final adds the open loan balance as a recovery line, closes the loan on approval, and approval recomputes and refuses a stale draft; pay_settlement and publish_run need step-up, pay_settlement applies the own-request floor, and a draft that carries a month's salary cannot be discarded after that month's run; approval is refused while a rate in force is unconfirmed, the confirmer must differ from the last editor (`payroll_rates.edited_by_id`), a row used by an approved run cannot change, and `rate_sources` stores the rate values; the loan perquisite enters TDS as taxable-only income (`Adjustments.perquisite`, projected over the months left); petty cash enforces the float as a ceiling, a 7 day backdate limit, a dated-ledger overdraft check, no counts on retired boxes, a custodian with a login, and no custodian change while a count is due; guard_pay_run freezes created_by_id and published_by_id; the bank file runs account and IFSC through safe().
   Confirm with CA: ESIC wages exclude overtime by default (`esi` rate setting `include_overtime`, default false); confirm that treatment and the monthly perquisite method with the CA. Seeded rates are no longer approvable until each is confirmed by someone other than its last editor.
   Skipped: UNIQUE(tenant, staff_member_id) on settlements still blocks a second full and final for a rehired person (needs a product decision on reopening); concurrency tests for join and petty cash are not added.
+
+### Phase 6 · Reference, reports, integrations, platform
+
 - **BE-29 · Counties and link monitor** · depends on BE-12, BE-05 · **In review**
   Counties, link types, the link checker on each company's schedule (httpx2 + stamina, per-host limits;
   detects broken, moved, login-required and slow), notifications.
