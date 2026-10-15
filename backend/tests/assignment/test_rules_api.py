@@ -12,6 +12,7 @@ from tests.assignment.conftest import BOSS, LEAD, Crew, acts, by_stage, seed
 from tests.orders.test_orders import create
 from tests.permissions.conftest import company
 from titlecrm.core.database import lock_assignment, transaction
+from titlecrm.modules.assignment import service
 
 Served = tuple[FastAPI, TestClient]
 BASE = "/api/assignment"
@@ -247,3 +248,54 @@ async def test_the_database_allows_the_same_write_under_the_lock(
             text("UPDATE order_stages SET planned_on = planned_on + 1 WHERE order_id = :o"),
             {"o": made["id"]},
         )
+
+
+def test_a_cover_rule_cannot_be_emptied_of_people(served: Served, tenant: UUID, crew: Crew) -> None:
+    http = acts(served, tenant)
+    made = add_rule(
+        http, name="Only Sam", kind="cover", stage="search", person_ids=[str(crew["sam"].member)]
+    ).json()
+    emptied = http.post(f"{BASE}/rules/{made['id']}/change", json={"person_ids": []})
+    assert emptied.status_code == 422
+    assert http.get(f"{BASE}/rules").json()["custom"][0]["person_ids"] == [str(crew["sam"].member)]
+
+
+def test_every_settings_command_takes_the_assignment_lock(
+    served: Served, tenant: UUID, crew: Crew, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    taken: list[int] = []
+    real = service.lock_assignment
+
+    async def counted(ctx: object) -> None:
+        taken.append(1)
+        await real(ctx)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(service, "lock_assignment", counted)
+    http = acts(served, tenant)
+    rule = add_rule(http, name="A", kind="block", state="NY").json()
+    level = http.post(f"{BASE}/levels/add", json={"name": "L1", "all_states": True}).json()
+    calls = [
+        http.post(f"{BASE}/rules/{rule['id']}/change", json={"enabled": False}),
+        http.post(f"{BASE}/rules/order", json={"ids": [rule["id"]]}),
+        http.post(f"{BASE}/levels/{level['id']}/change", json={"name": "L2"}),
+        http.post(
+            f"{BASE}/levels/move",
+            json={"staff_member_id": str(crew["sam"].member), "level_id": level["id"]},
+        ),
+        http.post(f"{BASE}/settings/change", json={}),
+        http.post(f"{BASE}/rules/{rule['id']}/remove"),
+    ]
+    assert all(call.status_code < 400 for call in calls), [c.text for c in calls]
+    assert len(taken) == 8
+
+
+def test_moving_a_person_to_a_level_that_vanished_is_a_conflict(
+    served: Served, tenant: UUID, crew: Crew
+) -> None:
+    http = acts(served, tenant)
+    missing = "00000000-0000-4000-8000-000000000001"
+    moved = http.post(
+        f"{BASE}/levels/move",
+        json={"staff_member_id": str(crew["sam"].member), "level_id": missing},
+    )
+    assert moved.status_code == 404

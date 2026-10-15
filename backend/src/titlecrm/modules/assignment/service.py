@@ -4,6 +4,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import lock_assignment
 from titlecrm.core.errors import Conflict, Invalid, NotFound
 from titlecrm.core.jobs import defer
 from titlecrm.modules.assignment import rules
@@ -75,6 +76,7 @@ async def _store(ctx: RequestContext, row: AssignmentRule | AssignmentLevel | No
 async def change_settings(ctx: RequestContext, body: SettingsUpdate) -> SettingsOut:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.change_settings")
+    await lock_assignment(ctx)
     await ensure_settings(ctx)
     row = await settings_row(ctx)
     for name, value in body.model_dump(exclude_none=True).items():
@@ -107,7 +109,7 @@ async def _write_people(ctx: RequestContext, rule: UUID, people: list[UUID]) -> 
 
 async def _one_rule(ctx: RequestContext, rule: UUID) -> AssignmentRule:
     found = await ctx.db.scalar(
-        select(AssignmentRule).where(AssignmentRule.id == rule).with_for_update()
+        select(AssignmentRule).where(AssignmentRule.id == rule).with_for_update(key_share=True)
     )
     if found is None:
         raise NotFound("assignment.rule_not_found", "There is no such rule.")
@@ -117,6 +119,7 @@ async def _one_rule(ctx: RequestContext, rule: UUID) -> AssignmentRule:
 async def create_rule(ctx: RequestContext, body: RuleCreate) -> CustomRuleOut:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.add_rule")
+    await lock_assignment(ctx)
     await _references(ctx, body)
     people = await _people(ctx, body.person_ids)
     last = await ctx.db.scalar(select(func.max(AssignmentRule.position)))
@@ -142,6 +145,7 @@ async def create_rule(ctx: RequestContext, body: RuleCreate) -> CustomRuleOut:
 async def change_rule(ctx: RequestContext, rule: UUID, body: RuleUpdate) -> CustomRuleOut:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.change_rule")
+    await lock_assignment(ctx)
     row = await _one_rule(ctx, rule)
     await _references(ctx, body)
     changes = body.model_dump(exclude_unset=True, exclude={"person_ids", "clear"})
@@ -154,6 +158,13 @@ async def change_rule(ctx: RequestContext, rule: UUID, body: RuleUpdate) -> Cust
     if body.person_ids is not None:
         await _write_people(ctx, rule, await _people(ctx, body.person_ids))
     await _store(ctx)
+    kept = await ctx.db.scalar(
+        select(func.count())
+        .select_from(AssignmentRulePerson)
+        .where(AssignmentRulePerson.rule_id == rule)
+    )
+    if row.kind is not rules.RuleKind.BLOCK and not kept:
+        raise Invalid("assignment.rule_no_people", "Name at least one person for this rule.")
     scoped = any((row.stage, row.client_id, row.product_id, row.county_id, row.state))
     if row.kind is not rules.RuleKind.PREFER and not scoped:
         raise Invalid(
@@ -167,6 +178,7 @@ async def change_rule(ctx: RequestContext, rule: UUID, body: RuleUpdate) -> Cust
 async def remove_rule(ctx: RequestContext, rule: UUID) -> None:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.remove_rule")
+    await lock_assignment(ctx)
     gone = await ctx.db.scalar(
         delete(AssignmentRule).where(AssignmentRule.id == rule).returning(AssignmentRule.id)
     )
@@ -178,6 +190,7 @@ async def remove_rule(ctx: RequestContext, rule: UUID) -> None:
 async def reorder_rules(ctx: RequestContext, body: RuleOrder) -> list[CustomRuleOut]:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.reorder_rules")
+    await lock_assignment(ctx)
     held = set(await ctx.db.scalars(select(AssignmentRule.id)))
     if set(body.ids) != held or len(body.ids) != len(held):
         raise Invalid("assignment.rule_order", "Send every rule once, in the order you want.")
@@ -225,6 +238,7 @@ async def _write_level(
 async def create_level(ctx: RequestContext, body: LevelCreate) -> LevelOut:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.add_level")
+    await lock_assignment(ctx)
     made = AssignmentLevel(
         tenant_id=ctx.tenant_id,
         name=body.name.strip(),
@@ -242,8 +256,9 @@ async def create_level(ctx: RequestContext, body: LevelCreate) -> LevelOut:
 async def change_level(ctx: RequestContext, level: UUID, body: LevelUpdate) -> LevelOut:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.change_level")
+    await lock_assignment(ctx)
     row = await ctx.db.scalar(
-        select(AssignmentLevel).where(AssignmentLevel.id == level).with_for_update()
+        select(AssignmentLevel).where(AssignmentLevel.id == level).with_for_update(key_share=True)
     )
     if row is None:
         raise NotFound("assignment.level_not_found", "There is no such level.")
@@ -262,6 +277,7 @@ async def change_level(ctx: RequestContext, level: UUID, body: LevelUpdate) -> L
 async def remove_level(ctx: RequestContext, level: UUID) -> LevelRemoved:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.remove_level")
+    await lock_assignment(ctx)
     held = await ctx.db.scalar(
         select(func.count())
         .select_from(AssignmentLevelMember)
@@ -269,9 +285,17 @@ async def remove_level(ctx: RequestContext, level: UUID) -> LevelRemoved:
     )
     if held:
         raise Conflict("assignment.level_in_use", "People are on this level; move them first.")
-    gone = await ctx.db.scalar(
-        delete(AssignmentLevel).where(AssignmentLevel.id == level).returning(AssignmentLevel.id)
-    )
+    try:
+        async with ctx.db.begin_nested():
+            gone = await ctx.db.scalar(
+                delete(AssignmentLevel)
+                .where(AssignmentLevel.id == level)
+                .returning(AssignmentLevel.id)
+            )
+    except IntegrityError as error:
+        raise Conflict(
+            "assignment.level_in_use", "People are on this level; move them first."
+        ) from error
     if gone is None:
         raise NotFound("assignment.level_not_found", "There is no such level.")
     return LevelRemoved(id=level, had_members=0)
@@ -280,6 +304,7 @@ async def remove_level(ctx: RequestContext, level: UUID) -> LevelRemoved:
 async def move_person(ctx: RequestContext, body: LevelMove) -> LevelMoveOut:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.move_person")
+    await lock_assignment(ctx)
     if body.staff_member_id not in await existing_members(ctx, [body.staff_member_id]):
         raise NotFound("staff.not_found", "There is no such person here.")
     if body.level_id is not None and await ctx.db.get(AssignmentLevel, body.level_id) is None:
@@ -290,13 +315,20 @@ async def move_person(ctx: RequestContext, body: LevelMove) -> LevelMoveOut:
         )
     )
     if body.level_id is not None:
-        ctx.db.add(
-            AssignmentLevelMember(
-                tenant_id=ctx.tenant_id,
-                level_id=body.level_id,
-                staff_member_id=body.staff_member_id,
-            )
-        )
+        try:
+            async with ctx.db.begin_nested():
+                ctx.db.add(
+                    AssignmentLevelMember(
+                        tenant_id=ctx.tenant_id,
+                        level_id=body.level_id,
+                        staff_member_id=body.staff_member_id,
+                    )
+                )
+                await ctx.db.flush()
+        except IntegrityError as error:
+            raise Conflict(
+                "assignment.level_changed", "That level changed; refresh and try again."
+            ) from error
     await ctx.db.flush()
     await _requeue(ctx)
     return LevelMoveOut(staff_member_id=body.staff_member_id, level_id=body.level_id)
