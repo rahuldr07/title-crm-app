@@ -751,3 +751,90 @@ async def test_every_leave_capability_is_checked(
         ):
             with pytest.raises(Forbidden):
                 await call
+
+
+async def test_unpaid_days_follow_the_leave_dates_not_the_approval_date(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, lead, asha = (who(world, k) for k in ("admin", "lead", "asha"))
+    await set_policy(company_engine, tenant, admin, year_start_month=1)
+    kinds = await type_ids(company_engine, tenant, admin)
+    december = date(2026, 12, 14)
+    far = await ask(
+        company_engine, tenant, asha, kinds["casual"], december, last=date(2026, 12, 22)
+    )
+    await decide(company_engine, tenant, lead, far)
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        (row,) = await queries.requests(ctx, RequestFilter())
+    assert (row.days, row.unpaid_days) == (D(8), D(0))
+
+
+async def test_approving_a_later_request_first_does_not_make_the_earlier_one_unpaid(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, lead, asha = (who(world, k) for k in ("admin", "lead", "asha"))
+    await set_policy(company_engine, tenant, admin, year_start_month=1)
+    kinds = await type_ids(company_engine, tenant, admin)
+    later = await ask(
+        company_engine, tenant, asha, kinds["casual"], date(2026, 12, 14), last=date(2026, 12, 18)
+    )
+    sooner = await ask(
+        company_engine, tenant, asha, kinds["casual"], date(2026, 10, 12), last=date(2026, 10, 16)
+    )
+    await decide(company_engine, tenant, lead, later)
+    await decide(company_engine, tenant, lead, sooner)
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        rows = {r.id: r for r in await queries.requests(ctx, RequestFilter())}
+        owed = await queries.pay_leave(ctx, [asha.member], date(2026, 10, 1), date(2026, 12, 31))
+    assert rows[sooner].unpaid_days == D(0)
+    assert rows[later].unpaid_days == D(2)
+    assert sum((item.unpaid for item in owed), D(0)) == D(2)
+    assert {item.day for item in owed if item.unpaid > 0} <= {
+        date(2026, 12, 14) + timedelta(days=n) for n in range(5)
+    }
+
+
+async def test_cancelling_an_earlier_approval_frees_balance_for_a_later_one(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, lead, asha = (who(world, k) for k in ("admin", "lead", "asha"))
+    await set_policy(company_engine, tenant, admin, year_start_month=1)
+    kinds = await type_ids(company_engine, tenant, admin)
+    sooner = await ask(
+        company_engine, tenant, asha, kinds["casual"], date(2026, 10, 12), last=date(2026, 10, 16)
+    )
+    later = await ask(
+        company_engine, tenant, asha, kinds["casual"], date(2026, 12, 14), last=date(2026, 12, 18)
+    )
+    await decide(company_engine, tenant, lead, sooner)
+    await decide(company_engine, tenant, lead, later)
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        await service.cancel_request(ctx, sooner)
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        rows = {r.id: r for r in await queries.requests(ctx, RequestFilter())}
+    assert rows[later].unpaid_days == D(0)
+
+
+async def test_comp_off_grants_that_expire_before_the_leave_date_do_not_count(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, lead, asha = (who(world, k) for k in ("admin", "lead", "asha"))
+    kinds = await type_ids(company_engine, tenant, admin)
+    day = await shift(company_engine, tenant, admin, ("india", "09:30", 540))
+    await roster(company_engine, tenant, admin, asha, day)
+    worked_on = date(2026, 9, 27)
+    await punch_at(company_engine, tenant, asha, moment(worked_on, 10), "in")
+    await punch_at(company_engine, tenant, asha, moment(worked_on, 19), "out")
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        claim = await service.claim_comp_off(ctx, CompClaim(work_on=worked_on))
+    async with transaction(company_engine, at(tenant, lead)) as ctx:
+        await service.decide_comp_off(ctx, claim, DecisionCreate(decision="approved"))
+    inside = await preview(company_engine, tenant, asha, kinds["comp_off"], date(2026, 11, 2))
+    outside = await preview(company_engine, tenant, asha, kinds["comp_off"], date(2026, 12, 14))
+    assert (inside.available, inside.unpaid_days) == (D(1), D(0))
+    assert (outside.available, outside.unpaid_days) == (D(0), D(1))
+    request = await ask(company_engine, tenant, asha, kinds["comp_off"], date(2026, 12, 14))
+    await decide(company_engine, tenant, lead, request)
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        (row,) = await queries.requests(ctx, RequestFilter())
+    assert row.unpaid_days == D(1)

@@ -1,6 +1,6 @@
 from collections import defaultdict
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from uuid import UUID, uuid7
@@ -42,6 +42,7 @@ LIVE = (rules.Status.WAITING, rules.Status.APPROVED)
 class Look:
     exclude: UUID | None = None
     count_waiting: bool = True
+    before: date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,6 +231,8 @@ async def uses_of(
     if look.exclude is not None:
         query = query.where(LeaveRequest.id != look.exclude)
     found: list[rules.Taken] = []
+    if look.before is not None:
+        query = query.where(LeaveRequest.starts_on < look.before)
     for row in await ctx.db.scalars(query):
         charged = row.days - (row.unpaid_days or Decimal(0))
         found.append(rules.Taken(row.starts_on, charged, row.status is rules.Status.WAITING))
@@ -252,7 +255,9 @@ async def balance_of(
             rules.Earned(row.work_on, row.days, row.expires_on)
             for row in await ctx.db.scalars(
                 select(CompOff).where(
-                    CompOff.staff_member_id == who.id, CompOff.status == "approved"
+                    CompOff.staff_member_id == who.id,
+                    CompOff.status == "approved",
+                    CompOff.work_on <= as_of,
                 )
             )
         ]
@@ -355,7 +360,9 @@ async def scene(
     counted = rules.counted_days(first, last, holidays, policy) if ordered else ()
     available: Decimal | None = None
     if kind.tracked and counted:
-        found = await balance_of(ctx, who, (kind, policy), (today, counted[0]), look)
+        found = await balance_of(
+            ctx, who, (kind, policy), (counted[0], counted[0]), replace(look, before=counted[0])
+        )
         available = found.available
     weight = rules.HALF if ask.half is not None else rules.ONE
     cover = await cover_findings(ctx, who, counted, (weight, policy), look)
@@ -509,3 +516,30 @@ async def booked_for(
         rules.Booked(row.starts_on, row.ends_on, row.half_day)
         for row in await ctx.db.scalars(query)
     ]
+
+
+async def resequence_unpaid(ctx: RequestContext, who: Colleague, kind_row: LeaveType) -> None:
+    policy = await policy_spec(ctx)
+    kind = spec_of(kind_row)
+    if not kind.tracked:
+        return
+    rows = list(
+        await ctx.db.scalars(
+            select(LeaveRequest)
+            .where(
+                LeaveRequest.staff_member_id == who.id,
+                LeaveRequest.leave_type_id == kind_row.id,
+                LeaveRequest.status == rules.Status.APPROVED,
+            )
+            .order_by(LeaveRequest.starts_on, LeaveRequest.id)
+        )
+    )
+    for row in rows:
+        holidays = await staff_holidays(ctx, row.starts_on, row.ends_on)
+        counted = rules.counted_days(row.starts_on, row.ends_on, holidays, policy)
+        if not counted:
+            continue
+        look = Look(exclude=row.id, count_waiting=False, before=row.starts_on)
+        found = await balance_of(ctx, who, (kind, policy), (counted[0], counted[0]), look)
+        row.unpaid_days = rules.decision_unpaid(kind, row.days, found.available)
+        await ctx.db.flush()

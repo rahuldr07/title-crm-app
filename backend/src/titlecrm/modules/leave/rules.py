@@ -294,6 +294,8 @@ def comp_balance(earned: Sequence[Earned], uses: Sequence[Taken], as_of: date) -
         key=lambda i: (earned[i].expires_on is None, earned[i].expires_on or date.max, i),
     )
     remaining = {i: earned[i].days for i in order}
+    allocated_taken = ZERO
+    allocated_pending = ZERO
     for use in sorted(uses, key=lambda u: (u.on, u.waiting)):
         need = use.days
         for i in order:
@@ -307,6 +309,10 @@ def comp_balance(earned: Sequence[Earned], uses: Sequence[Taken], as_of: date) -
             used = min(need, remaining[i])
             remaining[i] -= used
             need -= used
+            if use.waiting:
+                allocated_pending += used
+            else:
+                allocated_taken += used
     lapsed = sum(
         (remaining[i] for i in order if (earned[i].expires_on or date.max) < as_of),
         ZERO,
@@ -316,8 +322,8 @@ def comp_balance(earned: Sequence[Earned], uses: Sequence[Taken], as_of: date) -
         year_end=None,
         opening=ZERO,
         earned=sum((g.days for g in earned), ZERO),
-        taken=sum((u.days for u in uses if not u.waiting), ZERO),
-        pending=sum((u.days for u in uses if u.waiting), ZERO),
+        taken=allocated_taken,
+        pending=allocated_pending,
         expired=lapsed,
     )
 

@@ -26,6 +26,7 @@ from titlecrm.modules.leave.loading import (
     policy_out,
     policy_row,
     policy_spec,
+    resequence_unpaid,
     scene,
     type_in_use,
     type_out,
@@ -335,6 +336,7 @@ async def decide_request(ctx: RequestContext, request_id: UUID, body: DecisionCr
     found.decided_by_id = ctx.user_id
     found.decision_note = body.note
     await ctx.db.flush()
+    await resequence_unpaid(ctx, subject, kind)
     await _queue_replacement(ctx, subject.id, found.starts_on, found.ends_on)
 
 
@@ -356,6 +358,8 @@ async def cancel_request(ctx: RequestContext, request_id: UUID) -> None:
     found.cancelled_at = ctx.now
     found.cancelled_by_id = ctx.user_id
     await ctx.db.flush()
+    if was_approved:
+        await resequence_unpaid(ctx, subject, await live_type(ctx, found.leave_type_id))
     if was_approved:
         await _queue_replacement(ctx, subject.id, found.starts_on, found.ends_on)
 
