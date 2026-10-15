@@ -198,7 +198,7 @@ def structure_of(
 ) -> Structure:
     monthly = INR_RUPEE(annual_ctc / MONTHS)
     bps = max(spec.basic_bps, rates.wage.floor_bps)
-    basic = INR_RUPEE(monthly * bps / BPS)
+    basic = INR_RUPEE(annual_ctc * bps / BPS / MONTHS)
     hra = INR_RUPEE(basic * spec.hra_bps_of_basic / BPS)
     full = spec.pf_on_full_basic if on_full_basic is None else on_full_basic
     employer_pf = statutory.provident_fund(basic, rates.pf, full).employer_total

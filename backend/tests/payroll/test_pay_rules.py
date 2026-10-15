@@ -342,3 +342,12 @@ def test_esi_coverage_is_taken_only_from_the_same_contribution_period() -> None:
     }
     earlier, _ = pay.earlier_for(prepared, known, D(1))
     assert earlier.esi_covered is True
+
+
+def test_basic_is_rounded_once_from_the_exact_monthly_figure() -> None:
+    found = pay.structure_of(D("509000"), SPEC, rates(date(2026, 8, 1)))
+    assert found.monthly == D(42417)
+    assert found.basic == D(21208)
+    assert found.hra == D(8483)
+    assert found.special == D(9906)
+    assert found.gross + found.employer_pf + found.gratuity == found.monthly
