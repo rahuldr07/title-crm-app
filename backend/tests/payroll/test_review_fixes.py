@@ -256,3 +256,27 @@ async def test_negative_money_over_http_is_a_422_not_a_500(
         },
     )
     assert decl.status_code == 422
+
+
+async def test_a_second_first_time_settings_save_is_stale_not_a_server_error(
+    served: Served, tenant: UUID, payroll: Payroll, owner: Engine
+) -> None:
+    app, http = served
+    sign_in(app, tenant, payroll.admin)
+    with owner.begin() as db:
+        db.execute(text("DELETE FROM payroll_settings WHERE tenant_id = :t"), {"t": tenant})
+    first = {
+        "version": 0,
+        "state": "Karnataka",
+        "days_basis": "calendar",
+        "fixed_days": 26,
+        "overtime_base": "gross",
+        "standard_day_minutes": 480,
+        "encash_leave": True,
+        "encashment_divisor": 26,
+    }
+    assert http.post(f"{PAYROLL}/settings/change", json=first).status_code == 200
+    assert problem(http.post(f"{PAYROLL}/settings/change", json=first)) == (
+        409,
+        "payroll.settings_stale",
+    )

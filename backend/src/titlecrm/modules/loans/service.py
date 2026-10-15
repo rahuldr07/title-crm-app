@@ -201,7 +201,7 @@ def _label_of(kind: rules.Kind) -> str:
     return "Loan instalment" if kind is rules.Kind.LOAN else "Salary advance recovery"
 
 
-async def lock_open(ctx: RequestContext, members: Collection[UUID]) -> None:
+async def _lock_open(ctx: RequestContext, members: Collection[UUID]) -> None:
     if not members:
         return
     await ctx.db.execute(
@@ -216,7 +216,7 @@ async def open_balance(
     ctx: RequestContext, member: UUID, lock: bool = False
 ) -> dict[UUID, tuple[str, Decimal]]:
     if lock:
-        await lock_open(ctx, [member])
+        await _lock_open(ctx, [member])
     rows = list(
         await ctx.db.scalars(
             select(Loan).where(Loan.staff_member_id == member, Loan.status.in_(rules.OPEN))
@@ -268,7 +268,7 @@ async def close_with_settlement(
 async def record_recoveries(
     ctx: RequestContext, period: str, run_id: UUID, members: Collection[UUID]
 ) -> int:
-    await lock_open(ctx, members)
+    await _lock_open(ctx, members)
     wanted = await deductions_for(ctx, period, members)
     taken = 0
     for member, items in wanted.items():

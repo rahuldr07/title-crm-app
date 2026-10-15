@@ -187,8 +187,8 @@ async def change_settings(ctx: RequestContext, body: SettingsUpdate) -> Settings
     )
     if body.version == 0:
         made = Settings(tenant_id=ctx.tenant_id, version=1, **values)
-        ctx.db.add(made)
         nested = await ctx.db.begin_nested()
+        ctx.db.add(made)
         try:
             await ctx.db.flush()
         except IntegrityError as error:
