@@ -1,6 +1,7 @@
 import io
 import subprocess
 import sys
+from importlib import import_module
 from pathlib import Path
 from uuid import uuid7
 
@@ -178,3 +179,11 @@ def test_0012_downgrade_keeps_one_authenticator_per_account(
             )
         ).one()
         assert (list(seeds), tuple(left)) == ([kept], (0, 0, True, True))
+
+
+def test_the_platform_refusal_keeps_the_deletion_rules() -> None:
+    review = import_module("migrations.versions.0041_security_review")
+    body = review.status_body()
+    assert "is_platform" in body
+    assert "deletion_confirmed_at" in body
+    assert "cannot be reactivated" in body

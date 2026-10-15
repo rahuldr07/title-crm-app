@@ -58,7 +58,6 @@ def start_body() -> str:
 
 def status_body() -> str:
     base = offboarding().STATUS
-    assert PLATFORM_CHECK in base
     return base.replace(PLATFORM_CHECK, PLATFORM_REFUSE)
 
 

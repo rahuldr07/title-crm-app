@@ -56,8 +56,8 @@ from titlecrm.modules.sla.router import router as sla_router
 from titlecrm.modules.sla.router import settings_router as sla_settings_router
 from titlecrm.modules.staff.router import departments_router
 from titlecrm.modules.staff.router import router as staff_router
-from titlecrm.modules.tenants.router import company_router as company_exports_router
 from titlecrm.modules.tenants.guard import PlatformGuard
+from titlecrm.modules.tenants.router import company_router as company_exports_router
 from titlecrm.modules.tenants.router import router as platform_router
 
 SECRET_LENGTH = 32
