@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, BeforeValidator, Field
+from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
 from titlecrm.core.schemas import Instant, Text
 from titlecrm.core.schemas import IsoDay as _IsoDay
@@ -16,8 +16,8 @@ def _either(value: object) -> object:
 
 
 IsoDay = Annotated[date, BeforeValidator(_either), _IsoDay]
-Title = Annotated[Text, Field(min_length=1, max_length=120)]
-Reason = Annotated[Text, Field(min_length=1, max_length=500)]
+Title = Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+Reason = Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 Seats = Annotated[int, Field(ge=1, le=50)]
 Experience = Annotated[Decimal, Field(ge=0, le=60, max_digits=4, decimal_places=1)]
 
@@ -49,9 +49,11 @@ class OpeningFilter(BaseModel):
 
 class CandidateCreate(BaseModel):
     opening_id: UUID
-    full_name: Annotated[Text, Field(min_length=1, max_length=120)]
+    full_name: Annotated[
+        Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+    ]
     experience_years: Experience = Decimal(0)
-    source: Annotated[Text, Field(min_length=1, max_length=80)]
+    source: Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     note: Annotated[Text, Field(max_length=500)] = ""
 
 

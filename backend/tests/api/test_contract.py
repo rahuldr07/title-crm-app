@@ -50,6 +50,23 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                     "|leads/(add$|import$|settings/change$|[^/]+/(change$|contacts/add$|contacts/[^/]+/change$)))"
                 ),
                 "checks": {
+                    "negative_data_rejection": {
+                        "expected-statuses": [
+                            "400",
+                            "401",
+                            "403",
+                            "404",
+                            "405",
+                            "406",
+                            "409",
+                            "413",
+                            "415",
+                            "422",
+                            "428",
+                            "429",
+                            "5xx",
+                        ]
+                    },
                     "positive_data_acceptance": {
                         "expected-statuses": [
                             "2xx",
@@ -63,7 +80,7 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                             "429",
                             "5xx",
                         ]
-                    }
+                    },
                 },
             }
         ]
