@@ -294,11 +294,12 @@ class LateOrder:
     id: UUID
     number: str
     due_at: datetime
+    people: frozenset[UUID]
 
 
 async def late_orders(ctx: RequestContext, since: datetime) -> list[LateOrder]:
     rows = await ctx.db.scalars(
-        visible_orders(ctx)
+        select(Order)
         .where(
             Order.due_at < ctx.now,
             Order.due_at >= since,
@@ -307,7 +308,17 @@ async def late_orders(ctx: RequestContext, since: datetime) -> list[LateOrder]:
         )
         .order_by(Order.due_at, Order.id)
     )
-    return [LateOrder(row.id, row.number, row.due_at) for row in rows]
+    found = list(rows)
+    people: dict[UUID, set[UUID]] = {row.id: set() for row in found}
+    if found:
+        stages = await ctx.db.execute(
+            select(OrderStage.order_id, OrderStage.assignee_id, OrderStage.finished_by_id).where(
+                OrderStage.order_id.in_(list(people))
+            )
+        )
+        for order_id, assignee, finisher in stages.tuples():
+            people[order_id].update(p for p in (assignee, finisher) if p is not None)
+    return [LateOrder(row.id, row.number, row.due_at, frozenset(people[row.id])) for row in found]
 
 
 async def exceptions(ctx: RequestContext) -> ExceptionsOut:

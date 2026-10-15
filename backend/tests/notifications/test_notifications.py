@@ -478,3 +478,39 @@ async def test_lead_follow_ups_go_to_the_owner_or_to_the_lead_managers(
     assert len(rows) == len(seen)
     mails = await stored(company_engine, tenant, OutgoingEmail)
     assert len(mails) == len(rows)
+
+
+async def test_breaches_include_fully_finished_unsent_orders_and_reach_only_those_who_may_see_them(
+    served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    order_tests.PEOPLE[tenant] = await person(company_engine, tenant)
+    http = order_tests.admin(served, tenant)
+    ids = order_tests.seed(http)
+    late = order_tests.create(http, ids)
+    other = order_tests.create(http, ids)
+    manager = await person(company_engine, tenant)
+    await join_role(company_engine, tenant, manager, BuiltinRole.LEAD)
+    worker = await person(company_engine, tenant)
+    await join_role(company_engine, tenant, worker, BuiltinRole.STAFF)
+    bystander = await person(company_engine, tenant)
+    await join_role(company_engine, tenant, bystander, BuiltinRole.STAFF)
+    with owner.begin() as db:
+        db.execute(
+            text("UPDATE orders SET due_at = now() - interval '3 hours' WHERE id IN (:a, :b)"),
+            {"a": late["id"], "b": other["id"]},
+        )
+        db.execute(
+            text(
+                "UPDATE order_stages SET status = 'finished', finished_at = now(),"
+                " finished_by_id = :who WHERE order_id = :id"
+            ),
+            {"who": str(worker), "id": late["id"]},
+        )
+    await jobs.announce_breaches(work(company_engine, tenant))
+    rows = await stored(company_engine, tenant, Notification)
+    by_account = {r.account_id: r for r in rows if r.kind is Kind.ORDER_BREACHED}
+    assert late["number"] in by_account[manager].body
+    assert other["number"] in by_account[manager].body
+    assert late["number"] in by_account[worker].body
+    assert other["number"] not in by_account[worker].body
+    assert bystander not in by_account

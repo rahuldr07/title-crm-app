@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timedelta
 from uuid import UUID
 
@@ -14,7 +15,7 @@ from titlecrm.modules.notifications import rules
 from titlecrm.modules.notifications.delivery import Notice, notify
 from titlecrm.modules.notifications.models import OutgoingEmail
 from titlecrm.modules.notifications.rules import Kind
-from titlecrm.modules.orders import late_orders
+from titlecrm.modules.orders import LateOrder, late_orders
 from titlecrm.modules.permissions import accounts_holding
 
 BREACH_LOOKBACK = timedelta(days=2)
@@ -71,18 +72,35 @@ async def announce_breaches(work: Work) -> None:
         if not late:
             return
         day = local_date(ctx.now, zone(await staff_zone(ctx)))
-        numbers = ", ".join(order.number for order in late[: rules.SHOWN * 2])
-        await notify(
-            ctx,
-            await accounts_holding(ctx, "orders.view"),
-            Kind.ORDER_BREACHED,
-            Notice(
-                f"{rules.plural(len(late), 'order')} past due",
-                f"The client is already owed an explanation: {numbers}.",
-                "/orders",
-                f"orders-breached:{day.isoformat()}",
-            ),
-        )
+        everything = await accounts_holding(ctx, "orders.view.all")
+        viewers = await accounts_holding(ctx, "orders.view")
+        for audience, mine in _breach_audiences(late, everything, viewers):
+            numbers = ", ".join(order.number for order in mine[: rules.SHOWN * 2])
+            fingerprint = hashlib.sha256(
+                ",".join(str(order.id) for order in mine).encode()
+            ).hexdigest()[:12]
+            await notify(
+                ctx,
+                audience,
+                Kind.ORDER_BREACHED,
+                Notice(
+                    f"{rules.plural(len(mine), 'order')} past due",
+                    f"The client is already owed an explanation: {numbers}.",
+                    "/orders",
+                    f"orders-breached:{day.isoformat()}:{fingerprint}",
+                ),
+            )
+
+
+def _breach_audiences(
+    late: list[LateOrder], everything: set[UUID], viewers: set[UUID]
+) -> list[tuple[set[UUID], list[LateOrder]]]:
+    groups: list[tuple[set[UUID], list[LateOrder]]] = [(everything, late)]
+    for account in sorted(viewers - everything, key=str):
+        mine = [order for order in late if account in order.people]
+        if mine:
+            groups.append(({account}, mine))
+    return groups
 
 
 @task("notifications.announce_follow_ups", attempts=3)
