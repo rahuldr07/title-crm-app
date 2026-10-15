@@ -50,19 +50,19 @@ const read = <T,>(work: Promise<T>): Promise<Read<T>> =>
     () => ({ ok: false as const }),
   )
 
+const load = async (): Promise<Loaded> => {
+  const [invoices, unbilled, matrix] = await Promise.all([read(fetchInvoices()), read(fetchUnbilled()), read(fetchMatrix())])
+  const unread: InvoiceSlice[] = []
+  if (!invoices.ok) unread.push('invoices')
+  if (!unbilled.ok) unread.push('unbilled')
+  if (!matrix.ok) unread.push('matrix')
+  return { invoices: invoices.ok ? invoices.value : null, unbilled: unbilled.ok ? unbilled.value : null, matrix: matrix.ok ? matrix.value : null, unread }
+}
+
 export function useInvoicesServer(): void {
   const { account, authState } = useSession()
   const caps = capsOf(account?.capabilities ?? [])
   const on = account !== null && authState === 'authenticated' && caps.view && caps.priced
-
-  const load = async (): Promise<Loaded> => {
-    const [invoices, unbilled, matrix] = await Promise.all([read(fetchInvoices()), read(fetchUnbilled()), read(fetchMatrix())])
-    const unread: InvoiceSlice[] = []
-    if (!invoices.ok) unread.push('invoices')
-    if (!unbilled.ok) unread.push('unbilled')
-    if (!matrix.ok) unread.push('matrix')
-    return { invoices: invoices.ok ? invoices.value : null, unbilled: unbilled.ok ? unbilled.value : null, matrix: matrix.ok ? matrix.value : null, unread }
-  }
 
   const q = useQuery({
     queryKey: [...KEY, 'all', account?.account_id, account?.tenant_id, on],
@@ -84,7 +84,7 @@ export function useInvoicesServer(): void {
 export function useInvoiceData(): { data: Loaded | undefined; loading: boolean } {
   const { account } = useSession()
   const caps = capsOf(account?.capabilities ?? [])
-  const q = useQuery<Loaded>({ queryKey: [...KEY, 'all', account?.account_id, account?.tenant_id, caps.view && caps.priced], enabled: false })
+  const q = useQuery<Loaded>({ queryKey: [...KEY, 'all', account?.account_id, account?.tenant_id, caps.view && caps.priced], queryFn: load, enabled: false })
   return { data: q.data, loading: q.isPending }
 }
 
