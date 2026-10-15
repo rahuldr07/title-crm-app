@@ -459,3 +459,14 @@ async def pay_facts(
         )
         for i in ids
     }
+
+
+async def overtime_claimed(ctx: RequestContext, member: UUID, on: date) -> bool:
+    found = await ctx.db.scalar(
+        select(OvertimeClaim.id).where(
+            OvertimeClaim.staff_member_id == member,
+            OvertimeClaim.work_on == on,
+            OvertimeClaim.decision.is_distinct_from(Decision.REFUSED),
+        )
+    )
+    return found is not None

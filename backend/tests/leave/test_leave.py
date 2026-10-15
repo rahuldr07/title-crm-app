@@ -838,3 +838,27 @@ async def test_comp_off_grants_that_expire_before_the_leave_date_do_not_count(
     async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
         (row,) = await queries.requests(ctx, RequestFilter())
     assert row.unpaid_days == D(1)
+
+
+async def test_a_day_claimed_as_overtime_pay_cannot_also_be_claimed_as_comp_off(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, asha = who(world, "admin"), who(world, "asha")
+    await type_ids(company_engine, tenant, admin)
+    day = await shift(company_engine, tenant, admin, ("india", "09:30", 360))
+    await roster(company_engine, tenant, admin, asha, day)
+    worked_on = date(2026, 9, 29)
+    await punch_at(company_engine, tenant, asha, moment(worked_on, 9, 30), "in")
+    await punch_at(company_engine, tenant, asha, moment(worked_on, 19), "out")
+    holiday_on = date(2026, 9, 30)
+    await holiday(company_engine, tenant, holiday_on)
+    await punch_at(company_engine, tenant, asha, moment(holiday_on, 10), "in")
+    await punch_at(company_engine, tenant, asha, moment(holiday_on, 19), "out")
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        await attendance.claim_overtime(
+            ctx, OvertimeCreate(work_on=holiday_on, minutes=180, reason="Rush")
+        )
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        with pytest.raises(Conflict) as both:
+            await service.claim_comp_off(ctx, CompClaim(work_on=holiday_on))
+    assert both.value.code == "leave.comp_overtime_claimed"

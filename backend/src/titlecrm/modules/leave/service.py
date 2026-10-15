@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound, refused
 from titlecrm.core.jobs import app, defer
-from titlecrm.modules.attendance import extra_work
+from titlecrm.modules.attendance import extra_work, overtime_claimed
 from titlecrm.modules.leave import rules
 from titlecrm.modules.leave.loading import (
     Ask,
@@ -393,6 +393,10 @@ async def claim_comp_off(ctx: RequestContext, body: CompClaim) -> UUID:
         raise Invalid(
             "leave.comp_too_short",
             f"A compensatory day needs at least {policy.comp_half_minutes} minutes of work.",
+        )
+    if await overtime_claimed(ctx, mine.id, body.work_on):
+        raise Conflict(
+            "leave.comp_overtime_claimed", "That day is already claimed as overtime pay."
         )
     taken = await ctx.db.scalar(
         select(CompOff.id).where(
