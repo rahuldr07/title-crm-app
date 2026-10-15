@@ -4,12 +4,14 @@ from uuid import UUID
 from sqlalchemy import select, text
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import NotFound
+from titlecrm.core.errors import Gone, NotFound
 from titlecrm.modules.tenants import queue
-from titlecrm.modules.tenants.models import PlatformEvent, Tenant
-from titlecrm.modules.tenants.rules import month_bounds
+from titlecrm.modules.tenants.models import CompanyExport, PlatformEvent, Tenant
+from titlecrm.modules.tenants.presenting import present_export, present_row
+from titlecrm.modules.tenants.rules import ExportStatus, month_bounds
 from titlecrm.modules.tenants.schemas import (
     EventsFilter,
+    ExportOut,
     JobsFilter,
     JobsOut,
     PlatformEventOut,
@@ -19,6 +21,7 @@ from titlecrm.modules.tenants.schemas import (
 )
 
 DIRECTORY = text("SELECT * FROM platform_tenants(:id)")
+EXPORTS = text("SELECT * FROM platform_exports(:tenant, :by, :id)")
 USAGE = text("SELECT * FROM platform_usage(:tenant, :first, :last)")
 MISSING = "There is no such company."
 
@@ -97,3 +100,60 @@ async def events(ctx: RequestContext, wanted: EventsFilter) -> list[PlatformEven
         )
         for row in rows
     ]
+
+
+async def platform_exports(ctx: RequestContext, tenant: UUID) -> list[ExportOut]:
+    ctx.require_platform()
+    await one_tenant(ctx, tenant)
+    rows = (await ctx.db.execute(EXPORTS, {"tenant": tenant, "by": ctx.user_id, "id": None})).all()
+    return [present_export(row) for row in rows]
+
+
+async def platform_export(ctx: RequestContext, tenant: UUID, export_id: UUID) -> ExportOut:
+    ctx.require_platform()
+    row = (
+        await ctx.db.execute(EXPORTS, {"tenant": tenant, "by": ctx.user_id, "id": export_id})
+    ).first()
+    if row is None:
+        raise NotFound("tenants.export_not_found", "There is no such export.")
+    return present_export(row)
+
+
+async def company_exports(ctx: RequestContext) -> list[ExportOut]:
+    ctx.require("company.export")
+    rows = await ctx.db.scalars(
+        select(CompanyExport)
+        .where(
+            CompanyExport.requested_by_id == ctx.user_id,
+            CompanyExport.expires_at > ctx.now,
+        )
+        .order_by(CompanyExport.created_at.desc(), CompanyExport.id.desc())
+        .limit(50)
+    )
+    return [present_row(row) for row in rows]
+
+
+async def _own_export(ctx: RequestContext, export_id: UUID) -> CompanyExport:
+    row = await ctx.db.scalar(
+        select(CompanyExport).where(
+            CompanyExport.id == export_id, CompanyExport.requested_by_id == ctx.user_id
+        )
+    )
+    if row is None:
+        raise NotFound("tenants.export_not_found", "There is no such export.")
+    return row
+
+
+async def company_export(ctx: RequestContext, export_id: UUID) -> ExportOut:
+    ctx.require("company.export")
+    return present_row(await _own_export(ctx, export_id))
+
+
+async def company_export_file(ctx: RequestContext, export_id: UUID) -> tuple[str, bytes]:
+    ctx.require("company.export")
+    row = await _own_export(ctx, export_id)
+    if row.expires_at <= ctx.now:
+        raise Gone("tenants.export_expired", "This export has expired. Make a new one.")
+    if row.status is not ExportStatus.DONE or row.content is None or row.filename is None:
+        raise NotFound("tenants.export_not_ready", "This export has no file yet.")
+    return row.filename, row.content

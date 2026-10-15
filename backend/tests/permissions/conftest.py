@@ -77,6 +77,7 @@ ADMIN = LEAD | {
     "auth.support_access.manage",
     "company.view",
     "company.manage",
+    "company.export",
     "counties.view",
     "counties.manage",
     "clients.view",

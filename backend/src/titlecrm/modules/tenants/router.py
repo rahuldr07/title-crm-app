@@ -4,20 +4,25 @@ from uuid import UUID
 import fastapi
 from fastapi import APIRouter, Request, Response
 
+from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.tenants import access, queries, service
 from titlecrm.modules.tenants.dependencies import COOKIE, PlatformCommand, PlatformQuery
 from titlecrm.modules.tenants.rules import ABSOLUTE, IDLE
 from titlecrm.modules.tenants.schemas import (
     CsrfOut,
+    DeletionConfirm,
+    DeletionOut,
     EnrolCreate,
     EnrolOptionsCreate,
     EventsFilter,
+    ExportOut,
     JobsFilter,
     JobsOut,
     PasskeyOptionsOut,
     PlatformEventOut,
     PlatformMeOut,
     ReasonCreate,
+    RetentionChange,
     SignedOutOut,
     SignInCreate,
     SignInOptionsCreate,
@@ -30,6 +35,18 @@ from titlecrm.modules.tenants.schemas import (
 )
 
 router = APIRouter(prefix="/api/platform", tags=["platform"])
+
+
+def zip_response(name: str, content: bytes) -> Response:
+    return Response(
+        content,
+        media_type="application/zip",
+        headers={
+            "content-disposition": f'attachment; filename="{name}"',
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+        },
+    )
 
 
 def _set_cookie(response: Response, value: str) -> None:
@@ -157,3 +174,72 @@ async def events(
     wanted: Annotated[EventsFilter, fastapi.Query()], ctx: PlatformQuery
 ) -> list[PlatformEventOut]:
     return await queries.events(ctx, wanted)
+
+
+@router.post("/tenants/{tenant_id:uuid}/retention/change")
+async def change_retention(
+    tenant_id: UUID, body: RetentionChange, ctx: PlatformCommand
+) -> TenantOut:
+    return await service.change_retention(ctx, tenant_id, body)
+
+
+@router.post("/tenants/{tenant_id:uuid}/deletion/mark")
+async def mark_deletion(tenant_id: UUID, body: ReasonCreate, ctx: PlatformCommand) -> DeletionOut:
+    return await service.mark_deletion(ctx, tenant_id, body)
+
+
+@router.post("/tenants/{tenant_id:uuid}/deletion/cancel")
+async def cancel_deletion(tenant_id: UUID, body: ReasonCreate, ctx: PlatformCommand) -> DeletionOut:
+    return await service.cancel_deletion(ctx, tenant_id, body)
+
+
+@router.post("/tenants/{tenant_id:uuid}/deletion/confirm")
+async def confirm_deletion(
+    tenant_id: UUID, body: DeletionConfirm, ctx: PlatformCommand
+) -> DeletionOut:
+    return await service.confirm_deletion(ctx, tenant_id, body)
+
+
+@router.get("/tenants/{tenant_id:uuid}/exports")
+async def list_exports(tenant_id: UUID, ctx: PlatformQuery) -> list[ExportOut]:
+    return await queries.platform_exports(ctx, tenant_id)
+
+
+@router.post("/tenants/{tenant_id:uuid}/exports/add", status_code=202)
+async def add_export(tenant_id: UUID, ctx: PlatformCommand) -> ExportOut:
+    return await service.request_platform_export(ctx, tenant_id)
+
+
+@router.get("/tenants/{tenant_id:uuid}/exports/{export_id:uuid}")
+async def get_export(tenant_id: UUID, export_id: UUID, ctx: PlatformQuery) -> ExportOut:
+    return await queries.platform_export(ctx, tenant_id, export_id)
+
+
+@router.post("/tenants/{tenant_id:uuid}/exports/{export_id:uuid}/download")
+async def download_export(tenant_id: UUID, export_id: UUID, ctx: PlatformCommand) -> Response:
+    name, content = await service.download_platform_export(ctx, tenant_id, export_id)
+    return zip_response(name, content)
+
+
+company_router = APIRouter(prefix="/api/company/exports", tags=["company"])
+
+
+@company_router.get("")
+async def list_company_exports(ctx: Query) -> list[ExportOut]:
+    return await queries.company_exports(ctx)
+
+
+@company_router.post("/add", status_code=202)
+async def add_company_export(ctx: Command) -> ExportOut:
+    return await service.request_company_export(ctx)
+
+
+@company_router.get("/{export_id:uuid}")
+async def get_company_export(export_id: UUID, ctx: Query) -> ExportOut:
+    return await queries.company_export(ctx, export_id)
+
+
+@company_router.get("/{export_id:uuid}/file")
+async def download_company_export(export_id: UUID, ctx: Query) -> Response:
+    name, content = await queries.company_export_file(ctx, export_id)
+    return zip_response(name, content)

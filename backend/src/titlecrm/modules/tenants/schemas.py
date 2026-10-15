@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
 from titlecrm.core.schemas import Instant, MonthKey, NotBool, Text
+from titlecrm.modules.tenants.rules import ExportStatus
 
 EMAIL = r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"
 SLUG = r"^[a-z0-9][a-z0-9-]{1,40}$"
@@ -30,6 +31,13 @@ class TenantOut(BaseModel):
     seats_used: int
     created_at: Instant
     last_activity_at: Instant | None
+    retention_days: int
+    suspended_at: Instant | None
+    retention_ends_at: Instant | None
+    deletion_state: DeletionState
+    deletion_due_at: Instant | None
+    deletion_marked_at: Instant | None
+    deletion_confirmed_at: Instant | None
 
 
 class TenantCreate(BaseModel):
@@ -154,3 +162,43 @@ class SignInCreate(BaseModel):
 
 class PasskeyOptionsOut(BaseModel):
     options: dict[str, Any]
+
+
+class DeletionState(StrEnum):
+    NONE = "none"
+    DUE = "due"
+    MARKED = "marked"
+    CONFIRMED = "confirmed"
+
+
+class RetentionChange(BaseModel):
+    days: Annotated[int, Field(ge=30, le=3650), NotBool]
+
+
+class DeletionConfirm(BaseModel):
+    reason: Annotated[Text, Field(min_length=1, max_length=500)]
+    export_id: UUID
+    slug: Annotated[Text, Field(min_length=1, max_length=100)]
+
+
+class ExportOut(BaseModel):
+    id: UUID
+    status: ExportStatus
+    note: str | None
+    error: str | None
+    filename: str | None
+    size_bytes: int | None
+    sha256: str | None
+    tables: int | None
+    rows: int | None
+    requested_at: Instant
+    completed_at: Instant | None
+    downloaded_at: Instant | None
+    expires_at: Instant
+
+
+class DeletionOut(BaseModel):
+    tenant: TenantOut
+    export_id: UUID | None
+    export_sha256: str | None
+    export_bytes: int | None

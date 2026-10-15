@@ -38,6 +38,7 @@ PASSKEY_ONLY = {
     "auth.second_factors.reset",
     "auth.sign_in_policy.manage",
     "auth.support_access.manage",
+    "company.export",
     "loans.approve",
     "payroll.approve",
     "payroll.publish",

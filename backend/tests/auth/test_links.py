@@ -1130,5 +1130,8 @@ async def test_link_by_token_ignores_suspended_companies(
     token = await pending(company_engine, owner, tenant, who, LinkPurpose.RESET)
     assert check(client, token).status_code == 200
     with owner.begin() as db:
-        db.execute(text("UPDATE tenants SET status = 'suspended' WHERE id = :id"), {"id": tenant})
+        db.execute(
+            text("UPDATE tenants SET status = 'suspended', suspended_at = now() WHERE id = :id"),
+            {"id": tenant},
+        )
     assert problem(check(client, token)) == (410, "auth.link_expired")
