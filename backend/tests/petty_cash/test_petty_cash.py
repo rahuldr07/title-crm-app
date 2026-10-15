@@ -4,7 +4,8 @@ from typing import Any
 from uuid import UUID
 
 import pytest
-from sqlalchemy import text
+from pydantic import ValidationError
+from sqlalchemy import Engine, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.attendance.conftest import Someone, moment
@@ -165,3 +166,93 @@ async def test_the_ledger_is_append_only(
     with pytest.raises(Exception, match="permission denied"):
         async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
             await ctx.db.execute(text("UPDATE petty_entries SET amount = 1"))
+
+
+async def test_negative_and_zero_money_is_refused_before_it_reaches_the_database() -> None:
+    for bad in ("-1.00", "0.00"):
+        with pytest.raises(ValidationError):
+            EntryCreate(kind=EntryKind.CREDIT, what="x", amount=D(bad))
+        with pytest.raises(ValidationError):
+            BoxCreate(
+                name="n", custodian_staff_id=UUID(int=1), float_amount=D(1), entry_limit=D(bad)
+            )
+    with pytest.raises(ValidationError):
+        CountCreate(counted=D("-1.00"))
+    with pytest.raises(ValidationError):
+        BoxCreate(
+            name="n", custodian_staff_id=UUID(int=1), float_amount=D("-1.00"), entry_limit=D(1)
+        )
+    assert CountCreate(counted=D("0.00")).counted == 0
+
+
+async def test_a_credit_past_the_float_is_refused_in_the_service(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    box = await open_box(company_engine, tenant, payroll.admin, payroll.asha)
+    await post(company_engine, tenant, payroll.admin, box, (EntryKind.CREDIT, "5000"))
+    with pytest.raises(Conflict) as caught:
+        await post(company_engine, tenant, payroll.admin, box, (EntryKind.CREDIT, "0.01"))
+    assert caught.value.code == "petty_cash.over_float"
+
+
+async def test_an_old_entry_is_refused_and_a_backdated_debit_cannot_overdraw_its_day(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    box = await open_box(company_engine, tenant, payroll.admin, payroll.asha)
+    with pytest.raises(Problem) as old:
+        await post(
+            company_engine,
+            tenant,
+            payroll.admin,
+            box,
+            (EntryKind.CREDIT, "10"),
+            occurred_on="2026-09-01",
+        )
+    assert old.value.code == "petty_cash.too_old"
+    await post(company_engine, tenant, payroll.admin, box, (EntryKind.CREDIT, "500"))
+    with pytest.raises(Conflict) as short:
+        await post(
+            company_engine,
+            tenant,
+            payroll.admin,
+            box,
+            (EntryKind.DEBIT, "100"),
+            occurred_on="2026-10-12",
+        )
+    assert short.value.code == "petty_cash.overdrawn_then"
+
+
+async def test_a_retired_box_takes_no_counts(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    box = await open_box(company_engine, tenant, payroll.admin, payroll.asha)
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        await service.retire_box(ctx, box)
+    with pytest.raises(Conflict) as caught:
+        async with transaction(company_engine, ctx_for(tenant, payroll.second, NOW)) as ctx:
+            await service.record_count(ctx, box, CountCreate(counted=D(0)))
+    assert caught.value.code == "petty_cash.retired"
+
+
+async def test_the_custodian_must_have_a_login_and_cannot_change_while_a_count_is_due(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll, owner: Engine
+) -> None:
+    box = await open_box(company_engine, tenant, payroll.admin, payroll.asha)
+    await post(company_engine, tenant, payroll.admin, box, (EntryKind.CREDIT, "100"))
+    with pytest.raises(Problem) as due:
+        async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+            await service.change_box(ctx, box, BoxUpdate(custodian_staff_id=payroll.bina.member))
+    assert due.value.code == "petty_cash.count_first"
+    async with transaction(company_engine, ctx_for(tenant, payroll.second, NOW)) as ctx:
+        await service.record_count(ctx, box, CountCreate(counted=D(100)))
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        await service.change_box(ctx, box, BoxUpdate(custodian_staff_id=payroll.bina.member))
+    with owner.begin() as db:
+        db.execute(
+            text("UPDATE staff_members SET account_id = NULL WHERE id = :m"),
+            {"m": payroll.second.member},
+        )
+    with pytest.raises(Problem) as nologin:
+        async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+            await service.change_box(ctx, box, BoxUpdate(custodian_staff_id=payroll.second.member))
+    assert nologin.value.code == "petty_cash.custodian_no_account"
