@@ -551,11 +551,11 @@ def test_a_company_cannot_hold_more_links_than_the_cap(
     )
 
 
+@pytest.mark.usefixtures("jobs", "stub")
 async def test_results_are_written_in_batches(
     company_engine: AsyncEngine,
     admin: RequestContext,
-    jobs: None,
-    stub: None,
+    owner: Engine,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     await add(
@@ -563,6 +563,13 @@ async def test_results_are_written_in_batches(
         admin,
         {f"k{n}": f"https://records.example.gov/{'ok' if n % 2 else 'gone'}" for n in range(5)},
     )
+    with owner.begin() as db:
+        db.execute(
+            text(
+                "UPDATE schedules SET next_run_at = now() + interval '1 day' WHERE tenant_id = :t"
+            ),
+            {"t": admin.tenant_id},
+        )
     opened: list[bool] = []
     real = core_jobs.transaction
 
