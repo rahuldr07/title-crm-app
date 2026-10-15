@@ -114,3 +114,16 @@ def test_validation_errors_match_create(served: Served, tenant: UUID, crew: Crew
         drop = {"instance", "request_id"}
         first = {k: v for k, v in a.json().items() if k not in drop}
         assert first == {k: v for k, v in b.json().items() if k not in drop}, extra
+
+
+def test_the_trace_and_cause_detail_need_assign_view(
+    served: Served, tenant: UUID, crew: Crew
+) -> None:
+    http = acts(served, tenant, *BACK)
+    ids = seed(http)
+    seen = preview(http, ids).json()["assignees"]
+    assert any(row["trace"] for row in seen)
+    plain = acts(served, tenant, "orders.create", "orders.view", "orders.backdate")
+    shown = preview(plain, ids).json()["assignees"]
+    assert all(row["trace"] == [] and row["detail"] is None for row in shown)
+    assert any(row["account_id"] is not None for row in shown)

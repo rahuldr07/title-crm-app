@@ -135,7 +135,7 @@ async def top_clients(
             Order.status_code != CANCELED,
         )
         .group_by(Client.id, Client.code, Client.name)
-        .order_by(orders.desc(), revenue.desc(), Client.code)
+        .order_by(*([orders.desc(), revenue.desc()] if priced else [orders.desc()]), Client.code)
         .limit(limit)
     )
     return [

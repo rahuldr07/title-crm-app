@@ -92,6 +92,8 @@ REPORT_DAYS = 90
 MAX_REPORT_DAYS = 366
 EXPORT_BYTES = 5 * 1024 * 1024
 EXPORT_KEPT = timedelta(days=7)
+QUEUED_STALE = timedelta(minutes=15)
+DOWNLOAD_NEEDS = frozenset({"pricing", "orders.view.all", "quality.view"})
 BUCKETS: tuple[tuple[str, int | None], ...] = (
     ("under_1_day", 1),
     ("1_to_2_days", 2),

@@ -131,8 +131,10 @@ def preview_of(
 ) -> OrderPreview:
     placed = {one.stage: one for one in planned.placed}
     left = {one.stage: one for one in planned.unplaced}
+    inside = "assign.view" in ctx.capabilities
     rows = [
-        _assignee(stage, placed.get(stage.value), left.get(stage.value)) for stage in rules.Stage
+        _assignee(stage, placed.get(stage.value), left.get(stage.value), inside)
+        for stage in rules.Stage
     ]
     county = planned.county
     links = (
@@ -179,7 +181,9 @@ def preview_of(
     )
 
 
-def _assignee(stage: rules.Stage, one: Placed | None, stop: Unplaced | None) -> PreviewAssignee:
+def _assignee(
+    stage: rules.Stage, one: Placed | None, stop: Unplaced | None, inside: bool
+) -> PreviewAssignee:
     if one is not None:
         return PreviewAssignee(
             stage=stage,
@@ -190,7 +194,7 @@ def _assignee(stage: rules.Stage, one: Placed | None, stop: Unplaced | None) -> 
             reason=one.reason,
             cause=None,
             detail=None,
-            trace=trace_json(one.trace),
+            trace=trace_json(one.trace) if inside else [],
         )
     return PreviewAssignee(
         stage=stage,
@@ -200,8 +204,8 @@ def _assignee(stage: rules.Stage, one: Placed | None, stop: Unplaced | None) -> 
         day=None,
         reason=None,
         cause=stop.cause.value if stop else None,
-        detail=stop.detail if stop else None,
-        trace=trace_json(stop.trace) if stop else [],
+        detail=stop.detail if stop and inside else None,
+        trace=trace_json(stop.trace) if stop and inside else [],
     )
 
 

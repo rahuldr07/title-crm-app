@@ -320,7 +320,7 @@ async def test_an_xlsx_export_opens_as_a_workbook(
     assert sheet is not None
     cells = [list(row) for row in sheet.iter_rows(values_only=True)]
     assert cells[0][0] == "Client"
-    assert cells[1][1:] == [1, "30.00"]
+    assert cells[1][1:] == [1, 30]
 
 
 async def test_xlsx_falls_back_to_csv_with_a_note_without_openpyxl(

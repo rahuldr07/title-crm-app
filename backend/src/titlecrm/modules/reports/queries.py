@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, func, select
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Gone, NotFound
+from titlecrm.core.errors import Forbidden, Gone, NotFound
 from titlecrm.modules.counties import failing_link_count, link_health
 from titlecrm.modules.invoices import unbilled_total
 from titlecrm.modules.leads import follow_up_total
@@ -284,6 +284,9 @@ async def export_file(ctx: RequestContext, export_id: UUID) -> tuple[str, str, b
     row = await _own_export(ctx, export_id)
     if row.expires_at <= ctx.now:
         raise Gone("reports.export_expired", "This export has expired. Make a new one.")
+    builders.need(ctx, row.kind)
+    if (set(row.capabilities) - ctx.capabilities) & rules.DOWNLOAD_NEEDS:
+        raise Forbidden("permissions.missing", "You no longer have the permissions for this file.")
     if row.status is not ExportStatus.DONE or row.content is None or row.filename is None:
         raise NotFound("reports.export_not_ready", "This export has no file yet.")
     return row.filename, rules.MEDIA[row.format], row.content
