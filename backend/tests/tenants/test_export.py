@@ -4,11 +4,13 @@ import json
 import zipfile
 from collections.abc import Iterator
 from datetime import timedelta
+from typing import cast
 from uuid import UUID, uuid7
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from procrastinate import JobContext
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -204,7 +206,7 @@ async def test_expired_files_are_swept_away(
     await run_jobs(company_engine)
     with owner.begin() as db:
         db.execute(text("UPDATE company_exports SET expires_at = now() - interval '1 minute'"))
-    await tenant_jobs.sweep(None, 0)  # type: ignore[arg-type]
+    await tenant_jobs.sweep(cast("JobContext", None), 0)
     with owner.connect() as db:
         assert db.execute(text("SELECT count(*) FROM company_exports")).scalar_one() == 0
 
@@ -472,14 +474,14 @@ async def test_the_sweep_flags_overdue_companies_and_never_deletes_unconfirmed_o
     owner_console: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine, jobs: None
 ) -> None:
     await suspended_for(owner_console, owner, tenant, 100)
-    await tenant_jobs.sweep(None, 0)  # type: ignore[arg-type]
+    await tenant_jobs.sweep(cast("JobContext", None), 0)
     await run_jobs(company_engine)
     row = owner_console.get(tenant_path(tenant, "")[:-1]).json()
     assert row["deletion_state"] == "due"
     assert exists(owner, tenant)
     fresh = await provision(company_engine)
     await suspended_for(owner_console, owner, fresh, 5)
-    await tenant_jobs.sweep(None, 0)  # type: ignore[arg-type]
+    await tenant_jobs.sweep(cast("JobContext", None), 0)
     assert owner_console.get(tenant_path(fresh, "")[:-1]).json()["deletion_state"] == "none"
     assert exists(owner, fresh)
 
