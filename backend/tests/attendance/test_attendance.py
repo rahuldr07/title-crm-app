@@ -662,3 +662,45 @@ async def test_a_correction_that_duplicates_existing_punches_is_refused(
             )
     assert whole.value.code == doubled.value.code == "attendance.correction_conflicts"
     assert backwards.value.code == "attendance.correction_order"
+
+
+async def test_a_swap_across_departments_needs_an_approver_for_both(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    us = await shift(company_engine, tenant, world["admin"], ("us", "15:30", 540))
+    early = await shift(company_engine, tenant, world["admin"], ("early", "06:30", 540))
+    await roster(company_engine, tenant, world["admin"], world["asha"], us)
+    await roster(company_engine, tenant, world["admin"], world["cara"], early)
+    now = moment(date(2026, 10, 1), 10)
+    async with transaction(company_engine, acting(tenant, world["asha"], now)) as ctx:
+        swap = await service.request_swap(
+            ctx,
+            SwapCreate(cover_staff_member_id=world["cara"].member, work_on=MONDAY, reason="Trade"),
+        )
+    async with transaction(company_engine, acting(tenant, world["cara"], now)) as ctx:
+        await service.respond_to_swap(ctx, swap, SwapResponse(agree=True))
+    async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
+        with pytest.raises(Forbidden) as one_side:
+            await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+        assert one_side.value.code == "attendance.other_department"
+    async with transaction(company_engine, acting(tenant, world["admin"], now)) as ctx:
+        await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+
+
+async def test_a_swap_for_a_day_the_requester_has_no_shift_is_refused(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    early = await shift(company_engine, tenant, world["admin"], ("early", "06:30", 540))
+    await roster(company_engine, tenant, world["admin"], world["ben"], early)
+    now = moment(date(2026, 10, 1), 10)
+    async with transaction(company_engine, acting(tenant, world["asha"], now)) as ctx:
+        swap = await service.request_swap(
+            ctx,
+            SwapCreate(cover_staff_member_id=world["ben"].member, work_on=MONDAY, reason="Trade"),
+        )
+    async with transaction(company_engine, acting(tenant, world["ben"], now)) as ctx:
+        await service.respond_to_swap(ctx, swap, SwapResponse(agree=True))
+    async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
+        with pytest.raises(Conflict) as none:
+            await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+    assert none.value.code == "attendance.swap_no_shift"

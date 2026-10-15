@@ -574,6 +574,7 @@ async def decide_swap(ctx: RequestContext, swap_id: UUID, body: DecisionCreate) 
     parties = [requester.id, cover.id]
     parties += [p.account_id for p in (requester, cover) if p.account_id]
     await _check_decision(ctx, parties, requester)
+    await _check_decision(ctx, parties, cover)
     if body.decision is Decision.APPROVED:
         if found.cover_response is not CoverResponse.AGREED:
             raise Conflict("attendance.cover_not_agreed", "The cover has not agreed yet.")
@@ -585,6 +586,19 @@ async def decide_swap(ctx: RequestContext, swap_id: UUID, body: DecisionCreate) 
         slots = await slots_for(ctx, [requester.id, cover.id], found.work_on, found.work_on)
         mine = slots[(requester.id, found.work_on)]
         theirs = slots[(cover.id, found.work_on)]
+        if mine is None:
+            raise Conflict("attendance.swap_no_shift", "The requester has no shift that day.")
+        busy = await ctx.db.scalar(
+            select(ShiftSwap.id).where(
+                ShiftSwap.id != found.id,
+                ShiftSwap.work_on == found.work_on,
+                ShiftSwap.decision.is_(None),
+                ShiftSwap.requester_staff_member_id.in_([requester.id, cover.id])
+                | ShiftSwap.cover_staff_member_id.in_([requester.id, cover.id]),
+            )
+        )
+        if busy is not None:
+            raise Conflict("attendance.swap_busy", "Either person has another swap open that day.")
         await _write_entry(
             ctx, requester.id, found.work_on, theirs.shift_id if theirs else None, RosterSource.SWAP
         )
