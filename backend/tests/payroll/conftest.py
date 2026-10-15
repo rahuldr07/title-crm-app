@@ -9,6 +9,7 @@ import pytest
 import tink
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tink import aead, secret_key_access
 from tink import json_proto_keyset_format as keysets
@@ -21,6 +22,8 @@ from titlecrm.core.context import RequestContext, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity, identity
 from titlecrm.main import create_app
+from titlecrm.modules.payroll import service as payroll_service
+from titlecrm.modules.payroll.models import Rate
 from titlecrm.modules.permissions.models import BuiltinRole
 from titlecrm.modules.staff import service as staff_service
 from titlecrm.modules.staff.models import StaffMember
@@ -130,7 +133,14 @@ async def payroll(company_engine: AsyncEngine, tenant: UUID) -> Payroll:
     bina = await staff_person(
         company_engine, tenant, admin, "Bina Das", "240000", esic_number="5100000001"
     )
+    await confirm_rates(company_engine, tenant, second)
     return Payroll(admin, second, asha, bina)
+
+
+async def confirm_rates(engine: AsyncEngine, tenant: UUID, who: Someone) -> None:
+    async with transaction(engine, ctx_for(tenant, who)) as ctx:
+        for row in await ctx.db.scalars(select(Rate).where(Rate.confirm_with_ca.is_(True))):
+            await payroll_service.confirm_rate(ctx, row.id)
 
 
 def make_run(http: TestClient, month: str = OCT) -> dict[str, Any]:

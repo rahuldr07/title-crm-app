@@ -72,8 +72,8 @@ def bank_file(lines: Sequence[BankLine], month: date, credit_day: int) -> BankFi
             (
                 number,
                 safe(line.account_name or line.name),
-                line.account or "",
-                line.ifsc or "",
+                safe(line.account or ""),
+                safe(line.ifsc or ""),
                 f"{line.net:.2f}",
                 "NEFT",
                 narration,

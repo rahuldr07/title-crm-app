@@ -33,6 +33,11 @@ from titlecrm.modules.loans.schemas import (
 from titlecrm.modules.staff import account_of_member, member_of_account
 
 OTHERS = "You can ask for a loan or advance only for yourself."
+OPEN_INDEX = "uq_loans_open_kind"
+
+
+def _constraint(error: IntegrityError) -> str | None:
+    return getattr(getattr(error.orig, "diag", None), "constraint_name", None)
 
 
 async def _event(
@@ -83,6 +88,8 @@ async def create_request(ctx: RequestContext, body: RequestCreate) -> UUID:
         await ctx.db.flush()
     except IntegrityError as error:
         await nested.rollback()
+        if _constraint(error) != OPEN_INDEX:
+            raise
         raise Conflict("loans.already_open", "One of each kind at a time.") from error
     await nested.commit()
     await _event(ctx, made.id, rules.Action.REQUESTED)
@@ -101,6 +108,7 @@ async def withdraw_loan(ctx: RequestContext, loan_id: UUID, body: MoveCreate) ->
 
 async def _move(ctx: RequestContext, loan_id: UUID, body: MoveCreate) -> None:
     deciding = body.move in (rules.Move.APPROVE, rules.Move.REJECT)
+    guarded = body.move is not rules.Move.CANCEL
     await ctx.set_command("loans.move_loan")
     found = await loan_or_404(ctx, loan_id, lock=True)
     problem = rules.check_move(body.move, found.status, found.kind)
@@ -110,7 +118,7 @@ async def _move(ctx: RequestContext, loan_id: UUID, body: MoveCreate) -> None:
         mine = await my_member(ctx)
         if found.staff_member_id != mine:
             raise Forbidden("loans.not_yours", "Only the person who asked can withdraw it.")
-    if deciding:
+    if guarded:
         parties = [found.staff_member_id]
         account = await account_of_member(ctx, found.staff_member_id)
         if account is not None:
@@ -193,13 +201,83 @@ def _label_of(kind: rules.Kind) -> str:
     return "Loan instalment" if kind is rules.Kind.LOAN else "Salary advance recovery"
 
 
+async def lock_open(ctx: RequestContext, members: Collection[UUID]) -> None:
+    if not members:
+        return
+    await ctx.db.execute(
+        select(Loan.id)
+        .where(Loan.staff_member_id.in_(list(members)), Loan.status.in_(rules.OPEN))
+        .order_by(Loan.id)
+        .with_for_update()
+    )
+
+
+async def open_balance(
+    ctx: RequestContext, member: UUID, lock: bool = False
+) -> dict[UUID, tuple[str, Decimal]]:
+    if lock:
+        await lock_open(ctx, [member])
+    rows = list(
+        await ctx.db.scalars(
+            select(Loan).where(Loan.staff_member_id == member, Loan.status.in_(rules.OPEN))
+        )
+    )
+    totals = await recovered_totals(ctx, [r.id for r in rows])
+    found: dict[UUID, tuple[str, Decimal]] = {}
+    for loan in rows:
+        left = rules.outstanding(loan.amount, totals.get(loan.id, Decimal(0)))
+        if left > 0:
+            found[loan.id] = (_label_of(loan.kind), left)
+    return found
+
+
+async def close_with_settlement(
+    ctx: RequestContext, member: UUID, period: str, run_id: UUID | None
+) -> int:
+    closed = 0
+    for loan_id, (_, left) in (await open_balance(ctx, member, lock=True)).items():
+        taken = set(
+            await ctx.db.scalars(select(Recovery.period).where(Recovery.loan_id == loan_id))
+        )
+        while period in taken:
+            period = rules.next_period(period)
+        await ctx.db.execute(
+            insert(Recovery)
+            .values(
+                tenant_id=ctx.tenant_id,
+                loan_id=loan_id,
+                staff_member_id=member,
+                period=period,
+                amount=left,
+                run_id=run_id,
+                recovered_at=ctx.now,
+            )
+            .on_conflict_do_nothing(index_elements=["tenant_id", "loan_id", "period"])
+        )
+        loan = await loan_or_404(ctx, loan_id, lock=True)
+        total = (await recovered_totals(ctx, [loan_id])).get(loan_id, Decimal(0))
+        if total >= loan.amount:
+            loan.status = rules.Status.CLOSED
+            loan.closed_at = ctx.now
+            await ctx.db.flush()
+            await _event(ctx, loan.id, rules.Action.CLOSED, "Recovered in full and final")
+            closed += 1
+    return closed
+
+
 async def record_recoveries(
     ctx: RequestContext, period: str, run_id: UUID, members: Collection[UUID]
 ) -> int:
+    await lock_open(ctx, members)
     wanted = await deductions_for(ctx, period, members)
     taken = 0
     for member, items in wanted.items():
         for item in items:
+            loan = await loan_or_404(ctx, item.loan_id, lock=True)
+            already = (await recovered_totals(ctx, [loan.id])).get(loan.id, Decimal(0))
+            amount = min(item.amount, rules.outstanding(loan.amount, already))
+            if amount <= 0:
+                continue
             done = await ctx.db.execute(
                 insert(Recovery)
                 .values(
@@ -207,7 +285,7 @@ async def record_recoveries(
                     loan_id=item.loan_id,
                     staff_member_id=member,
                     period=period,
-                    amount=item.amount,
+                    amount=amount,
                     run_id=run_id,
                     recovered_at=ctx.now,
                 )
@@ -217,7 +295,6 @@ async def record_recoveries(
             if done.scalar_one_or_none() is None:
                 continue
             taken += 1
-            loan = await loan_or_404(ctx, item.loan_id, lock=True)
             total = (await recovered_totals(ctx, [loan.id])).get(loan.id, Decimal(0))
             if total >= loan.amount and loan.status is not rules.Status.CLOSED:
                 loan.status = rules.Status.CLOSED
@@ -225,3 +302,30 @@ async def record_recoveries(
                 await ctx.db.flush()
                 await _event(ctx, loan.id, rules.Action.CLOSED, "Fully repaid")
     return taken
+
+
+async def perquisites_for(
+    ctx: RequestContext, period: str, members: Collection[UUID]
+) -> dict[UUID, Decimal]:
+    found: dict[UUID, Decimal] = {}
+    if not members:
+        return found
+    rows = list(
+        await ctx.db.scalars(
+            select(Loan).where(
+                Loan.staff_member_id.in_(list(members)),
+                Loan.status.in_(rules.OPEN),
+                Loan.kind == rules.Kind.LOAN,
+            )
+        )
+    )
+    totals = await recovered_totals(ctx, [r.id for r in rows])
+    rule = await policy(ctx)
+    for loan in rows:
+        if loan.taken_on is None or rules.period_of(loan.taken_on) > period:
+            continue
+        opening = rules.outstanding(loan.amount, totals.get(loan.id, Decimal(0)))
+        value = rules.monthly_perquisite(loan.kind, loan.amount, opening, rule)
+        if value > 0:
+            found[loan.staff_member_id] = found.get(loan.staff_member_id, Decimal(0)) + value
+    return found

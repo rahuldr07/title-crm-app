@@ -1,23 +1,14 @@
 from datetime import date
-from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, Field, StrictInt
+from pydantic import BaseModel, Field, StrictInt
 
-from titlecrm.core.schemas import Instant, Money, Text
+from titlecrm.core.schemas import Instant, Money, NonNegativeMoney, PositiveMoney, Text
 from titlecrm.modules.loans.rules import Action, Kind, Move, Status
-
-
-def _non_negative(value: Decimal) -> Decimal:
-    if value < 0:
-        raise ValueError("cannot be negative")
-    return value
-
 
 Note = Annotated[Text, Field(min_length=1, max_length=300)]
 Bps = Annotated[StrictInt, Field(ge=0, le=1_200_000)]
-NonNegativeMoney = Annotated[Money, AfterValidator(_non_negative)]
 AdvanceBps = Annotated[StrictInt, Field(ge=0, le=100_000)]
 
 
@@ -30,16 +21,16 @@ class LimitOut(BaseModel):
 
 class RequestCreate(BaseModel):
     kind: Kind
-    amount: Money
-    emi: Money
+    amount: PositiveMoney
+    emi: PositiveMoney
     note: Note
     staff_member_id: UUID | None = None
 
 
 class PreviewCreate(BaseModel):
     kind: Kind
-    amount: Money
-    emi: Money
+    amount: PositiveMoney
+    emi: PositiveMoney
     staff_member_id: UUID | None = None
 
 

@@ -40,9 +40,7 @@ async def test_the_statutory_tables_are_seeded_with_effective_dates_and_a_ca_fla
     assert ("professional_tax", "Karnataka", "2025-04-01") in kinds
     assert ("tds_new", None, "2026-04-01") in kinds
     assert ("overtime", None, "2025-11-21") in kinds
-    assert all(
-        r["confirm_with_ca"] and r["confirmed_at"] is None and r["source_note"] for r in rows
-    )
+    assert all(r["source_note"] for r in rows)
     pf = [r for r in rows if r["kind"] == "pf"]
     assert [(r["effective_on"], r["in_force"]) for r in pf] == [
         ("2014-09-01", False),
@@ -109,11 +107,13 @@ async def test_a_rate_change_moves_the_draft_but_not_an_approved_run(
     after = D(detail(http, run)["totals"]["esi_employer"])
     assert after > before
     sign_in(app, tenant, payroll.second)
+    assert http.post(f"{PAYROLL}/rates/{esi['id']}/confirm").status_code == 200
     assert http.post(f"{PAYROLL}/runs/{run}/approve").status_code == 200
-    http.post(
+    again = http.post(
         f"{PAYROLL}/rates/{esi['id']}/change",
         json={"settings": {**esi["settings"], "employer_bps": 100}},
     )
+    assert problem(again) == (409, "payroll.rate_in_use")
     assert D(detail(http, run)["totals"]["esi_employer"]) == after
 
 

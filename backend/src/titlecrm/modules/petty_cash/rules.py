@@ -9,6 +9,8 @@ from titlecrm.core.floors import own_box
 from titlecrm.core.refusal import Refusal, RefusalKind
 
 ZERO = Decimal(0)
+BACKDATE_DAYS = 7
+PENDING = 10**9
 
 
 class EntryKind(StrEnum):
@@ -62,35 +64,88 @@ class Box:
     held: Decimal
     limit: Decimal
     today: date
+    ceiling: Decimal = ZERO
+    lines: Sequence[Line] = ()
 
 
-def check_entry(posting: Posting, box: Box) -> Refusal | None:
-    kind, amount, occurred_on = posting.kind, posting.amount, posting.occurred_on
-    today, held, limit = box.today, box.held, box.limit
+def _dated(occurred_on: date, today: date) -> Refusal | None:
     if occurred_on > today:
         return Refusal(
             RefusalKind.INVALID, "petty_cash.future", "An entry cannot be dated in the future."
         )
-    if kind is EntryKind.DEBIT and amount > limit:
+    if (today - occurred_on).days > BACKDATE_DAYS:
         return Refusal(
-            RefusalKind.CONFLICT,
-            "petty_cash.over_limit",
-            f"A single payment from this box is capped at {limit}; top up and pay in parts or"
-            " raise the limit.",
-        )
-    if kind is EntryKind.DEBIT and amount > held:
-        return Refusal(
-            RefusalKind.CONFLICT,
-            "petty_cash.overdrawn",
-            f"The box holds {held}, which is less than {amount}.",
+            RefusalKind.INVALID,
+            "petty_cash.too_old",
+            f"An entry cannot be dated more than {BACKDATE_DAYS} days back.",
         )
     return None
 
 
+def _credit(amount: Decimal, box: Box) -> Refusal | None:
+    if box.ceiling > 0 and box.held + amount > box.ceiling:
+        return Refusal(
+            RefusalKind.CONFLICT,
+            "petty_cash.over_float",
+            f"The box is capped at {box.ceiling}; it holds {box.held}, so it takes at most"
+            f" {max(ZERO, box.ceiling - box.held)} more.",
+        )
+    return None
+
+
+def _debit(posting: Posting, box: Box) -> Refusal | None:
+    amount = posting.amount
+    if amount > box.limit:
+        return Refusal(
+            RefusalKind.CONFLICT,
+            "petty_cash.over_limit",
+            f"A single payment from this box is capped at {box.limit}; top up and pay in parts or"
+            " raise the limit.",
+        )
+    if amount > box.held:
+        return Refusal(
+            RefusalKind.CONFLICT,
+            "petty_cash.overdrawn",
+            f"The box holds {box.held}, which is less than {amount}.",
+        )
+    if box.lines:
+        with_it = [*box.lines, Line(PENDING, posting.kind, amount, posting.occurred_on, False)]
+        if any(x.after < 0 for x in ledger(with_it)):
+            return Refusal(
+                RefusalKind.CONFLICT,
+                "petty_cash.overdrawn_then",
+                "That payment would leave the box short on the day it is dated.",
+            )
+    return None
+
+
+def check_entry(posting: Posting, box: Box) -> Refusal | None:
+    late = _dated(posting.occurred_on, box.today)
+    if late is not None:
+        return late
+    if posting.kind is EntryKind.CREDIT:
+        return _credit(posting.amount, box)
+    return _debit(posting, box)
+
+
 def check_counter(counter: UUID, custodian_account: UUID | None) -> Refusal | None:
     if custodian_account is None:
-        return None
+        return Refusal(
+            RefusalKind.CONFLICT,
+            "petty_cash.custodian_no_account",
+            "The person who looks after this box has no login, so nobody can count it fairly.",
+        )
     return own_box(counter, custodian_account)
+
+
+def check_custodian_change(due: bool) -> Refusal | None:
+    if due:
+        return Refusal(
+            RefusalKind.CONFLICT,
+            "petty_cash.count_first",
+            "Count the box before changing who looks after it.",
+        )
+    return None
 
 
 def count_due(last: date | None, today: date, every_days: int) -> bool:

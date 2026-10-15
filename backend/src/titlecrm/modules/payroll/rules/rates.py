@@ -51,6 +51,7 @@ class EsiSpec:
     employer_bps: int
     period_starts: tuple[int, ...]
     due_day: int
+    include_overtime: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,7 +202,13 @@ def _pf(settings: Mapping[str, Any]) -> PfSpec:
 
 
 def _esi(settings: Mapping[str, Any]) -> EsiSpec:
-    _only(settings, {"wage_ceiling", "employee_bps", "employer_bps", "period_starts", "due_day"})
+    _only(
+        {k: v for k, v in settings.items() if k != "include_overtime"},
+        {"wage_ceiling", "employee_bps", "employer_bps", "period_starts", "due_day"},
+    )
+    include = settings.get("include_overtime", False)
+    if not isinstance(include, bool):
+        raise Bad("include_overtime is true or false")
     starts = settings["period_starts"]
     if (
         not isinstance(starts, list)
@@ -221,6 +228,7 @@ def _esi(settings: Mapping[str, Any]) -> EsiSpec:
         _whole(settings, "employer_bps", 0, 10000),
         tuple(starts),
         _whole(settings, "due_day", 1, 28),
+        include,
     )
 
 

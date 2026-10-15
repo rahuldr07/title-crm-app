@@ -56,7 +56,8 @@ async def test_the_limit_preview_reads_the_ctc_on_the_staff_record(
     assert shown.limit == D("75000.00")
     assert not previewed.allowed
     assert [p.code for p in previewed.problems] == ["loans.over_limit"]
-    assert previewed.months == 10
+    assert previewed.months == 0
+    assert previewed.schedule == []
 
 
 async def test_a_request_over_the_limit_is_refused_and_writes_nothing(

@@ -1,11 +1,18 @@
 from datetime import date, datetime
-from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field, StrictBool
 
-from titlecrm.core.schemas import Instant, IsoDay, Money, NotBool, Text
+from titlecrm.core.schemas import (
+    Instant,
+    IsoDay,
+    Money,
+    NonNegativeMoney,
+    NotBool,
+    PositiveMoney,
+    Text,
+)
 
 MonthKey = Annotated[Text, Field(pattern=r"^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$")]
 Label = Annotated[Text, Field(min_length=1, max_length=80)]
@@ -116,7 +123,7 @@ class DeclarationOut(BaseModel):
 class DeclarationSet(BaseModel):
     staff_member_id: UUID
     financial_year: FinancialYear
-    amount: Money
+    amount: NonNegativeMoney
 
 
 class DeclarationFilter(BaseModel):
@@ -131,7 +138,7 @@ class AdjustmentCreate(BaseModel):
     staff_member_id: UUID
     kind: Annotated[Text, Field(pattern=r"^(arrears|reimbursement|deduction)$")]
     label: Label
-    amount: Money
+    amount: PositiveMoney
 
 
 class AdjustmentOut(BaseModel):
@@ -332,7 +339,7 @@ class Form138Out(BaseModel):
 
 class MoneyEntry(BaseModel):
     label: Label
-    amount: Annotated[Money, Field(gt=Decimal(0))]
+    amount: PositiveMoney
 
 
 class SettlementCreate(BaseModel):

@@ -3,7 +3,9 @@ from uuid import UUID
 from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Forbidden
+from titlecrm.modules.company import staff_zone
 from titlecrm.modules.loans import rules
 from titlecrm.modules.loans.loading import (
     annual_ctc,
@@ -62,9 +64,9 @@ async def preview(ctx: RequestContext, body: PreviewCreate) -> PreviewOut:
     problems = rules.check_request(terms, pay, await live_kinds(ctx, member), rule)
     found = rules.limit_for(body.kind, pay, rule)
     rows = (
-        rules.schedule(terms, ctx.now.date(), [], rule)
-        if body.emi > 0 and body.emi <= body.amount
-        else []
+        []
+        if problems or rules.months_needed(body.amount, body.emi) > min(rule.max_months, 120)
+        else rules.schedule(terms, local_date(ctx.now, zone(await staff_zone(ctx))), [], rule)
     )
     return PreviewOut(
         allowed=not problems,

@@ -3,11 +3,12 @@ from uuid import UUID, uuid7
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Conflict, NotFound, refused
+from titlecrm.core.errors import Conflict, Forbidden, NotFound, refused
 from titlecrm.core.jobs import defer
-from titlecrm.modules.loans import record_recoveries
+from titlecrm.modules.loans import close_with_settlement, record_recoveries
 from titlecrm.modules.payroll import loading, settling
 from titlecrm.modules.payroll.loading import (
     month_start,
@@ -59,6 +60,14 @@ from titlecrm.modules.payroll.schemas import (
 from titlecrm.modules.staff import member_of_account, payees
 
 RENDER = "payroll.render_payslip"
+RATE_INDEX = "uq_payroll_rates_tenant_id_kind_state_name_effective_on"
+SETTINGS_INDEX = "uq_payroll_settings_tenant_id"
+
+
+def _constraint(error: IntegrityError) -> str | None:
+    return getattr(getattr(error.orig, "diag", None), "constraint_name", None)
+
+
 ZERO = Decimal(0)
 
 
@@ -75,14 +84,20 @@ async def create_rate(ctx: RequestContext, body: RateCreate) -> RateOut:
         effective_on=body.effective_on,
         settings=body.settings,
         source_note=body.source_note,
+        edited_by_id=ctx.user_id,
     )
+    nested = await ctx.db.begin_nested()
     ctx.db.add(made)
     try:
         await ctx.db.flush()
-    except Exception as error:
+    except IntegrityError as error:
+        await nested.rollback()
+        if _constraint(error) != RATE_INDEX:
+            raise
         raise Conflict(
             "payroll.rate_exists", "That table already has a row starting on that date."
         ) from error
+    await nested.commit()
     return rate_out(made)
 
 
@@ -92,6 +107,11 @@ async def change_rate(ctx: RequestContext, rate_id: UUID, body: RateUpdate) -> R
     found = await ctx.db.get(Rate, rate_id)
     if found is None:
         raise NotFound("payroll.rate_not_found", "There is no such rate.")
+    if await loading.rate_in_use(ctx, found):
+        raise Conflict(
+            "payroll.rate_in_use",
+            "An approved pay run used this row, so it cannot change. Add a new row instead.",
+        )
     settings = body.settings if body.settings is not None else found.settings
     bad = rate_rules.validate(found.kind, found.state_name, settings)
     if bad is not None:
@@ -102,6 +122,7 @@ async def change_rate(ctx: RequestContext, rate_id: UUID, body: RateUpdate) -> R
     found.confirm_with_ca = True
     found.confirmed_at = None
     found.confirmed_by_id = None
+    found.edited_by_id = ctx.user_id
     await ctx.db.flush()
     return rate_out(found)
 
@@ -112,6 +133,11 @@ async def confirm_rate(ctx: RequestContext, rate_id: UUID) -> RateOut:
     found = await ctx.db.get(Rate, rate_id)
     if found is None:
         raise NotFound("payroll.rate_not_found", "There is no such rate.")
+    if found.edited_by_id is not None and found.edited_by_id == ctx.user_id:
+        raise Forbidden(
+            "payroll.rate_own_edit",
+            "You were the last to edit this rate, so someone else has to confirm it.",
+        )
     found.confirm_with_ca = False
     found.confirmed_at = ctx.now
     found.confirmed_by_id = ctx.user_id
@@ -162,10 +188,15 @@ async def change_settings(ctx: RequestContext, body: SettingsUpdate) -> Settings
     if body.version == 0:
         made = Settings(tenant_id=ctx.tenant_id, version=1, **values)
         ctx.db.add(made)
+        nested = await ctx.db.begin_nested()
         try:
             await ctx.db.flush()
-        except Exception as error:
+        except IntegrityError as error:
+            await nested.rollback()
+            if _constraint(error) != SETTINGS_INDEX:
+                raise
             raise stale from error
+        await nested.commit()
         return settings_out(made, made.state)
     result = await ctx.db.execute(
         update(Settings)
@@ -289,6 +320,12 @@ async def approve_run(ctx: RequestContext, run_id: UUID) -> RunOut:
     if empty is not None:
         raise refused(empty)
     plan = plan_scene(scene)
+    waiting = await loading.unconfirmed_sources(ctx, plan.rates)
+    if waiting:
+        raise Conflict(
+            "payroll.rates_unconfirmed",
+            f"Confirm these rates with the CA before approving: {', '.join(waiting)}.",
+        )
     own = runs.check_approver(
         ctx.user_id or UUID(int=0),
         await member_of_account(ctx, ctx.user_id) if ctx.user_id else None,
@@ -306,7 +343,7 @@ async def approve_run(ctx: RequestContext, run_id: UUID) -> RunOut:
     run.status = RunStatus.APPROVED
     run.approved_at = ctx.now
     run.approved_by_id = ctx.user_id
-    run.rate_sources = {"rates": loading.sources_record(plan.rates)}
+    run.rate_sources = {"rates": loading.sources_record(plan.rates, scene.rows)}
     run.settings_used = loading.settings_record(scene.settings)
     run.totals = totals
     run.payslip_count = len(made)
@@ -318,6 +355,7 @@ async def approve_run(ctx: RequestContext, run_id: UUID) -> RunOut:
 
 async def publish_run(ctx: RequestContext, run_id: UUID) -> RunOut:
     ctx.require("payroll.publish")
+    ctx.require_step_up()
     await ctx.set_command("payroll.publish_run")
     run = await run_or_404(ctx, run_id, lock=True)
     moved = runs.check_move(run.status, RunStatus.PUBLISHED)
@@ -365,6 +403,17 @@ async def discard_settlement(ctx: RequestContext, settlement_id: UUID) -> None:
     found = await settlement_row(ctx, settlement_id)
     if found.status is not SettlementStatus.DRAFT:
         raise Conflict("payroll.settlement_state", "Only a draft settlement can be discarded.")
+    month_run = await run_by_month(ctx, month_start(loading.month_key(found.last_working_on)))
+    if (
+        month_run is not None
+        and month_run.status is not RunStatus.DRAFT
+        and not found.outputs.get("salary_paid_in_run", False)
+    ):
+        raise Conflict(
+            "payroll.settlement_needed",
+            "That month's pay run was approved without this person, so this settlement carries"
+            " their salary and cannot be discarded.",
+        )
     await ctx.db.delete(found)
 
 
@@ -385,6 +434,16 @@ async def approve_settlement(ctx: RequestContext, settlement_id: UUID) -> None:
     )
     if own is not None:
         raise refused(own)
+    again = await settling.build_settlement(ctx, settling.body_of(found), for_update=True)
+    if again[0].net != found.net_amount or again[2] != found.outputs.get("salary_paid_in_run"):
+        raise Conflict(
+            "payroll.settlement_stale",
+            "Pay, leave or loans changed since this settlement was drafted. Discard it and"
+            " draft it again.",
+        )
+    await close_with_settlement(
+        ctx, found.staff_member_id, loading.month_key(found.last_working_on), None
+    )
     found.status = SettlementStatus.APPROVED
     found.approved_at = ctx.now
     found.approved_by_id = ctx.user_id
@@ -393,6 +452,7 @@ async def approve_settlement(ctx: RequestContext, settlement_id: UUID) -> None:
 
 async def pay_settlement(ctx: RequestContext, settlement_id: UUID, body: SettlementPay) -> None:
     ctx.require("payroll.approve")
+    ctx.require_step_up()
     await ctx.set_command("payroll.pay_settlement")
     found = await settlement_row(ctx, settlement_id)
     if found.status is not SettlementStatus.APPROVED:
@@ -400,6 +460,13 @@ async def pay_settlement(ctx: RequestContext, settlement_id: UUID, body: Settlem
             "payroll.settlement_state",
             f"This settlement is {found.status.value}; only an approved one can be paid.",
         )
+    own = runs.check_approver(
+        ctx.user_id or UUID(int=0),
+        await member_of_account(ctx, ctx.user_id) if ctx.user_id else None,
+        [found.staff_member_id],
+    )
+    if own is not None:
+        raise refused(own)
     found.status = SettlementStatus.PAID
     found.paid_on = body.paid_on
     found.paid_by_id = ctx.user_id

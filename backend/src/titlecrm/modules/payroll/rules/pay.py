@@ -109,6 +109,7 @@ class Adjustments:
     reimbursements: tuple[Entry, ...] = ()
     deductions: tuple[Entry, ...] = ()
     declared: Decimal = ZERO
+    perquisite: Decimal = ZERO
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,12 +299,14 @@ def compute(inputs: Inputs) -> Slip:
     gross = fixed + overtime.amount + arrears
     pf = statutory.provident_fund(basic, rates.pf, spec.pf_on_full_basic)
     covered = statutory.esi_covered(earlier.esi_covered, structure.gross, rates.esi)
-    wages = gross
+    wages = gross if rates.esi.include_overtime else gross - overtime.amount
     esi = statutory.employee_state_insurance(wages, covered, rates.esi)
     pt = statutory.professional_tax(gross, month.month, rates.professional_tax)
     regime = rates.tds_old if person.regime == "old" else rates.tds_new
     left = 1 if person.left_on else tax.months_left(month)
-    projected = earlier.taxable_gross + gross + structure.gross * (left - 1)
+    projected = (
+        earlier.taxable_gross + gross + structure.gross * (left - 1) + adjustments.perquisite * left
+    )
     tds = tax.monthly_tds(projected, earlier.tds, left, regime, adjustments.declared)
     other = sum((e.amount for e in adjustments.deductions), ZERO)
     deductions = (
@@ -520,6 +523,7 @@ def inputs_record(inputs: Inputs, overtime: OvertimeLine) -> dict[str, Any]:
         "reimbursements": entries_record(adjustments.reimbursements),
         "other_deductions": entries_record(adjustments.deductions),
         "declared": text(adjustments.declared),
+        "perquisite": text(adjustments.perquisite),
         "earlier": {
             "taxable_gross": text(earlier.taxable_gross),
             "tds": text(earlier.tds),

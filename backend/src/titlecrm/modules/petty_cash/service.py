@@ -3,12 +3,15 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Conflict, NotFound, refused
+from titlecrm.core.errors import Conflict, Invalid, NotFound, refused
 from titlecrm.modules.petty_cash import rules
 from titlecrm.modules.petty_cash.loading import (
     box_or_404,
+    box_outs,
     count_out,
+    entries_of,
     held,
+    line_of,
     today_in,
 )
 from titlecrm.modules.petty_cash.models import Box, Count, Entry
@@ -22,11 +25,20 @@ from titlecrm.modules.petty_cash.schemas import (
 from titlecrm.modules.staff import account_of_member, existing_members
 
 NAME_TAKEN = "There is already a petty-cash box with that name."
+NAME_INDEX = "uq_petty_boxes_tenant_id_lower_name"
+
+
+def _constraint(error: IntegrityError) -> str | None:
+    return getattr(getattr(error.orig, "diag", None), "constraint_name", None)
 
 
 async def _custodian(ctx: RequestContext, member: UUID) -> None:
     if not await existing_members(ctx, [member]):
         raise NotFound("petty_cash.custodian_not_found", "There is no such person here.")
+    if await account_of_member(ctx, member) is None:
+        raise Invalid(
+            "petty_cash.custodian_no_account", "The person who looks after a box needs a login."
+        )
 
 
 async def _store(ctx: RequestContext, box: Box) -> None:
@@ -36,6 +48,8 @@ async def _store(ctx: RequestContext, box: Box) -> None:
         await ctx.db.flush()
     except IntegrityError as error:
         await nested.rollback()
+        if _constraint(error) != NAME_INDEX:
+            raise
         raise Conflict("petty_cash.name_taken", NAME_TAKEN) from error
     await nested.commit()
 
@@ -54,8 +68,14 @@ async def change_box(ctx: RequestContext, box_id: UUID, body: BoxUpdate) -> None
     await ctx.set_command("petty_cash.change_box")
     found = await box_or_404(ctx, box_id, lock=True)
     changes = body.model_dump(exclude_unset=True, exclude_none=True)
-    if "custodian_staff_id" in changes:
+    if changes.get("custodian_staff_id", found.custodian_staff_id) != found.custodian_staff_id:
         await _custodian(ctx, changes["custodian_staff_id"])
+        shown = (await box_outs(ctx, [found]))[0]
+        problem = rules.check_custodian_change(
+            shown.count_due and bool(await entries_of(ctx, found.id))
+        )
+        if problem is not None:
+            raise refused(problem)
     nested = await ctx.db.begin_nested()
     try:
         for name, value in changes.items():
@@ -63,6 +83,8 @@ async def change_box(ctx: RequestContext, box_id: UUID, body: BoxUpdate) -> None
         await ctx.db.flush()
     except IntegrityError as error:
         await nested.rollback()
+        if _constraint(error) != NAME_INDEX:
+            raise
         raise Conflict("petty_cash.name_taken", NAME_TAKEN) from error
     await nested.commit()
 
@@ -87,7 +109,13 @@ async def record_entry(ctx: RequestContext, box_id: UUID, body: EntryCreate) -> 
     day = body.occurred_on or today
     problem = rules.check_entry(
         rules.Posting(body.kind, body.amount, day),
-        rules.Box(await held(ctx, found.id), found.entry_limit, today),
+        rules.Box(
+            await held(ctx, found.id),
+            found.entry_limit,
+            today,
+            found.float_amount,
+            tuple(line_of(e) for e in await entries_of(ctx, found.id)),
+        ),
     )
     if problem is not None:
         raise refused(problem)
@@ -114,6 +142,8 @@ async def record_count(ctx: RequestContext, box_id: UUID, body: CountCreate) -> 
     ctx.require("petty_cash.count")
     await ctx.set_command("petty_cash.record_count")
     found = await box_or_404(ctx, box_id, lock=True)
+    if found.retired_at is not None:
+        raise Conflict("petty_cash.retired", "This box is retired.")
     problem = rules.check_counter(
         ctx.user_id or UUID(int=0), await account_of_member(ctx, found.custodian_staff_id)
     )

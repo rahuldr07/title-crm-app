@@ -54,6 +54,22 @@ Money = Annotated[
 ]
 
 
+def _positive(value: Decimal) -> Decimal:
+    if value <= 0:
+        raise ValueError("must be more than zero")
+    return value
+
+
+def _non_negative(value: Decimal) -> Decimal:
+    if value < 0:
+        raise ValueError("cannot be negative")
+    return value
+
+
+PositiveMoney = Annotated[Money, AfterValidator(_positive)]
+NonNegativeMoney = Annotated[Money, AfterValidator(_non_negative)]
+
+
 Text = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$")]
 
 

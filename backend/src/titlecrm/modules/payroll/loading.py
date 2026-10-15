@@ -15,7 +15,7 @@ from titlecrm.core.errors import Conflict, NotFound, refused
 from titlecrm.modules.attendance import MonthFacts, pay_facts
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.leave import LeaveOnDay, pay_leave
-from titlecrm.modules.loans import Deduction, deductions_for
+from titlecrm.modules.loans import Deduction, deductions_for, perquisites_for
 from titlecrm.modules.payroll.models import (
     Adjustment,
     AdjustmentKind,
@@ -161,7 +161,10 @@ def structure_for(
 
 
 def to_adjustments(
-    rows: Sequence[Adjustment], declared: Decimal, loans: Sequence[Deduction] = ()
+    rows: Sequence[Adjustment],
+    declared: Decimal,
+    loans: Sequence[Deduction] = (),
+    perquisite: Decimal = Decimal(0),
 ) -> pay.Adjustments:
     def pick(kind: AdjustmentKind) -> tuple[pay.Entry, ...]:
         return tuple(pay.Entry(r.label, r.amount) for r in rows if r.kind is kind)
@@ -171,6 +174,7 @@ def to_adjustments(
         pick(AdjustmentKind.REIMBURSEMENT),
         (*pick(AdjustmentKind.DEDUCTION), *(pay.Entry(d.label, d.amount) for d in loans)),
         declared,
+        perquisite,
     )
 
 
@@ -268,6 +272,7 @@ async def load_scene(
     for item in await pay_leave(ctx, ids, month, last):
         leave[item.staff_member_id].append(item)
     owed = await loan_deductions(ctx, month_key(month), ids)
+    perqs = await perquisites_for(ctx, month_key(month), ids)
     return Scene(
         month=month,
         last=last,
@@ -280,7 +285,10 @@ async def load_scene(
         leave={k: tuple(v) for k, v in leave.items()},
         adjustments={
             p.id: to_adjustments(
-                by_person.get(p.id, []), declared.get(p.id, Decimal(0)), owed.get(p.id, [])
+                by_person.get(p.id, []),
+                declared.get(p.id, Decimal(0)),
+                owed.get(p.id, []),
+                perqs.get(p.id, Decimal(0)),
             )
             for p in people
         },
@@ -353,11 +361,33 @@ def plan_scene(
     return Plan(scene, found, tuple(planned))
 
 
-def sources_record(found: Rates) -> list[dict[str, Any]]:
+def sources_record(found: Rates, rows: Sequence[RateRow] = ()) -> list[dict[str, Any]]:
+    values = {(r.kind, r.state, r.effective_on): r.settings for r in rows}
     return [
-        {"kind": kind, "state": state, "effective_on": day.isoformat()}
+        {
+            "kind": kind,
+            "state": state,
+            "effective_on": day.isoformat(),
+            "settings": values.get((kind, state, day), {}),
+        }
         for kind, state, day in found.sources
     ]
+
+
+async def unconfirmed_sources(ctx: RequestContext, found: Rates) -> list[str]:
+    wanted = set(found.sources)
+    rows = await ctx.db.scalars(select(Rate).where(Rate.confirm_with_ca.is_(True)))
+    return sorted(r.kind for r in rows if (r.kind, r.state_name, r.effective_on) in wanted)
+
+
+async def rate_in_use(ctx: RequestContext, rate: Rate) -> bool:
+    held = await ctx.db.scalars(select(Run.rate_sources).where(Run.rate_sources.is_not(None)))
+    mark = (rate.kind, rate.state_name, rate.effective_on.isoformat())
+    return any(
+        (item.get("kind"), item.get("state"), item.get("effective_on")) == mark
+        for sources in held
+        for item in (sources or {}).get("rates", [])
+    )
 
 
 def frame_of_row(row: Payslip) -> views.Frame:

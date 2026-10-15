@@ -70,7 +70,10 @@ def test_nobody_decides_their_own_request() -> None:
     me = uuid7()
     refusal = rules.check_decider(rules.Move.APPROVE, me, [me])
     assert code_of(refusal) == "permissions.own_request"
-    assert rules.check_decider(rules.Move.PAUSE, me, [me]) is None
+    for move in (rules.Move.PAUSE, rules.Move.RESUME):
+        assert code_of(rules.check_decider(move, me, [me])) == "permissions.own_request"
+        assert rules.check_decider(move, uuid7(), [me]) is None
+    assert rules.check_decider(rules.Move.CANCEL, me, [me]) is None
     assert rules.check_decider(rules.Move.APPROVE, uuid7(), [me]) is None
 
 

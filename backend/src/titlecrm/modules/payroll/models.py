@@ -68,6 +68,7 @@ class Rate(CompanyRecord):
     __tablename__ = "payroll_rates"
     __table_args__ = company_table_args(
         to_account("confirmed_by_id"),
+        to_account("edited_by_id"),
         CheckConstraint(f"kind IN ({KIND_LIST})", name="kind"),
         CheckConstraint("(kind = 'professional_tax') = (state_name IS NOT NULL)", name="state"),
         CheckConstraint("jsonb_typeof(settings) = 'object'", name="settings"),
@@ -91,6 +92,7 @@ class Rate(CompanyRecord):
     confirm_with_ca: Mapped[bool] = mapped_column(server_default=text("true"))
     confirmed_at: Mapped[datetime | None]
     confirmed_by_id: Mapped[UUID | None]
+    edited_by_id: Mapped[UUID | None]
 
 
 class Structure(CompanyRecord):

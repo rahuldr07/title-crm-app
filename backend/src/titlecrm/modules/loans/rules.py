@@ -169,9 +169,9 @@ def check_move(move: Move, status: Status, kind: Kind) -> Refusal | None:
 
 
 def check_decider(move: Move, decider: UUID, parties: Sequence[UUID]) -> Refusal | None:
-    if move in (Move.APPROVE, Move.REJECT):
-        return own_request(decider, parties)
-    return None
+    if move is Move.CANCEL:
+        return None
+    return own_request(decider, parties)
 
 
 def next_period(period: str) -> str:

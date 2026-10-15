@@ -168,10 +168,14 @@ async def test_a_settlement_is_drafted_approved_with_step_up_by_someone_else_and
     sign_in(app, tenant, payroll.second, step_up=False)
     assert problem(http.post(f"{SETTLE}/{settlement}/approve")) == (401, "auth.step_up_required")
     assert problem(http.post(f"{SETTLE}/{settlement}/pay", json={"paid_on": "2026-10-20"})) == (
+        401,
+        "auth.step_up_required",
+    )
+    sign_in(app, tenant, payroll.second)
+    assert problem(http.post(f"{SETTLE}/{settlement}/pay", json={"paid_on": "2026-10-20"})) == (
         409,
         "payroll.settlement_state",
     )
-    sign_in(app, tenant, payroll.second)
     assert http.post(f"{SETTLE}/{settlement}/approve").status_code == 204
     assert problem(http.post(f"{SETTLE}/{settlement}/approve")) == (409, "payroll.settlement_state")
     assert problem(http.post(f"{SETTLE}/{settlement}/discard")) == (409, "payroll.settlement_state")

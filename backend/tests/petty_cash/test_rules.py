@@ -59,7 +59,7 @@ def test_the_custodian_never_counts_their_own_box() -> None:
     refusal = rules.check_counter(me, me)
     assert code_of(refusal) == "permissions.own_box"
     assert rules.check_counter(uuid7(), me) is None
-    assert rules.check_counter(me, None) is None
+    assert code_of(rules.check_counter(me, None)) == "petty_cash.custodian_no_account"
 
 
 def test_a_count_falls_due_after_the_interval() -> None:

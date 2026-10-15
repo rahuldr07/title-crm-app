@@ -8,17 +8,19 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound, refused
 from titlecrm.modules.attendance import pay_facts
 from titlecrm.modules.leave import encashable_days, pay_leave
+from titlecrm.modules.loans import open_balance
 from titlecrm.modules.payroll import loading
 from titlecrm.modules.payroll.loading import run_by_month
-from titlecrm.modules.payroll.models import Payslip
+from titlecrm.modules.payroll.models import Payslip, Settlement
 from titlecrm.modules.payroll.rules import pay, settlement
 from titlecrm.modules.payroll.rules import rates as rate_rules
 from titlecrm.modules.payroll.rules.runs import RunStatus
-from titlecrm.modules.payroll.schemas import SettlementCreate
+from titlecrm.modules.payroll.schemas import MoneyEntry, SettlementCreate
 from titlecrm.modules.staff import payees
 
 NOT_LEAVING = "Full and final is for someone who is on notice or has left."
 ZERO = Decimal(0)
+D = Decimal
 
 
 def settlement_inputs(
@@ -43,6 +45,21 @@ def settlement_inputs(
         "additions": pay.entries_record([pay.Entry(e.label, e.amount) for e in body.additions]),
     }
     return record_
+
+
+def body_of(row: Settlement) -> SettlementCreate:
+    held = row.inputs.get("settlement", {})
+    return SettlementCreate(
+        staff_member_id=row.staff_member_id,
+        last_working_on=row.last_working_on,
+        recoveries=[
+            MoneyEntry(label=e["label"], amount=D(e["amount"])) for e in held.get("recoveries", [])
+        ],
+        additions=[
+            MoneyEntry(label=e["label"], amount=D(e["amount"])) for e in held.get("additions", [])
+        ],
+        fixed_term=held.get("fixed_term", False),
+    )
 
 
 def settlement_outputs(done: settlement.Settlement, salary_paid: bool) -> dict[str, Any]:
@@ -73,7 +90,7 @@ def lines_record(done: settlement.Settlement) -> dict[str, Any]:
 
 
 async def build_settlement(
-    ctx: RequestContext, body: SettlementCreate
+    ctx: RequestContext, body: SettlementCreate, for_update: bool = False
 ) -> tuple[settlement.Settlement, dict[str, Any], bool, dict[str, Any]]:
     people = await payees(ctx, [body.staff_member_id])
     if not people:
@@ -94,8 +111,12 @@ async def build_settlement(
     facts_all = await pay_facts(ctx, [who.id], month, body.last_working_on)
     leave_all = await pay_leave(ctx, [who.id], month, body.last_working_on)
     spec = loading.structure_for(scene.structures, who.id, body.last_working_on)
+    owed = await open_balance(ctx, who.id, lock=for_update)
     adjustments = pay.Adjustments(
-        deductions=tuple(pay.Entry(e.label, e.amount) for e in body.recoveries),
+        deductions=(
+            *(pay.Entry(e.label, e.amount) for e in body.recoveries),
+            *(pay.Entry(label, left) for label, left in owed.values()),
+        ),
         reimbursements=tuple(pay.Entry(e.label, e.amount) for e in body.additions),
         declared=scene.declared.get(who.id, ZERO),
     )

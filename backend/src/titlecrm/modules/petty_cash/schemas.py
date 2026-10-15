@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StrictBool
 
-from titlecrm.core.schemas import Instant, IsoDay, Money, Text
+from titlecrm.core.schemas import Instant, IsoDay, Money, NonNegativeMoney, PositiveMoney, Text
 from titlecrm.modules.petty_cash.rules import EntryKind
 
 Name = Annotated[Text, Field(min_length=1, max_length=80)]
@@ -16,16 +16,16 @@ Days = Annotated[int, Field(ge=1, le=90)]
 class BoxCreate(BaseModel):
     name: Name
     custodian_staff_id: UUID
-    float_amount: Money
-    entry_limit: Money
+    float_amount: NonNegativeMoney
+    entry_limit: PositiveMoney
     count_every_days: Days = 7
 
 
 class BoxUpdate(BaseModel):
     name: Name | None = None
     custodian_staff_id: UUID | None = None
-    float_amount: Money | None = None
-    entry_limit: Money | None = None
+    float_amount: NonNegativeMoney | None = None
+    entry_limit: PositiveMoney | None = None
     count_every_days: Days | None = None
 
 
@@ -48,7 +48,7 @@ class EntryCreate(BaseModel):
     kind: EntryKind
     what: What
     party: Annotated[Text, Field(max_length=120)] | None = None
-    amount: Money
+    amount: PositiveMoney
     occurred_on: IsoDay | None = None
     receipt: StrictBool = False
 
@@ -73,7 +73,7 @@ class LedgerFilter(BaseModel):
 
 
 class CountCreate(BaseModel):
-    counted: Money
+    counted: NonNegativeMoney
     note: Note | None = None
 
 
