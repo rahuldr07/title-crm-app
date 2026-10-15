@@ -603,3 +603,62 @@ async def test_the_api_punches_and_reads_today(
     rostered = http.get("/api/attendance/roster?first=2026-10-05&last=2026-10-11")
     assert rostered.status_code == 200
     assert len(rostered.json()) == 6
+
+
+async def test_a_correction_cannot_claim_a_time_in_the_future(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    now = moment(MONDAY, 10)
+    async with transaction(company_engine, acting(tenant, world["asha"], now)) as ctx:
+        with pytest.raises(Invalid) as future:
+            await service.request_correction(
+                ctx,
+                CorrectionCreate(
+                    work_on=MONDAY,
+                    kind="missed_in",
+                    claimed_in_at=moment(MONDAY + timedelta(days=1), 8),
+                    reason="Early",
+                ),
+            )
+    assert future.value.code == "attendance.correction_future"
+
+
+async def test_a_correction_that_duplicates_existing_punches_is_refused(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    await punch_at(company_engine, tenant, world["asha"], moment(MONDAY, 9, 30), "in")
+    now = moment(date(2026, 10, 7), 10)
+    async with transaction(company_engine, acting(tenant, world["asha"], now)) as ctx:
+        with pytest.raises(Conflict) as whole:
+            await service.request_correction(
+                ctx,
+                CorrectionCreate(
+                    work_on=MONDAY,
+                    kind="no_punch",
+                    claimed_in_at=moment(MONDAY, 9),
+                    claimed_out_at=moment(MONDAY, 18),
+                    reason="Again",
+                ),
+            )
+        with pytest.raises(Conflict) as doubled:
+            await service.request_correction(
+                ctx,
+                CorrectionCreate(
+                    work_on=MONDAY,
+                    kind="missed_in",
+                    claimed_in_at=moment(MONDAY, 9),
+                    reason="Again",
+                ),
+            )
+        with pytest.raises(Invalid) as backwards:
+            await service.request_correction(
+                ctx,
+                CorrectionCreate(
+                    work_on=MONDAY,
+                    kind="missed_out",
+                    claimed_out_at=moment(MONDAY, 9),
+                    reason="Early",
+                ),
+            )
+    assert whole.value.code == doubled.value.code == "attendance.correction_conflicts"
+    assert backwards.value.code == "attendance.correction_order"

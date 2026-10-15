@@ -1,4 +1,4 @@
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid7
 
@@ -293,6 +293,46 @@ async def _past_day(ctx: RequestContext, on: date) -> None:
         raise Invalid("attendance.too_old", f"Ask within {MOST_BACK_DAYS} days of the day.")
 
 
+async def _check_against_punches(
+    ctx: RequestContext,
+    member: UUID,
+    work_on: date,
+    claim: tuple[str, datetime | None, datetime | None],
+) -> None:
+    kind, claimed_in, claimed_out = claim
+    punches = list(
+        await ctx.db.scalars(
+            select(Punch)
+            .where(Punch.staff_member_id == member, Punch.work_on == work_on)
+            .order_by(Punch.punched_at)
+        )
+    )
+    ins = [p.punched_at for p in punches if p.direction is rules.Direction.IN]
+    outs = [p.punched_at for p in punches if p.direction is rules.Direction.OUT]
+    clash = bool(punches) and (
+        kind == "no_punch"
+        or (kind == "missed_in" and len(ins) >= len(outs))
+        or (kind == "missed_out" and len(outs) >= len(ins))
+    )
+    if clash:
+        raise Conflict(
+            "attendance.correction_conflicts",
+            "That day already has punches that this correction would duplicate.",
+        )
+    if kind == "missed_out" and claimed_out is not None and ins and claimed_out <= max(ins):
+        raise Invalid("attendance.correction_order", "The time you left must be after you came in.")
+    if (
+        kind == "missed_in"
+        and claimed_in is not None
+        and punches
+        and claimed_in >= punches[0].punched_at
+    ):
+        raise Invalid(
+            "attendance.correction_order",
+            "The time you came in must be before your first punch.",
+        )
+
+
 async def request_correction(ctx: RequestContext, body: CorrectionCreate) -> UUID:
     ctx.require("attendance.punch")
     await ctx.set_command("attendance.request_correction")
@@ -304,12 +344,17 @@ async def request_correction(ctx: RequestContext, body: CorrectionCreate) -> UUI
     tz, _ = await zone_and_today(ctx)
     base = start_of_day(body.work_on, tz)
     for claimed in (body.claimed_in_at, body.claimed_out_at):
+        if claimed is not None and claimed > ctx.now:
+            raise Invalid("attendance.correction_future", "A claimed time cannot be in the future.")
         if (
             claimed is not None
             and not base - timedelta(hours=12) <= claimed <= base + CORRECTION_SPAN
         ):
             raise Invalid("attendance.correction_range", "The time is too far from that day.")
     await lock_person(ctx, member)
+    await _check_against_punches(
+        ctx, member, body.work_on, (body.kind.value, body.claimed_in_at, body.claimed_out_at)
+    )
     open_one = await ctx.db.scalar(
         select(Correction.id).where(
             Correction.staff_member_id == member,
@@ -369,6 +414,12 @@ async def decide_correction(ctx: RequestContext, correction_id: UUID, body: Deci
     _stamp(ctx, found, body)
     if body.decision is Decision.APPROVED:
         await lock_person(ctx, found.staff_member_id)
+        await _check_against_punches(
+            ctx,
+            found.staff_member_id,
+            found.work_on,
+            (found.kind.value, found.claimed_in_at, found.claimed_out_at),
+        )
         for direction, at in (
             (rules.Direction.IN, found.claimed_in_at),
             (rules.Direction.OUT, found.claimed_out_at),
