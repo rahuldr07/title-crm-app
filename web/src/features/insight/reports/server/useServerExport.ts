@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addExport, downloadExportFile, fetchExport, type ExportFormat, type ReportKind } from '@/domain/reports/reports.api'
+import { addExport, downloadedMessage, downloadExportFile, fetchExport, type ExportFormat, type ReportKind } from '@/domain/reports/reports.api'
 import { useUi } from '@/shared/ui/UiProvider'
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -19,7 +19,7 @@ export function useServerExport(): { busy: boolean; run: (kind: ReportKind, form
       if (out.status === 'done') {
         const name = out.filename ?? `${kind}.${format}`
         await downloadExportFile(out.id, name)
-        toast(`${name} downloaded`)
+        toast(downloadedMessage(name, out.note))
       } else if (out.status === 'failed') toast(out.error ?? 'The export failed. Try again.')
       else toast('The export is still being prepared. Try again in a minute.')
     } catch {

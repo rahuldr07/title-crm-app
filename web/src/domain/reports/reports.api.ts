@@ -67,14 +67,18 @@ const ReportOut = z.object({
   totals: z.nullable(z.array(Cell)),
 })
 
-const ExportOut = z.object({
+export const ExportOut = z.object({
   id: z.string(),
   kind: Kind,
   status: z.enum(['queued', 'done', 'failed']),
   format: z.enum(['csv', 'xlsx']),
+  note: z.nullable(z.string()),
   error: z.nullable(z.string()),
   filename: z.nullable(z.string()),
 })
+
+export const downloadedMessage = (name: string, note: string | null) =>
+  note ? `${name} downloaded. ${note}` : `${name} downloaded`
 
 export type ReportKind = z.infer<typeof Kind>
 export type WireReport = z.infer<typeof ReportOut>
