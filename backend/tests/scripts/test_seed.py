@@ -193,3 +193,18 @@ async def test_a_company_that_was_not_seeded_is_left_alone(
     )
     with pytest.raises(seed.Refused, match="not seeded"):
         await seed.run(company_engine, options(slug))
+
+
+def test_the_guard_accepts_only_safe_environments_unless_allowed() -> None:
+    for safe in ("development", "test", "staging"):
+        seed.refuse_unsafe(safe)
+    with pytest.raises(seed.Refused, match="--allow"):
+        seed.refuse_unsafe("production")
+    with pytest.raises(seed.Refused):
+        seed.refuse_unsafe("anything-else")
+    seed.refuse_unsafe("production", allow=True)
+
+
+def test_the_allow_flag_reaches_the_options() -> None:
+    assert seed.options_from(seed.parse(["--allow"]), "production").allow is True
+    assert seed.options_from(seed.parse([]), "production").allow is False

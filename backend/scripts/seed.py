@@ -56,9 +56,15 @@ def tenant_id_for(slug: str) -> UUID:
     return uuid5(NAMESPACE, slug)
 
 
-def refuse_unsafe(environment: str) -> None:
-    if environment == "production":
-        raise Refused("The seed never runs against production.")
+SAFE_ENVIRONMENTS = frozenset({"development", "test", "staging"})
+
+
+def refuse_unsafe(environment: str, allow: bool = False) -> None:
+    if environment not in SAFE_ENVIRONMENTS and not allow:
+        raise Refused(
+            f"The seed runs only in development, test or staging, not {environment}; "
+            "pass --allow to override."
+        )
 
 
 async def existing(engine: AsyncEngine, tenant: UUID, slug: str) -> str | None:
@@ -110,7 +116,7 @@ def describe(options: Options, seed: Seeder) -> list[str]:
 
 
 async def run(engine: AsyncEngine, options: Options) -> list[str]:
-    refuse_unsafe(options.environment)
+    refuse_unsafe(options.environment, options.allow)
     load("models")
     load("jobs")
     tenant = tenant_id_for(options.slug)
@@ -159,6 +165,9 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--admin-name", default=DEFAULT_ADMIN)
     parser.add_argument("--password", default=os.environ.get(PHRASE_VARIABLE, DEFAULT_PHRASE))
     parser.add_argument("--orders-per-invoice", type=int, default=None)
+    parser.add_argument(
+        "--allow", action="store_true", help="seed even though the environment is not safe"
+    )
     parser.add_argument("--as-of", default=None, help="an ISO moment to treat as now")
     return parser.parse_args(argv)
 
@@ -178,6 +187,7 @@ def options_from(given: argparse.Namespace, environment: str) -> Options:
         orders_per_invoice=given.orders_per_invoice,
         anchor=anchor,
         environment=environment,
+        allow=given.allow,
     )
 
 

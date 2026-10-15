@@ -62,6 +62,7 @@ class Options:
     orders_per_invoice: int | None
     anchor: datetime
     environment: str
+    allow: bool = False
 
     @property
     def months(self) -> int:

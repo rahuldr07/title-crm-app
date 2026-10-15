@@ -505,3 +505,22 @@ def test_the_follow_up_badge_counts_quiet_leads_the_way_the_list_does(
     listed = http.get("/api/leads?needs_follow_up=true").json()
     assert {lead["company_name"] for lead in listed} == {"Quiet Co", "Due Co"}
     assert http.get("/api/badges").json()["follow_ups"] == len(listed)
+
+
+def test_unpriced_rankings_do_not_order_equal_volumes_by_revenue(
+    served: Served, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    cheap = seed(http, "AAA")
+    dear = seed(http, "ZZZ")
+    rate = http.post(
+        "/api/rate-cards/add", json={**dear, "effective_from": "2021-01-01", "amount": "90.00"}
+    )
+    assert rate.status_code in {200, 201}, rate.text
+    create(http, cheap)
+    create(http, dear)
+    priced = [c["code"] for c in http.get("/api/dashboard").json()["top_clients"]]
+    plain = admin(served, tenant, *(c for c in FULL if c != "pricing"))
+    hidden = [c["code"] for c in plain.get("/api/dashboard").json()["top_clients"]]
+    assert priced == ["ZZZ", "AAA"]
+    assert hidden == ["AAA", "ZZZ"]
