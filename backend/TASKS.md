@@ -580,6 +580,7 @@ of the task can start without it.
   Capabilities `reports.view` and `reports.export` for admin and lead. Deferred: object storage for the
   files (waits on hosting, then `content` moves to a key), scheduled and emailed reports, staff
   productivity targets, web wiring of the reports screens.
+  Review fixes (migration 0043): failed export jobs mark the row failed, illegal control characters are stripped, queued rows older than 15 minutes leave the pending cap and the cap runs under an advisory lock; downloads recheck live capabilities; `reports.purge_exports` runs nightly per company from `schedules`; numeric XLSX cells and the formula guard on text columns only; unpriced top clients rank by count then code; the aging file is named for the day; the preview trace needs `assign.view`; assignment settings commands take the assignment lock and map level foreign-key races to 409; a rule update cannot leave cover or prefer rules without people.
 - **BE-31 · Notifications and integrations** · depends on BE-05 · **In review (notifications half)**
   `notifications`: in-app notifications, preferences, frozen outgoing email with Resend idempotency
   keys; the backend for frontend C10. `integrations`: Slack; Zapier REST hooks; signed outgoing webhooks
