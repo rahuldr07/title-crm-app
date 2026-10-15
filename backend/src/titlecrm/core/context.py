@@ -28,6 +28,8 @@ BLOCKED_IN_SUPPORT = frozenset(
         "auth.support_access.manage",
         "auth.sessions.revoke",
         "company.export",
+        "privacy.requests.manage",
+        "reports.export",
     }
 )
 PASSKEY_NEEDED = (

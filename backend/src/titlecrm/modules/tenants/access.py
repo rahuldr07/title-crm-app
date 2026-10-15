@@ -55,6 +55,22 @@ def csrf_token(session: UUID) -> str:
     ).hexdigest()
 
 
+def decoy_credential(email: str) -> bytes:
+    secret = settings().session_secret
+    if secret is None:
+        raise RuntimeError("TITLECRM_SESSION_SECRET is not set")
+    return hmac.new(
+        secret.get_secret_value().encode(),
+        b"platform-decoy:" + normal_email(email).encode(),
+        hashlib.sha256,
+    ).digest()
+
+
+async def note_failed_sign_in(engine: AsyncEngine, client: str) -> None:
+    async with transaction(engine, platform_context("tenants.sign_in")) as ctx:
+        await events.note(ctx, "platform.sign_in_failed", None, {"client": client})
+
+
 def platform_context(who: str) -> RequestContext:
     return RequestContext(scope=Scope.PLATFORM, actor=SystemActor(who))
 
@@ -155,7 +171,7 @@ async def sign_in_options(engine: AsyncEngine, email: str) -> dict[str, Any]:
             )
             .with_for_update()
         )
-        keys = (
+        keys: list[bytes] = (
             []
             if found is None
             else list(
@@ -166,7 +182,7 @@ async def sign_in_options(engine: AsyncEngine, email: str) -> dict[str, Any]:
                 )
             )
         )
-        options, challenge = authentication(keys)
+        options, challenge = authentication(keys or [decoy_credential(email)])
         if found is not None:
             found.challenge = challenge
             found.challenge_expires_at = ctx.now + CHALLENGE_LIFETIME

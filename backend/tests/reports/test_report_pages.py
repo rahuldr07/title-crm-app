@@ -406,3 +406,20 @@ def test_spreadsheet_formulas_in_cells_are_neutralised() -> None:
     assert rules.safe_cell("=SUM(A1)") == "'=SUM(A1)"
     assert rules.safe_cell("Acme") == "Acme"
     assert files.render(ExportFormat.CSV, [], [])[0] is ExportFormat.CSV
+
+
+async def test_downloading_an_export_is_logged(
+    served: Served, tenant: UUID, owner: Engine, company_engine: AsyncEngine
+) -> None:
+    http = admin(served, tenant)
+    seed(http)
+    status, _ = await export_of(http, company_engine, "revenue")
+    with owner.connect() as db:
+        rows = db.execute(
+            text(
+                "SELECT detail FROM security_events WHERE tenant_id = :t"
+                " AND kind = 'reports.downloaded'"
+            ),
+            {"t": tenant},
+        ).all()
+    assert [row.detail["export"] for row in rows] == [status["id"]]

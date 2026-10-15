@@ -12,14 +12,16 @@ from tests.attendance.conftest import Someone, hire
 from tests.conftest import provision
 from tests.permissions.conftest import person
 from tests.privacy.conftest import NOW, Team
-from titlecrm.core.context import RequestContext
+from titlecrm.core.context import Impersonation, RequestContext
 from titlecrm.core.crypto import seal
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, Problem
+from titlecrm.modules.attendance import privacy as attendance_privacy
 from titlecrm.modules.attendance.models import Punch, PunchSource
 from titlecrm.modules.attendance.rules import Direction
 from titlecrm.modules.auth.models import Account, AccountStatus
 from titlecrm.modules.privacy import queries, service
+from titlecrm.modules.privacy.loading import may_reveal, sees_all
 from titlecrm.modules.privacy.models import DataRequest
 from titlecrm.modules.privacy.rules import Decision, RequestKind, RequestStatus
 from titlecrm.modules.privacy.schemas import (
@@ -647,3 +649,75 @@ async def test_the_database_keeps_requests_consistent(
             ),
             base,
         )
+
+
+async def test_a_manager_cannot_pair_one_account_with_another_persons_staff_record(
+    company_engine: AsyncEngine, team: Team
+) -> None:
+    async with transaction(company_engine, team.ctx(team.admin)) as ctx:
+        with pytest.raises(Invalid) as refused:
+            await service.file_request(
+                ctx,
+                RequestCreate(
+                    kind=RequestKind.ACCESS,
+                    subject_account_id=team.first.account,
+                    subject_staff_member_id=team.second.member,
+                ),
+            )
+        assert refused.value.code == "privacy.subject_mismatch"
+        made = await service.file_request(
+            ctx,
+            RequestCreate(
+                kind=RequestKind.ACCESS,
+                subject_account_id=team.first.account,
+                subject_staff_member_id=team.first.member,
+            ),
+        )
+    assert made.subject_staff_member_id == team.first.member
+
+
+async def test_a_double_filed_request_hits_the_unique_index_and_answers_already_open(
+    company_engine: AsyncEngine, team: Team, owner: Engine
+) -> None:
+    await file(company_engine, team, team.first, RequestKind.ACCESS)
+    with owner.begin() as db, pytest.raises(IntegrityError, match="uq_data_requests_open_subject"):
+        db.execute(
+            text(
+                "INSERT INTO data_requests (id, tenant_id, kind, status, subject_account_id,"
+                " subject_staff_member_id, requested_by_id, filed_at)"
+                " SELECT gen_random_uuid(), tenant_id, kind, 'open', subject_account_id,"
+                " subject_staff_member_id, requested_by_id, now() FROM data_requests"
+                " WHERE subject_account_id = :a"
+            ),
+            {"a": team.first.account},
+        )
+
+
+async def test_a_support_session_gets_no_sealed_values_and_no_manager_view(
+    company_engine: AsyncEngine, team: Team
+) -> None:
+    ctx = replace(
+        team.ctx(team.admin, step_up=True),
+        impersonation=Impersonation(uuid7(), uuid7(), "Support", "Looking into a stuck order"),
+    )
+    assert may_reveal(ctx) is False
+    assert sees_all(ctx) is False
+
+
+async def test_a_long_history_is_flagged_as_truncated_in_the_export(
+    company_engine: AsyncEngine, team: Team, owner: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(attendance_privacy, "LIMIT", 1)
+    await punch(company_engine, team, team.first)
+    await punch(company_engine, team, team.first)
+    request = await file(company_engine, team, team.first, RequestKind.ACCESS)
+    done = await process(company_engine, team, request)
+    assert done.export.truncated == ["attendance.punches"]
+    assert len(done.export.sections["attendance"]["punches"]) == 1
+    assert "truncated" not in done.export.sections["attendance"]
+
+
+async def test_a_complete_export_is_not_flagged(company_engine: AsyncEngine, team: Team) -> None:
+    request = await file(company_engine, team, team.first, RequestKind.ACCESS)
+    done = await process(company_engine, team, request)
+    assert done.export.truncated == []

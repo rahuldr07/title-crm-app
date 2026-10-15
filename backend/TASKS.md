@@ -729,3 +729,9 @@ with the frontend owner:
   password-strength meter, ALTCHA, idle unlock, step-up, the device list.
 - C10's notification centre needs BE-31, and its polls send the header that keeps them from touching
   the session.
+
+### Security review fixes (fix3-security) · In review
+
+Done (migration 0041): impersonated requests always log and ignore `x-poll`, the action row shares the command transaction; `privacy.requests.manage` and `reports.export` are blocked in support sessions, as are leaving, notice and reactivation; subject account and staff member must match; `impersonation.started` is watched and queues the tenant check; `session_by_token` needs a live grant and `start_impersonation` locks the grants; platform sign-in has decoy credentials, rate limits and `platform.sign_in_failed` events; sealed values withheld in support sessions; month keys bounded to 1900 to 2200; job errors keep the exception type only; partial unique index for open data requests mapped to `privacy.already_open`; export sections report `truncated`; the platform company cannot be suspended; export downloads log `reports.downloaded`.
+
+Deferred: DB-backed ALTCHA nonce table (single worker requirement documented in ARCHITECTURE.md); the migration file and revision order note; web copy for the support-access expiry.

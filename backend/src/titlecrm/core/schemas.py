@@ -88,7 +88,9 @@ IsoDay = Annotated[
         {"type": "string", "format": "date", "pattern": DAY_PATTERN, "examples": ["2026-10-02"]}
     ),
 ]
-MonthKey = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$")]
+MonthKey = Annotated[
+    str, StringConstraints(pattern=r"^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$")
+]
 
 
 class ProblemOut(BaseModel):

@@ -7,7 +7,7 @@ from sqlalchemy import select, update
 from titlecrm.core.context import RequestContext
 from titlecrm.core.crypto import unseal
 from titlecrm.core.errors import Invalid, NotFound
-from titlecrm.core.export import plain, plain_all
+from titlecrm.core.export import plain, plain_all, trim
 from titlecrm.core.security import record
 from titlecrm.modules.staff import rules
 from titlecrm.modules.staff.loading import COLUMN, today_in
@@ -74,7 +74,7 @@ async def export_person(ctx: RequestContext, member: UUID, reveal: bool) -> dict
         select(StaffEvent)
         .where(StaffEvent.staff_member_id == member)
         .order_by(StaffEvent.occurred_at.desc(), StaffEvent.id.desc())
-        .limit(EVENTS_LIMIT)
+        .limit(EVENTS_LIMIT + 1)
     )
     pay = await ctx.db.scalar(select(StaffPay).where(StaffPay.staff_member_id == member))
     sealed: dict[str, Any] = {}
@@ -89,10 +89,12 @@ async def export_person(ctx: RequestContext, member: UUID, reveal: bool) -> dict
                     ctx, value, "staff_pay_details", f"{name}_encrypted", pay.id
                 )
         await _note_reveal(ctx, member, reveal)
+    history, cut = trim(events, EVENTS_LIMIT)
     return {
+        "truncated": ["history"] if cut else [],
         "record": plain(found, PERSONAL),
         "department_ids": sorted(str(d) for d in departments),
-        "history": plain_all(events, ("kind", "occurred_at")),
+        "history": plain_all(history, ("kind", "occurred_at")),
         "pay": None
         if pay is None
         else {

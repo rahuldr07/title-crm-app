@@ -1,7 +1,7 @@
 from uuid import UUID, uuid7
 
 from sqlalchemy import delete, func, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Gone, NotFound, refused
@@ -116,7 +116,14 @@ async def _set_status(
             raise Conflict(
                 "tenants.deletion_confirmed", "Deletion is confirmed; the company cannot return."
             )
-    row = (await ctx.db.execute(STATUS, {"tenant": tenant, "status": status})).one_or_none()
+    try:
+        row = (await ctx.db.execute(STATUS, {"tenant": tenant, "status": status})).one_or_none()
+    except DBAPIError as error:
+        if getattr(error.orig, "sqlstate", None) == "22023":
+            raise Conflict(
+                "tenants.platform_protected", "The platform company cannot be suspended."
+            ) from error
+        raise
     if row is None:
         raise NotFound("tenants.not_found", MISSING)
     if row.previous == status:

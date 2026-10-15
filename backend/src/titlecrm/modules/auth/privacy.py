@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import delete, select, text, update
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.export import plain, plain_all
+from titlecrm.core.export import plain, plain_all, trim
 from titlecrm.modules.auth.models import (
     Account,
     AccountLink,
@@ -53,26 +53,38 @@ async def export_account(ctx: RequestContext, account: UUID) -> dict[str, Any]:
         select(AccountSession)
         .where(AccountSession.account_id == account)
         .order_by(AccountSession.created_at.desc())
-        .limit(EVENTS_LIMIT)
+        .limit(EVENTS_LIMIT + 1)
     )
     events = await ctx.db.scalars(
         select(SecurityEvent)
         .where(SecurityEvent.account_id == account)
         .order_by(SecurityEvent.created_at.desc(), SecurityEvent.id.desc())
-        .limit(EVENTS_LIMIT)
+        .limit(EVENTS_LIMIT + 1)
     )
     emails = await ctx.db.scalars(
         select(AuthEmail)
         .where(AuthEmail.account_id == account)
         .order_by(AuthEmail.created_at.desc())
-        .limit(EVENTS_LIMIT)
+        .limit(EVENTS_LIMIT + 1)
     )
     enrolled = await ctx.db.scalar(
         select(TotpCredential.id).where(
             TotpCredential.account_id == account, TotpCredential.confirmed_at.is_not(None)
         )
     )
+    sessions, sessions_cut = trim(sessions, EVENTS_LIMIT)
+    events, events_cut = trim(events, EVENTS_LIMIT)
+    emails, emails_cut = trim(emails, EVENTS_LIMIT)
     return {
+        "truncated": [
+            name
+            for name, cut in (
+                ("sessions", sessions_cut),
+                ("security_events", events_cut),
+                ("emails", emails_cut),
+            )
+            if cut
+        ],
         "account": plain(found, ("id", "email", "name", "status", "invited_at", "created_at")),
         "passkeys": plain_all(passkeys, ("name", "created_at", "last_used_at")),
         "authenticator_app": enrolled is not None,

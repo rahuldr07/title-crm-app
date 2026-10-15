@@ -57,6 +57,7 @@ from titlecrm.modules.sla.router import settings_router as sla_settings_router
 from titlecrm.modules.staff.router import departments_router
 from titlecrm.modules.staff.router import router as staff_router
 from titlecrm.modules.tenants.router import company_router as company_exports_router
+from titlecrm.modules.tenants.guard import PlatformGuard
 from titlecrm.modules.tenants.router import router as platform_router
 
 SECRET_LENGTH = 32
@@ -162,6 +163,7 @@ def create_app() -> FastAPI:
     app.state.resolve = capabilities_of
     app.state.client_failures = ClientFailures()
     app.state.proof_gate = Gate()
+    app.state.platform_guard = PlatformGuard()
     for router in ROUTERS:
         app.include_router(router)
     app.add_middleware(CrossSiteMiddleware)

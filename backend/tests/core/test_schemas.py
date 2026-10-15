@@ -92,3 +92,9 @@ def test_money_is_a_string_in_the_contract() -> None:
     schema = Sample.model_json_schema()["properties"]["fee"]
     assert schema["type"] == "string"
     assert schema["pattern"].startswith("^-?")
+
+
+@pytest.mark.parametrize("month", ["0000-05", "1899-12", "2201-01"])
+def test_a_month_outside_the_supported_years_is_refused(month: str) -> None:
+    with pytest.raises(ValidationError):
+        parse(month=month)

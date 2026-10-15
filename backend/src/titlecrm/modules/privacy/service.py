@@ -2,6 +2,7 @@ from uuid import UUID, uuid7
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, refused
@@ -89,8 +90,15 @@ async def _resolve_subject(
     if account is not None:
         if account not in await account_statuses(ctx, [account]):
             raise NotFound("privacy.subject_not_found", "There is no such sign-in account here.")
+        linked = await member_of_account(ctx, account)
         if member is None:
-            member = await member_of_account(ctx, account)
+            member = linked
+        elif member != linked:
+            raise Invalid(
+                "privacy.subject_mismatch",
+                "That person does not belong to that sign-in account.",
+                fields={"subject_staff_member_id": "Does not match the account."},
+            )
     return account, member
 
 
@@ -128,8 +136,18 @@ async def file_request(ctx: RequestContext, body: RequestCreate) -> RequestOut:
         note=body.note,
         changes=changes,
     )
-    ctx.db.add(made)
-    await ctx.db.flush()
+    nested = await ctx.db.begin_nested()
+    try:
+        ctx.db.add(made)
+        await ctx.db.flush()
+    except IntegrityError as error:
+        await nested.rollback()
+        if getattr(error.orig, "sqlstate", None) == "23505":
+            raise Conflict(
+                "privacy.already_open", "There is already an open request of that kind."
+            ) from error
+        raise
+    await nested.commit()
     await record(ctx, "privacy.request_filed", ctx.user_id, {"request": str(made.id)})
     return (await present(ctx, [made]))[0]
 

@@ -416,3 +416,115 @@ async def test_only_one_company_can_be_the_platform(
     second = await provision(company_engine)
     with pytest.raises(Exception, match="uq_tenants_is_platform"), scene.owner.begin() as db:
         db.execute(text("UPDATE tenants SET is_platform = true WHERE id = :t"), {"t": second})
+
+
+def test_reads_are_logged_even_when_the_client_claims_to_be_polling(scene: Scene) -> None:
+    impersonated(scene)
+    before = len(scene.events(scene.tenant, "impersonation.action"))
+    polled = scene.client.get("/api/departments", headers={"x-poll": "1"})
+    assert polled.status_code == 200
+    actions = scene.events(scene.tenant, "impersonation.action")
+    assert len(actions) == before + 1
+    assert (actions[-1]["route"], actions[-1]["method"]) == ("/api/departments", "GET")
+
+
+def test_a_write_and_its_action_row_commit_together(scene: Scene) -> None:
+    impersonated(scene)
+    added = scene.client.post(
+        "/api/departments/add", json={"name": "Closers"}, headers=csrf(scene.client)
+    )
+    assert added.status_code == 201
+    actions = scene.events(scene.tenant, "impersonation.action")
+    assert [found["route"] for found in actions].count("/api/departments/add") == 1
+
+
+def test_privacy_processing_and_retention_are_blocked_in_a_support_session(scene: Scene) -> None:
+    impersonated(scene)
+    headers = csrf(scene.client)
+    for path, body in (
+        (f"/api/privacy/requests/{uuid7()}/process", {"decision": "complete"}),
+        ("/api/privacy/retention/change", {"kind": "notifications", "keep_days": 400}),
+        ("/api/privacy/retention/run", None),
+    ):
+        refused = scene.client.post(path, json=body, headers=headers)
+        assert problem(refused) == (403, "auth.impersonation_blocked"), path
+
+
+def test_leaving_and_reactivating_a_person_are_blocked_in_a_support_session(scene: Scene) -> None:
+    impersonated(scene)
+    headers = csrf(scene.client)
+    member = uuid7()
+    for path, body in (
+        (f"/api/staff/{member}/notice", {"reason": "Resigned from the role"}),
+        (f"/api/staff/{member}/leave", {"left_on": "2026-10-01", "reason": "Resigned"}),
+        (f"/api/staff/{member}/reactivate", None),
+    ):
+        refused = scene.client.post(path, json=body, headers=headers)
+        assert problem(refused) == (403, "auth.impersonation_blocked"), path
+
+
+def test_report_exports_are_blocked_in_a_support_session(scene: Scene) -> None:
+    impersonated(scene)
+    refused = scene.client.post(
+        "/api/reports/exports/add", json={"kind": "revenue"}, headers=csrf(scene.client)
+    )
+    assert problem(refused) == (403, "auth.impersonation_blocked")
+
+
+async def test_starting_a_session_queues_a_prompt_security_check(scene: Scene, jobs: None) -> None:
+    impersonated(scene)
+    with scene.owner.connect() as db:
+        queued = db.execute(
+            text(
+                "SELECT count(*) FROM procrastinate.procrastinate_jobs"
+                " WHERE task_name = 'notifications.watch_security'"
+                " AND args ->> 'tenant_id' = :t"
+            ),
+            {"t": str(scene.tenant)},
+        ).scalar_one()
+    assert queued >= 1
+
+
+def test_a_session_dies_when_its_grant_is_revoked_even_if_the_session_row_survives(
+    scene: Scene,
+) -> None:
+    impersonated(scene)
+    assert scene.client.get("/api/departments").status_code == 200
+    with scene.owner.begin() as db:
+        db.execute(
+            text(
+                "UPDATE support_access_grants SET revoked_at = now(), revoked_by = granted_by"
+                " WHERE tenant_id = :t"
+            ),
+            {"t": scene.tenant},
+        )
+    assert problem(scene.client.get("/api/auth/me")) == (401, "auth.signed_out")
+
+
+async def test_revoking_leaves_grants_that_had_already_expired_untouched(
+    scene: Scene, company_engine: AsyncEngine
+) -> None:
+    with scene.owner.begin() as db:
+        db.execute(
+            text(
+                "INSERT INTO support_access_grants (id, tenant_id, granted_by, expires_at)"
+                " VALUES (:id, :t, :by, now() - interval '1 minute')"
+            ),
+            {"id": uuid7(), "t": scene.tenant, "by": scene.target},
+        )
+    scene.allow()
+    use(
+        scene.client,
+        await signed_in(company_engine, scene.tenant, scene.target, "password+passkey"),
+    )
+    stepped_up(scene.owner, scene.client)
+    assert scene.client.post(f"{ACCESS}/revoke", headers=csrf(scene.client)).status_code == 200
+    with scene.owner.connect() as db:
+        stamped = db.execute(
+            text(
+                "SELECT count(*) FROM support_access_grants"
+                " WHERE tenant_id = :t AND revoked_at IS NOT NULL"
+            ),
+            {"t": scene.tenant},
+        ).scalar_one()
+    assert stamped == 1

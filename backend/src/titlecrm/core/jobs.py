@@ -108,7 +108,7 @@ def task(
 
 async def note_failure(job: Job, name: str, final: bool, error: Exception) -> None:
     platform = RequestContext(scope=Scope.PLATFORM, actor=SystemActor(name))
-    message = f"{type(error).__name__}: {error}"[:ERROR_LENGTH]
+    message = type(error).__name__[:ERROR_LENGTH]
     try:
         async with transaction(ENGINE.get() or default_engine(), platform) as ctx:
             ctx.db.add(

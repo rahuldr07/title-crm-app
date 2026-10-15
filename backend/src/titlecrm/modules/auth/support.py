@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import timedelta
 from uuid import uuid7
 
@@ -8,7 +9,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.devices import clean_user_agent, device_label
 from titlecrm.core.errors import Conflict, Forbidden, NotFound
 from titlecrm.core.middleware import ORIGIN
-from titlecrm.core.security import record
+from titlecrm.core.security import record, watch
 from titlecrm.modules.auth.flows import new_token, signed_in_account
 from titlecrm.modules.auth.models import AccountSession, SupportAccessGrant
 from titlecrm.modules.auth.rules import RevokedBecause
@@ -60,6 +61,7 @@ async def start(ctx: RequestContext, body: ImpersonationCreate) -> tuple[Imperso
         raise
     if row is None:
         raise NotFound("auth.support_unavailable", UNAVAILABLE)
+    await watch(replace(ctx, tenant_id=body.tenant_id))
     return ImpersonationOut(
         tenant_id=body.tenant_id, account_id=body.account_id, expires_at=row.expires_at
     ), raw
@@ -97,7 +99,7 @@ async def revoke_access(ctx: RequestContext) -> int:
     revoked = (
         await ctx.db.scalars(
             update(SupportAccessGrant)
-            .where(SupportAccessGrant.revoked_at.is_(None))
+            .where(SupportAccessGrant.revoked_at.is_(None), SupportAccessGrant.expires_at > ctx.now)
             .values(revoked_at=ctx.now, revoked_by=signed_in_account(ctx))
             .returning(SupportAccessGrant.id)
         )

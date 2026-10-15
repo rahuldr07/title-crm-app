@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import or_, select
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.export import plain_all
+from titlecrm.core.export import plain_all, trim
 from titlecrm.modules.attendance.models import (
     Correction,
     LateReview,
@@ -21,19 +21,19 @@ async def export_person(ctx: RequestContext, member: UUID) -> dict[str, Any]:
         select(Punch)
         .where(Punch.staff_member_id == member)
         .order_by(Punch.punched_at.desc())
-        .limit(LIMIT)
+        .limit(LIMIT + 1)
     )
     corrections = await ctx.db.scalars(
         select(Correction)
         .where(Correction.staff_member_id == member)
         .order_by(Correction.work_on.desc())
-        .limit(LIMIT)
+        .limit(LIMIT + 1)
     )
     overtime = await ctx.db.scalars(
         select(OvertimeClaim)
         .where(OvertimeClaim.staff_member_id == member)
         .order_by(OvertimeClaim.work_on.desc())
-        .limit(LIMIT)
+        .limit(LIMIT + 1)
     )
     swaps = await ctx.db.scalars(
         select(ShiftSwap)
@@ -44,15 +44,30 @@ async def export_person(ctx: RequestContext, member: UUID) -> dict[str, Any]:
             )
         )
         .order_by(ShiftSwap.work_on.desc())
-        .limit(LIMIT)
+        .limit(LIMIT + 1)
     )
     late = await ctx.db.scalars(
         select(LateReview)
         .where(LateReview.staff_member_id == member)
         .order_by(LateReview.work_on.desc())
-        .limit(LIMIT)
+        .limit(LIMIT + 1)
+    )
+    kept = {
+        name: trim(rows, LIMIT)
+        for name, rows in (
+            ("punches", punches),
+            ("corrections", corrections),
+            ("overtime_claims", overtime),
+            ("shift_swaps", swaps),
+            ("late_reviews", late),
+        )
+    }
+    punches, corrections, overtime, swaps, late = (
+        kept[name][0]
+        for name in ("punches", "corrections", "overtime_claims", "shift_swaps", "late_reviews")
     )
     return {
+        "truncated": [name for name, (_, cut) in kept.items() if cut],
         "punches": plain_all(
             punches,
             (

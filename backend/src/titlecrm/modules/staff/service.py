@@ -377,6 +377,7 @@ async def _gate_account(ctx: RequestContext, found: StaffMember) -> None:
 
 async def put_on_notice(ctx: RequestContext, member: UUID, body: NoticeCreate) -> StaffOut:
     ctx.require("people.manage")
+    ctx.forbid_impersonation()
     await ctx.set_command("staff.put_on_notice", body.reason)
     found = await lock_member(ctx, member)
     refusal = rules.notice_refusal(found.employment_status)
@@ -390,6 +391,7 @@ async def put_on_notice(ctx: RequestContext, member: UUID, body: NoticeCreate) -
 
 async def record_leaving(ctx: RequestContext, member: UUID, body: LeaveCreate) -> StaffOut:
     ctx.require("people.manage")
+    ctx.forbid_impersonation()
     await ctx.set_command("staff.leave", body.reason)
     found = await lock_member(ctx, member)
     refusal = rules.leaving_refusal(
@@ -422,6 +424,7 @@ async def record_leaving(ctx: RequestContext, member: UUID, body: LeaveCreate) -
 
 async def reactivate(ctx: RequestContext, member: UUID) -> StaffOut:
     ctx.require("people.manage")
+    ctx.forbid_impersonation()
     await ctx.set_command("staff.reactivate")
     found = await lock_member(ctx, member)
     refusal = rules.reactivation_refusal(found.employment_status)

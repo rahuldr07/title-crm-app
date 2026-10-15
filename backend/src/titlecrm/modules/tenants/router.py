@@ -5,9 +5,11 @@ import fastapi
 from fastapi import APIRouter, Request, Response
 
 from titlecrm.core.dependencies import Command, Query
+from titlecrm.core.errors import Unauthorized
+from titlecrm.core.middleware import client_key
 from titlecrm.modules.tenants import access, queries, service
 from titlecrm.modules.tenants.dependencies import COOKIE, PlatformCommand, PlatformQuery
-from titlecrm.modules.tenants.rules import ABSOLUTE, IDLE
+from titlecrm.modules.tenants.rules import ABSOLUTE, IDLE, normal_email
 from titlecrm.modules.tenants.schemas import (
     CsrfOut,
     DeletionConfirm,
@@ -75,6 +77,7 @@ async def enrol(body: EnrolCreate, request: Request) -> None:
 
 @router.post("/sign-in/options")
 async def sign_in_options(body: SignInOptionsCreate, request: Request) -> PasskeyOptionsOut:
+    request.app.state.platform_guard.attempt(client_key(request.scope), normal_email(body.email))
     return PasskeyOptionsOut(
         options=await access.sign_in_options(request.app.state.engine, body.email)
     )
@@ -82,7 +85,14 @@ async def sign_in_options(body: SignInOptionsCreate, request: Request) -> Passke
 
 @router.post("/sign-in")
 async def sign_in(body: SignInCreate, request: Request, response: Response) -> SignedOutOut:
-    raw = await access.sign_in(request.app.state.engine, body.email, body.credential)
+    guard, client = request.app.state.platform_guard, client_key(request.scope)
+    guard.attempt(client, normal_email(body.email))
+    try:
+        raw = await access.sign_in(request.app.state.engine, body.email, body.credential)
+    except Unauthorized:
+        guard.failed(client)
+        await access.note_failed_sign_in(request.app.state.engine, client)
+        raise
     _set_cookie(response, raw)
     return SignedOutOut(next="signed_in")
 

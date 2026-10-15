@@ -21,7 +21,7 @@ SEALED_VIEW = "people.pay.view"
 
 
 def sees_all(ctx: RequestContext) -> bool:
-    return "privacy.requests.manage" in ctx.capabilities
+    return "privacy.requests.manage" in ctx.capabilities and ctx.impersonation is None
 
 
 def mine(ctx: RequestContext) -> Any:
@@ -73,7 +73,7 @@ async def present(ctx: RequestContext, rows: list[DataRequest]) -> list[RequestO
 
 
 def may_reveal(ctx: RequestContext) -> bool:
-    if SEALED_VIEW not in ctx.capabilities:
+    if SEALED_VIEW not in ctx.capabilities or ctx.impersonation is not None:
         return False
     try:
         ctx.require_step_up()
@@ -91,10 +91,14 @@ async def build_export(ctx: RequestContext, row: DataRequest, *, reveal: bool) -
     if row.subject_staff_member_id is not None:
         sections["staff"] = await staff_export(ctx, row.subject_staff_member_id, reveal)
         sections["attendance"] = await attendance_export(ctx, row.subject_staff_member_id)
+    cut = [
+        f"{name}.{part}" for name, body in sections.items() for part in body.pop("truncated", [])
+    ]
     return ExportOut(
         request_id=row.id,
         generated_at=ctx.now,
         sealed_values_included=reveal,
+        truncated=cut,
         sections=sections,
     )
 

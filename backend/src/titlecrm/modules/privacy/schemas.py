@@ -78,6 +78,7 @@ class ExportOut(BaseModel):
     request_id: UUID
     generated_at: AwareDatetime
     sealed_values_included: bool
+    truncated: list[str]
     sections: dict[str, Any]
 
 

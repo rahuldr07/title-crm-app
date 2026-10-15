@@ -12,7 +12,7 @@ from titlecrm.core.context import Impersonation, RequestContext, Resolved, Scope
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Problem, Unauthorized
 from titlecrm.core.middleware import request_id
-from titlecrm.core.refusals import log_impersonated, log_refusal
+from titlecrm.core.refusals import log_impersonated, log_refusal, record_impersonated
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,14 +75,19 @@ async def _scoped(
     request: Request, who: Identity, *, read_only: bool
 ) -> AsyncIterator[RequestContext]:
     opened = _context(request, who)
+    inside = opened.impersonation is not None and not read_only
+    logged = False
     try:
         async with transaction(request.app.state.engine, opened, read_only=read_only) as ctx:
             yield ctx
+            if inside:
+                await record_impersonated(ctx, request)
+                logged = True
     except Problem as refusal:
         await log_refusal(request.app.state.engine, request, opened, refusal)
         raise
     finally:
-        if opened.impersonation is not None:
+        if opened.impersonation is not None and not logged:
             await log_impersonated(request.app.state.engine, request, opened)
 
 

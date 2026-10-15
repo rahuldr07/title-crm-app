@@ -1319,7 +1319,11 @@ section is the specification; this file adds only where it sits:
   (pay reveal, factor changes, email change), and sign-in changes, sign-out-everywhere and password
   change refuse too. `GET /api/auth/me` answers `impersonation` (`by_name`, `reason`, `ends_at`) so
   the front end can show the banner. Every request in a support session logs
-  `impersonation.action` (not polls), every security event carries `impersonator`, and the
+  `impersonation.action` (the client-supplied `x-poll` header is ignored, and the row is written in
+  the request's own transaction for commands), `impersonation.started` queues the tenant security
+  watch at once, `session_by_token` also needs a live grant, `start_impersonation` locks the live
+  grants `FOR SHARE`, privacy processing, retention changes, leaving and reactivation and report
+  exports are refused, downloads of an export log `reports.downloaded`, every security event carries `impersonator`, and the
   `app.impersonator` setting makes the audit trigger fill `audit_log.impersonator_id`.
   `POST /api/auth/impersonation/end` and the ordinary sign-out end it and log `impersonation.ended`
   in both companies;
@@ -1336,7 +1340,9 @@ section is the specification; this file adds only where it sits:
   `TITLECRM_ALTCHA_AFTER_FAILURES` (3, per hour; 0 means always) failed sign-ins or reset requests
   without one. The cost is `TITLECRM_ALTCHA_COST` (5000 iterations, a counter chosen between cost
   and twice the cost). The failure windows and spent nonces live in memory per process, like the
-  other client limits;
+  other client limits, so the API must run as a single worker process (one uvicorn worker, one
+  replica) for a proof to be spent once and the threshold to mean what it says; scaling out first
+  needs a shared nonce table;
 - **Anomaly alerts.** `auth/anomalies.py` runs bounded queries over `security_events` (the
   `(tenant_id, created_at)` and `(tenant_id, account_id, created_at)` indexes) and `auth/rules.py`
   decides: five failed sign-ins for one person from three networks in an hour, ten refused actions

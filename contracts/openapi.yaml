@@ -14416,7 +14416,7 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
           - type: 'null'
           title: Month
       - name: issued_from
@@ -14735,7 +14735,7 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
           - type: 'null'
           title: Month
       - name: issued_from
@@ -23799,7 +23799,7 @@ paths:
         schema:
           anyOf:
           - type: string
-            pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
           - type: 'null'
           title: Month
       responses:
@@ -32934,7 +32934,7 @@ components:
         month:
           anyOf:
           - type: string
-            pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
           - type: 'null'
           title: Month
         order_id:
@@ -43256,6 +43256,11 @@ components:
         sealed_values_included:
           type: boolean
           title: Sealed Values Included
+        truncated:
+          items:
+            type: string
+          type: array
+          title: Truncated
         sections:
           additionalProperties: true
           type: object
@@ -43265,6 +43270,7 @@ components:
       - request_id
       - generated_at
       - sealed_values_included
+      - truncated
       - sections
       title: ExportOut
     titlecrm__modules__privacy__schemas__RequestCreate:

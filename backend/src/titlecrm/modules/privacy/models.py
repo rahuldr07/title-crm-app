@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -65,6 +65,16 @@ class DataRequest(CompanyRecord):
         ),
         Index("ix_data_requests_tenant_id_status_filed_at", "tenant_id", "status", "filed_at"),
         Index("ix_data_requests_tenant_id_requested_by_id", "tenant_id", "requested_by_id"),
+        Index(
+            "uq_data_requests_open_subject",
+            "tenant_id",
+            "kind",
+            "subject_account_id",
+            "subject_staff_member_id",
+            unique=True,
+            postgresql_where=text("status = 'open'"),
+            postgresql_nulls_not_distinct=True,
+        ),
     )
 
     kind: Mapped[RequestKind] = mapped_column(Choice(RequestKind))

@@ -509,7 +509,7 @@ async def test_the_jobs_page_counts_states_and_shows_recent_failures_with_their_
     latest = page["failures"][0]
     assert latest["task"] == "tests.explode"
     assert latest["tenant_id"] == str(ctx.tenant_id)
-    assert latest["error"] == "LookupError: boom"
+    assert latest["error"] == "LookupError"
     assert latest["failed_at"] is not None
     assert owner_console.get(f"{BASE}/jobs", params={"limit": 0}).status_code == 422
     assert len(owner_console.get(f"{BASE}/jobs", params={"limit": 1}).json()["failures"]) == 1
@@ -547,7 +547,7 @@ async def test_a_failed_job_can_be_retried_once_and_the_retry_is_audited(
     await run_jobs(company_engine)
     again = owner_console.get(f"{BASE}/jobs").json()["failures"][0]
     assert again["job_id"] == job
-    assert again["error"] == "LookupError: boom"
+    assert again["error"] == "LookupError"
 
 
 async def test_retrying_a_job_that_does_not_exist_is_a_not_found(owner_console: TestClient) -> None:
@@ -555,3 +555,50 @@ async def test_retrying_a_job_that_does_not_exist_is_a_not_found(owner_console: 
         404,
         "tenants.job_not_failed",
     )
+
+
+async def test_the_platform_company_cannot_be_suspended(
+    owner_console: TestClient, tenant: UUID, owner: Engine
+) -> None:
+    with owner.begin() as db:
+        db.execute(text("UPDATE tenants SET is_platform = true WHERE id = :t"), {"t": tenant})
+    try:
+        refused = owner_console.post(
+            f"{BASE}/tenants/{tenant}/suspend", json={"reason": "Trying to lock everyone out"}
+        )
+        assert problem(refused) == (409, "tenants.platform_protected")
+    finally:
+        with owner.begin() as db:
+            db.execute(text("UPDATE tenants SET is_platform = false WHERE id = :t"), {"t": tenant})
+
+
+async def test_sign_in_options_do_not_reveal_which_emails_exist(
+    console: TestClient, company_engine: AsyncEngine
+) -> None:
+    email = f"known-{uuid7().hex}@platform.example"
+    await enrolled(console, company_engine, email)
+    known = console.post(f"{BASE}/sign-in/options", json={"email": email}).json()["options"]
+    ghost = f"ghost-{uuid7().hex}@platform.example"
+    first = console.post(f"{BASE}/sign-in/options", json={"email": ghost}).json()["options"]
+    again = console.post(f"{BASE}/sign-in/options", json={"email": ghost}).json()["options"]
+    assert len(known["allowCredentials"]) == len(first["allowCredentials"]) == 1
+    assert first["allowCredentials"] == again["allowCredentials"]
+    assert known["allowCredentials"] != first["allowCredentials"]
+
+
+async def test_sign_in_attempts_are_limited_per_email_and_failures_are_recorded(
+    console: TestClient, owner: Engine
+) -> None:
+    email = f"flood-{uuid7().hex}@platform.example"
+    answers = [
+        console.post(f"{BASE}/sign-in/options", json={"email": email}).status_code
+        for _ in range(12)
+    ]
+    assert answers[:10] == [200] * 10
+    assert answers[10:] == [429, 429]
+    other = f"fail-{uuid7().hex}@platform.example"
+    key = Authenticator()
+    options = console.post(f"{BASE}/sign-in/options", json={"email": other}).json()["options"]
+    body = {"email": other, "credential": key.sign(options)}
+    assert problem(console.post(f"{BASE}/sign-in", json=body)) == (401, "tenants.sign_in_refused")
+    assert "platform.sign_in_failed" in kinds(owner)
