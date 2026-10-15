@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {"id":"0","input":{"gross":"0","state":"Karnataka","flat":"200"},"output":"0"},
+    {"id":"5000","input":{"gross":"5000","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"9999","input":{"gross":"9999","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"10000","input":{"gross":"10000","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"14999","input":{"gross":"14999","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"15000","input":{"gross":"15000","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"15001","input":{"gross":"15001","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"19999","input":{"gross":"19999","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"20000","input":{"gross":"20000","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"20001","input":{"gross":"20001","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"21000","input":{"gross":"21000","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"21001","input":{"gross":"21001","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"22000","input":{"gross":"22000","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"24999","input":{"gross":"24999","state":"Karnataka","flat":"200"},"output":"200","python":"0","why":"Section 13, rounding table: every slab comes from the effective-dated state table (PRD D3); Karnataka charges nothing under 25,000 and 300 in February, where the prototype charged a flat 200 on any pay."},
+    {"id":"25000","input":{"gross":"25000","state":"Karnataka","flat":"200"},"output":"200"},
+    {"id":"25001","input":{"gross":"25001","state":"Karnataka","flat":"200"},"output":"200"},
+    {"id":"30000","input":{"gross":"30000","state":"Karnataka","flat":"200"},"output":"200"},
+    {"id":"45000","input":{"gross":"45000","state":"Karnataka","flat":"200"},"output":"200"},
+    {"id":"100000","input":{"gross":"100000","state":"Karnataka","flat":"200"},"output":"200"}
+  ]
+}

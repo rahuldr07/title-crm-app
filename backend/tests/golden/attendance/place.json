@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"id":"at_blr","input":{"latitude":12.9279,"longitude":77.6271,"sites":[{"key":"blr","latitude":12.9279,"longitude":77.6271,"radius_metres":250},{"key":"hyd","latitude":17.4435,"longitude":78.3772,"radius_metres":250}]},"output":{"inside":true,"site":"blr"}},
+    {"id":"blr_200m","input":{"latitude":12.9297,"longitude":77.6271,"sites":[{"key":"blr","latitude":12.9279,"longitude":77.6271,"radius_metres":250},{"key":"hyd","latitude":17.4435,"longitude":78.3772,"radius_metres":250}]},"output":{"inside":true,"site":"blr"}},
+    {"id":"blr_240m","input":{"latitude":12.93006,"longitude":77.6271,"sites":[{"key":"blr","latitude":12.9279,"longitude":77.6271,"radius_metres":250},{"key":"hyd","latitude":17.4435,"longitude":78.3772,"radius_metres":250}]},"output":{"inside":true,"site":"blr"}},
+    {"id":"blr_300m","input":{"latitude":12.9306,"longitude":77.6271,"sites":[{"key":"blr","latitude":12.9279,"longitude":77.6271,"radius_metres":250},{"key":"hyd","latitude":17.4435,"longitude":78.3772,"radius_metres":250}]},"output":{"inside":false,"site":null}},
+    {"id":"at_hyd","input":{"latitude":17.4435,"longitude":78.3772,"sites":[{"key":"blr","latitude":12.9279,"longitude":77.6271,"radius_metres":250},{"key":"hyd","latitude":17.4435,"longitude":78.3772,"radius_metres":250}]},"output":{"inside":true,"site":"hyd"}},
+    {"id":"far","input":{"latitude":28.6139,"longitude":77.209,"sites":[{"key":"blr","latitude":12.9279,"longitude":77.6271,"radius_metres":250},{"key":"hyd","latitude":17.4435,"longitude":78.3772,"radius_metres":250}]},"output":{"inside":false,"site":null}},
+    {"id":"equator","input":{"latitude":0,"longitude":0,"sites":[{"key":"blr","latitude":12.9279,"longitude":77.6271,"radius_metres":250},{"key":"hyd","latitude":17.4435,"longitude":78.3772,"radius_metres":250}]},"output":{"inside":false,"site":null}}
+  ]
+}

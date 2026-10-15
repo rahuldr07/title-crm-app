@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"id":"09:30/14:00/0","input":{"in":"09:30","out":"14:00","break_minutes":0,"rest_after_minutes":300,"rest_minutes":30},"output":null},
+    {"id":"09:30/14:30/0","input":{"in":"09:30","out":"14:30","break_minutes":0,"rest_after_minutes":300,"rest_minutes":30},"output":false},
+    {"id":"09:30/14:30/29","input":{"in":"09:30","out":"14:30","break_minutes":29,"rest_after_minutes":300,"rest_minutes":30},"output":null},
+    {"id":"09:30/14:30/30","input":{"in":"09:30","out":"14:30","break_minutes":30,"rest_after_minutes":300,"rest_minutes":30},"output":null},
+    {"id":"09:30/18:30/0","input":{"in":"09:30","out":"18:30","break_minutes":0,"rest_after_minutes":300,"rest_minutes":30},"output":false},
+    {"id":"09:30/18:30/45","input":{"in":"09:30","out":"18:30","break_minutes":45,"rest_after_minutes":300,"rest_minutes":30},"output":true},
+    {"id":"09:30/19:30/30","input":{"in":"09:30","out":"19:30","break_minutes":30,"rest_after_minutes":300,"rest_minutes":30},"output":true},
+    {"id":"15:30/00:30/0","input":{"in":"15:30","out":"00:30","break_minutes":0,"rest_after_minutes":300,"rest_minutes":30},"output":null},
+    {"id":"15:30/00:30/30","input":{"in":"15:30","out":"00:30","break_minutes":30,"rest_after_minutes":300,"rest_minutes":30},"output":null}
+  ]
+}

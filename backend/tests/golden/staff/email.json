@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"id":"a@b.co","input":{"email":"a@b.co"},"output":true},
+    {"id":"a@b","input":{"email":"a@b"},"output":false},
+    {"id":"@b.co","input":{"email":"@b.co"},"output":false},
+    {"id":"a b@c.co","input":{"email":"a b@c.co"},"output":false},
+    {"id":" a@b.co ","input":{"email":" a@b.co "},"output":true},
+    {"id":"a@b.c.d","input":{"email":"a@b.c.d"},"output":true},
+    {"id":"x@y.","input":{"email":"x@y."},"output":false},
+    {"id":"UPPER@Case.COM","input":{"email":"UPPER@Case.COM"},"output":true},
+    {"id":"a@@b.co","input":{"email":"a@@b.co"},"output":false}
+  ]
+}

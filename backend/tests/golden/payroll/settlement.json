@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {"id":"us","input":{"person":"us","ctc":"340000","joined":"11/12/2024","on":"2026-08-03"},"output":{"completed_years":1,"gratuity":"0"}},
+    {"id":"sm","input":{"person":"sm","ctc":"314000","joined":"08/20/2020","on":"2026-08-03"},"output":{"completed_years":5,"gratuity":"37739"},"python":{"completed_years":5,"gratuity":"45287"},"why":"Section 13, rounding table (PRD D3): gratuity is 15/26 of basic per completed year, a part year over six months counted as a year, from the statutory row; the prototype floored 365.25-day years."},
+    {"id":"dn","input":{"person":"dn","ctc":"323000","joined":"04/09/2024","on":"2026-08-03"},"output":{"completed_years":2,"gratuity":"0"}},
+    {"id":"ap","input":{"person":"ap","ctc":"320000","joined":"08/07/2023","on":"2026-08-03"},"output":{"completed_years":2,"gratuity":"0"}},
+    {"id":"rm","input":{"person":"rm","ctc":"310000","joined":"02/10/2021","on":"2026-08-03"},"output":{"completed_years":5,"gratuity":"37261"}},
+    {"id":"kv","input":{"person":"kv","ctc":"317000","joined":"04/24/2025","on":"2026-08-03"},"output":{"completed_years":1,"gratuity":"0"}},
+    {"id":"sr","input":{"person":"sr","ctc":"330000","joined":"09/20/2025","on":"2026-08-03"},"output":{"completed_years":0,"gratuity":"0"}},
+    {"id":"pd","input":{"person":"pd","ctc":"330000","joined":"11/17/2020","on":"2026-08-03"},"output":{"completed_years":5,"gratuity":"39663"},"python":{"completed_years":5,"gratuity":"47596"},"why":"Section 13, rounding table (PRD D3): gratuity is 15/26 of basic per completed year, a part year over six months counted as a year, from the statutory row; the prototype floored 365.25-day years."},
+    {"id":"jr","input":{"person":"jr","ctc":"518000","joined":"09/13/2022","on":"2026-08-03"},"output":{"completed_years":3,"gratuity":"0"}},
+    {"id":"sn","input":{"person":"sn","ctc":"461000","joined":"08/20/2021","on":"2026-08-03"},"output":{"completed_years":4,"gratuity":"0"}},
+    {"id":"ma","input":{"person":"ma","ctc":"451000","joined":"02/14/2020","on":"2026-08-03"},"output":{"completed_years":6,"gratuity":"65049"}},
+    {"id":"kb","input":{"person":"kb","ctc":"446000","joined":"01/22/2023","on":"2026-08-03"},"output":{"completed_years":3,"gratuity":"0"}},
+    {"id":"ln","input":{"person":"ln","ctc":"509000","joined":"09/05/2022","on":"2026-08-03"},"output":{"completed_years":3,"gratuity":"0"}},
+    {"id":"sk","input":{"person":"sk","ctc":"725000","joined":"08/20/2020","on":"2026-08-03"},"output":{"completed_years":5,"gratuity":"87138"},"python":{"completed_years":5,"gratuity":"104566"},"why":"Section 13, rounding table (PRD D3): gratuity is 15/26 of basic per completed year, a part year over six months counted as a year, from the statutory row; the prototype floored 365.25-day years."},
+    {"id":"pn","input":{"person":"pn","ctc":"279000","joined":"12/18/2024","on":"2026-08-03"},"output":{"completed_years":1,"gratuity":"0"}},
+    {"id":"dk","input":{"person":"dk","ctc":"285000","joined":"03/08/2021","on":"2026-08-03"},"output":{"completed_years":5,"gratuity":"34255"}},
+    {"id":"dp","input":{"person":"dp","ctc":"300000","joined":"04/09/2020","on":"2026-08-03"},"output":{"completed_years":6,"gratuity":"43269"}},
+    {"id":"hs","input":{"person":"hs","ctc":"321000","joined":"07/21/2025","on":"2026-08-03"},"output":{"completed_years":1,"gratuity":"0"}},
+    {"id":"bn","input":{"person":"bn","ctc":"288000","joined":"02/17/2020","on":"2026-08-03"},"output":{"completed_years":6,"gratuity":"41538"}},
+    {"id":"jb","input":{"person":"jb","ctc":"276000","joined":"06/12/2024","on":"2026-08-03"},"output":{"completed_years":2,"gratuity":"0"}},
+    {"id":"md","input":{"person":"md","ctc":"441000","joined":"03/15/2023","on":"2026-08-03"},"output":{"completed_years":3,"gratuity":"0"}},
+    {"id":"ur","input":{"person":"ur","ctc":"464000","joined":"10/12/2023","on":"2026-08-03"},"output":{"completed_years":2,"gratuity":"0"}},
+    {"id":"sv","input":{"person":"sv","ctc":"473000","joined":"10/20/2023","on":"2026-08-03"},"output":{"completed_years":2,"gratuity":"0"}},
+    {"id":"gk","input":{"person":"gk","ctc":"279000","joined":"11/11/2024","on":"2026-08-03"},"output":{"completed_years":1,"gratuity":"0"}},
+    {"id":"nb","input":{"person":"nb","ctc":"274000","joined":"09/25/2020","on":"2026-08-03"},"output":{"completed_years":5,"gratuity":"32934"},"python":{"completed_years":5,"gratuity":"39520"},"why":"Section 13, rounding table (PRD D3): gratuity is 15/26 of basic per completed year, a part year over six months counted as a year, from the statutory row; the prototype floored 365.25-day years."},
+    {"id":"tr","input":{"person":"tr","ctc":"288000","joined":"04/02/2024","on":"2026-08-03"},"output":{"completed_years":2,"gratuity":"0"}},
+    {"id":"vs","input":{"person":"vs","ctc":"354000","joined":"05/22/2023","on":"2026-08-03"},"output":{"completed_years":3,"gratuity":"0"}},
+    {"id":"hw","input":{"person":"hw","ctc":"1363000","joined":"08/22/2021","on":"2026-08-03"},"output":{"completed_years":4,"gratuity":"0"}}
+  ]
+}

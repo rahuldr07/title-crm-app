@@ -1592,6 +1592,9 @@ argument, and splits the work in three:
 | Port with explicit inputs | payroll (structure, payslip, settlement), leave (check, balance), attendance, SLA plans and checkpoints, status moves, ratings, company settings | golden files, with the defects below fixed on purpose |
 | Redesign from a specification | the assignment engine, the order pipeline, the flows that do not exist yet (section 3) | written to a spec agreed in BE-15 and BE-17, with its own tests; no parity |
 
+The tier of every exported function, and the golden file or reason behind it, is in
+[`docs/rule-port.md`](docs/rule-port.md).
+
 ### Golden files
 
 The tests that covered these rules (57 files, 7,167 lines) were removed in `d941705`; the last
@@ -1600,6 +1603,11 @@ hand. `scripts/export_goldens.ts` runs the TypeScript functions at `d941705^` in
 inputs (a pinned `now`, a fixture company) and writes `tests/golden/<module>/<function>.json`, a
 list of `{input, output}` cases. The seed-wide checks become per-record cases: a payslip for every
 person and month, a pool for every order and stage. Pytest parametrises over the files.
+
+`scripts/goldens.sh` runs the exporter against a worktree of `d941705^` and commits the output,
+so pytest never needs node. `tests/golden/test_golden.py` calls the Python port through
+`tests/golden/adapters.py` for every file; a file with no adapter fails the suite unless it is listed
+as pending with its reason.
 
 Normalisation: dates and instants as ISO strings, money as strings, ids as strings. A case whose
 Python result is meant to differ carries `python` (the expected value) and `why` (the defect it

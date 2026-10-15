@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"id":"[]","input":{"rows":[]},"output":{"count":0,"accuracy":null,"completeness":null,"format":null,"overall":null,"defects":0}},
+    {"id":"[[5,5,5]]","input":{"rows":[[5,5,5]]},"output":{"count":1,"accuracy":"5.00","completeness":"5.00","format":"5.00","overall":"5.00","defects":0}},
+    {"id":"[[5,4,3]]","input":{"rows":[[5,4,3]]},"output":{"count":1,"accuracy":"5.00","completeness":"4.00","format":"3.00","overall":"4.00","defects":1}},
+    {"id":"[[1,2,3],[5,5,5]]","input":{"rows":[[1,2,3],[5,5,5]]},"output":{"count":2,"accuracy":"3.00","completeness":"3.50","format":"4.00","overall":"3.50","defects":1}},
+    {"id":"[[4,4,4],[4,4,5],[3,5,5]]","input":{"rows":[[4,4,4],[4,4,5],[3,5,5]]},"output":{"count":3,"accuracy":"3.67","completeness":"4.33","format":"4.67","overall":"4.22","defects":1}},
+    {"id":"[[5,5,4],[5,4,5],[4,5,5],[2,5,5]]","input":{"rows":[[5,5,4],[5,4,5],[4,5,5],[2,5,5]]},"output":{"count":4,"accuracy":"4.00","completeness":"4.75","format":"4.75","overall":"4.50","defects":1}},
+    {"id":"[[3,3,3],[3,3,3],[3,3,4]]","input":{"rows":[[3,3,3],[3,3,3],[3,3,4]]},"output":{"count":3,"accuracy":"3.00","completeness":"3.00","format":"3.33","overall":"3.11","defects":3}}
+  ]
+}

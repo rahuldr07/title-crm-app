@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {"id":"0","input":{"gross":"0","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"0","employer":"0"}},
+    {"id":"5000","input":{"gross":"5000","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"38","employer":"163"}},
+    {"id":"9999","input":{"gross":"9999","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"75","employer":"325"}},
+    {"id":"10000","input":{"gross":"10000","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"75","employer":"325"}},
+    {"id":"14999","input":{"gross":"14999","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"112","employer":"487"},"python":{"employee":"113","employer":"488"},"why":"Section 13, rounding table: ESI contributions round up to the next rupee (INR_UP); the prototype used Math.round."},
+    {"id":"15000","input":{"gross":"15000","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"113","employer":"488"}},
+    {"id":"15001","input":{"gross":"15001","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"113","employer":"488"}},
+    {"id":"19999","input":{"gross":"19999","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"150","employer":"650"}},
+    {"id":"20000","input":{"gross":"20000","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"150","employer":"650"}},
+    {"id":"20001","input":{"gross":"20001","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"150","employer":"650"},"python":{"employee":"151","employer":"651"},"why":"Section 13, rounding table: ESI contributions round up to the next rupee (INR_UP); the prototype used Math.round."},
+    {"id":"21000","input":{"gross":"21000","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"158","employer":"683"}},
+    {"id":"21001","input":{"gross":"21001","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"0","employer":"0"}},
+    {"id":"22000","input":{"gross":"22000","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"0","employer":"0"}},
+    {"id":"24999","input":{"gross":"24999","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"0","employer":"0"}},
+    {"id":"25000","input":{"gross":"25000","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"0","employer":"0"}},
+    {"id":"25001","input":{"gross":"25001","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"0","employer":"0"}},
+    {"id":"30000","input":{"gross":"30000","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"0","employer":"0"}},
+    {"id":"45000","input":{"gross":"45000","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"0","employer":"0"}},
+    {"id":"100000","input":{"gross":"100000","limit":"21000","employee_pct":0.75,"employer_pct":3.25},"output":{"employee":"0","employer":"0"}}
+  ]
+}

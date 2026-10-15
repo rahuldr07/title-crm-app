@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {"id":"0/capped","input":{"basic":"0","pf_on_full_basic":false,"ceiling":"15000","employee_pct":12},"output":{"employee":"0"}},
+    {"id":"0/full","input":{"basic":"0","pf_on_full_basic":true,"ceiling":"15000","employee_pct":12},"output":{"employee":"0"}},
+    {"id":"5000/capped","input":{"basic":"5000","pf_on_full_basic":false,"ceiling":"15000","employee_pct":12},"output":{"employee":"600"}},
+    {"id":"5000/full","input":{"basic":"5000","pf_on_full_basic":true,"ceiling":"15000","employee_pct":12},"output":{"employee":"600"}},
+    {"id":"9999/capped","input":{"basic":"9999","pf_on_full_basic":false,"ceiling":"15000","employee_pct":12},"output":{"employee":"1200"}},
+    {"id":"9999/full","input":{"basic":"9999","pf_on_full_basic":true,"ceiling":"15000","employee_pct":12},"output":{"employee":"1200"}},
+    {"id":"14999/capped","input":{"basic":"14999","pf_on_full_basic":false,"ceiling":"15000","employee_pct":12},"output":{"employee":"1800"}},
+    {"id":"14999/full","input":{"basic":"14999","pf_on_full_basic":true,"ceiling":"15000","employee_pct":12},"output":{"employee":"1800"}},
+    {"id":"15000/capped","input":{"basic":"15000","pf_on_full_basic":false,"ceiling":"15000","employee_pct":12},"output":{"employee":"1800"}},
+    {"id":"15000/full","input":{"basic":"15000","pf_on_full_basic":true,"ceiling":"15000","employee_pct":12},"output":{"employee":"1800"}},
+    {"id":"15001/capped","input":{"basic":"15001","pf_on_full_basic":false,"ceiling":"15000","employee_pct":12},"output":{"employee":"1800"}},
+    {"id":"15001/full","input":{"basic":"15001","pf_on_full_basic":true,"ceiling":"15000","employee_pct":12},"output":{"employee":"1800"}},
+    {"id":"20000/capped","input":{"basic":"20000","pf_on_full_basic":false,"ceiling":"15000","employee_pct":12},"output":{"employee":"1800"}},
+    {"id":"20000/full","input":{"basic":"20000","pf_on_full_basic":true,"ceiling":"15000","employee_pct":12},"output":{"employee":"2400"}},
+    {"id":"25000/capped","input":{"basic":"25000","pf_on_full_basic":false,"ceiling":"15000","employee_pct":12},"output":{"employee":"1800"}},
+    {"id":"25000/full","input":{"basic":"25000","pf_on_full_basic":true,"ceiling":"15000","employee_pct":12},"output":{"employee":"3000"}},
+    {"id":"40000/capped","input":{"basic":"40000","pf_on_full_basic":false,"ceiling":"15000","employee_pct":12},"output":{"employee":"1800"}},
+    {"id":"40000/full","input":{"basic":"40000","pf_on_full_basic":true,"ceiling":"15000","employee_pct":12},"output":{"employee":"4800"}},
+    {"id":"100000/capped","input":{"basic":"100000","pf_on_full_basic":false,"ceiling":"15000","employee_pct":12},"output":{"employee":"1800"}},
+    {"id":"100000/full","input":{"basic":"100000","pf_on_full_basic":true,"ceiling":"15000","employee_pct":12},"output":{"employee":"12000"}}
+  ]
+}

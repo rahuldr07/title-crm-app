@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {"id":"pan/ABCDE1234F","input":{"kind":"pan","value":"ABCDE1234F"},"output":true},
+    {"id":"pan/abcde1234f","input":{"kind":"pan","value":"abcde1234f"},"output":true},
+    {"id":"pan/ ABCDE1234F ","input":{"kind":"pan","value":" ABCDE1234F "},"output":true},
+    {"id":"pan/ABCD1234F","input":{"kind":"pan","value":"ABCD1234F"},"output":false},
+    {"id":"pan/ABCDE12345","input":{"kind":"pan","value":"ABCDE12345"},"output":false},
+    {"id":"pan/AAAPA0000A","input":{"kind":"pan","value":"AAAPA0000A"},"output":true},
+    {"id":"pan/","input":{"kind":"pan","value":""},"output":true},
+    {"id":"uan/123456789012","input":{"kind":"uan","value":"123456789012"},"output":true},
+    {"id":"uan/12345678901","input":{"kind":"uan","value":"12345678901"},"output":false},
+    {"id":"uan/1234567890123","input":{"kind":"uan","value":"1234567890123"},"output":false},
+    {"id":"uan/00000000000O","input":{"kind":"uan","value":"00000000000O"},"output":false},
+    {"id":"uan/000000000000","input":{"kind":"uan","value":"000000000000"},"output":true},
+    {"id":"uan/","input":{"kind":"uan","value":""},"output":true},
+    {"id":"aadhaar/234567890123","input":{"kind":"aadhaar","value":"234567890123"},"output":true},
+    {"id":"aadhaar/2345 6789 0123","input":{"kind":"aadhaar","value":"2345 6789 0123"},"output":true},
+    {"id":"aadhaar/123456789012","input":{"kind":"aadhaar","value":"123456789012"},"output":false},
+    {"id":"aadhaar/023456789012","input":{"kind":"aadhaar","value":"023456789012"},"output":false},
+    {"id":"aadhaar/2345678901","input":{"kind":"aadhaar","value":"2345678901"},"output":false},
+    {"id":"aadhaar/0000 0000 0000","input":{"kind":"aadhaar","value":"0000 0000 0000"},"output":false},
+    {"id":"aadhaar/","input":{"kind":"aadhaar","value":""},"output":true}
+  ]
+}
