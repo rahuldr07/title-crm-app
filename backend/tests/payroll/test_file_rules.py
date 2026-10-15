@@ -204,3 +204,9 @@ def test_publishing_waits_for_every_document() -> None:
     assert "B" in refused.detail
     assert runs.check_nonempty(0) is not None
     assert runs.check_nonempty(1) is None
+
+
+def test_the_bank_file_neutralises_formula_text_in_account_and_ifsc() -> None:
+    lines = [files.BankLine("Asha", None, "=1+1", "@HDFC0001234", D(100))]
+    table = rows_of(files.bank_file(lines, date(2026, 10, 1), 7).text)
+    assert table[1][2:4] == ["'=1+1", "'@HDFC0001234"]

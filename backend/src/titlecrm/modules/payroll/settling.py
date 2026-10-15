@@ -51,12 +51,12 @@ def body_of(row: Settlement) -> SettlementCreate:
     held = row.inputs.get("settlement", {})
     return SettlementCreate(
         staff_member_id=row.staff_member_id,
-        last_working_on=row.last_working_on,
+        last_working_on=row.last_working_on.isoformat(),
         recoveries=[
-            MoneyEntry(label=e["label"], amount=D(e["amount"])) for e in held.get("recoveries", [])
+            MoneyEntry(label=e["label"], amount=e["amount"]) for e in held.get("recoveries", [])
         ],
         additions=[
-            MoneyEntry(label=e["label"], amount=D(e["amount"])) for e in held.get("additions", [])
+            MoneyEntry(label=e["label"], amount=e["amount"]) for e in held.get("additions", [])
         ],
         fixed_term=held.get("fixed_term", False),
     )

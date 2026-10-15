@@ -351,3 +351,22 @@ def test_basic_is_rounded_once_from_the_exact_monthly_figure() -> None:
     assert found.hra == D(8483)
     assert found.special == D(9906)
     assert found.gross + found.employer_pf + found.gratuity == found.monthly
+
+
+def test_esi_wages_leave_out_overtime_unless_the_table_says_otherwise() -> None:
+    facts = Facts(claims=(Claim(date(2026, 10, 3), 600),), overtime_rate_bps=20000)
+    base = inputs("240000", facts=facts)
+    slip = pay.compute(base)
+    assert slip.overtime.amount > 0
+    assert slip.esi.wages == slip.gross - slip.overtime.amount
+    on = replace(base.rates, esi=replace(base.rates.esi, include_overtime=True))
+    assert pay.compute(replace(base, rates=on)).esi.wages == slip.gross
+
+
+def test_the_loan_perquisite_raises_tds_without_changing_gross() -> None:
+    plain = pay.compute(inputs("1800000"))
+    taxed = pay.compute(inputs("1800000", adjustments=Adjustments(perquisite=D(5000))))
+    assert taxed.gross == plain.gross
+    assert taxed.tds.projected > plain.tds.projected
+    assert taxed.tds.annual_tax >= plain.tds.annual_tax
+    assert taxed.net == plain.net - (taxed.tds.monthly - plain.tds.monthly)

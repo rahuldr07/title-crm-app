@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import uuid7
 
@@ -75,3 +75,39 @@ def test_unvouched_payments_are_debits_without_a_receipt() -> None:
         line(3, rules.EntryKind.CREDIT, "10", 1, receipt=False),
     ]
     assert [x.voucher for x in rules.unvouched(lines)] == [1]
+
+
+def test_a_credit_cannot_take_the_box_past_its_ceiling() -> None:
+    full = rules.Box(D(4500), D(500), TODAY, D(5000))
+    over = rules.check_entry(rules.Posting(rules.EntryKind.CREDIT, D(501), TODAY), full)
+    assert code_of(over) == "petty_cash.over_float"
+    assert rules.check_entry(rules.Posting(rules.EntryKind.CREDIT, D(500), TODAY), full) is None
+    open_ended = rules.Box(D(4500), D(500), TODAY)
+    assert (
+        rules.check_entry(rules.Posting(rules.EntryKind.CREDIT, D(9000), TODAY), open_ended) is None
+    )
+
+
+def test_an_entry_cannot_be_dated_far_back() -> None:
+    old = TODAY - timedelta(days=rules.BACKDATE_DAYS + 1)
+    refused = rules.check_entry(rules.Posting(rules.EntryKind.CREDIT, D(1), old), box())
+    assert code_of(refused) == "petty_cash.too_old"
+    edge = TODAY - timedelta(days=rules.BACKDATE_DAYS)
+    assert rules.check_entry(rules.Posting(rules.EntryKind.CREDIT, D(1), edge), box()) is None
+
+
+def test_a_backdated_debit_cannot_make_the_dated_ledger_negative() -> None:
+    lines = (
+        rules.Line(1, rules.EntryKind.CREDIT, D(100), TODAY, False),
+        rules.Line(2, rules.EntryKind.CREDIT, D(100), TODAY, False),
+    )
+    earlier = TODAY - timedelta(days=2)
+    held = rules.Box(D(200), D(500), TODAY, lines=lines)
+    refused = rules.check_entry(rules.Posting(rules.EntryKind.DEBIT, D(50), earlier), held)
+    assert code_of(refused) == "petty_cash.overdrawn_then"
+    assert rules.check_entry(rules.Posting(rules.EntryKind.DEBIT, D(50), TODAY), held) is None
+
+
+def test_the_custodian_cannot_change_while_a_count_is_due() -> None:
+    assert code_of(rules.check_custodian_change(True)) == "petty_cash.count_first"
+    assert rules.check_custodian_change(False) is None
