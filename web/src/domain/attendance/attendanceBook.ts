@@ -1,3 +1,4 @@
+import { setStaffZone } from '@/shared/lib/ist'
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireCorrection, WireOvertime, WireSettings, WireShift, WireSite, WireSwap, WireToday } from './attendance.api'
 
@@ -46,7 +47,10 @@ const store = createStore<AttendanceBook>(OFF)
 
 export const useAttendanceBook = (): AttendanceBook => useStore(store)
 
-export const setServerAttendance = (next: Omit<AttendanceBook, 'server'>): void => store.set({ server: true, ...next })
+export const setServerAttendance = (next: Omit<AttendanceBook, 'server'>): void => {
+  if (next.today) setStaffZone(next.today.staff_tz)
+  store.set({ server: true, ...next })
+}
 
 export function leaveServerAttendance(): void {
   if (store.get().server) store.reset()

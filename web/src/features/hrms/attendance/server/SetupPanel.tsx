@@ -1,3 +1,4 @@
+import { zoneLabel } from '@/shared/lib/ist'
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -94,7 +95,7 @@ function ShiftForm({ shift, onDone, onCancel }: { shift: WireShift | null; onDon
         <Field label="Name">
           <Input label="Name" value={v.name} onChange={(e) => set('name', e.target.value)} />
         </Field>
-        <Field label="Starts (IST, 24 hour)">
+        <Field label={`Starts (${zoneLabel()}, 24 hour)`}>
           <Input label="Starts" value={v.starts} onChange={(e) => set('starts', e.target.value)} mono />
         </Field>
         <Field label="Length in minutes">
@@ -195,7 +196,7 @@ export function SetupPanel() {
               <Row
                 key={s.id}
                 title={s.name}
-                detail={`${s.starts_at} to ${s.ends_at} IST · ${minutesText(s.duration_minutes)}${s.crosses_midnight ? ' · crosses midnight' : ''}`}
+                detail={`${s.starts_at} to ${s.ends_at} ${zoneLabel()} · ${minutesText(s.duration_minutes)}${s.crosses_midnight ? ' · crosses midnight' : ''}`}
                 right={
                   <span className="flex gap-2">
                     <Btn small variant="ghost" disabled={!!refused} onClick={() => edit('Edit shift', <ShiftForm shift={s} onDone={done} onCancel={closeModal} />)}>

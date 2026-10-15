@@ -9,7 +9,7 @@ import { withLocation } from '@/domain/attendance/workingDay'
 import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attendance/useAttendanceServer'
 import { DAY_STATUS, dayLine, flagText, minutesText, nextPunch, punchAt } from '@/domain/attendance/attendance.map'
-import { dayLabel } from '@/shared/lib/ist'
+import { dayLabel, zoneLabel } from '@/shared/lib/ist'
 
 export function PunchCard({ extra }: { extra?: ReactNode }) {
   const book = useAttendanceBook()
@@ -34,7 +34,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
           setWaiting(false)
           if (out.error) return toast(out.error)
           const when = out.value ? punchAt(out.value) : ''
-          toast(`${next === 'in' ? 'Checked in' : 'Checked out'} at ${when} IST${fix ? '' : ` · ${error ?? 'no location'}`}`)
+          toast(`${next === 'in' ? 'Checked in' : 'Checked out'} at ${when} ${zoneLabel()}${fix ? '' : ` · ${error ?? 'no location'}`}`)
         })
     })
 
@@ -52,7 +52,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
               <div className="gr text-small mt-2">{dayLine(t.day)}</div>
               {t.punches.map((p) => (
                 <div className="gr text-label mt-1" key={p.id}>
-                  {p.direction === 'in' ? 'In' : 'Out'} at <b className="mono">{punchAt(p)} IST</b>
+                  {p.direction === 'in' ? 'In' : 'Out'} at <b className="mono">{punchAt(p)} {zoneLabel()}</b>
                   {p.located ? '' : ' · no location'}
                   {flagText(p) ? <span className="warn"> · {flagText(p)}</span> : null}
                 </div>

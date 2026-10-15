@@ -1,4 +1,4 @@
-import { addDays, dayDate, istClock } from '@/shared/lib/ist'
+import { addDays, dayDate, istClock, staffZoneName, zoneLabel, zoneOffset } from '@/shared/lib/ist'
 import type { ChipKind } from '@/data/types'
 import type { CorrectionKindCode, DayStatusCode, WireCorrection, WireDay, WireOvertime, WirePunch, WireSwap } from './attendance.api'
 
@@ -23,7 +23,7 @@ export const CORRECTION_KIND: Record<CorrectionKindCode, string> = {
   no_punch: 'No punches at all',
 }
 
-export const istInstant = (day: string, hhmm: string): string => `${day}T${hhmm}:00+05:30`
+export const istInstant = (day: string, hhmm: string, zone: string = staffZoneName()): string => `${day}T${hhmm}:00${zoneOffset(day, hhmm, zone)}`
 
 export const clockOk = (v: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim())
 
@@ -32,7 +32,14 @@ export interface CorrectionInput {
   kind: CorrectionKindCode
   inAt: string
   outAt: string
+  outNextDay?: boolean
   reason: string
+}
+
+const leavesNextDay = (v: CorrectionInput): boolean => {
+  if (v.kind === 'missed_in') return false
+  if (v.outNextDay) return true
+  return v.kind === 'no_punch' && clockOk(v.inAt) && clockOk(v.outAt) && v.outAt.trim() < v.inAt.trim()
 }
 
 export function correctionProblem(v: CorrectionInput, today: string): string | null {
@@ -42,7 +49,7 @@ export function correctionProblem(v: CorrectionInput, today: string): string | n
   const needsOut = v.kind !== 'missed_in'
   if (needsIn && !clockOk(v.inAt)) return 'Write the time you arrived as hours and minutes, like 09:30.'
   if (needsOut && !clockOk(v.outAt)) return 'Write the time you left as hours and minutes, like 18:30.'
-  if (needsIn && needsOut && v.outAt <= v.inAt) return 'The time you left has to come after the time you arrived.'
+  if (needsIn && needsOut && v.outAt.trim() === v.inAt.trim() && !v.outNextDay) return 'The time you left has to come after the time you arrived.'
   if (!v.reason.trim()) return 'Say what happened, so whoever approves it can decide.'
   return null
 }
@@ -54,7 +61,7 @@ export function correctionBody(v: CorrectionInput) {
     work_on: v.day,
     kind: v.kind,
     ...(needsIn ? { claimed_in_at: istInstant(v.day, v.inAt.trim()) } : {}),
-    ...(needsOut ? { claimed_out_at: istInstant(v.day, v.outAt.trim()) } : {}),
+    ...(needsOut ? { claimed_out_at: istInstant(leavesNextDay(v) ? addDays(v.day, 1) : v.day, v.outAt.trim()) } : {}),
     reason: v.reason.trim(),
   }
 }
@@ -85,8 +92,8 @@ export function flagText(p: Pick<WirePunch, 'flag_reason'>): string | null {
 }
 
 export function dayLine(d: Pick<WireDay, 'status' | 'first_in' | 'last_out' | 'worked_minutes' | 'late_minutes' | 'missing'>): string {
-  if (d.status === 'in_progress') return d.first_in ? `In since ${istClock(d.first_in)} IST` : 'In'
-  if (d.status === 'present') return `${istClock(d.first_in ?? '')} to ${d.last_out ? istClock(d.last_out) : '—'} IST · ${minutesText(d.worked_minutes)}${d.late_minutes ? ` · ${d.late_minutes} min late` : ''}`
+  if (d.status === 'in_progress') return d.first_in ? `In since ${istClock(d.first_in)} ${zoneLabel()}` : 'In'
+  if (d.status === 'present') return `${istClock(d.first_in ?? '')} to ${d.last_out ? istClock(d.last_out) : '—'} ${zoneLabel()} · ${minutesText(d.worked_minutes)}${d.late_minutes ? ` · ${d.late_minutes} min late` : ''}`
   if (d.status === 'missing_punch') return `No check-${d.missing ?? 'out'} recorded`
   return DAY_STATUS[d.status][0]
 }

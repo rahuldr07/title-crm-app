@@ -64,8 +64,20 @@ describe('a correction', () => {
   })
 
   it('refuses a leaving time before the arrival and a missing reason', () => {
-    expect(correctionProblem({ ...ok, inAt: '18:30', outAt: '09:30' }, '2026-10-14')).toMatch(/after/)
+    expect(correctionProblem({ ...ok, inAt: '18:30', outAt: '18:30' }, '2026-10-14')).toMatch(/after/)
     expect(correctionProblem({ ...ok, reason: '  ' }, '2026-10-14')).toMatch(/Say what happened/)
+  })
+
+  it('files an overnight shift with the leaving time on the next day', () => {
+    const night = { ...ok, inAt: '22:00', outAt: '06:00' }
+    expect(correctionProblem(night, '2026-10-14')).toBeNull()
+    expect(correctionBody(night)).toMatchObject({ claimed_in_at: '2026-10-12T22:00:00+05:30', claimed_out_at: '2026-10-13T06:00:00+05:30' })
+    expect(correctionBody({ ...ok, kind: 'missed_out', outAt: '06:00', outNextDay: true })).toMatchObject({ claimed_out_at: '2026-10-13T06:00:00+05:30' })
+  })
+
+  it('writes instants in the company zone', () => {
+    expect(istInstant('2026-10-12', '09:30', 'UTC')).toBe('2026-10-12T09:30:00+00:00')
+    expect(istInstant('2026-10-12', '09:30', 'Asia/Kolkata')).toBe('2026-10-12T09:30:00+05:30')
   })
 
   it('sends only the claimed times, as India-time instants', () => {

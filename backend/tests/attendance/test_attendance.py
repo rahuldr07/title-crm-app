@@ -583,6 +583,7 @@ async def test_the_api_punches_and_reads_today(
     today = http.get("/api/attendance/today")
     assert today.status_code == 200
     assert today.json()["on_the_clock"] is True
+    assert today.json()["staff_tz"] == "Asia/Kolkata"
     assert http.get("/api/attendance/roster?first=2026-10-05&last=2026-10-11").status_code == 403
     assert (
         http.post(

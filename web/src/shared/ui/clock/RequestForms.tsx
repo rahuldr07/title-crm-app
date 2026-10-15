@@ -3,10 +3,11 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
 import { DatePicker } from '@/shared/ui/DatePicker'
-import { Input, Select, Textarea } from '@/shared/ui/Controls'
+import { Checkbox, Input, Select, Textarea } from '@/shared/ui/Controls'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
 import { iso, parseIso, TZ2 } from '@/shared/lib/format'
+import { zoneLabel } from '@/shared/lib/ist'
 import type { CorrectionKindCode } from '@/domain/attendance/attendance.api'
 import { CORRECTION_KIND, correctionBody, correctionProblem, overtimeProblem, swapProblem } from '@/domain/attendance/attendance.map'
 import { useAttendanceWrites, useAttendanceWritesPending, istToday } from '@/domain/attendance/useAttendanceServer'
@@ -45,7 +46,7 @@ function Shell({ fault, children, onCancel, onSend, send }: { fault: string | nu
 
 export function CorrectionForm({ onDone, onCancel }: { onDone: (m: string) => void; onCancel: () => void }) {
   const writes = useAttendanceWrites()
-  const [v, setV] = useState({ day: '', kind: 'missed_out' as CorrectionKindCode, inAt: '09:30', outAt: '18:30', reason: '' })
+  const [v, setV] = useState({ day: '', kind: 'missed_out' as CorrectionKindCode, inAt: '09:30', outAt: '18:30', outNextDay: false, reason: '' })
   const [fault, setFault] = useState<string | null>(null)
   const set = <K extends keyof typeof v>(k: K, x: (typeof v)[K]) => setV((p) => ({ ...p, [k]: x }))
   const send = async () => {
@@ -65,13 +66,14 @@ export function CorrectionForm({ onDone, onCancel }: { onDone: (m: string) => vo
           <Select label="What went wrong" value={v.kind} onChange={(k) => set('kind', k)} options={(Object.keys(CORRECTION_KIND) as CorrectionKindCode[]).map((k) => [k, CORRECTION_KIND[k]] as const)} />
         </Field>
         {v.kind !== 'missed_out' ? (
-          <Field label="You arrived at (IST, 24 hour)">
+          <Field label={`You arrived at (${zoneLabel()}, 24 hour)`}>
             <Input label="You arrived at" value={v.inAt} onChange={(e) => set('inAt', e.target.value)} placeholder="09:30" mono />
           </Field>
         ) : null}
         {v.kind !== 'missed_in' ? (
-          <Field label="You left at (IST, 24 hour)">
+          <Field label={`You left at (${zoneLabel()}, 24 hour)`}>
             <Input label="You left at" value={v.outAt} onChange={(e) => set('outAt', e.target.value)} placeholder="18:30" mono />
+            <Checkbox label="Left the next day" checked={v.outNextDay} onChange={(e) => set('outNextDay', e.target.checked)} />
           </Field>
         ) : null}
         <Field label="What happened" wide>

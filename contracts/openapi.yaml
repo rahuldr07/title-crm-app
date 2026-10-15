@@ -41396,11 +41396,15 @@ components:
         on_the_clock:
           type: boolean
           title: On The Clock
+        staff_tz:
+          type: string
+          title: Staff Tz
       type: object
       required:
       - day
       - punches
       - on_the_clock
+      - staff_tz
       title: TodayOut
     TotalsOut:
       properties:

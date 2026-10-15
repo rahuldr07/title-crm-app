@@ -6,7 +6,7 @@ import { SectionHead } from '@/shared/ui/PageHead'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attendance/useAttendanceServer'
 import { CORRECTION_KIND, DECISION_STATE, SWAP_STATE, minutesText } from '@/domain/attendance/attendance.map'
-import { dayLabel, istClock } from '@/shared/lib/ist'
+import { dayLabel, istClock, zoneLabel } from '@/shared/lib/ist'
 import { DecideButtons, whyNot } from '@/shared/ui/DecideButtons'
 import { Btn } from '@/shared/ui/Button'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -40,8 +40,8 @@ export function ApprovalsTab() {
                     </b>
                     <div className="sd">
                       {CORRECTION_KIND[r.kind]}
-                      {r.claimed_in_at ? ` · in ${istClock(r.claimed_in_at)} IST` : ''}
-                      {r.claimed_out_at ? ` · out ${istClock(r.claimed_out_at)} IST` : ''}
+                      {r.claimed_in_at ? ` · in ${istClock(r.claimed_in_at)} ${zoneLabel()}` : ''}
+                      {r.claimed_out_at ? ` · out ${istClock(r.claimed_out_at)} ${zoneLabel()}` : ''}
                     </div>
                     <div className="sd gr">{r.reason}</div>
                     {r.decision_note ? <div className="sd gr">Note: {r.decision_note}</div> : null}

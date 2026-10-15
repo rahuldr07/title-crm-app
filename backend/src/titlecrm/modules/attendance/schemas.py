@@ -165,6 +165,7 @@ class TodayOut(BaseModel):
     day: DayOut
     punches: list[PunchOut]
     on_the_clock: bool
+    staff_tz: str
 
 
 class DayFilter(BaseModel):

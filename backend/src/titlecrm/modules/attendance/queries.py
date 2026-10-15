@@ -84,7 +84,7 @@ async def settings(ctx: RequestContext) -> SettingsOut:
 async def today(ctx: RequestContext) -> TodayOut:
     ctx.require("attendance.punch")
     member = await my_member(ctx)
-    _, day = await zone_and_today(ctx)
+    tz, day = await zone_and_today(ctx)
     yesterday, current = await compute_days(ctx, [member], day - timedelta(days=1), day)
     pick = yesterday if yesterday.record.status is rules.DayStatus.IN_PROGRESS else current
     rows = await ctx.db.scalars(
@@ -96,6 +96,7 @@ async def today(ctx: RequestContext) -> TodayOut:
         day=day_out(pick),
         punches=[punch_out(p) for p in rows],
         on_the_clock=pick.record.status is rules.DayStatus.IN_PROGRESS,
+        staff_tz=tz.key,
     )
 
 

@@ -55,7 +55,7 @@ const Day = z.object({
   holiday: z.boolean(),
 })
 
-const Today = z.object({ day: Day, punches: z.array(Punch), on_the_clock: z.boolean() })
+const Today = z.object({ day: Day, punches: z.array(Punch), on_the_clock: z.boolean(), staff_tz: z.string() })
 
 const RosterRow = z.object({
   staff_member_id: z.string(),

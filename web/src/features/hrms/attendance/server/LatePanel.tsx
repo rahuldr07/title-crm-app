@@ -5,7 +5,7 @@ import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { lastThirty, useAttendanceWrites, useAttendanceWritesPending, useLate } from '@/domain/attendance/useAttendanceServer'
-import { dayLabel, istClock } from '@/shared/lib/ist'
+import { dayLabel, istClock, zoneLabel } from '@/shared/lib/ist'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { LateReasonForm } from './LateReasonForm'
 
@@ -34,7 +34,7 @@ export function LatePanel() {
       { v: dayLabel(x.work_on), mono: true },
       { v: x.full_name },
       { v: x.shift_name ?? '—', s: x.due ? `due ${x.due}` : undefined },
-      { v: `${istClock(x.arrived)} IST`, mono: true },
+      { v: `${istClock(x.arrived)} ${zoneLabel()}`, mono: true },
       { v: `${x.late_minutes} min`, mono: true, tone: x.late_minutes > 30 ? 'bad' : 'warn' },
       {
         raw: x.reason ? (
@@ -79,7 +79,7 @@ export function LatePanel() {
 
   const exportLate = () => {
     const out = downloadCSV(csvName('late-logins'), [
-      ['Date', 'Who', 'Shift', 'Due in', 'Punched (IST)', 'Late by (min)', 'Reason', 'Waived'],
+      ['Date', 'Who', 'Shift', 'Due in', `Punched (${zoneLabel()})`, 'Late by (min)', 'Reason', 'Waived'],
       ...late.data.map((x) => [dayLabel(x.work_on), x.full_name, x.shift_name ?? '', x.due ?? '', istClock(x.arrived), x.late_minutes, x.reason ?? '', x.waived ? 'yes' : '']),
     ])
     toast(`${out.name} — ${out.rows.length - 1} marks`)
