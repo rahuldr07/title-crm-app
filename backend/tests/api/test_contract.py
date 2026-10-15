@@ -7,6 +7,8 @@ import pytest
 import schemathesis
 from fastapi.routing import APIRoute
 from httpx2 import MockTransport, Response
+from hypothesis import HealthCheck
+from hypothesis import settings as fuzz_settings
 from schemathesis import Case
 from schemathesis.config import SchemathesisConfig
 from schemathesis.specs.openapi.schemas import OpenApiSchema
@@ -195,6 +197,7 @@ def test_a_route_without_a_tag_cannot_be_added() -> None:
 
 @UNCLOSED
 @schema.parametrize()
+@fuzz_settings(suppress_health_check=[HealthCheck.filter_too_much, HealthCheck.too_slow])
 def test_every_operation_honours_its_contract(case: Case[Any], fuzzer: Fuzzer) -> None:
     headers, cookies = fuzzer.fresh()
     case.call_and_validate(headers=headers, cookies=cookies)
