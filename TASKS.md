@@ -12,7 +12,7 @@ Copied from `Title-CRM-Frontend-Tasks.xlsx` (Tasks sheet) on 25 Sep 2026. The sp
 
 ## Summary
 
-46 tasks: 28 done, 4 in progress, 14 not started.
+46 tasks: 30 done, 2 in progress, 14 not started.
 
 | Area | Tasks |
 |---|---|
@@ -31,11 +31,11 @@ Copied from `Title-CRM-Frontend-Tasks.xlsx` (Tasks sheet) on 25 Sep 2026. The sp
   domain/<concept>/<concept>.mapper.ts: toOrder(dto) / toOrderDto(order). Screens never touch wire shapes (clientId → cl).
 - **A3 · Zod validation** · Foundations · High priority · depends on A1 · **In progress**
   One schema per DTO (<concept>.schema.ts); parse every API response at the edge; reuse schemas for forms; validate env at startup (env.ts); remove hand-written validators.
-- **A4 · HTTP client** · Foundations · High priority · depends on — · **Not started**
+- **A4 · HTTP client** · Foundations · High priority · depends on — · **Done**
   shared/lib/http/: base URL, tenant header, cookies, timeout (AbortController), GET retry with backoff, x-request-id, 401 → sign-in, 403 → capability message, all errors → AppError.
 - **A5 · Error model** · Foundations · High priority · depends on A4 · **Done**
   One AppError (network, timeout, unauthorized, forbidden, validation, notFound, conflict, server) + messageFor(error) naming cause and fix; per-route and per-widget error boundaries.
-- **A6 · Logger** · Foundations · Medium priority · depends on A4 · **In progress**
+- **A6 · Logger** · Foundations · Medium priority · depends on A4 · **Done**
   shared/lib/log.ts: debug/info/warn/error with route, tenant, role, request id; redact PAN/Aadhaar/bank/email/phone; console in dev, Sentry or /log in prod; ESLint no-console elsewhere.
 - **A7 · Common types** · Foundations · Medium priority · depends on — · **Not started**
   shared/lib/types.ts: Result<T,E>, branded ids (OrderId, PersonId, TenantId), Money {amount, currency}, IsoDate, Instant, Paginated<T>, SortSpec, FilterSpec, as-const status constants.
