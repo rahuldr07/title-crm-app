@@ -31,9 +31,13 @@ STAFF = frozenset(
         "orders.view",
         "assign.own",
         "loans.request",
+        "orders.move.own",
+        "quality.rate.own",
     }
 )
 LEAD = STAFF | {
+    "orders.move",
+    "quality.rate",
     "assign.view",
     "assign.manage",
     "orders.view.all",
