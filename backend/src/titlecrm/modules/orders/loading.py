@@ -8,9 +8,23 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
 from titlecrm.modules.company import WorkflowStatus, workflow_statuses
 from titlecrm.modules.orders import rules
-from titlecrm.modules.orders.models import Order, OrderEvent, OrderParty, OrderStage
+from titlecrm.modules.orders.models import (
+    Order,
+    OrderCost,
+    OrderEvent,
+    OrderNote,
+    OrderParty,
+    OrderStage,
+)
 from titlecrm.modules.orders.rules import Stage
-from titlecrm.modules.orders.schemas import EventOut, OrderDetail, OrderOut, StageOut
+from titlecrm.modules.orders.schemas import (
+    CostOut,
+    EventOut,
+    NoteOut,
+    OrderDetail,
+    OrderOut,
+    StageOut,
+)
 from titlecrm.modules.sla import Moments, SlaCalendar, load_calendar
 
 STAGE_ORDER = list(Stage)
@@ -156,7 +170,28 @@ async def present_detail(
         events=[EventOut.model_validate(e, from_attributes=True) for e in events],
         buyers=names["buyer"],
         sellers=names["seller"],
+        notes=[
+            NoteOut.model_validate(n, from_attributes=True)
+            for n in await live(ctx, OrderNote, order)
+        ],
+        costs=[
+            CostOut.model_validate(c, from_attributes=True)
+            for c in await live(ctx, OrderCost, order)
+        ]
+        if "pricing" in ctx.capabilities
+        else None,
     )
+
+
+async def live[T: OrderNote | OrderCost](
+    ctx: RequestContext, model: type[T], order: Order
+) -> list[T]:
+    rows = await ctx.db.scalars(
+        select(model)
+        .where(model.order_id == order.id, model.removed_at.is_(None))
+        .order_by(model.created_at.desc(), model.id.desc())
+    )
+    return list(rows)
 
 
 async def set_parties(ctx: RequestContext, order: Order, parties: dict[str, list[str]]) -> None:

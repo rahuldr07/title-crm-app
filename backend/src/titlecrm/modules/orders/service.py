@@ -8,7 +8,7 @@ from sqlalchemy.exc import DBAPIError
 from titlecrm.core.context import RequestContext
 from titlecrm.core.counters import next_number
 from titlecrm.core.database import lock_assignment
-from titlecrm.core.errors import Conflict, Invalid, refused
+from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, refused
 from titlecrm.core.models import Counter
 from titlecrm.core.refusal import Refusal
 from titlecrm.modules.assignment import (
@@ -33,6 +33,8 @@ from titlecrm.modules.orders.loading import (
 )
 from titlecrm.modules.orders.models import (
     Order,
+    OrderCost,
+    OrderNote,
     OrderRating,
     OrderRatingRevision,
     OrderStage,
@@ -59,6 +61,10 @@ from titlecrm.modules.orders.ratings import (
     settings_out,
 )
 from titlecrm.modules.orders.schemas import (
+    CostCreate,
+    CostOut,
+    NoteCreate,
+    NoteOut,
     OrderCancel,
     OrderChange,
     OrderCreate,
@@ -175,6 +181,61 @@ async def change_order(ctx: RequestContext, order_id: UUID, body: OrderChange) -
     order.lock_version += 1
     await record_event(ctx, order.id, rules.EventKind.CHANGED, data={"fields": fields})
     return await present_detail(ctx, order)
+
+
+async def add_note(ctx: RequestContext, order_id: UUID, body: NoteCreate) -> NoteOut:
+    ctx.require("orders.view")
+    await ctx.set_command("orders.add_note")
+    order = await lock_order(ctx, order_id)
+    made = OrderNote(
+        tenant_id=ctx.tenant_id, order_id=order.id, author_id=ctx.user_id, **body.model_dump()
+    )
+    return NoteOut.model_validate(await _added(ctx, made), from_attributes=True)
+
+
+async def remove_note(ctx: RequestContext, order_id: UUID, note_id: UUID) -> None:
+    ctx.require("orders.view")
+    await ctx.set_command("orders.remove_note")
+    found = await _removed(ctx, OrderNote, order_id, note_id)
+    if found.author_id != ctx.user_id:
+        raise Forbidden("orders.not_your_note", "Only the person who wrote a note can remove it.")
+
+
+async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> CostOut:
+    ctx.require("pricing")
+    await ctx.set_command("orders.add_cost")
+    order = await lock_order(ctx, order_id)
+    made = OrderCost(tenant_id=ctx.tenant_id, order_id=order.id, **body.model_dump())
+    return CostOut.model_validate(await _added(ctx, made), from_attributes=True)
+
+
+async def remove_cost(ctx: RequestContext, order_id: UUID, cost_id: UUID) -> None:
+    ctx.require("pricing")
+    await ctx.set_command("orders.remove_cost")
+    await _removed(ctx, OrderCost, order_id, cost_id)
+
+
+async def _added[T: OrderNote | OrderCost](ctx: RequestContext, made: T) -> T:
+    made.created_at = ctx.now
+    ctx.db.add(made)
+    await ctx.db.flush()
+    return made
+
+
+async def _removed[T: OrderNote | OrderCost](
+    ctx: RequestContext, model: type[T], order_id: UUID, row_id: UUID
+) -> T:
+    await lock_order(ctx, order_id)
+    found = await ctx.db.scalar(
+        select(model).where(
+            model.id == row_id, model.order_id == order_id, model.removed_at.is_(None)
+        )
+    )
+    if found is None:
+        kind = model.__tablename__.removeprefix("order_").removesuffix("s")
+        raise NotFound(f"orders.{kind}_not_found", f"There is no such {kind}.")
+    found.removed_at = ctx.now
+    return found
 
 
 async def _apply(

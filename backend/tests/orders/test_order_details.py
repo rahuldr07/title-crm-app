@@ -1,11 +1,13 @@
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from tests.company.test_company import problem
-from tests.orders.test_orders import ADDRESS, ORDERS, admin, create, seed, served, staff
+from tests.orders.test_orders import ADDRESS, ALL, ORDERS, admin, create, seed, served, staff
+from titlecrm.core.context import UserActor
+from titlecrm.core.dependencies import Identity, identity
 
 __all__ = ["served", "staff"]
 Served = tuple[FastAPI, TestClient]
@@ -79,3 +81,52 @@ def test_an_edit_needs_the_current_version_an_open_order_and_orders_edit(
     assert cancelled.status_code == 200, cancelled.text
     lead = admin(served, tenant, *EDITOR)
     assert problem(change(lead, cancelled.json(), instructions="z")) == (409, "orders.locked")
+
+
+def note(http: TestClient, order: dict[str, Any], body: str) -> Any:
+    return http.post(f"{ORDERS}/{order['id']}/notes/add", json={"body": body})
+
+
+def test_anyone_who_sees_the_order_adds_a_note_and_only_its_author_removes_it(
+    served: Served, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = create(http, seed(http))
+    added = note(http, made, "Called the county")
+    assert added.status_code == 201, added.text
+    gone = f"{ORDERS}/{made['id']}/notes/{added.json()['id']}/remove"
+    shown = http.get(f"{ORDERS}/{made['id']}").json()["notes"]
+    assert [(n["body"], n["visibility"]) for n in shown] == [("Called the county", "internal")]
+    app, _ = served
+    other = Identity(tenant, UserActor(uuid7()), frozenset(ALL))
+    app.dependency_overrides[identity] = lambda: other
+    assert problem(http.post(gone)) == (403, "orders.not_your_note")
+    http = admin(served, tenant)
+    assert http.post(gone).status_code == 204
+    assert http.get(f"{ORDERS}/{made['id']}").json()["notes"] == []
+    assert problem(http.post(gone)) == (404, "orders.note_not_found")
+    assert note(http, made, "   ").status_code == 422
+
+
+def test_a_pricing_holder_records_costs_that_others_cannot_see_or_add(
+    served: Served, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = create(http, seed(http))
+    costs = f"{ORDERS}/{made['id']}/costs"
+    added = http.post(f"{costs}/add", json={"description": "County copy fee", "amount": "12.50"})
+    assert added.status_code == 201, added.text
+    found = http.get(f"{ORDERS}/{made['id']}").json()["costs"]
+    assert [(c["description"], c["amount"], c["billable"]) for c in found] == [
+        ("County copy fee", "12.50", True)
+    ]
+    assert http.post(f"{costs}/add", json={"description": "x", "amount": "-1"}).status_code == 422
+    viewer = admin(served, tenant, "orders.view", "orders.view.all")
+    assert viewer.get(f"{ORDERS}/{made['id']}").json()["costs"] is None
+    assert problem(viewer.post(f"{costs}/add", json={"description": "x", "amount": "1"})) == (
+        403,
+        "permissions.missing",
+    )
+    http = admin(served, tenant)
+    assert http.post(f"{costs}/{added.json()['id']}/remove").status_code == 204
+    assert http.get(f"{ORDERS}/{made['id']}").json()["costs"] == []

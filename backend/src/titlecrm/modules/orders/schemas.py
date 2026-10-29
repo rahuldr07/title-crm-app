@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import StrEnum
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from pydantic import (
@@ -14,7 +14,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from titlecrm.core.schemas import Day, Instant, IsoDay, Money, NotBool, Text
+from titlecrm.core.schemas import Day, Instant, IsoDay, Money, NonNegativeMoney, NotBool, Text
 from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Standing, Tier
 from titlecrm.modules.sla import SlaStanding
 
@@ -167,10 +167,34 @@ class OrderOut(BaseModel):
     stages: list[StageOut]
 
 
+class NoteCreate(BaseModel):
+    body: Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+    visibility: Literal["internal", "client_visible"] = "internal"
+
+
+class NoteOut(NoteCreate):
+    id: UUID
+    author_id: UUID
+    created_at: Instant
+
+
+class CostCreate(BaseModel):
+    description: Name
+    amount: NonNegativeMoney
+    billable: StrictBool = True
+
+
+class CostOut(CostCreate):
+    id: UUID
+    created_at: Instant
+
+
 class OrderDetail(OrderOut):
     events: list[EventOut]
     buyers: list[str]
     sellers: list[str]
+    notes: list[NoteOut]
+    costs: list[CostOut] | None
 
 
 Score = Annotated[int, Field(ge=1, le=5), NotBool]

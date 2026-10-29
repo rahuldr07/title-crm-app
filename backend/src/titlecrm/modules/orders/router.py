@@ -12,10 +12,14 @@ from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
     CapacityOut,
     ClientQuality,
+    CostCreate,
+    CostOut,
     DayFilter,
     DepartmentQuality,
     ExceptionsOut,
     MyWorkOut,
+    NoteCreate,
+    NoteOut,
     OrderCancel,
     OrderChange,
     OrderCreate,
@@ -66,6 +70,26 @@ async def get_order(order_id: UUID, ctx: Query) -> OrderDetail:
 @router.post("/{order_id:uuid}/change")
 async def change_order(order_id: UUID, body: OrderChange, ctx: Command) -> OrderDetail:
     return await service.change_order(ctx, order_id, body)
+
+
+@router.post("/{order_id:uuid}/notes/add", status_code=201)
+async def add_note(order_id: UUID, body: NoteCreate, ctx: Command) -> NoteOut:
+    return await service.add_note(ctx, order_id, body)
+
+
+@router.post("/{order_id:uuid}/notes/{note_id:uuid}/remove", status_code=204)
+async def remove_note(order_id: UUID, note_id: UUID, ctx: Command) -> None:
+    await service.remove_note(ctx, order_id, note_id)
+
+
+@router.post("/{order_id:uuid}/costs/add", status_code=201)
+async def add_cost(order_id: UUID, body: CostCreate, ctx: Command) -> CostOut:
+    return await service.add_cost(ctx, order_id, body)
+
+
+@router.post("/{order_id:uuid}/costs/{cost_id:uuid}/remove", status_code=204)
+async def remove_cost(order_id: UUID, cost_id: UUID, ctx: Command) -> None:
+    await service.remove_cost(ctx, order_id, cost_id)
 
 
 @router.post("/{order_id:uuid}/move")
