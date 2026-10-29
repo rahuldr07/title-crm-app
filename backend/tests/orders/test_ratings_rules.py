@@ -13,7 +13,7 @@ SEARCHER, QC, OTHER = uuid7(), uuid7(), uuid7()
 
 
 def facts(**changes: Any) -> RateFacts:
-    base = RateFacts("search_qc", QC, True, SEARCHER, StageStatus.IN_PROGRESS, None)
+    base = RateFacts("search_qc", QC, True, SEARCHER, StageStatus.IN_PROGRESS, None, QC, False)
     return replace(base, **changes)
 
 
@@ -137,3 +137,12 @@ def test_summary_averages_are_exact_decimals_and_empty_is_none() -> None:
     assert found.format == Decimal("4.00")
     assert found.overall == Decimal("4.00")
     assert found.defect_rate == Decimal("66.67")
+
+
+def test_while_qc_is_open_only_its_holder_rates_and_an_empty_qc_needs_rate_any() -> None:
+    assert code(rules.rate(facts(rater=OTHER))) == (RefusalKind.FORBIDDEN, "quality.not_qc_holder")
+    assert code(rules.rate(facts(rater=OTHER, checker_assignee=None))) == (
+        RefusalKind.FORBIDDEN,
+        "quality.not_qc_holder",
+    )
+    assert rules.rate(facts(rater=OTHER, rates_any=True, checker_assignee=None)) is None

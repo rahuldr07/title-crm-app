@@ -328,7 +328,7 @@ async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -
 
 
 async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) -> RatingOut:
-    ctx.require("quality.rate")
+    ctx.require("quality.rate.own")
     await ctx.set_command("quality.rate")
     order = await lock_order(ctx, order_id)
     stage = rules.Stage(body.stage.value)
@@ -351,6 +351,8 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
                 work.finished_by_id,
                 checker.status,
                 checker.finished_by_id,
+                checker.assignee_id,
+                "quality.rate" in ctx.capabilities,
             )
         )
         or rules.check_scores(scores)

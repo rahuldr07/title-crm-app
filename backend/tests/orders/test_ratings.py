@@ -152,7 +152,7 @@ def test_a_rating_needs_the_capability_and_finished_work(
     order = up_to_search_qc(served, tenant, crew)
     assert problem(rate(acting(served, tenant, crew.checker, VIEW, OWN), order)) == (
         403,
-        "permissions.missing",
+        "quality.not_qc_holder",
     )
 
 

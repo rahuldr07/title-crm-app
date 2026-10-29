@@ -1386,10 +1386,13 @@ Permissions:
   departments and person grants, and a person allow never lifts a role or department deny. A
   disabled or invited account appears in neither.
 - Default grants follow the owner's decisions of 25 Sep 2026: the lead role approves leave,
-  overtime, attendance corrections and shift swaps; the admin role approves those too (the
-  backstop for a lead's own request), plus loans, pay runs and payslip publishing, and holds
+  overtime, attendance corrections and shift swaps; the admin role approves those too (the backstop
+  for a lead's own request), plus loans, pay runs and payslip publishing, and holds
   `permissions.view`, `permissions.manage`, `audit.view`, `auth.sessions.revoke`,
-  `auth.accounts.invite` and `auth.second_factors.reset`. Staff gets nothing.
+  `auth.accounts.invite` and `auth.second_factors.reset`. The lead role also moves any order and
+  rates (`orders.move`, `quality.rate`). Every role holds `orders.move.own` and `quality.rate.own`:
+  the assignee of the stage that owns the order's status moves it one step on, and the QC stage's
+  assignee rates the stage it checks; a finished stage's worker is its assignee, else the mover.
 - The first admin of a company comes from provisioning: BE-12's platform-scope call that creates
   the first account also inserts its `role_members` row for the admin role, in the same
   transaction, and tests that the account holds `permissions.manage`. Nothing else can make the

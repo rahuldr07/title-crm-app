@@ -484,6 +484,8 @@ class RateFacts:
     rated: UUID | None
     checker_status: StageStatus
     checker_finisher: UUID | None
+    checker_assignee: UUID | None
+    rates_any: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -557,10 +559,26 @@ def rate(facts: RateFacts) -> Refusal | None:
         return _forbidden(
             "quality.self_rating", "That stage is your own work, and nobody rates their own stage."
         )
-    if facts.checker_status is StageStatus.FINISHED and facts.checker_finisher != facts.rater:
+    return _qc_rater(facts)
+
+
+def _qc_rater(facts: RateFacts) -> Refusal | None:
+    if facts.checker_status is StageStatus.FINISHED:
+        if facts.checker_finisher != facts.rater:
+            return _forbidden(
+                "quality.not_qc_finisher",
+                "Only the person who finished the QC stage can change its rating.",
+            )
+        return None
+    if facts.checker_assignee is not None and facts.checker_assignee != facts.rater:
         return _forbidden(
-            "quality.not_qc_finisher",
-            "Only the person who finished the QC stage can change its rating.",
+            "quality.not_qc_holder",
+            "The person holding the QC stage rates it; a lead can take the QC stage first.",
+        )
+    if facts.checker_assignee is None and not facts.rates_any:
+        return _forbidden(
+            "quality.not_qc_holder",
+            "Nobody holds the QC stage yet, so a lead or an admin rates this stage.",
         )
     return None
 

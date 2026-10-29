@@ -106,3 +106,31 @@ def test_a_holder_cannot_branch_go_back_or_move_a_stage_they_do_not_hold(
     mine = acts(served, tenant, *STAFF, who=holder(made, "search"))
     stuck = move(mine, {**order, **held.json()}, "wip")
     assert (stuck.status_code, stuck.json()["code"]) == (403, "orders.not_your_stage")
+
+
+def test_the_qc_holder_rates_with_the_base_capability_and_others_are_refused(
+    served: Served, tenant: UUID, crew: Crew
+) -> None:
+    boss = acts(served, tenant, *RATER)
+    made = create(boss, seed(boss))
+    order = step(boss, step(boss, made, "wip"), "search_qc")
+    refused = rate(boss, order)
+    assert (refused.status_code, refused.json()["code"]) == (403, "quality.not_qc_holder")
+    checker = acts(served, tenant, *QC_HOLDER, who=holder(order, "search_qc"))
+    assert rate(checker, order).status_code == 200
+
+
+def test_an_unheld_qc_stage_is_rated_by_a_lead_not_by_staff(
+    served: Served, tenant: UUID, crew: Crew
+) -> None:
+    boss = acts(served, tenant, *RATER)
+    made = create(boss, seed(boss))
+    order = step(boss, step(boss, made, "wip"), "search_qc")
+    cleared = boss.post(f"{ORDERS}/{order['id']}/stages/search_qc/unassign")
+    assert cleared.status_code == 200, cleared.text
+    staff = acts(served, tenant, *STAFF, who=holder(made, "rts"))
+    refused = rate(staff, order)
+    assert (refused.status_code, refused.json()["code"]) == (403, "quality.not_qc_holder")
+    lead = acts(served, tenant, *LEAD, "orders.move.own", "quality.rate", "quality.rate.own")
+    assert rate(lead, order).status_code == 200
+    assert move(lead, {**order, **cleared.json()}, "typing").status_code == 200
