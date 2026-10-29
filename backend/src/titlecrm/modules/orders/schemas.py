@@ -12,7 +12,7 @@ from pydantic import (
     StringConstraints,
     model_validator,
 )
-from pydantic.json_schema import SkipJsonSchema
+from pydantic.json_schema import SkipJsonSchema, WithJsonSchema
 
 from titlecrm.core.schemas import Day, Instant, IsoDay, Money, NonNegativeMoney, NotBool, Text
 from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Standing, Tier
@@ -181,7 +181,10 @@ class NoteOut(NoteCreate):
 
 class CostCreate(BaseModel):
     description: Name
-    amount: NonNegativeMoney
+    amount: Annotated[
+        NonNegativeMoney,
+        WithJsonSchema({"type": "string", "pattern": r"^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$"}),
+    ]
     billable: StrictBool = True
 
 
