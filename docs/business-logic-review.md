@@ -15,7 +15,7 @@ Paths are from the repository root; `M/` is `backend/src/titlecrm/modules/` and 
 
 ## 1. The production flow does not work end to end
 
-1. **The finisher is the clicker** (checked). `M/orders/service.py:220` sets
+1. **Fixed** (production-flow plan). **The finisher is the clicker** (checked). `M/orders/service.py:220` sets
    `finished_by_id = ctx.user_id` on every stage a move finishes. Ratings attach to the finisher
    (`M/orders/service.py:341`), so:
    - the QC rating is credited to whoever moved the order, not the worker;
@@ -24,16 +24,17 @@ Paths are from the repository root; `M/` is `backend/src/titlecrm/modules/` and 
      their own, and leaving QC needs the mover's rating, `M/orders/rules.py:546-578`) (checked);
    - self-review uses the finisher before the assignee (`M/assignment/planning.py:36-42`), so once
      an admin moves the order, the person who did the search can be placed on its QC.
-2. **Only admins move or rate** (checked). `orders.move` (`mig/0018:24`) and `quality.rate`
+2. **Fixed** (production-flow plan). **Only admins move or rate** (checked). `orders.move` (`mig/0018:24`) and `quality.rate`
    (`mig/0024:24`) go to admin only. There is no "finish my stage" endpoint
    (`backend/decisions/core-api-design.md:63`), and moves never check who holds the stage
    (`backend/TASKS.md:459`).
-3. **The web never reads stage holders.** `web/src/domain/orders/orders.api.ts:4-11` drops
+3. **Fixed** (production-flow plan). **The web never reads stage holders.** `web/src/domain/orders/orders.api.ts:4-11` drops
    `assignee_id` and `planned_on`; server orders get `a: {}`
    (`web/src/domain/orders/orders.map.ts:100`), so My work is
    empty and `/assignment/my-work` is never called.
 4. **Leads cannot open Assignment** in the web: the derived `assign` need comes from `orders.move`
-   (`web/src/domain/auth/serverCaps.ts:5`, `web/src/data/org.ts:92`).
+   (`web/src/domain/auth/serverCaps.ts:5`, `web/src/data/org.ts:92`). **Fixed**: `assign` now
+   comes from `assign.view`.
 
 ## 2. Orders, SLA and pricing
 
