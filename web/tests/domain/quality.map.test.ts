@@ -82,20 +82,29 @@ describe('the rating form', () => {
 })
 
 describe('rateChance', () => {
-  const done = [stage('search', 'finished', 'p1'), stage('search_qc', 'in_progress'), stage('typing', 'assigned'), stage('typing_qc', 'unplaced')]
+  const done = [stage('search', 'finished', 'p1'), stage('search_qc', 'in_progress', null, 'q'), stage('typing', 'assigned'), stage('typing_qc', 'unplaced')]
   it('allows a finished stage whose QC is open, to someone else', () => {
-    expect(rateChance(order(done), 'search', 'q')).toEqual({ ok: true, why: null, ratedId: 'p1' })
+    expect(rateChance(order(done), 'search', 'q', true)).toEqual({ ok: true, why: null, ratedId: 'p1' })
   })
   it('refuses your own work', () => {
-    expect(rateChance(order(done), 'search', 'p1')).toMatchObject({ ok: false, why: expect.stringMatching(/your own work/) })
+    expect(rateChance(order(done), 'search', 'p1', true)).toMatchObject({ ok: false, why: expect.stringMatching(/your own work/) })
   })
   it('refuses a stage that is not finished or whose QC has not opened', () => {
-    expect(rateChance(order(done), 'typing', 'q')).toMatchObject({ ok: false, why: expect.stringMatching(/not finished/) })
+    expect(rateChance(order(done), 'typing', 'q', true)).toMatchObject({ ok: false, why: expect.stringMatching(/not finished/) })
     const early = [stage('search', 'finished', 'p1'), stage('search_qc', 'assigned')]
-    expect(rateChance(order(early), 'search', 'q')).toMatchObject({ ok: false, why: expect.stringMatching(/QC stage is open/), ratedId: 'p1' })
+    expect(rateChance(order(early), 'search', 'q', true)).toMatchObject({ ok: false, why: expect.stringMatching(/QC stage is open/), ratedId: 'p1' })
   })
   it('refuses a canceled order', () => {
-    expect(rateChance(order(done, 'canceled'), 'search', 'q').ok).toBe(false)
+    expect(rateChance(order(done, 'canceled'), 'search', 'q', true).ok).toBe(false)
+  })
+  it('lets only the QC holder rate while QC is open, and only its finisher once it is done', () => {
+    expect(rateChance(order(done), 'search', 'lead', true)).toMatchObject({ ok: false, why: expect.stringMatching(/holding the QC stage/) })
+    const empty = [stage('search', 'finished', 'p1'), stage('search_qc', 'in_progress')]
+    expect(rateChance(order(empty), 'search', 'q', false)).toMatchObject({ ok: false, why: expect.stringMatching(/Nobody holds/) })
+    expect(rateChance(order(empty), 'search', 'lead', true).ok).toBe(true)
+    const closed = [stage('search', 'finished', 'p1'), stage('search_qc', 'finished', 'q', 'q')]
+    expect(rateChance(order(closed), 'search', 'q', false).ok).toBe(true)
+    expect(rateChance(order(closed), 'search', 'lead', true)).toMatchObject({ ok: false, why: expect.stringMatching(/finished the QC stage/) })
   })
 })
 

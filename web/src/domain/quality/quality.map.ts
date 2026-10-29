@@ -142,7 +142,7 @@ export interface Chance {
   ratedId: string | null
 }
 
-export function rateChance(srv: ServerOrder, stage: RatedStage, me: string | null): Chance {
+export function rateChance(srv: ServerOrder, stage: RatedStage, me: string | null, ratesAny: boolean): Chance {
   const work = srv.stages.find((s) => s.stage === stage)
   const checker = srv.stages.find((s) => s.stage === CHECKER[stage])
   const title = STAGE_TITLE[stage] ?? stage
@@ -152,6 +152,15 @@ export function rateChance(srv: ServerOrder, stage: RatedStage, me: string | nul
   if (!checker || (checker.status !== 'in_progress' && checker.status !== 'finished'))
     return { ok: false, why: `${title} is rated while its QC stage is open. That stage has not started.`, ratedId: work.finishedBy }
   if (me && work.finishedBy === me) return { ok: false, why: `${title} is your own work, and nobody rates their own stage.`, ratedId: work.finishedBy }
+  const holder = checker.status === 'finished' ? checker.finishedBy : checker.assignee
+  if (holder ? holder !== me : !ratesAny) {
+    const why = !holder
+      ? `Nobody holds the QC stage yet, so a lead or an admin rates ${title}.`
+      : checker.status === 'finished'
+        ? `Only the person who finished the QC stage can change the ${title} rating.`
+        : `${title} is rated by the person holding the QC stage; a lead can take the QC stage first.`
+    return { ok: false, why, ratedId: work.finishedBy }
+  }
   return { ok: true, why: null, ratedId: work.finishedBy }
 }
 

@@ -21,6 +21,7 @@ export const useRatingWritesPending = queue.usePending
 
 export interface QualityCaps {
   rate: boolean
+  rateOwn: boolean
   own: boolean
   view: boolean
   viewSettings: boolean
@@ -31,6 +32,7 @@ export function useQualityCaps(): QualityCaps {
   const held = account?.capabilities ?? []
   return {
     rate: held.includes('quality.rate'),
+    rateOwn: held.includes('quality.rate.own'),
     own: held.includes('quality.own'),
     view: held.includes('quality.view'),
     viewSettings: held.includes('settings.workflow.view'),

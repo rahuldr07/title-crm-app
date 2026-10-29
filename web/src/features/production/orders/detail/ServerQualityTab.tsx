@@ -67,11 +67,11 @@ function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: R
   const me = account?.account_id
   const staff = useStaff()
   const who = (id: string, mine: string | undefined) => (id === mine ? 'you' : accountName(id, staff, { accountId: mine, name: account?.name }, 'a teammate'))
-  const chance = rateChance(srv, stage, me ?? null)
+  const chance = rateChance(srv, stage, me ?? null, caps.rate)
   const title = STAGE_TITLE[stage] ?? stage
   const person = chance.ratedId ?? rating?.rated_id ?? null
   const band = rating ? scoreBand(Number(rating.overall)) : null
-  const off = !caps.rate ? 'Your account cannot enter ratings. It needs the “quality.rate” capability.' : chance.ok ? null : chance.why
+  const off = !caps.rate && !caps.rateOwn ? 'Your account cannot enter ratings. It needs the “quality.rate.own” capability.' : chance.ok ? null : chance.why
 
   const submit = async () => {
     const problem = draftProblem(draft)
