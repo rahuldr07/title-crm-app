@@ -68,6 +68,7 @@ class OrderMove(Seen):
     to: Code
     reason: Reason | None = None
     note: Note | None = None
+    delivery_method: Literal["email", "qualia", "titleflow"] | None = None
 
 
 class OrderCancel(Seen):

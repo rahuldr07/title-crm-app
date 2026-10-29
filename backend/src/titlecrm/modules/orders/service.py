@@ -353,6 +353,12 @@ async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> Or
     change = rules.move(state_of(order), statuses, _seen(body, body.to, body.reason), ctx.now)
     if isinstance(change, Refusal):
         raise refused(change)
+    if body.delivery_method and body.to != rules.SENT:
+        raise Invalid(
+            "orders.delivery_only_on_send", "A delivery method goes only with a move to Sent."
+        )
+    if body.to == rules.SENT:
+        order.delivery_method = body.delivery_method or "email"
     if "orders.move" not in ctx.capabilities:
         own = rules.own_move(
             state_of(order), statuses, body.to, await _holder(ctx, order, statuses), ctx.user_id
@@ -402,6 +408,7 @@ async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -
     order.reopen_reason = body.reason
     order.reopen_note = body.note
     order.delivered_at = None
+    order.delivery_method = None
     try:
         reopened = await _apply(ctx, order, change, rules.EventKind.REOPENED)
     except DBAPIError as error:

@@ -5,7 +5,18 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from tests.company.test_company import problem
-from tests.orders.test_orders import ADDRESS, ALL, ORDERS, admin, create, seed, served, staff
+from tests.orders.test_orders import (
+    ADDRESS,
+    ALL,
+    ORDERS,
+    admin,
+    create,
+    move,
+    seed,
+    served,
+    staff,
+    waive_ratings,
+)
 from titlecrm.core.context import UserActor
 from titlecrm.core.dependencies import Identity, identity
 
@@ -130,3 +141,25 @@ def test_a_pricing_holder_records_costs_that_others_cannot_see_or_add(
     http = admin(served, tenant)
     assert http.post(f"{costs}/{added.json()['id']}/remove").status_code == 204
     assert http.get(f"{ORDERS}/{made['id']}").json()["costs"] == []
+
+
+def sent(http: TestClient, order: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    for to in ("wip", "search_qc", "typing", "typing_qc", "rts", "upload"):
+        order = {**order, **move(http, order, to).json()}
+    moved = move(http, order, "sent", **extra)
+    assert moved.status_code == 200, moved.text
+    return {**order, **moved.json()}
+
+
+def test_sending_records_how_the_order_was_delivered(served: Served, tenant: UUID) -> None:
+    http = admin(served, tenant)
+    waive_ratings(http)
+    ids = seed(http)
+    assert sent(http, create(http, ids), delivery_method="qualia")["delivery_method"] == "qualia"
+    order = sent(http, create(http, ids))
+    assert order["delivery_method"] == "email"
+    seen = {"expected_status": "sent", "lock_version": order["lock_version"]}
+    again = http.post(f"{ORDERS}/{order['id']}/reopen", json={**seen, "reason": "Wrong parcel"})
+    assert again.json()["delivery_method"] is None
+    early = move(http, create(http, ids), "wip", delivery_method="email")
+    assert problem(early) == (422, "orders.delivery_only_on_send")
