@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
@@ -16,27 +16,14 @@ import { focusablesIn } from '@/shared/ui/focusTrap'
 import { useDrawer } from './useDrawer'
 import { IconButton } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
-import { useCoverageServer } from '@/domain/counties/useCoverageServer'
-import { useBookServer } from '@/domain/clients/useBookServer'
-import { useSlaServer } from '@/domain/sla/useSlaServer'
-import { useOrdersServer } from '@/domain/orders/useOrdersServer'
-import { useStaffServer } from '@/domain/people/useStaffServer'
-import { useInvoicesServer } from '@/domain/invoices/useInvoicesServer'
-import { useLeadsServer } from '@/domain/leads/useLeadsServer'
-import { useReportsServer } from '@/domain/reports/useReportsServer'
-import { useAttendanceServer } from '@/domain/attendance/useAttendanceServer'
-import { useLeaveServer } from '@/domain/leave/useLeaveServer'
-import { useLoansServer } from '@/domain/loans/useLoansServer'
-import { usePettyServer } from '@/domain/pettyCash/usePettyServer'
-import { useHiringServer } from '@/domain/recruitment/useHiringServer'
-import { usePayrollServer } from '@/domain/payroll/usePayrollServer'
-import { useNotificationsServer } from '@/domain/notifications/useNotificationsServer'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { setLogContext } from '@/shared/lib/log'
 import { Toaster } from '@/shared/ui/primitives/sonner'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/primitives/dialog'
 import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
 import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
+
+const ServerSync = lazy(() => import('./ServerSync'))
 
 const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?? 'dash'
 
@@ -114,21 +101,6 @@ export function AppShell() {
   const current = routeIdOf(pathname)
   const { authState, setNavOpen, tenant, can } = useSession()
   const { openModal, closeAll } = useUi()
-  useCoverageServer()
-  useBookServer()
-  useSlaServer()
-  useOrdersServer()
-  useStaffServer()
-  useInvoicesServer()
-  useLeadsServer()
-  useReportsServer()
-  useNotificationsServer()
-  useAttendanceServer()
-  useLeaveServer()
-  useLoansServer()
-  usePettyServer()
-  useHiringServer()
-  usePayrollServer()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)
@@ -183,6 +155,8 @@ export function AppShell() {
 
   return (
     <TooltipProvider>
+      <Suspense fallback={null}>
+      <ServerSync />
       <RequireAuth>
         {signedIn ? (
           <div className="app">
@@ -254,6 +228,7 @@ export function AppShell() {
         <Modals />
         <Toaster lift={bottomNav} />
       </RequireAuth>
+      </Suspense>
     </TooltipProvider>
   )
 }
