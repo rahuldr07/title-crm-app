@@ -2,7 +2,7 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, delete, or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
@@ -159,11 +159,14 @@ async def present_detail(
     )
 
 
-def set_parties(ctx: RequestContext, order: Order, buyers: list[str], sellers: list[str]) -> None:
+async def set_parties(ctx: RequestContext, order: Order, parties: dict[str, list[str]]) -> None:
+    await ctx.db.execute(
+        delete(OrderParty).where(OrderParty.order_id == order.id, OrderParty.role.in_(parties))
+    )
     ctx.db.add_all(
         OrderParty(
             tenant_id=ctx.tenant_id, order_id=order.id, role=role, full_name=name, position=i
         )
-        for role, names in (("buyer", buyers), ("seller", sellers))
+        for role, names in parties.items()
         for i, name in enumerate(names)
     )

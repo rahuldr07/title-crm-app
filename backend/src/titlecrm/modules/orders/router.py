@@ -17,6 +17,7 @@ from titlecrm.modules.orders.schemas import (
     ExceptionsOut,
     MyWorkOut,
     OrderCancel,
+    OrderChange,
     OrderCreate,
     OrderDetail,
     OrderFilter,
@@ -60,6 +61,11 @@ async def preview(body: OrderCreate, ctx: Query) -> OrderPreview:
 @router.get("/{order_id:uuid}")
 async def get_order(order_id: UUID, ctx: Query) -> OrderDetail:
     return await queries.order(ctx, order_id)
+
+
+@router.post("/{order_id:uuid}/change")
+async def change_order(order_id: UUID, body: OrderChange, ctx: Command) -> OrderDetail:
+    return await service.change_order(ctx, order_id, body)
 
 
 @router.post("/{order_id:uuid}/move")

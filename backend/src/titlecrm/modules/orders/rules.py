@@ -302,6 +302,11 @@ def _open_status(state: OrderState, statuses: tuple[Status, ...], seen: Seen) ->
     return current
 
 
+def check_edit(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> Refusal | None:
+    found = _open_status(state, statuses, seen)
+    return found if isinstance(found, Refusal) else None
+
+
 def _destination(
     state: OrderState, statuses: tuple[Status, ...], current: Status, seen: Seen
 ) -> Status | Refusal:

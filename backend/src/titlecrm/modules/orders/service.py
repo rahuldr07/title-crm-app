@@ -60,6 +60,7 @@ from titlecrm.modules.orders.ratings import (
 )
 from titlecrm.modules.orders.schemas import (
     OrderCancel,
+    OrderChange,
     OrderCreate,
     OrderDetail,
     OrderMove,
@@ -123,7 +124,7 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    set_parties(ctx, made, body.buyers, body.sellers)
+    await set_parties(ctx, made, {"buyer": body.buyers, "seller": body.sellers})
     rows = {
         stage: OrderStage(
             tenant_id=ctx.tenant_id,
@@ -151,6 +152,29 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
         data={"number": made.number, "due_at": due_at.isoformat(), "tier": body.tier.value},
     )
     return await present_detail(ctx, made, calendar)
+
+
+REQUIRED = {"property_street", "property_city", "property_state"}
+
+
+async def change_order(ctx: RequestContext, order_id: UUID, body: OrderChange) -> OrderDetail:
+    ctx.require("orders.edit")
+    await ctx.set_command("orders.change")
+    order = await lock_order(ctx, order_id)
+    seen = rules.Seen(body.expected_status, body.lock_version, None, None, None)
+    refusal = rules.check_edit(state_of(order), await load_statuses(ctx), seen)
+    if refusal is not None:
+        raise refused(refusal)
+    fields = sorted(body.model_fields_set - {"expected_status", "lock_version"})
+    for name in fields:
+        value = getattr(body, name)
+        if name in ("buyers", "sellers"):
+            await set_parties(ctx, order, {name[:-1]: value or []})
+        elif value is not None or name not in REQUIRED:
+            setattr(order, name, value)
+    order.lock_version += 1
+    await record_event(ctx, order.id, rules.EventKind.CHANGED, data={"fields": fields})
+    return await present_detail(ctx, order)
 
 
 async def _apply(

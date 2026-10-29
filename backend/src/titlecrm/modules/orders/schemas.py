@@ -51,6 +51,19 @@ class Seen(BaseModel):
     lock_version: Version
 
 
+class OrderChange(Seen):
+    client_file_number: Annotated[Text, Field(min_length=1, max_length=60)] | None = None
+    property_street: Line | None = None
+    property_city: Line | None = None
+    property_state: Annotated[Text, Field(pattern=r"^[A-Z]{2}$")] | None = None
+    property_zip: Annotated[Text, Field(pattern=r"^[0-9]{5}(-[0-9]{4})?$")] | None = None
+    parcel_number: Parcel | None = None
+    effective_on: IsoDay | None = None
+    instructions: Note | None = None
+    buyers: Names | None = None
+    sellers: Names | None = None
+
+
 class OrderMove(Seen):
     to: Code
     reason: Reason | None = None

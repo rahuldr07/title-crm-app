@@ -1,12 +1,15 @@
+from typing import Any
 from uuid import UUID
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from tests.company.test_company import problem
 from tests.orders.test_orders import ADDRESS, ORDERS, admin, create, seed, served, staff
 
 __all__ = ["served", "staff"]
 Served = tuple[FastAPI, TestClient]
+EDITOR = ("orders.view", "orders.view.all", "orders.edit")
 DETAILS = {
     "parcel_number": "12-34",
     "effective_on": "2026-09-15",
@@ -33,3 +36,46 @@ def test_a_blank_party_name_is_refused(served: Served, tenant: UUID) -> None:
     ids = seed(http)
     answer = http.post(f"{ORDERS}/add", json={**ids, **ADDRESS, "buyers": ["  "]})
     assert answer.status_code == 422
+
+
+def change(http: TestClient, order: dict[str, Any], **fields: Any) -> Any:
+    seen = {"expected_status": order["status"], "lock_version": order["lock_version"]}
+    return http.post(f"{ORDERS}/{order['id']}/change", json={**seen, **fields})
+
+
+def test_a_lead_edits_the_details_and_the_history_says_what_changed(
+    served: Served, tenant: UUID
+) -> None:
+    made = create(admin(served, tenant), seed(admin(served, tenant)), **DETAILS)
+    lead = admin(served, tenant, *EDITOR)
+    edited = change(lead, made, instructions="Call first", buyers=["Kim Wu"], parcel_number=None)
+    assert edited.status_code == 200, edited.text
+    found = edited.json()
+    assert (found["instructions"], found["buyers"], found["sellers"]) == (
+        "Call first",
+        ["Kim Wu"],
+        ["John Roe"],
+    )
+    assert (found["parcel_number"], found["lock_version"]) == (None, made["lock_version"] + 1)
+    assert found["events"][-1]["kind"] == "changed"
+    assert found["events"][-1]["data"] == {"fields": ["buyers", "instructions", "parcel_number"]}
+
+
+def test_an_edit_needs_the_current_version_an_open_order_and_orders_edit(
+    served: Served, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = create(http, seed(http))
+    assert problem(change(admin(served, tenant, "orders.view"), made, instructions="x")) == (
+        403,
+        "permissions.missing",
+    )
+    lead = admin(served, tenant, *EDITOR)
+    assert change(lead, made, instructions="x").status_code == 200
+    assert problem(change(lead, made, instructions="y")) == (409, "orders.version_changed")
+    http = admin(served, tenant)
+    seen = {"expected_status": "search", "lock_version": made["lock_version"] + 1}
+    cancelled = http.post(f"{ORDERS}/{made['id']}/cancel", json={**seen, "reason": "Dup"})
+    assert cancelled.status_code == 200, cancelled.text
+    lead = admin(served, tenant, *EDITOR)
+    assert problem(change(lead, cancelled.json(), instructions="z")) == (409, "orders.locked")
