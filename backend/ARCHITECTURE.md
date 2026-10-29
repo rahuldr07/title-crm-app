@@ -1393,6 +1393,7 @@ Permissions:
   rates (`orders.move`, `quality.rate`). Every role holds `orders.move.own` and `quality.rate.own`:
   the assignee of the stage that owns the order's status moves it one step on, and the QC stage's
   assignee rates the stage it checks; a finished stage's worker is its assignee, else the mover.
+  The routes require the `.own` key, so a custom role that moves or rates any order holds both keys.
 - The first admin of a company comes from provisioning: BE-12's platform-scope call that creates
   the first account also inserts its `role_members` row for the admin role, in the same
   transaction, and tests that the account holds `permissions.manage`. Nothing else can make the

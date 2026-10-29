@@ -31,6 +31,13 @@ def upgrade() -> None:
         ("orders.move.own", "Move an order on from a stage you hold", EVERYONE),
         ("quality.rate.own", "Rate the stage your QC stage checks", EVERYONE),
     )
+    op.execute(
+        "INSERT INTO grants (id, tenant_id, capability, effect, role_id, department_id, account_id)"
+        " SELECT gen_random_uuid(), tenant_id, capability || '.own', effect, role_id,"
+        " department_id, account_id FROM grants"
+        " WHERE capability IN ('orders.move', 'quality.rate') AND effect = 'allow'"
+        " ON CONFLICT DO NOTHING"
+    )
     default_roles(["admin", "lead"])
     leads = (
         sa.select(

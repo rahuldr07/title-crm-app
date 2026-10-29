@@ -188,3 +188,37 @@ def test_the_platform_refusal_keeps_the_deletion_rules() -> None:
     assert "is_platform" in body
     assert "deletion_confirmed_at" in body
     assert "cannot be reactivated" in body
+
+
+def test_0045_gives_the_own_keys_to_every_existing_holder_of_move_and_rate(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0044")
+    tenant, who = uuid7(), uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO accounts (id, tenant_id, email, name, status)"
+                " VALUES (:id, :t, 'a@acme.example', 'Asha', 'active')"
+            ),
+            {"id": who, "t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO grants (id, tenant_id, capability, effect, account_id) VALUES"
+                " (:a, :t, 'orders.move', 'allow', :who), (:b, :t, 'quality.rate', 'allow', :who)"
+            ),
+            {"a": uuid7(), "b": uuid7(), "t": tenant, "who": who},
+        )
+    alembic_runner.migrate_up_to("0045")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        held = db.scalars(
+            text("SELECT capability FROM grants WHERE account_id = :who ORDER BY 1"), {"who": who}
+        ).all()
+    assert held == ["orders.move", "orders.move.own", "quality.rate", "quality.rate.own"]
