@@ -25,6 +25,7 @@ OPS = (
     "orders.view.all",
     "orders.create",
     "orders.move",
+    "orders.move.own",
     "clients.manage",
     "rates.manage",
 )
@@ -51,7 +52,11 @@ def acting(
     served: tuple[FastAPI, TestClient], tenant: UUID, who: UUID, *capabilities: str
 ) -> TestClient:
     app, http = served
-    held = Identity(tenant, UserActor(who), frozenset((*capabilities, "orders.view.all")))
+    held = Identity(
+        tenant,
+        UserActor(who),
+        frozenset((*capabilities, "orders.view.all", "orders.move.own", "quality.rate.own")),
+    )
     app.dependency_overrides[identity] = lambda: held
     return http
 

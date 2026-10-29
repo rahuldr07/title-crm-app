@@ -75,3 +75,34 @@ async def test_whoever_did_the_search_cannot_check_it_after_a_lead_moved_it_on(
         json={"staff_member_id": str(dual.member)},
     )
     assert (checking.status_code, checking.json()["code"]) == (403, "permissions.hard_block")
+
+
+def test_the_holder_moves_their_own_stage_on_and_is_its_finisher(
+    served: Served, tenant: UUID, crew: Crew
+) -> None:
+    boss = acts(served, tenant, *RATER)
+    made = create(boss, seed(boss))
+    mine = acts(served, tenant, *STAFF, who=holder(made, "search"))
+    order = step(mine, step(mine, made, "wip"), "search_qc")
+    assert by_stage(order)["search"]["finished_by_id"] == str(holder(made, "search"))
+
+
+def test_a_holder_cannot_branch_go_back_or_move_a_stage_they_do_not_hold(
+    served: Served, tenant: UUID, crew: Crew
+) -> None:
+    boss = acts(served, tenant, *RATER)
+    made = create(boss, seed(boss))
+    other = acts(served, tenant, *STAFF, who=holder(made, "search_qc"))
+    refused = move(other, made, "wip")
+    assert (refused.status_code, refused.json()["code"]) == (403, "orders.not_your_stage")
+    mine = acts(served, tenant, *STAFF, who=holder(made, "search"))
+    order = step(mine, made, "wip")
+    for to, reason in (("search", None), ("hold", "Waiting on the county")):
+        answer = move(mine, order, to, reason)
+        assert (answer.status_code, answer.json()["code"]) == (403, "orders.not_your_stage")
+    boss = acts(served, tenant, *RATER)
+    held = move(boss, order, "hold", "Waiting on the county")
+    assert held.status_code == 200, held.text
+    mine = acts(served, tenant, *STAFF, who=holder(made, "search"))
+    stuck = move(mine, {**order, **held.json()}, "wip")
+    assert (stuck.status_code, stuck.json()["code"]) == (403, "orders.not_your_stage")

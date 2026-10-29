@@ -233,6 +233,19 @@ async def _touch_stages(
             row.started_at = row.started_at or ctx.now
 
 
+async def _holder(
+    ctx: RequestContext, order: Order, statuses: tuple[rules.Status, ...]
+) -> UUID | None:
+    stage = rules.stage_owning(statuses, order.status_code)
+    if stage is None:
+        return None
+    return await ctx.db.scalar(
+        select(OrderStage.assignee_id).where(
+            OrderStage.order_id == order.id, OrderStage.stage == stage
+        )
+    )
+
+
 def _seen(
     body: OrderMove | OrderCancel | OrderReopen, to: str | None, reason: str | None
 ) -> rules.Seen:
@@ -240,17 +253,22 @@ def _seen(
 
 
 async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> OrderOut:
-    ctx.require("orders.move")
+    ctx.require("orders.move.own")
     await ctx.set_command("orders.move", body.reason)
     placing = await has_unplaced(ctx, order_id)
     if placing:
         await lock_assignment(ctx)
     order = await lock_order(ctx, order_id)
-    change = rules.move(
-        state_of(order), await load_statuses(ctx), _seen(body, body.to, body.reason), ctx.now
-    )
+    statuses = await load_statuses(ctx)
+    change = rules.move(state_of(order), statuses, _seen(body, body.to, body.reason), ctx.now)
     if isinstance(change, Refusal):
         raise refused(change)
+    if "orders.move" not in ctx.capabilities:
+        own = rules.own_move(
+            state_of(order), statuses, body.to, await _holder(ctx, order, statuses), ctx.user_id
+        )
+        if own is not None:
+            raise refused(own)
     unrated = await missing_ratings(
         ctx, order.id, change.finish_stages, change.status == rules.SENT
     )

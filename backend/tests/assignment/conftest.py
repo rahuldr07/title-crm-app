@@ -29,6 +29,7 @@ ORDERING = (
     "orders.view.all",
     "orders.create",
     "orders.move",
+    "orders.move.own",
     "orders.cancel",
     "orders.reopen",
     "clients.manage",

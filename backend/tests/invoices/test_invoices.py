@@ -32,6 +32,7 @@ ALL = (
     "orders.view.all",
     "orders.create",
     "orders.move",
+    "orders.move.own",
     "orders.reopen",
     "pricing",
     "clients.manage",

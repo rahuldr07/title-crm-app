@@ -333,6 +333,28 @@ def move(
     return _effects(state, statuses, (current, target), seen, now)
 
 
+def own_move(
+    state: OrderState,
+    statuses: tuple[Status, ...],
+    to: str | None,
+    holder: UUID | None,
+    actor: UUID | None,
+) -> Refusal | None:
+    onward = allowed_targets(state, statuses)[:1]
+    if (
+        actor is not None
+        and holder == actor
+        and stage_owning(statuses, state.status) is not None
+        and onward == [to]
+    ):
+        return None
+    return _forbidden(
+        "orders.not_your_stage",
+        "You can move an order one step on from a stage you hold; anything else is for a lead"
+        " or an admin.",
+    )
+
+
 def _effects(
     state: OrderState,
     statuses: tuple[Status, ...],

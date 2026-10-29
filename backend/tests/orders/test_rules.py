@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from uuid import uuid7
 
 import pytest
 
@@ -465,3 +466,18 @@ def test_a_canceled_order_is_not_done_and_a_sent_one_is() -> None:
     assert rules.standing("wip", None, past, NOW) is Standing.LATE
     assert rules.standing("wip", None, NOW + timedelta(hours=3), NOW) is Standing.SOON
     assert rules.standing("wip", None, NOW + timedelta(hours=9), NOW) is Standing.OPEN
+
+
+def test_a_holder_moves_only_one_step_on_from_the_stage_they_hold() -> None:
+    me, other = uuid7(), uuid7()
+    known = statuses()
+    at_wip = rules.OrderState("wip", None, None, NOW, 1)
+    assert rules.own_move(at_wip, known, "search_qc", me, me) is None
+    for to in ("search", "hold", "typing"):
+        refused = rules.own_move(at_wip, known, to, me, me)
+        assert refused is not None
+        assert refused.code == "orders.not_your_stage"
+    assert rules.own_move(at_wip, known, "search_qc", other, me) is not None
+    assert rules.own_move(at_wip, known, "search_qc", None, me) is not None
+    on_hold = rules.OrderState("hold", "wip", NOW, NOW, 1)
+    assert rules.own_move(on_hold, known, "wip", me, me) is not None

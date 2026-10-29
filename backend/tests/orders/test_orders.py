@@ -38,6 +38,7 @@ ALL = (
     "orders.view.all",
     "orders.create",
     "orders.move",
+    "orders.move.own",
     "orders.cancel",
     "orders.reopen",
     "orders.backdate",
@@ -398,7 +399,7 @@ def test_capabilities_gate_every_route_and_pricing_hides_the_fee(
         ("orders.view", lambda: http.get(ORDERS)),
         ("orders.view", lambda: http.get(f"{ORDERS}/{order['id']}")),
         ("orders.create", lambda: http.post(f"{ORDERS}/add", json={**ids, **ADDRESS})),
-        ("orders.move", lambda: move(http, order, "wip")),
+        ("orders.move.own", lambda: move(http, order, "wip")),
         (
             "orders.cancel",
             lambda: http.post(f"{ORDERS}/{order['id']}/cancel", json={**seen, "reason": "x"}),
@@ -479,6 +480,7 @@ async def test_two_people_moving_the_same_order_at_once_one_wins_and_one_gets_40
             {
                 "orders.create",
                 "orders.move",
+                "orders.move.own",
                 "orders.view.all",
                 "clients.manage",
                 "rates.manage",

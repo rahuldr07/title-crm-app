@@ -26,6 +26,7 @@ FULL = (
     "orders.view.all",
     "orders.create",
     "orders.move",
+    "orders.move.own",
     "pricing",
     "clients.manage",
     "rates.manage",
