@@ -1553,6 +1553,16 @@ exception to another, and is cleared only on a return to the main chain, so an e
 from a non-pausing one starts it, leaving for a non-pausing status ends it and credits the time,
 and moving between two pausing statuses leaves it running.
 
+An order's details beyond pricing and the clock are plain data. `orders.edit` (admin and lead)
+changes the file number, the property address, parcel, effective date, instructions and the
+buyers and sellers (`order_parties`, a name and a role each) under the same stale-status and
+version check as a move, and refuses Sent and Canceled; client, product, tier, county and the
+received time stay fixed because price, due date and placement are worked out from them. Each edit
+adds a `changed` event naming the fields. Anyone who sees an order adds notes (`order_notes`);
+only the author removes one. Costs (`order_costs`) need `pricing` to add, remove or see, and do not
+reach invoices yet. A move to Sent records `delivery_method` (email by default, or Qualia or
+Titleflow); reopening clears it.
+
 The credit is worked out with the clock in force when the pause started. Starting a pause stores
 that clock (mode, business hours, working days, client holidays and zone) in `orders.pause_clock`;
 the resume reads the working time and pushes `due_at` and the unfinished checkpoints with that
