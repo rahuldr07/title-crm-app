@@ -3,8 +3,9 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useBook } from '@/domain/clients/clientBook'
 import { statusKey } from '@/domain/clients/clients.map'
 import { statusName, useStatuses } from '@/domain/company/statuses'
-import { orderRefusal } from '@/domain/orders/orderBook'
-import { moveTargets, reopenTargets, type Failure } from '@/domain/orders/orderMoves'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { orderRefusal, useOrderBook } from '@/domain/orders/orderBook'
+import { moveTargets, ownTargets, reopenTargets, type Failure } from '@/domain/orders/orderMoves'
 import { useOrderWrites } from '@/domain/orders/useOrdersServer'
 import type { EditedOrder } from '@/domain/orders/orders'
 import { MoveForm, ReasonForm } from './ServerOrderForms'
@@ -16,9 +17,13 @@ export function useServerMoves(held: EditedOrder | undefined) {
   const { toast, openModal, closeModal } = useUi()
   const srv = held?.srv
   const wireStatuses = Object.values(statusDetail)
-  const serverMoves = srv && wireStatuses.length ? moveTargets({ code: srv.code, resume: srv.resume }, wireStatuses).map(statusKey) : []
+  const { caps } = useOrderBook()
+  const me = useSession().account?.account_id ?? null
+  const targets = srv && wireStatuses.length ? moveTargets(srv, wireStatuses) : []
+  const serverMoves = (caps.move || !srv ? targets : ownTargets(srv.code, targets, srv.stages, me)).map(statusKey)
   const statusesOff = srv && !wireStatuses.length ? 'The statuses could not be read from the server, so moving this order is off. Reload to try again.' : null
-  const moveOff = srv ? (orderRefusal('move', 'Moving an order') ?? statusesOff) : null
+  const notYours = targets.length && !serverMoves.length ? 'You can move an order on only from a stage you hold; anything else is for a lead or an admin.' : null
+  const moveOff = srv ? (orderRefusal(caps.move ? 'move' : 'moveOwn', 'Moving an order') ?? statusesOff ?? notYours) : null
   const cancelOff = srv ? (orderRefusal('cancel', 'Cancelling an order') ?? statusesOff) : null
   const reopenOff = srv ? orderRefusal('reopen', 'Reopening an order') : null
   const name = (k: string) => statusName(k, statuses)

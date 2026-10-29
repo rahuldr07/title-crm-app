@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AppError } from '@/shared/lib/errors'
 import type { WireStatus } from '@/domain/clients/clients.api'
-import { allowedTargets, failureOf, mayCancel, mayReopen, moveTargets, reopenTargets } from '@/domain/orders/orderMoves'
+import { allowedTargets, failureOf, mayCancel, mayReopen, moveTargets, ownTargets, reopenTargets } from '@/domain/orders/orderMoves'
 
 const status = (code: string, kind: WireStatus['kind'], position: number, over: Partial<WireStatus> = {}): WireStatus => ({
   id: code,
@@ -84,5 +84,20 @@ describe('failureOf', () => {
 
   it('says the server could not be reached for anything else', () => {
     expect(failureOf(new Error('x'), 'x').message).toMatch(/could not be reached/)
+  })
+})
+
+describe('ownTargets', () => {
+  const stages = [
+    { stage: 'search', assignee: 'me' },
+    { stage: 'search_qc', assignee: 'q' },
+  ]
+  it('gives the holder only the onward step from the stage they hold', () => {
+    expect(ownTargets('wip', ['search_qc', 'search', 'hold'], stages, 'me')).toEqual(['search_qc'])
+  })
+  it('gives nothing to someone else, to nobody signed in, or while the order is in an exception', () => {
+    expect(ownTargets('wip', ['search_qc'], stages, 'q')).toEqual([])
+    expect(ownTargets('wip', ['search_qc'], stages, null)).toEqual([])
+    expect(ownTargets('hold', ['wip', 'doc_req'], stages, 'me')).toEqual([])
   })
 })

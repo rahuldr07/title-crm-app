@@ -5,11 +5,12 @@ export interface OrderCaps {
   view: boolean
   create: boolean
   move: boolean
+  moveOwn: boolean
   cancel: boolean
   reopen: boolean
 }
 
-const NO_ORDER_CAPS: OrderCaps = { view: false, create: false, move: false, cancel: false, reopen: false }
+const NO_ORDER_CAPS: OrderCaps = { view: false, create: false, move: false, moveOwn: false, cancel: false, reopen: false }
 
 interface Book {
   server: boolean
@@ -66,6 +67,7 @@ const KEYS: Record<keyof OrderCaps, string> = {
   view: 'orders.view',
   create: 'orders.create',
   move: 'orders.move',
+  moveOwn: 'orders.move.own',
   cancel: 'orders.cancel',
   reopen: 'orders.reopen',
 }

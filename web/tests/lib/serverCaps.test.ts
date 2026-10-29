@@ -2,13 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { capabilitiesFor, landingFor, roleKindFor, roleLabelFor, routeOf } from '@/domain/auth/serverCaps'
 import { visitable } from '@/domain/auth/permissions'
 
-const OWNER = ['orders.view', 'orders.create', 'orders.move', 'pricing', 'clients.view', 'permissions.manage', 'company.view', 'company.manage', 'settings.workflow.manage']
+const OWNER = ['orders.view', 'orders.create', 'orders.move', 'assign.view', 'quality.rate', 'pricing', 'clients.view', 'permissions.manage', 'company.view', 'company.manage', 'settings.workflow.manage']
 const READER = ['counties.view', 'clients.view']
 
 describe('capabilitiesFor', () => {
   it('maps the server keys onto the keys the screens ask for', () => {
     const caps = capabilitiesFor(OWNER)
     for (const k of ['own', 'all', 'assign', 'qc', 'pricing', 'config', 'people', 'export']) expect(caps).toContain(k)
+  })
+  it('lets a lead reach Assignment and a QC holder the QC tab without moving every order', () => {
+    expect(capabilitiesFor(['orders.view', 'assign.view'])).toContain('assign')
+    expect(capabilitiesFor(['orders.view', 'quality.rate.own'])).toContain('qc')
+    expect(capabilitiesFor(['orders.view', 'orders.move.own'])).not.toContain('assign')
   })
   it('keeps the server keys themselves, so the server-backed groups still read them', () => {
     expect(capabilitiesFor(OWNER)).toContain('clients.view')

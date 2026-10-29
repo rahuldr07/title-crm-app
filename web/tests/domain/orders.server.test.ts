@@ -45,7 +45,7 @@ const wire = (over: Partial<WireOrder> = {}): WireOrder =>
     ...over,
   })
 
-const caps = { view: true, create: true, move: true, cancel: true, reopen: true }
+const caps = { view: true, create: true, move: true, moveOwn: true, cancel: true, reopen: true }
 const ADMIN = { id: 'acc-admin', r: 'admin', n: 'Owner' }
 
 const connect = (orders: WireOrder[]) => {

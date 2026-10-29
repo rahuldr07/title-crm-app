@@ -28,6 +28,11 @@ export function allowedTargets(
 export const moveTargets = (state: { code: string; resume: string | null }, statuses: readonly WireStatus[]): string[] =>
   allowedTargets(state, statuses).filter((code) => code !== CANCELED)
 
+const HELD_BY: Readonly<Record<string, string>> = { wip: 'search', upload: 'rts' }
+
+export const ownTargets = (code: string, targets: readonly string[], stages: readonly { stage: string; assignee: string | null }[], me: string | null): string[] =>
+  me && stages.some((s) => s.stage === (HELD_BY[code] ?? code) && s.assignee === me) ? targets.slice(0, 1) : []
+
 export const mayCancel = (code: string, statuses: readonly WireStatus[]): boolean => {
   const current = statuses.find((s) => s.code === code)
   return !!current && !current.is_locked && current.kind !== 'terminal'

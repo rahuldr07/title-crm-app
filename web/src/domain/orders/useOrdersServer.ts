@@ -52,6 +52,7 @@ const capsOf = (held: readonly string[]): OrderCaps => ({
   view: held.includes('orders.view'),
   create: held.includes('orders.create'),
   move: held.includes('orders.move'),
+  moveOwn: held.includes('orders.move.own'),
   cancel: held.includes('orders.cancel'),
   reopen: held.includes('orders.reopen'),
 })
@@ -131,7 +132,7 @@ export function useOrdersServer(): void {
     else if (error) setServerOrders({ orders: null, unread: true, loading: false, truncated: false, caps })
     else setServerOrders({ orders: null, unread: false, loading: true, truncated: false, caps })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `caps` is rebuilt from the account each render
-  }, [on, data, error, look, caps.view, caps.create, caps.move, caps.cancel, caps.reopen])
+  }, [on, data, error, look, caps.view, caps.create, caps.move, caps.moveOwn, caps.cancel, caps.reopen])
 }
 
 export function useOrderDetail(uuid: string | undefined): { history: HistoryLine[] | null; failed: boolean } {
