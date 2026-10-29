@@ -36,6 +36,7 @@ STAFF = frozenset(
     }
 )
 LEAD = STAFF | {
+    "orders.edit",
     "orders.move",
     "quality.rate",
     "assign.view",

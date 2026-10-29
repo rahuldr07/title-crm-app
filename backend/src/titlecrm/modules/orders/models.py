@@ -59,6 +59,9 @@ class Order(CompanyRecord):
         ),
         one_of("tier", Tier),
         CheckConstraint("fee >= 0", name="fee"),
+        CheckConstraint(
+            "delivery_method IN ('email', 'qualia', 'titleflow')", name="delivery_method"
+        ),
         CheckConstraint("lock_version >= 0", name="lock_version"),
         CheckConstraint("paused_working_seconds >= 0", name="paused_working_seconds"),
         CheckConstraint("promise_hours >= 1 AND turnaround_hours >= 1", name="hours"),
@@ -93,6 +96,10 @@ class Order(CompanyRecord):
     fee: Mapped[Decimal]
     fee_breakdown: Mapped[dict[str, Any]]
     delivered_at: Mapped[datetime | None]
+    delivery_method: Mapped[str | None]
+    parcel_number: Mapped[str | None]
+    effective_on: Mapped[date | None]
+    instructions: Mapped[str | None]
     cancelled_at: Mapped[datetime | None]
     cancelled_by_id: Mapped[UUID | None]
     cancel_reason: Mapped[str | None]
@@ -256,3 +263,52 @@ class OrderRatingRevision(CompanyRecord):
     defect: Mapped[bool]
     note: Mapped[str | None]
     rated_at: Mapped[datetime]
+
+
+def order_table_args(*items: CheckConstraint | ForeignKeyConstraint, table: str) -> tuple[Any, ...]:
+    return company_table_args(
+        ForeignKeyConstraint(["tenant_id", "order_id"], ["orders.tenant_id", "orders.id"]),
+        Index(f"ix_{table}_tenant_id_order_id", "tenant_id", "order_id"),
+        *items,
+    )
+
+
+class OrderParty(CompanyRecord):
+    __tablename__ = "order_parties"
+    __table_args__ = order_table_args(
+        CheckConstraint("role IN ('buyer', 'seller')", name="role"), table=__tablename__
+    )
+
+    order_id: Mapped[UUID]
+    role: Mapped[str]
+    full_name: Mapped[str]
+    position: Mapped[int]
+
+
+class OrderNote(CompanyRecord):
+    __tablename__ = "order_notes"
+    __table_args__ = order_table_args(
+        to_account("author_id"),
+        CheckConstraint("length(body) <= 5000", name="body"),
+        CheckConstraint("visibility IN ('internal', 'client_visible')", name="visibility"),
+        table=__tablename__,
+    )
+
+    order_id: Mapped[UUID]
+    author_id: Mapped[UUID]
+    body: Mapped[str]
+    visibility: Mapped[str] = mapped_column(server_default=text("'internal'"))
+    removed_at: Mapped[datetime | None]
+
+
+class OrderCost(CompanyRecord):
+    __tablename__ = "order_costs"
+    __table_args__ = order_table_args(
+        CheckConstraint("amount >= 0", name="amount"), table=__tablename__
+    )
+
+    order_id: Mapped[UUID]
+    description: Mapped[str]
+    amount: Mapped[Decimal]
+    billable: Mapped[bool] = mapped_column(server_default=text("true"))
+    removed_at: Mapped[datetime | None]

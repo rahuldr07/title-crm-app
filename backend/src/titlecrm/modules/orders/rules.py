@@ -46,6 +46,7 @@ class EventKind(StrEnum):
     REOPENED = "reopened"
     RATED = "rated"
     PLACED = "placed"
+    CHANGED = "changed"
 
 
 MAIN = "main"
