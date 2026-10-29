@@ -8,7 +8,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
 from titlecrm.modules.company import WorkflowStatus, workflow_statuses
 from titlecrm.modules.orders import rules
-from titlecrm.modules.orders.models import Order, OrderEvent, OrderStage
+from titlecrm.modules.orders.models import Order, OrderEvent, OrderParty, OrderStage
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import EventOut, OrderDetail, OrderOut, StageOut
 from titlecrm.modules.sla import Moments, SlaCalendar, load_calendar
@@ -109,6 +109,10 @@ def shape(
         due_at=order.due_at,
         paused_at=order.paused_at,
         delivered_at=order.delivered_at,
+        delivery_method=order.delivery_method,
+        parcel_number=order.parcel_number,
+        effective_on=order.effective_on,
+        instructions=order.instructions,
         rate_card_id=order.rate_card_id if priced else None,
         fee=order.fee if priced else None,
         fee_breakdown=order.fee_breakdown if priced else None,
@@ -141,7 +145,25 @@ async def present_detail(
         .where(OrderEvent.order_id == order.id)
         .order_by(OrderEvent.occurred_at, OrderEvent.id)
     )
+    parties = await ctx.db.scalars(
+        select(OrderParty).where(OrderParty.order_id == order.id).order_by(OrderParty.position)
+    )
+    names = {"buyer": [], "seller": []}
+    for party in parties:
+        names[party.role].append(party.full_name)
     return OrderDetail(
         **base.model_dump(),
         events=[EventOut.model_validate(e, from_attributes=True) for e in events],
+        buyers=names["buyer"],
+        sellers=names["seller"],
+    )
+
+
+def set_parties(ctx: RequestContext, order: Order, buyers: list[str], sellers: list[str]) -> None:
+    ctx.db.add_all(
+        OrderParty(
+            tenant_id=ctx.tenant_id, order_id=order.id, role=role, full_name=name, position=i
+        )
+        for role, names in (("buyer", buyers), ("seller", sellers))
+        for i, name in enumerate(names)
     )

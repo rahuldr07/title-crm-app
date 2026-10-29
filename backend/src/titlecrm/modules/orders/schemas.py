@@ -9,6 +9,7 @@ from pydantic import (
     Field,
     PlainSerializer,
     StrictBool,
+    StringConstraints,
     model_validator,
 )
 from pydantic.json_schema import SkipJsonSchema
@@ -22,6 +23,9 @@ Line = Annotated[Text, Field(min_length=1, max_length=200)]
 Reason = Annotated[Text, Field(max_length=500)]
 Note = Annotated[Text, Field(max_length=2000)]
 Version = Annotated[int, Field(ge=0)]
+Name = Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Names = Annotated[list[Name], Field(max_length=20)]
+Parcel = Annotated[Text, Field(min_length=1, max_length=60)]
 
 
 class OrderCreate(BaseModel):
@@ -35,6 +39,11 @@ class OrderCreate(BaseModel):
     property_state: Annotated[Text, Field(pattern=r"^[A-Z]{2}$")]
     property_zip: Annotated[Text, Field(pattern=r"^[0-9]{5}(-[0-9]{4})?$")] | None = None
     received_at: AwareDatetime | None = None
+    parcel_number: Parcel | None = None
+    effective_on: IsoDay | None = None
+    instructions: Note | None = None
+    buyers: Names = []
+    sellers: Names = []
 
 
 class Seen(BaseModel):
@@ -126,6 +135,10 @@ class OrderOut(BaseModel):
     due_at: Instant
     paused_at: Instant | None
     delivered_at: Instant | None
+    delivery_method: str | None
+    parcel_number: str | None
+    effective_on: Day | None
+    instructions: str | None
     rate_card_id: UUID | None
     fee: Money | None
     fee_breakdown: dict[str, Any] | None
@@ -143,6 +156,8 @@ class OrderOut(BaseModel):
 
 class OrderDetail(OrderOut):
     events: list[EventOut]
+    buyers: list[str]
+    sellers: list[str]
 
 
 Score = Annotated[int, Field(ge=1, le=5), NotBool]

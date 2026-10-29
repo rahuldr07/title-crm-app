@@ -28,6 +28,7 @@ from titlecrm.modules.orders.loading import (
     present,
     present_detail,
     record_event,
+    set_parties,
     state_of,
 )
 from titlecrm.modules.orders.models import (
@@ -106,6 +107,9 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
         property_city=body.property_city,
         property_state=body.property_state,
         property_zip=body.property_zip,
+        parcel_number=body.parcel_number,
+        effective_on=body.effective_on,
+        instructions=body.instructions,
         county_id=body.county_id,
         received_at=received_at,
         promise_hours=promise.hours,
@@ -119,6 +123,7 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
     )
     ctx.db.add(made)
     await ctx.db.flush()
+    set_parties(ctx, made, body.buyers, body.sellers)
     rows = {
         stage: OrderStage(
             tenant_id=ctx.tenant_id,
