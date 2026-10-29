@@ -140,7 +140,7 @@ jobs:
 
       - name: Smoke and axe WCAG 2.2 AA on every route
         shell: bash
-        run: npm run smoke 2>&1 | tee smoke-results.txt
+        run: SMOKE_DEMO=true npm run smoke 2>&1 | tee smoke-results.txt
 
       - name: A lead sees no pricing
         shell: bash

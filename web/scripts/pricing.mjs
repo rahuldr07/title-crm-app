@@ -24,9 +24,9 @@ const launchOptions = {
 const browser = await chromium.launch(launchOptions)
 const problems = []
 
-const signIn = async (email, { seedOnly = false } = {}) => {
+const signIn = async (email) => {
   const context = await browser.newContext()
-  if (seedOnly) await context.route('**/api/**', (r) => r.abort())
+  await context.route('**/api/**', (r) => r.abort())
   const page = await context.newPage()
   await page.goto(BASE + '/signin', { waitUntil: 'domcontentloaded', timeout: 15_000 })
   await page.waitForSelector('main input[type="email"]', { timeout: 15_000 })
@@ -77,7 +77,7 @@ try {
   console.log('palette search “MGR”')
   await page.context().close()
 
-  const admin = await signIn(ADMIN_EMAIL, { seedOnly: true })
+  const admin = await signIn(ADMIN_EMAIL)
   await admin.goto(BASE + '/company?tab=Roles', { waitUntil: 'domcontentloaded', timeout: 15_000 })
   await admin.locator('main button[title="Edit Company admin"]').click()
   const dialog = admin.locator('[role="dialog"]')

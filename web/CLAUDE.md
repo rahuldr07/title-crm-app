@@ -74,9 +74,11 @@ scripts against it: `npm run smoke` (every route, as an admin),
 `npm run check:pricing` (invariant 6) and `npm run journeys`
 (`scripts/journeys.mjs`), a journey per role — staff open an order from their
 queue and find no `$`, a lead reassigns a stage and sees the exception count
-fall, an admin searches the palette and saves a new lead and a new order. The
-journeys block `/api/*`, so they sign in through the demo identity on seed data
-(`VITE_DEMO_IDENTITY`, set in `.env.production`) whether a server is up or not.
+fall, an admin searches the palette and saves a new lead and a new order. All
+three block `/api/*` (smoke through `SMOKE_DEMO=true`), so they sign in through
+the demo identity on seed data (`VITE_DEMO_IDENTITY`, set in `.env.production`)
+whether a server is up or not: the sign-in form speaks the FastAPI contract, and
+`web/server` has no `/api/auth/*`, so it answers 404 and the form never falls back.
 They find everything by role and name, so a change that renames a control or
 reshapes a step they walk updates `journeys.mjs` in the same commit.
 
@@ -369,7 +371,7 @@ the session stays.
 **The demo fallback.** `PasswordStep` falls back to `onSeed` only on a status-0 failure (network or timeout)
 while no server has answered (`noService()`); a 404, 5xx or contract mismatch is shown as an error.
 `onSignedIn` runs outside that `try`. `'demo'` needs `!backendAnswered`. `.env.production` still sets
-`VITE_DEMO_IDENTITY=true`, because `journeys.mjs` and `smoke.mjs` need it (they block `/api`); that is a
+`VITE_DEMO_IDENTITY=true`, because `journeys.mjs`, `smoke.mjs` and `pricing.mjs` need it (they block `/api`); that is a
 risk for any real deployment of this build, since an unreachable API plus any roster email signs in as that
 person with no password check. Remove it from the deployed environment before real records are connected.
 After a real sign-in the page awaits `/auth/me` and lands on `next` only when the server capabilities allow
