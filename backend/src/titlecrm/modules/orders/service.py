@@ -188,15 +188,21 @@ async def add_note(ctx: RequestContext, order_id: UUID, body: NoteCreate) -> Not
     await ctx.set_command("orders.add_note")
     order = await lock_order(ctx, order_id)
     made = OrderNote(
-        tenant_id=ctx.tenant_id, order_id=order.id, author_id=ctx.user_id, **body.model_dump()
+        tenant_id=ctx.tenant_id,
+        order_id=order.id,
+        author_id=ctx.user_id,
+        created_at=ctx.now,
+        **dict(body),
     )
-    return NoteOut.model_validate(await _added(ctx, made), from_attributes=True)
+    ctx.db.add(made)
+    await ctx.db.flush()
+    return NoteOut.model_validate(made, from_attributes=True)
 
 
 async def remove_note(ctx: RequestContext, order_id: UUID, note_id: UUID) -> None:
     ctx.require("orders.view")
     await ctx.set_command("orders.remove_note")
-    found = await _removed(ctx, OrderNote, order_id, note_id)
+    found = await _removed(ctx, OrderNote, order_id, note_id, "note")
     if found.author_id != ctx.user_id:
         raise Forbidden("orders.not_your_note", "Only the person who wrote a note can remove it.")
 
@@ -205,25 +211,20 @@ async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> Cos
     ctx.require("pricing")
     await ctx.set_command("orders.add_cost")
     order = await lock_order(ctx, order_id)
-    made = OrderCost(tenant_id=ctx.tenant_id, order_id=order.id, **body.model_dump())
-    return CostOut.model_validate(await _added(ctx, made), from_attributes=True)
+    made = OrderCost(tenant_id=ctx.tenant_id, order_id=order.id, created_at=ctx.now, **dict(body))
+    ctx.db.add(made)
+    await ctx.db.flush()
+    return CostOut.model_validate(made, from_attributes=True)
 
 
 async def remove_cost(ctx: RequestContext, order_id: UUID, cost_id: UUID) -> None:
     ctx.require("pricing")
     await ctx.set_command("orders.remove_cost")
-    await _removed(ctx, OrderCost, order_id, cost_id)
-
-
-async def _added[T: OrderNote | OrderCost](ctx: RequestContext, made: T) -> T:
-    made.created_at = ctx.now
-    ctx.db.add(made)
-    await ctx.db.flush()
-    return made
+    await _removed(ctx, OrderCost, order_id, cost_id, "cost")
 
 
 async def _removed[T: OrderNote | OrderCost](
-    ctx: RequestContext, model: type[T], order_id: UUID, row_id: UUID
+    ctx: RequestContext, model: type[T], order_id: UUID, row_id: UUID, kind: str
 ) -> T:
     await lock_order(ctx, order_id)
     found = await ctx.db.scalar(
@@ -232,7 +233,6 @@ async def _removed[T: OrderNote | OrderCost](
         )
     )
     if found is None:
-        kind = model.__tablename__.removeprefix("order_").removesuffix("s")
         raise NotFound(f"orders.{kind}_not_found", f"There is no such {kind}.")
     found.removed_at = ctx.now
     return found

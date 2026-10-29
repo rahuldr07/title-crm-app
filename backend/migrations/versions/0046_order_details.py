@@ -17,7 +17,6 @@ branch_labels = None
 depends_on = None
 
 KINDS = "'created', 'moved', 'cancelled', 'reopened', 'rated', 'placed'"
-NAMES = ("order_parties", "order_notes", "order_costs")
 
 
 def tables() -> dict[str, tuple[Any, ...]]:
@@ -26,7 +25,7 @@ def tables() -> dict[str, tuple[Any, ...]]:
             sa.Column("role", sa.Text(), nullable=False),
             sa.Column("full_name", sa.Text(), nullable=False),
             sa.Column("position", sa.BigInteger(), nullable=False),
-            sa.CheckConstraint("role IN ('buyer', 'seller')", name="ck_order_parties_role"),
+            sa.CheckConstraint("role IN ('buyer', 'seller')", name="role"),
         ),
         "order_notes": (
             sa.Column("author_id", sa.Uuid(), nullable=False),
@@ -40,17 +39,15 @@ def tables() -> dict[str, tuple[Any, ...]]:
                 ["accounts.tenant_id", "accounts.id"],
                 name="fk_order_notes_tenant_id_author_id_accounts",
             ),
-            sa.CheckConstraint("length(body) <= 5000", name="ck_order_notes_body"),
-            sa.CheckConstraint(
-                "visibility IN ('internal', 'client_visible')", name="ck_order_notes_visibility"
-            ),
+            sa.CheckConstraint("length(body) <= 5000", name="body"),
+            sa.CheckConstraint("visibility IN ('internal', 'client_visible')", name="visibility"),
         ),
         "order_costs": (
             sa.Column("description", sa.Text(), nullable=False),
             sa.Column("amount", sa.Numeric(14, 2), nullable=False),
             sa.Column("billable", sa.Boolean(), server_default=sa.text("true"), nullable=False),
             sa.Column("removed_at", sa.DateTime(timezone=True), nullable=True),
-            sa.CheckConstraint("amount >= 0", name="ck_order_costs_amount"),
+            sa.CheckConstraint("amount >= 0", name="amount"),
         ),
     }
 
@@ -97,7 +94,7 @@ def downgrade() -> None:
     op.execute("DELETE FROM order_events WHERE kind = 'changed'")
     event_kinds(KINDS)
     remove_capabilities("orders.edit")
-    for table in reversed(NAMES):
+    for table in reversed(tables()):
         op.drop_table(table)
     for column in ("delivery_method", "instructions", "effective_on", "parcel_number"):
         op.drop_column("orders", column)

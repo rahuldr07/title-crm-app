@@ -223,3 +223,24 @@ def test_0045_gives_the_own_keys_to_every_existing_holder_of_move_and_rate(
             text("SELECT capability FROM grants WHERE account_id = :who ORDER BY 1"), {"who": who}
         ).all()
     assert held == ["orders.move", "orders.move.own", "quality.rate", "quality.rate.own"]
+
+
+def test_0046_names_its_checks_as_the_models_do(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0046")
+    with alembic_engine.begin() as db:
+        names = set(
+            db.scalars(
+                text(
+                    "SELECT conname FROM pg_constraint WHERE contype = 'c' AND"
+                    " conrelid::regclass::text IN ('order_parties', 'order_notes', 'order_costs')"
+                )
+            )
+        )
+    assert names == {
+        "ck_order_parties_role",
+        "ck_order_notes_body",
+        "ck_order_notes_visibility",
+        "ck_order_costs_amount",
+    }
