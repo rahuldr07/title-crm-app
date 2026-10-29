@@ -217,7 +217,7 @@ async def _touch_stages(
         row.status = rules.StageStatus.FINISHED
         row.started_at = row.started_at or ctx.now
         row.finished_at = ctx.now
-        row.finished_by_id = ctx.user_id
+        row.finished_by_id = row.assignee_id or ctx.user_id
     for stage in change.reopen_stages:
         row = held[stage]
         row.status = (

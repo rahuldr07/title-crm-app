@@ -111,7 +111,11 @@ async def missing_ratings(
     finishing_now = frozenset(
         checker for checker in checkers if stages[checker].status is not rules.StageStatus.FINISHED
     )
-    return rules.rating_required(rules.unrated(checkers, finishing_now, ctx.user_id, held))
+    closer = next(
+        (stages[c].assignee_id for c in finishing_now if stages[c].assignee_id is not None),
+        ctx.user_id,
+    )
+    return rules.rating_required(rules.unrated(checkers, finishing_now, closer, held))
 
 
 def window(wanted: QualityRange, zone_name: str) -> tuple[datetime | None, datetime | None]:
