@@ -205,6 +205,7 @@ export interface ServerStage {
   checkpoint: Date | null
   finished: Date | null
   finishedBy: string | null
+  assignee: string | null
 }
 
 export interface ServerOrder {

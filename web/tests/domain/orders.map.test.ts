@@ -41,8 +41,8 @@ const wire = (over: Partial<WireOrder> = {}): WireOrder => ({
   reopen_note: null,
   lock_version: 3,
   stages: [
-    { stage: 'search', status: 'unplaced', started_at: null, finished_at: null, finished_by_id: null, checkpoint_at: '2026-08-03T20:00:00Z' },
-    { stage: 'search_qc', status: 'finished', started_at: null, finished_at: '2026-08-03T18:00:00Z', finished_by_id: null, checkpoint_at: null },
+    { stage: 'search', status: 'unplaced', started_at: null, finished_at: null, finished_by_id: null, checkpoint_at: '2026-08-03T20:00:00Z', assignee_id: null },
+    { stage: 'search_qc', status: 'finished', started_at: null, finished_at: '2026-08-03T18:00:00Z', finished_by_id: null, checkpoint_at: null, assignee_id: null },
   ],
   ...over,
 })
@@ -52,6 +52,20 @@ describe('orderFrom', () => {
     const o = orderFrom(wire(), look)
     expect(o).toMatchObject({ id: 'ORD-00001', cl: 'Meridian Group', pr: 'FS', stt: 'search', st: 'PA', co: 'Cambria', prop: '12 Main St, Johnstown', done: false })
     expect(o.a).toEqual({})
+  })
+
+  it('maps each placed stage to its assignee so the screens find their holder', () => {
+    const o = orderFrom(
+      wire({
+        stages: [
+          { stage: 'search', status: 'assigned', started_at: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1' },
+          { stage: 'search_qc', status: 'unplaced', started_at: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: null },
+        ],
+      }),
+      look,
+    )
+    expect(o.a).toEqual({ Search: 'acc-1' })
+    expect(o.srv?.stages.map((s) => s.assignee)).toEqual(['acc-1', null])
   })
 
   it('reads instants as the Eastern wall clock the screens print', () => {

@@ -61,6 +61,7 @@ function stageFrom(w: WireStage): ServerStage {
     checkpoint: w.checkpoint_at ? etWall(w.checkpoint_at) : null,
     finished: w.finished_at ? etWall(w.finished_at) : null,
     finishedBy: w.finished_by_id,
+    assignee: w.assignee_id,
   }
 }
 
@@ -97,7 +98,7 @@ export function orderFrom(w: WireOrder, look: Lookups): Order {
     st: w.property_state,
     co: w.county_id ? (look.counties.get(w.county_id) ?? '') : '',
     prop: `${w.property_street}, ${w.property_city}`,
-    a: {},
+    a: Object.fromEntries(w.stages.flatMap((s) => (s.assignee_id ? [[stageLabel(s.stage), s.assignee_id]] : []))),
     due: etWall(w.due_at),
     recv: etWall(w.received_at),
     fee: w.fee === null ? 0 : Number(w.fee),

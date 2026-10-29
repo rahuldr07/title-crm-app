@@ -8,6 +8,7 @@ const Stage = z.object({
   finished_at: z.nullable(z.string()),
   finished_by_id: z.nullable(z.string()),
   checkpoint_at: z.nullable(z.string()),
+  assignee_id: z.nullable(z.string()),
 })
 
 const Event = z.object({
