@@ -1,18 +1,22 @@
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from math import ceil
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import Row, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
+from titlecrm.core.devices import device_label
 from titlecrm.core.errors import Conflict, Forbidden, TooMany, Unauthorized
 from titlecrm.core.security import record
-from titlecrm.modules.auth import challenges, guards, passwords
-from titlecrm.modules.auth.challenges import Pending, methods_of
+from titlecrm.modules.auth import challenges, emails, guards, passwords
+from titlecrm.modules.auth.challenges import EXPIRED, Check, Pending, methods_of
 from titlecrm.modules.auth.flows import (
     FIND,
     company_of,
@@ -24,27 +28,33 @@ from titlecrm.modules.auth.flows import (
 )
 from titlecrm.modules.auth.flows import Browser as SessionBrowser
 from titlecrm.modules.auth.guards import ClientFailures
-from titlecrm.modules.auth.models import Account, LoginChallenge
+from titlecrm.modules.auth.models import Account, EmailKind, LoginChallenge
 from titlecrm.modules.auth.passwords import verify_password
 from titlecrm.modules.auth.proofs import Gate, Purpose
 from titlecrm.modules.auth.rules import (
     DISABLE_AT,
     EMAIL_CODE_METHOD,
     ONE_FACTOR_METHOD,
+    RESEND_GAP,
     ChallengeKind,
+    ChallengeState,
     challenge_kind,
     email_code_needed,
     email_code_retry,
     normal_email,
+    usable,
 )
 from titlecrm.modules.auth.schemas import PasswordSignInCreate
 
+STAFF_ZONE = ZoneInfo("Asia/Kolkata")
+CHALLENGE = text("SELECT * FROM challenge_by_token(:hash)")
 PARITY = text("SELECT 1")
 VERIFIES = 3
 FAILED = (
     "Those details do not match an account, or it has had too many tries;"
     " check them, wait a minute, or reset your password."
 )
+MISSED = "That did not match; try again, or use another method."
 BREACHED = "This password appeared in a data breach; reset it to sign in."
 
 
@@ -203,3 +213,106 @@ async def with_password(
             )
         claim = claims[matched[0][0].account_id]
         return await after_password(engine, matched[0], body.password, browser, claim)
+
+
+@dataclass(frozen=True, slots=True)
+class Answer:
+    method: str
+    check: Check
+    kinds: tuple[ChallengeKind, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Finished:
+    token: str
+    remember: bool
+    codes: list[str]
+
+
+@asynccontextmanager
+async def challenged(
+    engine: AsyncEngine, raw: str | None, *kinds: ChallengeKind
+) -> AsyncIterator[tuple[RequestContext, Pending]]:
+    anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.challenge"))
+    async with transaction(engine, anonymous) as ctx:
+        found = (await ctx.db.execute(CHALLENGE, {"hash": digest(raw or "")})).one_or_none()
+        now = ctx.now
+    if found is None or not usable(
+        ChallengeState(found.expires_at, found.used_at, found.failures), now
+    ):
+        raise Unauthorized("auth.challenge_expired", EXPIRED)
+    pending = Pending(found.challenge_id, found.tenant_id, found.account_id, kinds=kinds)
+    async with transaction(engine, company_of(pending.tenant_id, pending.account_id)) as ctx:
+        await ctx.db.execute(
+            select(Account.id).where(Account.id == pending.account_id).with_for_update()
+        )
+        await challenges.require_stage(ctx, pending, pending.kinds)
+        yield ctx, pending
+
+
+async def at_stage[T](
+    engine: AsyncEngine,
+    raw: str | None,
+    kind: ChallengeKind,
+    step: Callable[[RequestContext, Pending], Awaitable[T]],
+) -> T:
+    async with challenged(engine, raw, kind) as (ctx, pending):
+        return await step(ctx, pending)
+
+
+async def resend_code(engine: AsyncEngine, raw: str | None) -> None:
+    if not await at_stage(engine, raw, ChallengeKind.EMAIL_CODE, challenges.send_email_code):
+        raise TooMany(
+            "auth.sent_recently",
+            "A code was sent less than a minute ago; check your inbox, then try again.",
+            headers={"retry-after": str(int(RESEND_GAP.total_seconds()))},
+        )
+
+
+async def complete(
+    engine: AsyncEngine, caller: Caller, raw: str | None, browser: Browser, answer: Answer
+) -> Finished:
+    client, limiter, method = caller.client, caller.limiter, answer.method
+    seen = browser.seen()
+    remember = False
+    with limiter.attempt(client):
+        async with challenged(engine, raw, *answer.kinds) as (ctx, pending):
+            codes = await answer.check(ctx, pending)
+            token = None
+            if codes is None:
+                await challenges.fail(ctx, pending, method, client)
+            else:
+                remember = bool(
+                    await ctx.db.scalar(
+                        select(LoginChallenge.remember).where(
+                            LoginChallenge.id == pending.challenge_id
+                        )
+                    )
+                )
+                token = await challenges.finish(
+                    ctx, pending, method, seen, digest(browser.raw_device)
+                )
+                if method == EMAIL_CODE_METHOD:
+                    await new_device_notice(ctx, pending.account_id, seen)
+        if codes is None:
+            limiter.failed(client)
+    if codes is None or token is None:
+        raise Unauthorized("auth.second_factor_failed", MISSED)
+    return Finished(token, remember, codes)
+
+
+async def new_device_notice(ctx: RequestContext, account: UUID, seen: SessionBrowser) -> None:
+    who = (
+        await ctx.db.execute(select(Account.email, Account.name).where(Account.id == account))
+    ).one()
+    at = ctx.now.astimezone(STAFF_ZONE).strftime("%d %b %Y, %H:%M IST")
+    await emails.queue(
+        ctx,
+        account,
+        EmailKind.NEW_DEVICE,
+        who.email,
+        name=who.name,
+        device=device_label(seen.user_agent),
+        ip=seen.ip_address or "unknown address",
+        at=at,
+    )

@@ -1,24 +1,20 @@
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response
 from fastapi import Query as QueryParam
 from sqlalchemy import select, text
 
-from titlecrm.core.context import STEP_UP, RequestContext, Scope, SystemActor, blocked
+from titlecrm.core.context import STEP_UP, RequestContext, blocked
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Command, Identity, Query, Resolve, Resolver
-from titlecrm.core.devices import device_label
-from titlecrm.core.errors import Forbidden, Invalid, TooMany, Unauthorized
+from titlecrm.core.errors import Forbidden, Invalid, Unauthorized
 from titlecrm.core.middleware import client_address, client_key
 from titlecrm.core.security import record
 from titlecrm.modules.auth import (
     challenges,
-    emails,
     guards,
     history,
     links,
@@ -28,7 +24,7 @@ from titlecrm.modules.auth import (
     sign_in,
     support,
 )
-from titlecrm.modules.auth.challenges import EXPIRED, Check, Pending, methods_of
+from titlecrm.modules.auth.challenges import Check, methods_of
 from titlecrm.modules.auth.dependencies import (
     CHALLENGE_COOKIE,
     COOKIE,
@@ -59,8 +55,7 @@ from titlecrm.modules.auth.flows import (
     signed_in_account,
     stored_password,
 )
-from titlecrm.modules.auth.flows import Browser as SessionBrowser
-from titlecrm.modules.auth.models import Account, AccountSession, EmailKind, LoginChallenge
+from titlecrm.modules.auth.models import Account, AccountSession
 from titlecrm.modules.auth.passwords import verify_password
 from titlecrm.modules.auth.proofs import Purpose
 from titlecrm.modules.auth.rules import (
@@ -70,12 +65,9 @@ from titlecrm.modules.auth.rules import (
     EMAIL_CODE_METHOD,
     FACTOR_FAILURES,
     IDLE,
-    RESEND_GAP,
     ChallengeKind,
-    ChallengeState,
     LinkPurpose,
     RevokedBecause,
-    usable,
 )
 from titlecrm.modules.auth.schemas import (
     AuthenticatorCodeCreate,
@@ -124,14 +116,11 @@ from titlecrm.modules.auth.schemas import (
     SupportAccessOut,
     UnlockCreate,
 )
-from titlecrm.modules.auth.sign_in import Browser
+from titlecrm.modules.auth.sign_in import MISSED, Browser
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
-STAFF_ZONE = ZoneInfo("Asia/Kolkata")
-CHALLENGE = text("SELECT * FROM challenge_by_token(:hash)")
 COMPANY = text("SELECT slug, name FROM tenants WHERE id = :tenant")
 END_SUPPORT = text("SELECT end_impersonation(:session)")
-MISSED = "That did not match; try again, or use another method."
 FIELD = {"password": "password", "totp": "code", "passkey": "credential", "recovery_code": "code"}
 FACTOR_STEP_UP = "Confirm it is you with your passkey, authenticator code or a recovery code."
 PROOF_PURPOSE = {LinkPurpose.RESET: Purpose.RESET, LinkPurpose.RECOVERY: Purpose.RECOVERY}
@@ -152,17 +141,21 @@ def forget(response: Response, name: str) -> None:
     response.delete_cookie(name, path="/", secure=True, httponly=True, samesite="strict")
 
 
-@router.post("/sign-in/password")
-async def sign_in_with_password(
-    body: PasswordSignInCreate, request: Request, response: Response
-) -> ChallengeOut:
-    browser = Browser(
+def browser_of(request: Request, remember: bool = False) -> Browser:
+    return Browser(
         device_hash(request),
         request.cookies.get(DEVICE_COOKIE) or new_token()[0],
         request.headers.get("user-agent"),
         client_address(request.scope),
-        body.remember,
+        remember,
     )
+
+
+@router.post("/sign-in/password")
+async def sign_in_with_password(
+    body: PasswordSignInCreate, request: Request, response: Response
+) -> ChallengeOut:
+    browser = browser_of(request, body.remember)
     opened = await sign_in.with_password(
         request.app.state.engine,
         body,
@@ -183,29 +176,6 @@ async def sign_in_with_password(
     )
 
 
-@asynccontextmanager
-async def challenged(
-    request: Request, *kinds: ChallengeKind
-) -> AsyncIterator[tuple[RequestContext, Pending]]:
-    raw = request.cookies.get(CHALLENGE_COOKIE)
-    engine = request.app.state.engine
-    anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.challenge"))
-    async with transaction(engine, anonymous) as ctx:
-        found = (await ctx.db.execute(CHALLENGE, {"hash": digest(raw or "")})).one_or_none()
-        now = ctx.now
-    if found is None or not usable(
-        ChallengeState(found.expires_at, found.used_at, found.failures), now
-    ):
-        raise Unauthorized("auth.challenge_expired", EXPIRED)
-    pending = Pending(found.challenge_id, found.tenant_id, found.account_id, kinds=kinds)
-    async with transaction(engine, company_of(pending.tenant_id, pending.account_id)) as ctx:
-        await ctx.db.execute(
-            select(Account.id).where(Account.id == pending.account_id).with_for_update()
-        )
-        await challenges.require_stage(ctx, pending, pending.kinds)
-        yield ctx, pending
-
-
 async def complete(
     request: Request,
     response: Response,
@@ -213,52 +183,18 @@ async def complete(
     check: Check,
     kinds: tuple[ChallengeKind, ...],
 ) -> SignedInOut:
-    client, limiter = client_key(request.scope), client_failures(request)
-    device = request.cookies.get(DEVICE_COOKIE) or new_token()[0]
-    seen = SessionBrowser(request.headers.get("user-agent"), client_address(request.scope))
-    remember = False
-    with limiter.attempt(client):
-        async with challenged(request, *kinds) as (ctx, pending):
-            codes = await check(ctx, pending)
-            token = None
-            if codes is None:
-                await challenges.fail(ctx, pending, method, client)
-            else:
-                remember = bool(
-                    await ctx.db.scalar(
-                        select(LoginChallenge.remember).where(
-                            LoginChallenge.id == pending.challenge_id
-                        )
-                    )
-                )
-                token = await challenges.finish(ctx, pending, method, seen, digest(device))
-                if method == EMAIL_CODE_METHOD:
-                    await new_device_notice(ctx, pending.account_id, seen)
-        if codes is None:
-            limiter.failed(client)
-    if codes is None or token is None:
-        raise Unauthorized("auth.second_factor_failed", MISSED)
-    session_cookie(response, token, remember)
-    cookie(response, DEVICE_COOKIE, device, int(DEVICE_LIFETIME.total_seconds()))
-    forget(response, CHALLENGE_COOKIE)
-    return SignedInOut(recovery_codes=codes)
-
-
-async def new_device_notice(ctx: RequestContext, account: UUID, seen: SessionBrowser) -> None:
-    who = (
-        await ctx.db.execute(select(Account.email, Account.name).where(Account.id == account))
-    ).one()
-    at = ctx.now.astimezone(STAFF_ZONE).strftime("%d %b %Y, %H:%M IST")
-    await emails.queue(
-        ctx,
-        account,
-        EmailKind.NEW_DEVICE,
-        who.email,
-        name=who.name,
-        device=device_label(seen.user_agent),
-        ip=seen.ip_address or "unknown address",
-        at=at,
+    browser = browser_of(request)
+    done = await sign_in.complete(
+        request.app.state.engine,
+        caller(request),
+        request.cookies.get(CHALLENGE_COOKIE),
+        browser,
+        sign_in.Answer(method, check, kinds),
     )
+    session_cookie(response, done.token, done.remember)
+    cookie(response, DEVICE_COOKIE, browser.raw_device, int(DEVICE_LIFETIME.total_seconds()))
+    forget(response, CHALLENGE_COOKIE)
+    return SignedInOut(recovery_codes=done.codes)
 
 
 @router.post("/sign-in/email-code")
@@ -276,21 +212,18 @@ async def sign_in_with_email_code(
 
 @router.post("/sign-in/email-code/resend")
 async def resend_email_code(request: Request) -> NextStepOut:
-    async with challenged(request, ChallengeKind.EMAIL_CODE) as (ctx, pending):
-        sent = await challenges.send_email_code(ctx, pending)
-    if not sent:
-        raise TooMany(
-            "auth.sent_recently",
-            "A code was sent less than a minute ago; check your inbox, then try again.",
-            headers={"retry-after": str(int(RESEND_GAP.total_seconds()))},
-        )
+    await sign_in.resend_code(request.app.state.engine, request.cookies.get(CHALLENGE_COOKIE))
     return NextStepOut(next="email_code")
 
 
 @router.post("/enrol/totp")
 async def start_authenticator(request: Request) -> AuthenticatorSetupOut:
-    async with challenged(request, ChallengeKind.ENROL) as (ctx, pending):
-        setup = await challenges.start_totp(ctx, pending)
+    setup = await sign_in.at_stage(
+        request.app.state.engine,
+        request.cookies.get(CHALLENGE_COOKIE),
+        ChallengeKind.ENROL,
+        challenges.start_totp,
+    )
     return AuthenticatorSetupOut(secret=setup.secret, uri=setup.uri, qr_svg=setup.qr_svg)
 
 
@@ -309,8 +242,13 @@ async def confirm_authenticator(
 
 @router.post("/enrol/passkey/options")
 async def start_passkey(request: Request) -> PasskeyOptionsOut:
-    async with challenged(request, ChallengeKind.ENROL) as (ctx, pending):
-        return PasskeyOptionsOut(options=await challenges.start_passkey(ctx, pending))
+    options = await sign_in.at_stage(
+        request.app.state.engine,
+        request.cookies.get(CHALLENGE_COOKIE),
+        ChallengeKind.ENROL,
+        challenges.start_passkey,
+    )
+    return PasskeyOptionsOut(options=options)
 
 
 @router.post("/enrol/passkey")
@@ -339,8 +277,13 @@ async def sign_in_with_authenticator(
 
 @router.post("/sign-in/passkey/options")
 async def passkey_options(request: Request) -> PasskeyOptionsOut:
-    async with challenged(request, ChallengeKind.SECOND_FACTOR) as (ctx, pending):
-        return PasskeyOptionsOut(options=await challenges.passkey_options(ctx, pending))
+    options = await sign_in.at_stage(
+        request.app.state.engine,
+        request.cookies.get(CHALLENGE_COOKIE),
+        ChallengeKind.SECOND_FACTOR,
+        challenges.passkey_options,
+    )
+    return PasskeyOptionsOut(options=options)
 
 
 @router.post("/sign-in/passkey")
