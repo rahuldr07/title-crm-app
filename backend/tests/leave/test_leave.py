@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import Engine, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -41,6 +42,7 @@ from titlecrm.modules.leave.schemas import (
     AdjustmentCreate,
     BalanceOut,
     CompClaim,
+    CompOffFilter,
     DecisionCreate,
     PreviewCreate,
     PreviewOut,
@@ -762,7 +764,7 @@ async def test_every_leave_capability_is_checked(
             queries.types(ctx),
             queries.policy(ctx),
             queries.balances(ctx),
-            queries.comp_offs(ctx),
+            queries.comp_offs(ctx, CompOffFilter()),
             queries.comp_off_eligible(ctx),
             queries.patterns(ctx),
             queries.cover_rule_list(ctx),
@@ -931,3 +933,43 @@ async def test_retiring_a_type_still_lets_its_requests_be_decided_and_cancelled(
     async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
         (row,) = await queries.requests(ctx, RequestFilter())
     assert row.status == "cancelled"
+
+
+async def test_requests_page_newest_first_behind_a_whole_cursor(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    kinds = await type_ids(company_engine, tenant, who(world, "admin"))
+    asha = who(world, "asha")
+    made = [
+        await ask(company_engine, tenant, asha, kinds["paid"], day)
+        for day in (WEDNESDAY, MONDAY, TUESDAY)
+    ]
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        first = await queries.requests(ctx, RequestFilter(limit=2))
+        cursor = {"before_created_at": first[-1].created_at, "before_id": first[-1].id}
+        rest = await queries.requests(ctx, RequestFilter(limit=2, **cursor))
+    assert [r.id for r in first + rest] == made[::-1]
+    with pytest.raises(ValidationError):
+        RequestFilter(before_id=made[0])
+
+
+async def test_comp_offs_page_by_the_day_worked(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, asha = who(world, "admin"), who(world, "asha")
+    await type_ids(company_engine, tenant, admin)
+    day_shift = await shift(company_engine, tenant, admin, ("india", "09:30", 540))
+    await roster(company_engine, tenant, admin, asha, day_shift)
+    days = (date(2026, 9, 27), date(2026, 9, 26))
+    for day in reversed(days):
+        await punch_at(company_engine, tenant, asha, moment(day, 10), "in")
+        await punch_at(company_engine, tenant, asha, moment(day, 19), "out")
+        async with transaction(company_engine, at(tenant, asha)) as ctx:
+            await service.claim_comp_off(ctx, CompClaim(work_on=day))
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        (first,) = await queries.comp_offs(ctx, CompOffFilter(limit=1))
+        cursor = {"before_work_on": first.work_on, "before_id": first.id}
+        rest = await queries.comp_offs(ctx, CompOffFilter(**cursor))
+    assert (first.work_on, [r.work_on for r in rest]) == (days[0], [days[1]])
+    with pytest.raises(ValidationError):
+        CompOffFilter(before_work_on=days[0])

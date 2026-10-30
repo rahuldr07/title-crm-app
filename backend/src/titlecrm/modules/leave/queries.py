@@ -8,6 +8,7 @@ from sqlalchemy import ColumnElement, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden
+from titlecrm.core.orm import newest_first
 from titlecrm.modules.attendance import available_on as attendance_available_on
 from titlecrm.modules.attendance import extra_work
 from titlecrm.modules.company import staff_holidays
@@ -45,6 +46,7 @@ from titlecrm.modules.leave.schemas import (
     BalancesOut,
     CalendarEntry,
     CalendarOut,
+    CompOffFilter,
     CompOffOut,
     CoverRuleOut,
     EligibleOut,
@@ -179,7 +181,7 @@ async def requests(ctx: RequestContext, wanted: RequestFilter) -> list[RequestOu
         conditions.append(LeaveRequest.ends_on >= wanted.first)
     if wanted.last is not None:
         conditions.append(LeaveRequest.starts_on <= wanted.last)
-    rows = await request_rows(ctx, [p.id for p in people], *conditions)
+    rows = await request_rows(ctx, [p.id for p in people], wanted, *conditions)
     by_id = {p.id: p for p in people}
     names = await type_names(ctx)
     decider = await decider_of(ctx) if "leave.approve" in ctx.capabilities else None
@@ -265,7 +267,7 @@ async def patterns(ctx: RequestContext) -> list[PatternOut]:
     return sorted(out, key=lambda o: (not o.flagged, -o.total, o.full_name))
 
 
-async def comp_offs(ctx: RequestContext, pending: bool = False) -> list[CompOffOut]:
+async def comp_offs(ctx: RequestContext, wanted: CompOffFilter) -> list[CompOffOut]:
     ctx.require("leave.request")
     mine = await my_member(ctx)
     people = (
@@ -273,9 +275,10 @@ async def comp_offs(ctx: RequestContext, pending: bool = False) -> list[CompOffO
     )
     by_id = {p.id: p for p in people}
     query = select(CompOff).where(CompOff.staff_member_id.in_(list(by_id)))
-    if pending:
+    if wanted.pending:
         query = query.where(CompOff.status == "waiting")
-    rows = list(await ctx.db.scalars(query.order_by(CompOff.work_on.desc(), CompOff.id)))
+    keys, before = (CompOff.work_on, CompOff.id), (wanted.before_work_on, wanted.before_id)
+    rows = list(await ctx.db.scalars(newest_first(query, keys, before, wanted.limit)))
     decider = await decider_of(ctx) if "leave.approve" in ctx.capabilities else None
     return [comp_off_out(r, by_id[r.staff_member_id], decider) for r in rows]
 

@@ -13,6 +13,7 @@ from titlecrm.modules.leave.schemas import (
     BalancesOut,
     CalendarOut,
     CompClaim,
+    CompOffFilter,
     CompOffOut,
     CoverRuleOut,
     CoverRuleSet,
@@ -130,8 +131,10 @@ async def list_patterns(ctx: Query) -> list[PatternOut]:
 
 
 @router.get("/comp-offs")
-async def list_comp_offs(ctx: Query, pending: bool = False) -> list[CompOffOut]:
-    return await queries.comp_offs(ctx, pending)
+async def list_comp_offs(
+    wanted: Annotated[CompOffFilter, fastapi.Query()], ctx: Query
+) -> list[CompOffOut]:
+    return await queries.comp_offs(ctx, wanted)
 
 
 @router.get("/comp-offs/eligible")

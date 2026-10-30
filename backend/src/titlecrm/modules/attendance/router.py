@@ -19,6 +19,7 @@ from titlecrm.modules.attendance.schemas import (
     OvertimeCreate,
     OvertimeOut,
     PatternSet,
+    PendingFilter,
     PunchCreate,
     PunchOut,
     RosterFilter,
@@ -143,8 +144,10 @@ async def waive_late(body: LateWaive, ctx: Command) -> None:
 
 
 @router.get("/corrections")
-async def list_corrections(ctx: Query, pending: bool = False) -> list[CorrectionOut]:
-    return await queries.corrections(ctx, pending)
+async def list_corrections(
+    wanted: Annotated[PendingFilter, fastapi.Query()], ctx: Query
+) -> list[CorrectionOut]:
+    return await queries.corrections(ctx, wanted)
 
 
 @router.post("/corrections/add", status_code=201)
@@ -158,8 +161,10 @@ async def decide_correction(correction_id: UUID, body: DecisionCreate, ctx: Comm
 
 
 @router.get("/overtime")
-async def list_overtime(ctx: Query, pending: bool = False) -> list[OvertimeOut]:
-    return await queries.overtime(ctx, pending)
+async def list_overtime(
+    wanted: Annotated[PendingFilter, fastapi.Query()], ctx: Query
+) -> list[OvertimeOut]:
+    return await queries.overtime(ctx, wanted)
 
 
 @router.post("/overtime/add", status_code=201)
@@ -173,8 +178,10 @@ async def decide_overtime(claim_id: UUID, body: DecisionCreate, ctx: Command) ->
 
 
 @router.get("/swaps")
-async def list_swaps(ctx: Query, pending: bool = False) -> list[SwapOut]:
-    return await queries.swaps(ctx, pending)
+async def list_swaps(
+    wanted: Annotated[PendingFilter, fastapi.Query()], ctx: Query
+) -> list[SwapOut]:
+    return await queries.swaps(ctx, wanted)
 
 
 @router.post("/swaps/add", status_code=201)

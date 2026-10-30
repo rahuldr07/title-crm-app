@@ -322,6 +322,7 @@ def correction_out(row: Correction, who: Colleague, decider: rules.Decider | Non
         decided_at=row.decided_at,
         decided_by_id=row.decided_by_id,
         decision_note=row.decision_note,
+        created_at=row.created_at,
         can_decide=row.decision is None and _allowed(decider, who),
     )
 
@@ -339,6 +340,7 @@ def overtime_out(row: OvertimeClaim, who: Colleague, decider: rules.Decider | No
         decided_at=row.decided_at,
         decided_by_id=row.decided_by_id,
         decision_note=row.decision_note,
+        created_at=row.created_at,
         can_decide=row.decision is None and _allowed(decider, who),
     )
 
@@ -361,5 +363,6 @@ def swap_out(
         decided_at=row.decided_at,
         decided_by_id=row.decided_by_id,
         decision_note=row.decision_note,
+        created_at=row.created_at,
         can_decide=row.decision is None and agreed and _allowed(decider, who, cover),
     )

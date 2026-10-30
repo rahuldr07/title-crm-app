@@ -1,6 +1,6 @@
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Self
 from uuid import UUID
 
 from pydantic import (
@@ -259,11 +259,16 @@ class RequestFilter(BaseModel):
     first: IsoDay | None = None
     last: IsoDay | None = None
     pending: bool = False
+    before_created_at: AwareDatetime | None = None
+    before_id: UUID | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 200
 
     @model_validator(mode="after")
     def ordered(self) -> RequestFilter:
         if self.first is not None and self.last is not None and self.last < self.first:
             raise ValueError("the last day is before the first")
+        if (self.before_created_at is None) != (self.before_id is None):
+            raise ValueError("send before_created_at and before_id together, or neither")
         return self
 
 
@@ -310,6 +315,19 @@ class PatternOut(BaseModel):
 class CompClaim(BaseModel):
     work_on: IsoDay
     reason: Reason | None = None
+
+
+class CompOffFilter(BaseModel):
+    pending: bool = False
+    before_work_on: IsoDay | None = None
+    before_id: UUID | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 200
+
+    @model_validator(mode="after")
+    def whole_cursor(self) -> Self:
+        if (self.before_work_on is None) != (self.before_id is None):
+            raise ValueError("send before_work_on and before_id together, or neither")
+        return self
 
 
 class CompOffOut(BaseModel):

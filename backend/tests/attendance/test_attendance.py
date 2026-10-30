@@ -6,6 +6,7 @@ from uuid import UUID
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy import func, select, table, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -39,6 +40,7 @@ from titlecrm.modules.attendance.schemas import (
     LateReasonCreate,
     LateWaive,
     OvertimeCreate,
+    PendingFilter,
     PunchCreate,
     SettingsUpdate,
     SiteCreate,
@@ -296,7 +298,7 @@ async def test_a_refused_correction_changes_nothing_and_an_admin_may_decide_any(
         company_engine, acting(tenant, world["admin"], now), read_only=True
     ) as ctx:
         assert await ctx.db.scalar(select(func.count()).select_from(Punch)) == 0
-        (row,) = await queries.corrections(ctx)
+        (row,) = await queries.corrections(ctx, PendingFilter())
         assert (row.decision, row.decision_note) == ("refused", "No evidence")
 
 
@@ -336,11 +338,11 @@ async def test_overtime_is_computed_against_the_shift_and_decided_by_the_departm
             await service.decide_overtime(ctx, claim.id, DecisionCreate(decision="approved"))
         assert elsewhere.value.code == "attendance.other_department"
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
-        pending = await queries.overtime(ctx, True)
+        pending = await queries.overtime(ctx, PendingFilter(pending=True))
         assert [(o.minutes, o.computed_minutes, o.can_decide) for o in pending] == [(90, 90, True)]
         await service.decide_overtime(ctx, claim.id, DecisionCreate(decision="approved"))
     async with transaction(company_engine, acting(tenant, world["asha"], now)) as ctx:
-        (mine,) = await queries.overtime(ctx)
+        (mine,) = await queries.overtime(ctx, PendingFilter())
         assert mine.decision == "approved"
         assert mine.can_decide is False
 
@@ -432,7 +434,7 @@ async def test_a_swap_needs_the_cover_to_agree_then_the_lead_moves_the_shifts(
             await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
         assert elsewhere.value.code == "attendance.other_department"
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
-        (pending,) = await queries.swaps(ctx, True)
+        (pending,) = await queries.swaps(ctx, PendingFilter(pending=True))
         assert pending.can_decide is True
         await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
     async with transaction(
@@ -462,7 +464,7 @@ async def test_a_cover_who_declines_closes_the_swap(
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
         with pytest.raises(Conflict):
             await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
-        assert await queries.swaps(ctx, True) == []
+        assert await queries.swaps(ctx, PendingFilter(pending=True)) == []
 
 
 async def test_availability_needs_active_rostered_and_not_a_staff_holiday(
@@ -780,3 +782,46 @@ async def test_a_punch_inside_a_farther_larger_site_is_not_flagged(
     ) as ctx:
         (row,) = await ctx.db.scalars(select(Punch))
     assert (row.site_id, row.flag_reason) == (campus.id, None)
+
+
+async def test_corrections_and_swaps_page_newest_first_behind_a_whole_cursor(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    days = [MONDAY + timedelta(days=n) for n in range(3)]
+    async with transaction(
+        company_engine, acting(tenant, world["asha"], moment(date(2026, 10, 9), 10))
+    ) as ctx:
+        made = [
+            await service.request_correction(
+                ctx,
+                CorrectionCreate(
+                    work_on=day,
+                    kind="no_punch",
+                    claimed_in_at=moment(day, 9, 30),
+                    claimed_out_at=moment(day, 18, 30),
+                    reason="Phone died",
+                ),
+            )
+            for day in days
+        ]
+        first = await queries.corrections(ctx, PendingFilter(limit=2))
+        cursor = {"before_created_at": first[-1].created_at, "before_id": first[-1].id}
+        rest = await queries.corrections(ctx, PendingFilter(**cursor))
+    assert [r.id for r in first + rest] == [m.id for m in made[::-1]]
+    async with transaction(
+        company_engine, acting(tenant, world["asha"], moment(date(2026, 10, 1), 10))
+    ) as ctx:
+        swaps = [
+            await service.request_swap(
+                ctx,
+                SwapCreate(cover_staff_member_id=world["ben"].member, work_on=day, reason="Trip"),
+            )
+            for day in days
+        ]
+        (newest,) = await queries.swaps(ctx, PendingFilter(limit=1))
+        older = await queries.swaps(
+            ctx, PendingFilter(before_created_at=newest.created_at, before_id=newest.id)
+        )
+    assert [newest.id, *(r.id for r in older)] == [m.id for m in swaps[::-1]]
+    with pytest.raises(ValidationError):
+        PendingFilter(before_id=newest.id)

@@ -11,6 +11,7 @@ from sqlalchemy import ColumnElement, select, text, tuple_
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
+from titlecrm.core.orm import newest_first
 from titlecrm.modules.company import staff_holidays, staff_zone
 from titlecrm.modules.leave import rules
 from titlecrm.modules.leave.models import (
@@ -28,6 +29,7 @@ from titlecrm.modules.leave.schemas import (
     PolicyOut,
     PreviewOut,
     ProblemItem,
+    RequestFilter,
     RequestOut,
     TypeOut,
 )
@@ -419,18 +421,15 @@ def preview_out(plan: rules.Plan, names: dict[UUID, str]) -> PreviewOut:
 
 
 async def request_rows(
-    ctx: RequestContext, members: Collection[UUID], *conditions: ColumnElement[bool]
+    ctx: RequestContext,
+    members: Collection[UUID],
+    wanted: RequestFilter,
+    *conditions: ColumnElement[bool],
 ) -> list[LeaveRequest]:
-    query = select(LeaveRequest).where(LeaveRequest.staff_member_id.in_(list(members)))
-    for condition in conditions:
-        query = query.where(condition)
-    return list(
-        await ctx.db.scalars(
-            query.order_by(
-                LeaveRequest.starts_on.desc(), LeaveRequest.created_at.desc(), LeaveRequest.id
-            )
-        )
-    )
+    query = select(LeaveRequest).where(LeaveRequest.staff_member_id.in_(list(members)), *conditions)
+    keys = (LeaveRequest.created_at, LeaveRequest.id)
+    before = (wanted.before_created_at, wanted.before_id)
+    return list(await ctx.db.scalars(newest_first(query, keys, before, wanted.limit)))
 
 
 async def type_names(ctx: RequestContext) -> dict[UUID, str]:

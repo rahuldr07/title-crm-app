@@ -19279,6 +19279,33 @@ paths:
           type: boolean
           default: false
           title: Pending
+      - name: before_created_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before Created At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -19525,6 +19552,33 @@ paths:
           type: boolean
           default: false
           title: Pending
+      - name: before_created_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before Created At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -19771,6 +19825,33 @@ paths:
           type: boolean
           default: false
           title: Pending
+      - name: before_created_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before Created At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -21576,6 +21657,33 @@ paths:
           type: boolean
           default: false
           title: Pending
+      - name: before_created_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before Created At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -22063,6 +22171,33 @@ paths:
           type: boolean
           default: false
           title: Pending
+      - name: before_work_on
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Before Work On
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -32300,6 +32435,10 @@ components:
           - type: string
           - type: 'null'
           title: Decision Note
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
         id:
           type: string
           format: uuid
@@ -32341,6 +32480,7 @@ components:
       - decided_at
       - decided_by_id
       - decision_note
+      - created_at
       - id
       - staff_member_id
       - full_name
@@ -37178,6 +37318,10 @@ components:
           - type: string
           - type: 'null'
           title: Decision Note
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
         id:
           type: string
           format: uuid
@@ -37211,6 +37355,7 @@ components:
       - decided_at
       - decided_by_id
       - decision_note
+      - created_at
       - id
       - staff_member_id
       - full_name
@@ -41788,6 +41933,10 @@ components:
           - type: string
           - type: 'null'
           title: Decision Note
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
         id:
           type: string
           format: uuid
@@ -41833,6 +41982,7 @@ components:
       - decided_at
       - decided_by_id
       - decision_note
+      - created_at
       - id
       - requester_staff_member_id
       - requester_name

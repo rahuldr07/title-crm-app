@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Self
 from uuid import UUID
 
 from pydantic import (
@@ -180,6 +180,19 @@ class DayFilter(BaseModel):
         return self
 
 
+class PendingFilter(BaseModel):
+    pending: bool = False
+    before_created_at: AwareDatetime | None = None
+    before_id: UUID | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 200
+
+    @model_validator(mode="after")
+    def whole_cursor(self) -> Self:
+        if (self.before_created_at is None) != (self.before_id is None):
+            raise ValueError("send before_created_at and before_id together, or neither")
+        return self
+
+
 class CorrectionCreate(BaseModel):
     work_on: IsoDay
     kind: CorrectionKind
@@ -200,6 +213,7 @@ class DecidedOut(BaseModel):
     decided_at: AwareDatetime | None
     decided_by_id: UUID | None
     decision_note: str | None
+    created_at: AwareDatetime
 
 
 class CorrectionOut(DecidedOut):

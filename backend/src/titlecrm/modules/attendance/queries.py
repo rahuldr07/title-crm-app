@@ -3,10 +3,11 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden
+from titlecrm.core.orm import newest_first
 from titlecrm.modules.attendance import rules
 from titlecrm.modules.attendance.loading import (
     compute_days,
@@ -43,6 +44,7 @@ from titlecrm.modules.attendance.schemas import (
     DayOut,
     LateOut,
     OvertimeOut,
+    PendingFilter,
     PunchOut,
     RosterDayOut,
     RosterFilter,
@@ -217,6 +219,17 @@ async def late_logins(ctx: RequestContext, wanted: DayFilter) -> list[LateOut]:
     return out
 
 
+def _page[T: Correction | OvertimeClaim | ShiftSwap](
+    query: Select[tuple[T]], model: type[T], wanted: PendingFilter
+) -> Select[tuple[T]]:
+    return newest_first(
+        query,
+        (model.created_at, model.id),
+        (wanted.before_created_at, wanted.before_id),
+        wanted.limit,
+    )
+
+
 async def _own_or_all(
     ctx: RequestContext, capability: str
 ) -> tuple[list[UUID], rules.Decider | None]:
@@ -230,31 +243,29 @@ async def _own_or_all(
     return [mine], None
 
 
-async def corrections(ctx: RequestContext, pending: bool = False) -> list[CorrectionOut]:
+async def corrections(ctx: RequestContext, wanted: PendingFilter) -> list[CorrectionOut]:
     ctx.require("attendance.punch")
     ids, decider = await _own_or_all(ctx, "attendance.approve_corrections")
     query = select(Correction).where(Correction.staff_member_id.in_(ids))
-    if pending:
+    if wanted.pending:
         query = query.where(Correction.decision.is_(None))
-    rows = list(await ctx.db.scalars(query.order_by(Correction.created_at.desc(), Correction.id)))
+    rows = list(await ctx.db.scalars(_page(query, Correction, wanted)))
     people = await people_by_id(ctx, {r.staff_member_id for r in rows})
     return [correction_out(r, people[r.staff_member_id], decider) for r in rows]
 
 
-async def overtime(ctx: RequestContext, pending: bool = False) -> list[OvertimeOut]:
+async def overtime(ctx: RequestContext, wanted: PendingFilter) -> list[OvertimeOut]:
     ctx.require("attendance.punch")
     ids, decider = await _own_or_all(ctx, "attendance.approve_overtime")
     query = select(OvertimeClaim).where(OvertimeClaim.staff_member_id.in_(ids))
-    if pending:
+    if wanted.pending:
         query = query.where(OvertimeClaim.decision.is_(None))
-    rows = list(
-        await ctx.db.scalars(query.order_by(OvertimeClaim.created_at.desc(), OvertimeClaim.id))
-    )
+    rows = list(await ctx.db.scalars(_page(query, OvertimeClaim, wanted)))
     people = await people_by_id(ctx, {r.staff_member_id for r in rows})
     return [overtime_out(r, people[r.staff_member_id], decider) for r in rows]
 
 
-async def swaps(ctx: RequestContext, pending: bool = False) -> list[SwapOut]:
+async def swaps(ctx: RequestContext, wanted: PendingFilter) -> list[SwapOut]:
     ctx.require("attendance.punch")
     ids, decider = await _own_or_all(ctx, "attendance.approve_swaps")
     mine = await my_member(ctx)
@@ -263,11 +274,12 @@ async def swaps(ctx: RequestContext, pending: bool = False) -> list[SwapOut]:
         | ShiftSwap.cover_staff_member_id.in_(ids)
         | (ShiftSwap.cover_staff_member_id == mine)
     )
-    if pending:
+    if wanted.pending:
         query = query.where(ShiftSwap.decision.is_(None))
-    rows = list(await ctx.db.scalars(query.order_by(ShiftSwap.created_at.desc(), ShiftSwap.id)))
-    wanted = {r.requester_staff_member_id for r in rows} | {r.cover_staff_member_id for r in rows}
-    people = await people_by_id(ctx, wanted)
+    rows = list(await ctx.db.scalars(_page(query, ShiftSwap, wanted)))
+    people = await people_by_id(
+        ctx, {r.requester_staff_member_id for r in rows} | {r.cover_staff_member_id for r in rows}
+    )
     return [
         swap_out(r, people[r.requester_staff_member_id], people[r.cover_staff_member_id], decider)
         for r in rows
