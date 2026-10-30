@@ -688,6 +688,36 @@ async def test_a_swap_across_departments_needs_an_approver_for_both(
         await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
 
 
+async def test_a_past_day_is_bad_input_to_ask_and_a_wrong_state_to_approve(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    now = moment(date(2026, 10, 1), 10)
+    async with transaction(company_engine, acting(tenant, world["asha"], now)) as ctx:
+        with pytest.raises(Invalid) as asked:
+            await service.request_swap(
+                ctx,
+                SwapCreate(
+                    cover_staff_member_id=world["ben"].member,
+                    work_on=date(2026, 9, 30),
+                    reason="Late",
+                ),
+            )
+        swap = await service.request_swap(
+            ctx,
+            SwapCreate(cover_staff_member_id=world["ben"].member, work_on=MONDAY, reason="Trip"),
+        )
+    async with transaction(company_engine, acting(tenant, world["ben"], now)) as ctx:
+        await service.respond_to_swap(ctx, swap, SwapResponse(agree=True))
+    later = moment(TUESDAY, 10)
+    async with transaction(company_engine, acting(tenant, world["lead"], later)) as ctx:
+        with pytest.raises(Conflict) as decided:
+            await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+    assert (asked.value.code, decided.value.code) == (
+        "attendance.swap_past",
+        "attendance.swap_expired",
+    )
+
+
 async def test_a_swap_for_a_day_the_requester_has_no_shift_is_refused(
     company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
 ) -> None:

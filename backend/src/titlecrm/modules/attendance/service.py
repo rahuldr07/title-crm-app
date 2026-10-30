@@ -582,7 +582,7 @@ async def decide_swap(ctx: RequestContext, swap_id: UUID, body: DecisionCreate) 
             raise Conflict("attendance.cover_not_agreed", "The cover has not agreed yet.")
         _, today = await zone_and_today(ctx)
         if found.work_on < today:
-            raise Conflict("attendance.swap_past", "That day has passed.")
+            raise Conflict("attendance.swap_expired", "That day has passed.")
         for locked in sorted([requester.id, cover.id]):
             await lock_person(ctx, locked)
         slots = await slots_for(ctx, [requester.id, cover.id], found.work_on, found.work_on)
