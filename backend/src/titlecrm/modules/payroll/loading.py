@@ -211,7 +211,10 @@ async def known_slips(
     )
     for row in rows:
         found[row.staff_member_id][month_start(row.period_month)] = pay.Known(
-            row.gross, row.tds, row.esi_covered, row.esi_period_start
+            row.gross + Decimal(row.inputs.get("perquisite", "0")),
+            row.tds,
+            row.esi_covered,
+            row.esi_period_start,
         )
     return found
 

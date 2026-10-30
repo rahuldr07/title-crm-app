@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from time import monotonic
 from uuid import UUID
@@ -15,6 +15,7 @@ from titlecrm.core.errors import Problem
 from titlecrm.modules.loans import perquisites_for, queries, service
 from titlecrm.modules.loans.rules import Kind, Move
 from titlecrm.modules.loans.schemas import PreviewCreate, RequestCreate
+from titlecrm.modules.payroll import loading
 
 D = Decimal
 pytestmark = pytest.mark.usefixtures("jobs")
@@ -125,6 +126,23 @@ async def test_the_loan_perquisite_is_taxable_only_and_raises_the_run_tds(
     async with transaction(company_engine, ctx_for(tenant, payroll.admin, AUG)) as ctx:
         found = await perquisites_for(ctx, "2026-10", [payroll.asha.member])
     assert found == {payroll.asha.member: D("750.00")}
+
+
+async def test_an_earlier_months_perquisite_counts_in_the_years_taxable_gross(
+    served: Served, company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    loan = await ask(company_engine, tenant, payroll.asha, (Kind.LOAN, "100000", "10000"))
+    await move(company_engine, tenant, payroll.second, loan, Move.APPROVE)
+    sign_in(app, tenant, payroll.admin)
+    run = http.post(f"{PAYROLL}/runs/add", json={"month": "2026-09"}).json()["id"]
+    sign_in(app, tenant, payroll.second)
+    assert http.post(f"{PAYROLL}/runs/{run}/approve").status_code == 200
+    people = http.get(f"{PAYROLL}/runs/{run}").json()["people"]
+    gross = next(D(p["gross"]) for p in people if p["staff_member_id"] == str(payroll.asha.member))
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, AUG)) as ctx:
+        known = await loading.known_slips(ctx, [payroll.asha.member], date(2026, 10, 1))
+    assert known[payroll.asha.member][date(2026, 9, 1)].gross == gross + D("750.00")
 
 
 async def test_an_advance_carries_no_perquisite(
