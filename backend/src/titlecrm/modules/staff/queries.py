@@ -106,7 +106,7 @@ async def department(ctx: RequestContext, department_id: UUID) -> DepartmentOut:
     ctx.require("departments.view")
     found = await department_rows(ctx, department_id)
     if not found:
-        raise NotFound("departments.not_found", "There is no such department.")
+        raise NotFound("staff.department_not_found", "There is no such department.")
     return found[0]
 
 

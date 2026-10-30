@@ -127,23 +127,25 @@ def qc_refusal(
         return None
     if target == department:
         return Refusal(
-            RefusalKind.INVALID, "departments.checks_itself", "A department cannot check itself."
+            RefusalKind.INVALID,
+            "staff.department_checks_itself",
+            "A department cannot check itself.",
         )
     by_id = {item.id: item for item in all_departments}
     if target not in by_id:
         return Refusal(
-            RefusalKind.NOT_FOUND, "departments.not_found", "There is no such department."
+            RefusalKind.NOT_FOUND, "staff.department_not_found", "There is no such department."
         )
     if by_id[target].qc_of is not None:
         return Refusal(
             RefusalKind.INVALID,
-            "departments.checks_a_check",
+            "staff.department_checks_a_check",
             "A department that itself checks another cannot be checked.",
         )
     if any(item.qc_of == department for item in all_departments):
         return Refusal(
             RefusalKind.INVALID,
-            "departments.is_checked",
+            "staff.department_is_checked",
             "Another department checks this one, so it cannot check anything itself.",
         )
     return None

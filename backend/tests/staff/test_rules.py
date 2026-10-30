@@ -41,10 +41,10 @@ def test_a_department_cannot_check_itself_or_a_checker_or_a_checked_one() -> Non
     ]
     assert rules.qc_refusal("c", None, views) is None
     assert rules.qc_refusal("c", "a", views) is None
-    assert code_of(rules.qc_refusal("c", "c", views)) == "departments.checks_itself"
-    assert code_of(rules.qc_refusal("c", "b", views)) == "departments.checks_a_check"
-    assert code_of(rules.qc_refusal("a", "c", views)) == "departments.is_checked"
-    assert code_of(rules.qc_refusal("c", "zz", views)) == "departments.not_found"
+    assert code_of(rules.qc_refusal("c", "c", views)) == "staff.department_checks_itself"
+    assert code_of(rules.qc_refusal("c", "b", views)) == "staff.department_checks_a_check"
+    assert code_of(rules.qc_refusal("a", "c", views)) == "staff.department_is_checked"
+    assert code_of(rules.qc_refusal("c", "zz", views)) == "staff.department_not_found"
 
 
 def test_leaving_and_notice_rules() -> None:

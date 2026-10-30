@@ -78,7 +78,7 @@ TAKEN = {
         "Someone here already has that work email.",
     ),
     "uq_departments_tenant_id_lower_name": (
-        "departments.name_taken",
+        "staff.department_name_taken",
         "There is already a department with that name.",
     ),
     "uq_staff_members_tenant_id_employee_code": (
@@ -144,7 +144,7 @@ async def _live_departments(ctx: RequestContext, wanted: list[UUID]) -> list[UUI
         )
     )
     if found != set(unique):
-        raise NotFound("departments.not_found", "A department in this change does not exist.")
+        raise NotFound("staff.department_not_found", "A department in this change does not exist.")
     return unique
 
 
@@ -683,7 +683,7 @@ async def change_department(
         .with_for_update()
     )
     if found is None:
-        raise NotFound("departments.not_found", "There is no such department.")
+        raise NotFound("staff.department_not_found", "There is no such department.")
     changes = body.model_dump(exclude_unset=True)
     if "qc_of_department_id" in changes:
         others = (
@@ -707,7 +707,7 @@ async def change_department(
         changes.get("is_auto_assigned") is False or "qc_of_department_id" in changes
     ):
         raise Conflict(
-            "departments.built_in",
+            "staff.department_built_in",
             f"{found.name} is part of the pipeline; its place and pairing cannot change.",
         )
     if changes.get("name") is not None:
@@ -732,10 +732,10 @@ async def remove_department(ctx: RequestContext, department: UUID) -> None:
         .with_for_update()
     )
     if found is None:
-        raise NotFound("departments.not_found", "There is no such department.")
+        raise NotFound("staff.department_not_found", "There is no such department.")
     if found.is_builtin:
         raise Conflict(
-            "departments.built_in",
+            "staff.department_built_in",
             f"{found.name} is one of the five working stages, so it cannot be removed.",
         )
     await ctx.db.execute(

@@ -311,8 +311,8 @@ async def test_a_qc_pairing_to_a_retired_department_is_refused(
     onto = http.post(
         f"{DEPARTMENTS}/{other['id']}/change", json={"qc_of_department_id": gone["id"]}
     )
-    assert problem(onto) == (404, "departments.not_found")
+    assert problem(onto) == (404, "staff.department_not_found")
     created = http.post(
         f"{DEPARTMENTS}/add", json={"name": "Checker", "qc_of_department_id": gone["id"]}
     )
-    assert problem(created) == (404, "departments.not_found")
+    assert problem(created) == (404, "staff.department_not_found")

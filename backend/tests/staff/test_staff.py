@@ -106,7 +106,7 @@ async def test_staff_validation_and_duplicates(
             "department_ids": ["00000000-0000-7000-8000-000000000000"],
         },
     )
-    assert problem(missing) == (404, "departments.not_found")
+    assert problem(missing) == (404, "staff.department_not_found")
     assert http.get(f"{STAFF}/{first['id']}").status_code == 200
     assert problem(http.get(f"{STAFF}/00000000-0000-7000-8000-000000000000")) == (
         404,
@@ -226,7 +226,7 @@ async def test_tenants_cannot_see_each_others_people(
     ours = [d["id"] for d in http.get(DEPARTMENTS).json()]
     assert not set(theirs) & set(ours)
     cross = http.post(f"{STAFF}/{mine['id']}/change", json={"department_ids": theirs[:1]})
-    assert problem(cross) == (404, "departments.not_found")
+    assert problem(cross) == (404, "staff.department_not_found")
 
 
 async def test_notice_leaving_and_reactivation_with_cleanup_marker(
@@ -492,26 +492,26 @@ async def test_departments_pair_qc_and_cannot_remove_the_pipeline(
     )
     assert problem(http.post(f"{DEPARTMENTS}/add", json={"name": "municipal search"})) == (
         409,
-        "departments.name_taken",
+        "staff.department_name_taken",
     )
     paired = http.post(
         f"{DEPARTMENTS}/{new['id']}/change", json={"qc_of_department_id": by["rts"]["id"]}
     )
     assert paired.json()["qc_of_department_id"] == by["rts"]["id"]
     itself = http.post(f"{DEPARTMENTS}/{new['id']}/change", json={"qc_of_department_id": new["id"]})
-    assert problem(itself) == (422, "departments.checks_itself")
+    assert problem(itself) == (422, "staff.department_checks_itself")
     chain = http.post(
         f"{DEPARTMENTS}/{by['rts']['id']}/change", json={"qc_of_department_id": by["search"]["id"]}
     )
     assert problem(chain)[0] in {409, 422}
     assert problem(http.post(f"{DEPARTMENTS}/{by['search']['id']}/remove")) == (
         409,
-        "departments.built_in",
+        "staff.department_built_in",
     )
     other = http.post(
         f"{DEPARTMENTS}/add", json={"name": "Review", "qc_of_department_id": new["id"]}
     )
-    assert problem(other) == (422, "departments.checks_a_check")
+    assert problem(other) == (422, "staff.department_checks_a_check")
 
 
 async def test_removing_a_department_clears_members_grants_and_pairing(
