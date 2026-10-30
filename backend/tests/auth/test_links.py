@@ -518,7 +518,7 @@ async def test_a_reset_needs_a_second_factor_when_the_account_has_one(
 ) -> None:
     email, *_ = await enrolled(client, company_engine, tenant, "needs")
     token = await reset_token(client, company_engine, owner, email)
-    assert problem(reset(client, token)) == (422, "auth.second_factor_needed")
+    assert problem(reset(client, token)) == (403, "auth.second_factor_needed")
     both = reset(client, token, code="123456", recovery_code="AAAA-BBBB-CCCC-DDDD")
     assert problem(both) == (422, "invalid")
 
@@ -583,7 +583,7 @@ async def test_only_a_never_enrolled_never_signed_in_account_resets_with_the_lin
     backdate(owner, who)
     again = await reset_token(client, company_engine, owner, email)
     assert check(client, again).json()["factor_needed"] is True
-    assert problem(reset(client, again, secret=PASSWORD)) == (422, "auth.second_factor_needed")
+    assert problem(reset(client, again, secret=PASSWORD)) == (403, "auth.second_factor_needed")
 
 
 async def test_five_wrong_factors_end_the_link_and_the_failures_survive_the_422(

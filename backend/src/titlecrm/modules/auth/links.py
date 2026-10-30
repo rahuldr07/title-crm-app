@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity, Resolve
-from titlecrm.core.errors import Conflict, Gone, Invalid, TooMany
+from titlecrm.core.errors import Conflict, Forbidden, Gone, Invalid, TooMany
 from titlecrm.core.security import record
 from titlecrm.modules.auth import challenges, emails, guards, passwords
 from titlecrm.modules.auth.challenges import Check, Pending, methods_of
@@ -350,7 +350,7 @@ async def complete_reset(
         ok = live(await _locked_link(ctx, link.link_id), LinkPurpose.RESET, ctx.now)
         if await _factor_needed(ctx, link.account_id):
             if factor is None:
-                raise Invalid(
+                raise Forbidden(
                     "auth.second_factor_needed", NEED_FACTOR, fields={"code": NEED_FACTOR}
                 )
             failed = not ok or await factor[1](ctx, found) is None
