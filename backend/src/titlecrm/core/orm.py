@@ -23,6 +23,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, QueryableAttribute, mapped_column
 from sqlalchemy.schema import SchemaItem
+from sqlalchemy.sql.elements import SQLCoreOperations
 
 type Access = Literal["crud", "append", "read"]
 
@@ -108,3 +109,15 @@ class CompanyRecord(Record):
     __abstract__ = True
 
     tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"), sort_order=-1)
+
+
+def paged[T: tuple[Any, ...]](
+    query: Select[T],
+    at: SQLCoreOperations[Any],
+    key: SQLCoreOperations[Any],
+    cursor: tuple[object, object] | None,
+    limit: int,
+) -> Select[T]:
+    if cursor is not None:
+        query = query.where(tuple_(at, key) < tuple_(*(literal(x) for x in cursor)))
+    return query.order_by(at.desc(), key.desc()).limit(limit)

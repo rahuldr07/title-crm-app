@@ -9,7 +9,16 @@ from sqlalchemy import Engine, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.loans.test_loans import AUG, ask, move
-from tests.payroll.conftest import OCT, PAYROLL, Payroll, Served, ctx_for, set_member, sign_in
+from tests.payroll.conftest import (
+    OCT,
+    PAYROLL,
+    Payroll,
+    Served,
+    ctx_for,
+    problem,
+    set_member,
+    sign_in,
+)
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Problem
 from titlecrm.modules.loans import perquisites_for, queries, service
@@ -171,3 +180,21 @@ async def test_full_and_final_books_each_loan_in_its_own_first_free_month(
             text("SELECT loan_id, period FROM loan_recoveries WHERE run_id = :r"), {"r": run}
         ).all()
     assert set(rows) == {(taken, "2026-10"), (taken, "2026-11"), (free, "2026-10")}
+
+
+async def test_the_loan_list_pages_by_a_cursor(
+    served: Served, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    sign_in(app, tenant, payroll.asha)
+    for kind in ("loan", "advance"):
+        body = {"kind": kind, "amount": "10000.00", "emi": "5000.00", "note": "Rent"}
+        assert http.post("/api/loans/add", json=body).status_code == 201
+    every = http.get("/api/loans").json()
+    first = http.get("/api/loans", params={"limit": 1}).json()
+    cursor = {"before_at": first[0]["requested_at"], "before_id": first[0]["id"]}
+    rest = http.get("/api/loans", params=cursor).json()
+    assert [x["kind"] for x in every] == ["advance", "loan"]
+    assert first + rest == every
+    assert problem(http.get("/api/loans", params={"before_id": first[0]["id"]}))[0] == 422
+    assert problem(http.get("/api/loans", params={"limit": 201}))[0] == 422

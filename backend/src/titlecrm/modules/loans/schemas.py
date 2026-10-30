@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StrictInt
 
-from titlecrm.core.schemas import Instant, Money, NonNegativeMoney, PositiveMoney, Text
+from titlecrm.core.schemas import Instant, Money, NonNegativeMoney, Page, PositiveMoney, Text
 from titlecrm.modules.loans.rules import Action, Kind, Move, Status
 
 Note = Annotated[Text, Field(min_length=1, max_length=300)]
@@ -39,7 +39,7 @@ class MoveCreate(BaseModel):
     note: Annotated[Text, Field(max_length=300)] | None = None
 
 
-class LoanFilter(BaseModel):
+class LoanFilter(Page):
     status: Status | None = None
     staff_member_id: UUID | None = None
     open_only: bool = False

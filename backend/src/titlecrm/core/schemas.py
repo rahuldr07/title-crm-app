@@ -2,18 +2,21 @@ import re
 from datetime import UTC, date
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Self
+from uuid import UUID
 
 from pydantic import (
     AfterValidator,
     AwareDatetime,
     BaseModel,
     BeforeValidator,
+    Field,
     PlainSerializer,
     PlainValidator,
     Strict,
     StringConstraints,
     WithJsonSchema,
+    model_validator,
 )
 
 
@@ -107,6 +110,22 @@ IsoDay = Annotated[
 MonthKey = Annotated[
     str, StringConstraints(pattern=r"^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$")
 ]
+
+
+class Page(BaseModel):
+    before_at: AwareDatetime | None = None
+    before_id: UUID | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 200
+
+    @model_validator(mode="after")
+    def whole_cursor(self) -> Self:
+        if (self.before_at is None) != (self.before_id is None):
+            raise ValueError("send before_at and before_id together, or neither")
+        return self
+
+    @property
+    def cursor(self) -> tuple[object, object] | None:
+        return None if self.before_at is None else (self.before_at, self.before_id)
 
 
 class ProblemOut(BaseModel):

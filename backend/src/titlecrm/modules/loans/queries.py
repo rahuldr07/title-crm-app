@@ -5,6 +5,7 @@ from sqlalchemy import select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Forbidden, NotFound
+from titlecrm.core.orm import paged
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.loans import rules
 from titlecrm.modules.loans.loading import (
@@ -84,7 +85,7 @@ async def loans(ctx: RequestContext, wanted: LoanFilter) -> list[LoanOut]:
     ctx.require("loans.request")
     sees_all = "loans.view" in ctx.capabilities or "loans.approve" in ctx.capabilities
     mine = await (find_member(ctx) if sees_all else my_member(ctx))
-    query = select(Loan).order_by(Loan.requested_at.desc(), Loan.id)
+    query = select(Loan)
     if not sees_all:
         if wanted.staff_member_id not in (None, mine):
             raise Forbidden("loans.not_yours_to_see", OTHERS)
@@ -95,7 +96,9 @@ async def loans(ctx: RequestContext, wanted: LoanFilter) -> list[LoanOut]:
         query = query.where(Loan.status == wanted.status)
     if wanted.open_only:
         query = query.where(Loan.status.in_(rules.OPEN))
-    rows = list(await ctx.db.scalars(query))
+    rows = list(
+        await ctx.db.scalars(paged(query, Loan.requested_at, Loan.id, wanted.cursor, wanted.limit))
+    )
     return await loan_outs(ctx, rows, "loans.approve" in ctx.capabilities, mine)
 
 
