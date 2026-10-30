@@ -24,7 +24,7 @@ from tests.conftest import provision
 from titlecrm.core.context import RequestContext, Scope, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.modules.auth import guards
-from titlecrm.modules.auth import router as sign_in_router
+from titlecrm.modules.auth import sign_in as sign_in_router
 from titlecrm.modules.auth.dependencies import DEVICE_COOKIE
 from titlecrm.modules.auth.flows import company_of, digest
 from titlecrm.modules.auth.guards import ClientFailures

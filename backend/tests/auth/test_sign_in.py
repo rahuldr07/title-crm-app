@@ -25,7 +25,7 @@ from titlecrm.core.context import RequestContext, Scope, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.main import create_app
 from titlecrm.modules.auth import passwords
-from titlecrm.modules.auth import router as sign_in_router
+from titlecrm.modules.auth import sign_in as sign_in_router
 from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE
 from titlecrm.modules.auth.models import Account, AccountSession
 from titlecrm.modules.permissions.models import BuiltinRole, GrantEffect

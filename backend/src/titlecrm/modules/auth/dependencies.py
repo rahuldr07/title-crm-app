@@ -11,10 +11,12 @@ from titlecrm.core.context import Impersonation, RequestContext, Scope, SystemAc
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity, identity
 from titlecrm.core.errors import Forbidden, Unauthorized
+from titlecrm.core.middleware import client_key
 from titlecrm.modules.auth.flows import LOOKUP, SIGNED_OUT, digest
 from titlecrm.modules.auth.guards import ClientFailures
 from titlecrm.modules.auth.proofs import Gate
 from titlecrm.modules.auth.rules import PASSKEY_METHOD, SessionState, due_for_touch, ended, idle
+from titlecrm.modules.auth.sign_in import Caller
 
 COOKIE = "__Host-Http-tcrm_sid"
 CHALLENGE_COOKIE = "__Host-Http-tcrm_login"
@@ -37,6 +39,10 @@ def client_failures(request: Request) -> ClientFailures:
 
 def proof_gate(request: Request) -> Gate:
     return request.app.state.proof_gate
+
+
+def caller(request: Request) -> Caller:
+    return Caller(client_key(request.scope), client_failures(request), proof_gate(request))
 
 
 def device_hash(request: Request) -> bytes | None:
