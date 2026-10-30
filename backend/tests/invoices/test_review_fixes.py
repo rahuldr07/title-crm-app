@@ -224,8 +224,10 @@ def test_the_export_is_capped_and_defuses_leading_whitespace(
     served: Served, tenant: UUID, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     http = admin(served, tenant)
-    ids, _ = issued_invoice(http, orders=1)
+    ids = seed(http)
     http.post(f"/api/clients/{ids['client_id']}/change", json={"name": "  =HYPERLINK(1)"})
+    deliver(http, ids)
+    issue(http, draft(http, ids))
     sent = http.get(f"{INVOICES}/export.csv")
     assert sent.status_code == 200
     assert "'=HYPERLINK(1)" in sent.text.replace("'  =", "'=")
@@ -250,6 +252,20 @@ async def test_invoicing_takes_every_delivered_order_without_seeing_every_order(
     assert {row["order_id"] for row in http.get(f"{INVOICES}/unbilled").json()} == sent
     made = issue(http, draft(http, ids))
     assert {line["order_id"] for line in made["lines"]} == sent
+
+
+def test_an_issued_invoice_keeps_the_client_name_it_was_issued_under(
+    served: Served, tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    ids, made = issued_invoice(http, orders=1)
+    deliver(http, ids)
+    waiting = draft(http, ids)
+    http.post(f"/api/clients/{ids['client_id']}/change", json={"code": "NEW", "name": "Renamed"})
+    shown = http.get(f"{INVOICES}/{made['id']}").json()
+    assert (shown["client_code"], shown["client_name"]) == ("MGR", "Client MGR")
+    assert http.get(f"{INVOICES}/{waiting['id']}").json()["client_name"] == "Renamed"
+    assert ",MGR,Client MGR," in http.get(f"{INVOICES}/export.csv").text
 
 
 def test_filtering_by_status_works_before_any_invoice_exists(served: Served, tenant: UUID) -> None:

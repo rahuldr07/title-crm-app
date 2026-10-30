@@ -137,7 +137,7 @@ def test_issuing_numbers_freezes_and_totals_the_invoice(
     http.post(f"/api/clients/{ids['client_id']}/change", json={"name": "Renamed"})
     again = http.get(f"{INVOICES}/{made['id']}").json()
     assert again["client_snapshot"]["name"] == "Client MGR"
-    assert again["client_name"] == "Renamed"
+    assert again["client_name"] == "Client MGR"
     other = seed(http, code="OTH")
     deliver(http, other)
     assert issue(http, draft(http, other))["number"].endswith("-0002")
@@ -409,9 +409,11 @@ def test_the_csv_export_lists_issued_invoices_and_defuses_formulas(
     served: tuple[FastAPI, TestClient], tenant: UUID
 ) -> None:
     http = admin(served, tenant)
-    ids, made = issued_invoice(http, orders=1)
-    pay(http, made, "10.00")
+    ids = seed(http)
     http.post(f"/api/clients/{ids['client_id']}/change", json={"name": "=HYPERLINK(1)"})
+    deliver(http, ids)
+    made = issue(http, draft(http, ids))
+    pay(http, made, "10.00")
     ids2 = seed(http, code="DRF")
     deliver(http, ids2)
     draft(http, ids2)

@@ -77,12 +77,13 @@ def shape(ctx: RequestContext, row: Invoice, client: BillingClient, tally: Tally
         tally.credited,
         row.due_on,
     )
+    held = row.client_snapshot or {"code": client.code, "name": client.name}
     return InvoiceOut(
         id=row.id,
         number=row.number,
         client_id=row.client_id,
-        client_code=client.code,
-        client_name=client.name,
+        client_code=held["code"],
+        client_name=held["name"],
         period_month=row.period_month,
         month=rules.invoice_month(row.period_month, row.issued_on),
         issued_on=row.issued_on,
