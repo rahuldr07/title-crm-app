@@ -43,7 +43,7 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                     "|email-change/confirm$|sign-ins$|security-events$)"
                     "|counties/(add$|[^/]+/(change$|links/(add$|[^/]+/change$)))"
                     "|notifications$|permissions/changes|sla/(settings/change|splits/set)$|audit/entries$"
-                    "|attendance/|leave/|payroll/|assignment/|loans/|petty-cash/|recruitment/"
+                    "|attendance/|leave/|payroll/|assignment/|loans/|loans$|petty-cash/|recruitment/"
                     "|orders/[^/]+/stages/[^/]+/(assign|reassign|unassign)$"
                     "|orders$|orders/(add|preview)$|orders/[^/]+/(change|notes/add|costs/add)$|staff/(add$|import$|[^/]+/(change|leave|notice|reactivate|invite|role)$)"
                     "|reports/|company/exports/|platform/tenants/[^/]+/(retention/change$|deletion/|exports/)|quality/settings/change$|orders/[^/]+/ratings/rate$"
