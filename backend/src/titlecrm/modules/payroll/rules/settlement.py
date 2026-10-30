@@ -1,5 +1,5 @@
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from titlecrm.core.money import INR_RUPEE
@@ -63,7 +63,7 @@ def _shift(day: date, months: int) -> date:
 def gratuity(
     basic: Decimal, joined: date, last: date, spec: GratuitySpec, fixed_term: bool
 ) -> GratuityResult:
-    served = service_between(joined, last)
+    served = service_between(joined, last + timedelta(days=1))
     need = spec.fixed_term_min_years if fixed_term else spec.min_years
     if served.years < need:
         return GratuityResult(served, False, 0, ZERO, ZERO, False, f"under {need} years of service")

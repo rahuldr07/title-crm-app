@@ -81,7 +81,7 @@ async def test_no_gratuity_under_five_years_and_the_boundary_day(
 ) -> None:
     app, http = served
     sign_in(app, tenant, payroll.admin)
-    just_under = await leaver(company_engine, tenant, payroll, date(2021, 10, 15), "Under Five")
+    just_under = await leaver(company_engine, tenant, payroll, date(2021, 10, 16), "Under Five")
     exactly = await leaver(company_engine, tenant, payroll, date(2021, 10, 14), "Exactly Five")
     under = http.post(f"{SETTLE}/preview", json=body(just_under)).json()
     five = http.post(f"{SETTLE}/preview", json=body(exactly)).json()

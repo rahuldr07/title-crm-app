@@ -44,10 +44,17 @@ def test_service_is_counted_in_whole_years_months_and_days(
 
 
 def test_no_gratuity_under_five_years() -> None:
-    found = settlement.gratuity(D(50000), date(2020, 1, 1), date(2024, 12, 31), SPEC, False)
+    found = settlement.gratuity(D(50000), date(2020, 1, 1), date(2024, 12, 30), SPEC, False)
     assert not found.eligible
     assert found.amount == D(0)
     assert "5 years" in found.reason
+
+
+def test_the_last_working_day_counts_as_service() -> None:
+    found = settlement.gratuity(D(52000), date(2020, 1, 1), date(2024, 12, 31), SPEC, False)
+    assert (found.service.years, found.service.months, found.service.days) == (5, 0, 0)
+    assert found.eligible
+    assert found.amount == D(150000)
 
 
 def test_gratuity_at_exactly_five_years_is_fifteen_twenty_sixths_per_year() -> None:
@@ -58,8 +65,8 @@ def test_gratuity_at_exactly_five_years_is_fifteen_twenty_sixths_per_year() -> N
 
 
 def test_more_than_six_months_in_the_last_year_rounds_the_year_up() -> None:
-    six = settlement.gratuity(D(52000), date(2020, 1, 1), date(2025, 7, 1), SPEC, False)
-    over = settlement.gratuity(D(52000), date(2020, 1, 1), date(2025, 7, 2), SPEC, False)
+    six = settlement.gratuity(D(52000), date(2020, 1, 1), date(2025, 6, 30), SPEC, False)
+    over = settlement.gratuity(D(52000), date(2020, 1, 1), date(2025, 7, 1), SPEC, False)
     assert six.counted_years == 5
     assert over.counted_years == 6
     assert over.amount == D(180000)
