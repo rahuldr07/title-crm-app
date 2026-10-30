@@ -4,13 +4,13 @@ from uuid import UUID
 from sqlalchemy import literal_column, select, text
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Gone, NotFound
+from titlecrm.core.errors import Conflict, Gone, NotFound
 from titlecrm.core.orm import paged
 from titlecrm.core.schemas import Page
 from titlecrm.modules.tenants import queue
 from titlecrm.modules.tenants.models import CompanyExport, PlatformEvent, Tenant
 from titlecrm.modules.tenants.presenting import present_export, present_row
-from titlecrm.modules.tenants.rules import ExportStatus, month_bounds
+from titlecrm.modules.tenants.rules import NOT_READY, ExportStatus, month_bounds
 from titlecrm.modules.tenants.schemas import (
     ExportOut,
     JobsFilter,
@@ -155,5 +155,5 @@ async def company_export_file(ctx: RequestContext, export_id: UUID) -> tuple[str
     if row.expires_at <= ctx.now:
         raise Gone("tenants.export_expired", "This export has expired. Make a new one.")
     if row.status is not ExportStatus.DONE or row.content is None or row.filename is None:
-        raise NotFound("tenants.export_not_ready", "This export has no file yet.")
+        raise Conflict("tenants.export_not_ready", NOT_READY)
     return row.filename, row.content

@@ -12,6 +12,7 @@ from titlecrm.modules.tenants.models import CompanyExport
 from titlecrm.modules.tenants.presenting import present_row
 from titlecrm.modules.tenants.rules import (
     EXPORT_KEPT,
+    NOT_READY,
     PENDING_MOST,
     ExportStatus,
     deletion_refusal,
@@ -310,7 +311,7 @@ async def download_platform_export(
     if row.expired:
         raise Gone("tenants.export_expired", "This export has expired. Make a new one.")
     if not row.ready:
-        raise NotFound("tenants.export_not_ready", "This export has no file yet.")
+        raise Conflict("tenants.export_not_ready", NOT_READY)
     await events.note(
         ctx, "tenant.export_downloaded", tenant, {"export_id": str(export_id), "sha256": row.sha256}
     )

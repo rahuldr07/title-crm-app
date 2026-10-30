@@ -88,6 +88,7 @@ MEDIA = {
     ExportFormat.XLSX: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
 PENDING_MOST = 5
+NOT_READY = "This export has no file yet. Download it once its status is done."
 REPORT_DAYS = 90
 MAX_REPORT_DAYS = 366
 EXPORT_BYTES = 5 * 1024 * 1024

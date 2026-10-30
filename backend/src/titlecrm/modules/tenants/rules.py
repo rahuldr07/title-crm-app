@@ -22,6 +22,7 @@ ERASE_ROUNDS = 200
 EXPORT_KEPT = timedelta(days=7)
 EXPORT_BYTES = 50 * 1024 * 1024
 PENDING_MOST = 2
+NOT_READY = "This export has no file yet. Download it once its status is done."
 SKIPPED_TABLES = frozenset(
     {
         "account_links",

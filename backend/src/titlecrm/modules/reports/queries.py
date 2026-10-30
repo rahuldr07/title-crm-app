@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, func, select
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Forbidden, Gone, NotFound
+from titlecrm.core.errors import Conflict, Forbidden, Gone, NotFound
 from titlecrm.core.orm import paged
 from titlecrm.core.schemas import Page
 from titlecrm.core.security import record
@@ -26,7 +26,7 @@ from titlecrm.modules.reports.loading import (
 )
 from titlecrm.modules.reports.models import ReportExport
 from titlecrm.modules.reports.presenting import present_export
-from titlecrm.modules.reports.rules import ExportStatus, ReportKind
+from titlecrm.modules.reports.rules import NOT_READY, ExportStatus, ReportKind
 from titlecrm.modules.reports.schemas import (
     AlertKind,
     AlertOut,
@@ -292,7 +292,7 @@ async def export_file(ctx: RequestContext, export_id: UUID) -> tuple[str, str, b
     if (set(row.capabilities) - ctx.capabilities) & rules.DOWNLOAD_NEEDS:
         raise Forbidden("permissions.missing", "You no longer have the permissions for this file.")
     if row.status is not ExportStatus.DONE or row.content is None or row.filename is None:
-        raise NotFound("reports.export_not_ready", "This export has no file yet.")
+        raise Conflict("reports.export_not_ready", NOT_READY)
     await record(
         ctx,
         "reports.downloaded",

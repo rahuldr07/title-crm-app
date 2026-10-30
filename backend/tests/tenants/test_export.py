@@ -101,7 +101,7 @@ async def test_a_company_admin_exports_only_their_own_rows_with_sealed_pay_left_
     assert queued.status_code == 202, queued.text
     assert queued.json()["status"] == "queued"
     export = queued.json()["id"]
-    assert company_app.get(f"{OWN}/{export}/file").status_code == 404
+    assert problem(company_app.get(f"{OWN}/{export}/file")) == (409, "tenants.export_not_ready")
     await run_jobs(company_engine)
     done = company_app.get(f"{OWN}/{export}").json()
     assert done["status"] == "done"
@@ -235,7 +235,7 @@ async def test_a_platform_operator_exports_a_company_and_only_they_can_download_
     assert queued.status_code == 202, queued.text
     export = queued.json()["id"]
     early = owner_console.post(tenant_path(tenant, f"exports/{export}/download"))
-    assert problem(early) == (404, "tenants.export_not_ready")
+    assert problem(early) == (409, "tenants.export_not_ready")
     await run_jobs(company_engine)
     listed = owner_console.get(tenant_path(tenant, "exports")).json()
     assert [item["id"] for item in listed] == [export]

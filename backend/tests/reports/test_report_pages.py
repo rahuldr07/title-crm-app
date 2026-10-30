@@ -277,7 +277,8 @@ async def export_of(
     made = http.post(f"{BASE}/exports/add", json={"kind": kind, **extra})
     assert made.status_code == 202, made.text
     assert made.json()["status"] == "queued"
-    assert http.get(f"{BASE}/exports/{made.json()['id']}/file").status_code == 404
+    early = http.get(f"{BASE}/exports/{made.json()['id']}/file")
+    assert (early.status_code, early.json()["code"]) == (409, "reports.export_not_ready")
     await run_jobs(engine)
     done = http.get(f"{BASE}/exports/{made.json()['id']}")
     assert done.status_code == 200
