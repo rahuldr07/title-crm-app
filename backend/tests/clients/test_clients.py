@@ -155,6 +155,12 @@ def test_rate_cards_are_effective_dated_and_the_lookup_picks_the_right_one(
     assert problem(early) == (404, "clients.no_rate")
     assert len(http.get(RATES, params={"client_id": client["id"]}).json()) == 2
     assert http.get(RATES, params={"product_id": product["id"]}).json()[0]["amount"] == "31.50"
+    page = http.get(RATES, params={"limit": 2}).json()
+    assert [row["id"] for row in page] == [raised.json()["id"], page[1]["id"]]
+    cursor = {"before_at": page[-1]["created_at"], "before_id": page[-1]["id"]}
+    rest = http.get(RATES, params={"limit": 2, **cursor}).json()
+    assert [row["id"] for row in rest] == [list_price.json()["id"]]
+    assert http.get(RATES, params={"before_id": page[-1]["id"]}).status_code == 422
 
 
 def test_rate_cards_can_be_changed_and_removed_and_must_name_real_things(

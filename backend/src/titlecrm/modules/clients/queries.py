@@ -9,6 +9,7 @@ from sqlalchemy import select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Conflict, NotFound, refused
+from titlecrm.core.orm import paged
 from titlecrm.modules.clients import rules
 from titlecrm.modules.clients.models import Client, Product, RateCard
 from titlecrm.modules.clients.schemas import (
@@ -90,7 +91,7 @@ async def rate_cards(ctx: RequestContext, wanted: RateCardFilter) -> list[RateCa
     if wanted.product_id is not None:
         query = query.where(RateCard.product_id == wanted.product_id)
     rows = await ctx.db.scalars(
-        query.order_by(RateCard.effective_from.desc(), RateCard.created_at, RateCard.id)
+        paged(query, RateCard.created_at, RateCard.id, wanted.cursor, wanted.limit)
     )
     return [RateCardOut.model_validate(row) for row in rows]
 

@@ -8463,6 +8463,33 @@ paths:
       summary: List Rate Cards
       operationId: clients_list_rate_cards
       parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       - name: client_id
         in: query
         required: false
@@ -39179,6 +39206,10 @@ components:
           title: Rush Surcharge
           examples:
           - '13945.90'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
       type: object
       required:
       - id
@@ -39188,6 +39219,7 @@ components:
       - amount
       - priority_surcharge
       - rush_surcharge
+      - created_at
       title: RateCardOut
     RateCardUpdate:
       properties:

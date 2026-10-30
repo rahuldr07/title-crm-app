@@ -15,7 +15,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from titlecrm.core.schemas import ClientZone, IsoDay, Money, Text
+from titlecrm.core.schemas import ClientZone, Instant, IsoDay, Money, Page, Text
 
 ClientCode = Annotated[Text, Field(pattern=r"^[A-Z0-9]{2,8}$")]
 ProductCode = Annotated[Text, Field(pattern=r"^[A-Z0-9_]{2,16}$")]
@@ -162,9 +162,10 @@ class RateCardOut(BaseModel):
     amount: Money
     priority_surcharge: Money
     rush_surcharge: Money
+    created_at: Instant
 
 
-class RateCardFilter(BaseModel):
+class RateCardFilter(Page):
     client_id: UUID | None = None
     product_id: UUID | None = None
 
