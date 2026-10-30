@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from typing import override
 from uuid import uuid7
 
+import httpcore2
 import httpx2
 import pytest
 import stamina
@@ -281,3 +282,66 @@ async def test_stacked_encodings_are_not_unpacked(
     answers = await http_client.check(["https://layers.example.gov/"])
     answer = answers["https://layers.example.gov/"]
     assert (answer.status, answer.body) == (200, "")
+
+
+class Stream(httpcore2.AsyncMockStream):
+    def __init__(self, names: list[str | None]) -> None:
+        super().__init__([b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"])
+        self.names = names
+
+    @override
+    async def start_tls(
+        self,
+        ssl_context: object,
+        server_hostname: str | None = None,
+        timeout: float | None = None,
+    ) -> httpcore2.AsyncNetworkStream:
+        self.names.append(server_hostname)
+        return self
+
+
+class Dialler(httpcore2.AsyncNetworkBackend):
+    def __init__(self) -> None:
+        self.dialled: list[str] = []
+        self.names: list[str | None] = []
+
+    @override
+    async def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options: object = None,
+    ) -> httpcore2.AsyncNetworkStream:
+        self.dialled.append(host)
+        return Stream(self.names)
+
+
+async def test_a_host_that_rebinds_after_the_check_is_never_dialled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answers = iter([["93.184.215.14"], ["10.0.0.1"]])
+
+    async def rebinding(host: str, port: int) -> list[str]:
+        return next(answers)
+
+    dialler = Dialler()
+    monkeypatch.setattr(http_client, "NETWORK", dialler)
+    monkeypatch.setattr(http_client, "RESOLVER", rebinding)
+    answer = (await http_client.check(["http://rebind.example/"]))["http://rebind.example/"]
+    assert dialler.dialled == []
+    assert answer.error == "the address is not on the public internet"
+
+
+async def test_the_vetted_address_is_dialled_with_the_real_name_for_tls(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dialler = Dialler()
+    monkeypatch.setattr(http_client, "NETWORK", dialler)
+    answer = (await http_client.check(["https://county.example.gov/"]))[
+        "https://county.example.gov/"
+    ]
+    assert (answer.status, answer.body) == (200, "ok")
+    assert dialler.dialled == ["93.184.215.14"]
+    assert dialler.names == ["county.example.gov"]

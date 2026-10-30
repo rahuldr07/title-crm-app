@@ -3,10 +3,12 @@ import ipaddress
 import socket
 import time
 import zlib
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
+from typing import cast, override
 from urllib.parse import urljoin, urlsplit
 
+import httpcore2
 import httpx2
 import stamina
 import structlog
@@ -98,13 +100,47 @@ async def guard(url: str) -> None:
     port = parts.port if parts.port is not None else (443 if parts.scheme == "https" else 80)
     if not 1 <= port <= MAX_PORT:
         raise Refused("the port is not valid")
+    await approved(parts.hostname, port)
+
+
+async def approved(host: str, port: int) -> str:
     try:
         async with asyncio.timeout(DNS_TIMEOUT):
-            ips = await RESOLVER(parts.hostname, port)
+            ips = await RESOLVER(host, port)
     except OSError as error:
-        raise httpx2.ConnectError(f"cannot resolve {parts.hostname}") from error
+        raise httpx2.ConnectError(f"cannot resolve {host}") from error
     if not ips or not all(public(ip) for ip in ips):
         raise Refused("the address is not on the public internet")
+    return ips[0]
+
+
+NETWORK = cast("httpcore2.AsyncNetworkBackend", httpcore2.AnyIOBackend())
+
+
+class Pinned(httpcore2.AsyncNetworkBackend):
+    @override
+    async def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options: Iterable[httpcore2.SOCKET_OPTION] | None = None,
+    ) -> httpcore2.AsyncNetworkStream:
+        ip = await approved(host, port)
+        return await NETWORK.connect_tcp(ip, port, timeout, local_address, socket_options)
+
+    @override
+    async def sleep(self, seconds: float) -> None:
+        await NETWORK.sleep(seconds)
+
+
+class PinnedTransport(httpx2.AsyncHTTPTransport):
+    def __init__(self) -> None:
+        super().__init__()
+        self._pool = httpcore2.AsyncConnectionPool(
+            ssl_context=httpx2.create_ssl_context(), network_backend=Pinned()
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,7 +233,7 @@ async def check(
     everything = asyncio.Semaphore(overall)
     answers: dict[str, Fetched] = {}
     async with httpx2.AsyncClient(
-        transport=TRANSPORT,
+        transport=PinnedTransport() if TRANSPORT is None else TRANSPORT,
         timeout=TIMEOUT,
         follow_redirects=False,
         headers={"User-Agent": AGENT, "Accept-Encoding": "gzip, deflate"},
