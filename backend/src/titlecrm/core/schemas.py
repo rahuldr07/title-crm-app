@@ -77,8 +77,8 @@ Text = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$")]
 
 
 def not_bool(value: object) -> object:
-    if isinstance(value, bool):
-        raise ValueError("a whole number, not true or false")
+    if isinstance(value, bool | str):
+        raise ValueError("a whole number, not true, false or text")
     return value
 
 

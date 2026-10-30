@@ -278,7 +278,7 @@ class SignInPolicyUpdate(BaseModel):
 
 
 class SupportAccessCreate(BaseModel):
-    hours: Annotated[int, Field(ge=1, le=168, strict=True), NotBool] = 24
+    hours: Annotated[int, Field(ge=1, le=168), NotBool] = 24
     note: Annotated[Text, Field(max_length=500)] | None = None
 
 

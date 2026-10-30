@@ -1,11 +1,12 @@
 import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Annotated
 
 import pytest
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
-from titlecrm.core.schemas import Day, Instant, Money, MonthKey
+from titlecrm.core.schemas import Day, Instant, Money, MonthKey, NotBool
 
 
 class Sample(BaseModel):
@@ -98,3 +99,11 @@ def test_money_is_a_string_in_the_contract() -> None:
 def test_a_month_outside_the_supported_years_is_refused(month: str) -> None:
     with pytest.raises(ValidationError):
         parse(month=month)
+
+
+def test_a_whole_number_refuses_true_false_and_text_but_takes_a_whole_float() -> None:
+    Whole = TypeAdapter(Annotated[int, NotBool])
+    for wrong in (True, "4"):
+        with pytest.raises(ValidationError):
+            Whole.validate_python(wrong)
+    assert Whole.validate_python(59.0) == 59

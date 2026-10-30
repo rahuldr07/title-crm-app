@@ -106,8 +106,8 @@ class JobsOut(BaseModel):
 
 
 class JobsFilter(BaseModel):
-    before_id: Annotated[int, NotBool] | None = None
-    limit: Annotated[int, Field(ge=1, le=200), NotBool] = 200
+    before_id: int | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 200
 
 
 class PlatformEventOut(BaseModel):
