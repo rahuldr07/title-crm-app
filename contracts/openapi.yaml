@@ -27854,15 +27854,43 @@ paths:
       - payroll
       summary: List Settlements
       operationId: payroll_list_settlements
+      parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
+                type: array
                 items:
                   $ref: '#/components/schemas/SettlementOut'
-                type: array
                 title: Response Payroll List Settlements
         '400':
           description: Bad Request
@@ -40587,6 +40615,12 @@ components:
             format: date
           - type: 'null'
           title: Paid On
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
       type: object
       required:
       - id
@@ -40601,6 +40635,7 @@ components:
       - salary_in_run
       - approved_at
       - paid_on
+      - created_at
       title: SettlementOut
     SettlementPay:
       properties:

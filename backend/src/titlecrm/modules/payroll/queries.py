@@ -6,6 +6,8 @@ from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound, refused
+from titlecrm.core.orm import paged
+from titlecrm.core.schemas import Page
 from titlecrm.modules.payroll import loading, settling
 from titlecrm.modules.payroll.loading import (
     month_key,
@@ -330,10 +332,13 @@ async def my_payslip(ctx: RequestContext, payslip_id: UUID) -> PayslipOut:
     return await payslip_view(ctx, run, mine, found, loading.frame_of_row(found))
 
 
-async def settlements(ctx: RequestContext) -> list[SettlementOut]:
+async def settlements(ctx: RequestContext, wanted: Page) -> list[SettlementOut]:
     ctx.require("payroll.view")
+    query = select(Settlement)
     rows = list(
-        await ctx.db.scalars(select(Settlement).order_by(Settlement.last_working_on.desc()))
+        await ctx.db.scalars(
+            paged(query, Settlement.created_at, Settlement.id, wanted.cursor, wanted.limit)
+        )
     )
     names = {p.id: p.full_name for p in await payees(ctx, [r.staff_member_id for r in rows])}
     return [settlement_out(r, names.get(r.staff_member_id, "")) for r in rows]
@@ -357,6 +362,7 @@ async def settlement_preview(ctx: RequestContext, body: SettlementCreate) -> Set
         salary_in_run=in_run,
         approved_at=None,
         paid_on=None,
+        created_at=None,
     )
 
 

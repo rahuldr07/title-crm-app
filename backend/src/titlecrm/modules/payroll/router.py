@@ -5,6 +5,7 @@ import fastapi
 from fastapi import APIRouter, Response
 
 from titlecrm.core.dependencies import Command, Query
+from titlecrm.core.schemas import Page
 from titlecrm.modules.payroll import filing, queries, service
 from titlecrm.modules.payroll.schemas import (
     AdjustmentCreate,
@@ -189,8 +190,10 @@ async def form_138(body: Form138Filter, ctx: Command) -> Form138Out:
 
 
 @router.get("/settlements")
-async def list_settlements(ctx: Query) -> list[SettlementOut]:
-    return await queries.settlements(ctx)
+async def list_settlements(
+    wanted: Annotated[Page, fastapi.Query()], ctx: Query
+) -> list[SettlementOut]:
+    return await queries.settlements(ctx, wanted)
 
 
 @router.post("/settlements/preview")

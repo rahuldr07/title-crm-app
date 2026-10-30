@@ -363,6 +363,7 @@ class SettlementOut(BaseModel):
     salary_in_run: bool
     approved_at: Instant | None
     paid_on: date | None
+    created_at: Instant | None
 
 
 class SettlementPay(BaseModel):

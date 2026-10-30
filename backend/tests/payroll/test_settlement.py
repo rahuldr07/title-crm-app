@@ -227,6 +227,22 @@ async def test_an_active_person_cannot_be_settled_and_a_draft_can_be_discarded(
     assert http.get(SETTLE).json() == []
 
 
+async def test_the_settlement_list_pages_by_a_cursor(
+    served: Served, company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    early = await leaver(company_engine, tenant, payroll, date(2020, 1, 1), "Early Leaver")
+    late = await leaver(company_engine, tenant, payroll, date(2021, 1, 1), "Late Leaver")
+    sign_in(app, tenant, payroll.admin)
+    for who in (early, late):
+        assert http.post(f"{SETTLE}/add", json=body(who)).status_code == 201
+    first = http.get(SETTLE, params={"limit": 1}).json()
+    cursor = {"before_at": first[0]["created_at"], "before_id": first[0]["id"]}
+    rest = http.get(SETTLE, params=cursor).json()
+    assert [x["name"] for x in first + rest] == ["Late Leaver", "Early Leaver"]
+    assert problem(http.get(SETTLE, params={"before_at": first[0]["created_at"]}))[0] == 422
+
+
 async def test_a_leaver_is_left_out_of_the_pay_run_once_their_settlement_pays_the_salary(
     served: Served, company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
 ) -> None:

@@ -186,6 +186,7 @@ def settlement_out(row: Settlement, name: str) -> SettlementOut:
         salary_in_run=bool(row.outputs.get("salary_paid_in_run", False)),
         approved_at=row.approved_at,
         paid_on=row.paid_on,
+        created_at=row.created_at,
     )
 
 
