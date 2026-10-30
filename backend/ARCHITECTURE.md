@@ -370,7 +370,8 @@ In words:
 - Reads also run in a transaction, because the tenant setting lives only as long as one. A read
   endpoint uses a read-only transaction.
 - A long export does not hold a transaction while it streams. It runs as a job that writes a file
-  to storage, and the user downloads the file.
+  to storage, and the user downloads the file. A person holds at most five queued report exports;
+  one counts while its job is still waiting or running (`core.jobs.in_flight`), however old.
 - The session check (step 2) and the security log use their own short transactions, because their
   writes must survive the command's rollback: a failed login still counts. For the same reason
   password sign-in claims its failure counters, and step-up and unlock claim their session's

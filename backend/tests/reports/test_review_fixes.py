@@ -79,7 +79,7 @@ async def test_a_failing_export_job_marks_the_row_failed(
     assert "asha@k.example" not in caplog.text
 
 
-async def test_stale_queued_rows_do_not_count_toward_the_cap(
+async def test_exports_count_toward_the_cap_until_their_jobs_stop(
     served: Served, tenant: UUID, owner: Engine
 ) -> None:
     http = admin(served, tenant)
@@ -87,8 +87,16 @@ async def test_stale_queued_rows_do_not_count_toward_the_cap(
         assert http.post(f"{BASE}/exports/add", json={"kind": "aging"}).status_code == 202
     blocked = http.post(f"{BASE}/exports/add", json={"kind": "aging"})
     assert (blocked.status_code, blocked.json()["code"]) == (409, "reports.too_many_waiting")
+    jobs = text(
+        "UPDATE procrastinate.procrastinate_jobs SET status = :s WHERE args->>'tenant_id' = :t"
+    )
     with owner.begin() as db:
         db.execute(text("UPDATE report_exports SET created_at = now() - interval '1 hour'"))
+        db.execute(jobs, {"s": "doing", "t": str(tenant)})
+    blocked = http.post(f"{BASE}/exports/add", json={"kind": "aging"})
+    assert (blocked.status_code, blocked.json()["code"]) == (409, "reports.too_many_waiting")
+    with owner.begin() as db:
+        db.execute(jobs, {"s": "failed", "t": str(tenant)})
     assert http.post(f"{BASE}/exports/add", json={"kind": "aging"}).status_code == 202
 
 

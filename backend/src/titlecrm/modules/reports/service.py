@@ -4,7 +4,7 @@ from sqlalchemy import delete, func, select, text
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict
-from titlecrm.core.jobs import defer
+from titlecrm.core.jobs import defer, in_flight
 from titlecrm.modules.reports import builders, rules
 from titlecrm.modules.reports.models import ReportExport
 from titlecrm.modules.reports.presenting import present_export
@@ -27,7 +27,7 @@ async def create_export(ctx: RequestContext, body: ExportCreate) -> ExportOut:
         select(func.count()).where(
             ReportExport.requested_by_id == ctx.user_id,
             ReportExport.status == ExportStatus.QUEUED,
-            ReportExport.created_at > ctx.now - rules.QUEUED_STALE,
+            in_flight(RUN_JOB, "export_id", ReportExport.id),
         )
     )
     if (waiting or 0) >= rules.PENDING_MOST:

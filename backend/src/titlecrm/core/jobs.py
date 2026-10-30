@@ -16,7 +16,10 @@ from procrastinate.jobs import Job, Status
 from procrastinate.types import JSONValue
 from psycopg_pool import AsyncConnectionPool
 from pydantic import ConfigDict, validate_call
+from sqlalchemy import ColumnElement, String, column, exists, literal_column, table
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.orm import InstrumentedAttribute
 
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor
@@ -32,6 +35,13 @@ ENGINE: ContextVar[AsyncEngine | None] = ContextVar("jobs_engine", default=None)
 STALLED_AFTER_SECONDS = 120
 ERROR_LENGTH = 500
 ATTEMPTS: dict[str, int] = {}
+JOBS = table(
+    "procrastinate_jobs",
+    column("task_name"),
+    column("status"),
+    column("args", JSONB),
+    schema="procrastinate",
+)
 
 
 def _pool(**options: Any) -> AsyncConnectionPool:
@@ -165,6 +175,14 @@ async def defer(
             await app.job_manager.defer_job_async(job, connection=raw)
     except AlreadyEnqueued:
         log.info("job %s already queued under %s", name, queueing_lock)
+
+
+def in_flight(name: str, key: str, value: InstrumentedAttribute[Any]) -> ColumnElement[bool]:
+    return exists().where(
+        JOBS.c.task_name == name,
+        JOBS.c.status.in_([literal_column("'todo'"), literal_column("'doing'")]),
+        JOBS.c.args[key].astext == value.cast(String),
+    )
 
 
 async def retry_stalled(context: JobContext, timestamp: int) -> None:
