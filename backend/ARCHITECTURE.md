@@ -1412,7 +1412,9 @@ Permissions:
   `__init__.py` re-exports.
 - Grants and memberships change only through `POST /api/permissions/changes` (with
   `POST /api/permissions/changes/preview`, which runs the same code and always rolls back). It
-  needs `permissions.manage`, a step-up and a reason. It takes the advisory lock
+  needs `permissions.manage`, a step-up and a reason. A department membership edit is refused with
+  422 `permissions.department_via_staff`: departments change only through the staff edit, which
+  writes `department_members` and `staff_departments` together. It takes the advisory lock
   `permissions:<company>`, then reads the committed effective set and refuses with 403 if the
   caller no longer holds `permissions.manage` (a manager demoted while waiting cannot undo it),
   applies the edits in order inside a SAVEPOINT, reads the set again and refuses with 409

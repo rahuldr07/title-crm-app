@@ -157,6 +157,21 @@ async def test_the_preview_and_the_change_report_the_same_impact(
     assert previewed == ([(led, "payroll.approve")], [])
 
 
+async def test_a_department_membership_is_changed_through_the_staff_edit_not_here(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    who = await admin(company_engine, tenant)
+    department = await new_department(company_engine, tenant)
+    request = body(memberships=(member(who, "department", department, joined=True),))
+    before = written(owner, tenant)
+    ctx = await signed_in_as(company_engine, tenant, who)
+    for run in (preview, change):
+        with pytest.raises(Invalid) as refused:
+            await run(company_engine, ctx, request)
+        assert refused.value.code == "permissions.department_via_staff"
+    assert written(owner, tenant) == before
+
+
 async def test_a_change_writes_one_event_one_security_event_and_audit_rows_with_command_and_reason(
     company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:

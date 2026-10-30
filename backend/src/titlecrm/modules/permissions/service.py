@@ -11,7 +11,6 @@ from titlecrm.modules.permissions import rules
 from titlecrm.modules.permissions.membership import LOCK, default_role, effective, guarded
 from titlecrm.modules.permissions.models import (
     Capability,
-    DepartmentMember,
     Grant,
     PermissionEvent,
     Role,
@@ -86,6 +85,11 @@ async def _trial(ctx: RequestContext, change: PermissionChangeCreate, *, keep: b
         raise Invalid(
             "permissions.empty_change", "Name at least one grant or membership to change."
         )
+    if any(edit.kind is MemberOf.DEPARTMENT for edit in change.memberships):
+        raise Invalid(
+            "permissions.department_via_staff",
+            "Change a person's departments through the staff edit.",
+        )
     known = set(await ctx.db.scalars(select(Capability.key)))
     unknown = {
         f"grants.{index}.capability": "Not a capability."
@@ -135,25 +139,22 @@ async def _apply(ctx: RequestContext, change: PermissionChangeCreate) -> None:
                 )
             )
     for edit in change.memberships:
-        model, column = (
-            (RoleMember, RoleMember.role_id)
-            if edit.kind is MemberOf.ROLE
-            else (DepartmentMember, DepartmentMember.department_id)
-        )
         if edit.member:
             await ctx.db.execute(
-                pg_insert(model)
+                pg_insert(RoleMember)
                 .values(
                     id=uuid7(),
                     tenant_id=ctx.tenant_id,
                     account_id=edit.account_id,
-                    **{column.key: edit.subject_id},
+                    role_id=edit.subject_id,
                 )
                 .on_conflict_do_nothing()
             )
         else:
             await ctx.db.execute(
-                delete(model).where(model.account_id == edit.account_id, column == edit.subject_id)
+                delete(RoleMember).where(
+                    RoleMember.account_id == edit.account_id, RoleMember.role_id == edit.subject_id
+                )
             )
 
 
