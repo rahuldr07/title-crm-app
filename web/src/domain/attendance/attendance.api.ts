@@ -169,17 +169,17 @@ export interface CorrectionBody {
   reason: string
 }
 
-export const addCorrection = (body: CorrectionBody) => http.post('/attendance/corrections/add', body, { schema: z.string() })
+export const addCorrection = (body: CorrectionBody) => http.post('/attendance/corrections/add', body, { schema: Correction }).then((made) => made.id)
 export const decideCorrection = (id: string, decision: 'approved' | 'refused', note?: string) =>
   http.post(`/attendance/corrections/${id}/decide`, { decision, ...(note ? { note } : {}) })
 
 export const addOvertime = (body: { work_on: string; minutes: number; reason: string }) =>
-  http.post('/attendance/overtime/add', body, { schema: z.string() })
+  http.post('/attendance/overtime/add', body, { schema: Overtime }).then((made) => made.id)
 export const decideOvertime = (id: string, decision: 'approved' | 'refused', note?: string) =>
   http.post(`/attendance/overtime/${id}/decide`, { decision, ...(note ? { note } : {}) })
 
 export const addSwap = (body: { cover_staff_member_id: string; work_on: string; reason: string }) =>
-  http.post('/attendance/swaps/add', body, { schema: z.string() })
+  http.post('/attendance/swaps/add', body, { schema: Swap }).then((made) => made.id)
 export const respondSwap = (id: string, agree: boolean) => http.post(`/attendance/swaps/${id}/respond`, { agree })
 export const decideSwap = (id: string, decision: 'approved' | 'refused', note?: string) =>
   http.post(`/attendance/swaps/${id}/decide`, { decision, ...(note ? { note } : {}) })

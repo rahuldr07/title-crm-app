@@ -241,23 +241,24 @@ async def test_a_correction_adds_the_missing_punch_when_the_lead_approves(
                 reason="Forgot",
             ),
         )
+    assert (asked.kind, asked.decision, asked.can_decide) == ("missed_out", None, False)
     async with transaction(company_engine, acting(tenant, world["asha"], now)) as ctx:
         with pytest.raises(Forbidden) as own:
-            await service.decide_correction(ctx, asked, DecisionCreate(decision="approved"))
+            await service.decide_correction(ctx, asked.id, DecisionCreate(decision="approved"))
         assert own.value.code in {"permissions.missing", "permissions.own_request"}
     async with transaction(company_engine, acting(tenant, world["asha"], now, APPROVE)) as ctx:
         with pytest.raises(Forbidden) as self_decided:
-            await service.decide_correction(ctx, asked, DecisionCreate(decision="approved"))
+            await service.decide_correction(ctx, asked.id, DecisionCreate(decision="approved"))
         assert self_decided.value.code == "permissions.own_request"
     async with transaction(company_engine, acting(tenant, world["other_lead"], now)) as ctx:
         with pytest.raises(Forbidden) as elsewhere:
-            await service.decide_correction(ctx, asked, DecisionCreate(decision="approved"))
+            await service.decide_correction(ctx, asked.id, DecisionCreate(decision="approved"))
         assert elsewhere.value.code == "attendance.other_department"
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
-        await service.decide_correction(ctx, asked, DecisionCreate(decision="approved"))
+        await service.decide_correction(ctx, asked.id, DecisionCreate(decision="approved"))
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
         with pytest.raises(Conflict):
-            await service.decide_correction(ctx, asked, DecisionCreate(decision="refused"))
+            await service.decide_correction(ctx, asked.id, DecisionCreate(decision="refused"))
     found = await day_of(company_engine, tenant, world["asha"], world["asha"], MONDAY)
     assert (found.status, found.worked_minutes) == ("present", 540)
 
@@ -289,7 +290,7 @@ async def test_a_refused_correction_changes_nothing_and_an_admin_may_decide_any(
             )
     async with transaction(company_engine, acting(tenant, world["admin"], now)) as ctx:
         await service.decide_correction(
-            ctx, asked, DecisionCreate(decision="refused", note="No evidence")
+            ctx, asked.id, DecisionCreate(decision="refused", note="No evidence")
         )
     async with transaction(
         company_engine, acting(tenant, world["admin"], now), read_only=True
@@ -320,6 +321,7 @@ async def test_overtime_is_computed_against_the_shift_and_decided_by_the_departm
         claim = await service.claim_overtime(
             ctx, OvertimeCreate(work_on=MONDAY, minutes=90, reason="Big file")
         )
+        assert (claim.minutes, claim.computed_minutes, claim.can_decide) == (90, 90, False)
         with pytest.raises(Conflict) as dupe:
             await service.claim_overtime(
                 ctx, OvertimeCreate(work_on=MONDAY, minutes=30, reason="Again")
@@ -327,16 +329,16 @@ async def test_overtime_is_computed_against_the_shift_and_decided_by_the_departm
         assert dupe.value.code == "attendance.overtime_claimed"
     async with transaction(company_engine, acting(tenant, world["asha"], now, APPROVE)) as ctx:
         with pytest.raises(Forbidden) as own:
-            await service.decide_overtime(ctx, claim, DecisionCreate(decision="approved"))
+            await service.decide_overtime(ctx, claim.id, DecisionCreate(decision="approved"))
         assert own.value.code == "permissions.own_request"
     async with transaction(company_engine, acting(tenant, world["other_lead"], now)) as ctx:
         with pytest.raises(Forbidden) as elsewhere:
-            await service.decide_overtime(ctx, claim, DecisionCreate(decision="approved"))
+            await service.decide_overtime(ctx, claim.id, DecisionCreate(decision="approved"))
         assert elsewhere.value.code == "attendance.other_department"
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
         pending = await queries.overtime(ctx, True)
         assert [(o.minutes, o.computed_minutes, o.can_decide) for o in pending] == [(90, 90, True)]
-        await service.decide_overtime(ctx, claim, DecisionCreate(decision="approved"))
+        await service.decide_overtime(ctx, claim.id, DecisionCreate(decision="approved"))
     async with transaction(company_engine, acting(tenant, world["asha"], now)) as ctx:
         (mine,) = await queries.overtime(ctx)
         assert mine.decision == "approved"
@@ -355,10 +357,10 @@ async def test_a_lead_cannot_decide_their_own_overtime_even_in_their_department(
             ctx, OvertimeCreate(work_on=MONDAY, minutes=60, reason="Rush")
         )
         with pytest.raises(Forbidden) as own:
-            await service.decide_overtime(ctx, claim, DecisionCreate(decision="approved"))
+            await service.decide_overtime(ctx, claim.id, DecisionCreate(decision="approved"))
         assert own.value.code == "permissions.own_request"
     async with transaction(company_engine, acting(tenant, world["admin"], now)) as ctx:
-        await service.decide_overtime(ctx, claim, DecisionCreate(decision="approved"))
+        await service.decide_overtime(ctx, claim.id, DecisionCreate(decision="approved"))
 
 
 async def test_the_monthly_overtime_cap_is_enforced(
@@ -402,6 +404,11 @@ async def test_a_swap_needs_the_cover_to_agree_then_the_lead_moves_the_shifts(
             ctx,
             SwapCreate(cover_staff_member_id=world["ben"].member, work_on=MONDAY, reason="Wedding"),
         )
+        assert (swap.cover_staff_member_id, swap.cover_response, swap.can_decide) == (
+            world["ben"].member,
+            None,
+            False,
+        )
         with pytest.raises(Invalid):
             await service.request_swap(
                 ctx,
@@ -409,25 +416,25 @@ async def test_a_swap_needs_the_cover_to_agree_then_the_lead_moves_the_shifts(
             )
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
         with pytest.raises(Conflict) as early_call:
-            await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+            await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
         assert early_call.value.code == "attendance.cover_not_agreed"
     async with transaction(company_engine, acting(tenant, world["cara"], now)) as ctx:
         with pytest.raises(Problem):
-            await service.respond_to_swap(ctx, swap, SwapResponse(agree=True))
+            await service.respond_to_swap(ctx, swap.id, SwapResponse(agree=True))
     async with transaction(company_engine, acting(tenant, world["ben"], now)) as ctx:
-        await service.respond_to_swap(ctx, swap, SwapResponse(agree=True))
+        await service.respond_to_swap(ctx, swap.id, SwapResponse(agree=True))
     async with transaction(company_engine, acting(tenant, world["ben"], now, APPROVE)) as ctx:
         with pytest.raises(Forbidden) as party:
-            await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+            await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
         assert party.value.code == "permissions.own_request"
     async with transaction(company_engine, acting(tenant, world["other_lead"], now)) as ctx:
         with pytest.raises(Forbidden) as elsewhere:
-            await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+            await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
         assert elsewhere.value.code == "attendance.other_department"
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
         (pending,) = await queries.swaps(ctx, True)
         assert pending.can_decide is True
-        await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+        await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
     async with transaction(
         company_engine, acting(tenant, world["lead"], now), read_only=True
     ) as ctx:
@@ -451,10 +458,10 @@ async def test_a_cover_who_declines_closes_the_swap(
             SwapCreate(cover_staff_member_id=world["ben"].member, work_on=MONDAY, reason="Trip"),
         )
     async with transaction(company_engine, acting(tenant, world["ben"], now)) as ctx:
-        await service.respond_to_swap(ctx, swap, SwapResponse(agree=False))
+        await service.respond_to_swap(ctx, swap.id, SwapResponse(agree=False))
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
         with pytest.raises(Conflict):
-            await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+            await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
         assert await queries.swaps(ctx, True) == []
 
 
@@ -679,13 +686,13 @@ async def test_a_swap_across_departments_needs_an_approver_for_both(
             SwapCreate(cover_staff_member_id=world["cara"].member, work_on=MONDAY, reason="Trade"),
         )
     async with transaction(company_engine, acting(tenant, world["cara"], now)) as ctx:
-        await service.respond_to_swap(ctx, swap, SwapResponse(agree=True))
+        await service.respond_to_swap(ctx, swap.id, SwapResponse(agree=True))
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
         with pytest.raises(Forbidden) as one_side:
-            await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+            await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
         assert one_side.value.code == "attendance.other_department"
     async with transaction(company_engine, acting(tenant, world["admin"], now)) as ctx:
-        await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+        await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
 
 
 async def test_a_past_day_is_bad_input_to_ask_and_a_wrong_state_to_approve(
@@ -707,11 +714,11 @@ async def test_a_past_day_is_bad_input_to_ask_and_a_wrong_state_to_approve(
             SwapCreate(cover_staff_member_id=world["ben"].member, work_on=MONDAY, reason="Trip"),
         )
     async with transaction(company_engine, acting(tenant, world["ben"], now)) as ctx:
-        await service.respond_to_swap(ctx, swap, SwapResponse(agree=True))
+        await service.respond_to_swap(ctx, swap.id, SwapResponse(agree=True))
     later = moment(TUESDAY, 10)
     async with transaction(company_engine, acting(tenant, world["lead"], later)) as ctx:
         with pytest.raises(Conflict) as decided:
-            await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+            await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
     assert (asked.value.code, decided.value.code) == (
         "attendance.swap_past",
         "attendance.swap_expired",
@@ -730,10 +737,10 @@ async def test_a_swap_for_a_day_the_requester_has_no_shift_is_refused(
             SwapCreate(cover_staff_member_id=world["ben"].member, work_on=MONDAY, reason="Trade"),
         )
     async with transaction(company_engine, acting(tenant, world["ben"], now)) as ctx:
-        await service.respond_to_swap(ctx, swap, SwapResponse(agree=True))
+        await service.respond_to_swap(ctx, swap.id, SwapResponse(agree=True))
     async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
         with pytest.raises(Conflict) as none:
-            await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
+            await service.decide_swap(ctx, swap.id, DecisionCreate(decision="approved"))
     assert none.value.code == "attendance.swap_no_shift"
 
 

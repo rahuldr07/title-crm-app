@@ -208,12 +208,12 @@ export interface RequestBody {
 }
 
 export const previewRequest = (body: RequestBody) => http.post('/leave/preview', body, { schema: Preview })
-export const addRequest = (body: RequestBody & { reason: string }) => http.post('/leave/requests/add', body, { schema: z.string() })
+export const addRequest = (body: RequestBody & { reason: string }) => http.post('/leave/requests/add', body, { schema: Request }).then((made) => made.id)
 export const decideRequest = (id: string, decision: 'approved' | 'declined', note?: string) =>
   http.post(`/leave/requests/${id}/decide`, { decision, ...(note ? { note } : {}) })
 export const cancelRequest = (id: string) => http.post(`/leave/requests/${id}/cancel`)
 export const claimCompOff = (work_on: string, reason?: string) =>
-  http.post('/leave/comp-offs/claim', { work_on, ...(reason ? { reason } : {}) }, { schema: z.string() })
+  http.post('/leave/comp-offs/claim', { work_on, ...(reason ? { reason } : {}) }, { schema: CompOff }).then((made) => made.id)
 export const decideCompOff = (id: string, decision: 'approved' | 'declined', note?: string) =>
   http.post(`/leave/comp-offs/${id}/decide`, { decision, ...(note ? { note } : {}) })
 
@@ -238,4 +238,4 @@ export const retireType = (id: string) => http.post(`/leave/types/${id}/retire`)
 export const changePolicy = (body: WireLeavePolicy) => http.post('/leave/policy/change', body, { schema: Policy })
 export const setCoverRule = (body: { department_id: string; minimum_cover?: number; cover_mode?: CoverModeCode }) => http.post('/leave/cover-rules/set', body)
 export const addAdjustment = (body: { staff_member_id: string; leave_type_id: string; effective_on: string; days: string; reason: string }) =>
-  http.post('/leave/adjustments/add', body, { schema: z.string() })
+  http.post('/leave/adjustments/add', body, { schema: z.object({ id: z.string() }) }).then((made) => made.id)

@@ -148,7 +148,7 @@ async def list_corrections(ctx: Query, pending: bool = False) -> list[Correction
 
 
 @router.post("/corrections/add", status_code=201)
-async def request_correction(body: CorrectionCreate, ctx: Command) -> UUID:
+async def request_correction(body: CorrectionCreate, ctx: Command) -> CorrectionOut:
     return await service.request_correction(ctx, body)
 
 
@@ -163,7 +163,7 @@ async def list_overtime(ctx: Query, pending: bool = False) -> list[OvertimeOut]:
 
 
 @router.post("/overtime/add", status_code=201)
-async def claim_overtime(body: OvertimeCreate, ctx: Command) -> UUID:
+async def claim_overtime(body: OvertimeCreate, ctx: Command) -> OvertimeOut:
     return await service.claim_overtime(ctx, body)
 
 
@@ -178,7 +178,7 @@ async def list_swaps(ctx: Query, pending: bool = False) -> list[SwapOut]:
 
 
 @router.post("/swaps/add", status_code=201)
-async def request_swap(body: SwapCreate, ctx: Command) -> UUID:
+async def request_swap(body: SwapCreate, ctx: Command) -> SwapOut:
     return await service.request_swap(ctx, body)
 
 

@@ -99,6 +99,25 @@ async def test_balances_are_accrued_less_taken_with_carry_forward(
     assert (taken.pending, taken.taken, taken.left) == (D(0), D(3), D("16.50"))
 
 
+async def test_a_new_request_comes_back_whole(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    kinds = await type_ids(company_engine, tenant, who(world, "admin"))
+    asha = who(world, "asha")
+    body = RequestCreate(
+        leave_type_id=kinds["paid"].id, starts_on=MONDAY, ends_on=TUESDAY, reason="Trip"
+    )
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        made = await service.create_request(ctx, body)
+    assert (made.type_name, made.days, made.status, made.can_cancel, made.can_decide) == (
+        kinds["paid"].name,
+        D(2),
+        "waiting",
+        True,
+        False,
+    )
+
+
 async def test_the_balance_follows_the_quota_and_the_year_start_setting(
     company_engine: AsyncEngine, tenant: UUID, world: World
 ) -> None:
@@ -123,7 +142,7 @@ async def test_adjustments_are_append_only_and_change_the_balance(
     admin, asha = who(world, "admin"), who(world, "asha")
     kinds = await type_ids(company_engine, tenant, admin)
     async with transaction(company_engine, at(tenant, admin)) as ctx:
-        await service.add_adjustment(
+        made = await service.add_adjustment(
             ctx,
             AdjustmentCreate(
                 staff_member_id=asha.member,
@@ -133,6 +152,11 @@ async def test_adjustments_are_append_only_and_change_the_balance(
                 reason="Joining bonus",
             ),
         )
+    assert (made.staff_member_id, made.days, made.created_by_id) == (
+        asha.member,
+        D("2.5"),
+        admin.account,
+    )
     assert (await balance(company_engine, tenant, asha, asha, "paid")).earned == D(13)
     with owner.connect() as db:
         grants = db.execute(
@@ -517,7 +541,9 @@ async def test_comp_offs_are_earned_from_rest_day_work_and_spent_by_requests(
         (worked_on, "rest_day", 540, D(1))
     ]
     async with transaction(company_engine, at(tenant, asha)) as ctx:
-        claim = await service.claim_comp_off(ctx, CompClaim(work_on=worked_on))
+        claimed = await service.claim_comp_off(ctx, CompClaim(work_on=worked_on))
+    claim = claimed.id
+    assert (claimed.status, claimed.days, claimed.can_decide) == ("waiting", D(1), False)
     assert (await balance(company_engine, tenant, asha, asha, "comp_off")).left == D(0)
     async with transaction(company_engine, at(tenant, asha)) as ctx:
         with pytest.raises(Conflict) as twice:
@@ -561,14 +587,14 @@ async def test_comp_offs_come_from_holidays_and_approved_overtime_and_lapse(
         before = await queries.comp_off_eligible(ctx)
     assert [(e.work_on, e.kind, e.days) for e in before] == [(holiday_on, "holiday", D("0.5"))]
     async with transaction(company_engine, at(tenant, lead)) as ctx:
-        await attendance.decide_overtime(ctx, claim, AttendanceDecision(decision="approved"))
+        await attendance.decide_overtime(ctx, claim.id, AttendanceDecision(decision="approved"))
     async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
         after = await queries.comp_off_eligible(ctx)
     assert [(e.work_on, e.kind) for e in after] == [(holiday_on, "holiday")]
     async with transaction(company_engine, at(tenant, asha)) as ctx:
         made = await service.claim_comp_off(ctx, CompClaim(work_on=holiday_on))
     async with transaction(company_engine, at(tenant, lead)) as ctx:
-        await service.decide_comp_off(ctx, made, DecisionCreate(decision="approved"))
+        await service.decide_comp_off(ctx, made.id, DecisionCreate(decision="approved"))
     later = NOW + timedelta(days=70)
     async with transaction(company_engine, at(tenant, asha, later), read_only=True) as ctx:
         lapsed = await queries.balances(ctx, asha.member)
@@ -828,7 +854,7 @@ async def test_comp_off_grants_that_expire_before_the_leave_date_do_not_count(
     async with transaction(company_engine, at(tenant, asha)) as ctx:
         claim = await service.claim_comp_off(ctx, CompClaim(work_on=worked_on))
     async with transaction(company_engine, at(tenant, lead)) as ctx:
-        await service.decide_comp_off(ctx, claim, DecisionCreate(decision="approved"))
+        await service.decide_comp_off(ctx, claim.id, DecisionCreate(decision="approved"))
     inside = await preview(company_engine, tenant, asha, kinds["comp_off"], date(2026, 11, 2))
     outside = await preview(company_engine, tenant, asha, kinds["comp_off"], date(2026, 12, 14))
     assert (inside.available, inside.unpaid_days) == (D(1), D(0))

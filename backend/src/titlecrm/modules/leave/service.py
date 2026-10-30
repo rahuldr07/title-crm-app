@@ -16,7 +16,9 @@ from titlecrm.modules.leave import rules
 from titlecrm.modules.leave.loading import (
     Ask,
     Look,
+    Viewer,
     booked_for,
+    comp_off_out,
     decider_of,
     live_type,
     lock_person,
@@ -26,6 +28,7 @@ from titlecrm.modules.leave.loading import (
     policy_out,
     policy_row,
     policy_spec,
+    request_out,
     resequence_unpaid,
     scene,
     type_in_use,
@@ -42,12 +45,15 @@ from titlecrm.modules.leave.models import (
 )
 from titlecrm.modules.leave.schemas import (
     AdjustmentCreate,
+    AdjustmentOut,
     CompClaim,
+    CompOffOut,
     CoverRuleSet,
     DecisionCreate,
     PolicyOut,
     PolicyUpdate,
     RequestCreate,
+    RequestOut,
     TypeCreate,
     TypeOut,
     TypeUpdate,
@@ -213,7 +219,7 @@ async def set_cover_rule(ctx: RequestContext, body: CoverRuleSet) -> None:
     )
 
 
-async def add_adjustment(ctx: RequestContext, body: AdjustmentCreate) -> UUID:
+async def add_adjustment(ctx: RequestContext, body: AdjustmentCreate) -> AdjustmentOut:
     ctx.require("leave.manage")
     await ctx.set_command("leave.add_adjustment")
     who = await person(ctx, body.staff_member_id)
@@ -233,7 +239,7 @@ async def add_adjustment(ctx: RequestContext, body: AdjustmentCreate) -> UUID:
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    return made.id
+    return AdjustmentOut.model_validate(made, from_attributes=True)
 
 
 async def _lock_for(ctx: RequestContext, who: Colleague) -> None:
@@ -242,7 +248,7 @@ async def _lock_for(ctx: RequestContext, who: Colleague) -> None:
     await lock_person(ctx, who.id)
 
 
-async def create_request(ctx: RequestContext, body: RequestCreate) -> UUID:
+async def create_request(ctx: RequestContext, body: RequestCreate) -> RequestOut:
     ctx.require("leave.request")
     await ctx.set_command("leave.create_request")
     mine = await person(ctx, await my_member(ctx))
@@ -286,7 +292,8 @@ async def create_request(ctx: RequestContext, body: RequestCreate) -> UUID:
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    return made.id
+    _, today = await zone_and_today(ctx)
+    return request_out(made, mine, kind.name, Viewer(None, mine.id, today))
 
 
 async def _decidable(
@@ -364,7 +371,7 @@ async def cancel_request(ctx: RequestContext, request_id: UUID) -> None:
         await _queue_replacement(ctx, subject.id, found.starts_on, found.ends_on)
 
 
-async def claim_comp_off(ctx: RequestContext, body: CompClaim) -> UUID:
+async def claim_comp_off(ctx: RequestContext, body: CompClaim) -> CompOffOut:
     ctx.require("leave.request")
     await ctx.set_command("leave.claim_comp_off")
     mine = await person(ctx, await my_member(ctx))
@@ -423,7 +430,7 @@ async def claim_comp_off(ctx: RequestContext, body: CompClaim) -> UUID:
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    return made.id
+    return comp_off_out(made, mine, None)
 
 
 async def decide_comp_off(ctx: RequestContext, comp_id: UUID, body: DecisionCreate) -> None:

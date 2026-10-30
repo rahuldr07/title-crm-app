@@ -200,7 +200,7 @@ async def exceptions(seed: Seeder, who: list[str], starts: dict[str, tuple[str, 
                 seed.admin,
                 seed.anchor,
                 attendance_service.decide_correction,
-                correction,
+                correction.id,
                 build(DecisionCreate, decision="approved"),
             )
     if len(who) <= COVER_PERSON:
@@ -220,7 +220,7 @@ async def exceptions(seed: Seeder, who: list[str], starts: dict[str, tuple[str, 
         seed.accounts[who[COVER_PERSON]],
         seed.anchor,
         attendance_service.respond_to_swap,
-        swap,
+        swap.id,
         build(SwapResponse, agree=True),
     )
     seed.counts["swaps"] += 1

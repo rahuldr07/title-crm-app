@@ -19367,9 +19367,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
-                format: uuid
-                title: Response Attendance Request Correction
+                $ref: '#/components/schemas/CorrectionOut'
         '400':
           description: Bad Request
           content:
@@ -19615,9 +19613,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
-                format: uuid
-                title: Response Attendance Claim Overtime
+                $ref: '#/components/schemas/OvertimeOut'
         '400':
           description: Bad Request
           content:
@@ -19863,9 +19859,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
-                format: uuid
-                title: Response Attendance Request Swap
+                $ref: '#/components/schemas/SwapOut'
         '400':
           description: Bad Request
           content:
@@ -21393,9 +21387,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
-                format: uuid
-                title: Response Leave Add Adjustment
+                $ref: '#/components/schemas/titlecrm__modules__leave__schemas__AdjustmentOut'
         '400':
           description: Bad Request
           content:
@@ -21672,9 +21664,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
-                format: uuid
-                title: Response Leave Create Request
+                $ref: '#/components/schemas/titlecrm__modules__leave__schemas__RequestOut'
         '400':
           description: Bad Request
           content:
@@ -22237,9 +22227,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
-                format: uuid
-                title: Response Leave Claim Comp Off
+                $ref: '#/components/schemas/CompOffOut'
         '400':
           description: Bad Request
           content:
@@ -26765,7 +26753,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdjustmentOut'
+                $ref: '#/components/schemas/titlecrm__modules__payroll__schemas__AdjustmentOut'
         '400':
           description: Bad Request
           content:
@@ -30890,36 +30878,6 @@ components:
       - occurred_at
       - created_by_id
       title: ActivityOut
-    AdjustmentOut:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        staff_member_id:
-          type: string
-          format: uuid
-          title: Staff Member Id
-        kind:
-          type: string
-          title: Kind
-        label:
-          type: string
-          title: Label
-        amount:
-          type: string
-          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
-          title: Amount
-          examples:
-          - '13945.90'
-      type: object
-      required:
-      - id
-      - staff_member_id
-      - kind
-      - label
-      - amount
-      title: AdjustmentOut
     AlertKind:
       type: string
       enum:
@@ -39929,7 +39887,7 @@ components:
           title: Checks
         adjustments:
           items:
-            $ref: '#/components/schemas/AdjustmentOut'
+            $ref: '#/components/schemas/titlecrm__modules__payroll__schemas__AdjustmentOut'
           type: array
           title: Adjustments
       type: object
@@ -43033,6 +42991,54 @@ components:
       - days
       - reason
       title: AdjustmentCreate
+    titlecrm__modules__leave__schemas__AdjustmentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        leave_type_id:
+          type: string
+          format: uuid
+          title: Leave Type Id
+        effective_on:
+          type: string
+          format: date
+          title: Effective On
+        days:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Days
+        reason:
+          type: string
+          title: Reason
+        created_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Created By Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - staff_member_id
+      - leave_type_id
+      - effective_on
+      - days
+      - reason
+      - created_by_id
+      - created_at
+      title: AdjustmentOut
     titlecrm__modules__leave__schemas__DecisionCreate:
       properties:
         decision:
@@ -43700,6 +43706,36 @@ components:
       - label
       - amount
       title: AdjustmentCreate
+    titlecrm__modules__payroll__schemas__AdjustmentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        kind:
+          type: string
+          title: Kind
+        label:
+          type: string
+          title: Label
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - id
+      - staff_member_id
+      - kind
+      - label
+      - amount
+      title: AdjustmentOut
     titlecrm__modules__payroll__schemas__CostOut:
       properties:
         month:

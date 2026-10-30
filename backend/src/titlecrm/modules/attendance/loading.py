@@ -13,14 +13,25 @@ from titlecrm.core.errors import Invalid, NotFound
 from titlecrm.modules.attendance import rules
 from titlecrm.modules.attendance.models import (
     AttendanceSettings,
+    Correction,
     LateReview,
+    OvertimeClaim,
     Punch,
     RosterDay,
     RosterEntry,
     Shift,
+    ShiftSwap,
     Site,
 )
-from titlecrm.modules.attendance.schemas import DayOut, PunchOut, ShiftOut, SiteOut
+from titlecrm.modules.attendance.schemas import (
+    CorrectionOut,
+    DayOut,
+    OvertimeOut,
+    PunchOut,
+    ShiftOut,
+    SiteOut,
+    SwapOut,
+)
 from titlecrm.modules.company import staff_holidays, staff_zone
 from titlecrm.modules.permissions import departments_of
 from titlecrm.modules.staff import Colleague, colleagues, member_of_account
@@ -283,4 +294,72 @@ def punch_out(row: Punch) -> PunchOut:
         site_id=row.site_id,
         flag_reason=row.flag_reason,
         located=row.latitude is not None,
+    )
+
+
+def parties(*people: Colleague) -> list[UUID]:
+    return [p.id for p in people] + [p.account_id for p in people if p.account_id]
+
+
+def _allowed(decider: rules.Decider | None, subject: Colleague, *others: Colleague) -> bool:
+    return (
+        decider is not None
+        and rules.check_decider(decider, parties(subject, *others), subject.department_ids) is None
+    )
+
+
+def correction_out(row: Correction, who: Colleague, decider: rules.Decider | None) -> CorrectionOut:
+    return CorrectionOut(
+        id=row.id,
+        staff_member_id=row.staff_member_id,
+        full_name=who.full_name,
+        work_on=row.work_on,
+        kind=row.kind,
+        claimed_in_at=row.claimed_in_at,
+        claimed_out_at=row.claimed_out_at,
+        reason=row.reason,
+        decision=row.decision,
+        decided_at=row.decided_at,
+        decided_by_id=row.decided_by_id,
+        decision_note=row.decision_note,
+        can_decide=row.decision is None and _allowed(decider, who),
+    )
+
+
+def overtime_out(row: OvertimeClaim, who: Colleague, decider: rules.Decider | None) -> OvertimeOut:
+    return OvertimeOut(
+        id=row.id,
+        staff_member_id=row.staff_member_id,
+        full_name=who.full_name,
+        work_on=row.work_on,
+        minutes=row.minutes,
+        computed_minutes=row.computed_minutes,
+        reason=row.reason,
+        decision=row.decision,
+        decided_at=row.decided_at,
+        decided_by_id=row.decided_by_id,
+        decision_note=row.decision_note,
+        can_decide=row.decision is None and _allowed(decider, who),
+    )
+
+
+def swap_out(
+    row: ShiftSwap, who: Colleague, cover: Colleague, decider: rules.Decider | None
+) -> SwapOut:
+    agreed = row.cover_response is not None and row.cover_response.value == "agreed"
+    return SwapOut(
+        id=row.id,
+        requester_staff_member_id=who.id,
+        requester_name=who.full_name,
+        cover_staff_member_id=cover.id,
+        cover_name=cover.full_name,
+        work_on=row.work_on,
+        reason=row.reason,
+        cover_response=row.cover_response.value if row.cover_response else None,
+        cover_responded_at=row.cover_responded_at,
+        decision=row.decision,
+        decided_at=row.decided_at,
+        decided_by_id=row.decided_by_id,
+        decision_note=row.decision_note,
+        can_decide=row.decision is None and agreed and _allowed(decider, who, cover),
     )

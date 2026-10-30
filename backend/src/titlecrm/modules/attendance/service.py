@@ -12,15 +12,18 @@ from titlecrm.modules.attendance import rules
 from titlecrm.modules.attendance.loading import (
     compute_days,
     config,
+    correction_out,
     decider_of,
     live_sites,
     lock_person,
     my_member,
+    overtime_out,
     person,
     punch_out,
     shift_out,
     site_out,
     slots_for,
+    swap_out,
     work_day_for,
     zone_and_today,
 )
@@ -42,11 +45,13 @@ from titlecrm.modules.attendance.models import (
 )
 from titlecrm.modules.attendance.schemas import (
     CorrectionCreate,
+    CorrectionOut,
     DecisionCreate,
     EntrySet,
     LateReasonCreate,
     LateWaive,
     OvertimeCreate,
+    OvertimeOut,
     PatternSet,
     PunchCreate,
     PunchOut,
@@ -59,6 +64,7 @@ from titlecrm.modules.attendance.schemas import (
     SiteOut,
     SiteUpdate,
     SwapCreate,
+    SwapOut,
     SwapResponse,
 )
 from titlecrm.modules.staff import Colleague
@@ -335,7 +341,7 @@ async def _check_against_punches(
         )
 
 
-async def request_correction(ctx: RequestContext, body: CorrectionCreate) -> UUID:
+async def request_correction(ctx: RequestContext, body: CorrectionCreate) -> CorrectionOut:
     ctx.require("attendance.punch")
     await ctx.set_command("attendance.request_correction")
     member = await my_member(ctx)
@@ -377,7 +383,7 @@ async def request_correction(ctx: RequestContext, body: CorrectionCreate) -> UUI
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    return made.id
+    return correction_out(made, await person(ctx, member), None)
 
 
 async def _check_decision(
@@ -441,7 +447,7 @@ async def decide_correction(ctx: RequestContext, correction_id: UUID, body: Deci
     await ctx.db.flush()
 
 
-async def claim_overtime(ctx: RequestContext, body: OvertimeCreate) -> UUID:
+async def claim_overtime(ctx: RequestContext, body: OvertimeCreate) -> OvertimeOut:
     ctx.require("attendance.punch")
     await ctx.set_command("attendance.claim_overtime")
     member = await my_member(ctx)
@@ -491,7 +497,7 @@ async def claim_overtime(ctx: RequestContext, body: OvertimeCreate) -> UUID:
         made.decision_note = "Approval is not required."
     ctx.db.add(made)
     await ctx.db.flush()
-    return made.id
+    return overtime_out(made, await person(ctx, member), None)
 
 
 async def decide_overtime(ctx: RequestContext, claim_id: UUID, body: DecisionCreate) -> None:
@@ -512,7 +518,7 @@ async def decide_overtime(ctx: RequestContext, claim_id: UUID, body: DecisionCre
     await ctx.db.flush()
 
 
-async def request_swap(ctx: RequestContext, body: SwapCreate) -> UUID:
+async def request_swap(ctx: RequestContext, body: SwapCreate) -> SwapOut:
     ctx.require("attendance.punch")
     await ctx.set_command("attendance.request_swap")
     member = await my_member(ctx)
@@ -541,7 +547,7 @@ async def request_swap(ctx: RequestContext, body: SwapCreate) -> UUID:
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    return made.id
+    return swap_out(made, await person(ctx, member), cover, None)
 
 
 async def respond_to_swap(ctx: RequestContext, swap_id: UUID, body: SwapResponse) -> None:

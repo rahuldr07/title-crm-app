@@ -10,16 +10,19 @@ from titlecrm.core.errors import Forbidden
 from titlecrm.modules.attendance import rules
 from titlecrm.modules.attendance.loading import (
     compute_days,
+    correction_out,
     day_out,
     decider_of,
     late_reviews,
     live_sites,
     my_member,
+    overtime_out,
     people_by_id,
     punch_out,
     shift_out,
     site_out,
     slots_for,
+    swap_out,
     visible_people,
     zone_and_today,
 )
@@ -214,18 +217,6 @@ async def late_logins(ctx: RequestContext, wanted: DayFilter) -> list[LateOut]:
     return out
 
 
-async def _can_decide(ctx: RequestContext, capability: str) -> tuple[rules.Decider | None, bool]:
-    if capability not in ctx.capabilities:
-        return None, False
-    return await decider_of(ctx), True
-
-
-def _allowed(decider: rules.Decider | None, parties: list[UUID], subject: Colleague | None) -> bool:
-    if decider is None or subject is None:
-        return False
-    return rules.check_decider(decider, parties, subject.department_ids) is None
-
-
 async def _own_or_all(
     ctx: RequestContext, capability: str
 ) -> tuple[list[UUID], rules.Decider | None]:
@@ -247,28 +238,7 @@ async def corrections(ctx: RequestContext, pending: bool = False) -> list[Correc
         query = query.where(Correction.decision.is_(None))
     rows = list(await ctx.db.scalars(query.order_by(Correction.created_at.desc(), Correction.id)))
     people = await people_by_id(ctx, {r.staff_member_id for r in rows})
-    out: list[CorrectionOut] = []
-    for r in rows:
-        who = people[r.staff_member_id]
-        parties = [who.id, *([who.account_id] if who.account_id else [])]
-        out.append(
-            CorrectionOut(
-                id=r.id,
-                staff_member_id=r.staff_member_id,
-                full_name=who.full_name,
-                work_on=r.work_on,
-                kind=r.kind,
-                claimed_in_at=r.claimed_in_at,
-                claimed_out_at=r.claimed_out_at,
-                reason=r.reason,
-                decision=r.decision,
-                decided_at=r.decided_at,
-                decided_by_id=r.decided_by_id,
-                decision_note=r.decision_note,
-                can_decide=r.decision is None and _allowed(decider, parties, who),
-            )
-        )
-    return out
+    return [correction_out(r, people[r.staff_member_id], decider) for r in rows]
 
 
 async def overtime(ctx: RequestContext, pending: bool = False) -> list[OvertimeOut]:
@@ -281,27 +251,7 @@ async def overtime(ctx: RequestContext, pending: bool = False) -> list[OvertimeO
         await ctx.db.scalars(query.order_by(OvertimeClaim.created_at.desc(), OvertimeClaim.id))
     )
     people = await people_by_id(ctx, {r.staff_member_id for r in rows})
-    out: list[OvertimeOut] = []
-    for r in rows:
-        who = people[r.staff_member_id]
-        parties = [who.id, *([who.account_id] if who.account_id else [])]
-        out.append(
-            OvertimeOut(
-                id=r.id,
-                staff_member_id=r.staff_member_id,
-                full_name=who.full_name,
-                work_on=r.work_on,
-                minutes=r.minutes,
-                computed_minutes=r.computed_minutes,
-                reason=r.reason,
-                decision=r.decision,
-                decided_at=r.decided_at,
-                decided_by_id=r.decided_by_id,
-                decision_note=r.decision_note,
-                can_decide=r.decision is None and _allowed(decider, parties, who),
-            )
-        )
-    return out
+    return [overtime_out(r, people[r.staff_member_id], decider) for r in rows]
 
 
 async def swaps(ctx: RequestContext, pending: bool = False) -> list[SwapOut]:
@@ -318,33 +268,10 @@ async def swaps(ctx: RequestContext, pending: bool = False) -> list[SwapOut]:
     rows = list(await ctx.db.scalars(query.order_by(ShiftSwap.created_at.desc(), ShiftSwap.id)))
     wanted = {r.requester_staff_member_id for r in rows} | {r.cover_staff_member_id for r in rows}
     people = await people_by_id(ctx, wanted)
-    out: list[SwapOut] = []
-    for r in rows:
-        who, cover = people[r.requester_staff_member_id], people[r.cover_staff_member_id]
-        parties = [who.id, cover.id]
-        parties += [p.account_id for p in (who, cover) if p.account_id]
-        out.append(
-            SwapOut(
-                id=r.id,
-                requester_staff_member_id=who.id,
-                requester_name=who.full_name,
-                cover_staff_member_id=cover.id,
-                cover_name=cover.full_name,
-                work_on=r.work_on,
-                reason=r.reason,
-                cover_response=r.cover_response.value if r.cover_response else None,
-                cover_responded_at=r.cover_responded_at,
-                decision=r.decision,
-                decided_at=r.decided_at,
-                decided_by_id=r.decided_by_id,
-                decision_note=r.decision_note,
-                can_decide=r.decision is None
-                and r.cover_response is not None
-                and r.cover_response.value == "agreed"
-                and _allowed(decider, parties, who),
-            )
-        )
-    return out
+    return [
+        swap_out(r, people[r.requester_staff_member_id], people[r.cover_staff_member_id], decider)
+        for r in rows
+    ]
 
 
 async def available_on(

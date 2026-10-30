@@ -350,3 +350,14 @@ class AdjustmentCreate(BaseModel):
         if self.days == 0:
             raise ValueError("an adjustment of nothing changes nothing")
         return self
+
+
+class AdjustmentOut(BaseModel):
+    id: UUID
+    staff_member_id: UUID
+    leave_type_id: UUID
+    effective_on: date
+    days: Decimal
+    reason: str
+    created_by_id: UUID | None
+    created_at: AwareDatetime

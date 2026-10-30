@@ -23,6 +23,7 @@ from titlecrm.modules.leave.models import (
 )
 from titlecrm.modules.leave.schemas import (
     BalanceOut,
+    CompOffOut,
     CoverOut,
     PolicyOut,
     PreviewOut,
@@ -438,6 +439,28 @@ async def type_names(ctx: RequestContext) -> dict[UUID, str]:
 
 def parties_of(who: Colleague) -> list[UUID]:
     return [who.id, *([who.account_id] if who.account_id else [])]
+
+
+def comp_off_out(row: CompOff, who: Colleague, decider: rules.Decider | None) -> CompOffOut:
+    allowed = (
+        decider is not None
+        and rules.check_decider(decider, parties_of(who), who.department_ids) is None
+    )
+    return CompOffOut(
+        id=row.id,
+        staff_member_id=who.id,
+        full_name=who.full_name,
+        work_on=row.work_on,
+        kind=row.kind,
+        worked_minutes=row.worked_minutes,
+        days=row.days,
+        reason=row.reason,
+        status=row.status,
+        expires_on=row.expires_on,
+        decided_at=row.decided_at,
+        decision_note=row.decision_note,
+        can_decide=row.status == "waiting" and allowed,
+    )
 
 
 def request_out(row: LeaveRequest, who: Colleague, type_name: str, viewer: Viewer) -> RequestOut:

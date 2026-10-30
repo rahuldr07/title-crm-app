@@ -20,11 +20,11 @@ from titlecrm.modules.leave.loading import (
     balance_of,
     balance_out,
     booked_for,
+    comp_off_out,
     cover_rules,
     decider_of,
     live_type,
     my_member,
-    parties_of,
     person,
     policy_out,
     policy_row,
@@ -277,31 +277,7 @@ async def comp_offs(ctx: RequestContext, pending: bool = False) -> list[CompOffO
         query = query.where(CompOff.status == "waiting")
     rows = list(await ctx.db.scalars(query.order_by(CompOff.work_on.desc(), CompOff.id)))
     decider = await decider_of(ctx) if "leave.approve" in ctx.capabilities else None
-    out: list[CompOffOut] = []
-    for r in rows:
-        who = by_id[r.staff_member_id]
-        allowed = (
-            decider is not None
-            and rules.check_decider(decider, parties_of(who), who.department_ids) is None
-        )
-        out.append(
-            CompOffOut(
-                id=r.id,
-                staff_member_id=who.id,
-                full_name=who.full_name,
-                work_on=r.work_on,
-                kind=r.kind,
-                worked_minutes=r.worked_minutes,
-                days=r.days,
-                reason=r.reason,
-                status=r.status,
-                expires_on=r.expires_on,
-                decided_at=r.decided_at,
-                decision_note=r.decision_note,
-                can_decide=r.status == "waiting" and allowed,
-            )
-        )
-    return out
+    return [comp_off_out(r, by_id[r.staff_member_id], decider) for r in rows]
 
 
 async def comp_off_eligible(ctx: RequestContext) -> list[EligibleOut]:

@@ -59,7 +59,7 @@ async def test_unpaid_leave_absence_and_approved_overtime_flow_into_the_payslip(
             ctx, OvertimeCreate(work_on=date(2026, 10, 5), minutes=90, reason="Big file")
         )
     async with transaction(company_engine, ctx_for(tenant, approver, now)) as ctx:
-        await attendance.decide_overtime(ctx, claim, DecisionCreate(decision="approved"))
+        await attendance.decide_overtime(ctx, claim.id, DecisionCreate(decision="approved"))
 
     sign_in(app, tenant, payroll.admin)
     run = make_run(http)
@@ -107,7 +107,7 @@ async def test_overtime_rate_is_frozen_at_approval_even_if_settings_change_after
             ctx, OvertimeCreate(work_on=date(2026, 10, 5), minutes=60, reason="File")
         )
     async with transaction(company_engine, ctx_for(tenant, approver, now)) as ctx:
-        await attendance.decide_overtime(ctx, claim, DecisionCreate(decision="approved"))
+        await attendance.decide_overtime(ctx, claim.id, DecisionCreate(decision="approved"))
     sign_in(app, tenant, payroll.admin)
     run = make_run(http)
     sign_in(app, tenant, payroll.second)

@@ -9,6 +9,7 @@ from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.leave import queries, service
 from titlecrm.modules.leave.schemas import (
     AdjustmentCreate,
+    AdjustmentOut,
     BalancesOut,
     CalendarOut,
     CompClaim,
@@ -87,7 +88,7 @@ async def get_balances(
 
 
 @router.post("/adjustments/add", status_code=201)
-async def add_adjustment(body: AdjustmentCreate, ctx: Command) -> UUID:
+async def add_adjustment(body: AdjustmentCreate, ctx: Command) -> AdjustmentOut:
     return await service.add_adjustment(ctx, body)
 
 
@@ -104,7 +105,7 @@ async def list_requests(
 
 
 @router.post("/requests/add", status_code=201)
-async def create_request(body: RequestCreate, ctx: Command) -> UUID:
+async def create_request(body: RequestCreate, ctx: Command) -> RequestOut:
     return await service.create_request(ctx, body)
 
 
@@ -139,7 +140,7 @@ async def list_eligible(ctx: Query) -> list[EligibleOut]:
 
 
 @router.post("/comp-offs/claim", status_code=201)
-async def claim_comp_off(body: CompClaim, ctx: Command) -> UUID:
+async def claim_comp_off(body: CompClaim, ctx: Command) -> CompOffOut:
     return await service.claim_comp_off(ctx, body)
 
 

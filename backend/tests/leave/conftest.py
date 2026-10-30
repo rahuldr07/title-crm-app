@@ -68,7 +68,7 @@ async def ask(
         **extra,
     )
     async with transaction(engine, at(tenant, who, now)) as ctx:
-        return await service.create_request(ctx, body)
+        return (await service.create_request(ctx, body)).id
 
 
 async def decide(
