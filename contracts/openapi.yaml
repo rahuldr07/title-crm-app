@@ -12532,6 +12532,33 @@ paths:
       summary: List Staff
       operationId: staff_list_staff
       parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       - name: status
         in: query
         required: false
@@ -12890,6 +12917,33 @@ paths:
           type: string
           format: uuid
           title: Staff Id
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -41653,6 +41707,10 @@ components:
             format: date-time
           - type: 'null'
           title: Cleanup Done At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
       type: object
       required:
       - id
@@ -41678,6 +41736,7 @@ components:
       - daily_target_count
       - cleanup_requested_at
       - cleanup_done_at
+      - created_at
       title: StaffOut
     StaffUpdate:
       properties:

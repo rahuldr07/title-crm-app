@@ -46,7 +46,11 @@ async def test_staff_is_added_changed_listed_and_filtered(
     assert made["department_ids"] == [search]
     other = add(http, "Rajesh M")
     listed = http.get(STAFF).json()
-    assert [row["id"] for row in listed] == [made["id"], other["id"]]
+    assert [row["id"] for row in listed] == [other["id"], made["id"]]
+    cursor = {"before_at": listed[0]["created_at"], "before_id": listed[0]["id"]}
+    after = http.get(STAFF, params={"limit": 1, **cursor}).json()
+    assert [row["id"] for row in after] == [made["id"]]
+    assert http.get(STAFF, params={"before_id": other["id"]}).status_code == 422
     assert [row["id"] for row in http.get(STAFF, params={"department_id": search}).json()] == [
         made["id"]
     ]
@@ -61,8 +65,11 @@ async def test_staff_is_added_changed_listed_and_filtered(
         [],
         None,
     )
-    kinds = [event["kind"] for event in http.get(f"{STAFF}/{made['id']}/history").json()]
-    assert kinds == ["changed", "created"]
+    events = http.get(f"{STAFF}/{made['id']}/history").json()
+    assert [event["kind"] for event in events] == ["changed", "created"]
+    cursor = {"before_at": events[0]["occurred_at"], "before_id": events[0]["id"]}
+    older = http.get(f"{STAFF}/{made['id']}/history", params={"limit": 1, **cursor}).json()
+    assert [event["kind"] for event in older] == ["created"]
 
 
 async def test_staff_validation_and_duplicates(

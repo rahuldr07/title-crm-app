@@ -5,6 +5,7 @@ import fastapi
 from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
+from titlecrm.core.schemas import Page
 from titlecrm.modules.staff import queries, service
 from titlecrm.modules.staff.schemas import (
     CtcEntryOut,
@@ -54,8 +55,10 @@ async def get_staff(staff_id: UUID, ctx: Query) -> StaffOut:
 
 
 @router.get("/{staff_id:uuid}/history")
-async def staff_history(staff_id: UUID, ctx: Query) -> list[EventOut]:
-    return await queries.history(ctx, staff_id)
+async def staff_history(
+    staff_id: UUID, wanted: Annotated[Page, fastapi.Query()], ctx: Query
+) -> list[EventOut]:
+    return await queries.history(ctx, staff_id, wanted)
 
 
 @router.post("/{staff_id:uuid}/change")

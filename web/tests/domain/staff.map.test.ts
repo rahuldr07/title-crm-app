@@ -47,6 +47,7 @@ const staff = (over: Partial<WireStaff> = {}): WireStaff => ({
   daily_target_count: 12,
   cleanup_requested_at: null,
   cleanup_done_at: null,
+  created_at: '2026-01-01T00:00:00Z',
   ...over,
 })
 

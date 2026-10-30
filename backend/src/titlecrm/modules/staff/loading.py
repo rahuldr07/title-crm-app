@@ -1,7 +1,7 @@
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
@@ -16,12 +16,11 @@ from titlecrm.modules.staff.models import (
     Department,
     StaffCtcHistory,
     StaffDepartment,
-    StaffEvent,
     StaffMember,
     StaffPay,
 )
 from titlecrm.modules.staff.rules import EmploymentStatus, PayField
-from titlecrm.modules.staff.schemas import CtcEntryOut, DepartmentOut, EventOut, PayOut, StaffOut
+from titlecrm.modules.staff.schemas import CtcEntryOut, DepartmentOut, PayOut, StaffOut
 
 COLUMN = {
     PayField.PAN: "pan",
@@ -102,6 +101,7 @@ async def shape(ctx: RequestContext, members: list[StaffMember]) -> list[StaffOu
             daily_target_count=member.daily_target_count,
             cleanup_requested_at=member.cleanup_requested_at,
             cleanup_done_at=member.cleanup_done_at,
+            created_at=member.created_at,
         )
         for member in members
     ]
@@ -109,10 +109,6 @@ async def shape(ctx: RequestContext, members: list[StaffMember]) -> list[StaffOu
 
 async def one(ctx: RequestContext, member: StaffMember) -> StaffOut:
     return (await shape(ctx, [member]))[0]
-
-
-def listing() -> Select[tuple[StaffMember]]:
-    return select(StaffMember).order_by(StaffMember.created_at, StaffMember.id)
 
 
 async def department_rows(ctx: RequestContext, only: UUID | None = None) -> list[DepartmentOut]:
@@ -151,15 +147,6 @@ async def department_rows(ctx: RequestContext, only: UUID | None = None) -> list
         )
         for row in found
     ]
-
-
-async def events_of(ctx: RequestContext, member: UUID) -> list[EventOut]:
-    rows = await ctx.db.scalars(
-        select(StaffEvent)
-        .where(StaffEvent.staff_member_id == member)
-        .order_by(StaffEvent.occurred_at.desc(), StaffEvent.id.desc())
-    )
-    return [EventOut.model_validate(row) for row in rows]
 
 
 async def ctc_entries(ctx: RequestContext, member: UUID) -> list[CtcEntryOut]:

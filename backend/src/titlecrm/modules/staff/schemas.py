@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from titlecrm.core.schemas import Instant, IsoDay, Money, NotBool, Text
+from titlecrm.core.schemas import Instant, IsoDay, Money, NotBool, Page, Text
 from titlecrm.modules.staff.models import EventKind, TaxRegime
 from titlecrm.modules.staff.rules import EmploymentStatus, Origin, PayField
 
@@ -65,7 +65,7 @@ class StaffUpdate(BaseModel):
     department_ids: Annotated[list[UUID], Field(max_length=20)] | SkipJsonSchema[None] = None
 
 
-class StaffFilter(BaseModel):
+class StaffFilter(Page):
     status: EmploymentStatus | None = None
     department_id: UUID | None = None
     q: Annotated[Text, Field(min_length=2, max_length=100)] | None = None
@@ -96,6 +96,7 @@ class StaffOut(BaseModel):
     daily_target_count: int
     cleanup_requested_at: Instant | None
     cleanup_done_at: Instant | None
+    created_at: Instant
 
 
 class InviteStaffCreate(BaseModel):

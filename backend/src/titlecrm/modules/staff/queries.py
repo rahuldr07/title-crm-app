@@ -9,18 +9,24 @@ from sqlalchemy import or_, select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.crypto import unseal
 from titlecrm.core.errors import NotFound
+from titlecrm.core.orm import paged
+from titlecrm.core.schemas import Page
 from titlecrm.modules.auth import account_statuses
 from titlecrm.modules.staff.loading import (
     ctc_entries,
     department_rows,
-    events_of,
     get_member,
-    listing,
     one,
     pay_out,
     shape,
 )
-from titlecrm.modules.staff.models import Department, StaffDepartment, StaffMember, StaffPay
+from titlecrm.modules.staff.models import (
+    Department,
+    StaffDepartment,
+    StaffEvent,
+    StaffMember,
+    StaffPay,
+)
 from titlecrm.modules.staff.rules import EmploymentStatus
 from titlecrm.modules.staff.schemas import (
     CtcEntryOut,
@@ -39,7 +45,7 @@ def _like(text: str) -> str:
 
 async def staff(ctx: RequestContext, wanted: StaffFilter) -> list[StaffOut]:
     ctx.require("people.view")
-    query = listing()
+    query = select(StaffMember)
     if wanted.status is not None:
         query = query.where(StaffMember.employment_status == wanted.status)
     elif not wanted.include_left:
@@ -61,8 +67,8 @@ async def staff(ctx: RequestContext, wanted: StaffFilter) -> list[StaffOut]:
                 StaffMember.employee_code.ilike(pattern, escape="\\"),
             )
         )
-    rows = list(await ctx.db.scalars(query))
-    return await shape(ctx, rows)
+    found = paged(query, StaffMember.created_at, StaffMember.id, wanted.cursor, wanted.limit)
+    return await shape(ctx, list(await ctx.db.scalars(found)))
 
 
 async def person(ctx: RequestContext, member: UUID) -> StaffOut:
@@ -70,10 +76,12 @@ async def person(ctx: RequestContext, member: UUID) -> StaffOut:
     return await one(ctx, await get_member(ctx, member))
 
 
-async def history(ctx: RequestContext, member: UUID) -> list[EventOut]:
+async def history(ctx: RequestContext, member: UUID, wanted: Page) -> list[EventOut]:
     ctx.require("people.view")
     await get_member(ctx, member)
-    return await events_of(ctx, member)
+    query = select(StaffEvent).where(StaffEvent.staff_member_id == member)
+    found = paged(query, StaffEvent.occurred_at, StaffEvent.id, wanted.cursor, wanted.limit)
+    return [EventOut.model_validate(row) for row in await ctx.db.scalars(found)]
 
 
 async def pay(ctx: RequestContext, member: UUID) -> PayOut:

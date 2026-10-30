@@ -29,6 +29,7 @@ const Staff = z.object({
   daily_target_count: z.number(),
   cleanup_requested_at: z.nullable(z.string()),
   cleanup_done_at: z.nullable(z.string()),
+  created_at: z.string(),
 })
 
 const Department = z.object({
@@ -82,7 +83,16 @@ export type WireCapability = z.infer<typeof Capability>
 export type WirePay = z.infer<typeof Pay>
 export type PayField = z.infer<typeof PayField>
 
-export const fetchStaff = () => http.get('/staff?include_left=true', { schema: z.array(Staff) })
+export async function fetchStaff(): Promise<WireStaff[]> {
+  const all: WireStaff[] = []
+  for (let after = ''; ; ) {
+    const rows = await http.get(`/staff?include_left=true${after}`, { schema: z.array(Staff) })
+    all.push(...rows)
+    const last = rows[rows.length - 1]
+    if (rows.length < 200 || !last) return all.reverse()
+    after = `&before_at=${encodeURIComponent(last.created_at)}&before_id=${last.id}`
+  }
+}
 export const fetchDepartments = () => http.get('/departments', { schema: z.array(Department) })
 export const fetchRoles = () => http.get('/permissions/roles', { schema: z.array(Role) })
 export const fetchCapabilities = () => http.get('/permissions/capabilities', { schema: z.array(Capability) })
