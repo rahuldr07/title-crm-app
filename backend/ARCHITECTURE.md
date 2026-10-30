@@ -1480,7 +1480,16 @@ versioned from their first release because their callers cannot be released with
 - Business actions are POSTs on the resource: `/api/orders/{id}/stages/{stage}/finish`,
   `/api/leave/requests/{id}/approve`, `/api/payroll/runs/{id}/approve`. A generic `PATCH` of a
   status field is not offered; every state change is an action with its own rule.
-- Lists use cursor pagination with a stable sort.
+- A list answers a bare JSON array, newest first. Its filter subclasses `core.schemas.Page`
+  (`before_at`, `before_id`, `limit` from 1 to 200, default 200) and its query goes through
+  `core.orm.paged(query, at, id, wanted.cursor, wanted.limit)`, ordered by `(at, id)` descending.
+  Every row carries both fields; the next page sends the last row's, and one without the other is
+  a 422. A list keyed by an integer (the job queue) takes `before_id` alone.
+- A create is `POST …/add` and answers 201 with the `*Out` record (202 when a job finishes it); a
+  change answers the updated `*Out`; a remove answers 204.
+- An audited download is a POST action, `…/download`: a GET never writes, since the client
+  retries GETs.
+- An id in a path uses the `:uuid` converter, so a malformed id is a 404.
 - `POST /public/v1/...` requires an `Idempotency-Key`, stored with the response in the same
   transaction. The internal API does not: the front end retries only GETs, and the natural keys in
   section 7 make the retried writes that matter safe.
@@ -1509,11 +1518,14 @@ extensions:
 | 401 | not signed in (`Unauthorized`); `code: auth.step_up_required` when a fresh sign-in is needed | unauthorized |
 | 403 | missing capability, a hard floor, an action blocked during impersonation | forbidden |
 | 404 | not found, or not visible to the caller (never distinguished) | notFound |
-| 409 | wrong state, stale version, a unique conflict, busy, or a soft block the user may confirm | conflict |
+| 409 | wrong state (an export not ready yet, a job that has not failed), stale version, a unique conflict, busy, or a soft block the user may confirm | conflict |
+| 410 | gone for good, such as an expired export | validation |
+| 413 | a request body over the limit | validation |
 | 422 | invalid fields, keyed by path; the submitted values are never echoed | validation |
+| 429 | too many requests; `Retry-After` says when | validation |
 | 500 | anything else | server |
 
-`code` is stable, namespaced by module and written in snake case; the few codes `core` raises itself (`invalid`, `not_found`, `method_not_allowed`, `busy`, `server_error`) have no namespace. A soft block (a hand assignment
+`code` is stable, namespaced by module and written in snake case; the codes `core` raises itself have no namespace: `invalid`, `not_found`, `method_not_allowed`, `busy`, `server_error`, `content_too_large`, `too_many_requests`, and on `/health/` (503) `database_unreachable` and `migration_pending`; `platform.only` is core's too (`require_platform`). A soft block (a hand assignment
 past someone's daily target) is a 409 with `confirm: ["orders.over_target"]`; the client resends
 the request with that code in its `confirm` list. `detail` names the cause and the fix, as the
 product rule "explain, don't hide" requires.
@@ -1525,7 +1537,7 @@ in responses and logs; it is replaced.
 
 FastAPI generates OpenAPI 3.1. Operation ids are `<tag>_<function>` (`orders_finish_stage`), so
 every route carries its module's name as its tag (building the app fails without one), and every
-operation declares the nine problem responses (400, 401, 403, 404, 409, 413, 422, 429, 500) with the `ProblemOut` schema as
+operation declares the ten problem responses (400, 401, 403, 404, 409, 410, 413, 422, 429, 500) with the `ProblemOut` schema as
 `application/problem+json`. Every path begins `/api/`, `/public/v1/`, `/hooks/v1/` or `/health/`.
 Tests check all three.
 
