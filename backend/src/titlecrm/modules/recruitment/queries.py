@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.orm import paged
 from titlecrm.modules.recruitment.loading import (
     candidate_or_404,
     candidate_outs,
@@ -22,20 +23,22 @@ from titlecrm.modules.recruitment.schemas import (
 
 async def openings(ctx: RequestContext, wanted: OpeningFilter) -> list[OpeningOut]:
     ctx.require("recruitment.view")
-    query = select(Opening).order_by(Opening.opened_at.desc(), Opening.id)
+    query = select(Opening)
     if wanted.status is not None:
         query = query.where(Opening.status == wanted.status)
+    query = paged(query, Opening.opened_at, Opening.id, wanted.cursor, wanted.limit)
     counts = await filled_counts(ctx)
     return [opening_out(r, counts.get(r.id, 0)) for r in await ctx.db.scalars(query)]
 
 
 async def candidates(ctx: RequestContext, wanted: CandidateFilter) -> list[CandidateOut]:
     ctx.require("recruitment.view")
-    query = select(Candidate).order_by(Candidate.applied_at.desc(), Candidate.id)
+    query = select(Candidate)
     if wanted.opening_id is not None:
         query = query.where(Candidate.opening_id == wanted.opening_id)
     if wanted.stage is not None:
         query = query.where(Candidate.stage == wanted.stage)
+    query = paged(query, Candidate.applied_at, Candidate.id, wanted.cursor, wanted.limit)
     return await candidate_outs(ctx, list(await ctx.db.scalars(query)))
 
 

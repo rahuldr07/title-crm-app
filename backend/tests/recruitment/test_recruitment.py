@@ -222,3 +222,25 @@ async def test_hiring_needs_the_capabilities(
             company_engine, ctx_for(tenant, payroll.asha, NOW), read_only=True
         ) as ctx:
             await queries.openings(ctx, OpeningFilter())
+
+
+async def test_openings_and_candidates_page_by_a_cursor(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    jobs = [await opening(company_engine, tenant, payroll.admin) for _ in range(3)]
+    people = [await candidate(company_engine, tenant, payroll.admin, jobs[0], n) for n in "ABC"]
+    async with transaction(
+        company_engine, ctx_for(tenant, payroll.admin, NOW), read_only=True
+    ) as ctx:
+        first = await queries.openings(ctx, OpeningFilter(limit=2))
+        rest = await queries.openings(
+            ctx, OpeningFilter(before_at=first[-1].opened_at, before_id=first[-1].id)
+        )
+        seen = await queries.candidates(ctx, CandidateFilter(limit=1))
+        later = await queries.candidates(
+            ctx, CandidateFilter(before_at=seen[-1].applied_at, before_id=seen[-1].id)
+        )
+    assert [x.id for x in first + rest] == jobs[::-1]
+    assert [x.id for x in seen + later] == people[::-1]
+    with pytest.raises(ValueError, match="together"):
+        CandidateFilter(before_id=people[0])

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
-from titlecrm.core.schemas import Instant, Text
+from titlecrm.core.schemas import Instant, Page, Text
 from titlecrm.core.schemas import IsoDay as _IsoDay
 from titlecrm.modules.recruitment.rules import Employment, OpeningStatus, Stage
 from titlecrm.modules.staff import Code, Email, Phone, StaffOut
@@ -43,7 +43,7 @@ class OpeningOut(BaseModel):
     closed_at: Instant | None
 
 
-class OpeningFilter(BaseModel):
+class OpeningFilter(Page):
     status: OpeningStatus | None = None
 
 
@@ -57,7 +57,7 @@ class CandidateCreate(BaseModel):
     note: Annotated[Text, Field(max_length=500)] = ""
 
 
-class CandidateFilter(BaseModel):
+class CandidateFilter(Page):
     opening_id: UUID | None = None
     stage: Stage | None = None
 
