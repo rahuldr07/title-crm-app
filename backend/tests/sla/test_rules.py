@@ -8,7 +8,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from titlecrm.core.dates import zone
+from titlecrm.core.errors import Conflict
 from titlecrm.core.refusal import Refusal
+from titlecrm.modules.sla import SlaCalendar
 from titlecrm.modules.sla.rules import (
     DEFAULT_SHARES,
     STAGES,
@@ -156,6 +158,14 @@ def test_a_clock_without_working_time_is_refused_and_cannot_add() -> None:
     assert check_clock(BUSINESS) is None
     with pytest.raises(ValueError, match="negative"):
         add_working_hours(ny(2026, 10, 7, 10), -1, BUSINESS, NO_HOLIDAYS, NY)
+
+
+def test_a_stored_clock_without_working_time_is_a_conflict_not_a_server_error() -> None:
+    backwards = Clock(ClockMode.BUSINESS_HOURS, time(18, 0), time(9, 0))
+    with pytest.raises(Conflict) as refused:
+        SlaCalendar(backwards, NO_HOLIDAYS, NY, 1000, 8000, DEFAULT_SHARES, ())
+    assert refused.value.code == "sla.business_hours"
+    assert "SLA settings" in refused.value.detail
 
 
 def test_a_calendar_with_every_day_a_holiday_gives_up_instead_of_looping() -> None:

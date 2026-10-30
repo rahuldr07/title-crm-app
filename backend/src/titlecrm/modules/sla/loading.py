@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import zone
+from titlecrm.core.errors import Conflict
 from titlecrm.modules.company import client_calendar
 from titlecrm.modules.sla import rules
 from titlecrm.modules.sla.models import ProductBudgetSplit, SlaSettings
@@ -95,6 +96,11 @@ class SlaCalendar:
     at_risk_bps: int
     shares: rules.Shares
     splits: tuple[rules.Split, ...]
+
+    def __post_init__(self) -> None:
+        found = rules.check_clock(self.clock)
+        if self.clock.mode is rules.ClockMode.BUSINESS_HOURS and found is not None:
+            raise Conflict(found.code, f"{found.detail} Fix the business hours in SLA settings.")
 
     def in_zone(self, name: str) -> SlaCalendar:
         return replace(self, zone=zone(name))
