@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from titlecrm.core.export import defuse
 from titlecrm.core.refusal import Refusal, RefusalKind
 from titlecrm.modules.invoices import rules
 
@@ -167,6 +168,6 @@ def test_a_cell_that_could_run_as_a_formula_is_quoted_whatever_precedes_it() -> 
         "\x00=1",
         "\x1f@x",
     ):
-        assert rules.defuse(risky).startswith("'"), risky
+        assert defuse(risky).startswith("'"), risky
     for safe in ("Acme", "A=B", "", "12.50", "'=1"):
-        assert rules.defuse(safe) == safe
+        assert defuse(safe) == safe

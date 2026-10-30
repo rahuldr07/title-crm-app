@@ -22,6 +22,7 @@ from titlecrm.core.context import UserActor
 from titlecrm.core.dependencies import Identity, identity
 from titlecrm.modules.reports import files, rules
 from titlecrm.modules.reports.rules import ExportFormat
+from titlecrm.modules.reports.schemas import ColumnKind, ReportColumn
 
 __all__ = ["client", "relax", "served", "staff"]
 Served = tuple[FastAPI, TestClient]
@@ -403,8 +404,9 @@ def test_export_requests_are_validated(served: Served, tenant: UUID) -> None:
 
 
 def test_spreadsheet_formulas_in_cells_are_neutralised() -> None:
-    assert rules.safe_cell("=SUM(A1)") == "'=SUM(A1)"
-    assert rules.safe_cell("Acme") == "Acme"
+    name = ReportColumn(key="staff", label="Staff", kind=ColumnKind.TEXT)
+    made = files.render(ExportFormat.CSV, [name], [[" =HYPERLINK(1)"], ["Acme"], ["=SUM(A1)"]])
+    assert made[1].decode().split("\r\n")[1:4] == ["' =HYPERLINK(1)", "Acme", "'=SUM(A1)"]
     assert files.render(ExportFormat.CSV, [], [])[0] is ExportFormat.CSV
 
 

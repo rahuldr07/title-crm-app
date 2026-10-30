@@ -154,7 +154,3 @@ def share_bps(part: int, whole: int) -> int | None:
     if whole <= 0:
         return None
     return int((Decimal(part * FULL) / Decimal(whole)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
-
-
-def safe_cell(value: str) -> str:
-    return f"'{value}" if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value

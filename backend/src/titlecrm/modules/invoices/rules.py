@@ -1,4 +1,3 @@
-import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -12,7 +11,6 @@ from titlecrm.core.money import USD_CENTS
 from titlecrm.core.refusal import Refusal, RefusalKind
 
 DEFAULT_TERMS_DAYS = 30
-FORMULA_STARTS = ("=", "+", "-", "@")
 ZERO = Decimal("0.00")
 
 
@@ -152,17 +150,6 @@ def plan_draft(
 def earliest_issue(today: date) -> date:
     first = today.replace(day=1)
     return (first - timedelta(days=1)).replace(day=1)
-
-
-def _plain(ch: str) -> bool:
-    return ch.isspace() or unicodedata.category(ch) == "Cc"
-
-
-def defuse(value: str) -> str:
-    lead = next((ch for ch in value if not _plain(ch)), "")
-    if lead in FORMULA_STARTS or (value and unicodedata.category(value[0]) == "Cc"):
-        return f"'{value}"
-    return value
 
 
 def check_issue(total: Decimal, issued_on: date, today: date) -> Refusal | None:

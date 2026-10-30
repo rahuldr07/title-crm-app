@@ -8,6 +8,7 @@ from sqlalchemy import ColumnElement, Date, Select, and_, case, func, literal, s
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid
+from titlecrm.core.export import defuse
 from titlecrm.modules.clients import BillingClient, billing_clients
 from titlecrm.modules.invoices import rules
 from titlecrm.modules.invoices.loading import find, present, summaries
@@ -50,10 +51,6 @@ def _issued_between(
     if end is not None:
         query = query.where(Invoice.issued_on <= end)
     return query
-
-
-def _safe(value: str) -> str:
-    return rules.defuse(value)
 
 
 async def _today_by_client(ctx: RequestContext) -> ColumnElement[date]:
@@ -241,8 +238,8 @@ async def export_csv(ctx: RequestContext, wanted: InvoiceFilter) -> str:
         writer.writerow(
             [
                 row.number,
-                _safe(row.client_code),
-                _safe(row.client_name),
+                defuse(row.client_code),
+                defuse(row.client_name),
                 row.month or "",
                 row.issued_on.isoformat() if row.issued_on else "",
                 row.due_on.isoformat() if row.due_on else "",

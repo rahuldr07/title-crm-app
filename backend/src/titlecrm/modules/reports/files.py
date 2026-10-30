@@ -10,7 +10,7 @@ try:
 except ImportError:
     Workbook = None
 
-from titlecrm.modules.reports import rules
+from titlecrm.core.export import defuse
 from titlecrm.modules.reports.rules import ExportFormat
 from titlecrm.modules.reports.schemas import ColumnKind, ReportColumn
 
@@ -32,7 +32,7 @@ def cell(spec: ReportColumn, value: str | int | None) -> str | int:
         return ""
     if isinstance(value, str):
         text = clean(value)
-        return rules.safe_cell(text) if spec.kind is ColumnKind.TEXT else text
+        return defuse(text) if spec.kind is ColumnKind.TEXT else text
     return value
 
 
