@@ -117,13 +117,12 @@ class DeliveredOrder:
 
 
 def _delivered(
-    ctx: RequestContext,
     client_id: UUID | None,
     order_ids: Collection[UUID] | None,
     delivered_before: datetime | None,
     excluding: Select[tuple[UUID | None]] | None,
 ) -> Select[tuple[Order]]:
-    query = visible_orders(ctx).where(Order.status_code == SENT, Order.delivered_at.is_not(None))
+    query = select(Order).where(Order.status_code == SENT, Order.delivered_at.is_not(None))
     if client_id is not None:
         query = query.where(Order.client_id == client_id)
     if order_ids is not None:
@@ -143,7 +142,7 @@ async def delivered_orders(
     delivered_before: datetime | None = None,
     excluding: Select[tuple[UUID | None]] | None = None,
 ) -> list[DeliveredOrder]:
-    query = _delivered(ctx, client_id, order_ids, delivered_before, excluding)
+    query = _delivered(client_id, order_ids, delivered_before, excluding)
     rows = await ctx.db.scalars(query.order_by(Order.delivered_at, Order.id))
     return [
         DeliveredOrder(
@@ -163,14 +162,14 @@ async def delivered_orders(
 
 
 async def hold_delivered(ctx: RequestContext, order_ids: Collection[UUID]) -> set[UUID]:
-    query = _delivered(ctx, None, order_ids, None, None).with_for_update(read=True, of=Order)
+    query = _delivered(None, order_ids, None, None).with_for_update(read=True, of=Order)
     return set(await ctx.db.scalars(query.with_only_columns(Order.id)))
 
 
 async def delivered_order_count(
     ctx: RequestContext, *, excluding: Select[tuple[UUID | None]] | None = None
 ) -> int:
-    query = _delivered(ctx, None, None, None, excluding)
+    query = _delivered(None, None, None, excluding)
     return await ctx.db.scalar(select(func.count()).select_from(query.subquery())) or 0
 
 

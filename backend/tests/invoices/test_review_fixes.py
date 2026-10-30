@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.company.test_company import problem
 from tests.invoices.test_invoices import (
@@ -20,6 +21,9 @@ from tests.invoices.test_invoices import (
     pay,
 )
 from tests.orders.test_orders import ORDERS, seed
+from tests.permissions.conftest import person
+from titlecrm.core.context import UserActor
+from titlecrm.core.dependencies import Identity, identity
 from titlecrm.modules.invoices import queries
 
 type Served = tuple[FastAPI, TestClient]
@@ -232,6 +236,20 @@ def test_the_export_is_capped_and_defuses_leading_whitespace(
     assert problem(http.get(f"{INVOICES}/export.csv")) == (422, "invoices.export_too_large")
     narrow = http.get(f"{INVOICES}/export.csv", params={"client_id": ids["client_id"]})
     assert narrow.status_code == 200
+
+
+async def test_invoicing_takes_every_delivered_order_without_seeing_every_order(
+    served: Served, tenant: UUID, company_engine: AsyncEngine
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http)
+    sent = {deliver(http, ids)["id"] for _ in range(2)}
+    billing = frozenset({"orders.view", "invoices.view", "invoices.manage", "pricing"})
+    clerk = Identity(tenant, UserActor(await person(company_engine, tenant)), billing)
+    served[0].dependency_overrides[identity] = lambda: clerk
+    assert {row["order_id"] for row in http.get(f"{INVOICES}/unbilled").json()} == sent
+    made = issue(http, draft(http, ids))
+    assert {line["order_id"] for line in made["lines"]} == sent
 
 
 def test_filtering_by_status_works_before_any_invoice_exists(served: Served, tenant: UUID) -> None:
