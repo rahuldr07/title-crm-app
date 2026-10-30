@@ -299,6 +299,9 @@ async def test_the_security_log_needs_audit_view_and_filters_by_person_and_kind(
     assert found["events"]
     assert {event["account_id"] for event in found["events"]} == {str(staff)}
     assert {event["kind"] for event in found["events"]} == {"session.issued"}
+    for pattern in ("session_", "%"):
+        wild = client.get("/api/auth/security-events", params={"kind": pattern}).json()
+        assert wild["events"] == []
 
 
 async def test_an_admin_lists_and_ends_one_session_of_someone_else(

@@ -45,7 +45,7 @@ async def security_log(ctx: RequestContext, wanted: SecurityEventFilter) -> Secu
     if wanted.account_id is not None:
         query = query.where(SecurityEvent.account_id == wanted.account_id)
     if wanted.kind:
-        query = query.where(SecurityEvent.kind.startswith(wanted.kind))
+        query = query.where(SecurityEvent.kind.startswith(wanted.kind, autoescape=True))
     if wanted.since is not None:
         query = query.where(SecurityEvent.created_at >= wanted.since)
     if wanted.until is not None:
