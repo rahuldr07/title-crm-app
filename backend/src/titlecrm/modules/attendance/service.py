@@ -270,7 +270,9 @@ async def punch(ctx: RequestContext, body: PunchCreate) -> PunchOut:
         staff_member_id=member,
         direction=body.direction,
         punched_at=ctx.now,
-        work_on=await work_day_for(ctx, member, ctx.now),
+        work_on=latest.work_on
+        if latest and body.direction is rules.Direction.OUT
+        else await work_day_for(ctx, member, ctx.now),
         source=PunchSource.APP,
         location_consent=body.location_consent,
         latitude=Decimal(str(body.latitude)) if located and body.latitude is not None else None,

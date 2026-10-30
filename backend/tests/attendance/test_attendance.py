@@ -705,3 +705,21 @@ async def test_a_swap_for_a_day_the_requester_has_no_shift_is_refused(
         with pytest.raises(Conflict) as none:
             await service.decide_swap(ctx, swap, DecisionCreate(decision="approved"))
     assert none.value.code == "attendance.swap_no_shift"
+
+
+async def test_a_night_shift_out_files_under_the_shift_it_closes(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    admin, asha = world["admin"], world["asha"]
+    night = await shift(company_engine, tenant, admin, ("night", "22:00", 480))
+    noon = await shift(company_engine, tenant, admin, ("noon", "12:00", 480))
+    await roster(company_engine, tenant, admin, asha, night)
+    async with transaction(company_engine, acting(tenant, admin, moment(MONDAY, 1))) as ctx:
+        await service.set_entry(
+            ctx, EntrySet(staff_member_id=asha.member, work_on=TUESDAY, shift_id=noon)
+        )
+    await worked_day(company_engine, tenant, asha, MONDAY, ((22, 0), (9, 0), True))
+    async with transaction(
+        company_engine, acting(tenant, asha, moment(TUESDAY, 10)), read_only=True
+    ) as ctx:
+        assert set(await ctx.db.scalars(select(Punch.work_on))) == {MONDAY}
