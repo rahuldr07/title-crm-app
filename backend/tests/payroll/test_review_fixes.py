@@ -24,7 +24,12 @@ from titlecrm.core.database import transaction
 from titlecrm.modules.loans import queries as loan_queries
 from titlecrm.modules.loans.rules import Kind, Move, Status
 from titlecrm.modules.loans.schemas import LoanFilter
-from titlecrm.modules.payroll.schemas import AdjustmentCreate, DeclarationSet
+from titlecrm.modules.payroll.schemas import (
+    AdjustmentCreate,
+    DeclarationSet,
+    RateCreate,
+    RateProposal,
+)
 
 D = Decimal
 pytestmark = pytest.mark.usefixtures("jobs")
@@ -229,6 +234,15 @@ def test_adjustments_and_declarations_refuse_negative_money() -> None:
     assert DeclarationSet(
         staff_member_id=UUID(int=1), financial_year=2026, amount=D("0.00")
     ).amount == D(0)
+
+
+def test_a_rate_kind_is_bounded() -> None:
+    fields = {"effective_on": "2026-04-01", "settings": {}}
+    with pytest.raises(ValidationError):
+        RateCreate(kind="x" * 61, source_note="n", **fields)
+    with pytest.raises(ValidationError):
+        RateProposal(kind="x" * 61, **fields)
+    assert RateProposal(kind="x" * 60, **fields).kind == "x" * 60
 
 
 async def test_negative_money_over_http_is_a_422_not_a_500(

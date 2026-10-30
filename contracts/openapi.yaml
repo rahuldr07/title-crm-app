@@ -39114,6 +39114,8 @@ components:
       properties:
         kind:
           type: string
+          maxLength: 60
+          minLength: 1
           pattern: ^[^\x00]*$
           title: Kind
         state_name:
@@ -39152,6 +39154,8 @@ components:
       properties:
         kind:
           type: string
+          maxLength: 60
+          minLength: 1
           pattern: ^[^\x00]*$
           title: Kind
         state_name:

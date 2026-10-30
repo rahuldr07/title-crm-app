@@ -17,6 +17,7 @@ from titlecrm.core.schemas import (
 MonthKey = Annotated[Text, Field(pattern=r"^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$")]
 Label = Annotated[Text, Field(min_length=1, max_length=80)]
 Note = Annotated[Text, Field(min_length=1, max_length=300)]
+RateKind = Annotated[Text, Field(min_length=1, max_length=60)]
 StateName = Annotated[Text, Field(min_length=1, max_length=64)]
 Bps = Annotated[int, Field(ge=0, le=10000), NotBool]
 Whole = Annotated[int, Field(ge=0, le=100000), NotBool]
@@ -38,7 +39,7 @@ class RateOut(BaseModel):
 
 
 class RateCreate(BaseModel):
-    kind: Text
+    kind: RateKind
     state_name: StateName | None = None
     effective_on: IsoDay
     settings: dict[str, Any]
@@ -94,7 +95,7 @@ class SettingsUpdate(BaseModel):
 
 
 class RateProposal(BaseModel):
-    kind: Text
+    kind: RateKind
     state_name: StateName | None = None
     effective_on: IsoDay
     settings: dict[str, Any]
