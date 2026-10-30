@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from time import monotonic
-from uuid import UUID
+from uuid import UUID, uuid7
 
 import pytest
 from pydantic import ValidationError
@@ -152,3 +152,22 @@ async def test_an_advance_carries_no_perquisite(
     await move(company_engine, tenant, payroll.second, loan, Move.APPROVE)
     async with transaction(company_engine, ctx_for(tenant, payroll.admin, AUG)) as ctx:
         assert await perquisites_for(ctx, "2026-10", [payroll.asha.member]) == {}
+
+
+async def test_full_and_final_books_each_loan_in_its_own_first_free_month(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll, owner: Engine
+) -> None:
+    free = await ask(company_engine, tenant, payroll.asha, (Kind.LOAN, "100000", "10000"))
+    await move(company_engine, tenant, payroll.second, free, Move.APPROVE)
+    taken = await ask(company_engine, tenant, payroll.asha, (Kind.ADVANCE, "10000", "5000"))
+    await move(company_engine, tenant, payroll.second, taken, Move.APPROVE)
+    await move(company_engine, tenant, payroll.second, free, Move.PAUSE)
+    run = uuid7()
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, AUG)) as ctx:
+        await service.record_recoveries(ctx, "2026-10", run, [payroll.asha.member])
+        await service.close_with_settlement(ctx, payroll.asha.member, "2026-10", run)
+    with owner.connect() as db:
+        rows = db.execute(
+            text("SELECT loan_id, period FROM loan_recoveries WHERE run_id = :r"), {"r": run}
+        ).all()
+    assert set(rows) == {(taken, "2026-10"), (taken, "2026-11"), (free, "2026-10")}

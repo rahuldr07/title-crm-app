@@ -239,15 +239,16 @@ async def close_with_settlement(
         taken = set(
             await ctx.db.scalars(select(Recovery.period).where(Recovery.loan_id == loan_id))
         )
-        while period in taken:
-            period = rules.next_period(period)
+        booked = period
+        while booked in taken:
+            booked = rules.next_period(booked)
         await ctx.db.execute(
             insert(Recovery)
             .values(
                 tenant_id=ctx.tenant_id,
                 loan_id=loan_id,
                 staff_member_id=member,
-                period=period,
+                period=booked,
                 amount=left,
                 run_id=run_id,
                 recovered_at=ctx.now,
