@@ -1,8 +1,8 @@
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StrictBool
+from pydantic import BaseModel, Field, StrictBool, model_validator
 
 from titlecrm.core.schemas import Instant, IsoDay, Money, NonNegativeMoney, PositiveMoney, Text
 from titlecrm.modules.petty_cash.rules import EntryKind
@@ -70,6 +70,19 @@ class LedgerRowOut(BaseModel):
 class LedgerFilter(BaseModel):
     first: IsoDay | None = None
     last: IsoDay | None = None
+    before_on: IsoDay | None = None
+    before_voucher: Annotated[int, Field(ge=1)] | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 200
+
+    @model_validator(mode="after")
+    def whole_cursor(self) -> Self:
+        if (self.before_on is None) != (self.before_voucher is None):
+            raise ValueError("send before_on and before_voucher together, or neither")
+        return self
+
+    @property
+    def cursor(self) -> tuple[object, object] | None:
+        return None if self.before_on is None else (self.before_on, self.before_voucher)
 
 
 class CountCreate(BaseModel):

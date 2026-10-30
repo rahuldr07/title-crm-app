@@ -13,6 +13,7 @@ from tests.payroll.conftest import ctx_for
 from tests.petty_cash.conftest import Payroll
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Conflict, Forbidden, Problem
+from titlecrm.core.schemas import Page
 from titlecrm.modules.petty_cash import queries, service
 from titlecrm.modules.petty_cash.rules import EntryKind
 from titlecrm.modules.petty_cash.schemas import (
@@ -70,13 +71,58 @@ async def test_the_ledger_numbers_vouchers_and_carries_the_balance(
         rows = await queries.ledger(ctx, box, LedgerFilter())
         shown = await queries.box(ctx, box)
     assert [(r.voucher, r.balance_after) for r in rows] == [
-        (1, D("5000.00")),
-        (2, D("4549.50")),
         (3, D("4500.00")),
+        (2, D("4549.50")),
+        (1, D("5000.00")),
     ]
     assert shown.balance == D("4500.00")
     assert shown.unvouched == 1
     assert shown.count_due
+
+
+async def test_the_ledger_filters_and_pages_in_the_database_and_keeps_its_balances(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    box = await open_box(company_engine, tenant, payroll.admin, payroll.asha)
+    for entry, day in (
+        ((EntryKind.CREDIT, "3000"), "2026-10-10"),
+        ((EntryKind.DEBIT, "100"), "2026-10-12"),
+        ((EntryKind.DEBIT, "200"), "2026-10-14"),
+        ((EntryKind.DEBIT, "300"), "2026-10-11"),
+    ):
+        await post(company_engine, tenant, payroll.admin, box, entry, occurred_on=day)
+    async with transaction(
+        company_engine, ctx_for(tenant, payroll.admin, NOW), read_only=True
+    ) as ctx:
+        dated = await queries.ledger(
+            ctx, box, LedgerFilter.model_validate({"first": "2026-10-11", "last": "2026-10-12"})
+        )
+        first = await queries.ledger(ctx, box, LedgerFilter(limit=2))
+        cursor = {"before_on": str(first[-1].occurred_on), "before_voucher": first[-1].voucher}
+        rest = await queries.ledger(ctx, box, LedgerFilter.model_validate(cursor))
+    assert [(r.voucher, r.balance_before, r.balance_after) for r in dated] == [
+        (2, D("2700.00"), D("2600.00")),
+        (4, D("3000.00"), D("2700.00")),
+    ]
+    assert [r.voucher for r in first + rest] == [3, 2, 4, 1]
+    with pytest.raises(ValidationError):
+        LedgerFilter.model_validate({"before_voucher": 2})
+
+
+async def test_counts_page_by_a_cursor(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    box = await open_box(company_engine, tenant, payroll.admin, payroll.asha)
+    async with transaction(company_engine, ctx_for(tenant, payroll.second, NOW)) as ctx:
+        made = [await service.record_count(ctx, box, CountCreate(counted=D(n))) for n in (1, 2)]
+    async with transaction(
+        company_engine, ctx_for(tenant, payroll.admin, NOW), read_only=True
+    ) as ctx:
+        first = await queries.counts(ctx, box, Page(limit=1))
+        rest = await queries.counts(
+            ctx, box, Page(before_at=first[0].counted_at, before_id=first[0].id)
+        )
+    assert [c.id for c in first + rest] == [made[1].id, made[0].id]
 
 
 async def test_payments_over_the_ceiling_or_the_balance_are_refused(
@@ -111,7 +157,7 @@ async def test_a_blind_count_records_the_variance_and_the_custodian_cannot_take_
     async with transaction(
         company_engine, ctx_for(tenant, payroll.admin, NOW), read_only=True
     ) as ctx:
-        assert [c.variance for c in await queries.counts(ctx, box)] == [D("-100.00")]
+        assert [c.variance for c in await queries.counts(ctx, box, Page())] == [D("-100.00")]
         assert not (await queries.box(ctx, box)).count_due
 
 

@@ -1,17 +1,18 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import case, func, select
+from sqlalchemy.orm import aliased
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.orm import paged
+from titlecrm.core.schemas import Page
 from titlecrm.modules.petty_cash import rules
 from titlecrm.modules.petty_cash.loading import (
     box_or_404,
     box_outs,
     count_out,
-    entries_of,
-    line_of,
 )
-from titlecrm.modules.petty_cash.models import Box, Count
+from titlecrm.modules.petty_cash.models import Box, Count, Entry
 from titlecrm.modules.petty_cash.schemas import BoxOut, CountOut, LedgerFilter, LedgerRowOut
 
 
@@ -30,37 +31,45 @@ async def box(ctx: RequestContext, box_id: UUID) -> BoxOut:
 async def ledger(ctx: RequestContext, box_id: UUID, wanted: LedgerFilter) -> list[LedgerRowOut]:
     ctx.require("petty_cash.view")
     await box_or_404(ctx, box_id)
-    rows = await entries_of(ctx, box_id)
-    by_voucher = {r.voucher: r for r in rows}
-    shown: list[LedgerRowOut] = []
-    for item in rules.ledger([line_of(r) for r in rows]):
-        if wanted.first is not None and item.line.occurred_on < wanted.first:
-            continue
-        if wanted.last is not None and item.line.occurred_on > wanted.last:
-            continue
-        row = by_voucher[item.line.voucher]
-        shown.append(
-            LedgerRowOut(
-                id=row.id,
-                voucher=row.voucher,
-                kind=row.kind,
-                what=row.what,
-                party=row.party,
-                amount=row.amount,
-                occurred_on=row.occurred_on,
-                receipt=row.receipt,
-                balance_before=item.before,
-                balance_after=item.after,
-                recorded_by_id=row.recorded_by_id,
-            )
+    signed = case((Entry.kind == rules.EntryKind.CREDIT, Entry.amount), else_=-Entry.amount)
+    after = func.sum(signed).over(order_by=(Entry.occurred_on, Entry.voucher))
+    lines = (
+        select(Entry, (after - signed).label("before"), after.label("after"))
+        .where(Entry.box_id == box_id)
+        .subquery()
+    )
+    row = aliased(Entry, lines)
+    query = select(row, lines.c.before, lines.c.after)
+    if wanted.first is not None:
+        query = query.where(row.occurred_on >= wanted.first)
+    if wanted.last is not None:
+        query = query.where(row.occurred_on <= wanted.last)
+    found = await ctx.db.execute(
+        paged(query, row.occurred_on, row.voucher, wanted.cursor, wanted.limit)
+    )
+    return [
+        LedgerRowOut(
+            id=r.id,
+            voucher=r.voucher,
+            kind=r.kind,
+            what=r.what,
+            party=r.party,
+            amount=r.amount,
+            occurred_on=r.occurred_on,
+            receipt=r.receipt,
+            balance_before=before,
+            balance_after=after,
+            recorded_by_id=r.recorded_by_id,
         )
-    return shown
+        for r, before, after in found.tuples()
+    ]
 
 
-async def counts(ctx: RequestContext, box_id: UUID) -> list[CountOut]:
+async def counts(ctx: RequestContext, box_id: UUID, wanted: Page) -> list[CountOut]:
     ctx.require("petty_cash.view")
     await box_or_404(ctx, box_id)
+    query = select(Count).where(Count.box_id == box_id)
     rows = await ctx.db.scalars(
-        select(Count).where(Count.box_id == box_id).order_by(Count.counted_at.desc(), Count.id)
+        paged(query, Count.counted_at, Count.id, wanted.cursor, wanted.limit)
     )
     return [count_out(r, reveal=True) for r in rows]

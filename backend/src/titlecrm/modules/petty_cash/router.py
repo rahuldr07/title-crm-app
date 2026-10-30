@@ -5,6 +5,7 @@ import fastapi
 from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
+from titlecrm.core.schemas import Page
 from titlecrm.modules.petty_cash import queries, service
 from titlecrm.modules.petty_cash.schemas import (
     BoxCreate,
@@ -58,8 +59,10 @@ async def record_entry(box_id: UUID, body: EntryCreate, ctx: Command) -> UUID:
 
 
 @router.get("/boxes/{box_id:uuid}/counts")
-async def list_counts(box_id: UUID, ctx: Query) -> list[CountOut]:
-    return await queries.counts(ctx, box_id)
+async def list_counts(
+    box_id: UUID, wanted: Annotated[Page, fastapi.Query()], ctx: Query
+) -> list[CountOut]:
+    return await queries.counts(ctx, box_id, wanted)
 
 
 @router.post("/boxes/{box_id:uuid}/counts/add", status_code=201)
