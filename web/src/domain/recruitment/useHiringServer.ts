@@ -65,7 +65,7 @@ export function useHiringWrites() {
         return { error: reason(e) }
       } finally {
         await queryClient.invalidateQueries({ queryKey: HIRING_KEY })
-        await queryClient.invalidateQueries({ queryKey: ['staff'] })
+        await queryClient.invalidateQueries({ queryKey: ['staff-book'] })
       }
     })
   return {
