@@ -127,7 +127,7 @@ def place(latitude: float | None, longitude: float | None, sites: Sequence[SiteS
         return Placement(None, Flag.NO_LOCATION)
     near = min(
         ((metres_between(latitude, longitude, s.latitude, s.longitude), s) for s in sites),
-        key=lambda found: found[0],
+        key=lambda found: (found[0] > found[1].radius_metres, found[0]),
     )
     if near[0] <= near[1].radius_metres:
         return Placement(near[1].id, None)

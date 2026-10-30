@@ -723,3 +723,23 @@ async def test_a_night_shift_out_files_under_the_shift_it_closes(
         company_engine, acting(tenant, asha, moment(TUESDAY, 10)), read_only=True
     ) as ctx:
         assert set(await ctx.db.scalars(select(Punch.work_on))) == {MONDAY}
+
+
+async def test_a_punch_inside_a_farther_larger_site_is_not_flagged(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    now = moment(MONDAY, 9, 30)
+    async with transaction(company_engine, acting(tenant, world["admin"], now)) as ctx:
+        await service.create_site(
+            ctx, SiteCreate(name="Kiosk", latitude=12.9279, longitude=77.6271, radius_metres=50)
+        )
+        campus = await service.create_site(
+            ctx, SiteCreate(name="Campus", latitude=12.9320, longitude=77.6271, radius_metres=1000)
+        )
+    here = {"location_consent": True, "latitude": 12.9290, "longitude": 77.6271}
+    await punch_at(company_engine, tenant, world["asha"], now, "in", **here)
+    async with transaction(
+        company_engine, acting(tenant, world["asha"], now), read_only=True
+    ) as ctx:
+        (row,) = await ctx.db.scalars(select(Punch))
+    assert (row.site_id, row.flag_reason) == (campus.id, None)
