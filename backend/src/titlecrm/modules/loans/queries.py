@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
-from titlecrm.core.errors import Forbidden
+from titlecrm.core.errors import Forbidden, NotFound
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.loans import rules
 from titlecrm.modules.loans.loading import (
@@ -105,7 +105,7 @@ async def detail(ctx: RequestContext, loan_id: UUID) -> LoanDetailOut:
     found = await loan_or_404(ctx, loan_id)
     sees_all = "loans.view" in ctx.capabilities or "loans.approve" in ctx.capabilities
     if found.staff_member_id != mine and not sees_all:
-        raise Forbidden("loans.not_yours_to_see", OTHERS)
+        raise NotFound("loans.not_found", "There is no such loan or advance.")
     [shown] = await loan_outs(ctx, [found], "loans.approve" in ctx.capabilities, mine)
     events = await ctx.db.scalars(
         select(LoanEvent).where(LoanEvent.loan_id == found.id).order_by(LoanEvent.occurred_at)

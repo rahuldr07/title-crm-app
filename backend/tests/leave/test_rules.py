@@ -352,7 +352,7 @@ def test_a_lead_decides_for_their_department_and_an_admin_for_all() -> None:
     [
         (True, False, rules.Status.WAITING, date(2026, 10, 20), None),
         (False, True, rules.Status.APPROVED, date(2026, 10, 20), None),
-        (False, False, rules.Status.WAITING, date(2026, 10, 20), "leave.not_yours"),
+        (False, False, rules.Status.WAITING, date(2026, 10, 20), "leave.request_not_found"),
         (True, False, rules.Status.DECLINED, date(2026, 10, 20), "leave.closed"),
         (True, False, rules.Status.APPROVED, date(2026, 10, 1), "leave.started"),
     ],

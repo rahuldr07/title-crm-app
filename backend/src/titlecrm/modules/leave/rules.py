@@ -566,9 +566,7 @@ def check_cancel(
 ) -> Refusal | None:
     if not owner and not may_decide:
         return Refusal(
-            RefusalKind.FORBIDDEN,
-            "leave.not_yours",
-            "Only the person who asked, or whoever decides for their department, can cancel this.",
+            RefusalKind.NOT_FOUND, "leave.request_not_found", "There is no such leave request."
         )
     if status not in {Status.WAITING, Status.APPROVED}:
         return Refusal(RefusalKind.CONFLICT, "leave.closed", "That request is already closed.")

@@ -11,7 +11,7 @@ from tests.conftest import run_jobs
 from tests.loans.conftest import Payroll, Served
 from tests.payroll.conftest import OCT, PAYROLL, ctx_for, set_member, sign_in
 from titlecrm.core.database import transaction
-from titlecrm.core.errors import Conflict, Forbidden, Problem
+from titlecrm.core.errors import Conflict, Forbidden, NotFound, Problem
 from titlecrm.modules.loans import queries, service
 from titlecrm.modules.loans.rules import Kind, Move
 from titlecrm.modules.loans.schemas import (
@@ -103,7 +103,7 @@ async def test_a_person_sees_only_their_own_loans(
     company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
 ) -> None:
     mine = await ask(company_engine, tenant, payroll.asha, (Kind.ADVANCE, "10000", "5000"))
-    await ask(company_engine, tenant, payroll.bina, (Kind.ADVANCE, "5000", "5000"))
+    theirs = await ask(company_engine, tenant, payroll.bina, (Kind.ADVANCE, "5000", "5000"))
     async with transaction(
         company_engine, ctx_for(tenant, payroll.asha, AUG), read_only=True
     ) as ctx:
@@ -111,6 +111,8 @@ async def test_a_person_sees_only_their_own_loans(
         assert [x.id for x in listed] == [mine]
         with pytest.raises(Forbidden):
             await queries.loans(ctx, LoanFilter(staff_member_id=payroll.bina.member))
+        with pytest.raises(NotFound):
+            await queries.detail(ctx, theirs)
     async with transaction(
         company_engine, ctx_for(tenant, payroll.admin, AUG), read_only=True
     ) as ctx:
@@ -212,3 +214,14 @@ async def test_a_paused_loan_takes_nothing_and_a_loan_taken_this_month_waits(
     await move(company_engine, tenant, payroll.second, loan, Move.PAUSE)
     async with transaction(company_engine, ctx_for(tenant, payroll.admin, AUG)) as ctx:
         assert await service.deductions_for(ctx, "2026-09", [payroll.asha.member]) == {}
+
+
+async def test_withdrawing_someone_elses_loan_answers_not_found_in_any_state(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    loan = await ask(company_engine, tenant, payroll.asha, (Kind.ADVANCE, "10000", "5000"))
+    await move(company_engine, tenant, payroll.second, loan, Move.REJECT)
+    async with transaction(company_engine, ctx_for(tenant, payroll.bina, AUG)) as ctx:
+        with pytest.raises(NotFound) as hidden:
+            await service.withdraw_loan(ctx, loan, MoveCreate(move=Move.CANCEL))
+    assert hidden.value.code == "loans.not_found"

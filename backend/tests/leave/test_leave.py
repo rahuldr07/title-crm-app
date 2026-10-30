@@ -29,7 +29,7 @@ from tests.leave.conftest import (
 from titlecrm.core import jobs
 from titlecrm.core.context import RequestContext
 from titlecrm.core.database import transaction
-from titlecrm.core.errors import Conflict, Forbidden, Invalid
+from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound
 from titlecrm.modules.attendance import available_on
 from titlecrm.modules.attendance import service as attendance
 from titlecrm.modules.attendance.schemas import DecisionCreate as AttendanceDecision
@@ -308,9 +308,9 @@ async def test_a_decline_keeps_the_balance_and_the_cancel_rules_hold(
     kept = await ask(company_engine, tenant, asha, kinds["paid"], TUESDAY)
     await decide(company_engine, tenant, lead, kept)
     async with transaction(company_engine, at(tenant, ben)) as ctx:
-        with pytest.raises(Forbidden) as stranger:
+        with pytest.raises(NotFound) as stranger:
             await service.cancel_request(ctx, kept)
-    assert stranger.value.code == "leave.not_yours"
+    assert stranger.value.code == "leave.request_not_found"
     async with transaction(company_engine, at(tenant, asha)) as ctx:
         await service.cancel_request(ctx, kept)
     assert (await balance(company_engine, tenant, asha, asha, "paid")).left == D("19.50")

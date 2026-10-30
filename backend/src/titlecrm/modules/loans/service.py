@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
-from titlecrm.core.errors import Conflict, Forbidden, refused
+from titlecrm.core.errors import Conflict, Forbidden, NotFound, refused
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.loans import rules
 from titlecrm.modules.loans.loading import (
@@ -111,13 +111,11 @@ async def _move(ctx: RequestContext, loan_id: UUID, body: MoveCreate) -> None:
     guarded = body.move is not rules.Move.CANCEL
     await ctx.set_command("loans.move_loan")
     found = await loan_or_404(ctx, loan_id, lock=True)
+    if body.move is rules.Move.CANCEL and found.staff_member_id != await my_member(ctx):
+        raise NotFound("loans.not_found", "There is no such loan or advance.")
     problem = rules.check_move(body.move, found.status, found.kind)
     if problem is not None:
         raise refused(problem)
-    if body.move is rules.Move.CANCEL:
-        mine = await my_member(ctx)
-        if found.staff_member_id != mine:
-            raise Forbidden("loans.not_yours", "Only the person who asked can withdraw it.")
     if guarded:
         parties = [found.staff_member_id]
         account = await account_of_member(ctx, found.staff_member_id)
