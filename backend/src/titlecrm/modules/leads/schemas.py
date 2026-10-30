@@ -1,6 +1,6 @@
 from datetime import date
 from enum import StrEnum
-from typing import Annotated, Any, Self
+from typing import Annotated, Any
 from uuid import UUID
 
 from pydantic import (
@@ -13,7 +13,7 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from titlecrm.core.schemas import ClientZone, IsoDay, Money, NotBool, Text
+from titlecrm.core.schemas import ClientZone, IsoDay, Money, NotBool, Page, Text
 from titlecrm.modules.leads.rules import Staleness
 
 Name = Annotated[Text, Field(min_length=1, max_length=120)]
@@ -186,20 +186,11 @@ class LeadDetail(LeadOut):
     activities: list[ActivityOut]
 
 
-class LeadFilter(BaseModel):
+class LeadFilter(Page):
     status: Status | None = None
     owner_id: UUID | None = None
     needs_follow_up: bool | None = None
     q: Annotated[Text, Field(min_length=2, max_length=100)] | None = None
-    before_created_at: AwareDatetime | None = None
-    before_id: UUID | None = None
-    limit: Annotated[int, Field(ge=1, le=200)] = 200
-
-    @model_validator(mode="after")
-    def whole_cursor(self) -> Self:
-        if (self.before_created_at is None) != (self.before_id is None):
-            raise ValueError("send before_created_at and before_id together, or neither")
-        return self
 
 
 class FollowUpCount(BaseModel):

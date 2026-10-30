@@ -297,7 +297,7 @@ def test_the_list_pages_newest_first_and_filters_follow_ups_in_the_query(
     make(http, "C")
     page = http.get(LEADS, params={"limit": 2}).json()
     assert [row["company_name"] for row in page] == ["C", "B"]
-    cursor = {"before_created_at": page[-1]["created_at"], "before_id": page[-1]["id"]}
+    cursor = {"before_at": page[-1]["created_at"], "before_id": page[-1]["id"]}
     rest = http.get(LEADS, params={"limit": 2, **cursor}).json()
     assert [row["company_name"] for row in rest] == ["A"]
     quiet = http.get(LEADS, params={"needs_follow_up": False}).json()

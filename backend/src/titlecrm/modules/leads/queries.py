@@ -7,16 +7,15 @@ from sqlalchemy import (
     ColumnElement,
     and_,
     func,
-    literal,
     literal_column,
     not_,
     or_,
     select,
-    tuple_,
 )
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
+from titlecrm.core.orm import paged
 from titlecrm.modules.leads import rules
 from titlecrm.modules.leads.loading import (
     present_detail,
@@ -47,14 +46,7 @@ async def leads(ctx: RequestContext, wanted: LeadFilter) -> list[LeadOut]:
     if wanted.needs_follow_up is not None:
         due = await _needs_follow_up(ctx)
         query = query.where(due if wanted.needs_follow_up else not_(due))
-    if wanted.before_created_at is not None and wanted.before_id is not None:
-        query = query.where(
-            tuple_(Lead.created_at, Lead.id)
-            < tuple_(literal(wanted.before_created_at), literal(wanted.before_id))
-        )
-    rows = await ctx.db.scalars(
-        query.order_by(Lead.created_at.desc(), Lead.id.desc()).limit(wanted.limit)
-    )
+    rows = await ctx.db.scalars(paged(query, Lead.created_at, Lead.id, wanted.cursor, wanted.limit))
     return await present_many(ctx, list(rows))
 
 

@@ -14822,6 +14822,33 @@ paths:
       summary: List Invoices
       operationId: invoices_list_invoices
       parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       - name: client_id
         in: query
         required: false
@@ -14872,33 +14899,6 @@ paths:
             - '2026-10-02'
           - type: 'null'
           title: Issued To
-      - name: before_created_at
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Before Created At
-      - name: before_id
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Before Id
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 200
-          minimum: 1
-          default: 200
-          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -15827,6 +15827,33 @@ paths:
       summary: List Leads
       operationId: leads_list_leads
       parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       - name: status
         in: query
         required: false
@@ -15863,33 +15890,6 @@ paths:
             pattern: ^[^\x00]*$
           - type: 'null'
           title: Q
-      - name: before_created_at
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Before Created At
-      - name: before_id
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Before Id
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 200
-          minimum: 1
-          default: 200
-          title: Limit
       responses:
         '200':
           description: Successful Response

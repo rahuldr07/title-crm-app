@@ -13,7 +13,7 @@ from pydantic import (
     model_validator,
 )
 
-from titlecrm.core.schemas import IsoDay, Money, MonthKey, Text
+from titlecrm.core.schemas import IsoDay, Money, MonthKey, Page, Text
 from titlecrm.modules.invoices.rules import InvoiceStatus, PaymentMethod
 
 Note = Annotated[Text, Field(min_length=1, max_length=2000)]
@@ -71,16 +71,8 @@ class InvoiceFilter(BaseModel):
     issued_to: IsoDay | None = None
 
 
-class InvoicePage(InvoiceFilter):
-    before_created_at: AwareDatetime | None = None
-    before_id: UUID | None = None
-    limit: Limit = 200
-
-    @model_validator(mode="after")
-    def whole_cursor(self) -> Self:
-        if (self.before_created_at is None) != (self.before_id is None):
-            raise ValueError("send before_created_at and before_id together, or neither")
-        return self
+class InvoicePage(InvoiceFilter, Page):
+    pass
 
 
 class UnbilledFilter(BaseModel):

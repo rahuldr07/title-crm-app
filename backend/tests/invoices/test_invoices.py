@@ -130,7 +130,7 @@ def test_the_invoice_lists_page_and_the_matrix_window_is_capped(
     older, newer = draft(http, first), draft(http, second)
     page = http.get(INVOICES, params={"limit": 1}).json()
     assert [row["id"] for row in page] == [newer["id"]]
-    before = {"before_created_at": page[0]["created_at"], "before_id": newer["id"]}
+    before = {"before_at": page[0]["created_at"], "before_id": newer["id"]}
     assert [row["id"] for row in http.get(INVOICES, params=before).json()] == [older["id"]]
     assert http.get(INVOICES, params={"before_id": newer["id"]}).status_code == 422
     window = {"issued_from": "2025-01-01", "issued_to": "2026-01-01"}

@@ -3,12 +3,13 @@ import io
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Date, Select, and_, case, func, literal, select, tuple_
+from sqlalchemy import ColumnElement, Date, Select, and_, case, func, literal, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid
 from titlecrm.core.export import defuse
+from titlecrm.core.orm import paged
 from titlecrm.modules.clients import BillingClient, billing_clients
 from titlecrm.modules.invoices import rules
 from titlecrm.modules.invoices.loading import find, present, summaries
@@ -122,14 +123,8 @@ async def invoices(ctx: RequestContext, wanted: InvoicePage) -> list[InvoiceOut]
         query = query.where(Invoice.client_id == wanted.client_id)
     query = _issued_between(query, wanted.issued_from, wanted.issued_to)
     query = await _filtered(ctx, query, wanted.status, wanted.month)
-    if wanted.before_created_at is not None and wanted.before_id is not None:
-        query = query.where(
-            tuple_(Invoice.created_at, Invoice.id)
-            < tuple_(literal(wanted.before_created_at), literal(wanted.before_id))
-        )
-    rows = await ctx.db.scalars(
-        query.order_by(Invoice.created_at.desc(), Invoice.id.desc()).limit(wanted.limit)
-    )
+    found = paged(query, Invoice.created_at, Invoice.id, wanted.cursor, wanted.limit)
+    rows = await ctx.db.scalars(found)
     return await summaries(ctx, list(rows))
 
 
