@@ -8,6 +8,7 @@ import httpcore2
 import httpx2
 import pytest
 import stamina
+import structlog.testing
 
 from titlecrm.infrastructure import http_client
 
@@ -345,3 +346,22 @@ async def test_the_vetted_address_is_dialled_with_the_real_name_for_tls(
     assert (answer.status, answer.body) == (200, "ok")
     assert dialler.dialled == ["93.184.215.14"]
     assert dialler.names == ["county.example.gov"]
+
+
+async def test_an_unexpected_failure_logs_the_host_and_not_the_address(
+    public_world: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        raise LookupError(str(request.url))
+
+    monkeypatch.setattr(http_client, "TRANSPORT", httpx2.MockTransport(handler))
+    with structlog.testing.capture_logs() as logs:
+        await http_client.check(["https://asha:hunter2@ok.example.gov/records"])
+    assert logs == [
+        {
+            "event": "link check failed unexpectedly",
+            "host": "ok.example.gov",
+            "error": "LookupError",
+            "log_level": "error",
+        }
+    ]

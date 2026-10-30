@@ -219,7 +219,7 @@ async def fetch_one(client: httpx2.AsyncClient, url: str) -> Fetched:
     except (httpx2.HTTPError, httpx2.StreamError, httpx2.CookieConflict) as error:
         return _failed(url, started, f"{type(error).__name__}: {error}"[:200])
     except Exception as error:
-        log.exception("link check failed unexpectedly", url=url)
+        log.error("link check failed unexpectedly", host=host_key(url), error=type(error).__name__)
         return _failed(url, started, f"{type(error).__name__}"[:200])
     elapsed = int((time.monotonic() - started) * 1000)
     return Fetched(str(response.url), response.status_code, elapsed, body, None)
