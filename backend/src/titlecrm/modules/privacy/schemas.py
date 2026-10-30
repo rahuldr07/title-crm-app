@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field
 
-from titlecrm.core.schemas import Text
+from titlecrm.core.schemas import Page, Text
 from titlecrm.modules.privacy.rules import (
     CorrectionField,
     Decision,
@@ -48,7 +48,7 @@ class RequestCreate(BaseModel):
     changes: Annotated[dict[CorrectionField, Value | None], Field(max_length=8)] | None = None
 
 
-class RequestFilter(BaseModel):
+class RequestFilter(Page):
     status: RequestStatus | None = None
 
 

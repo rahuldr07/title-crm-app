@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Forbidden
+from titlecrm.core.orm import paged
 from titlecrm.core.security import record
 from titlecrm.modules.privacy.loading import (
     build_export,
@@ -57,8 +58,8 @@ async def requests(ctx: RequestContext, wanted: RequestFilter) -> list[RequestOu
         query = query.where(mine(ctx))
     if wanted.status is not None:
         query = query.where(DataRequest.status == wanted.status)
-    rows = list(await ctx.db.scalars(query.order_by(DataRequest.filed_at.desc(), DataRequest.id)))
-    return await present(ctx, rows)
+    found = paged(query, DataRequest.filed_at, DataRequest.id, wanted.cursor, wanted.limit)
+    return await present(ctx, list(await ctx.db.scalars(found)))
 
 
 async def request(ctx: RequestContext, request_id: UUID) -> RequestOut:

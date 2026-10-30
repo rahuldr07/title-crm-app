@@ -231,6 +231,11 @@ async def test_people_see_their_own_requests_and_admins_see_all(
     async with transaction(company_engine, team.ctx(team.admin), read_only=True) as ctx:
         everything = await queries.requests(ctx, RequestFilter())
         assert {row.id for row in everything} == {mine, theirs}
+        (newest,) = await queries.requests(ctx, RequestFilter(limit=1))
+        cursor = RequestFilter(before_at=newest.filed_at, before_id=newest.id)
+        assert [row.id for row in await queries.requests(ctx, cursor)] == [
+            row.id for row in everything[1:]
+        ]
         done = await queries.requests(ctx, RequestFilter(status=RequestStatus.COMPLETED))
         assert done == []
 
