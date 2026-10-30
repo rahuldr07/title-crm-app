@@ -6,7 +6,7 @@ from decimal import Decimal
 from uuid import UUID, uuid7
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import ColumnElement, select, text
+from sqlalchemy import ColumnElement, select, text, tuple_
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
@@ -232,7 +232,9 @@ async def uses_of(
         query = query.where(LeaveRequest.id != look.exclude)
     found: list[rules.Taken] = []
     if look.before is not None:
-        query = query.where(LeaveRequest.starts_on < look.before)
+        query = query.where(
+            tuple_(LeaveRequest.starts_on, LeaveRequest.id) < (look.before, look.exclude)
+        )
     for row in await ctx.db.scalars(query):
         charged = row.days - (row.unpaid_days or Decimal(0))
         found.append(rules.Taken(row.starts_on, charged, row.status is rules.Status.WAITING))

@@ -862,3 +862,30 @@ async def test_a_day_claimed_as_overtime_pay_cannot_also_be_claimed_as_comp_off(
         with pytest.raises(Conflict) as both:
             await service.claim_comp_off(ctx, CompClaim(work_on=holiday_on))
     assert both.value.code == "leave.comp_overtime_claimed"
+
+
+async def test_two_half_days_on_one_date_share_the_last_half_day(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, lead, asha = (who(world, k) for k in ("admin", "lead", "asha"))
+    kinds = await type_ids(company_engine, tenant, admin)
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        await service.add_adjustment(
+            ctx,
+            AdjustmentCreate(
+                staff_member_id=asha.member,
+                leave_type_id=kinds["paid"].id,
+                effective_on=date(2026, 6, 1),
+                days=D(-19),
+                reason="Correction",
+            ),
+        )
+    halves = [
+        await ask(company_engine, tenant, asha, kinds["paid"], MONDAY, half_day=half)
+        for half in ("first", "second")
+    ]
+    for request in halves:
+        await decide(company_engine, tenant, lead, request)
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        rows = await queries.requests(ctx, RequestFilter())
+    assert {r.unpaid_days for r in rows} == {D(0), D("0.5")}
