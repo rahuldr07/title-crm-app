@@ -27,7 +27,7 @@ def test_the_catalog_gives_everyone_privacy_request_and_only_admins_the_manager_
 
 
 async def test_the_endpoints_file_process_and_export(
-    served: Served, company_engine: AsyncEngine, tenant: UUID
+    served: Served, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
     app, http = served
     await sign_in_admin(app, company_engine, tenant)
@@ -48,6 +48,15 @@ async def test_the_endpoints_file_process_and_export(
     assert "account" in done.json()["export"]["sections"]
     got = http.get(f"{PRIVACY}/requests/{made.json()['id']}/export")
     assert got.status_code == 200
+    with owner.connect() as db:
+        logged = db.execute(
+            text(
+                "SELECT detail FROM security_events WHERE tenant_id = :t"
+                " AND kind = 'privacy.downloaded'"
+            ),
+            {"t": tenant},
+        ).scalars()
+        assert [row["request"] for row in logged] == [made.json()["id"]]
     assert (
         http.get(f"{PRIVACY}/requests", params={"status": "completed"}).json()[0]["id"]
         == (made.json()["id"])

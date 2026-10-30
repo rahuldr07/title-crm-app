@@ -1325,7 +1325,7 @@ section is the specification; this file adds only where it sits:
   the request's own transaction for commands), `impersonation.started` queues the tenant security
   watch at once, `session_by_token` also needs a live grant, `start_impersonation` locks the live
   grants `FOR SHARE`, privacy processing, retention changes, leaving and reactivation and report
-  exports are refused, downloads of an export log `reports.downloaded`, every security event carries `impersonator`, and the
+  exports are refused, downloads of an export log `reports.downloaded` (a privacy export `privacy.downloaded`), every security event carries `impersonator`, and the
   `app.impersonator` setting makes the audit trigger fill `audit_log.impersonator_id`.
   `POST /api/auth/impersonation/end` and the ordinary sign-out end it and log `impersonation.ended`
   in both companies;

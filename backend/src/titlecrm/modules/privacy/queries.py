@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Forbidden
+from titlecrm.core.security import record
 from titlecrm.modules.privacy.loading import (
     build_export,
     find,
@@ -72,4 +73,5 @@ async def request_export(ctx: RequestContext, request_id: UUID) -> ExportOut:
         raise Forbidden("privacy.only_your_own", "Only the person it is about can download it.")
     if found.kind is not RequestKind.ACCESS or found.status is not RequestStatus.COMPLETED:
         raise Conflict("privacy.no_export", "Only a completed access request has an export.")
+    await record(ctx, "privacy.downloaded", ctx.user_id, {"request": str(found.id)})
     return await build_export(ctx, found, reveal=sees_all(ctx) and may_reveal(ctx))

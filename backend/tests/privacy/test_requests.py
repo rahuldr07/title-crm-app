@@ -337,7 +337,7 @@ async def test_the_subject_can_download_the_export_but_not_a_neighbour(
         with pytest.raises(Conflict):
             await queries.request_export(ctx, request)
     await process(company_engine, team, request)
-    async with transaction(company_engine, team.ctx(team.first), read_only=True) as ctx:
+    async with transaction(company_engine, team.ctx(team.first)) as ctx:
         got = await queries.request_export(ctx, request)
     assert got.sections["staff"]["record"]["id"] == str(team.first.member)
     assert got.sealed_values_included is False
