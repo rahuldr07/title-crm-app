@@ -19,6 +19,7 @@ from titlecrm.modules.permissions.membership import (
 from titlecrm.modules.permissions.models import (
     Capability,
     Grant,
+    GrantEffect,
     PermissionEvent,
     Role,
     RoleMember,
@@ -142,15 +143,16 @@ async def _apply(ctx: RequestContext, change: PermissionChangeCreate) -> None:
             delete(Grant).where(Grant.capability == edit.capability, subject == edit.subject_id)
         )
         if edit.effect is not None:
-            await ctx.db.execute(
-                insert(Grant).values(
-                    id=uuid7(),
-                    tenant_id=ctx.tenant_id,
-                    capability=edit.capability,
-                    effect=edit.effect,
-                    **{subject.key: edit.subject_id},
-                )
+            await _grant(ctx, edit.kind, edit.subject_id, edit.capability, edit.effect)
+        paired = rules.PAIRED.get(edit.capability)
+        if (
+            paired
+            and edit.effect is GrantEffect.ALLOW
+            and not await ctx.db.scalar(
+                select(Grant.id).where(Grant.capability == paired, subject == edit.subject_id)
             )
+        ):
+            await _grant(ctx, edit.kind, edit.subject_id, paired, GrantEffect.ALLOW)
     for edit in change.memberships:
         if edit.member:
             await ctx.db.execute(
@@ -169,6 +171,20 @@ async def _apply(ctx: RequestContext, change: PermissionChangeCreate) -> None:
                     RoleMember.account_id == edit.account_id, RoleMember.role_id == edit.subject_id
                 )
             )
+
+
+async def _grant(
+    ctx: RequestContext, kind: SubjectKind, subject: UUID, capability: str, effect: GrantEffect
+) -> None:
+    await ctx.db.execute(
+        insert(Grant).values(
+            id=uuid7(),
+            tenant_id=ctx.tenant_id,
+            capability=capability,
+            effect=effect,
+            **{SUBJECT[kind].key: subject},
+        )
+    )
 
 
 async def create_role(ctx: RequestContext, body: RoleCreate) -> RoleOut:

@@ -453,3 +453,24 @@ async def test_a_manager_gives_only_what_they_hold(
         company_engine, ctx, body(edit("person", first, "leave.approve", "deny"))
     )
     assert pairs(allowed) == ([], [(first, "leave.approve")])
+
+
+async def test_allowing_a_wide_capability_also_allows_its_own_stage_version(
+    company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    who, someone = await admin(company_engine, tenant), await person(company_engine, tenant)
+    ctx = await signed_in_as(company_engine, tenant, who)
+    found = await change(
+        company_engine,
+        ctx,
+        body(
+            edit("person", someone, "orders.move", "allow"),
+            edit("person", someone, "quality.rate", "allow"),
+        ),
+    )
+    assert sorted(capability for _, capability in pairs(found)[0]) == [
+        "orders.move",
+        "orders.move.own",
+        "quality.rate",
+        "quality.rate.own",
+    ]

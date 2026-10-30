@@ -4,6 +4,7 @@ from uuid import UUID
 from titlecrm.core.refusal import Refusal, RefusalKind
 
 MANAGE = "permissions.manage"
+PAIRED = {"orders.move": "orders.move.own", "quality.rate": "quality.rate.own"}
 
 
 @dataclass(frozen=True, slots=True, order=True)
