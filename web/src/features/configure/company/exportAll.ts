@@ -38,7 +38,7 @@ export function exportEverything(pricing: boolean): CsvResult[] {
     ]),
   ])
 
-  const invoices = pricing
+  const invoices = pricing && !at
     ? [
         downloadCSV(csvName('invoices', at), [
           ['Invoice', 'Client', 'Month', 'Issued', 'Status', 'Orders', 'Amount', 'Paid'],

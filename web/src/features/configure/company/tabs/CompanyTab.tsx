@@ -38,7 +38,7 @@ export function CompanyTab({ plan }: { plan: string }) {
     const files = exportEverything(pricing)
     toast(
       pricing
-        ? `${files.length} files — orders, clients, staff, invoices, county coverage`
+        ? `${files.length} files — orders, clients, staff, ${files.some((f) => f.name.startsWith('invoices-')) ? 'invoices, ' : ''}county coverage`
         : `${files.length} files — orders, clients, staff, county coverage; fees and invoices need the “pricing” capability`,
     )
     return files
