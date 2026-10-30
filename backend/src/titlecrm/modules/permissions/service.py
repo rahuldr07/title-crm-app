@@ -15,6 +15,7 @@ from titlecrm.modules.permissions.membership import (
     default_role,
     effective,
     guarded,
+    held,
 )
 from titlecrm.modules.permissions.models import (
     Capability,
@@ -127,9 +128,9 @@ async def _trial(ctx: RequestContext, change: PermissionChangeCreate, *, keep: b
             ) from error
         raise
     found = rules.impact(before, after)
-    refusal = rules.check_reach(
-        ctx.user_id, before, found.gained, await base(ctx)
-    ) or rules.check_managers(after)
+    refusal = rules.check_reach(held(ctx), found.gained, await base(ctx)) or rules.check_managers(
+        after
+    )
     await (nested.commit() if keep and refusal is None else nested.rollback())
     if refusal is not None:
         raise refused(refusal)

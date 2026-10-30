@@ -38,6 +38,10 @@ async def effective(ctx: RequestContext) -> frozenset[Held]:
     return frozenset(Held(row.account_id, row.capability) for row in rows)
 
 
+def held(ctx: RequestContext) -> frozenset[str] | None:
+    return None if ctx.user_id is None else ctx.capabilities
+
+
 async def base(ctx: RequestContext) -> frozenset[str]:
     staff = BuiltinRole.STAFF.value
     found = await ctx.db.scalars(
@@ -56,9 +60,7 @@ async def guarded(ctx: RequestContext, apply: Callable[[], Awaitable[None]]) -> 
     except BaseException:
         await nested.rollback()
         raise
-    reach = rules.check_reach(
-        ctx.user_id, before, rules.impact(before, after).gained, await base(ctx)
-    )
+    reach = rules.check_reach(held(ctx), rules.impact(before, after).gained, await base(ctx))
     if reach is not None:
         await nested.rollback()
         raise refused(reach)
@@ -100,7 +102,7 @@ async def check_roles(
         select(Grant.capability).where(subject.in_(roles), Grant.effect == GrantEffect.ALLOW)
     )
     gained = tuple(Held(account, capability) for capability in set(given))
-    refusal = rules.check_reach(ctx.user_id, await effective(ctx), gained, await base(ctx))
+    refusal = rules.check_reach(held(ctx), gained, await base(ctx))
     if refusal is not None:
         raise refused(refusal)
 

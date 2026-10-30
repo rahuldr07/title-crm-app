@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -24,11 +25,10 @@ def impact(before: frozenset[Held], after: frozenset[Held]) -> Impact:
 
 
 def check_reach(
-    actor: UUID | None, before: frozenset[Held], gained: tuple[Held, ...], base: frozenset[str]
+    held: frozenset[str] | None, gained: Iterable[Held], base: frozenset[str]
 ) -> Refusal | None:
-    own = {h.capability for h in before if h.account_id == actor}
-    beyond = sorted({h.capability for h in gained} - own - base)
-    if actor is None or not beyond:
+    beyond: list[str] = [] if held is None else sorted({h.capability for h in gained} - held - base)
+    if not beyond:
         return None
     return Refusal(
         RefusalKind.FORBIDDEN,
