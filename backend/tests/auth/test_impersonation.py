@@ -6,6 +6,7 @@ from uuid import UUID, uuid7
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy import Engine, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -16,6 +17,7 @@ from tests.permissions.conftest import grant, join_role
 from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.flows import digest
 from titlecrm.modules.auth.models import AccountSession
+from titlecrm.modules.auth.schemas import SupportAccessCreate
 from titlecrm.modules.permissions.models import BuiltinRole, GrantEffect
 
 START = "/api/auth/impersonation"
@@ -528,3 +530,9 @@ async def test_revoking_leaves_grants_that_had_already_expired_untouched(
             {"t": scene.tenant},
         ).scalar_one()
     assert stamped == 1
+
+
+def test_support_access_hours_must_be_a_number_not_text() -> None:
+    with pytest.raises(ValidationError):
+        SupportAccessCreate.model_validate({"hours": "4"})
+    assert SupportAccessCreate.model_validate({"hours": 4}).hours == 4
