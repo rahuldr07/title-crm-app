@@ -7,6 +7,8 @@ from sqlalchemy import ColumnElement, func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden, Gone, NotFound
+from titlecrm.core.orm import paged
+from titlecrm.core.schemas import Page
 from titlecrm.core.security import record
 from titlecrm.modules.counties import failing_link_count, link_health
 from titlecrm.modules.invoices import unbilled_total
@@ -253,13 +255,13 @@ async def report(ctx: RequestContext, kind: ReportKind, wanted: ReportFilter) ->
     return await builders.produce(ctx, kind, wanted)
 
 
-async def exports(ctx: RequestContext) -> list[ExportOut]:
+async def exports(ctx: RequestContext, wanted: Page) -> list[ExportOut]:
     ctx.require("reports.export")
+    query = select(ReportExport).where(
+        ReportExport.requested_by_id == ctx.user_id, ReportExport.expires_at > ctx.now
+    )
     rows = await ctx.db.scalars(
-        select(ReportExport)
-        .where(ReportExport.requested_by_id == ctx.user_id, ReportExport.expires_at > ctx.now)
-        .order_by(ReportExport.created_at.desc(), ReportExport.id.desc())
-        .limit(50)
+        paged(query, ReportExport.created_at, ReportExport.id, wanted.cursor, wanted.limit)
     )
     return [present_export(row) for row in rows]
 

@@ -5,6 +5,7 @@ import fastapi
 from fastapi import APIRouter, Response
 
 from titlecrm.core.dependencies import Command, Query
+from titlecrm.core.schemas import Page
 from titlecrm.modules.reports import queries, service
 from titlecrm.modules.reports.rules import ReportKind
 from titlecrm.modules.reports.schemas import (
@@ -36,8 +37,8 @@ async def get_badges(ctx: Query) -> BadgesOut:
 
 
 @router.get("/reports/exports")
-async def list_exports(ctx: Query) -> list[ExportOut]:
-    return await queries.exports(ctx)
+async def list_exports(wanted: Annotated[Page, fastapi.Query()], ctx: Query) -> list[ExportOut]:
+    return await queries.exports(ctx, wanted)
 
 
 @router.post("/reports/exports/add", status_code=202)

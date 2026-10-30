@@ -98,6 +98,9 @@ async def test_exports_count_toward_the_cap_until_their_jobs_stop(
     with owner.begin() as db:
         db.execute(jobs, {"s": "failed", "t": str(tenant)})
     assert http.post(f"{BASE}/exports/add", json={"kind": "aging"}).status_code == 202
+    listed = http.get(f"{BASE}/exports").json()
+    cursor = {"before_at": listed[0]["requested_at"], "before_id": listed[0]["id"], "limit": 1}
+    assert http.get(f"{BASE}/exports", params=cursor).json() == listed[1:2]
 
 
 async def test_a_download_rechecks_capabilities_held_now(
