@@ -487,7 +487,7 @@ def staleness(verdict: Verdict, *, overridden: Sequence[str], strict: bool) -> l
     if verdict.hard:
         return list(verdict.hard)
     skipped = {*overridden, Soft.OVER_TARGET}
-    open_soft = [v for v in verdict.soft if v.code not in skipped]
+    open_soft = [v for v in verdict.soft if skipped.isdisjoint((v.code, *override_keys(v)))]
     urgent = [v for v in open_soft if v.code == Soft.UNAVAILABLE]
     if urgent:
         return urgent
@@ -500,3 +500,7 @@ def trace_json(steps: Sequence[TraceStep]) -> list[dict[str, object]]:
 
 def soft_codes(verdict: Verdict) -> list[str]:
     return [v.code for v in verdict.soft]
+
+
+def override_keys(*found: Violation) -> list[str]:
+    return [f"{v.code}:{v.name}" if v.code == Soft.RULE else v.code for v in found]

@@ -279,6 +279,14 @@ def test_stale_means_a_hard_break_or_a_lost_day_and_soft_ones_only_when_strict()
     assert rules.staleness(quiet, overridden=[], strict=False) == []
 
 
+def test_a_custom_rule_override_covers_that_rule_and_an_old_bare_code_covers_all() -> None:
+    one, other = (rules.Violation(rules.Soft.RULE, name, "") for name in ("A", "B"))
+    verdict = rules.Verdict((), (one, other))
+    kept = rules.staleness(verdict, overridden=rules.override_keys(one), strict=True)
+    assert kept == [other]
+    assert rules.staleness(verdict, overridden=[rules.Soft.RULE], strict=True) == []
+
+
 def test_a_hard_break_is_always_stale_whatever_was_overridden() -> None:
     p = person("P", "typing")
     verdict = rules.evaluate(world([p]), subject("search"), p)

@@ -21,6 +21,7 @@ from titlecrm.modules.assignment.rules import Builtin as Builtin
 from titlecrm.modules.assignment.rules import Pick as Pick
 from titlecrm.modules.assignment.rules import Soft as Soft
 from titlecrm.modules.assignment.rules import World as World
+from titlecrm.modules.assignment.rules import override_keys as override_keys
 from titlecrm.modules.assignment.rules import refuse_hard as refuse_hard
 from titlecrm.modules.assignment.rules import soft_codes as soft_codes
 from titlecrm.modules.assignment.rules import trace_json as trace_json

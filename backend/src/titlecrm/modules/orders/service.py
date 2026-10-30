@@ -16,6 +16,7 @@ from titlecrm.modules.assignment import (
     assess,
     ensure_settings,
     load_world,
+    override_keys,
     person_of,
     refuse_hard,
     soft_codes,
@@ -579,7 +580,7 @@ async def _place_by_hand(
                 *[{"rule": v.code, "left": 1, "note": v.detail} for v in verdict.soft],
             ],
             f"placed by hand on {person.name}",
-            tuple(codes),
+            tuple(override_keys(*verdict.soft)),
             body.override_reason if codes else None,
         ),
     )

@@ -164,6 +164,31 @@ async def test_a_hand_override_survives_the_job_until_the_override_stops_holding
     assert holder(http, target, "rts") == str(small.account)
 
 
+def test_an_override_of_one_custom_rule_does_not_cover_a_later_one(
+    served: Served, tenant: UUID, crew: Crew
+) -> None:
+    http = acts(served, tenant)
+    ids = seed(http)
+    sam = crew["sam"]
+    rule = {"kind": "block", "stage": "search", "person_ids": [str(sam.member)]}
+    http.post("/api/assignment/rules/add", json={"name": "No NY for Sam", "state": "NY", **rule})
+    made = create(http, ids)
+    forced = http.post(
+        f"{ORDERS}/{made['id']}/stages/search/reassign",
+        json={
+            "staff_member_id": str(sam.member),
+            "confirm": ["assignment.rule_blocked"],
+            "override_reason": "Client asked",
+        },
+    )
+    assert forced.status_code == 200, forced.text
+    http.post("/api/assignment/settings/change", json={"on_change": "rerun"})
+    later = {"name": "Sam off this client", "client_id": ids["client_id"], **rule}
+    assert http.post("/api/assignment/rules/add", json=later).status_code == 201
+    http.post("/api/assignment/replace")
+    assert holder(http, made, "search") == str(crew["sue"].account)
+
+
 async def test_the_nightly_schedule_exists_per_company_and_queues_one_job_each(
     served: Served, tenant: UUID, crew: Crew, company_engine: AsyncEngine, owner: Engine
 ) -> None:

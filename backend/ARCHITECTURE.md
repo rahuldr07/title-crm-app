@@ -800,6 +800,8 @@ request never waits behind the nightly re-placement for longer than that.
   `core.floors.hard_block` and have no override path. Soft blocks (availability, daily target,
   state, county and product coverage, custom block and cover rules) answer 409 `assignment.soft_block` with
   the codes in `confirm`; the resend carries the codes and a reason, stored on the stage and in the event.
+  The stage's `overridden` keys a custom rule as `assignment.rule_blocked:<rule name>`, so the replace job
+  still re-places a stage that breaks a custom rule added later; an older bare code covers every custom rule.
 - Load is one definition: stages placed on a person for a staff-zone day on orders that are not
   cancelled, finished or not. The pick is the lowest load over target as an exact fraction, then roster
   order (`staff_members.created_at, id`), so it is deterministic. A target of 0 never takes work.
