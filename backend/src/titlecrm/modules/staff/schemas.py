@@ -68,7 +68,7 @@ class StaffUpdate(BaseModel):
 class StaffFilter(BaseModel):
     status: EmploymentStatus | None = None
     department_id: UUID | None = None
-    q: Annotated[Text, Field(min_length=1, max_length=100)] | None = None
+    q: Annotated[Text, Field(min_length=2, max_length=100)] | None = None
     include_left: bool = False
 
 

@@ -51,6 +51,7 @@ async def test_staff_is_added_changed_listed_and_filtered(
         made["id"]
     ]
     assert [row["id"] for row in http.get(STAFF, params={"q": "rajesh"}).json()] == [other["id"]]
+    assert http.get(STAFF, params={"q": "r"}).status_code == 422
     changed = http.post(
         f"{STAFF}/{made['id']}/change",
         json={"full_name": "Uma  S", "department_ids": [], "phone_e164": None},

@@ -189,7 +189,7 @@ class LeadFilter(BaseModel):
     status: Status | None = None
     owner_id: UUID | None = None
     needs_follow_up: bool | None = None
-    q: Annotated[Text, Field(min_length=1, max_length=100)] | None = None
+    q: Annotated[Text, Field(min_length=2, max_length=100)] | None = None
 
 
 class FollowUpCount(BaseModel):

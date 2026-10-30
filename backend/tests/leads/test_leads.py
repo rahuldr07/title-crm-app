@@ -283,6 +283,7 @@ def test_the_follow_up_count_is_served_for_the_badge(
     assert http.get(f"{LEADS}/follow-ups/count").json() == {"count": 1}
     only = http.get(LEADS, params={"needs_follow_up": True}).json()
     assert [row["company_name"] for row in only] == ["A"]
+    assert http.get(LEADS, params={"q": "A"}).status_code == 422
 
 
 CSV_HEAD = (

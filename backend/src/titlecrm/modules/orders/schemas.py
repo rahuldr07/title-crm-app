@@ -85,7 +85,7 @@ class OrderReopen(Seen):
 class OrderFilter(BaseModel):
     status: Code | None = None
     client_id: UUID | None = None
-    q: Annotated[Text, Field(min_length=1, max_length=100)] | None = None
+    q: Annotated[Text, Field(min_length=2, max_length=100)] | None = None
     before_received_at: AwareDatetime | None = None
     before_id: UUID | None = None
     limit: Annotated[int, Field(ge=1, le=200)] = 50

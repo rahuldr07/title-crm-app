@@ -377,7 +377,8 @@ def test_list_filters_search_and_page(served: tuple[FastAPI, TestClient], tenant
     assert [o["id"] for o in http.get(ORDERS, params={"q": "ln-100"}).json()] == [one["id"]]
     assert [o["id"] for o in http.get(ORDERS, params={"q": "oak lane"}).json()] == [one["id"]]
     assert [o["id"] for o in http.get(ORDERS, params={"q": "ORD-00002"}).json()] == [two["id"]]
-    assert http.get(ORDERS, params={"q": "%"}).json() == []
+    assert http.get(ORDERS, params={"q": "%%"}).json() == []
+    assert http.get(ORDERS, params={"q": "o"}).status_code == 422
     page = http.get(ORDERS, params={"limit": 2}).json()
     rest = http.get(
         ORDERS,
