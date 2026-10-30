@@ -26,6 +26,7 @@ from titlecrm.modules.auth.rules import (
     ABSOLUTE,
     CHALLENGE_LIFETIME,
     FACTOR_FAILURES,
+    IDLE,
     MOST_SESSIONS,
     ChallengeKind,
     LinkPurpose,
@@ -34,11 +35,13 @@ from titlecrm.modules.auth.rules import (
     ended,
     idle,
 )
-from titlecrm.modules.auth.schemas import SessionOut
+from titlecrm.modules.auth.schemas import ImpersonationBannerOut, MeOut, SessionOut
 
 LOOKUP = text("SELECT * FROM session_by_token(:hash)")
 FIND = text("SELECT * FROM find_accounts(:email)")
 SIGNED_OUT = "Sign in to continue."
+COMPANY = text("SELECT slug, name FROM tenants WHERE id = :tenant")
+END_SUPPORT = text("SELECT end_impersonation(:session)")
 
 
 @dataclass(frozen=True, slots=True)
@@ -376,3 +379,50 @@ async def rotate_session(
         .returning(AccountSession.remember)
     )
     return None if done is None else (raw, bool(done))
+
+
+async def sign_out_session(engine: AsyncEngine, raw: str | None) -> None:
+    target = await locked_session(engine, raw, signing_out=True)
+    async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
+        ended = (await ctx.db.execute(END_SUPPORT, {"session": target.session_id})).scalar_one()
+        if not ended:
+            await revoke_session(
+                ctx, target.session_id, target.account_id, RevokedBecause.SIGNED_OUT
+            )
+
+
+async def own_account(ctx: RequestContext) -> MeOut:
+    if ctx.user_id is None or ctx.tenant_id is None or ctx.session_id is None:
+        raise Unauthorized("auth.signed_out", SIGNED_OUT)
+    who = (
+        await ctx.db.execute(select(Account.email, Account.name).where(Account.id == ctx.user_id))
+    ).one()
+    company = (await ctx.db.execute(COMPANY, {"tenant": ctx.tenant_id})).one()
+    session = (
+        await ctx.db.execute(
+            select(AccountSession.remember, AccountSession.expires_at).where(
+                AccountSession.id == ctx.session_id
+            )
+        )
+    ).one()
+    return MeOut(
+        account_id=ctx.user_id,
+        tenant_id=ctx.tenant_id,
+        email=who.email,
+        name=who.name,
+        company=company.slug,
+        company_name=company.name,
+        session_id=ctx.session_id,
+        remember=session.remember,
+        expires_at=session.expires_at,
+        idle_minutes=int(IDLE.total_seconds() // 60),
+        capabilities=sorted(ctx.capabilities),
+        withheld=sorted(ctx.withheld),
+        impersonation=None
+        if ctx.impersonation is None
+        else ImpersonationBannerOut(
+            by_name=ctx.impersonation.name,
+            reason=ctx.impersonation.reason,
+            ends_at=session.expires_at,
+        ),
+    )

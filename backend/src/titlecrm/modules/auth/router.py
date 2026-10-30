@@ -4,10 +4,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response
 from fastapi import Query as QueryParam
-from sqlalchemy import select, text
 
 from titlecrm.core.context import blocked
-from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Command, Identity, Query, Resolve, Resolver
 from titlecrm.core.errors import Unauthorized
 from titlecrm.core.middleware import client_address, client_key
@@ -34,27 +32,23 @@ from titlecrm.modules.auth.dependencies import (
     proof_gate,
 )
 from titlecrm.modules.auth.flows import (
-    company_of,
-    locked_session,
     new_token,
+    own_account,
     own_sessions,
     revoke_all_sessions,
     revoke_other_sessions,
     revoke_own_session,
-    revoke_session,
+    sign_out_session,
     signed_in_account,
 )
-from titlecrm.modules.auth.models import Account, AccountSession
 from titlecrm.modules.auth.proofs import Purpose
 from titlecrm.modules.auth.rules import (
     ABSOLUTE,
     CHALLENGE_LIFETIME,
     DEVICE_LIFETIME,
     EMAIL_CODE_METHOD,
-    IDLE,
     ChallengeKind,
     LinkPurpose,
-    RevokedBecause,
 )
 from titlecrm.modules.auth.schemas import (
     AuthenticatorCodeCreate,
@@ -64,7 +58,6 @@ from titlecrm.modules.auth.schemas import (
     EmailChangeCreate,
     EmailCodeCreate,
     HistoryFilter,
-    ImpersonationBannerOut,
     ImpersonationCreate,
     ImpersonationOut,
     InviteCreate,
@@ -106,8 +99,6 @@ from titlecrm.modules.auth.schemas import (
 from titlecrm.modules.auth.sign_in import Browser
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
-COMPANY = text("SELECT slug, name FROM tenants WHERE id = :tenant")
-END_SUPPORT = text("SELECT end_impersonation(:session)")
 PROOF_PURPOSE = {LinkPurpose.RESET: Purpose.RESET, LinkPurpose.RECOVERY: Purpose.RECOVERY}
 
 
@@ -298,54 +289,14 @@ async def sign_in_with_recovery_code(
 
 @router.post("/sign-out")
 async def sign_out(request: Request, response: Response) -> NextStepOut:
-    engine = request.app.state.engine
-    target = await locked_session(engine, request.cookies.get(COOKIE), signing_out=True)
-    async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
-        ended = (await ctx.db.execute(END_SUPPORT, {"session": target.session_id})).scalar_one()
-        if not ended:
-            await revoke_session(
-                ctx, target.session_id, target.account_id, RevokedBecause.SIGNED_OUT
-            )
+    await sign_out_session(request.app.state.engine, request.cookies.get(COOKIE))
     forget(response, COOKIE)
     return NextStepOut(next="signed_out")
 
 
 @router.get("/me")
 async def me(ctx: Query) -> MeOut:
-    if ctx.user_id is None or ctx.tenant_id is None or ctx.session_id is None:
-        raise Unauthorized("auth.signed_out", "Sign in to continue.")
-    who = (
-        await ctx.db.execute(select(Account.email, Account.name).where(Account.id == ctx.user_id))
-    ).one()
-    company = (await ctx.db.execute(COMPANY, {"tenant": ctx.tenant_id})).one()
-    session = (
-        await ctx.db.execute(
-            select(AccountSession.remember, AccountSession.expires_at).where(
-                AccountSession.id == ctx.session_id
-            )
-        )
-    ).one()
-    return MeOut(
-        account_id=ctx.user_id,
-        tenant_id=ctx.tenant_id,
-        email=who.email,
-        name=who.name,
-        company=company.slug,
-        company_name=company.name,
-        session_id=ctx.session_id,
-        remember=session.remember,
-        expires_at=session.expires_at,
-        idle_minutes=int(IDLE.total_seconds() // 60),
-        capabilities=sorted(ctx.capabilities),
-        withheld=sorted(ctx.withheld),
-        impersonation=None
-        if ctx.impersonation is None
-        else ImpersonationBannerOut(
-            by_name=ctx.impersonation.name,
-            reason=ctx.impersonation.reason,
-            ends_at=session.expires_at,
-        ),
-    )
+    return await own_account(ctx)
 
 
 @router.get("/proof-challenge")
