@@ -1,16 +1,17 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import literal_column, select, text
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Gone, NotFound
+from titlecrm.core.orm import paged
+from titlecrm.core.schemas import Page
 from titlecrm.modules.tenants import queue
 from titlecrm.modules.tenants.models import CompanyExport, PlatformEvent, Tenant
 from titlecrm.modules.tenants.presenting import present_export, present_row
 from titlecrm.modules.tenants.rules import ExportStatus, month_bounds
 from titlecrm.modules.tenants.schemas import (
-    EventsFilter,
     ExportOut,
     JobsFilter,
     JobsOut,
@@ -45,9 +46,11 @@ def _tenant(row: object) -> TenantOut:
     return TenantOut.model_validate(row, from_attributes=True)
 
 
-async def directory(ctx: RequestContext) -> list[TenantOut]:
+async def directory(ctx: RequestContext, wanted: Page) -> list[TenantOut]:
     ctx.require_platform()
-    rows = (await ctx.db.execute(DIRECTORY, {"id": None})).all()
+    query = select(literal_column("*")).select_from(text("platform_tenants(NULL)"))
+    at, key = literal_column("created_at"), literal_column("id")
+    rows = (await ctx.db.execute(paged(query, at, key, wanted.cursor, wanted.limit))).all()
     return [_tenant(row) for row in rows]
 
 
@@ -79,15 +82,15 @@ async def usage(ctx: RequestContext, tenant: UUID, wanted: UsageFilter) -> Usage
 
 async def jobs(ctx: RequestContext, wanted: JobsFilter) -> JobsOut:
     ctx.require_platform()
-    return JobsOut(counts=await queue.counts(ctx), failures=await queue.failures(ctx, wanted.limit))
+    failures = await queue.failures(ctx, wanted.before_id, wanted.limit)
+    return JobsOut(counts=await queue.counts(ctx), failures=failures)
 
 
-async def events(ctx: RequestContext, wanted: EventsFilter) -> list[PlatformEventOut]:
+async def events(ctx: RequestContext, wanted: Page) -> list[PlatformEventOut]:
     ctx.require_platform()
+    query = select(PlatformEvent)
     rows = await ctx.db.scalars(
-        select(PlatformEvent)
-        .order_by(PlatformEvent.created_at.desc(), PlatformEvent.id.desc())
-        .limit(wanted.limit)
+        paged(query, PlatformEvent.created_at, PlatformEvent.id, wanted.cursor, wanted.limit)
     )
     return [
         PlatformEventOut(
@@ -119,16 +122,13 @@ async def platform_export(ctx: RequestContext, tenant: UUID, export_id: UUID) ->
     return present_export(row)
 
 
-async def company_exports(ctx: RequestContext) -> list[ExportOut]:
+async def company_exports(ctx: RequestContext, wanted: Page) -> list[ExportOut]:
     ctx.require("company.export")
+    query = select(CompanyExport).where(
+        CompanyExport.requested_by_id == ctx.user_id, CompanyExport.expires_at > ctx.now
+    )
     rows = await ctx.db.scalars(
-        select(CompanyExport)
-        .where(
-            CompanyExport.requested_by_id == ctx.user_id,
-            CompanyExport.expires_at > ctx.now,
-        )
-        .order_by(CompanyExport.created_at.desc(), CompanyExport.id.desc())
-        .limit(50)
+        paged(query, CompanyExport.created_at, CompanyExport.id, wanted.cursor, wanted.limit)
     )
     return [present_row(row) for row in rows]
 

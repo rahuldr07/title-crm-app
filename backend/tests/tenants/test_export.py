@@ -218,6 +218,10 @@ async def test_a_queue_of_waiting_exports_is_capped(
     for _ in range(rules.PENDING_MOST):
         assert company_app.post(f"{OWN}/add").status_code == 202
     assert problem(company_app.post(f"{OWN}/add")) == (409, "tenants.too_many_waiting")
+    listed = company_app.get(OWN).json()
+    assert len(listed) == rules.PENDING_MOST
+    cursor = {"before_at": listed[0]["requested_at"], "before_id": listed[0]["id"], "limit": 1}
+    assert company_app.get(OWN, params=cursor).json() == listed[1:2]
 
 
 async def test_a_platform_operator_exports_a_company_and_only_they_can_download_it(

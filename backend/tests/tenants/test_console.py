@@ -184,6 +184,8 @@ async def test_the_directory_lists_plan_seats_status_and_activity(
     assert row["last_activity_at"] is not None
     listed = owner_console.get(f"{BASE}/tenants").json()
     assert str(tenant) in [item["id"] for item in listed]
+    cursor = {"before_at": listed[0]["created_at"], "before_id": listed[0]["id"], "limit": 1}
+    assert owner_console.get(f"{BASE}/tenants", params=cursor).json() == listed[1:2]
     assert problem(owner_console.get(f"{BASE}/tenants/{uuid7()}")) == (404, "tenants.not_found")
 
 
@@ -452,6 +454,8 @@ async def test_suspension_is_audited_with_its_reason_and_actor(
     assert event[1] is not None
     listed = owner_console.get(f"{BASE}/events").json()
     assert listed[0]["kind"] == "tenant.suspended"
+    cursor = {"before_at": listed[0]["at"], "before_id": listed[0]["id"], "limit": 1}
+    assert owner_console.get(f"{BASE}/events", params=cursor).json() == listed[1:2]
 
 
 async def test_usage_counts_orders_this_month_and_active_accounts(
@@ -513,6 +517,11 @@ async def test_the_jobs_page_counts_states_and_shows_recent_failures_with_their_
     assert latest["failed_at"] is not None
     assert owner_console.get(f"{BASE}/jobs", params={"limit": 0}).status_code == 422
     assert len(owner_console.get(f"{BASE}/jobs", params={"limit": 1}).json()["failures"]) == 1
+    older = {"before_id": latest["job_id"], "limit": 1}
+    assert (
+        owner_console.get(f"{BASE}/jobs", params=older).json()["failures"]
+        == (page["failures"][1:2])
+    )
 
 
 async def test_a_failed_job_can_be_retried_once_and_the_retry_is_audited(
@@ -540,7 +549,7 @@ async def test_a_failed_job_can_be_retried_once_and_the_retry_is_audited(
         ).one()
     assert tuple(row) == ("todo", 0)
     assert problem(owner_console.post(f"{BASE}/jobs/{job}/retry")) == (
-        404,
+        409,
         "tenants.job_not_failed",
     )
     assert "job.retried" in kinds(owner)
@@ -553,7 +562,7 @@ async def test_a_failed_job_can_be_retried_once_and_the_retry_is_audited(
 async def test_retrying_a_job_that_does_not_exist_is_a_not_found(owner_console: TestClient) -> None:
     assert problem(owner_console.post(f"{BASE}/jobs/987654321/retry")) == (
         404,
-        "tenants.job_not_failed",
+        "tenants.job_not_found",
     )
 
 

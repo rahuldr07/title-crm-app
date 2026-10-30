@@ -106,7 +106,8 @@ class JobsOut(BaseModel):
 
 
 class JobsFilter(BaseModel):
-    limit: Annotated[int, Field(ge=1, le=100), NotBool] = 25
+    before_id: Annotated[int, NotBool] | None = None
+    limit: Annotated[int, Field(ge=1, le=200), NotBool] = 200
 
 
 class PlatformEventOut(BaseModel):
@@ -116,10 +117,6 @@ class PlatformEventOut(BaseModel):
     tenant_id: UUID | None
     detail: dict[str, Any]
     at: Instant
-
-
-class EventsFilter(BaseModel):
-    limit: Annotated[int, Field(ge=1, le=200), NotBool] = 50
 
 
 class PlatformMeOut(BaseModel):

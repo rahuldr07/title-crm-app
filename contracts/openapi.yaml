@@ -24038,15 +24038,43 @@ paths:
       - platform
       summary: Tenants
       operationId: platform_tenants
+      parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
+                type: array
                 items:
                   $ref: '#/components/schemas/TenantOut'
-                type: array
                 title: Response Platform Tenants
         '400':
           description: Bad Request
@@ -24626,14 +24654,22 @@ paths:
       summary: Jobs
       operationId: platform_jobs
       parameters:
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Before Id
       - name: limit
         in: query
         required: false
         schema:
           type: integer
-          maximum: 100
+          maximum: 200
           minimum: 1
-          default: 25
+          default: 200
           title: Limit
       responses:
         '200':
@@ -24785,6 +24821,24 @@ paths:
       summary: Events
       operationId: platform_events
       parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
       - name: limit
         in: query
         required: false
@@ -24792,7 +24846,7 @@ paths:
           type: integer
           maximum: 200
           minimum: 1
-          default: 50
+          default: 200
           title: Limit
       responses:
         '200':
@@ -25558,15 +25612,43 @@ paths:
       - company
       summary: List Company Exports
       operationId: company_list_company_exports
+      parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
+                type: array
                 items:
                   $ref: '#/components/schemas/titlecrm__modules__tenants__schemas__ExportOut'
-                type: array
                 title: Response Company List Company Exports
         '400':
           description: Bad Request

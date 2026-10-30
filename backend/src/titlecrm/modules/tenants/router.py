@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request, Response
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.core.errors import Unauthorized
 from titlecrm.core.middleware import client_key
+from titlecrm.core.schemas import Page
 from titlecrm.modules.tenants import access, queries, service
 from titlecrm.modules.tenants.dependencies import COOKIE, PlatformCommand, PlatformQuery
 from titlecrm.modules.tenants.rules import ABSOLUTE, IDLE, normal_email
@@ -16,7 +17,6 @@ from titlecrm.modules.tenants.schemas import (
     DeletionOut,
     EnrolCreate,
     EnrolOptionsCreate,
-    EventsFilter,
     ExportOut,
     JobsFilter,
     JobsOut,
@@ -128,8 +128,8 @@ async def me(ctx: PlatformQuery) -> PlatformMeOut:
 
 
 @router.get("/tenants")
-async def tenants(ctx: PlatformQuery) -> list[TenantOut]:
-    return await queries.directory(ctx)
+async def tenants(wanted: Annotated[Page, fastapi.Query()], ctx: PlatformQuery) -> list[TenantOut]:
+    return await queries.directory(ctx, wanted)
 
 
 @router.post("/tenants/add", status_code=201)
@@ -181,7 +181,7 @@ async def retry_job(job_id: int, ctx: PlatformCommand) -> None:
 
 @router.get("/events")
 async def events(
-    wanted: Annotated[EventsFilter, fastapi.Query()], ctx: PlatformQuery
+    wanted: Annotated[Page, fastapi.Query()], ctx: PlatformQuery
 ) -> list[PlatformEventOut]:
     return await queries.events(ctx, wanted)
 
@@ -235,8 +235,10 @@ company_router = APIRouter(prefix="/api/company/exports", tags=["company"])
 
 
 @company_router.get("")
-async def list_company_exports(ctx: Query) -> list[ExportOut]:
-    return await queries.company_exports(ctx)
+async def list_company_exports(
+    wanted: Annotated[Page, fastapi.Query()], ctx: Query
+) -> list[ExportOut]:
+    return await queries.company_exports(ctx, wanted)
 
 
 @company_router.post("/add", status_code=202)

@@ -18,7 +18,8 @@ FAILED = text(
     " FROM procrastinate.procrastinate_jobs j"
     " LEFT JOIN LATERAL (SELECT x.error, x.created_at FROM job_failures x"
     " WHERE x.job_id = j.id ORDER BY x.created_at DESC, x.id DESC LIMIT 1) f ON true"
-    " WHERE j.status = 'failed' ORDER BY j.id DESC LIMIT :limit"
+    " WHERE j.status = 'failed' AND (CAST(:before AS bigint) IS NULL OR j.id < :before)"
+    " ORDER BY j.id DESC LIMIT :limit"
 )
 RETRY = text(
     "UPDATE procrastinate.procrastinate_jobs"
@@ -29,6 +30,7 @@ RUNNING = text(
     "SELECT EXISTS (SELECT 1 FROM procrastinate.procrastinate_jobs"
     " WHERE task_name = :job AND status = 'doing' AND args ->> 'tenant_id' = :tenant)"
 )
+EXISTS = text("SELECT EXISTS (SELECT 1 FROM procrastinate.procrastinate_jobs WHERE id = :id)")
 QUEUED = {"todo"}
 RUNNING_STATES = {"doing", "aborting"}
 
@@ -52,8 +54,8 @@ async def counts(ctx: RequestContext) -> JobCounts:
     )
 
 
-async def failures(ctx: RequestContext, limit: int) -> list[JobFailureOut]:
-    rows = (await ctx.db.execute(FAILED, {"limit": limit})).all()
+async def failures(ctx: RequestContext, before: int | None, limit: int) -> list[JobFailureOut]:
+    rows = (await ctx.db.execute(FAILED, {"before": before, "limit": limit})).all()
     return [
         JobFailureOut(
             job_id=row.id,
@@ -78,6 +80,10 @@ async def retry(ctx: RequestContext, job: int) -> tuple[str, UUID | None]:
             "tenants.job_already_queued", "The same job is already waiting to run."
         ) from error
     await nested.commit()
+    if row is None and await ctx.db.scalar(EXISTS, {"id": job}):
+        raise Conflict(
+            "tenants.job_not_failed", "Only a failed job can be retried; this one is not."
+        )
     if row is None:
-        raise NotFound("tenants.job_not_failed", "There is no failed job with that number.")
+        raise NotFound("tenants.job_not_found", "There is no job with that number.")
     return row.task_name, UUID(row.tenant_id) if row.tenant_id else None
