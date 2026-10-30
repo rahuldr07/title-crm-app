@@ -28,7 +28,7 @@ from tests.auth.conftest import (
 from titlecrm.core.database import OPEN, transaction
 from titlecrm.core.dependencies import Command
 from titlecrm.modules.auth import challenges
-from titlecrm.modules.auth import router as sign_in_router
+from titlecrm.modules.auth import reauth as sign_in_router
 from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.flows import Reauth, company_of, digest, rotate_session
 from titlecrm.modules.auth.guards import ClientFailures

@@ -1,4 +1,3 @@
-from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
@@ -7,42 +6,35 @@ from fastapi import APIRouter, BackgroundTasks, Request, Response
 from fastapi import Query as QueryParam
 from sqlalchemy import select, text
 
-from titlecrm.core.context import STEP_UP, RequestContext, blocked
+from titlecrm.core.context import blocked
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Command, Identity, Query, Resolve, Resolver
-from titlecrm.core.errors import Forbidden, Invalid, Unauthorized
+from titlecrm.core.errors import Unauthorized
 from titlecrm.core.middleware import client_address, client_key
-from titlecrm.core.security import record
 from titlecrm.modules.auth import (
     challenges,
-    guards,
     history,
     links,
     queries,
+    reauth,
     second_factors,
     service,
     sign_in,
     support,
 )
-from titlecrm.modules.auth.challenges import Check, methods_of
+from titlecrm.modules.auth.challenges import Check
 from titlecrm.modules.auth.dependencies import (
     CHALLENGE_COOKIE,
     COOKIE,
     DEVICE_COOKIE,
     Who,
     caller,
-    client_failures,
     csrf_token,
     device_hash,
     proof_gate,
 )
 from titlecrm.modules.auth.flows import (
-    SIGNED_OUT,
-    Reauth,
-    claim_reauth,
     company_of,
-    digest,
-    lock_account,
     locked_session,
     new_token,
     own_sessions,
@@ -50,20 +42,15 @@ from titlecrm.modules.auth.flows import (
     revoke_other_sessions,
     revoke_own_session,
     revoke_session,
-    rotate_session,
-    second_factor_required,
     signed_in_account,
-    stored_password,
 )
 from titlecrm.modules.auth.models import Account, AccountSession
-from titlecrm.modules.auth.passwords import verify_password
 from titlecrm.modules.auth.proofs import Purpose
 from titlecrm.modules.auth.rules import (
     ABSOLUTE,
     CHALLENGE_LIFETIME,
     DEVICE_LIFETIME,
     EMAIL_CODE_METHOD,
-    FACTOR_FAILURES,
     IDLE,
     ChallengeKind,
     LinkPurpose,
@@ -116,15 +103,12 @@ from titlecrm.modules.auth.schemas import (
     SupportAccessOut,
     UnlockCreate,
 )
-from titlecrm.modules.auth.sign_in import MISSED, Browser
+from titlecrm.modules.auth.sign_in import Browser
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 COMPANY = text("SELECT slug, name FROM tenants WHERE id = :tenant")
 END_SUPPORT = text("SELECT end_impersonation(:session)")
-FIELD = {"password": "password", "totp": "code", "passkey": "credential", "recovery_code": "code"}
-FACTOR_STEP_UP = "Confirm it is you with your passkey, authenticator code or a recovery code."
 PROOF_PURPOSE = {LinkPurpose.RESET: Purpose.RESET, LinkPurpose.RECOVERY: Purpose.RECOVERY}
-type Knows = Callable[[RequestContext, Reauth], Awaitable[bool]]
 
 
 def cookie(response: Response, name: str, value: str, max_age: int | None = None) -> None:
@@ -436,90 +420,36 @@ async def revoke_account_session(
     return await service.revoke_account_session(ctx, account_id, session_id)
 
 
-async def target_of(request: Request, who: Identity | None) -> Reauth:
-    if who is not None and who.impersonation is not None:
-        raise blocked()
-    if who is None:
-        return await locked_session(request.app.state.engine, request.cookies.get(COOKIE))
-    if who.session_id is None:
-        raise Unauthorized("auth.signed_out", SIGNED_OUT)
-    raw = request.cookies.get(COOKIE, "")
-    return Reauth(who.session_id, who.tenant_id, who.actor.user_id, digest(raw))
-
-
 async def reauthenticate(
-    request: Request, response: Response, who: Identity | None, method: str, answer: Knows | str
+    request: Request,
+    response: Response,
+    who: Identity | None,
+    method: str,
+    answer: reauth.Knows | str,
 ) -> datetime:
-    engine, client = request.app.state.engine, client_key(request.scope)
-    target, step_up = await target_of(request, who), who is not None
-    async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
-        tries = await claim_reauth(ctx, target)
-        stored = await stored_password(ctx, target.account_id) if isinstance(answer, str) else None
-    if tries is None:
-        raise Unauthorized("auth.signed_out", SIGNED_OUT)
-    verified = isinstance(answer, str) and (await verify_password(answer, stored))[0]
-    done, missed = (
-        ("session.stepped_up", "session.step_up_failed")
-        if step_up
-        else ("session.unlocked", "session.unlock_failed")
+    done = await reauth.reauthenticate(
+        request.app.state.engine,
+        caller(request),
+        request.cookies.get(COOKIE),
+        who,
+        reauth.Given(method, answer),
     )
-    async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
-        await lock_account(ctx, target.account_id)
-        matched = verified if isinstance(answer, str) else await answer(ctx, target)
-        rotated = await rotate_session(ctx, target, step_up=step_up) if matched else None
-        if rotated is not None:
-            await record(ctx, done, target.account_id, {"method": method})
-        elif not matched:
-            if tries >= FACTOR_FAILURES:
-                await revoke_session(
-                    ctx, target.session_id, target.account_id, RevokedBecause.TOO_MANY_TRIES
-                )
-            await guards.count_failure(ctx, target.account_id)
-            await record(ctx, missed, target.account_id, {"method": method, "client": client})
-        until = ctx.now + STEP_UP
-    if not matched:
-        client_failures(request).failed(client)
-        if tries >= FACTOR_FAILURES:
-            raise Unauthorized("auth.signed_out", "Too many wrong answers; sign in again.")
-        raise Invalid(
-            "auth.step_up_failed" if step_up else "auth.unlock_failed",
-            MISSED,
-            fields={FIELD[method]: "That did not match."},
-        )
-    if rotated is None:
-        raise Unauthorized("auth.signed_out", SIGNED_OUT)
-    token, remember = rotated
-    session_cookie(response, token, remember)
-    return until
+    session_cookie(response, done.token, done.remember)
+    return done.until
 
 
 async def session_options(request: Request, who: Identity | None) -> PasskeyOptionsOut:
-    target = await target_of(request, who)
-    company = company_of(target.tenant_id, target.account_id)
-    async with transaction(request.app.state.engine, company) as ctx:
-        options = await challenges.session_passkey_options(
-            ctx, target.session_id, target.account_id
-        )
-    return PasskeyOptionsOut(options=options)
-
-
-def passkey(body: PasskeyAssertionCreate) -> Knows:
-    return lambda ctx, target: challenges.session_passkey_matches(
-        ctx, target.session_id, target.account_id, body.credential
+    options = await reauth.session_options(
+        request.app.state.engine, request.cookies.get(COOKIE), who
     )
+    return PasskeyOptionsOut(options=options)
 
 
 @router.post("/step-up/password")
 async def step_up_with_password(
     body: UnlockCreate, request: Request, response: Response, who: Who
 ) -> StepUpOut:
-    target = await target_of(request, who)
-    company = company_of(target.tenant_id, target.account_id)
-    async with transaction(request.app.state.engine, company, read_only=True) as ctx:
-        factored = bool(await methods_of(ctx, target.account_id))
-        strict = await second_factor_required(ctx)
-    if factored or strict:
-        raise Forbidden("auth.second_factor_needed", FACTOR_STEP_UP)
+    await reauth.refuse_password(request.app.state.engine, request.cookies.get(COOKIE), who)
     until = await reauthenticate(request, response, who, "password", body.password)
     return StepUpOut(until=until)
 
@@ -561,7 +491,11 @@ async def step_up_passkey_options(request: Request, who: Who) -> PasskeyOptionsO
 async def step_up_with_passkey(
     body: PasskeyAssertionCreate, request: Request, response: Response, who: Who
 ) -> StepUpOut:
-    return StepUpOut(until=await reauthenticate(request, response, who, "passkey", passkey(body)))
+    return StepUpOut(
+        until=await reauthenticate(
+            request, response, who, "passkey", reauth.passkey(body.credential)
+        )
+    )
 
 
 @router.post("/unlock/password")
@@ -581,7 +515,7 @@ async def unlock_passkey_options(request: Request) -> PasskeyOptionsOut:
 async def unlock_with_passkey(
     body: PasskeyAssertionCreate, request: Request, response: Response
 ) -> NextStepOut:
-    await reauthenticate(request, response, None, "passkey", passkey(body))
+    await reauthenticate(request, response, None, "passkey", reauth.passkey(body.credential))
     return NextStepOut(next="unlocked")
 
 
