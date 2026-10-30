@@ -51,7 +51,7 @@ async def get_export(export_id: UUID, ctx: Query) -> ExportOut:
     return await queries.export(ctx, export_id)
 
 
-@router.get("/reports/exports/{export_id:uuid}/file")
+@router.post("/reports/exports/{export_id:uuid}/download")
 async def download_export(export_id: UUID, ctx: Command) -> Response:
     name, media, content = await queries.export_file(ctx, export_id)
     return Response(

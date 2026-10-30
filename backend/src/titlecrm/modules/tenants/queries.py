@@ -7,6 +7,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Gone, NotFound
 from titlecrm.core.orm import paged
 from titlecrm.core.schemas import Page
+from titlecrm.core.security import record
 from titlecrm.modules.tenants import queue
 from titlecrm.modules.tenants.models import CompanyExport, PlatformEvent, Tenant
 from titlecrm.modules.tenants.presenting import present_export, present_row
@@ -151,9 +152,12 @@ async def company_export(ctx: RequestContext, export_id: UUID) -> ExportOut:
 
 async def company_export_file(ctx: RequestContext, export_id: UUID) -> tuple[str, bytes]:
     ctx.require("company.export")
+    await ctx.set_command("company.download_export")
     row = await _own_export(ctx, export_id)
     if row.expires_at <= ctx.now:
         raise Gone("tenants.export_expired", "This export has expired. Make a new one.")
     if row.status is not ExportStatus.DONE or row.content is None or row.filename is None:
         raise Conflict("tenants.export_not_ready", NOT_READY)
+    row.downloaded_at = row.downloaded_at or ctx.now
+    await record(ctx, "company.export_downloaded", ctx.user_id, {"export_id": str(row.id)})
     return row.filename, row.content

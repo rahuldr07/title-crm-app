@@ -13,6 +13,7 @@ export interface RequestOptions<T> {
   probe?: boolean
   csrf?: boolean
   text?: boolean
+  blob?: boolean
 }
 
 const BASE = '/api'
@@ -85,7 +86,8 @@ async function deliver<T>(method: Method, path: string, body: unknown, opts: Req
   }
 }
 
-async function read<T>(res: Response, label: string, schema?: z.ZodMiniType<T>, text_ = false): Promise<T> {
+async function read<T>(res: Response, label: string, schema?: z.ZodMiniType<T>, text_ = false, blob = false): Promise<T> {
+  if (blob) return (await res.blob()) as T
   if (text_) return (await res.text()) as T
   const facts = { requestId: res.headers.get('x-request-id') ?? undefined }
   const text = res.status === 204 ? '' : await res.text()
@@ -104,7 +106,7 @@ async function read<T>(res: Response, label: string, schema?: z.ZodMiniType<T>, 
 
 async function request<T>(method: Method, path: string, body: unknown, opts: RequestOptions<T> = {}): Promise<T> {
   try {
-    return await read(await deliver(method, path, body, opts), `${method} ${path}`, opts.schema, opts.text === true)
+    return await read(await deliver(method, path, body, opts), `${method} ${path}`, opts.schema, opts.text === true, opts.blob === true)
   } catch (e) {
     const error = e instanceof AppError ? e : new AppError('server')
     const level = error.status === 0 || error.status >= 500 ? 'warn' : 'info'

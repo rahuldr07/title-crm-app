@@ -65,4 +65,4 @@ export const addRequest = (body: { kind: RequestKindCode; note?: string; subject
 export const cancelRequest = (id: string) => http.post(`/privacy/requests/${id}/cancel`, undefined, { schema: Request })
 export const processRequest = (id: string, decision: 'complete' | 'refuse', note?: string) =>
   http.post(`/privacy/requests/${id}/process`, { decision, ...(note ? { note } : {}) }, { schema: Processed })
-export const fetchExport = (id: string) => http.get(`/privacy/requests/${id}/export`, { schema: Export })
+export const fetchExport = (id: string) => http.post(`/privacy/requests/${id}/download`, undefined, { schema: Export })

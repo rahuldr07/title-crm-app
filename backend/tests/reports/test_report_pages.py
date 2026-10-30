@@ -277,12 +277,12 @@ async def export_of(
     made = http.post(f"{BASE}/exports/add", json={"kind": kind, **extra})
     assert made.status_code == 202, made.text
     assert made.json()["status"] == "queued"
-    early = http.get(f"{BASE}/exports/{made.json()['id']}/file")
+    early = http.post(f"{BASE}/exports/{made.json()['id']}/download")
     assert (early.status_code, early.json()["code"]) == (409, "reports.export_not_ready")
     await run_jobs(engine)
     done = http.get(f"{BASE}/exports/{made.json()['id']}")
     assert done.status_code == 200
-    file = http.get(f"{BASE}/exports/{made.json()['id']}/file")
+    file = http.post(f"{BASE}/exports/{made.json()['id']}/download")
     return done.json(), file.content
 
 
@@ -304,7 +304,7 @@ async def test_a_csv_export_has_the_same_rows_as_the_report(
     assert len(table) == 1 + len(report["rows"]) + 1
     assert table[1][:3] == [report["rows"][0][0], "2", "1"]
     assert table[-1][:3] == ["Total", "2", "1"]
-    file = http.get(f"{BASE}/exports/{status['id']}/file")
+    file = http.post(f"{BASE}/exports/{status['id']}/download")
     assert file.headers["content-type"].startswith("text/csv")
     assert "attachment" in file.headers["content-disposition"]
     assert [item["id"] for item in http.get(f"{BASE}/exports").json()] == [status["id"]]
@@ -368,7 +368,7 @@ async def test_exports_belong_to_their_requester_and_company(
     status, _ = await export_of(http, company_engine, "aging")
     foreign = admin(served, other_tenant, *FULL, "reports.view", "reports.export")
     assert foreign.get(f"{BASE}/exports/{status['id']}").status_code == 404
-    assert foreign.get(f"{BASE}/exports/{status['id']}/file").status_code == 404
+    assert foreign.post(f"{BASE}/exports/{status['id']}/download").status_code == 404
     assert foreign.get(f"{BASE}/exports").json() == []
     app, _ = served
     peer = await person(company_engine, tenant)
@@ -383,7 +383,7 @@ async def test_an_expired_export_is_gone(
     status, _ = await export_of(http, company_engine, "aging")
     with owner.begin() as db:
         db.execute(text("UPDATE report_exports SET expires_at = now() - interval '1 minute'"))
-    assert http.get(f"{BASE}/exports/{status['id']}/file").status_code == 410
+    assert http.post(f"{BASE}/exports/{status['id']}/download").status_code == 410
     assert http.get(f"{BASE}/exports").json() == []
 
 

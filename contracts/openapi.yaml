@@ -17613,8 +17613,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
-  /api/reports/exports/{export_id}/file:
-    get:
+  /api/reports/exports/{export_id}/download:
+    post:
       tags:
       - reports
       summary: Download Export
@@ -23280,12 +23280,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
-  /api/privacy/requests/{request_id}/export:
-    get:
+  /api/privacy/requests/{request_id}/download:
+    post:
       tags:
       - privacy
-      summary: Request Export
-      operationId: privacy_request_export
+      summary: Download Request
+      operationId: privacy_download_request
       parameters:
       - name: request_id
         in: path
@@ -25892,8 +25892,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
-  /api/company/exports/{export_id}/file:
-    get:
+  /api/company/exports/{export_id}/download:
+    post:
       tags:
       - company
       summary: Download Company Export

@@ -101,14 +101,27 @@ async def test_a_company_admin_exports_only_their_own_rows_with_sealed_pay_left_
     assert queued.status_code == 202, queued.text
     assert queued.json()["status"] == "queued"
     export = queued.json()["id"]
-    assert problem(company_app.get(f"{OWN}/{export}/file")) == (409, "tenants.export_not_ready")
+    assert problem(company_app.post(f"{OWN}/{export}/download")) == (
+        409,
+        "tenants.export_not_ready",
+    )
     await run_jobs(company_engine)
     done = company_app.get(f"{OWN}/{export}").json()
     assert done["status"] == "done"
-    file = company_app.get(f"{OWN}/{export}/file")
+    file = company_app.post(f"{OWN}/{export}/download")
     assert file.status_code == 200
     assert file.headers["content-type"] == "application/zip"
     assert hashlib.sha256(file.content).hexdigest() == done["sha256"]
+    assert company_app.get(f"{OWN}/{export}").json()["downloaded_at"] is not None
+    with owner.connect() as db:
+        logged = db.execute(
+            text(
+                "SELECT count(*) FROM security_events"
+                " WHERE tenant_id = :t AND kind = 'company.export_downloaded'"
+            ),
+            {"t": tenant},
+        ).scalar_one()
+    assert logged == 1
     files = opened(file.content)
     everything = asserted(files)
     assert "Alpha Person" in everything
@@ -166,11 +179,11 @@ async def test_the_export_needs_the_capability_a_step_up_and_belongs_to_its_requ
     act_as(fastapi_of(company_app), tenant, "company.export", who=admin_id)
     made = company_app.post(f"{OWN}/add").json()
     await run_jobs(company_engine)
-    assert company_app.get(f"{OWN}/{made['id']}/file").status_code == 200
+    assert company_app.post(f"{OWN}/{made['id']}/download").status_code == 200
     colleague = await person(company_engine, tenant)
     act_as(fastapi_of(company_app), tenant, "company.export", who=colleague)
     assert problem(company_app.get(f"{OWN}/{made['id']}")) == (404, "tenants.export_not_found")
-    assert problem(company_app.get(f"{OWN}/{made['id']}/file")) == (
+    assert problem(company_app.post(f"{OWN}/{made['id']}/download")) == (
         404,
         "tenants.export_not_found",
     )
@@ -178,7 +191,7 @@ async def test_the_export_needs_the_capability_a_step_up_and_belongs_to_its_requ
     elsewhere = await provision(company_engine)
     stranger = await person(company_engine, elsewhere)
     act_as(fastapi_of(company_app), elsewhere, "company.export", who=stranger)
-    assert problem(company_app.get(f"{OWN}/{made['id']}/file")) == (
+    assert problem(company_app.post(f"{OWN}/{made['id']}/download")) == (
         404,
         "tenants.export_not_found",
     )
@@ -190,11 +203,14 @@ async def test_an_expired_export_is_gone_and_no_longer_listed(
     await seed_company(company_app, company_engine, tenant, "Alpha")
     made = company_app.post(f"{OWN}/add").json()
     await run_jobs(company_engine)
-    assert company_app.get(f"{OWN}/{made['id']}/file").status_code == 200
+    assert company_app.post(f"{OWN}/{made['id']}/download").status_code == 200
     assert [item["id"] for item in company_app.get(OWN).json()] == [made["id"]]
     with owner.begin() as db:
         db.execute(text("UPDATE company_exports SET expires_at = now() - interval '1 minute'"))
-    assert problem(company_app.get(f"{OWN}/{made['id']}/file")) == (410, "tenants.export_expired")
+    assert problem(company_app.post(f"{OWN}/{made['id']}/download")) == (
+        410,
+        "tenants.export_expired",
+    )
     assert company_app.get(OWN).json() == []
 
 

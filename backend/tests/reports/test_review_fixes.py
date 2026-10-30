@@ -109,13 +109,13 @@ async def test_a_download_rechecks_capabilities_held_now(
     http = admin(served, tenant)
     deliver(http, owner, seed(http), False)
     status, _ = await export_of(http, company_engine, "revenue")
-    file = f"{BASE}/exports/{status['id']}/file"
-    assert http.get(file).status_code == 200
+    file = f"{BASE}/exports/{status['id']}/download"
+    assert http.post(file).status_code == 200
     lessened = admin(served, tenant, *(c for c in FULL if c != "pricing"))
-    assert lessened.get(file).status_code == 403
+    assert lessened.post(file).status_code == 403
     narrowed = admin(served, tenant, *(c for c in FULL if c != "orders.view.all"))
-    assert narrowed.get(file).status_code == 403
-    assert admin(served, tenant).get(file).status_code == 200
+    assert narrowed.post(file).status_code == 403
+    assert admin(served, tenant).post(file).status_code == 200
 
 
 async def test_the_purge_job_removes_expired_exports_and_is_scheduled(

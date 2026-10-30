@@ -46,7 +46,7 @@ async def test_the_endpoints_file_process_and_export(
     assert done.status_code == 200, done.text
     assert done.json()["request"]["status"] == "completed"
     assert "account" in done.json()["export"]["sections"]
-    got = http.get(f"{PRIVACY}/requests/{made.json()['id']}/export")
+    got = http.post(f"{PRIVACY}/requests/{made.json()['id']}/download")
     assert got.status_code == 200
     with owner.connect() as db:
         logged = db.execute(
@@ -90,7 +90,7 @@ async def test_a_stepped_up_manager_downloads_an_export_with_sealed_values(
     )
     await process(company_engine, team, request)
     act_as(app, team.tenant, *admin_caps(), who=team.admin.account)
-    got = http.get(f"{PRIVACY}/requests/{request}/export")
+    got = http.post(f"{PRIVACY}/requests/{request}/download")
     assert got.status_code == 200, got.text
     assert got.json()["sealed_values_included"] is True
     with owner.connect() as db:

@@ -251,7 +251,7 @@ async def get_company_export(export_id: UUID, ctx: Query) -> ExportOut:
     return await queries.company_export(ctx, export_id)
 
 
-@company_router.get("/{export_id:uuid}/file")
-async def download_company_export(export_id: UUID, ctx: Query) -> Response:
+@company_router.post("/{export_id:uuid}/download")
+async def download_company_export(export_id: UUID, ctx: Command) -> Response:
     name, content = await queries.company_export_file(ctx, export_id)
     return zip_response(name, content)

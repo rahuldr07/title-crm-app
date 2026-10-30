@@ -90,10 +90,9 @@ export const addExport = (kind: ReportKind, format: ExportFormat) =>
 export const fetchExport = (id: string) => http.get(`/reports/exports/${id}`, { schema: ExportOut })
 
 export async function downloadExportFile(id: string, name: string): Promise<void> {
-  const res = await fetch(`/api/reports/exports/${id}/file`, { credentials: 'include' })
-  if (!res.ok) throw new Error('download')
+  const file = await http.post<Blob>(`/reports/exports/${id}/download`, undefined, { blob: true })
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(await res.blob())
+  a.href = URL.createObjectURL(file)
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
