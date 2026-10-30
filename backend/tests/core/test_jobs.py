@@ -28,7 +28,7 @@ async def record(work: Work, order: UUID, on: date, kind: Counter) -> None:
 
 @task("tests.explode", attempts=1)
 async def explode(work: Work) -> None:
-    raise LookupError("boom")
+    raise LookupError("Key (email)=(asha@k.example)")
 
 
 async def queue(engine: AsyncEngine, ctx: RequestContext, name: str, **facts: Any) -> None:
@@ -132,6 +132,8 @@ async def test_a_job_that_fails_its_last_attempt_is_marked_failed_and_logged(
         await run_jobs(company_engine)
     assert jobs_for(owner, ctx.tenant_id) == [("tests.explode", "failed")]
     assert "giving up" in caplog.text
+    assert "LookupError" in caplog.text
+    assert "asha@k.example" not in caplog.text
 
 
 async def test_a_job_whose_worker_stopped_is_retried(

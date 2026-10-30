@@ -62,11 +62,12 @@ async def test_a_failing_export_job_marks_the_row_failed(
     tenant: UUID,
     company_engine: AsyncEngine,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     http = admin(served, tenant)
 
     def broken(*_: object) -> None:
-        raise RuntimeError("boom")
+        raise RuntimeError("Key (email)=(asha@k.example)")
 
     monkeypatch.setattr(files, "render", broken)
     made = http.post(f"{BASE}/exports/add", json={"kind": "aging"}).json()
@@ -74,6 +75,8 @@ async def test_a_failing_export_job_marks_the_row_failed(
     done = http.get(f"{BASE}/exports/{made['id']}").json()
     assert done["status"] == "failed"
     assert done["error"]
+    assert "RuntimeError" in caplog.text
+    assert "asha@k.example" not in caplog.text
 
 
 async def test_stale_queued_rows_do_not_count_toward_the_cap(

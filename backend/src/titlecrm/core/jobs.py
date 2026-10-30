@@ -83,14 +83,15 @@ def task(
             except Exception as error:
                 final = job.attempts + 1 >= attempts
                 await note_failure(job, name, final, error)
-                log.exception(
-                    "job %s %s failed on attempt %s%s",
+                log.error(
+                    "job %s %s failed on attempt %s with %s%s",
                     name,
                     job.id,
                     job.attempts + 1,
+                    type(error).__name__,
                     "; giving up" if final else "; will retry",
                 )
-                raise
+                raise RuntimeError(type(error).__name__) from None
 
         ATTEMPTS[name] = attempts
         app.task(

@@ -58,8 +58,8 @@ async def build_file(
 async def run_export(work: Work, export_id: UUID) -> None:
     try:
         made = await build_file(work, export_id)
-    except Exception:
-        log.exception("export %s could not be built", export_id)
+    except Exception as error:
+        log.error("export %s could not be built: %s", export_id, type(error).__name__)
         await fail(work, export_id, "The export could not be built. Try again or narrow it.")
         return
     if made is None:
