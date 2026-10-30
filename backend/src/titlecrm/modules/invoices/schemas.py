@@ -1,15 +1,25 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, WithJsonSchema
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    WithJsonSchema,
+    model_validator,
+)
 
 from titlecrm.core.schemas import IsoDay, Money, MonthKey, Text
 from titlecrm.modules.invoices.rules import InvoiceStatus, PaymentMethod
 
 Note = Annotated[Text, Field(min_length=1, max_length=2000)]
 Reference = Annotated[Text, Field(min_length=1, max_length=120)]
+MATRIX_DAYS = 366
+Limit = Annotated[int, Field(ge=1, le=200)]
 POSITIVE_PATTERN = r"^(0\.(0[1-9]|[1-9][0-9]?)|[1-9][0-9]{0,11}(\.[0-9]{1,2})?)$"
 
 
@@ -61,14 +71,45 @@ class InvoiceFilter(BaseModel):
     issued_to: IsoDay | None = None
 
 
+class InvoicePage(InvoiceFilter):
+    before_created_at: AwareDatetime | None = None
+    before_id: UUID | None = None
+    limit: Limit = 200
+
+    @model_validator(mode="after")
+    def whole_cursor(self) -> Self:
+        if (self.before_created_at is None) != (self.before_id is None):
+            raise ValueError("send before_created_at and before_id together, or neither")
+        return self
+
+
 class UnbilledFilter(BaseModel):
     client_id: UUID | None = None
+    after_delivered_at: AwareDatetime | None = None
+    after_id: UUID | None = None
+    limit: Limit = 200
+
+    @model_validator(mode="after")
+    def whole_cursor(self) -> Self:
+        if (self.after_delivered_at is None) != (self.after_id is None):
+            raise ValueError("send after_delivered_at and after_id together, or neither")
+        return self
 
 
 class MatrixFilter(BaseModel):
     status: InvoiceStatus | None = None
     issued_from: IsoDay | None = None
     issued_to: IsoDay | None = None
+
+    @model_validator(mode="after")
+    def short_window(self) -> Self:
+        if (
+            self.issued_from
+            and self.issued_to
+            and (self.issued_to - self.issued_from).days >= MATRIX_DAYS
+        ):
+            raise ValueError(f"the matrix covers at most {MATRIX_DAYS} days")
+        return self
 
 
 class LineOut(BaseModel):
@@ -125,6 +166,7 @@ class InvoiceOut(BaseModel):
     credited: Money
     outstanding: Money
     voided_at: datetime | None
+    created_at: datetime
 
 
 class InvoiceDetail(InvoiceOut):

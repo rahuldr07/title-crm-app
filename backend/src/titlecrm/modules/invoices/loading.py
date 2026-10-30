@@ -97,6 +97,7 @@ def shape(ctx: RequestContext, row: Invoice, client: BillingClient, tally: Tally
         credited=tally.credited,
         outstanding=rules.outstanding(row.total, tally.paid, tally.credited),
         voided_at=row.voided_at,
+        created_at=row.created_at,
     )
 
 

@@ -14872,6 +14872,33 @@ paths:
             - '2026-10-02'
           - type: 'null'
           title: Issued To
+      - name: before_created_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before Created At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -14958,6 +14985,33 @@ paths:
             format: uuid
           - type: 'null'
           title: Client Id
+      - name: after_delivered_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: After Delivered At
+      - name: after_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: After Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -34665,6 +34719,10 @@ components:
             format: date-time
           - type: 'null'
           title: Voided At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
         void_note:
           anyOf:
           - type: string
@@ -34709,6 +34767,7 @@ components:
       - credited
       - outstanding
       - voided_at
+      - created_at
       - void_note
       - client_snapshot
       - lines
@@ -34815,6 +34874,10 @@ components:
             format: date-time
           - type: 'null'
           title: Voided At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
       type: object
       required:
       - id
@@ -34835,6 +34898,7 @@ components:
       - credited
       - outstanding
       - voided_at
+      - created_at
       title: InvoiceOut
     InvoiceStatus:
       type: string

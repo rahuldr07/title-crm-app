@@ -138,12 +138,14 @@ async def delivered_orders(
     ctx: RequestContext,
     *,
     client_id: UUID | None = None,
-    order_ids: Collection[UUID] | None = None,
-    delivered_before: datetime | None = None,
     excluding: Select[tuple[UUID | None]] | None = None,
+    after: tuple[datetime, UUID] | None = None,
+    limit: int | None = None,
 ) -> list[DeliveredOrder]:
-    query = _delivered(client_id, order_ids, delivered_before, excluding)
-    rows = await ctx.db.scalars(query.order_by(Order.delivered_at, Order.id))
+    query = _delivered(client_id, None, None, excluding)
+    if after is not None:
+        query = query.where(tuple_(Order.delivered_at, Order.id) > tuple_(*map(literal, after)))
+    rows = await ctx.db.scalars(query.order_by(Order.delivered_at, Order.id).limit(limit))
     return [
         DeliveredOrder(
             row.id,

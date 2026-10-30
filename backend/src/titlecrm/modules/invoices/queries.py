@@ -3,7 +3,7 @@ import io
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Date, Select, and_, case, func, literal, select
+from sqlalchemy import ColumnElement, Date, Select, and_, case, func, literal, select, tuple_
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
@@ -18,6 +18,7 @@ from titlecrm.modules.invoices.schemas import (
     InvoiceDetail,
     InvoiceFilter,
     InvoiceOut,
+    InvoicePage,
     MatrixCell,
     MatrixClient,
     MatrixFilter,
@@ -113,7 +114,7 @@ async def _filtered(
     return query
 
 
-async def invoices(ctx: RequestContext, wanted: InvoiceFilter) -> list[InvoiceOut]:
+async def invoices(ctx: RequestContext, wanted: InvoicePage) -> list[InvoiceOut]:
     ctx.require("invoices.view")
     ctx.require("pricing")
     query = select(Invoice)
@@ -121,7 +122,14 @@ async def invoices(ctx: RequestContext, wanted: InvoiceFilter) -> list[InvoiceOu
         query = query.where(Invoice.client_id == wanted.client_id)
     query = _issued_between(query, wanted.issued_from, wanted.issued_to)
     query = await _filtered(ctx, query, wanted.status, wanted.month)
-    rows = await ctx.db.scalars(query.order_by(Invoice.created_at.desc(), Invoice.id.desc()))
+    if wanted.before_created_at is not None and wanted.before_id is not None:
+        query = query.where(
+            tuple_(Invoice.created_at, Invoice.id)
+            < tuple_(literal(wanted.before_created_at), literal(wanted.before_id))
+        )
+    rows = await ctx.db.scalars(
+        query.order_by(Invoice.created_at.desc(), Invoice.id.desc()).limit(wanted.limit)
+    )
     return await summaries(ctx, list(rows))
 
 
@@ -138,6 +146,10 @@ async def unbilled(ctx: RequestContext, wanted: UnbilledFilter) -> list[Unbilled
         ctx,
         client_id=wanted.client_id,
         excluding=select(InvoiceLine.order_id).where(InvoiceLine.order_id.is_not(None)),
+        after=(wanted.after_delivered_at, wanted.after_id)
+        if wanted.after_delivered_at is not None and wanted.after_id is not None
+        else None,
+        limit=wanted.limit,
     )
     clients = await billing_clients(ctx, {order.client_id for order in waiting})
     return [

@@ -13,6 +13,7 @@ from titlecrm.modules.invoices.schemas import (
     InvoiceFilter,
     InvoiceIssue,
     InvoiceOut,
+    InvoicePage,
     InvoiceVoid,
     MatrixFilter,
     MatrixOut,
@@ -26,7 +27,7 @@ router = APIRouter(prefix="/api/invoices", tags=["invoices"])
 
 @router.get("")
 async def list_invoices(
-    wanted: Annotated[InvoiceFilter, fastapi.Query()], ctx: Query
+    wanted: Annotated[InvoicePage, fastapi.Query()], ctx: Query
 ) -> list[InvoiceOut]:
     return await queries.invoices(ctx, wanted)
 

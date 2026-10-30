@@ -116,6 +116,29 @@ def test_delivered_orders_wait_until_they_are_on_an_invoice(
     assert len(http.get(f"{INVOICES}/unbilled").json()) == 1
 
 
+def test_the_invoice_lists_page_and_the_matrix_window_is_capped(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    first, second = seed(http, code="AAA"), seed(http, code="BBB")
+    one, two = deliver(http, first), deliver(http, second)
+    waiting = http.get(f"{INVOICES}/unbilled", params={"limit": 1}).json()
+    assert [row["order_id"] for row in waiting] == [one["id"]]
+    after = {"after_delivered_at": waiting[0]["delivered_at"], "after_id": one["id"]}
+    rest = http.get(f"{INVOICES}/unbilled", params=after).json()
+    assert [row["order_id"] for row in rest] == [two["id"]]
+    older, newer = draft(http, first), draft(http, second)
+    page = http.get(INVOICES, params={"limit": 1}).json()
+    assert [row["id"] for row in page] == [newer["id"]]
+    before = {"before_created_at": page[0]["created_at"], "before_id": newer["id"]}
+    assert [row["id"] for row in http.get(INVOICES, params=before).json()] == [older["id"]]
+    assert http.get(INVOICES, params={"before_id": newer["id"]}).status_code == 422
+    window = {"issued_from": "2025-01-01", "issued_to": "2026-01-01"}
+    assert http.get(f"{INVOICES}/matrix", params=window).status_code == 200
+    wider = {**window, "issued_to": "2026-01-02"}
+    assert http.get(f"{INVOICES}/matrix", params=wider).status_code == 422
+
+
 def test_issuing_numbers_freezes_and_totals_the_invoice(
     served: tuple[FastAPI, TestClient], tenant: UUID
 ) -> None:
