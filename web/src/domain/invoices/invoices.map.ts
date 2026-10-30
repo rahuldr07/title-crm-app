@@ -24,6 +24,7 @@ export const STATUS_LABEL: Record<InvoiceStatus, [string, 'n' | 'b' | 'v' | 'r' 
   issued: ['Open', 'b'],
   partly_paid: ['Part paid', 'r'],
   paid: ['Paid', 'v'],
+  credited: ['Credited', 'v'],
   overdue: ['Overdue', 'd'],
   void: ['Void', 'n'],
 }
@@ -53,7 +54,7 @@ export const actionsFor = (i: Pick<WireInvoice, 'status' | 'outstanding'>): Acti
 })
 
 export function statusCounts(list: readonly Pick<WireInvoice, 'status'>[]): [InvoiceStatus | 'all', number][] {
-  const keys: InvoiceStatus[] = ['draft', 'issued', 'partly_paid', 'overdue', 'paid', 'void']
+  const keys: InvoiceStatus[] = ['draft', 'issued', 'partly_paid', 'overdue', 'paid', 'credited', 'void']
   return [['all', list.length], ...keys.map((k) => [k, list.filter((i) => i.status === k)] as const).map(([k, l]) => [k, l.length] as [InvoiceStatus, number])]
 }
 

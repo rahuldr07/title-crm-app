@@ -1,7 +1,7 @@
 import { z } from 'zod/mini'
 import { http } from '@/shared/lib/http/client'
 
-const Status = z.enum(['draft', 'issued', 'partly_paid', 'paid', 'overdue', 'void'])
+const Status = z.enum(['draft', 'issued', 'partly_paid', 'paid', 'credited', 'overdue', 'void'])
 const Method = z.enum(['ach', 'wire', 'check', 'card', 'other'])
 
 const Invoice = z.object({

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   NO_FILTER,
   actionsFor,
@@ -12,6 +12,7 @@ import {
   isPositive,
   owes,
   paymentProblem,
+  STATUS_LABEL,
   queryFor,
   statusCounts,
   sumMoney,
@@ -19,7 +20,8 @@ import {
   totalsOf,
 } from '@/domain/invoices/invoices.map'
 import { invoiceRefusal } from '@/domain/invoices/invoiceBook'
-import type { WireInvoice, WireUnbilled } from '@/domain/invoices/invoices.api'
+import { fetchInvoices, type WireInvoice, type WireUnbilled } from '@/domain/invoices/invoices.api'
+import { json, serve } from '../lib/serve'
 
 const inv = (over: Partial<WireInvoice> = {}): WireInvoice => ({
   id: 'i1',
@@ -80,6 +82,14 @@ describe('invoice facts', () => {
     expect(filterInvoices(list, { client: 'all', status: 'issued', month: '2026-07' }).map((i) => i.id)).toEqual(['i1'])
     expect(filterInvoices(list, NO_FILTER)).toHaveLength(2)
     expect(queryFor({ client: 'c1', status: 'all', month: '2026-07' })).toEqual({ client_id: 'c1', month: '2026-07' })
+  })
+  it('reads a credited invoice, labels and counts it', async () => {
+    serve(json([inv({ status: 'credited', credited: '300.00', outstanding: '0.00' })]))
+    const list = await fetchInvoices()
+    vi.unstubAllGlobals()
+    expect(STATUS_LABEL.credited[0]).toBe('Credited')
+    expect(statusCounts(list).find(([k]) => k === 'credited')?.[1]).toBe(1)
+    expect(owes(list[0] ?? inv())).toBe(false)
   })
 })
 
