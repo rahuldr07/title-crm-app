@@ -889,3 +889,19 @@ async def test_two_half_days_on_one_date_share_the_last_half_day(
     async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
         rows = await queries.requests(ctx, RequestFilter())
     assert {r.unpaid_days for r in rows} == {D(0), D("0.5")}
+
+
+async def test_retiring_a_type_still_lets_its_requests_be_decided_and_cancelled(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, lead, asha = (who(world, k) for k in ("admin", "lead", "asha"))
+    kinds = await type_ids(company_engine, tenant, admin)
+    request = await ask(company_engine, tenant, asha, kinds["paid"], MONDAY)
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        await service.retire_type(ctx, kinds["paid"].id)
+    await decide(company_engine, tenant, lead, request)
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        await service.cancel_request(ctx, request)
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        (row,) = await queries.requests(ctx, RequestFilter())
+    assert row.status == "cancelled"

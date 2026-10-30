@@ -319,7 +319,7 @@ async def decide_request(ctx: RequestContext, request_id: UUID, body: DecisionCr
         await ctx.db.flush()
         return
     await _lock_for(ctx, subject)
-    kind = await live_type(ctx, found.leave_type_id)
+    kind = await ctx.db.get_one(LeaveType, found.leave_type_id)
     seen = await scene(
         ctx,
         subject,
@@ -359,7 +359,7 @@ async def cancel_request(ctx: RequestContext, request_id: UUID) -> None:
     found.cancelled_by_id = ctx.user_id
     await ctx.db.flush()
     if was_approved:
-        await resequence_unpaid(ctx, subject, await live_type(ctx, found.leave_type_id))
+        await resequence_unpaid(ctx, subject, await ctx.db.get_one(LeaveType, found.leave_type_id))
     if was_approved:
         await _queue_replacement(ctx, subject.id, found.starts_on, found.ends_on)
 
