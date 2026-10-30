@@ -7,7 +7,7 @@ from sqlalchemy import Engine, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.conftest import provision
-from tests.permissions.conftest import company, person
+from tests.permissions.conftest import company, grant, held, join_role, person
 from tests.staff.conftest import (
     DEPARTMENTS,
     ROLES,
@@ -20,6 +20,7 @@ from tests.staff.conftest import (
 )
 from titlecrm.core.crypto import seal, unseal
 from titlecrm.core.database import transaction
+from titlecrm.modules.permissions.models import BuiltinRole, GrantEffect
 from titlecrm.modules.staff.models import StaffMember
 
 type Served = tuple[FastAPI, TestClient]
@@ -678,3 +679,22 @@ async def test_capabilities_and_changes_are_listed(
         ).status_code
         == 422
     )
+
+
+async def test_a_manager_places_people_only_in_roles_within_their_own_reach(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    await sign_in_admin(app, company_engine, tenant)
+    roles = {role["key"]: role["id"] for role in http.get(ROLES).json() if role["key"]}
+    made = add(http, "Reach Person")
+    assert http.post(f"{STAFF}/{made['id']}/invite", json={}).status_code == 200
+    lead = await person(company_engine, tenant)
+    await join_role(company_engine, tenant, lead, BuiltinRole.LEAD)
+    for capability in ("permissions.manage", "people.manage"):
+        await grant(company_engine, tenant, capability, GrantEffect.ALLOW, account_id=lead)
+    act_as(app, tenant, *await held(company_engine, tenant, lead), who=lead)
+    refused = http.post(f"{STAFF}/{made['id']}/role", json={"role_id": roles["admin"]})
+    assert problem(refused) == (403, "permissions.beyond_own")
+    placed = http.post(f"{STAFF}/{made['id']}/role", json={"role_id": roles["lead"]})
+    assert placed.status_code == 200, placed.text

@@ -8,7 +8,14 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, refused
 from titlecrm.core.security import record
 from titlecrm.modules.permissions import rules
-from titlecrm.modules.permissions.membership import LOCK, default_role, effective, guarded
+from titlecrm.modules.permissions.membership import (
+    LOCK,
+    base,
+    check_roles,
+    default_role,
+    effective,
+    guarded,
+)
 from titlecrm.modules.permissions.models import (
     Capability,
     Grant,
@@ -101,6 +108,9 @@ async def _trial(ctx: RequestContext, change: PermissionChangeCreate, *, keep: b
             "permissions.unknown_capability", "Some capabilities do not exist.", fields=unknown
         )
     await ctx.db.execute(LOCK, {"key": f"permissions:{ctx.tenant_id}"})
+    for edit in change.memberships:
+        if edit.member:
+            await check_roles(ctx, edit.account_id, [edit.subject_id])
     before = await effective(ctx)
     if ctx.user_id is None or Held(ctx.user_id, rules.MANAGE) not in before:
         raise Forbidden("permissions.missing", "This needs the permissions.manage permission.")
@@ -115,11 +125,14 @@ async def _trial(ctx: RequestContext, change: PermissionChangeCreate, *, keep: b
                 "permissions.unknown_subject", "A role or person in this change does not exist."
             ) from error
         raise
-    refusal = rules.check_managers(after)
+    found = rules.impact(before, after)
+    refusal = rules.check_reach(
+        ctx.user_id, before, found.gained, await base(ctx)
+    ) or rules.check_managers(after)
     await (nested.commit() if keep and refusal is None else nested.rollback())
     if refusal is not None:
         raise refused(refusal)
-    return rules.impact(before, after)
+    return found
 
 
 async def _apply(ctx: RequestContext, change: PermissionChangeCreate) -> None:

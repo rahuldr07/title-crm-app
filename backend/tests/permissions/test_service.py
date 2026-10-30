@@ -429,3 +429,27 @@ async def test_edits_to_the_same_grant_apply_in_order(
         ).all()
     assert [tuple(row) for row in rows] == [("loans.approve", "allow")]
     assert await held(company_engine, tenant, led) == LEAD | {"loans.approve"}
+
+
+async def test_a_manager_gives_only_what_they_hold(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    first = await admin(company_engine, tenant)
+    who = await lead(company_engine, tenant)
+    granted = await signed_in_as(company_engine, tenant, first)
+    await change(company_engine, granted, body(edit("person", who, MANAGE, "allow")))
+    admin_role = await role_of(company_engine, tenant, BuiltinRole.ADMIN)
+    ctx = await signed_in_as(company_engine, tenant, who)
+    before = written(owner, tenant)
+    for request in (
+        body(edit("person", who, "payroll.approve", "allow")),
+        body(memberships=(member(who, "role", admin_role, joined=True),)),
+    ):
+        with pytest.raises(Forbidden) as refused:
+            await change(company_engine, ctx, request)
+        assert refused.value.code == "permissions.beyond_own"
+    assert written(owner, tenant) == before
+    allowed = await change(
+        company_engine, ctx, body(edit("person", first, "leave.approve", "deny"))
+    )
+    assert pairs(allowed) == ([], [(first, "leave.approve")])

@@ -2,7 +2,7 @@ from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
 from uuid import UUID, uuid7
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import any_, delete, literal, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from titlecrm.core.context import RequestContext
@@ -12,8 +12,10 @@ from titlecrm.modules.permissions import rules
 from titlecrm.modules.permissions.models import (
     EFFECTIVE,
     BuiltinRole,
+    Capability,
     DepartmentMember,
     Grant,
+    GrantEffect,
     PermissionEvent,
     Role,
     RoleMember,
@@ -36,6 +38,14 @@ async def effective(ctx: RequestContext) -> frozenset[Held]:
     return frozenset(Held(row.account_id, row.capability) for row in rows)
 
 
+async def base(ctx: RequestContext) -> frozenset[str]:
+    staff = BuiltinRole.STAFF.value
+    found = await ctx.db.scalars(
+        select(Capability.key).where(literal(staff) == any_(Capability.default_roles))
+    )
+    return frozenset(found)
+
+
 async def guarded(ctx: RequestContext, apply: Callable[[], Awaitable[None]]) -> None:
     await ctx.db.execute(LOCK, {"key": f"permissions:{ctx.tenant_id}"})
     before = await effective(ctx)
@@ -46,6 +56,12 @@ async def guarded(ctx: RequestContext, apply: Callable[[], Awaitable[None]]) -> 
     except BaseException:
         await nested.rollback()
         raise
+    reach = rules.check_reach(
+        ctx.user_id, before, rules.impact(before, after).gained, await base(ctx)
+    )
+    if reach is not None:
+        await nested.rollback()
+        raise refused(reach)
     refusal = rules.check_managers(after)
     if refusal is not None and rules.check_managers(before) is None:
         await nested.rollback()
@@ -76,8 +92,22 @@ async def roles_of(ctx: RequestContext, accounts: list[UUID]) -> dict[UUID, UUID
     return found
 
 
+async def check_roles(
+    ctx: RequestContext, account: UUID, roles: Collection[UUID], *, departments: bool = False
+) -> None:
+    subject = Grant.department_id if departments else Grant.role_id
+    given = await ctx.db.scalars(
+        select(Grant.capability).where(subject.in_(roles), Grant.effect == GrantEffect.ALLOW)
+    )
+    gained = tuple(Held(account, capability) for capability in set(given))
+    refusal = rules.check_reach(ctx.user_id, await effective(ctx), gained, await base(ctx))
+    if refusal is not None:
+        raise refused(refusal)
+
+
 async def set_role(ctx: RequestContext, account: UUID, role: UUID) -> None:
     await describe_role(ctx, role)
+    await check_roles(ctx, account, [role])
 
     async def apply() -> None:
         await ctx.db.execute(
@@ -93,6 +123,8 @@ async def set_role(ctx: RequestContext, account: UUID, role: UUID) -> None:
 
 
 async def set_departments(ctx: RequestContext, account: UUID, departments: list[UUID]) -> None:
+    await check_roles(ctx, account, departments, departments=True)
+
     async def apply() -> None:
         await ctx.db.execute(
             delete(DepartmentMember).where(

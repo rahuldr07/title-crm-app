@@ -1425,6 +1425,11 @@ Permissions:
   rows carrying its command and reason, all in one transaction. A role or person from another
   company fails the composite foreign key and answers 404 like a missing one. BE-13's account
   disabling and role deletion must take the same lock and run the same last-manager check.
+- Nobody gives what they do not hold. A permission change, a role or department placement and every
+  guarded change refuse with 403 `permissions.beyond_own` when someone would gain a capability the
+  person making the change does not hold. Placing someone in a role or department compares that
+  role's or department's allow grants, so an invited account cannot be given more than its inviter
+  holds. The capabilities the staff role gets by default are exempt, so anyone allowed to hire can.
 - People (BE-13): `staff_members` may exist without an account; inviting calls `auth.create_invited_account`
   (seat check under the seats lock), then `permissions.set_role` and `set_departments`. Any role other than
   `staff` needs `permissions.manage` and a step-up. Leaving or deleting a custom role runs inside
