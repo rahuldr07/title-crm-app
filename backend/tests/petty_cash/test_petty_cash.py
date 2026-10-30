@@ -95,7 +95,8 @@ async def test_adding_and_changing_return_the_box_and_the_entry_in_its_ledger_pl
                 entry_limit=D(1000),
             ),
         )
-    assert (made.name, made.balance) == ("Desk", D(0))
+        renamed = await service.change_box(ctx, made.id, BoxUpdate(name="Front"))
+    assert (made.name, made.balance, renamed.name) == ("Desk", D(0), "Front")
     await post(company_engine, tenant, payroll.admin, made.id, (EntryKind.CREDIT, "900"))
     async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
         early = await service.record_entry(

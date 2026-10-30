@@ -29451,8 +29451,12 @@ paths:
             schema:
               $ref: '#/components/schemas/BoxUpdate'
       responses:
-        '204':
+        '200':
           description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOut'
         '400':
           description: Bad Request
           content:

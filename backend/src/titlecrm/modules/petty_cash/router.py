@@ -36,9 +36,9 @@ async def get_box(box_id: UUID, ctx: Query) -> BoxOut:
     return await queries.box(ctx, box_id)
 
 
-@router.post("/boxes/{box_id:uuid}/change", status_code=204)
-async def change_box(box_id: UUID, body: BoxUpdate, ctx: Command) -> None:
-    await service.change_box(ctx, box_id, body)
+@router.post("/boxes/{box_id:uuid}/change")
+async def change_box(box_id: UUID, body: BoxUpdate, ctx: Command) -> BoxOut:
+    return await service.change_box(ctx, box_id, body)
 
 
 @router.post("/boxes/{box_id:uuid}/retire", status_code=204)

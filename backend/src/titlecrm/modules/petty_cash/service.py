@@ -67,7 +67,7 @@ async def create_box(ctx: RequestContext, body: BoxCreate) -> BoxOut:
     return shown
 
 
-async def change_box(ctx: RequestContext, box_id: UUID, body: BoxUpdate) -> None:
+async def change_box(ctx: RequestContext, box_id: UUID, body: BoxUpdate) -> BoxOut:
     ctx.require("petty_cash.manage")
     await ctx.set_command("petty_cash.change_box")
     found = await box_or_404(ctx, box_id, lock=True)
@@ -91,6 +91,8 @@ async def change_box(ctx: RequestContext, box_id: UUID, body: BoxUpdate) -> None
             raise
         raise Conflict("petty_cash.name_taken", NAME_TAKEN) from error
     await nested.commit()
+    [shown] = await box_outs(ctx, [found])
+    return shown
 
 
 async def retire_box(ctx: RequestContext, box_id: UUID) -> None:
