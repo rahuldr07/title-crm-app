@@ -13,7 +13,6 @@ from starlette.types import Receive, Scope, Send
 from titlecrm import main
 from titlecrm.core import database
 from titlecrm.core.config import settings
-from titlecrm.core.database import SCHEMA_REVISION
 from titlecrm.core.middleware import (
     SECURITY_HEADERS,
     BodyLimitMiddleware,
@@ -103,8 +102,20 @@ def test_the_body_limit_is_configurable() -> None:
     assert client.post("/", content=b"12345").status_code == 413
 
 
-def test_ready_answers_with_the_schema_revision(served: TestClient) -> None:
-    assert served.get("/health/ready").json() == {"status": "ok", "revision": SCHEMA_REVISION}
+def test_ready_answers_with_the_status_only(served: TestClient) -> None:
+    assert served.get("/health/ready").json() == {"status": "ok"}
+
+
+def test_the_api_docs_are_hidden_outside_development_and_test(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TITLECRM_ENVIRONMENT", "production")
+    app = create_app()
+    client = TestClient(app, raise_server_exceptions=False)
+    assert [client.get(path).status_code for path in ("/docs", "/redoc", "/openapi.json")] == [
+        404
+    ] * 3
+    assert app.openapi()["paths"]
 
 
 def test_ready_refuses_while_a_migration_is_pending(
@@ -113,6 +124,7 @@ def test_ready_refuses_while_a_migration_is_pending(
     monkeypatch.setattr(main, "SCHEMA_REVISION", "9999")
     response = served.get("/health/ready")
     assert (response.status_code, response.json()["code"]) == (503, "migration_pending")
+    assert "9999" not in response.text
 
 
 def test_ready_refuses_when_the_database_does_not_answer(served: TestClient) -> None:

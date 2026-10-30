@@ -1757,7 +1757,8 @@ transactions) are PostgreSQL's behaviour.
   `database_unreachable` or `migration_pending` unless the database answers and its revision is at
   or past `database.SCHEMA_REVISION` (which a test holds equal to the newest migration): a database
   already migrated for the next release keeps the running one ready, so a release never drains the
-  fleet. Readiness counts against the flood limit; liveness does not.
+  fleet. Readiness counts against the flood limit; liveness does not, and neither names the
+  revision. `/docs`, `/redoc` and `/openapi.json` are served only in development and test.
 - **Uvicorn.** uvloop, `--timeout-keep-alive 75` (longer than a load balancer's usual 60 s idle
   timeout), `--proxy-headers`, and `FORWARDED_ALLOW_IPS` set to the load balancer's range so the
   client address the flood limit and the sign-in failure limit count is the real one. Staging and

@@ -1,3 +1,4 @@
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -157,6 +158,9 @@ def create_app() -> FastAPI:
         generate_unique_id_function=operation_id,
         responses=PROBLEM_RESPONSES,
         separate_input_output_schemas=False,
+        openapi_url="/openapi.json"
+        if os.environ.get("TITLECRM_ENVIRONMENT") in {"development", "test"}
+        else None,
     )
     install_problem_handlers(app)
     app.state.identify = auth_dependencies.identify
@@ -186,9 +190,8 @@ def create_app() -> FastAPI:
         except (SQLAlchemyError, OSError) as error:
             raise NotReady("database_unreachable", "The database does not answer.") from error
         if current is None or current < SCHEMA_REVISION:
-            detail = f"The database is at revision {current}; this release needs {SCHEMA_REVISION}."
-            raise NotReady("migration_pending", detail)
-        return {"status": "ok", "revision": current}
+            raise NotReady("migration_pending", "The database is behind this release.")
+        return {"status": "ok"}
 
     original = app.openapi
 
