@@ -246,6 +246,8 @@ async def test_staleness_and_follow_up_are_computed_at_read_time(
         async with transaction(company_engine, who, read_only=True) as scoped:
             shown = await queries.leads(scoped, LeadFilter())
             count = await queries.follow_up_count(scoped)
+            due = await queries.leads(scoped, LeadFilter(needs_follow_up=True))
+        assert {s.id for s in due} == {s.id for s in shown if s.needs_follow_up}
         return {s.company_name: s for s in shown} | {"count": count.count}
 
     now = await read(0)
@@ -284,6 +286,24 @@ def test_the_follow_up_count_is_served_for_the_badge(
     only = http.get(LEADS, params={"needs_follow_up": True}).json()
     assert [row["company_name"] for row in only] == ["A"]
     assert http.get(LEADS, params={"q": "A"}).status_code == 422
+
+
+def test_the_list_pages_newest_first_and_filters_follow_ups_in_the_query(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    make(http, "A", flagged=True)
+    make(http, "B")
+    make(http, "C")
+    page = http.get(LEADS, params={"limit": 2}).json()
+    assert [row["company_name"] for row in page] == ["C", "B"]
+    cursor = {"before_created_at": page[-1]["created_at"], "before_id": page[-1]["id"]}
+    rest = http.get(LEADS, params={"limit": 2, **cursor}).json()
+    assert [row["company_name"] for row in rest] == ["A"]
+    quiet = http.get(LEADS, params={"needs_follow_up": False}).json()
+    assert [row["company_name"] for row in quiet] == ["C", "B"]
+    assert http.get(LEADS, params={"before_id": page[-1]["id"]}).status_code == 422
+    assert http.get(LEADS, params={"limit": 201}).status_code == 422
 
 
 CSV_HEAD = (

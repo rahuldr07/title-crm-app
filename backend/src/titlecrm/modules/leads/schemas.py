@@ -1,6 +1,6 @@
 from datetime import date
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 from uuid import UUID
 
 from pydantic import (
@@ -177,6 +177,7 @@ class LeadOut(BaseModel):
     staleness: Staleness
     needs_follow_up: bool
     main_contact: ContactOut | None
+    created_at: AwareDatetime
 
 
 class LeadDetail(LeadOut):
@@ -190,6 +191,15 @@ class LeadFilter(BaseModel):
     owner_id: UUID | None = None
     needs_follow_up: bool | None = None
     q: Annotated[Text, Field(min_length=2, max_length=100)] | None = None
+    before_created_at: AwareDatetime | None = None
+    before_id: UUID | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 200
+
+    @model_validator(mode="after")
+    def whole_cursor(self) -> Self:
+        if (self.before_created_at is None) != (self.before_id is None):
+            raise ValueError("send before_created_at and before_id together, or neither")
+        return self
 
 
 class FollowUpCount(BaseModel):

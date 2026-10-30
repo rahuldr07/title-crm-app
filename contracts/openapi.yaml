@@ -15809,6 +15809,33 @@ paths:
             pattern: ^[^\x00]*$
           - type: 'null'
           title: Q
+      - name: before_created_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before Created At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -35200,6 +35227,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/ContactOut'
           - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
         notes:
           anyOf:
           - type: string
@@ -35233,6 +35264,7 @@ components:
       - staleness
       - needs_follow_up
       - main_contact
+      - created_at
       - notes
       - contacts
       - activities
@@ -35322,6 +35354,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/ContactOut'
           - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
       type: object
       required:
       - id
@@ -35340,6 +35376,7 @@ components:
       - staleness
       - needs_follow_up
       - main_contact
+      - created_at
       title: LeadOut
     LeadSettingsOut:
       properties:

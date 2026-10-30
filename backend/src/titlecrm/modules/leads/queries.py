@@ -3,7 +3,17 @@ from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
 
-from sqlalchemy import and_, func, literal_column, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    and_,
+    func,
+    literal,
+    literal_column,
+    not_,
+    or_,
+    select,
+    tuple_,
+)
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
@@ -34,11 +44,18 @@ async def leads(ctx: RequestContext, wanted: LeadFilter) -> list[LeadOut]:
         query = query.where(Lead.owner_id == wanted.owner_id)
     if wanted.q is not None:
         query = query.where(Lead.company_name.ilike(f"%{_escape(wanted.q)}%", escape="\\"))
-    rows = list(await ctx.db.scalars(query.order_by(Lead.created_at.desc(), Lead.id)))
-    shown = await present_many(ctx, rows)
     if wanted.needs_follow_up is not None:
-        shown = [s for s in shown if s.needs_follow_up == wanted.needs_follow_up]
-    return shown
+        due = await _needs_follow_up(ctx)
+        query = query.where(due if wanted.needs_follow_up else not_(due))
+    if wanted.before_created_at is not None and wanted.before_id is not None:
+        query = query.where(
+            tuple_(Lead.created_at, Lead.id)
+            < tuple_(literal(wanted.before_created_at), literal(wanted.before_id))
+        )
+    rows = await ctx.db.scalars(
+        query.order_by(Lead.created_at.desc(), Lead.id.desc()).limit(wanted.limit)
+    )
+    return await present_many(ctx, list(rows))
 
 
 def _escape(text: str) -> str:
@@ -61,7 +78,7 @@ def _statuses(values: tuple[str, ...]) -> list[object]:
     return [literal_column(f"'{value}'") for value in values]
 
 
-async def follow_up_total(ctx: RequestContext) -> int:
+async def _needs_follow_up(ctx: RequestContext) -> ColumnElement[bool]:
     limits = await thresholds(ctx)
     day = await today(ctx)
     last = func.coalesce(
@@ -76,7 +93,11 @@ async def follow_up_total(ctx: RequestContext) -> int:
         last <= ctx.now - timedelta(days=limits.warn_days),
     )
     wanted = or_(Lead.flagged, Lead.next_follow_up_on <= day, quiet)
-    counted = visible_leads(ctx).where(Lead.status.not_in(_statuses(rules.CLOSED)), wanted)
+    return and_(Lead.status.not_in(_statuses(rules.CLOSED)), wanted.is_(True))
+
+
+async def follow_up_total(ctx: RequestContext) -> int:
+    counted = visible_leads(ctx).where(await _needs_follow_up(ctx))
     return await ctx.db.scalar(select(func.count()).select_from(counted.subquery())) or 0
 
 

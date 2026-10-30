@@ -125,6 +125,7 @@ def shape(ctx: RequestContext, lead: Lead, facts: Facts) -> LeadOut:
             limits,
         ),
         main_contact=ContactOut.model_validate(main) if main else None,
+        created_at=lead.created_at,
     )
 
 
