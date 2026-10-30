@@ -373,6 +373,8 @@ async def marked_and_confirmed(
     assert problem(back) == (409, "tenants.deletion_confirmed")
     cancel = console.post(tenant_path(tenant, "deletion/cancel"), json={"reason": "no"})
     assert problem(cancel) == (409, "tenants.deletion_confirmed")
+    longer = console.post(tenant_path(tenant, "retention/change"), json={"days": 365})
+    assert problem(longer) == (409, "tenants.deletion_confirmed")
     await run_jobs(engine)
     assert not exists(owner, tenant)
     assert rows_of(owner, tenant) == 0

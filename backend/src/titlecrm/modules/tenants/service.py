@@ -157,6 +157,10 @@ async def change_retention(ctx: RequestContext, tenant: UUID, body: RetentionCha
     ctx.require_platform()
     await ctx.set_command("tenants.change_retention")
     before = await queries.one_tenant(ctx, tenant)
+    if before.deletion_confirmed_at is not None:
+        raise Conflict(
+            "tenants.deletion_confirmed", "Deletion is confirmed; the retention cannot change."
+        )
     await ctx.db.execute(RETENTION, {"tenant": tenant, "days": body.days})
     await events.note(
         ctx,
