@@ -30,9 +30,8 @@ import { useBook } from '@/domain/clients/clientBook'
 import { ClientRates } from './ClientRates'
 
 const TABS = ['Overview', 'Turnaround', 'Invoices', 'Order prefixes'] as const
-const RATES_TAB = 'Rates'
-const WITH_RATES = [...TABS, RATES_TAB] as const
-type Tab = (typeof WITH_RATES)[number]
+const RATES_TAB = 'Rates' as const
+type Tab = (typeof TABS)[number] | typeof RATES_TAB
 
 const CLOCK_RUN: Record<string, string> = {
   '247': '24/7 incl. weekends',
@@ -68,8 +67,9 @@ function ClientDetail() {
   const outstanding = r2(total - paid)
   const collected = total ? Math.round((paid / total) * 100) : 0
   const nOrders = c.orders ?? 0
-  const unbilled = unbilledOrders(c, invoicesNow())
-  const mine = invoicesNow().filter((x) => x.cl === c.n).sort((a, b) => +b.issued - +a.issued)
+  const seed = server ? [] : invoicesNow()
+  const unbilled = unbilledOrders(c, seed)
+  const mine = seed.filter((x) => x.cl === c.n).sort((a, b) => +b.issued - +a.issued)
   const theirSla = sla.filter((s) => s.cl === c.n)
   const prefixes = prefixMap[c.n] ?? []
 
@@ -157,14 +157,14 @@ function ClientDetail() {
           value={figures ? money(total) : '—'}
           detail={figures ? 'lifetime' : 'not on the server yet'}
           hint="Every invoice"
-          onClick={() => setTab('Invoices')}
+          onClick={server ? undefined : () => setTab('Invoices')}
         />
         <Kpi
           title="Paid"
           value={figures ? <span className="ok">{money(paid)}</span> : '—'}
           detail={figures ? `${collected}% collected` : 'not on the server yet'}
           hint="Every invoice"
-          onClick={() => setTab('Invoices')}
+          onClick={server ? undefined : () => setTab('Invoices')}
         />
         <Kpi
           title="Outstanding"
@@ -172,7 +172,7 @@ function ClientDetail() {
           tone={figures && outstanding > 0 ? 'warn' : undefined}
           detail={!figures ? 'not on the server yet' : outstanding > 0 ? 'still to collect' : 'all settled'}
           hint="What is still owed"
-          onClick={openOutstanding}
+          onClick={server ? undefined : openOutstanding}
         />
         {can('pricing') ? (
           <Kpi title="Deal value" value={c.deal ? money(c.deal) : '—'} detail={c.deal ? 'agreed when won' : 'not recorded'} />
@@ -349,7 +349,7 @@ function ClientDetail() {
         }
       />
 
-      <Tabs tabs={[...(showRates ? WITH_RATES : TABS)]} value={tab} onChange={setTab}>
+      <Tabs tabs={server ? [...TABS.filter((t) => t !== 'Invoices'), ...(showRates ? [RATES_TAB] : [])] : [...TABS]} value={tab} onChange={setTab}>
         {tab === 'Overview' ? overview : null}
         {tab === 'Turnaround' ? turnaround : null}
         {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} /> : null}
