@@ -257,3 +257,21 @@ async def test_a_settlement_after_the_month_was_paid_does_not_pay_the_salary_twi
     assert lines["salary"] == 0
     assert lines["deductions"] == 0
     assert lines["gratuity"] > 0
+
+
+async def test_a_settlement_is_approved_for_someone_paid_earlier_in_the_year(
+    served: Served, company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    who = await staff_person(company_engine, tenant, payroll.admin, "High Earner", "6000000")
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin)) as ctx:
+        await staff_service.put_on_notice(ctx, who.member, NoticeCreate(reason="Resigned"))
+    sign_in(app, tenant, payroll.admin)
+    run = make_run(http, "2026-09")["id"]
+    sign_in(app, tenant, payroll.second)
+    assert http.post(f"{PAYROLL}/runs/{run}/approve").status_code == 200
+    sign_in(app, tenant, payroll.admin)
+    made = http.post(f"{SETTLE}/add", json=body(who))
+    assert made.status_code == 201, made.text
+    sign_in(app, tenant, payroll.second)
+    assert http.post(f"{SETTLE}/{made.json()}/approve").status_code == 204

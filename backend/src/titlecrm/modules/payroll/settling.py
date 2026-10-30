@@ -133,7 +133,8 @@ async def build_settlement(
         adjustments,
     )
     assumed_gross = pay.structure_of(who.annual_ctc, spec, resolved).gross
-    earlier, assumed = pay.earlier_for(base, scene.known.get(who.id, {}), assumed_gross)
+    known = await loading.known_slips(ctx, [who.id], month)
+    earlier, assumed = pay.earlier_for(base, known.get(who.id, {}), assumed_gross)
     base = replace(base, earlier=earlier)
     run = await run_by_month(ctx, month)
     in_run = False
