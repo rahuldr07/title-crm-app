@@ -48,12 +48,12 @@ async def reorder_rules(body: RuleOrder, ctx: Command) -> list[CustomRuleOut]:
     return await service.reorder_rules(ctx, body)
 
 
-@assignment_settings_router.post("/rules/{rule_id}/change")
+@assignment_settings_router.post("/rules/{rule_id:uuid}/change")
 async def change_rule(rule_id: UUID, body: RuleUpdate, ctx: Command) -> CustomRuleOut:
     return await service.change_rule(ctx, rule_id, body)
 
 
-@assignment_settings_router.post("/rules/{rule_id}/remove", status_code=204)
+@assignment_settings_router.post("/rules/{rule_id:uuid}/remove", status_code=204)
 async def remove_rule(rule_id: UUID, ctx: Command) -> None:
     await service.remove_rule(ctx, rule_id)
 
@@ -73,11 +73,11 @@ async def move_person(body: LevelMove, ctx: Command) -> LevelMoveOut:
     return await service.move_person(ctx, body)
 
 
-@assignment_settings_router.post("/levels/{level_id}/change")
+@assignment_settings_router.post("/levels/{level_id:uuid}/change")
 async def change_level(level_id: UUID, body: LevelUpdate, ctx: Command) -> LevelOut:
     return await service.change_level(ctx, level_id, body)
 
 
-@assignment_settings_router.post("/levels/{level_id}/remove")
+@assignment_settings_router.post("/levels/{level_id:uuid}/remove")
 async def remove_level(level_id: UUID, ctx: Command) -> LevelRemoved:
     return await service.remove_level(ctx, level_id)

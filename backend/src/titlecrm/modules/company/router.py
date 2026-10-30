@@ -41,7 +41,7 @@ async def add_holiday(body: HolidayCreate, ctx: Command) -> HolidayOut:
     return await service.add_holiday(ctx, body)
 
 
-@router.post("/holidays/{holiday_id}/remove", status_code=204)
+@router.post("/holidays/{holiday_id:uuid}/remove", status_code=204)
 async def remove_holiday(holiday_id: UUID, ctx: Command) -> None:
     await service.remove_holiday(ctx, holiday_id)
 

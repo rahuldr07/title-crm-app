@@ -29,7 +29,7 @@ async def holders(capability: Annotated[Text, Path(max_length=100)], ctx: Query)
     return await queries.holders(ctx, capability)
 
 
-@router.get("/accounts/{account_id}")
+@router.get("/accounts/{account_id:uuid}")
 async def account_permissions(account_id: UUID, ctx: Query) -> AccountPermissionsOut:
     return await queries.account_permissions(ctx, account_id)
 

@@ -125,6 +125,7 @@ def test_rules_can_be_changed_switched_off_ordered_and_removed(
     assert unscoped.status_code == 422
     assert http.post(f"{BASE}/rules/{a['id']}/remove").status_code == 204
     assert http.post(f"{BASE}/rules/{a['id']}/remove").status_code == 404
+    assert http.post(f"{BASE}/rules/not-an-id/remove").status_code == 404
     assert len(http.get(f"{BASE}/rules").json()["custom"]) == 1
 
 
