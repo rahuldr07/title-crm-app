@@ -12,6 +12,7 @@ from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import create_engine, transaction
 from titlecrm.metadata import load
 from titlecrm.modules.auth import send_first_invite
+from titlecrm.modules.tenants.rules import normal_email
 
 PROVISION = text("provision_tenant(:id, :slug, :name, :plan, :seats, :admin_email, :admin_name)")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
@@ -45,7 +46,7 @@ async def provision(engine: AsyncEngine, company: NewCompany) -> UUID:
                 "name": company.name,
                 "plan": company.plan,
                 "seats": company.seats,
-                "admin_email": company.admin_email.strip().casefold(),
+                "admin_email": normal_email(company.admin_email),
                 "admin_name": company.admin_name,
             },
         )

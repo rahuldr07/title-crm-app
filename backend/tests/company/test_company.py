@@ -167,10 +167,17 @@ async def test_one_company_never_sees_another_companys_holidays(
 async def test_provisioning_creates_settings_and_an_invited_admin_with_an_invite_email(
     client: TestClient, company_engine: AsyncEngine, owner: Engine
 ) -> None:
-    email = f"founder-{uuid7().hex}@keystone.example"
+    email = f"jos\u00e9-{uuid7().hex}@keystone.example"
     tenant = await provision(
         company_engine,
-        NewCompany(f"ks-{uuid7().hex[:8]}", "Keystone Abstract", email.upper(), "Bala", "pro", 12),
+        NewCompany(
+            f"ks-{uuid7().hex[:8]}",
+            "Keystone Abstract",
+            email.upper().replace("\u00c9", "E\u0301"),
+            "Bala",
+            "pro",
+            12,
+        ),
     )
     with Session(owner) as db:
         row = db.execute(
