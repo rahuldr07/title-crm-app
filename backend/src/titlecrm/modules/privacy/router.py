@@ -59,7 +59,7 @@ async def get_request(request_id: UUID, ctx: Query) -> RequestOut:
 
 
 @router.get("/requests/{request_id:uuid}/export")
-async def request_export(request_id: UUID, ctx: Query) -> ExportOut:
+async def request_export(request_id: UUID, ctx: Command) -> ExportOut:
     return await queries.request_export(ctx, request_id)
 
 
