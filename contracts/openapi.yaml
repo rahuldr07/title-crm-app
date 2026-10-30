@@ -28049,9 +28049,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
-                format: uuid
-                title: Response Payroll Create Settlement
+                $ref: '#/components/schemas/SettlementOut'
         '400':
           description: Bad Request
           content:
@@ -28819,9 +28817,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
-                format: uuid
-                title: Response Loans Create Request
+                $ref: '#/components/schemas/LoanOut'
         '400':
           description: Bad Request
           content:
@@ -29292,9 +29288,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
-                format: uuid
-                title: Response Petty Cash Create Box
+                $ref: '#/components/schemas/BoxOut'
         '400':
           description: Bad Request
           content:
@@ -29760,9 +29754,7 @@ paths:
           content:
             application/json:
               schema:
-                type: string
-                format: uuid
-                title: Response Petty Cash Record Entry
+                $ref: '#/components/schemas/LedgerRowOut'
         '400':
           description: Bad Request
           content:

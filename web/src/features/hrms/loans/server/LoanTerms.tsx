@@ -37,7 +37,7 @@ export function ServerNewLoan() {
     const out = await writes.request({ ...termsBody(kind, amount, emi), note: note.trim() })
     if (out.error || !out.value) return setFault(out.error ?? 'The server did not confirm the request.')
     toast(`${KIND_LABEL[kind]} request sent`)
-    go({ to: '/loans/$loanId', params: { loanId: out.value } })
+    go({ to: '/loans/$loanId', params: { loanId: out.value.id } })
   }
 
   return (

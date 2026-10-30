@@ -189,7 +189,12 @@ async def test_the_loan_list_pages_by_a_cursor(
     sign_in(app, tenant, payroll.asha)
     for kind in ("loan", "advance"):
         body = {"kind": kind, "amount": "10000.00", "emi": "5000.00", "note": "Rent"}
-        assert http.post("/api/loans/add", json=body).status_code == 201
+        made = http.post("/api/loans/add", json=body)
+        assert (made.status_code, made.json()["kind"], made.json()["status"]) == (
+            201,
+            kind,
+            "requested",
+        )
     every = http.get("/api/loans").json()
     first = http.get("/api/loans", params={"limit": 1}).json()
     cursor = {"before_at": first[0]["requested_at"], "before_id": first[0]["id"]}

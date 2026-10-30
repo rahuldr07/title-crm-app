@@ -27,7 +27,7 @@ async def list_boxes(ctx: Query) -> list[BoxOut]:
 
 
 @router.post("/boxes/add", status_code=201)
-async def create_box(body: BoxCreate, ctx: Command) -> UUID:
+async def create_box(body: BoxCreate, ctx: Command) -> BoxOut:
     return await service.create_box(ctx, body)
 
 
@@ -54,7 +54,7 @@ async def get_ledger(
 
 
 @router.post("/boxes/{box_id:uuid}/entries/add", status_code=201)
-async def record_entry(box_id: UUID, body: EntryCreate, ctx: Command) -> UUID:
+async def record_entry(box_id: UUID, body: EntryCreate, ctx: Command) -> LedgerRowOut:
     return await service.record_entry(ctx, box_id, body)
 
 

@@ -163,7 +163,8 @@ async def test_a_settlement_is_drafted_approved_with_step_up_by_someone_else_and
     sign_in(app, tenant, payroll.admin)
     made = http.post(f"{SETTLE}/add", json=body(who))
     assert made.status_code == 201, made.text
-    settlement = made.json()
+    settlement = made.json()["id"]
+    assert made.json()["status"] == "draft"
     assert problem(http.post(f"{SETTLE}/add", json=body(who))) == (409, "payroll.settlement_exists")
     sign_in(app, tenant, payroll.second, step_up=False)
     assert problem(http.post(f"{SETTLE}/{settlement}/approve")) == (401, "auth.step_up_required")
@@ -204,7 +205,7 @@ async def test_nobody_approves_their_own_settlement(
     made = http.post(f"{SETTLE}/add", json=body(payroll.second))
     assert made.status_code == 201, made.text
     sign_in(app, tenant, payroll.second)
-    assert problem(http.post(f"{SETTLE}/{made.json()}/approve")) == (
+    assert problem(http.post(f"{SETTLE}/{made.json()['id']}/approve")) == (
         403,
         "permissions.own_request",
     )
@@ -222,7 +223,7 @@ async def test_an_active_person_cannot_be_settled_and_a_draft_can_be_discarded(
     who = await leaver(company_engine, tenant, payroll, date(2020, 1, 1))
     early = http.post(f"{SETTLE}/preview", json=body(who, last="2019-01-01"))
     assert problem(early) == (422, "payroll.settlement_dates")
-    made = http.post(f"{SETTLE}/add", json=body(who)).json()
+    made = http.post(f"{SETTLE}/add", json=body(who)).json()["id"]
     assert http.post(f"{SETTLE}/{made}/discard").status_code == 204
     assert http.get(SETTLE).json() == []
 
@@ -290,4 +291,4 @@ async def test_a_settlement_is_approved_for_someone_paid_earlier_in_the_year(
     made = http.post(f"{SETTLE}/add", json=body(who))
     assert made.status_code == 201, made.text
     sign_in(app, tenant, payroll.second)
-    assert http.post(f"{SETTLE}/{made.json()}/approve").status_code == 204
+    assert http.post(f"{SETTLE}/{made.json()['id']}/approve").status_code == 204

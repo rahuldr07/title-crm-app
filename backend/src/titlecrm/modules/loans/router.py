@@ -39,7 +39,7 @@ async def preview_request(body: PreviewCreate, ctx: Query) -> PreviewOut:
 
 
 @router.post("/add", status_code=201)
-async def create_request(body: RequestCreate, ctx: Command) -> UUID:
+async def create_request(body: RequestCreate, ctx: Command) -> LoanOut:
     return await service.create_request(ctx, body)
 
 

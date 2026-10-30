@@ -30,7 +30,7 @@ NOW = moment(date(2026, 10, 14), 11)
 
 async def open_box(engine: AsyncEngine, tenant: UUID, admin: Someone, keeper: Someone) -> UUID:
     async with transaction(engine, ctx_for(tenant, admin, NOW)) as ctx:
-        return await service.create_box(
+        made = await service.create_box(
             ctx,
             BoxCreate(
                 name="Front desk",
@@ -39,6 +39,7 @@ async def open_box(engine: AsyncEngine, tenant: UUID, admin: Someone, keeper: So
                 entry_limit=D(1000),
             ),
         )
+    return made.id
 
 
 async def post(
@@ -51,9 +52,10 @@ async def post(
 ) -> UUID:
     kind, amount = entry
     async with transaction(engine, ctx_for(tenant, who, NOW)) as ctx:
-        return await service.record_entry(
+        made = await service.record_entry(
             ctx, box, EntryCreate(kind=kind, what="Courier", amount=D(amount), **kw)
         )
+    return made.id
 
 
 async def test_the_ledger_numbers_vouchers_and_carries_the_balance(
@@ -78,6 +80,32 @@ async def test_the_ledger_numbers_vouchers_and_carries_the_balance(
     assert shown.balance == D("4500.00")
     assert shown.unvouched == 1
     assert shown.count_due
+
+
+async def test_adding_and_changing_return_the_box_and_the_entry_in_its_ledger_place(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        made = await service.create_box(
+            ctx,
+            BoxCreate(
+                name="Desk",
+                custodian_staff_id=payroll.asha.member,
+                float_amount=D(5000),
+                entry_limit=D(1000),
+            ),
+        )
+    assert (made.name, made.balance) == ("Desk", D(0))
+    await post(company_engine, tenant, payroll.admin, made.id, (EntryKind.CREDIT, "900"))
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        early = await service.record_entry(
+            ctx,
+            made.id,
+            EntryCreate.model_validate(
+                {"kind": "credit", "what": "Top up", "amount": "100", "occurred_on": "2026-10-10"}
+            ),
+        )
+    assert (early.voucher, early.balance_before, early.balance_after) == (2, D(0), D(100))
 
 
 async def test_the_ledger_filters_and_pages_in_the_database_and_keeps_its_balances(

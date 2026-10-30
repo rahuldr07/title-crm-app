@@ -16,6 +16,7 @@ from titlecrm.modules.loans.loading import (
     annual_ctc,
     live_kinds,
     loan_or_404,
+    loan_outs,
     lock_person,
     my_member,
     policy,
@@ -25,6 +26,7 @@ from titlecrm.modules.loans.loading import (
 )
 from titlecrm.modules.loans.models import Loan, LoanEvent, LoanSettings, Recovery
 from titlecrm.modules.loans.schemas import (
+    LoanOut,
     MoveCreate,
     RequestCreate,
     SettingsOut,
@@ -56,7 +58,7 @@ async def _event(
     await ctx.db.flush()
 
 
-async def create_request(ctx: RequestContext, body: RequestCreate) -> UUID:
+async def create_request(ctx: RequestContext, body: RequestCreate) -> LoanOut:
     ctx.require("loans.request")
     await ctx.set_command("loans.create_request")
     mine = await my_member(ctx)
@@ -93,7 +95,8 @@ async def create_request(ctx: RequestContext, body: RequestCreate) -> UUID:
         raise Conflict("loans.already_open", "One of each kind at a time.") from error
     await nested.commit()
     await _event(ctx, made.id, rules.Action.REQUESTED)
-    return made.id
+    [shown] = await loan_outs(ctx, [made], "loans.approve" in ctx.capabilities, mine)
+    return shown
 
 
 async def move_loan(ctx: RequestContext, loan_id: UUID, body: MoveCreate) -> None:

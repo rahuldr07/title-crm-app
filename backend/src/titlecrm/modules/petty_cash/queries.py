@@ -11,6 +11,7 @@ from titlecrm.modules.petty_cash.loading import (
     box_or_404,
     box_outs,
     count_out,
+    ledger_row,
 )
 from titlecrm.modules.petty_cash.models import Box, Count, Entry
 from titlecrm.modules.petty_cash.schemas import BoxOut, CountOut, LedgerFilter, LedgerRowOut
@@ -47,22 +48,7 @@ async def ledger(ctx: RequestContext, box_id: UUID, wanted: LedgerFilter) -> lis
     found = await ctx.db.execute(
         paged(query, row.occurred_on, row.voucher, wanted.cursor, wanted.limit)
     )
-    return [
-        LedgerRowOut(
-            id=r.id,
-            voucher=r.voucher,
-            kind=r.kind,
-            what=r.what,
-            party=r.party,
-            amount=r.amount,
-            occurred_on=r.occurred_on,
-            receipt=r.receipt,
-            balance_before=before,
-            balance_after=after,
-            recorded_by_id=r.recorded_by_id,
-        )
-        for r, before, after in found.tuples()
-    ]
+    return [ledger_row(r, before, after) for r, before, after in found.tuples()]
 
 
 async def counts(ctx: RequestContext, box_id: UUID, wanted: Page) -> list[CountOut]:

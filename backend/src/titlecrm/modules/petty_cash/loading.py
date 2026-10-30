@@ -11,7 +11,7 @@ from titlecrm.core.errors import NotFound
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.petty_cash import rules
 from titlecrm.modules.petty_cash.models import Box, Count, Entry
-from titlecrm.modules.petty_cash.schemas import BoxOut, CountOut
+from titlecrm.modules.petty_cash.schemas import BoxOut, CountOut, LedgerRowOut
 from titlecrm.modules.staff import colleagues
 
 
@@ -86,6 +86,22 @@ async def box_outs(ctx: RequestContext, boxes: Sequence[Box]) -> list[BoxOut]:
             )
         )
     return shown
+
+
+def ledger_row(row: Entry, before: Decimal, after: Decimal) -> LedgerRowOut:
+    return LedgerRowOut(
+        id=row.id,
+        voucher=row.voucher,
+        kind=row.kind,
+        what=row.what,
+        party=row.party,
+        amount=row.amount,
+        occurred_on=row.occurred_on,
+        receipt=row.receipt,
+        balance_before=before,
+        balance_after=after,
+        recorded_by_id=row.recorded_by_id,
+    )
 
 
 def count_out(row: Count, reveal: bool) -> CountOut:

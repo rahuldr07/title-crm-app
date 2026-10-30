@@ -11,16 +11,19 @@ from titlecrm.modules.petty_cash.loading import (
     count_out,
     entries_of,
     held,
+    ledger_row,
     line_of,
     today_in,
 )
 from titlecrm.modules.petty_cash.models import Box, Count, Entry
 from titlecrm.modules.petty_cash.schemas import (
     BoxCreate,
+    BoxOut,
     BoxUpdate,
     CountCreate,
     CountOut,
     EntryCreate,
+    LedgerRowOut,
 )
 from titlecrm.modules.staff import account_of_member, existing_members
 
@@ -54,13 +57,14 @@ async def _store(ctx: RequestContext, box: Box) -> None:
     await nested.commit()
 
 
-async def create_box(ctx: RequestContext, body: BoxCreate) -> UUID:
+async def create_box(ctx: RequestContext, body: BoxCreate) -> BoxOut:
     ctx.require("petty_cash.manage")
     await ctx.set_command("petty_cash.create_box")
     await _custodian(ctx, body.custodian_staff_id)
     made = Box(tenant_id=ctx.tenant_id, **body.model_dump())
     await _store(ctx, made)
-    return made.id
+    [shown] = await box_outs(ctx, [made])
+    return shown
 
 
 async def change_box(ctx: RequestContext, box_id: UUID, body: BoxUpdate) -> None:
@@ -99,7 +103,7 @@ async def retire_box(ctx: RequestContext, box_id: UUID) -> None:
     await ctx.db.flush()
 
 
-async def record_entry(ctx: RequestContext, box_id: UUID, body: EntryCreate) -> UUID:
+async def record_entry(ctx: RequestContext, box_id: UUID, body: EntryCreate) -> LedgerRowOut:
     ctx.require("petty_cash.record")
     await ctx.set_command("petty_cash.record_entry")
     found = await box_or_404(ctx, box_id, lock=True)
@@ -107,6 +111,7 @@ async def record_entry(ctx: RequestContext, box_id: UUID, body: EntryCreate) -> 
         raise Conflict("petty_cash.retired", "This box is retired.")
     today = await today_in(ctx)
     day = body.occurred_on or today
+    lines = [line_of(e) for e in await entries_of(ctx, found.id)]
     problem = rules.check_entry(
         rules.Posting(body.kind, body.amount, day),
         rules.Box(
@@ -114,7 +119,7 @@ async def record_entry(ctx: RequestContext, box_id: UUID, body: EntryCreate) -> 
             found.entry_limit,
             today,
             found.float_amount,
-            tuple(line_of(e) for e in await entries_of(ctx, found.id)),
+            tuple(lines),
         ),
     )
     if problem is not None:
@@ -135,7 +140,8 @@ async def record_entry(ctx: RequestContext, box_id: UUID, body: EntryCreate) -> 
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    return made.id
+    placed = next(x for x in rules.ledger([*lines, line_of(made)]) if x.line.voucher == voucher)
+    return ledger_row(made, placed.before, placed.after)
 
 
 async def record_count(ctx: RequestContext, box_id: UUID, body: CountCreate) -> CountOut:

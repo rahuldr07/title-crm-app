@@ -32,9 +32,10 @@ async def ask(
 ) -> UUID:
     kind, amount, emi = terms
     async with transaction(engine, ctx_for(tenant, who, AUG)) as ctx:
-        return await service.create_request(
+        made = await service.create_request(
             ctx, RequestCreate(kind=kind, amount=D(amount), emi=D(emi), note="Rent deposit")
         )
+    return made.id
 
 
 async def move(engine: AsyncEngine, tenant: UUID, who: Someone, loan: UUID, how: Move) -> None:

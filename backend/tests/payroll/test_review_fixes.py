@@ -160,7 +160,7 @@ async def test_the_person_being_paid_cannot_pay_their_own_settlement(
     app, http = served
     who = await leaver(company_engine, tenant, payroll, date(2020, 1, 1), "Pay Self")
     sign_in(app, tenant, payroll.admin)
-    settlement = http.post(f"{SETTLE}/add", json=body(who)).json()
+    settlement = http.post(f"{SETTLE}/add", json=body(who)).json()["id"]
     sign_in(app, tenant, payroll.second)
     assert http.post(f"{SETTLE}/{settlement}/approve").status_code == 204
     sign_in(app, tenant, Someone(who.account, who.member, payroll.admin.capabilities))
@@ -178,7 +178,7 @@ async def test_full_and_final_recovers_the_open_loan_and_closes_it(
     sign_in(app, tenant, payroll.admin)
     without = http.post(f"{SETTLE}/preview", json=body(who)).json()
     assert any(x["amount"] == "-50000.00" and x["code"] == "recovery" for x in without["lines"])
-    settlement = http.post(f"{SETTLE}/add", json=body(who)).json()
+    settlement = http.post(f"{SETTLE}/add", json=body(who)).json()["id"]
     sign_in(app, tenant, payroll.second)
     assert http.post(f"{SETTLE}/{settlement}/approve").status_code == 204
     async with transaction(company_engine, ctx_for(tenant, payroll.admin), read_only=True) as ctx:
@@ -194,7 +194,7 @@ async def test_a_settlement_goes_stale_when_a_loan_changes_after_it_was_drafted(
     app, http = served
     who = await leaver(company_engine, tenant, payroll, date(2020, 1, 1), "Late Loan")
     sign_in(app, tenant, payroll.admin)
-    settlement = http.post(f"{SETTLE}/add", json=body(who)).json()
+    settlement = http.post(f"{SETTLE}/add", json=body(who)).json()["id"]
     loan = await ask(company_engine, tenant, who, (Kind.ADVANCE, "20000", "10000"))
     await move(company_engine, tenant, payroll.second, loan, Move.APPROVE)
     sign_in(app, tenant, payroll.second)
@@ -208,7 +208,7 @@ async def test_a_draft_settlement_that_carries_the_months_salary_cannot_be_disca
     app, http = served
     who = await leaver(company_engine, tenant, payroll, date(2020, 1, 1), "Mid Month")
     sign_in(app, tenant, payroll.admin)
-    settlement = http.post(f"{SETTLE}/add", json=body(who)).json()
+    settlement = http.post(f"{SETTLE}/add", json=body(who)).json()["id"]
     run = make_run(http)["id"]
     sign_in(app, tenant, payroll.second)
     assert http.post(f"{PAYROLL}/runs/{run}/approve").status_code == 200

@@ -202,7 +202,7 @@ async def preview_settlement(body: SettlementCreate, ctx: Query) -> SettlementOu
 
 
 @router.post("/settlements/add", status_code=201)
-async def create_settlement(body: SettlementCreate, ctx: Command) -> UUID:
+async def create_settlement(body: SettlementCreate, ctx: Command) -> SettlementOut:
     return await service.create_settlement(ctx, body)
 
 

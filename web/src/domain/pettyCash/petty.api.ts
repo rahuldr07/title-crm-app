@@ -59,8 +59,8 @@ export interface BoxBody {
 export const fetchBoxes = () => http.get('/petty-cash/boxes', { schema: z.array(Box) })
 export const fetchLedger = (id: string) => http.get(`/petty-cash/boxes/${id}/ledger`, { schema: z.array(Row) })
 export const fetchCounts = (id: string) => http.get(`/petty-cash/boxes/${id}/counts`, { schema: z.array(Count) })
-export const addBox = (body: BoxBody) => http.post('/petty-cash/boxes/add', body, { schema: z.string() })
+export const addBox = (body: BoxBody) => http.post('/petty-cash/boxes/add', body, { schema: Box })
 export const changeBox = (id: string, body: Partial<BoxBody>) => http.post(`/petty-cash/boxes/${id}/change`, body)
 export const addEntry = (id: string, body: { kind: EntryKindCode; what: string; party?: string; amount: string; receipt: boolean }) =>
-  http.post(`/petty-cash/boxes/${id}/entries/add`, body, { schema: z.string() })
+  http.post(`/petty-cash/boxes/${id}/entries/add`, body, { schema: Row })
 export const addCount = (id: string, body: { counted: string; note?: string }) => http.post(`/petty-cash/boxes/${id}/counts/add`, body, { schema: Count })

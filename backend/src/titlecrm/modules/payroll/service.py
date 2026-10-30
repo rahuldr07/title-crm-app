@@ -34,6 +34,7 @@ from titlecrm.modules.payroll.presenting import (
     rate_out,
     run_out,
     settings_out,
+    settlement_out,
     settlement_row,
     structure_out,
 )
@@ -53,6 +54,7 @@ from titlecrm.modules.payroll.schemas import (
     SettingsOut,
     SettingsUpdate,
     SettlementCreate,
+    SettlementOut,
     SettlementPay,
     StructureOut,
     StructureSet,
@@ -372,14 +374,14 @@ async def publish_run(ctx: RequestContext, run_id: UUID) -> RunOut:
     return run_out(run, documents_ready=len(held))
 
 
-async def create_settlement(ctx: RequestContext, body: SettlementCreate) -> UUID:
+async def create_settlement(ctx: RequestContext, body: SettlementCreate) -> SettlementOut:
     ctx.require("payroll.manage")
     await ctx.set_command("payroll.create_settlement")
     if await ctx.db.scalar(
         select(Settlement.id).where(Settlement.staff_member_id == body.staff_member_id)
     ):
         raise Conflict("payroll.settlement_exists", "This person already has a settlement.")
-    done, inputs, in_run, _ = await settling.build_settlement(ctx, body)
+    done, inputs, in_run, extra = await settling.build_settlement(ctx, body)
     made = Settlement(
         id=uuid7(),
         tenant_id=ctx.tenant_id,
@@ -391,10 +393,11 @@ async def create_settlement(ctx: RequestContext, body: SettlementCreate) -> UUID
         outputs=settling.settlement_outputs(done, in_run),
         net_amount=done.net,
         created_by_id=ctx.user_id,
+        created_at=ctx.now,
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    return made.id
+    return settlement_out(made, extra["name"])
 
 
 async def discard_settlement(ctx: RequestContext, settlement_id: UUID) -> None:

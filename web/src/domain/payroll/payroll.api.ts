@@ -314,7 +314,7 @@ export const changeSettings = (body: SettingsBody) => http.post('/payroll/settin
 export const setStructure = (body: StructureBody) => http.post('/payroll/structures/set', body, { schema: Structure })
 export const confirmRate = (id: string) => http.post(`/payroll/rates/${id}/confirm`, undefined, { schema: Rate })
 
-export const createSettlement = (body: SettlementBody) => http.post('/payroll/settlements/add', body, { schema: z.string() })
+export const createSettlement = (body: SettlementBody) => http.post('/payroll/settlements/add', body, { schema: Settlement })
 export const discardSettlement = (id: string) => http.post(`/payroll/settlements/${id}/discard`)
 export const approveSettlement = (id: string) => http.post(`/payroll/settlements/${id}/approve`)
 export const paySettlement = (id: string, paid_on: string) => http.post(`/payroll/settlements/${id}/pay`, { paid_on })
