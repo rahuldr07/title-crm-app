@@ -19272,14 +19272,7 @@ paths:
       summary: List Corrections
       operationId: attendance_list_corrections
       parameters:
-      - name: pending
-        in: query
-        required: false
-        schema:
-          type: boolean
-          default: false
-          title: Pending
-      - name: before_created_at
+      - name: before_at
         in: query
         required: false
         schema:
@@ -19287,7 +19280,7 @@ paths:
           - type: string
             format: date-time
           - type: 'null'
-          title: Before Created At
+          title: Before At
       - name: before_id
         in: query
         required: false
@@ -19306,6 +19299,13 @@ paths:
           minimum: 1
           default: 200
           title: Limit
+      - name: pending
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Pending
       responses:
         '200':
           description: Successful Response
@@ -19545,14 +19545,7 @@ paths:
       summary: List Overtime
       operationId: attendance_list_overtime
       parameters:
-      - name: pending
-        in: query
-        required: false
-        schema:
-          type: boolean
-          default: false
-          title: Pending
-      - name: before_created_at
+      - name: before_at
         in: query
         required: false
         schema:
@@ -19560,7 +19553,7 @@ paths:
           - type: string
             format: date-time
           - type: 'null'
-          title: Before Created At
+          title: Before At
       - name: before_id
         in: query
         required: false
@@ -19579,6 +19572,13 @@ paths:
           minimum: 1
           default: 200
           title: Limit
+      - name: pending
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Pending
       responses:
         '200':
           description: Successful Response
@@ -19818,14 +19818,7 @@ paths:
       summary: List Swaps
       operationId: attendance_list_swaps
       parameters:
-      - name: pending
-        in: query
-        required: false
-        schema:
-          type: boolean
-          default: false
-          title: Pending
-      - name: before_created_at
+      - name: before_at
         in: query
         required: false
         schema:
@@ -19833,7 +19826,7 @@ paths:
           - type: string
             format: date-time
           - type: 'null'
-          title: Before Created At
+          title: Before At
       - name: before_id
         in: query
         required: false
@@ -19852,6 +19845,13 @@ paths:
           minimum: 1
           default: 200
           title: Limit
+      - name: pending
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Pending
       responses:
         '200':
           description: Successful Response
@@ -21615,6 +21615,33 @@ paths:
       summary: List Requests
       operationId: leave_list_requests
       parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       - name: status
         in: query
         required: false
@@ -21657,33 +21684,6 @@ paths:
           type: boolean
           default: false
           title: Pending
-      - name: before_created_at
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
-          title: Before Created At
-      - name: before_id
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Before Id
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 200
-          minimum: 1
-          default: 200
-          title: Limit
       responses:
         '200':
           description: Successful Response

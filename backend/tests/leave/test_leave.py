@@ -946,7 +946,7 @@ async def test_requests_page_newest_first_behind_a_whole_cursor(
     ]
     async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
         first = await queries.requests(ctx, RequestFilter(limit=2))
-        cursor = {"before_created_at": first[-1].created_at, "before_id": first[-1].id}
+        cursor = {"before_at": first[-1].created_at, "before_id": first[-1].id}
         rest = await queries.requests(ctx, RequestFilter(limit=2, **cursor))
     assert [r.id for r in first + rest] == made[::-1]
     with pytest.raises(ValidationError):

@@ -21,7 +21,7 @@ from sqlalchemy import (
     tuple_,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import DeclarativeBase, Mapped, QueryableAttribute, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.schema import SchemaItem
 from sqlalchemy.sql.elements import SQLCoreOperations
 
@@ -58,18 +58,6 @@ class Choice[E: StrEnum](TypeDecorator[E]):
 def one_of(column: str, enum: type[StrEnum]) -> CheckConstraint:
     values = ", ".join(f"'{member.value}'" for member in enum)
     return CheckConstraint(f"{column} IN ({values})", name=column)
-
-
-def newest_first[T: tuple[Any, ...]](
-    query: Select[T],
-    keys: tuple[QueryableAttribute[Any], QueryableAttribute[UUID]],
-    before: tuple[object, UUID | None],
-    limit: int,
-) -> Select[T]:
-    key, ident = keys
-    if before[0] is not None and before[1] is not None:
-        query = query.where(tuple_(key, ident) < tuple_(literal(before[0]), literal(before[1])))
-    return query.order_by(key.desc(), ident.desc()).limit(limit)
 
 
 def table_args(

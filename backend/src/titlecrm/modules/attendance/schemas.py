@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Annotated, Self
+from typing import Annotated
 from uuid import UUID
 
 from pydantic import (
@@ -14,7 +14,7 @@ from pydantic import (
 )
 
 from titlecrm.core.schemas import IsoDay as _IsoDay
-from titlecrm.core.schemas import Text
+from titlecrm.core.schemas import Page, Text
 from titlecrm.modules.attendance.models import CorrectionKind, Decision, RosterSource
 from titlecrm.modules.attendance.rules import DayStatus, Direction, Flag
 
@@ -180,17 +180,8 @@ class DayFilter(BaseModel):
         return self
 
 
-class PendingFilter(BaseModel):
+class PendingFilter(Page):
     pending: bool = False
-    before_created_at: AwareDatetime | None = None
-    before_id: UUID | None = None
-    limit: Annotated[int, Field(ge=1, le=200)] = 200
-
-    @model_validator(mode="after")
-    def whole_cursor(self) -> Self:
-        if (self.before_created_at is None) != (self.before_id is None):
-            raise ValueError("send before_created_at and before_id together, or neither")
-        return self
 
 
 class CorrectionCreate(BaseModel):

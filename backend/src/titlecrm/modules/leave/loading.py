@@ -11,7 +11,7 @@ from sqlalchemy import ColumnElement, select, text, tuple_
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
-from titlecrm.core.orm import newest_first
+from titlecrm.core.orm import paged
 from titlecrm.modules.company import staff_holidays, staff_zone
 from titlecrm.modules.leave import rules
 from titlecrm.modules.leave.models import (
@@ -427,9 +427,8 @@ async def request_rows(
     *conditions: ColumnElement[bool],
 ) -> list[LeaveRequest]:
     query = select(LeaveRequest).where(LeaveRequest.staff_member_id.in_(list(members)), *conditions)
-    keys = (LeaveRequest.created_at, LeaveRequest.id)
-    before = (wanted.before_created_at, wanted.before_id)
-    return list(await ctx.db.scalars(newest_first(query, keys, before, wanted.limit)))
+    found = paged(query, LeaveRequest.created_at, LeaveRequest.id, wanted.cursor, wanted.limit)
+    return list(await ctx.db.scalars(found))
 
 
 async def type_names(ctx: RequestContext) -> dict[UUID, str]:

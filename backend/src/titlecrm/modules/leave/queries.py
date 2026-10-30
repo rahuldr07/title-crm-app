@@ -8,7 +8,7 @@ from sqlalchemy import ColumnElement, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden
-from titlecrm.core.orm import newest_first
+from titlecrm.core.orm import paged
 from titlecrm.modules.attendance import available_on as attendance_available_on
 from titlecrm.modules.attendance import extra_work
 from titlecrm.modules.company import staff_holidays
@@ -277,8 +277,9 @@ async def comp_offs(ctx: RequestContext, wanted: CompOffFilter) -> list[CompOffO
     query = select(CompOff).where(CompOff.staff_member_id.in_(list(by_id)))
     if wanted.pending:
         query = query.where(CompOff.status == "waiting")
-    keys, before = (CompOff.work_on, CompOff.id), (wanted.before_work_on, wanted.before_id)
-    rows = list(await ctx.db.scalars(newest_first(query, keys, before, wanted.limit)))
+    cursor = None if wanted.before_work_on is None else (wanted.before_work_on, wanted.before_id)
+    found = paged(query, CompOff.work_on, CompOff.id, cursor, wanted.limit)
+    rows = list(await ctx.db.scalars(found))
     decider = await decider_of(ctx) if "leave.approve" in ctx.capabilities else None
     return [comp_off_out(r, by_id[r.staff_member_id], decider) for r in rows]
 

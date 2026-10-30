@@ -7,7 +7,7 @@ from sqlalchemy import Select, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden
-from titlecrm.core.orm import newest_first
+from titlecrm.core.orm import paged
 from titlecrm.modules.attendance import rules
 from titlecrm.modules.attendance.loading import (
     compute_days,
@@ -222,12 +222,7 @@ async def late_logins(ctx: RequestContext, wanted: DayFilter) -> list[LateOut]:
 def _page[T: Correction | OvertimeClaim | ShiftSwap](
     query: Select[tuple[T]], model: type[T], wanted: PendingFilter
 ) -> Select[tuple[T]]:
-    return newest_first(
-        query,
-        (model.created_at, model.id),
-        (wanted.before_created_at, wanted.before_id),
-        wanted.limit,
-    )
+    return paged(query, model.created_at, model.id, wanted.cursor, wanted.limit)
 
 
 async def _own_or_all(

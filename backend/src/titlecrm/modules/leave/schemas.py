@@ -14,7 +14,7 @@ from pydantic import (
 )
 
 from titlecrm.core.schemas import IsoDay as _IsoDay
-from titlecrm.core.schemas import Text
+from titlecrm.core.schemas import Page, Text
 from titlecrm.modules.leave.rules import Accrual, CoverMode, Decision, ExtraKind, HalfDay, Status
 
 MOST_DAYS = 366
@@ -253,22 +253,17 @@ class RequestOut(BaseModel):
     can_cancel: bool
 
 
-class RequestFilter(BaseModel):
+class RequestFilter(Page):
     status: Status | None = None
     staff_member_id: UUID | None = None
     first: IsoDay | None = None
     last: IsoDay | None = None
     pending: bool = False
-    before_created_at: AwareDatetime | None = None
-    before_id: UUID | None = None
-    limit: Annotated[int, Field(ge=1, le=200)] = 200
 
     @model_validator(mode="after")
     def ordered(self) -> RequestFilter:
         if self.first is not None and self.last is not None and self.last < self.first:
             raise ValueError("the last day is before the first")
-        if (self.before_created_at is None) != (self.before_id is None):
-            raise ValueError("send before_created_at and before_id together, or neither")
         return self
 
 

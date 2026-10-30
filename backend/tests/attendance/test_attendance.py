@@ -805,7 +805,7 @@ async def test_corrections_and_swaps_page_newest_first_behind_a_whole_cursor(
             for day in days
         ]
         first = await queries.corrections(ctx, PendingFilter(limit=2))
-        cursor = {"before_created_at": first[-1].created_at, "before_id": first[-1].id}
+        cursor = {"before_at": first[-1].created_at, "before_id": first[-1].id}
         rest = await queries.corrections(ctx, PendingFilter(**cursor))
     assert [r.id for r in first + rest] == [m.id for m in made[::-1]]
     async with transaction(
@@ -820,7 +820,7 @@ async def test_corrections_and_swaps_page_newest_first_behind_a_whole_cursor(
         ]
         (newest,) = await queries.swaps(ctx, PendingFilter(limit=1))
         older = await queries.swaps(
-            ctx, PendingFilter(before_created_at=newest.created_at, before_id=newest.id)
+            ctx, PendingFilter(before_at=newest.created_at, before_id=newest.id)
         )
     assert [newest.id, *(r.id for r in older)] == [m.id for m in swaps[::-1]]
     with pytest.raises(ValidationError):
