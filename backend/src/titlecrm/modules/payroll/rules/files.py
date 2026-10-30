@@ -115,7 +115,7 @@ def ecr(lines: Sequence[EcrLine]) -> EcrFile:
         SEPARATOR.join(
             (
                 x.uan or "",
-                x.name.upper(),
+                x.name.upper().translate(dict.fromkeys(map(ord, "#\r\n"))),
                 str(whole(x.gross)),
                 str(whole(x.epf_wage)),
                 str(whole(x.eps_wage)),

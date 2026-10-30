@@ -219,3 +219,13 @@ def test_a_formula_behind_spaces_or_control_characters_is_defused() -> None:
         "'\n@3",
         "Asha",
     ]
+
+
+def test_a_name_cannot_add_fields_or_rows_to_the_ecr_file() -> None:
+    line = files.EcrLine(
+        "Asha##~#~##1\r\n2", "100000000001", D(1), D(1), D(1), D(1), D(1), D(1), D(0), D(1)
+    )
+    text = files.ecr([line]).text
+    assert "\r\n" not in text
+    assert text.split("#~#")[:2] == ["100000000001", "ASHA~~12"]
+    assert len(text.split("#~#")) == 11
