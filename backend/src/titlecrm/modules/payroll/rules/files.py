@@ -1,5 +1,6 @@
 import csv
 import io
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -8,7 +9,6 @@ from decimal import Decimal
 from titlecrm.core.money import INR_RUPEE
 
 ZERO = Decimal(0)
-FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 SEPARATOR = "#~#"
 DECEMBER = 12
 BANK_HEADER = (
@@ -24,7 +24,9 @@ BANK_HEADER = (
 
 
 def safe(value: str) -> str:
-    return f"'{value}" if value.startswith(FORMULA_STARTS) else value
+    lead = next((c for c in value if not c.isspace() and unicodedata.category(c) != "Cc"), "")
+    risky = lead in ("=", "+", "-", "@") or unicodedata.category(value[:1] or "a") == "Cc"
+    return f"'{value}" if risky else value
 
 
 def whole(amount: Decimal) -> int:

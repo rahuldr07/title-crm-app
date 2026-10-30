@@ -210,3 +210,12 @@ def test_the_bank_file_neutralises_formula_text_in_account_and_ifsc() -> None:
     lines = [files.BankLine("Asha", None, "=1+1", "@HDFC0001234", D(100))]
     table = rows_of(files.bank_file(lines, date(2026, 10, 1), 7).text)
     assert table[1][2:4] == ["'=1+1", "'@HDFC0001234"]
+
+
+def test_a_formula_behind_spaces_or_control_characters_is_defused() -> None:
+    assert [files.safe(v) for v in (" =1", "\x01+2", "\n@3", "Asha")] == [
+        "' =1",
+        "'\x01+2",
+        "'\n@3",
+        "Asha",
+    ]
