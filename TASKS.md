@@ -8,7 +8,14 @@ Copied from `Title-CRM-Frontend-Tasks.xlsx` (Tasks sheet) on 25 Sep 2026. The sp
 - Start a task only when asked. Do the tasks a task depends on first.
 - Suggested order: 1 Foundations → 2 First visible pass → 3 Components & UX → 4 Polish & features → 5 Backend integration.
 - Status is one of: Not started, In progress, Blocked, In review, Done. When a task changes status, update it here and in the spreadsheet.
-- The decisions behind these tasks (shadcn themed to the design, Sonner, react-hook-form + zod, TanStack Table and Query, generated API types) are in the "Frontend roadmap" section of the root `CLAUDE.md`.
+
+## Decisions
+
+- **Components:** rebuild `web/src/shared/ui` on shadcn/ui (Radix), themed to the design's tokens (brand, ink, radius, shadows, Geist, dark mode) in Tailwind v4 `@theme`, so screens keep the Title CRM look but gain real behaviour. Keep the current component APIs (`Btn`, `Card`, `Tabs`, `openModal()`, `toast()`) as wrappers so the screens migrate gradually. `design.css` stops being the untouchable visual contract once B9 lands; update invariant 2 in `web/CLAUDE.md` then.
+- **Toasts:** Sonner behind `notify.success/error/warning/info/loading` and `notify.promise()`, with actions (Undo, View order), stacking and pause on hover. `toast(msg)` maps to `notify.info` during the migration. Form errors stay inline, not in toasts.
+- **Forms, tables, charts:** react-hook-form + zod, TanStack Table, Recharts through shadcn charts.
+- **Data:** API types are generated from FastAPI's OpenAPI and never hand-written. DTOs are mapped to the domain model at the edge (`<concept>.mapper.ts`), responses are Zod-parsed, and server state lives in TanStack Query. Keep `createStore` (or Zustand behind the same API) only for client state.
+- **Not doing:** Redux, a second component library, hand-written copies of API types.
 
 ## Summary
 

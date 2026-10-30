@@ -33,7 +33,7 @@ history names rated, placed and changed events.
 Still open and the owner's call: rate cards edited in place and hard-deleted; ratings, notes and
 costs on Sent orders; a new due date on reopen; exception status flags; part-paid invoices that
 cannot reopen; $0 invoices; settlement statutory filing; rest-day work paid as both comp-off and
-overtime (which wins); the 2FA policy default; notices to suspended companies; a role editor
+overtime (which wins); notices to suspended companies; a role editor
 granting what they do not hold.
 
 ## 1. The production flow does not work end to end
