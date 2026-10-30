@@ -16,6 +16,7 @@ from titlecrm.modules.orders.schemas import (
     CostOut,
     DayFilter,
     DepartmentQuality,
+    EntryPage,
     ExceptionsOut,
     MyWorkOut,
     NoteCreate,
@@ -153,7 +154,7 @@ async def quality_by_client(
 
 @quality_router.get("/entries")
 async def quality_entries(
-    wanted: Annotated[PersonRange, fastapi.Query()], ctx: Query
+    wanted: Annotated[EntryPage, fastapi.Query()], ctx: Query
 ) -> list[RatingEntry]:
     return await queries.quality_entries(ctx, wanted)
 

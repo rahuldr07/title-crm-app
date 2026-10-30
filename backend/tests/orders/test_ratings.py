@@ -413,7 +413,13 @@ def test_staff_see_only_their_own_statistics_and_viewers_see_all(
     assert {p["person_id"] for p in everyone} == {str(crew.searcher), str(crew.typist)}
     one = wide.get("/api/quality/people", params={"person_id": str(crew.typist)}).json()
     assert [p["person_id"] for p in one] == [str(crew.typist)]
-    assert len(wide.get("/api/quality/entries").json()) == 2
+    both = wide.get("/api/quality/entries").json()
+    assert len(both) == 2
+    first = wide.get("/api/quality/entries", params={"limit": 1}).json()
+    cursor = {"before_at": first[0]["rated_at"], "before_id": first[0]["id"]}
+    rest = wide.get("/api/quality/entries", params=cursor).json()
+    assert [e["id"] for e in first + rest] == [e["id"] for e in both]
+    assert wide.get("/api/quality/entries", params={"before_id": both[0]["id"]}).status_code == 422
 
 
 def test_statistics_need_a_quality_capability(

@@ -14418,15 +14418,6 @@ paths:
             format: uuid
           - type: 'null'
           title: Person Id
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 200
-          minimum: 1
-          default: 50
-          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -14722,6 +14713,33 @@ paths:
       summary: Quality Entries
       operationId: quality_quality_entries
       parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
       - name: since
         in: query
         required: false
@@ -14763,15 +14781,6 @@ paths:
             format: uuid
           - type: 'null'
           title: Person Id
-      - name: limit
-        in: query
-        required: false
-        schema:
-          type: integer
-          maximum: 200
-          minimum: 1
-          default: 50
-          title: Limit
       responses:
         '200':
           description: Successful Response

@@ -14,7 +14,16 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema, WithJsonSchema
 
-from titlecrm.core.schemas import Day, Instant, IsoDay, Money, NonNegativeMoney, NotBool, Text
+from titlecrm.core.schemas import (
+    Day,
+    Instant,
+    IsoDay,
+    Money,
+    NonNegativeMoney,
+    NotBool,
+    Page,
+    Text,
+)
 from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Standing, Tier
 from titlecrm.modules.sla import SlaStanding
 
@@ -274,7 +283,10 @@ class QualityRange(BaseModel):
 
 class PersonRange(QualityRange):
     person_id: UUID | None = None
-    limit: Annotated[int, Field(ge=1, le=200)] = 50
+
+
+class EntryPage(PersonRange, Page):
+    pass
 
 
 Percent = Annotated[Decimal, PlainSerializer(lambda v: f"{v:.2f}", return_type=str)]

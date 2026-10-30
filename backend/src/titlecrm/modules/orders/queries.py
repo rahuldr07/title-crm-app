@@ -10,6 +10,7 @@ from sqlalchemy import Select, String, cast, func, literal, literal_column, or_,
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Forbidden, NotFound
+from titlecrm.core.orm import paged
 from titlecrm.modules.assignment import ADVICE, Pick, diagnose, load_world, trace_json
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders import rules
@@ -33,6 +34,7 @@ from titlecrm.modules.orders.schemas import (
     ClientQuality,
     DayFilter,
     DepartmentQuality,
+    EntryPage,
     ExceptionGroup,
     ExceptionsOut,
     ExceptionStage,
@@ -252,7 +254,7 @@ async def quality_by_client(ctx: RequestContext, wanted: QualityRange) -> list[C
     return [ClientQuality(client_id=row[0], **figures_of(row, 1).model_dump()) for row in rows]
 
 
-async def quality_entries(ctx: RequestContext, wanted: PersonRange) -> list[RatingEntry]:
+async def quality_entries(ctx: RequestContext, wanted: EntryPage) -> list[RatingEntry]:
     ctx.require("quality.own")
     only = _scope(ctx, wanted)
     bounds = window(wanted, await staff_zone(ctx))
@@ -266,7 +268,7 @@ async def quality_entries(ctx: RequestContext, wanted: PersonRange) -> list[Rati
     if only is not None:
         query = query.where(OrderRating.rated_id == only)
     rows = await ctx.db.execute(
-        query.order_by(OrderRating.rated_at.desc(), OrderRating.id.desc()).limit(wanted.limit)
+        paged(query, OrderRating.rated_at, OrderRating.id, wanted.cursor, wanted.limit)
     )
     return [
         RatingEntry(
