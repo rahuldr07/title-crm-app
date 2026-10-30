@@ -56,6 +56,13 @@ def _redact(logger: Any, method: str, event: MutableMapping[str, Any]) -> Mappin
     return scrub(event)
 
 
+def _no_query(record: logging.LogRecord) -> bool:
+    match record.args:
+        case (client, method, path, *rest):
+            record.args = (client, method, str(path).partition("?")[0], *rest)
+    return True
+
+
 def configure_logging(*, json: bool) -> None:
     shared = [
         structlog.contextvars.merge_contextvars,
@@ -82,6 +89,7 @@ def configure_logging(*, json: bool) -> None:
         library = logging.getLogger(name)
         library.handlers.clear()
         library.propagate = True
+    logging.getLogger("uvicorn.access").addFilter(_no_query)
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     root = logging.getLogger()
     root.handlers = [handler]
@@ -94,7 +102,12 @@ def configure_logging(*, json: bool) -> None:
 
 
 def _before_send(event: Event, hint: Hint) -> Event:
-    return scrub(event)
+    event = scrub(event)
+    if request := event.get("request"):
+        request["query_string"] = ""
+        if "url" in request:
+            request["url"] = str(request["url"]).partition("?")[0]
+    return event
 
 
 def configure_sentry(dsn: str | None, environment: str) -> bool:
@@ -105,6 +118,7 @@ def configure_sentry(dsn: str | None, environment: str) -> bool:
         environment=environment,
         send_default_pii=False,
         include_local_variables=False,
+        max_request_body_size="never",
         traces_sample_rate=0.1,
         before_send=_before_send,
         before_send_transaction=_before_send,

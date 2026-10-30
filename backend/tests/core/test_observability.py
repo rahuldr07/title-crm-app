@@ -67,6 +67,17 @@ def test_uvicorn_lines_go_through_the_same_format(
     assert (access.handlers, access.propagate, line["event"]) == ([], True, "GET /api/x?token=abc")
 
 
+def test_access_lines_drop_the_query_string(
+    restored_logging: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    configure_logging(json=True)
+    logging.getLogger("uvicorn.access").info(
+        '%s - "%s %s HTTP/%s" %d', "10.0.0.1:5", "GET", "/api/people?email=a@b.example", "1.1", 200
+    )
+    line = json.loads(capsys.readouterr().err.splitlines()[-1])
+    assert line["event"] == '10.0.0.1:5 - "GET /api/people HTTP/1.1" 200'
+
+
 async def test_a_breach_check_logs_no_part_of_the_password_hash(
     restored_logging: None, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -160,12 +171,17 @@ def test_sentry_with_a_dsn_keeps_locals_and_personal_data_out() -> None:
         "assert configure_sentry('https://key@o0.ingest.example.invalid/1', 'test')\n"
         "options = sentry_sdk.get_client().options\n"
         "print(options['include_local_variables'], options['send_default_pii'],"
-        " options['before_send'].__name__)\n"
+        " options['before_send'].__name__, options['max_request_body_size'])\n"
+        "request = {'url': 'https://x.example/api/people?email=a', 'query_string': 'email=a'}\n"
+        "for hook in ('before_send', 'before_send_transaction'):\n"
+        "    print(options[hook]({'request': dict(request)}, {})['request'])\n"
     )
     result = subprocess.run(
         [sys.executable, "-c", probe], capture_output=True, text=True, check=True, timeout=60
     )
-    assert result.stdout.split() == ["False", "False", "_before_send"]
+    lines = result.stdout.splitlines()
+    assert lines[0].split() == ["False", "False", "_before_send", "never"]
+    assert lines[1:] == ["{'url': 'https://x.example/api/people', 'query_string': ''}"] * 2
 
 
 def test_scrub_hides_pay_fields_and_the_import_file_sent_as_a_request_body() -> None:
