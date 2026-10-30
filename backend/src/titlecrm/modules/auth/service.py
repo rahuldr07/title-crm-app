@@ -29,6 +29,7 @@ from titlecrm.modules.auth.models import (
     SignInPolicy,
 )
 from titlecrm.modules.auth.passwords import hash_password
+from titlecrm.modules.auth.privacy import ERASED_DOMAIN
 from titlecrm.modules.auth.rules import (
     LIFETIMES,
     RESET_WINDOW,
@@ -103,6 +104,8 @@ async def enable_account(ctx: RequestContext, account: UUID) -> None:
     found = await ctx.db.scalar(select(Account).where(Account.id == account).with_for_update())
     if found is None or found.status != AccountStatus.DISABLED:
         return
+    if found.email.endswith(f"@{ERASED_DOMAIN}"):
+        raise Conflict("auth.account_erased", "An erased account cannot be enabled again.")
     await claim_seat(ctx)
     found.status = AccountStatus.ACTIVE if found.password_hash else AccountStatus.INVITED
     await ctx.db.flush()

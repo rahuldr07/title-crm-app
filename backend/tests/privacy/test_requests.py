@@ -29,6 +29,7 @@ from titlecrm.modules.privacy.schemas import (
     RequestCreate,
     RequestFilter,
 )
+from titlecrm.modules.staff import service as staff_service
 from titlecrm.modules.staff.models import StaffMember, StaffPay
 from titlecrm.modules.staff.rules import EmploymentStatus
 
@@ -721,3 +722,21 @@ async def test_a_complete_export_is_not_flagged(company_engine: AsyncEngine, tea
     request = await file(company_engine, team, team.first, RequestKind.ACCESS)
     done = await process(company_engine, team, request)
     assert done.export.truncated == []
+
+
+async def test_an_erased_person_cannot_be_reactivated(
+    company_engine: AsyncEngine, team: Team
+) -> None:
+    await leave(company_engine, team, team.first, date(2015, 6, 30))
+    request = await file(
+        company_engine,
+        team,
+        team.admin,
+        RequestKind.ERASURE,
+        subject_staff_member_id=team.first.member,
+    )
+    await process(company_engine, team, request, ctx=team.ctx(team.other_admin))
+    with pytest.raises(Conflict) as refused:
+        async with transaction(company_engine, team.ctx(team.admin)) as ctx:
+            await staff_service.reactivate(ctx, team.first.member)
+    assert refused.value.code == "auth.account_erased"
