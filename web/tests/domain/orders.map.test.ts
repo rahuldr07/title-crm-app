@@ -146,6 +146,25 @@ describe('historyFrom', () => {
     )
     expect(rows.map((r) => r[1])).toEqual(['Order received', 'Order cancelled', 'Reopened into upload'])
   })
+
+  it('reads a rating, a placement and a change in words', () => {
+    const rows = historyFrom(
+      [
+        event({ kind: 'rated', reason: null, note: 'Missed a lien', data: { stage: 'search', overall: '4.50' } }),
+        event({ kind: 'placed', reason: null, data: { stage: 'typing', to: 'a2' } }),
+        event({ kind: 'placed', reason: null, data: { stage: 'typing', to: null } }),
+        event({ kind: 'changed', reason: null, data: { fields: ['borrower_name', 'loan_amount'] } }),
+      ],
+      look,
+      (id) => (id === 'a2' ? 'Ravi' : 'Ana'),
+    )
+    expect(rows.map((r) => r.slice(1))).toEqual([
+      ['Search rated', 'Ana', '4.50 · Missed a lien'],
+      ['Typing placed with Ravi', 'Ana', ''],
+      ['Typing unassigned', 'Ana', ''],
+      ['Order details changed', 'Ana', 'borrower name, loan amount'],
+    ])
+  })
 })
 
 describe('addressOf', () => {

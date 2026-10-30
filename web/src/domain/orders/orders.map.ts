@@ -114,6 +114,8 @@ export function orderFrom(w: WireOrder, look: Lookups): Order {
 
 export type HistoryLine = [Date, string, string, string]
 
+const text = (v: unknown): string | null => (typeof v === 'string' ? v : null)
+
 const joined = (parts: readonly (string | null)[]): string => parts.filter((p): p is string => !!p).join(' · ')
 
 export function historyFrom(
@@ -131,6 +133,14 @@ export function historyFrom(
     if (e.kind === 'cancelled') return [at, 'Order cancelled', by, joined([e.reason, e.note])]
     if (e.kind === 'reopened')
       return [at, `Reopened into ${name(e.to_status_code)}`, by, joined([e.reason, e.note])]
+    const stage = stageLabel(text(e.data.stage) ?? '')
+    if (e.kind === 'rated') return [at, `${stage} rated`, by, joined([text(e.data.overall), e.note])]
+    if (e.kind === 'placed')
+      return [at, e.data.to ? `${stage} placed with ${who(text(e.data.to))}` : `${stage} unassigned`, by, joined([e.reason, e.note])]
+    if (e.kind === 'changed') {
+      const fields = Array.isArray(e.data.fields) ? e.data.fields.filter((f): f is string => typeof f === 'string') : []
+      return [at, 'Order details changed', by, fields.map((f) => f.replaceAll('_', ' ')).join(', ')]
+    }
     return [at, e.kind, by, joined([e.reason, e.note])]
   })
 }
