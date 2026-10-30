@@ -39,9 +39,13 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 ## Accounts and security
 
 14. **Suspended companies** still get breach and follow-up emails. Stop them?
-15. **Role editors** can grant themselves any permission. Limit them to what they hold?
+15. **Leads see every staff member's personal details** (personal email, address, date of birth,
+    emergency contacts), not only their own departments'. Limit leads to their departments, or put
+    those fields behind a separate permission?
+16. **Support staff viewing a company's account can read payroll** (payslips, the register, salary
+    history); approving and publishing are already blocked. Block reading too?
 
 ## Hosting
 
-16. **Provider.** Needs managed PostgreSQL 16 in the US, containers and a key service (AWS, GCP,
+17. **Provider.** Needs managed PostgreSQL 16 in the US, containers and a key service (AWS, GCP,
     Fly.io, Render). This unblocks BE-11, BE-19, BE-24 and BE-35.
