@@ -13,6 +13,29 @@ Paths are from the repository root; `M/` is `backend/src/titlecrm/modules/` and 
 - Who moves an order: the stage holder finishes their own stage; leads and admins may move any
   order. The finisher recorded on a stage is the person who did the work, not whoever clicked.
 
+## Fixed on 30 Oct
+
+A second round of reviewers re-checked sections 2–8 against the code; these were fixed with a test
+each. Billing: invoicing bills every delivered order, not only the caller's; an issued invoice keeps
+its frozen client name; one hardened CSV formula guard for reports and invoices (payroll's own
+guard hardened the same way). Payroll: a full and final can be approved after earlier payslips;
+gratuity counts the last working day; leave encashment rounds once; earlier months' loan
+perquisite counts in TDS. HR: same-day half-day leave shares the balance; a night-shift OUT files
+under the shift it closes; a punch inside any site's radius is not flagged; each loan's full and
+final recovery books in its own first free month; a retired leave type's requests can still be
+decided and cancelled. Accounts: the access-export download writes its reveal event; retention
+cannot change after a confirmed deletion; an erased account cannot be re-enabled; provisioning
+normalises the email to NFC. Assignment: custom-rule overrides are kept per rule; department
+membership changes go through the staff edit only. Web: credited invoices parse; seed invoices
+stay out of server clients and the company export; the staff list refreshes after a join; order
+history names rated, placed and changed events.
+
+Still open and the owner's call: rate cards edited in place and hard-deleted; ratings, notes and
+costs on Sent orders; a new due date on reopen; exception status flags; part-paid invoices that
+cannot reopen; $0 invoices; settlement statutory filing; rest-day work paid as both comp-off and
+overtime (which wins); the 2FA policy default; notices to suspended companies; a role editor
+granting what they do not hold.
+
 ## 1. The production flow does not work end to end
 
 1. **Fixed** (production-flow plan). **The finisher is the clicker** (checked). `M/orders/service.py:220` sets
