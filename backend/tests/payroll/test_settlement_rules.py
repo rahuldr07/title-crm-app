@@ -113,8 +113,8 @@ def test_final_settlement_pays_pro_rata_salary_encashment_and_gratuity() -> None
         leaving("1800000", date(2020, 1, 1), date(2026, 10, 14), encashable_days=D("6.5"))
     )
     assert found.slip.days.paid == D(14)
-    assert found.encashment_rate == D(2885)
-    assert found.lines[2].amount == D(18753)
+    assert pay.text(found.encashment_rate) == "2884.62"
+    assert found.lines[2].amount == D(18750)
     assert found.gratuity.eligible
     assert found.gratuity.counted_years == 7
     assert found.net == sum((x.amount for x in found.lines), D(0))

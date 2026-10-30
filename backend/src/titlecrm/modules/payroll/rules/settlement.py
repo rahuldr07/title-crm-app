@@ -95,9 +95,7 @@ def settle(found: Leaving) -> Settlement:
     slip = pay.compute(replace(base, adjustments=stripped))
     settings = base.settings
     rate = (
-        INR_RUPEE(slip.structure.basic / settings.encashment_divisor)
-        if settings.encashment_divisor
-        else ZERO
+        slip.structure.basic / settings.encashment_divisor if settings.encashment_divisor else ZERO
     )
     days = found.encashable_days if settings.encash_leave else ZERO
     encashment = INR_RUPEE(rate * days)
