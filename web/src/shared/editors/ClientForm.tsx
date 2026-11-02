@@ -130,7 +130,8 @@ export function ClientForm({
       {c && !onServer ? (
         <Banner kind="b" icon="◔" margin="16px 0 0">
           <span className="text-small">
-            <b>{(c.orders ?? 0).toLocaleString()} orders</b> and <b>{money(c.total ?? 0)}</b> invoiced to date.
+            <b>{(c.orders ?? 0).toLocaleString()} orders</b>
+            {can('pricing') ? <> and <b>{money(c.total ?? 0)}</b> invoiced</> : null} to date.
             Changing the code does not rewrite past order numbers.
           </span>
         </Banner>

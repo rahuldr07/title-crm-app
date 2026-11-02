@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useState } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
@@ -50,6 +52,7 @@ function ClientDetail() {
   const sla = useSla()
   const clock = useClock()
   const prefixMap = usePrefixes()
+  const [fault, refuse] = useRefusal()
   const [tab, setTab] = useState<Tab>('Overview')
   const { server, caps } = useBook()
   const showRates = server && caps.viewRates && can('pricing')
@@ -298,6 +301,7 @@ function ClientDetail() {
           </Btn>
         }
       />
+      <Fault text={fault} />
       <Rows bare>
         {prefixes.length ? (
           prefixes.map((p) => (
@@ -312,8 +316,7 @@ function ClientDetail() {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    const refused = removePrefix(me, c.n, p)
-                    if (refused) return toast(refused)
+                    if (!refuse(removePrefix(me, c.n, p))) return
                     toast(`${p} removed — mail with that prefix now needs matching by hand`)
                   }}
                 >

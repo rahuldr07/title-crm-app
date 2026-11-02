@@ -1,3 +1,4 @@
+import { Fault } from '@/shared/ui/Fault'
 import { Refusal } from '@/shared/lib/refusal'
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
@@ -6,7 +7,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Controls'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Banner, Empty } from '@/shared/ui/Banner'
+import { Empty } from '@/shared/ui/Banner'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -113,19 +114,14 @@ export function ExceptionsTab({
       onConfirm: (why) => {
         const refused = give(true, why)
         if (refused) throw new Refusal(refused)
+        setFault(null)
       },
     })
   }
 
   return (
     <>
-      {fault ? (
-        <div role="alert">
-          <Banner kind="d" icon="⚑">
-            {fault}
-          </Banner>
-        </div>
-      ) : null}
+      <Fault text={fault} />
       <div className={`bnr ${exc.length ? 'r' : 'v'}`}>
         <span className="bi">{exc.length ? '⚑' : '✓'}</span>
         <div>

@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
@@ -15,6 +17,7 @@ function Group({ group, people }: { group: WireExceptionGroup; people: readonly 
   const { toast } = useUi()
   const ask = useConfirm()
   const writes = useAssignmentWrites()
+  const [fault, refuse] = useRefusal()
 
   const place = async (s: WireExceptionStage, staffId: string, confirm: string[] = [], reason?: string, strict = false): Promise<void> => {
     const out = await writes.assign(s.order_id, s.stage, {
@@ -33,12 +36,18 @@ function Group({ group, people }: { group: WireExceptionGroup; people: readonly 
       })
       return
     }
-    if (strict && out.error) throw new Refusal(out.error)
-    toast(out.error ?? `${s.number} ${STAGE_LABEL[s.stage]} placed`)
+    if (out.error) {
+      if (strict) throw new Refusal(out.error)
+      refuse(out.error)
+      return
+    }
+    refuse(null)
+    toast(`${s.number} ${STAGE_LABEL[s.stage]} placed`)
   }
 
   return (
     <Card bottom={13}>
+      <Fault text={fault} />
       <div className="ch">
         <h2>{group.title}</h2>
         <div className="r">

@@ -21,7 +21,7 @@ interface RulesValue {
   toggle: (id: string) => string | null
   save: (draft: RuleDraft, id: string | null) => string | null
   remove: (id: string) => string | null
-  setEngine: <K extends keyof EngineConfig>(k: K, v: EngineConfig[K]) => string
+  setEngine: <K extends keyof EngineConfig>(k: K, v: EngineConfig[K]) => string | null
   rerun: () => void
   dryRun: (draft?: RuleDraft) => { placed: number; unplaced: number }
 }

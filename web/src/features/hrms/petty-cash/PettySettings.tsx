@@ -3,12 +3,13 @@ import type { PettyConfig } from '@/data/types'
 import { setConfig } from './pettyStore'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 
 export function PettySettings({ cfg }: { cfg: PettyConfig }) {
   const { me } = useSession()
-  const refuse = useRefusal()
+  const [fault, refuse] = useRefusal()
   const num = (key: 'float' | 'limit') => (raw: string) => {
     const n = Number(raw)
     if (n > 0) refuse(setConfig(me, key, n))
@@ -16,6 +17,7 @@ export function PettySettings({ cfg }: { cfg: PettyConfig }) {
 
   return (
     <Card padded>
+      <Fault text={fault} />
       <Label>How this box is run</Label>
       <Fields>
         <Field label="Float" hint="Topped back up to this when it runs low.">

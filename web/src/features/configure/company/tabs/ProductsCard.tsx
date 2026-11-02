@@ -3,6 +3,7 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { DataTable } from '@/shared/ui/DataTable'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { bookRefusal, useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import { ProductForm } from '@/features/configure/company/forms/ProductForm'
@@ -13,7 +14,7 @@ export function ProductsCard() {
   const { products, caps } = useBook()
   const { openModal, closeModal, toast } = useUi()
   const writes = useBookWrites()
-  const refuse = useRefusal()
+  const [fault, refuse] = useRefusal()
 
   const edit = (product?: WireProduct) =>
     openModal({
@@ -39,6 +40,7 @@ export function ProductsCard() {
 
   return (
     <Card top={16}>
+      <Fault text={fault} />
       <CardHead
         title="Products"
         actions={

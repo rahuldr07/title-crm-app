@@ -1,4 +1,4 @@
-import { ENGINE, ENGINEOPTS, RULES } from '@/data/org'
+import { ENGINE, RULES } from '@/data/org'
 import { createStore, useStore } from '@/shared/lib/store'
 import { refusal, type Actor } from '@/domain/auth/permissions'
 import { removeProblem, ruleProblem, toggleProblem, type RuleDraft } from './ruleText'
@@ -71,9 +71,9 @@ export function removeRule(actor: Actor, id: string): string | null {
   return null
 }
 
-export function setEngine<K extends keyof EngineConfig>(actor: Actor, k: K, v: EngineConfig[K]): string {
+export function setEngine<K extends keyof EngineConfig>(actor: Actor, k: K, v: EngineConfig[K]): string | null {
   const refused = refusedFor(actor)
   if (refused) return refused
   store.update((s) => ({ ...s, engine: { ...s.engine, [k]: v } }))
-  return ENGINEOPTS[k].find((o) => o[0] === v)?.[1] ?? String(v)
+  return null
 }

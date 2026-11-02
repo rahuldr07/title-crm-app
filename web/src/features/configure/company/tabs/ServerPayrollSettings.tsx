@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useState } from 'react'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -126,12 +128,14 @@ function Rates() {
   const book = usePayrollBook()
   const writes = usePayrollWrites()
   const { toast } = useUi()
+  const [fault, refuse] = useRefusal()
   const q = usePayrollRates(book.caps.view)
   const waiting = (q.data ?? []).filter((r) => r.in_force && r.confirm_with_ca)
   if (!waiting.length) return null
   return (
     <Card padded top={16}>
       <Label>Statutory rates to confirm</Label>
+      <Fault text={fault} />
       {waiting.map((r) => (
         <div className="rw py-2 px-0" key={r.id}>
           <span className="gr">·</span>
@@ -147,8 +151,7 @@ function Rates() {
               variant="outline"
               size="sm"
               onClick={() => {
-                const refused = payrollRefusal(book, 'Confirming a rate', 'manage')
-                if (refused) return toast(refused)
+                if (!refuse(payrollRefusal(book, 'Confirming a rate', 'manage'))) return
                 void writes.confirmRate(r.id).then((out) => toast(out.error ?? 'Rate confirmed'))
               }}
             >

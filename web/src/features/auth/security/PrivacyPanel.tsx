@@ -1,9 +1,9 @@
+import { Fault } from '@/shared/ui/Fault'
 import { useState } from 'react'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
-import { Banner } from '@/shared/ui/Banner'
 import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { usePrivacyScope, usePrivacyWrites, usePrivacyWritesPending, useDataRequests, useRetention, useRetentionRuns } from '@/domain/privacy/usePrivacy'
@@ -11,16 +11,6 @@ import { REQUEST_NAME, RETENTION_NAME, STATUS_NAME, retentionProblem } from '@/d
 import { fetchExport, type RequestKindCode, type WireRetention } from '@/domain/privacy/privacy.api'
 import { istInstant } from '@/domain/auth/security'
 import { AppError } from '@/shared/lib/errors'
-
-function Fault({ text }: { text: string | null }) {
-  return text ? (
-    <div role="alert">
-      <Banner kind="d" icon="⚑" margin="0 0 12px">
-        {text}
-      </Banner>
-    </div>
-  ) : null
-}
 
 function RetentionRow({ row, busy, onSave }: { row: WireRetention; busy: boolean; onSave: (days: number) => Promise<string | null> }) {
   const [value, setValue] = useState(String(row.keep_days))

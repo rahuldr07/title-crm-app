@@ -15,6 +15,7 @@ import { underPromised } from '@/features/configure/company/slaRules'
 import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
 import { Input } from '@/shared/ui/Controls'
@@ -61,7 +62,7 @@ export function SlaTab({ initialSub }: { initialSub?: string }) {
 
 function ClientPromise() {
   const { me } = useSession()
-  const refuse = useRefusal()
+  const [fault, refuse] = useRefusal()
   const sla = useSla()
   const { openModal, closeModal, toast } = useUi()
   const ask = useConfirm()
@@ -109,6 +110,7 @@ function ClientPromise() {
 
   return (
     <>
+      <Fault text={fault} />
       <SecHead
         sub="Where due dates come from. Change a number here and every new order moves with it."
         actions={<Btn onClick={addRule}>＋ Add rule</Btn>}

@@ -55,7 +55,7 @@ export function ServerInvoicing() {
     })
   const issue = (i: WireInvoice) => openModal({ title: `Issue ${invoiceName(i)}`, body: <IssueForm invoice={i} onCancel={() => open(i)} onDone={done} /> })
   const voidIt = (i: WireInvoice) => openModal({ title: `Void ${invoiceName(i)}`, body: <VoidForm invoice={i} onCancel={() => open(i)} onDone={done} /> })
-  const pay = (i: WireInvoice) => openModal({ title: `Record a payment on ${invoiceName(i)}`, body: <PayForm invoice={i} onCancel={() => open(i)} onDone={done} /> })
+  const pay = (i: WireInvoice) => openModal({ title: `Record a payment on ${invoiceName(i)}`, body: <PayForm invoice={i} onCancel={() => open(i)} onDone={(title) => { closeModal(); toast({ title, rec: invoiceName(i), action: { label: 'View', quiet: true, on: () => open(i) } }) }} /> })
   const credit = (i: WireInvoice) => openModal({ title: `Credit note on ${invoiceName(i)}`, body: <CreditForm invoice={i} onCancel={() => open(i)} onDone={done} /> })
   const newDraft = (clientId?: string, month?: string, orderId?: string) =>
     openModal({ title: 'New draft invoice', body: <DraftForm clients={clients} clientId={clientId} month={month} orderId={orderId} onCancel={closeModal} onDone={done} /> })

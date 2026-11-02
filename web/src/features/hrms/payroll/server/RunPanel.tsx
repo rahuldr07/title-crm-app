@@ -1,3 +1,6 @@
+import type { ToastInput } from '@/shared/ui/toasts'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
@@ -93,6 +96,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
   const [label, , note] = runStatus(run.status)
   const step = stepOf(run.status)
   const d = detail.data
+  const [fault, refuse] = useRefusal()
 
   if (detail.isError) {
     return (
@@ -111,15 +115,14 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
     toast(m)
   }
 
-  const act = async (work: () => Promise<{ error: string | null }>, ok: string) => {
+  const act = async (work: () => Promise<{ error: string | null }>, ok: ToastInput) => {
     const out = await work()
     if (out.error) throw new Refusal(out.error)
     toast(ok)
   }
 
   const approve = () => {
-    const refused = payrollRefusal(book, 'Approving payroll', 'approve')
-    if (refused) return toast(refused)
+    if (!refuse(payrollRefusal(book, 'Approving payroll', 'approve'))) return
     ask({
       intent: 'check',
       title: `Approve ${monthName(month)} payroll?`,
@@ -132,13 +135,12 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
       ],
       confirm: 'Approve payroll',
       cancel: 'Not yet',
-      onConfirm: () => act(() => writes.approve(run.id), `${monthName(month)} approved`),
+      onConfirm: () => act(() => writes.approve(run.id), { title: `${monthName(month)} payroll approved`, rec: month, text: `${run.payslip_count} payslips are made. Publish them when the run looks right.`, action: { label: 'View', quiet: true, on: () => setTab('Register') } }),
     })
   }
 
   const publish = () => {
-    const refused = payrollRefusal(book, 'Publishing payslips', 'publish')
-    if (refused) return toast(refused)
+    if (!refuse(payrollRefusal(book, 'Publishing payslips', 'publish'))) return
     ask({
       intent: 'check',
       title: `Publish ${run.payslip_count} payslips?`,
@@ -151,8 +153,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
   }
 
   const discard = () => {
-    const refused = payrollRefusal(book, 'Deleting a draft run', 'manage')
-    if (refused) return toast(refused)
+    if (!refuse(payrollRefusal(book, 'Deleting a draft run', 'manage'))) return
     ask({
       intent: 'loss',
       title: `Delete the ${monthName(month)} draft?`,
@@ -164,8 +165,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
   }
 
   const adjust = () => {
-    const refused = payrollRefusal(book, 'Adding an adjustment', 'manage')
-    if (refused) return toast(refused)
+    if (!refuse(payrollRefusal(book, 'Adding an adjustment', 'manage'))) return
     openModal({ title: 'Add an adjustment', body: <AdjustForm runId={run.id} people={d.people} onDone={done} onCancel={closeModal} /> })
   }
 
@@ -179,6 +179,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
 
   return (
     <>
+      <Fault text={fault} />
       <Banner kind={run.status === 'published' ? 'v' : run.status === 'approved' ? 'b' : 'r'} icon={run.status === 'published' ? '✓' : '◷'} title={`${monthName(month)} — ${label}`} actions={action ? <Btn busy={busy} onClick={action.go}>{action.text}</Btn> : undefined}>
         {note}
         {run.approved_at ? ` Approved ${fmtDate(dayDate(istDay(new Date(run.approved_at))))}.` : ''}

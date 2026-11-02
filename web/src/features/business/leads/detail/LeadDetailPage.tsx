@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import type { ReactNode } from 'react'
 import { useWatch } from 'react-hook-form'
@@ -45,10 +47,10 @@ function LeadDetail() {
   const draft = useWatch({ control: note.control, name: 't' })
   const alert = useFormAlert()
 
+  const [fault, refuse] = useRefusal()
+
   const edit = (fn: (l: Lead) => Lead): boolean => {
-    const refused = updateLead(me, leadId, fn)
-    if (refused) toast(refused)
-    return !refused
+    return refuse(updateLead(me, leadId, fn))
   }
 
   const lead = leadById(leadId, leads)
@@ -177,6 +179,7 @@ function LeadDetail() {
           </>
         }
       />
+      <Fault text={fault} />
 
       <LeadBanner
         lead={lead}

@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useMemo, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
@@ -37,12 +39,12 @@ export function ServerPayroll() {
   }, [today, known])
   const [picked, setPicked] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('The run')
+  const [fault, refuse] = useRefusal()
   const month = picked ?? known[0]?.month ?? monthKeyOf(today)
   const run = runFor(book.runs, month)
 
   const start = async () => {
-    const refused = payrollRefusal(book, 'Starting a pay run', 'manage')
-    if (refused) return toast(refused)
+    if (!refuse(payrollRefusal(book, 'Starting a pay run', 'manage'))) return
     const out = await writes.createRun(month)
     toast(out.error ?? `${monthName(month)} run started`)
   }
@@ -103,6 +105,7 @@ export function ServerPayroll() {
         })}
       </div>
 
+      <Fault text={fault} />
       <Tabs tabs={TABS} value={tab} onChange={setTab}>
         {tab === 'Leavers' ? (
           <LeaversPanel />

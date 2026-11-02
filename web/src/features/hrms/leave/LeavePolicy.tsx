@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import type { CSSProperties } from 'react'
 import { Btn } from '@/shared/ui/Button'
@@ -51,14 +53,14 @@ export function LeavePolicy() {
   const time = useTimeRules()
   const requests = useLeave()
 
+  const [fault, refuse] = useRefusal()
+
   const setPolicy = <K extends keyof Policy>(k: K, v: Policy[K]) => {
-    const refused = setLeavePolicy(me, k, v)
-    if (refused) toast(refused)
+    refuse(setLeavePolicy(me, k, v))
   }
 
   const setTime = <K extends keyof TimeRules>(k: K, v: TimeRules[K]) => {
-    const refused = setTimeRule(me, k, v)
-    if (refused) toast(refused)
+    refuse(setTimeRule(me, k, v))
   }
 
   const editType = (existing?: LeaveType) =>
@@ -108,6 +110,7 @@ export function LeavePolicy() {
 
   return (
     <>
+      <Fault text={fault} />
       <Card>
         <div className="ch">
           <h2>Leave types</h2>

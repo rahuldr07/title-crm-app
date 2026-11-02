@@ -18,7 +18,6 @@ import { IconButton } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { setLogContext } from '@/shared/lib/log'
-import { Toaster } from '@/shared/ui/primitives/sonner'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/primitives/dialog'
 import { IntentIcon } from '@/shared/ui/IntentIcon'
 import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
@@ -26,6 +25,7 @@ import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
 
 const ServerSync = lazy(() => import('./ServerSync'))
 const ConfirmDialog = lazy(() => import('@/shared/ui/ConfirmDialog'))
+const Toaster = lazy(() => import('@/shared/ui/primitives/sonner'))
 
 const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?? 'dash'
 

@@ -1,9 +1,12 @@
-import { useUi } from '@/shared/ui/UiProvider'
+import { useState } from 'react'
 
-export function useRefusal(): (refused: string | null) => boolean {
-  const { toast } = useUi()
-  return (refused) => {
-    if (refused) toast(refused)
-    return !refused
-  }
+export function useRefusal(): [string | null, (refused: string | null) => boolean] {
+  const [fault, setFault] = useState<string | null>(null)
+  return [
+    fault,
+    (refused) => {
+      setFault(refused)
+      return !refused
+    },
+  ]
 }

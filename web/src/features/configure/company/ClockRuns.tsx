@@ -11,6 +11,7 @@ import {
 } from "@/domain/assignment/turnaround";
 import { useSession } from "@/domain/auth/SessionProvider";
 import { useRefusal } from "@/shared/hooks/useRefusal";
+import { Fault } from "@/shared/ui/Fault";
 import { Inline, Note } from "@/shared/ui/Layout";
 import { Holidays } from "@/features/configure/company/Holidays";
 import { slaRefusal, useSlaBook } from "@/domain/sla/slaBook";
@@ -21,7 +22,7 @@ import { useBookWrites, useBookWritesPending } from "@/domain/clients/useBookSer
 
 export function ClockRuns() {
   const { me } = useSession();
-  const refuse = useRefusal();
+  const [fault, refuse] = useRefusal();
   const clock = useClock();
   const stageName = useStageName();
   const sla = useSlaBook();
@@ -99,6 +100,7 @@ export function ClockRuns() {
 
   return (
     <>
+      <Fault text={fault} />
       <SecHead sub="Where due dates come from. Change a number here and every new order moves with it." />
 
       <div className="two">

@@ -1,3 +1,4 @@
+import { GalleryToasts } from './GalleryToasts'
 import { useEffect, useState, type ReactNode } from 'react'
 import { z } from 'zod/mini'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -302,9 +303,7 @@ export default function Gallery() {
                 ['dark', 'Dark'],
               ]}
             />
-            <Btn variant="outline" onClick={() => toast('Saved the gallery.')}>
-              Toast
-            </Btn>
+            <GalleryToasts />
             <Btn
               onClick={() =>
                 openModal({

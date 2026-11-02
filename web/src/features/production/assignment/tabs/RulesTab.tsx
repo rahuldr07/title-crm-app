@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createStore } from '@/shared/lib/store'
@@ -13,6 +15,7 @@ import { placementOf } from '@/domain/orders/orders'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
 import { RULE_KIND, removeProblem, ruleEffectParts, ruleProblem, ruleThen, ruleWhen, toggleProblem, type RuleDraft } from '@/domain/assignment/ruleText'
 import type { Rule } from '@/data/types'
+import { ENGINEOPTS } from '@/data/org'
 import { useStaff } from '@/domain/people/roster'
 import { DryRunResult } from '@/features/production/assignment/DryRunResult'
 import { EngineSettings } from '@/features/production/assignment/EngineSettings'
@@ -24,6 +27,7 @@ import { Note } from '@/shared/ui/Layout'
 export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 'Levels') => void }) {
   const everyone = useStaff()
   const { modal, openModal, closeModal, toast } = useUi()
+  const [fault, refuse] = useRefusal()
   const ask = useConfirm()
   const { rules, engine, setEngine, toggle, save, remove, dryRun } = useRules()
   const { run } = board
@@ -130,6 +134,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
 
   return (
     <>
+      <Fault text={fault} />
       <div className="bnr b">
         <span className="bi">⚙</span>
         <div>
@@ -205,8 +210,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                       label: r.on ? 'Turn off' : 'Turn on',
                       refused: toggleProblem(r),
                       onSelect: () => {
-                        const refused = toggle(r.id)
-                        if (refused) toast(refused)
+                        refuse(toggle(r.id))
                       },
                     },
                     {
@@ -243,7 +247,9 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
       </Card>
 
       <div className="two mt-4.5">
-        <EngineSettings engine={engine} onPick={(k, v) => toast(setEngine(k, v))} />
+        <EngineSettings engine={engine} onPick={(k, v) => {
+            if (refuse(setEngine(k, v))) toast(ENGINEOPTS[k].find((o) => o[0] === v)?.[1] ?? String(v))
+          }} />
 
         <Card padded>
           <Label>Test a change before it goes live</Label>

@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useState, type ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Card, CardHead } from '@/shared/ui/Card'
@@ -14,7 +16,6 @@ import { useProducts } from '@/domain/clients/clientBook'
 import { feeLabel } from '@/domain/orders/orderFee'
 import { TZ, fmtDT } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { useUi } from '@/shared/ui/UiProvider'
 import { cx } from '@/shared/ui/style'
 
 const NOT_ON_SERVER = 'This order is on the server, which does not hold vesting or the legal description yet, so they are not captured here.'
@@ -25,10 +26,7 @@ type Tab = (typeof TABS)[number]
 export default function CommitmentReport() {
   const { can, me } = useSession()
   const products = useProducts()
-  const { toast } = useUi()
-  const refuse = (refused: string | null) => {
-    if (refused) toast(refused)
-  }
+  const [fault, refuse] = useRefusal()
   const orders = ordersFor(me, useOrders())
   const [tab, setTab] = useState<Tab>('Capture')
   const { order: asked } = useSearch({ from: '/commitment' })
@@ -64,6 +62,7 @@ export default function CommitmentReport() {
         sub="The commitment a client receives, built from the completed order’s own fields."
       />
 
+      <Fault text={fault} />
       <Tabs tabs={[...TABS]} value={tab} onChange={setTab}>
         {tab === 'Capture' ? (
           <Card padded>

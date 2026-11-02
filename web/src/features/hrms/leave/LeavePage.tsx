@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { useStageName } from '@/domain/company/naming'
@@ -51,11 +53,12 @@ function LeaveScreen() {
   const waitingOnMe = requests.filter((l) => l.st === 'pending' && reportsToMe.some((x) => x.id === l.who))
   const pendingAll = requests.filter((l) => l.st === 'pending')
 
+  const [fault, refuse] = useRefusal()
+
   const decide = (id: string, st: 'approved' | 'rejected') => {
     const l = requests.find((x) => x.id === id)
     if (!l) return
-    const refused = decideLeave(me, id, st)
-    toast(refused ?? `${whoName(l.who)} — ${st === 'approved' ? 'approved' : 'declined'}`)
+    if (refuse(decideLeave(me, id, st))) toast(`${whoName(l.who)} — ${st === 'approved' ? 'approved' : 'declined'}`)
   }
 
   const cancel = (l: Leave) => {
@@ -181,6 +184,7 @@ function LeaveScreen() {
           </>
         }
       />
+      <Fault text={fault} />
 
       <Kpis>
         {types.filter((t) => t.annual > 0 || t.k === 'co').map((t) => {

@@ -17,6 +17,7 @@ import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { setNaming, useNaming } from '@/domain/company/naming'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { Note } from '@/shared/ui/Layout'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Input } from '@/shared/ui/Controls'
@@ -29,7 +30,7 @@ const MAIN_LINE = 7
 
 export function WorkflowTab() {
   const { me } = useSession()
-  const refuse = useRefusal()
+  const [fault, refuse] = useRefusal()
   const { openModal, closeModal, closeAll, toast } = useUi()
   const ask = useConfirm()
   const navigate = useGo()
@@ -84,6 +85,7 @@ export function WorkflowTab() {
 
   return (
     <>
+      <Fault text={fault} />
       <SecHead
         sub="The stages an order moves through, and what each is called."
         actions={

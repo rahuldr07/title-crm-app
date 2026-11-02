@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Btn } from '@/shared/ui/Button'
 import { Input, Select } from '@/shared/ui/Controls'
 import { Card, CardHead } from '@/shared/ui/Card'
@@ -6,7 +8,6 @@ import { type OrderDoc } from '@/domain/orders/orders'
 import { addDoc, setDoc } from '@/domain/orders/orderWrites'
 import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { useUi } from '@/shared/ui/UiProvider'
 import { fmtUsDate } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
 import { recordedSort } from './orderDetail'
@@ -23,10 +24,7 @@ interface Props {
 
 export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
   const { me } = useSession()
-  const { toast } = useUi()
-  const refuse = (refused: string | null) => {
-    if (refused) toast(refused)
-  }
+  const [fault, refuse] = useRefusal()
   const image = (d: OrderDoc) => ({
     raw: d.image ? (
       <Btn variant="outline" size="sm" onClick={() => notBuilt('Opening the scan', 'the original document files')}>
@@ -53,6 +51,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
           }
   return (
     <>
+      <Fault text={fault} />
       <Card>
         <CardHead
           title="Documents in the package"

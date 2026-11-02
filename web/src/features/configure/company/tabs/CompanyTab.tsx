@@ -13,12 +13,13 @@ import { now } from '@/shared/lib/clock'
 import { exportEverything } from '@/features/configure/company/exportAll'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 
 const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 
 export function CompanyTab({ plan }: { plan: string }) {
   const { me, identity } = useSession()
-  const refuse = useRefusal()
+  const [fault, refuse] = useRefusal()
   const held = useProfile()
   const profile = identity ? { ...held, name: identity.company_name } : held
   const staff = useStaff()
@@ -59,6 +60,7 @@ export function CompanyTab({ plan }: { plan: string }) {
   return (
     <div className="two">
       <Card padded>
+        <Fault text={fault} />
         <Label>Company</Label>
         <Fields>
           <Field label="Name">

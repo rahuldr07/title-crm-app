@@ -1,22 +1,39 @@
-import type { CSSProperties } from 'react'
-import { Toaster as Sonner } from 'sonner'
+import { useEffect, type CSSProperties } from 'react'
+import { toast, Toaster as Sonner, useSonner } from 'sonner'
+import { markMounted } from '@/shared/ui/toastReady'
 
+const BASE = 26
 const LIFTED = 'calc(78px + env(safe-area-inset-bottom))'
+const ROOM = '2.25rem'
+const VISIBLE = 3
 
-export function Toaster({ lift }: { lift: boolean }) {
+export default function Toaster({ lift }: { lift: boolean }) {
+  useEffect(markMounted, [])
+  const more = useSonner().toasts.length - VISIBLE
+  const floor = lift ? LIFTED : `${BASE}px`
+  const bottom = more > 0 ? `calc(${floor} + ${ROOM})` : floor
   return (
-    <Sonner
-      position="bottom-center"
-      offset={lift ? { bottom: LIFTED } : 26}
-      mobileOffset={{ bottom: lift ? LIFTED : 26, left: 0, right: 0 }}
-      duration={2600}
-      visibleToasts={1}
-      style={{ '--width': '100%' } as CSSProperties}
-      toastOptions={{
-        unstyled: true,
-        className:
-          '!left-1/2 !right-auto !w-auto -translate-x-1/2 rounded-md bg-nav px-4.5 py-3 font-sans text-body font-[550] text-white shadow-sh2 dark:border dark:border-hair print:hidden',
-      }}
-    />
+    <>
+      <Sonner
+        className="tf-toaster print:hidden"
+        position="bottom-right"
+        visibleToasts={VISIBLE}
+        expand={false}
+        gap={12}
+        offset={{ bottom, right: 24 }}
+        mobileOffset={{ bottom, left: 16, right: 16 }}
+        hotkey={['altKey', 'KeyT']}
+        style={{ '--width': '24.5rem' } as CSSProperties}
+        toastOptions={{ unstyled: true }}
+      />
+      {more > 0 ? (
+        <div className="tf-toaster__more print:hidden" style={{ bottom: floor }}>
+          +{more} more ·{' '}
+          <button type="button" onClick={() => toast.dismiss()}>
+            Clear all
+          </button>
+        </div>
+      ) : null}
+    </>
   )
 }

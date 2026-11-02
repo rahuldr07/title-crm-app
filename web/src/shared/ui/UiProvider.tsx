@@ -1,4 +1,3 @@
-import { Refusal } from '@/shared/lib/refusal'
 import {
   createContext,
   use,
@@ -9,9 +8,9 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { toast } from 'sonner'
 import type { ConfirmSpec } from './Confirm'
 import { createModalSlot, type ModalSpec } from './modalSlot'
+import { toast, type Toast } from './toasts'
 
 export type { ModalSpec }
 
@@ -33,7 +32,7 @@ interface UiValue {
   closeAll: () => void
   ask: (spec: ConfirmSpec, onDismiss?: () => void) => void
   confirmLeave: () => Promise<boolean>
-  toast: (message: string) => void
+  toast: Toast
 }
 
 const UiContext = createContext<UiValue | null>(null)
@@ -102,6 +101,6 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
 export function useUi(): UiValue {
   const ctx = use(UiContext)
-  if (!ctx) throw new Refusal('useUi must be used inside <UiProvider>')
+  if (!ctx) throw new Error('useUi must be used inside <UiProvider>')
   return ctx
 }

@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useRef } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
@@ -50,6 +52,7 @@ function LinkMonitor() {
   const { openModal, closeModal, toast } = useUi()
   const { counties, check, server } = useCoverage()
   const writes = useCoverageWrites()
+  const [fault, refuse] = useRefusal()
   const broken = useRef<HTMLHeadingElement>(null)
   const schedule = useRef<HTMLHeadingElement>(null)
 
@@ -78,11 +81,11 @@ function LinkMonitor() {
     }
     const { refused, checked } = runLinkCheck(me)
     const stillBroken = linkStats().bad
+    if (!refuse(refused)) return
     toast(
-      refused ??
-      (checked
+      checked
         ? `Checked — ${checked} link${checked === 1 ? '' : 's'} resolved, ${stillBroken} still not working`
-        : `Checked — nothing new, ${stillBroken} still not working`),
+        : `Checked — nothing new, ${stillBroken} still not working`,
     )
   }
 
@@ -117,6 +120,7 @@ function LinkMonitor() {
         }
       />
 
+      <Fault text={fault} />
       {bad.length ? (
         <Banner
           kind="d"
@@ -282,10 +286,7 @@ function LinkMonitor() {
                 disabled={!!locked || server}
                 aria-describedby={locked ? 'lc-locked' : undefined}
                 value={String(check.every)}
-                onChange={(v) => {
-                  const refused = setCheckEvery(me, Number(v))
-                  if (refused) toast(refused)
-                }}
+                onChange={(v) => refuse(setCheckEvery(me, Number(v)))}
                 options={EVERY.map((d) => [String(d), `${d} day${d === 1 ? '' : 's'}`] as const)}
               />
             </Field>
@@ -299,10 +300,7 @@ function LinkMonitor() {
                 disabled={!!locked || server}
                 aria-describedby={locked ? 'lc-locked' : undefined}
                 value={check.notify}
-                onChange={(v) => {
-                  const refused = setCheckNotify(me, v)
-                  if (refused) toast(refused)
-                }}
+                onChange={(v) => refuse(setCheckNotify(me, v))}
                 options={NOTIFY}
               />
             </Field>

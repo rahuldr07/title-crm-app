@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -181,14 +183,14 @@ export function LeaversPanel() {
   const busy = usePayrollWritesPending()
   const { openModal, closeModal, toast } = useUi()
   const q = usePayrollSettlements(book.caps.view)
+  const [fault, refuse] = useRefusal()
 
   const done = (m: string) => {
     closeModal()
     toast(m)
   }
   const start = () => {
-    const refused = payrollRefusal(book, 'Settling a leaver', 'manage')
-    if (refused) return toast(refused)
+    if (!refuse(payrollRefusal(book, 'Settling a leaver', 'manage'))) return
     openModal({ title: 'Full and final settlement', body: <NewSettlement onDone={done} onCancel={closeModal} /> })
   }
   const run = async (work: () => Promise<{ error: string | null }>, ok: string) => {
@@ -196,8 +198,7 @@ export function LeaversPanel() {
     toast(out.error ?? ok)
   }
   const pay = (id: string) => {
-    const refused = payrollRefusal(book, 'Paying a settlement', 'manage')
-    if (refused) return toast(refused)
+    if (!refuse(payrollRefusal(book, 'Paying a settlement', 'manage'))) return
     openModal({ title: 'Mark the settlement paid', body: <PayForm id={id} onDone={done} onCancel={closeModal} /> })
   }
 
@@ -213,6 +214,7 @@ export function LeaversPanel() {
 
   return (
     <>
+      <Fault text={fault} />
       <Inline gap={8} className="mb-3">
         <Btn busy={busy} onClick={start}>
           New settlement

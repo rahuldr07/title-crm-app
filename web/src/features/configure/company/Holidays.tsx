@@ -5,6 +5,7 @@ import { Field } from '@/shared/ui/Form'
 import { Input } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { useUi } from '@/shared/ui/UiProvider'
 import { dayLabel, holidayYearRefusal, holidayYears, holidaysFrom } from '@/domain/sla/sla.map'
 import { now } from '@/shared/lib/clock'
@@ -31,7 +32,7 @@ const LISTS: { calendar: Calendar; title: string; note: string; label: string }[
 function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
   const sla = useSlaBook()
   const writes = useSlaWrites()
-  const refuse = useRefusal()
+  const [fault, refuse] = useRefusal()
   const { toast } = useUi()
   const [day, setDay] = useState('')
   const [name, setName] = useState('')
@@ -58,6 +59,7 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
 
   return (
     <Card padded>
+      <Fault text={fault} />
       <Label>{title}</Label>
       <Note margin="0 0 12px">{note}</Note>
       {rows.length ? (

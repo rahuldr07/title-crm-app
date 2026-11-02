@@ -14,6 +14,7 @@ import { addOverride, removeOverride, setBuffer, setShare, useBudget } from '@/d
 import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Field } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
@@ -27,7 +28,7 @@ import { riskyOrders } from '@/features/configure/company/slaRules'
 
 export function StageBudgets() {
   const { me } = useSession()
-  const refuse = useRefusal()
+  const [fault, refuse] = useRefusal()
   const budget = useBudget()
   const { toast } = useUi()
   const navigate = useGo()
@@ -102,6 +103,7 @@ export function StageBudgets() {
 
   return (
     <>
+      <Fault text={fault} />
       <SecHead sub="Where due dates come from. Change a number here and every new order moves with it." />
 
       <Assumption title="The 50/11/25/10/4 split is a default, not a measurement">

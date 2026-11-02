@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -18,7 +20,6 @@ import {
 import { typeUsage } from '@/domain/counties/links'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
-import { useUi } from '@/shared/ui/UiProvider'
 import { Note } from '@/shared/ui/Layout'
 import { linkTypeSchema } from './linkTypeSchema'
 
@@ -35,10 +36,7 @@ export function LinkTypes({
 }) {
   const { linkTypes, counties } = useCoverage()
   const { me } = useSession()
-  const { toast } = useUi()
-  const refuse = (refused: string | null) => {
-    if (refused) toast(refused)
-  }
+  const [fault, refuse] = useRefusal()
 
   if (view.at === 'edit') {
     return <EditType k={view.k} onView={onView} />
@@ -46,6 +44,7 @@ export function LinkTypes({
 
   return (
     <>
+      <Fault text={fault} />
       <Note bottom={14}>
         Every county holds one link of each type. Adding a type gives all {counties.length} counties
         a new empty slot, and the checker picks it up on its next run.

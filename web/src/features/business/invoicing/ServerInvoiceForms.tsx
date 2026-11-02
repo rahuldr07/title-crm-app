@@ -1,5 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
 import { useState } from 'react'
-import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
@@ -9,16 +9,6 @@ import { usd } from '@/domain/clients/clients.map'
 import { useInvoiceWrites, useInvoiceWritesPending } from '@/domain/invoices/useInvoicesServer'
 import { METHODS, METHOD_LABEL, creditProblem, invoiceName, paymentProblem } from '@/domain/invoices/invoices.map'
 import type { PaymentMethod, WireInvoice } from '@/domain/invoices/invoices.api'
-
-function Fault({ text }: { text: string | null }) {
-  return text ? (
-    <div role="alert">
-      <Banner kind="d" icon="⚑" margin="0 0 12px">
-        {text}
-      </Banner>
-    </div>
-  ) : null
-}
 
 function Actions({ onCancel, verb, busy, danger }: { onCancel: () => void; verb: string; busy: boolean; danger?: boolean }) {
   return (

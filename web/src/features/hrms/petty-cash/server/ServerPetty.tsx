@@ -1,3 +1,4 @@
+import { Fault } from '@/shared/ui/Fault'
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -15,16 +16,6 @@ import { usePettyWrites, usePettyWritesPending } from '@/domain/pettyCash/usePet
 import { amountProblem, num, overCeiling, unvouched } from '@/domain/pettyCash/petty.map'
 import type { EntryKindCode } from '@/domain/pettyCash/petty.api'
 import { blockedBy } from '@/shared/lib/buttonProps'
-
-function Fault({ text }: { text: string | null }) {
-  return text ? (
-    <div role="alert">
-      <Banner kind="d" icon="⚑" margin="0 0 12px">
-        {text}
-      </Banner>
-    </div>
-  ) : null
-}
 
 function EntryModal({ boxId, onDone }: { boxId: string; onDone: (m: string) => void }) {
   const writes = usePettyWrites()

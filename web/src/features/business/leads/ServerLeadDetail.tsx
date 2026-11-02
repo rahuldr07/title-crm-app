@@ -1,3 +1,4 @@
+import { Fault } from '@/shared/ui/Fault'
 import { useState } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
@@ -35,16 +36,6 @@ const ZONES = [
   ['America/Anchorage', 'Alaska'],
   ['Pacific/Honolulu', 'Hawaii'],
 ] as const
-
-function Fault({ text }: { text: string | null }) {
-  return text ? (
-    <div role="alert">
-      <Banner kind="d" icon="⚑" margin="0 0 12px">
-        {text}
-      </Banner>
-    </div>
-  ) : null
-}
 
 function ContactModal({ lead, existing, onClose }: { lead: string; existing: WireContact | undefined; onClose: (message: string | null) => void }) {
   const writes = useLeadWrites()

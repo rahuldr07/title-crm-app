@@ -7,16 +7,18 @@ import { QC_CRITERIA, QC_SCALE } from '@/domain/quality/quality'
 import { setQcRule, useQcRules } from '@/domain/quality/qcRules'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { Inline, Note } from '@/shared/ui/Layout'
 
 export function QcScoringConfig() {
   const { me } = useSession()
-  const refuse = useRefusal()
+  const [fault, refuse] = useRefusal()
   const rules = useQcRules()
   const off = rules.filter((r) => !r.on)
 
   return (
     <>
+      <Fault text={fault} />
       <Note margin="0 0 16px">
         How work is checked, and what a score is allowed to mean.
       </Note>

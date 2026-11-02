@@ -1,3 +1,4 @@
+import { Fault } from '@/shared/ui/Fault'
 import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
@@ -154,9 +155,12 @@ function Payroll() {
 
   const exportRegister = () => exportCsv('payroll-register', registerRows(totals.list), 'people')
 
+  const [fault, setFault] = useState<string | null>(null)
+
   const exportBankFile = () => {
     const file = bankFile(me, totals.list, month)
-    if (!file.rows) return toast(file.refused)
+    if (!file.rows) return setFault(file.refused)
+    setFault(null)
     const out = downloadCSV(csvName(`bank-file-${month.replace(' ', '-')}`), file.rows)
     toast(
       `${out.name} — ${file.payable} credit${file.payable === 1 ? '' : 's'}` +
@@ -197,6 +201,7 @@ function Payroll() {
         })}
       </div>
 
+      <Fault text={fault} />
       <Tabs tabs={TABS} value={tab} onChange={setTab}>
         {tab === 'The run' ? (
           <RunTab

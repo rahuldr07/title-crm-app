@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
@@ -19,16 +21,6 @@ import type { EmploymentCode, WireCandidate } from '@/domain/recruitment/hiring.
 import { iso } from '@/shared/lib/format'
 import { wallNow } from '@/shared/lib/clock'
 import { blockedBy } from '@/shared/lib/buttonProps'
-
-function Fault({ text }: { text: string | null }) {
-  return text ? (
-    <div role="alert">
-      <Banner kind="d" icon="⚑" margin="0 0 12px">
-        {text}
-      </Banner>
-    </div>
-  ) : null
-}
 
 function OpeningModal({ onDone }: { onDone: (m: string) => void }) {
   const writes = useHiringWrites()
@@ -171,10 +163,12 @@ export function ServerHiring() {
   const joinRefusal = hiringRefusal(book, 'Marking someone joined', 'people')
   const run = (work: Promise<{ error: string | null }>, ok: string) => void work.then((o) => toast(o.error ?? ok))
 
+  const [fault, refuse] = useRefusal()
+
   const act = (c: WireCandidate) => {
     const a = actionFor(c)
     if (a === 'join') {
-      if (joinRefusal) return toast(joinRefusal)
+      if (!refuse(joinRefusal)) return
       return openModal({ title: `Mark ${c.full_name} joined`, body: <JoinModal c={c} onDone={done} /> })
     }
     if (a === 'advance') return run(writes.advance(c.id), 'Moved on')
@@ -202,6 +196,7 @@ export function ServerHiring() {
           </>
         }
       />
+      <Fault text={fault} />
       {book.unread.length ? (
         <Banner kind="d" icon="⚑" title="Part of recruitment could not be read from the server">
           {book.unread.join(', ')}. Reload to try again.

@@ -1,3 +1,6 @@
+import { assignedToast, movedToast } from './orderToasts'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { useState, type ReactNode } from 'react'
 import { Note } from '@/shared/ui/Layout'
@@ -94,6 +97,7 @@ export default function OrderDetail() {
   const { rules } = useRules()
   const [tab, setTab] = useState<Tab>('Details')
   const [note, setNote] = useState('')
+  const [fault, refuse] = useRefusal()
   const [scoring, setScoring] = useState<Record<string, StageRating>>({})
 
   useOrderState()
@@ -148,14 +152,9 @@ export default function OrderDetail() {
   const comment = (s: string, text: string) => rateStage(s, (r) => ({ ...r, comment: text }))
   const ratingRequired = qcRules.find((r) => r.k === 'mand')?.on ?? false
 
-  const refuse = (refused: string | null) => {
-    if (refused) toast(refused)
-    return !refused
-  }
-
   const field = <K extends keyof OrderEdits>(key: K, value: OrderEdits[K]) => {
     if (srv) return
-    refuse(setOrderField(me, o.id, key, value))
+    if (refuse(setOrderField(me, o.id, key, value)) && key === 'stt') toast(movedToast(st(String(value)), o.id, () => void refuse(setOrderField(me, o.id, 'stt', o.stt))))
   }
 
   const { serverMoves, moveOff, cancelOff, reopenOff, wireStatuses } = server
@@ -182,8 +181,9 @@ export default function OrderDetail() {
       return
     }
     const give = (overTarget: boolean, reason?: string) => {
+      const before = assign[stage] ?? null
       const refused = setAssignee(me, o.id, stage, value, reason ? { overTarget, reason } : { overTarget })
-      if (!refused) toast(`${stageName(stage)} → ${whoName(value)}`)
+      if (!refused) toast(assignedToast(`${stageName(stage)} given to ${whoName(value)}`, o.id, before && whoName(before), () => void refuse(setAssignee(me, o.id, stage, before, { overTarget: true }))))
       return refused
     }
     const over = targetBreach(o.id, stage, value)
@@ -206,18 +206,12 @@ export default function OrderDetail() {
       body: <AssignAllPreview orderId={o.id} plan={p} />,
       footer: (
         <>
-          <Btn variant="outline" onClick={closeModal}>
-            Cancel
-          </Btn>
-          <Btn
-            onClick={() => {
-              const n = p.preview.filter((x) => x.person).length
-              closeModal()
-              if (refuse(setAssignments(me, o.id, p.taken))) toast(`${n} stage${n === 1 ? '' : 's'} assigned`)
-            }}
-          >
-            Assign these
-          </Btn>
+          <Btn variant="outline" onClick={closeModal}>Cancel</Btn>
+          <Btn onClick={() => {
+            const n = p.preview.filter((x) => x.person).length
+            closeModal()
+            if (refuse(setAssignments(me, o.id, p.taken))) toast(`${n} stage${n === 1 ? '' : 's'} assigned`)
+          }}>Assign these</Btn>
         </>
       ),
     })
@@ -354,6 +348,7 @@ export default function OrderDetail() {
         }
       />
 
+      <Fault text={fault} />
       <Tabs tabs={TABS.filter((t) => t !== 'Costs' || can('pricing'))} value={tab} onChange={setTab}>
         {tab === 'Details' ? (
           <OrderDetailsTab

@@ -10,6 +10,7 @@ import { setPayCfg, usePayCfg } from '@/domain/company/company'
 import { useSession } from '@/domain/auth/SessionProvider'
 import type { PayConfig } from '@/data/types'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Checkbox, Input } from '@/shared/ui/Controls'
@@ -39,9 +40,10 @@ function Num({
   max?: number
 }) {
   const { me } = useSession()
-  const refuse = useRefusal()
+  const [fault, refuse] = useRefusal()
   return (
     <Field label={label} id={`pc-${k}`} hint={hint}>
+      <Fault text={fault} />
       <Inline gap={8}>
         <Input
           field
@@ -87,7 +89,7 @@ function SeedPayrollTab({ can }: { can: (k: string) => boolean }) {
 
 function PayrollSettings() {
   const { me } = useSession()
-  const refuse = useRefusal()
+  const [fault, refuse] = useRefusal()
   const pay = usePayCfg()
   const month = LATEST_PAY_MONTH
   const t = payTotals(month)
@@ -106,6 +108,7 @@ function PayrollSettings() {
 
   return (
     <>
+      <Fault text={fault} />
       <div className="ch border-none pt-0.5 pb-4 px-0 items-start">
         <div className="gr text-small max-w-[70ch]">
           One set of rules, applied to every payslip. Change a number here and the whole register
