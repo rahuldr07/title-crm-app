@@ -13,6 +13,7 @@ import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { useLeaveWrites, useLeaveWritesPending } from '@/domain/leave/useLeaveServer'
 import { countBy, daysText, mayCancel, matches, spanText, STATUS, type RequestFilterKey } from '@/domain/leave/leave.map'
 import type { WireRequest } from '@/domain/leave/leave.api'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 const FILTERS: [RequestFilterKey, string][] = [
   ['waiting', 'Waiting'],
@@ -101,17 +102,17 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
   return (
     <>
       {book.unread.includes('requests') ? (
-        <Banner kind="d" icon="⚑" title="Requests could not be read from the server">
+        <Banner tone="danger" title="Requests could not be read from the server">
           Reload to try again.
         </Banner>
       ) : null}
-      <div className="fbar mt-4">
+      <FilterBar className="mt-4" facets={<>
         {FILTERS.map(([key, label]) => (
           <Pill key={key} on={filter === key} count={key === 'all' ? list.length : countBy(list, key === 'waiting' ? 'waiting' : key)} onClick={() => setFilter(key)}>
             {label}
           </Pill>
         ))}
-      </div>
+      </>} />
       <DataTable
         noun="requests"
         min={900}

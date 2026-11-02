@@ -11,6 +11,7 @@ import { Input, Select } from '@/shared/ui/Controls'
 import { Pill } from '@/shared/ui/Button'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { draftHits, withCond } from './ruleDraft'
+import { Banner } from '@/shared/ui/Banner'
 
 export function RuleEditor({
   store,
@@ -140,54 +141,31 @@ export function RuleEditor({
         </div>
       ) : null}
 
-      <div className={`bnr ${noPool ? 'd' : noCond ? 'r' : 'n'} mt-4.5`}>
-        <span className="bi">·</span>
-        <div>
-          <b>
-            When {ruleWhen({ cond: draft.cond })} → {ruleThen({ k: draft.k, pool: draft.pool })}
-          </b>
-          <div className="bs">
-            {noCond ? <b>No condition set, so this matches every order. </b> : null}
-            Matches <b>{hits.toLocaleString()}</b> of today’s {orders.length.toLocaleString()}{' '}
-            orders.{' '}
-            {noPool ? (
-              <b>Nobody is ticked — every match would become an exception.</b>
-            ) : null}
-          </div>
-        </div>
-      </div>
+      <Banner
+        tone={noPool ? 'danger' : noCond ? 'warning' : 'info'}
+        className="mt-4.5"
+        title={`When ${ruleWhen({ cond: draft.cond })} → ${ruleThen({ k: draft.k, pool: draft.pool })}`}
+      >
+        {noCond ? <b>No condition set, so this matches every order. </b> : null}
+        Matches <b>{hits.toLocaleString()}</b> of today’s {orders.length.toLocaleString()} orders.{' '}
+        {noPool ? <b>Nobody is ticked — every match would become an exception.</b> : null}
+      </Banner>
 
       {problem ? (
-        <div className="bnr r mt-3.5 mb-0 mx-0">
-          <span className="bi">⚠</span>
-          <div>{problem}</div>
-        </div>
+        <Banner tone="warning" className="mt-3.5 mb-0 mx-0">{problem}</Banner>
       ) : null}
 
       {locked ? (
-        <div className="bnr r mt-3.5 mb-0 mx-0">
-          <span className="bi">🔒</span>
-          <div className="text-small">
-            <div className="bt text-small">
-              This rule cannot be switched off or retyped
-            </div>
-            {draft.k === 'prefer'
-              ? 'Something has to decide between two equally eligible people.'
-              : 'Assigning outside a department, or letting somebody check their own work, are the two things this system must never do.'}
-          </div>
-        </div>
+        <Banner tone="warning" className="mt-3.5 mb-0 mx-0" title="This rule cannot be switched off or retyped">
+          {draft.k === 'prefer'
+            ? 'Something has to decide between two equally eligible people.'
+            : 'Assigning outside a department, or letting somebody check their own work, are the two things this system must never do.'}
+        </Banner>
       ) : null}
 
-      <div className="bnr b mt-3.5 mb-0 mx-0">
-        <span className="bi">◷</span>
-        <div className="text-small">
-          <div className="bt text-small">
-            Applies to new orders only
-          </div>
-          Changing a rule does not move work already in somebody’s queue. A dry run shows what it
-          would do first.
-        </div>
-      </div>
+      <Banner tone="info" className="mt-3.5 mb-0 mx-0" title="Applies to new orders only">
+        Changing a rule does not move work already in somebody’s queue. A dry run shows what it would do first.
+      </Banner>
     </>
   )
 }

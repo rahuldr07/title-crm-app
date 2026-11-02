@@ -51,7 +51,7 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
     <>
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
@@ -171,7 +171,7 @@ export function ServerPayrollSettings() {
   const structures = usePayrollStructures(book.caps.view)
   if (settings.isError || structures.isError) {
     return (
-      <Banner kind="d" icon="⚑" title="Payroll settings could not be read from the server">
+      <Banner tone="danger" title="Payroll settings could not be read from the server">
         Reload to try again.
       </Banner>
     )

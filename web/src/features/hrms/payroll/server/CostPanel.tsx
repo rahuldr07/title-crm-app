@@ -46,7 +46,7 @@ export function CostPanel({ run }: { run: WireRun }) {
 
   if (q.isError) {
     return (
-      <Banner kind="d" icon="⚑" title="The cost of this month could not be read from the server">
+      <Banner tone="danger" title="The cost of this month could not be read from the server">
         Reload to try again.
       </Banner>
     )

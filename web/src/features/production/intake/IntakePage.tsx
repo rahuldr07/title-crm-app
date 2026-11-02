@@ -3,7 +3,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Empty } from '@/shared/ui/Banner'
+import { Empty, Banner } from '@/shared/ui/Banner'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -113,17 +113,11 @@ function Intake() {
         }
       />
 
-      <div className="bnr b">
-        <span className="bi">✉</span>
-        <div>
-          <div className="bt">Nothing is created automatically</div>
-          We read the message and its attachments and fill the order for you. A person confirms before
+      <Banner tone="info" title={<>Nothing is created automatically</>}>We read the message and its attachments and fill the order for you. A person confirms before
           it becomes work.
-          <div className="bs">
+          <div className="mt-1 text-small">
             An address misread from an email is the failure this step exists to prevent.
-          </div>
-        </div>
-      </div>
+          </div></Banner>
 
       {mails.length ? (
         mails.map((m) => <MailCard key={m.s} m={m} />)

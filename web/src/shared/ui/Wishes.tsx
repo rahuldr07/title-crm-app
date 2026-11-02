@@ -29,8 +29,8 @@ export function YourWish({
       {celebrations.map((c) => (
         <Banner
           key={`${c.person.id}-${c.kind}`}
-          kind="v"
-          icon={wishIcon(c)}
+          tone="success"
+         
           title={wishFor(c)}
         >
           {wishNote(c, firstName)}

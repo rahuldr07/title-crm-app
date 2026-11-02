@@ -99,10 +99,10 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
         </Rows>
       </Card>
 
-      <Banner kind="b" icon="⚑" title="Self-review is blocked" top={16}>
+      <Banner tone="info" title="Self-review is blocked" top={16}>
         A person cannot QC a stage they performed. Ashok S sits in both Typing and {stageName('Typing QC')}, so
         he is filtered out of the QC list on any order he typed.
-        <div className="bs">Configured under Quality → Segregation of duties.</div>
+        <div className="mt-1 text-small">Configured under Quality → Segregation of duties.</div>
       </Banner>
     </>
   )

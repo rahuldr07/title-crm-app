@@ -30,6 +30,7 @@ import { Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { ServerPayroll } from './server/ServerPayroll'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 function Payroll() {
   const navigate = useGo()
@@ -190,7 +191,7 @@ function Payroll() {
         }
       />
 
-      <div className="fbar" role="group" aria-label="Payroll month">
+      <FilterBar label="Payroll month" facets={<>
         {PAYMONTHS.map((m) => {
           const [label, kind] = runStateOf(runIn(runs, m).state)
           return (
@@ -199,7 +200,7 @@ function Payroll() {
             </Pill>
           )
         })}
-      </div>
+      </>} />
 
       <Fault text={fault} />
       <Tabs tabs={TABS} value={tab} onChange={setTab}>

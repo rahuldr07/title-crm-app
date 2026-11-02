@@ -46,7 +46,7 @@ function StepUpForm({ why, action, onCancel, onConfirmed }: { why: string; actio
     >
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>

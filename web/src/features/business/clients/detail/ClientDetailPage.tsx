@@ -191,11 +191,11 @@ function ClientDetail() {
 
       {unbilled && !server ? (
         <Banner
-          kind="r"
-          icon="⚑"
+          tone="warning"
+         
           title={`${unbilled.toLocaleString()} orders with no invoice`}
           top={16}
-          actions={
+          action={
             <Btn
               variant="outline"
               size="sm"
@@ -210,7 +210,7 @@ function ClientDetail() {
           {nOrders.toLocaleString()} orders, of which {mine.reduce((a, i) => a + i.orders, 0).toLocaleString()} are billed on
           {' '}{mine.length} invoices. Either work
           that never completed, or billing that never happened.
-          <div className="bs">Worth reconciling before it becomes a year of drift.</div>
+          <div className="mt-1 text-small">Worth reconciling before it becomes a year of drift.</div>
         </Banner>
       ) : null}
 
@@ -326,11 +326,9 @@ function ClientDetail() {
             </div>
           ))
         ) : (
-          <div className="empty py-6.5 px-2.5">
-            <Empty icon="↳" action={<Btn size="sm" onClick={addPrefixModal}>Add one</Btn>}>
+          <Empty icon="↳" action={<Btn size="sm" onClick={addPrefixModal}>Add one</Btn>}>
               No prefixes — mail for {c.n} has to be matched by hand.
             </Empty>
-          </div>
         )}
       </Rows>
     </Card>

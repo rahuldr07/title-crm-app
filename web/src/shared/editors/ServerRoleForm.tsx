@@ -43,7 +43,7 @@ export function ServerRoleForm({ id, onCancel, onDone, onRemove }: { id?: string
     >
       <FormAlert alert={alert} bottom={14} />
       {refused ? (
-        <Banner kind="b" icon="◔" margin="0 0 14px">
+        <Banner tone="info" margin="0 0 14px">
           {refused}
         </Banner>
       ) : null}

@@ -51,7 +51,7 @@ export function OvertimeForm({
       </Field>
 
       {over ? (
-        <Banner kind="b" icon="◔" top={10}>
+        <Banner tone="info" top={10}>
           Your punches today show {hm(workedMins)} worked against a{' '}
           {otAfterMins / 60}-hour day — {hm(over)} over.
         </Banner>

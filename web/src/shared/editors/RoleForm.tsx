@@ -140,8 +140,8 @@ export function RoleForm({
 
       {r?.lock ? (
         <Banner
-          kind="b"
-          icon="🔒"
+          tone="info"
+         
           title={<span className="text-small">This role’s name is fixed</span>}
           margin="16px 0 0"
         >
@@ -153,7 +153,7 @@ export function RoleForm({
       ) : null}
 
       {held ? (
-        <Banner kind="r" icon="◔" margin="16px 0 0">
+        <Banner tone="warning" margin="16px 0 0">
           <span className="text-small">
             <b>
               {held} {held === 1 ? 'person holds' : 'people hold'} this role.

@@ -56,7 +56,7 @@ function AdjustForm({ runId, people, onDone, onCancel }: { runId: string; people
     >
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
@@ -101,7 +101,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
 
   if (detail.isError) {
     return (
-      <Banner kind="d" icon="⚑" title="This run could not be read from the server">
+      <Banner tone="danger" title="This run could not be read from the server">
         Reload to try again.
       </Banner>
     )
@@ -181,7 +181,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
   return (
     <>
       <Fault text={fault} />
-      <Banner kind={run.status === 'published' ? 'v' : run.status === 'approved' ? 'b' : 'r'} icon={run.status === 'published' ? '✓' : '◷'} title={`${monthName(month)} — ${label}`} actions={action ? <Btn busy={busy} onClick={action.go}>{action.text}</Btn> : undefined}>
+      <Banner tone={run.status === 'published' ? 'success' : run.status === 'approved' ? 'info' : 'warning'} title={`${monthName(month)} — ${label}`} action={action ? <Btn busy={busy} onClick={action.go}>{action.text}</Btn> : undefined}>
         {note}
         {run.approved_at ? ` Approved ${fmtDate(dayDate(istDay(new Date(run.approved_at))))}.` : ''}
         {d.live ? ' These figures are live.' : ''}

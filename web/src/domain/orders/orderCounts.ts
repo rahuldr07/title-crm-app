@@ -11,7 +11,7 @@ export const usePastDueCount = (): number => useOrders().filter((o) => orderStat
 export const atRiskCount = () => atRisk().length
 export const openCount = () => openOrders().length
 
-export function stageCounts(orders: readonly Pick<Order, 'stt'>[]): Record<string, number> {
+export function countByStatus(orders: readonly Pick<Order, 'stt'>[]): Record<string, number> {
   const c: Record<string, number> = {}
   orders.forEach((o) => {
     c[o.stt] = (c[o.stt] ?? 0) + 1

@@ -33,7 +33,7 @@ export function ServerAttendance() {
     <>
       <PageHead title="Attendance and time" sub="Punches, rosters and approvals, counted in India time." />
       {unreadAny ? (
-        <Banner kind="d" icon="⚑" title="Part of attendance could not be read from the server">
+        <Banner tone="danger" title="Part of attendance could not be read from the server">
           {book.unread.join(', ')}. Reload to try again. Changes to those parts are off until they load.
         </Banner>
       ) : null}

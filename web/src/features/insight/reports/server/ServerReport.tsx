@@ -16,7 +16,7 @@ export function ServerReport({ kind, title }: { kind: ReportKind; title: string 
 
   return (
     <>
-      <Banner kind="n" margin={12}>
+      <Banner tone="info" margin={12}>
         {r.since} to {r.until}, grouped by {r.group}.
       </Banner>
       <MatrixTable label={title} min={640}>

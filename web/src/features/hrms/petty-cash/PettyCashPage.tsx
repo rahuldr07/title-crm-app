@@ -294,11 +294,11 @@ function PettyCash() {
 
       {due ? (
         <Banner
-          kind="r"
-          icon="◷"
+          tone="warning"
+         
           title={`Nobody has counted the box for ${last ? daysSince(last.d) : '—'} days`}
           top={16}
-          actions={<Btn onClick={openCount}>Count it</Btn>}
+          action={<Btn onClick={openCount}>Count it</Btn>}
         >
           The ledger says {inr(balance)}. Until someone independent has counted it and agreed, that
           is a figure rather than a fact.
@@ -307,8 +307,8 @@ function PettyCash() {
 
       {noReceipt.length ? (
         <Banner
-          kind="d"
-          icon="⚑"
+          tone="danger"
+         
           title={`${noReceipt.length} payment${noReceipt.length === 1 ? '' : 's'} with no receipt — ${inr(total(noReceipt))}`}
           top={14}
         >
@@ -319,8 +319,8 @@ function PettyCash() {
 
       {overLimit.length ? (
         <Banner
-          kind="r"
-          icon="⚠"
+          tone="warning"
+         
           title={`${overLimit.length} payment${overLimit.length === 1 ? '' : 's'} above the ${inr(cfg.limit)} cash ceiling`}
           top={14}
         >

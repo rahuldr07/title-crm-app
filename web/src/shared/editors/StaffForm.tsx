@@ -178,8 +178,8 @@ export function StaffForm({
       </div>
 
       <Banner
-        kind="b"
-        icon="⚖"
+        tone="info"
+       
         title={<span className="text-small">Pairing a stage with its own QC is allowed</span>}
         margin="16px 0 0"
       >

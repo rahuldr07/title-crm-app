@@ -111,7 +111,7 @@ export function ServerPetty() {
       <>
         <PageHead title="Petty cash" />
         {book.unread.includes('boxes') ? (
-          <Banner kind="d" icon="⚑" title="Petty cash could not be read from the server">
+          <Banner tone="danger" title="Petty cash could not be read from the server">
             Reload to try again.
           </Banner>
         ) : (
@@ -141,7 +141,7 @@ export function ServerPetty() {
         }
       />
       {book.unread.length ? (
-        <Banner kind="d" icon="⚑" title="Part of petty cash could not be read from the server">
+        <Banner tone="danger" title="Part of petty cash could not be read from the server">
           {book.unread.join(', ')}. Reload to try again.
         </Banner>
       ) : null}
@@ -151,17 +151,17 @@ export function ServerPetty() {
         <Kpi title="No receipt" value={box.unvouched} detail="payments without a voucher" />
       </Kpis>
       {box.count_due ? (
-        <Banner kind="r" icon="⚠" title="A count is due" top={14}>
+        <Banner tone="warning" title="A count is due" top={14}>
           Until someone independent has counted the box, the ledger balance is a figure rather than a fact.
         </Banner>
       ) : null}
       {noReceipt.length ? (
-        <Banner kind="d" icon="⚑" title={`${noReceipt.length} payment${noReceipt.length === 1 ? '' : 's'} with no receipt`} top={14}>
+        <Banner tone="danger" title={`${noReceipt.length} payment${noReceipt.length === 1 ? '' : 's'} with no receipt`} top={14}>
           {noReceipt.map((e) => `${e.what} (${inr2(num(e.amount))})`).join(' · ')}
         </Banner>
       ) : null}
       {over.length ? (
-        <Banner kind="r" icon="⚠" title={`${over.length} payment${over.length === 1 ? '' : 's'} above the ${inr2(num(box.entry_limit))} cash ceiling`} top={14}>
+        <Banner tone="warning" title={`${over.length} payment${over.length === 1 ? '' : 's'} above the ${inr2(num(box.entry_limit))} cash ceiling`} top={14}>
           Larger payments belong on a bank transfer against an invoice.
         </Banner>
       ) : null}

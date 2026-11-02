@@ -24,69 +24,67 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
   return (
     <>
       <Card>
-        <div className="tsc">
-          <MatrixTable label="Who works which shift over the next seven days" min={220 + 7 * 104}>
-            <thead>
-              <tr>
-                <Th className="min-w-47.5">Who</Th>
-                {days.map((d) => {
-                  const h = holidayOn(d)
-                  return (
-                    <Th key={iso(d)} className="text-center min-w-24">
-                      {DAY_NAMES[d.getDay()]}
-                      <div className="gr font-normal text-label">
-                        {fmtDate(d)}
-                      </div>
-                      {h ? (
-                        <Chip kind="n">{h.n.split(' ')[0]}</Chip>
-                      ) : null}
-                    </Th>
-                  )
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((p) => {
-                const sh = shiftOf(p)
+        <MatrixTable label="Who works which shift over the next seven days" min={220 + 7 * 104}>
+          <thead>
+            <tr>
+              <Th className="min-w-47.5">Who</Th>
+              {days.map((d) => {
+                const h = holidayOn(d)
                 return (
-                  <tr key={p.id}>
-                    <td>
-                      <b>{p.n}</b>
-                      <div className="gr text-label">
-                        {sh.n} · {shiftHours(sh)}
-                      </div>
-                    </td>
-                    {days.map((d) => {
-                      const h = holidayOn(d)
-                      const off = onLeaveOn(p.id, d)
-                      const sw = swapOn(p, d)
-                      const rest = d.getDay() === 0
-                      return (
-                        <td key={iso(d)} className="text-center">
-                          {h && !h.opt ? (
-                            <Chip kind="n">Holiday</Chip>
-                          ) : off ? (
-                            <Chip kind="r">Leave</Chip>
-                          ) : rest ? (
-                            <span className="gr text-label">
-                              rest
-                            </span>
-                          ) : sw ? (
-                            <Chip kind="b">Swap</Chip>
-                          ) : (
-                            <span className="mono gr text-label">
-                              {ist(sh.from)}
-                            </span>
-                          )}
-                        </td>
-                      )
-                    })}
-                  </tr>
+                  <Th key={iso(d)} className="text-center min-w-24">
+                    {DAY_NAMES[d.getDay()]}
+                    <div className="gr font-normal text-label">
+                      {fmtDate(d)}
+                    </div>
+                    {h ? (
+                      <Chip kind="n">{h.n.split(' ')[0]}</Chip>
+                    ) : null}
+                  </Th>
                 )
               })}
-            </tbody>
-          </MatrixTable>
-        </div>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((p) => {
+              const sh = shiftOf(p)
+              return (
+                <tr key={p.id}>
+                  <td>
+                    <b>{p.n}</b>
+                    <div className="gr text-label">
+                      {sh.n} · {shiftHours(sh)}
+                    </div>
+                  </td>
+                  {days.map((d) => {
+                    const h = holidayOn(d)
+                    const off = onLeaveOn(p.id, d)
+                    const sw = swapOn(p, d)
+                    const rest = d.getDay() === 0
+                    return (
+                      <td key={iso(d)} className="text-center">
+                        {h && !h.opt ? (
+                          <Chip kind="n">Holiday</Chip>
+                        ) : off ? (
+                          <Chip kind="r">Leave</Chip>
+                        ) : rest ? (
+                          <span className="gr text-label">
+                            rest
+                          </span>
+                        ) : sw ? (
+                          <Chip kind="b">Swap</Chip>
+                        ) : (
+                          <span className="mono gr text-label">
+                            {ist(sh.from)}
+                          </span>
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
+          </tbody>
+        </MatrixTable>
       </Card>
       <Note top={10}>
         Seven days ahead, with holidays, approved leave and agreed swaps already in it. This is the

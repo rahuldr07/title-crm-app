@@ -56,7 +56,7 @@ export function FixLink({
       </Fields>
 
       {l.at ? (
-        <Banner kind={failing ? 'd' : 'v'} icon={failing ? '⚑' : '✓'} style={{ marginTop: 14 }}>
+        <Banner tone={failing ? 'danger' : 'success'} style={{ marginTop: 14 }}>
           <span style={{ fontSize: 'var(--t-small)' }}>
             {LSTATE[l.s][0]}, checked {fmtDT(l.at)} {TZ}
             {l.ms !== undefined ? ` in ${l.ms} ms` : ''}
@@ -67,8 +67,8 @@ export function FixLink({
 
       {failing ? (
         <Banner
-          kind="d"
-          icon="⚑"
+          tone="danger"
+         
           title={<span style={{ fontSize: 'var(--t-small)' }}>{LSTATE[l.s][0]}{l.err ? ` — ${l.err}` : ''}</span>}
           style={{ marginTop: 14 }}
         >
@@ -79,7 +79,7 @@ export function FixLink({
         </Banner>
       ) : null}
 
-      <Banner kind="b" icon="◷" style={{ marginTop: 14 }}>
+      <Banner tone="info" style={{ marginTop: 14 }}>
         <span style={{ fontSize: 'var(--t-small)' }}>
           Checked every {check.every} {check.every === 1 ? 'day' : 'days'}. Last run {last ?? 'never'},
           next {fmtDate(nextLinkCheck())}.

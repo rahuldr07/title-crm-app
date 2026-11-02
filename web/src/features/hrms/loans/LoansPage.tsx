@@ -27,6 +27,8 @@ import { Inline, Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useLoansBook } from '@/domain/loans/loansBook'
 import { ServerLoans } from './server/ServerLoans'
+import { FilterBar } from '@/shared/ui/FilterBar'
+import { Banner } from '@/shared/ui/Banner'
 
 
 const TABS: [LoanStatus | 'all', string][] = [
@@ -134,7 +136,7 @@ function Loans() {
 
       <div className="brkout mt-4">
         <div>
-          <div className="fbar">
+          <FilterBar facets={<>
             {TABS.map(([key, label]) => (
               <Pill
                 key={key}
@@ -153,7 +155,7 @@ function Loans() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
-          </div>
+          </>} />
 
           <Card top={12}>
             <DataTable
@@ -254,10 +256,8 @@ function Loans() {
                 Nothing due next run.
               </Note>
             )}
-            <p className="bnr v text-small mt-3" >
-              Injected automatically once the run advances — payslips print “Loan EMI ₹x · balance after
-              ₹y”.
-            </p>
+            <Banner tone="success" className="text-small mt-3">Injected automatically once the run advances — payslips print “Loan EMI ₹x · balance after
+              ₹y”.</Banner>
           </Card>
 
           <Card padded className="flex-[1_1_280px]">
@@ -276,12 +276,9 @@ function Loans() {
                 <b>1 loan + 1 advance</b>
               </Inline>
             </div>
-            <div className="bnr r mt-3">
-              <span className="bi">⚑</span>
-              <div className="text-small">
+            <Banner tone="warning" className="mt-3"><div className="text-small">
                 A request is decided by whoever holds pricing — never the person who asked for it.
-              </div>
-            </div>
+              </div></Banner>
           </Card>
         </Inline>
       ) : null}

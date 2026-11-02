@@ -59,7 +59,7 @@ function Onboarding() {
             <Select field value={plan} onChange={setPlan} options={PLANS.map((x) => [x, x] as const)} />
           </Field>
         </Fields>
-        <Banner kind="b" icon="ⓘ" margin="16px 0 0">
+        <Banner tone="info" margin="16px 0 0">
           A workspace is created on the server, which is not connected yet. Nothing typed here is
           saved and no company is added.
         </Banner>

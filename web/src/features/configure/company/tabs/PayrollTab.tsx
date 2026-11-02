@@ -147,8 +147,8 @@ function PayrollSettings() {
 
           {pay.basicPct < WAGE_RULE ? (
             <Banner
-              kind="d"
-              icon="⚑"
+              tone="danger"
+             
               title={`Basic is below the ${WAGE_RULE}% the labour codes require`}
               top={12}
             >
@@ -156,7 +156,7 @@ function PayrollSettings() {
               next run.
             </Banner>
           ) : (
-            <Banner kind="v" icon="✓" top={12}>
+            <Banner tone="success" top={12}>
               Basic at {pay.basicPct}% meets the {WAGE_RULE}% wage rule.
             </Banner>
           )}

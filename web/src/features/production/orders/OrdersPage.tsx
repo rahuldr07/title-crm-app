@@ -1,7 +1,7 @@
 import { wallNow } from '@/shared/lib/clock'
 import { feeCell } from '@/domain/orders/orderFee'
 import { useStageName } from '@/domain/company/naming'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Owners } from '@/shared/ui/Avatar'
@@ -9,13 +9,17 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Due, Status } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
-import { DataTable, type DataRow, type SelectFilter } from '@/shared/ui/DataTable'
+import { Combobox } from '@/shared/ui/Combobox'
+import { DatePicker } from '@/shared/ui/DatePicker'
+import { DataTable, type DataRow } from '@/shared/ui/DataTable'
+import { StagePipeline } from '@/shared/ui/FilterBar'
+import { stageCounts } from '@/domain/orders/stageCounts'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { rememberOrdersView, type OrdersView } from './ordersView'
 import { ordersFor, useOrders } from '@/domain/orders/orders'
 import { STAGES } from '@/data/org'
-import { TZ, fmtDT, fmtDate, iso, parseIso } from '@/shared/lib/format'
+import { TZ, fmtDT, fmtDate, isDate, iso, parseIso } from '@/shared/lib/format'
 import { SOON_HOURS } from '@/shared/lib/due'
 import { orderState, type OrderState, deliveryOf } from '@/domain/orders/orderState'
 import { routeNeeds } from '@/domain/auth/permissions'
@@ -28,10 +32,9 @@ import { useOrderBook } from '@/domain/orders/orderBook'
 
 const uniq = (xs: string[]) => [...new Set(xs)].sort()
 
-const allFirst = (allLabel: string, values: string[], label = (v: string) => v): [string, string][] => [
-  ['all', allLabel],
-  ...values.map((v) => [v, label(v)] as [string, string]),
-]
+const list = (s: string | undefined): string[] => (s ? s.split(',') : [])
+const joined = (xs: string[]): string => xs.join(',')
+const or = (xs: string[]): string => xs.join(' or ')
 
 export default function Orders() {
   const roster = useStaff()
@@ -44,8 +47,10 @@ export default function Orders() {
 
   const view = useSearch({ from: '/orders' })
   const pill = view.pill ?? 'all'
-  const product = view.pr ?? 'all'
-  const client = view.cl ?? 'all'
+  const products = list(view.pr)
+  const clients = list(view.cl)
+  const stages = list(view.stage)
+  const [query, setQuery] = useState('')
   const dept = view.dept ?? 'all'
   const staff = view.staff ?? 'all'
   const dueDate = view.due ?? 'all'
@@ -59,8 +64,6 @@ export default function Orders() {
     navigate({ to: '/orders', search: next, replace: true })
   }
   const setPill = (v: string) => setView({ pill: v })
-  const setProduct = (v: string) => setView({ pr: v })
-  const setClient = (v: string) => setView({ cl: v })
   const setStaff = (v: string) => setView({ staff: v })
   const setDueDate = (v: string) => setView({ due: v })
 
@@ -72,23 +75,26 @@ export default function Orders() {
   const mayCreate = can('all') && (!book.server || book.caps.create)
   const scope = ordersFor(me, orders)
 
-  const base = useMemo(
-    () =>
-      scope.filter(
-        (o) =>
-          (staff === 'all' || Object.values(o.a).includes(staff)) &&
-          (dept === 'all' || !!o.a[dept]) &&
-          (product === 'all' || o.pr === product) &&
-          (client === 'all' || o.cl === client) &&
-          (dueDate === 'all' || iso(o.due) === dueDate),
-      ),
-    [scope, staff, dept, product, client, dueDate],
-  )
+  type Row = (typeof scope)[number]
+  const atRisk = (o: Row): boolean => (o.srv ? o.srv.slaStanding === 'at_risk' : orderAtRisk(o))
+  const stateOf = (o: Row): OrderState | 'risk' => (orderState(o) === 'open' && atRisk(o) ? 'risk' : orderState(o))
 
-  const atRisk = (o: (typeof base)[number]): boolean => (o.srv ? o.srv.slaStanding === 'at_risk' : orderAtRisk(o))
-  const stateOf = (o: (typeof base)[number]): OrderState | 'risk' =>
-    orderState(o) === 'open' && atRisk(o) ? 'risk' : orderState(o)
+  const facetOk = (o: Row, skip?: 'stage' | 'cl' | 'pr') =>
+    (staff === 'all' || Object.values(o.a).includes(staff)) &&
+    (dept === 'all' || !!o.a[dept]) &&
+    (skip === 'pr' || !products.length || products.includes(o.pr)) &&
+    (skip === 'cl' || !clients.length || clients.includes(o.cl)) &&
+    (skip === 'stage' || !stages.length || stages.includes(o.stt)) &&
+    (dueDate === 'all' || iso(o.due) === dueDate)
+  const viewOk = (o: Row) =>
+    (pill === 'all' || stateOf(o) === pill) &&
+    `${o.id} ${o.prop} ${o.cl} ${o.co} ${o.st} ${o.pr}`.toLowerCase().includes(query.trim().toLowerCase())
+
+  const base = scope.filter((o) => facetOk(o))
   const inState = (k: OrderState | 'risk') => base.filter((o) => stateOf(o) === k).length
+  const counts = stageCounts(scope, (o) => facetOk(o, 'stage') && viewOk(o))
+  const countOf = (skip: 'cl' | 'pr', key: 'cl' | 'pr', v: string) =>
+    String(scope.filter((o) => o[key] === v && facetOk(o, skip) && viewOk(o)).length)
 
   const rows: DataRow[] = base.map((o) => {
     const plan = o.srv ? null : orderPlan(o)
@@ -141,16 +147,19 @@ export default function Orders() {
     }
   })
 
-  const staffName = staff === 'all' ? null : whoName(staff)
-  const active = [
-    dept !== 'all' ? <>in <b>{stageName(dept)}</b></> : null,
-    staffName ? <>with <b>{staffName}</b></> : null,
-    product !== 'all' ? <>for <b>{product}</b></> : null,
-    client !== 'all' ? <>from <b>{client}</b></> : null,
-    dueDate !== 'all' ? <>due <b>{fmtDate(parseIso(dueDate))}</b></> : null,
-  ].filter(Boolean)
+  const parts = [
+    ...(stages.length ? [`in ${or(stages.map((c) => st(c)))}`] : []),
+    ...(dept !== 'all' ? [`in the ${stageName(dept)} department`] : []),
+    ...(staff !== 'all' ? [`with ${whoName(staff)}`] : []),
+    ...(clients.length ? [`for ${or(clients)}`] : []),
+    ...(products.length ? [`${or(products)} only`] : []),
+    ...(dueDate !== 'all' ? [`due ${fmtDate(parseIso(dueDate))}`] : []),
+  ]
 
-  const clearFilters = () => setView({ staff: 'all', dept: 'all', pr: 'all', cl: 'all', due: 'all' })
+  const clearFilters = () => {
+    setQuery('')
+    setView({ pill: 'all', stage: '', cl: '', pr: '', staff: 'all', dept: 'all', due: 'all' })
+  }
 
   const openWorkload = () =>
     navigate({
@@ -179,33 +188,60 @@ export default function Orders() {
     toast(`${out.name} — ${out.rows.length - 1} rows`)
   }
 
-  const peopleFilters: SelectFilter[] = can('all')
-    ? [
-        {
-          label: 'Department',
-          value: dept,
-          onChange: (v) =>
-            setView({
-              dept: v,
-              ...(v !== 'all' && staff !== 'all' && !findPerson(roster, staff)?.dep.includes(v)
-                ? { staff: 'all' }
-                : {}),
-            }),
-          options: allFirst('All departments', [...STAGES], stageName),
-        },
-        {
-          label: 'Staff',
-          value: staff,
-          onChange: setStaff,
-          options: [
-            ['all', 'All staff'],
-            ...roster.filter((s) => s.dep.length && (dept === 'all' || s.dep.includes(dept))).map(
-              (s) => [s.id, s.n] as [string, string],
-            ),
-          ],
-        },
-      ]
-    : []
+  const facets = (
+    <>
+      <Combobox
+        facet
+        multi
+        label="Client"
+        options={uniq(orders.map((o) => o.cl)).map((v) => ({ v, label: v, meta: countOf('cl', 'cl', v) }))}
+        value={clients}
+        onChange={(v) => setView({ cl: joined(v) })}
+      />
+      <Combobox
+        facet
+        multi
+        label="Product"
+        options={uniq(orders.map((o) => o.pr)).map((v) => ({ v, label: v, meta: countOf('pr', 'pr', v) }))}
+        value={products}
+        onChange={(v) => setView({ pr: joined(v) })}
+      />
+      {can('all') ? (
+        <>
+          <Combobox
+            facet
+            label="Department"
+            options={STAGES.map((v) => [v, stageName(v)] as const)}
+            value={dept === 'all' ? '' : dept}
+            onChange={(v) =>
+              setView({
+                dept: v || 'all',
+                ...(v && staff !== 'all' && !findPerson(roster, staff)?.dep.includes(v) ? { staff: 'all' } : {}),
+              })
+            }
+          />
+          <Combobox
+            facet
+            search
+            label="Staff"
+            options={roster.filter((s) => s.dep.length && (dept === 'all' || s.dep.includes(dept))).map((s) => [s.id, s.n] as const)}
+            value={staff === 'all' ? '' : staff}
+            onChange={(v) => setStaff(v || 'all')}
+          />
+        </>
+      ) : null}
+      <DatePicker
+        bar
+        label="Due date"
+        zone={TZ}
+        className="w-[170px]"
+        value={dueDate === 'all' ? null : parseIso(dueDate)}
+        onChange={(d) => {
+          if (!d || isDate(d)) setDueDate(d ? iso(d) : 'all')
+        }}
+      />
+    </>
+  )
 
   return (
     <>
@@ -227,55 +263,37 @@ export default function Orders() {
       />
 
       {book.server && book.unread ? (
-        <Banner kind="r" icon="⚑" title="The orders could not be read from the server" margin="0 0 12px">
+        <Banner tone="warning" title="The orders could not be read from the server" margin="0 0 12px">
           Nothing is shown here rather than the seed orders, which are not this company’s. Reload to try again.
         </Banner>
       ) : null}
       {book.server && book.truncated ? (
-        <Banner kind="b" icon="◔" title="Showing the newest orders only" margin="0 0 12px">
+        <Banner tone="info" title="Showing the newest orders only" margin="0 0 12px">
           The register holds the most recent 1,000 orders; search by order number to reach older ones.
         </Banner>
       ) : null}
       {book.server && book.loading ? <Note top={8}>Loading the orders from the server.</Note> : null}
 
-      {active.length ? (
-        <Banner
-          icon="◔"
-          title={
-            <>
-              Showing orders{' '}
-              {active.map((a, i) => (
-                <span key={i}>
-                  {i ? ' and ' : ''}
-                  {a}
-                </span>
-              ))}
-            </>
-          }
-          actions={
-            <>
-              <Btn variant="outline" onClick={clearFilters}>
-                Clear
-              </Btn>
-              {mayReport ? <Btn onClick={openWorkload}>Workload report</Btn> : null}
-            </>
-          }
-        >
-          {base.length} of {scope.length}.
-          {mayReport
-            ? ' For the completed-and-pending breakdown across today’s whole intake, open the workload report.'
-            : null}
+      {mayReport && (staff !== 'all' || dept !== 'all') ? (
+        <Banner tone="info" margin="0 0 12px" action={<Btn onClick={openWorkload}>Workload report</Btn>}>
+          For the completed-and-pending breakdown across today’s whole intake, open the workload report.
         </Banner>
       ) : null}
 
       <DataTable
         noun="orders"
         min={1080}
-        total={base.length}
-        wideFilters
+        density="compact"
+        total={scope.length}
         search="Search order #, property or client"
+        query={query}
+        onQuery={setQuery}
         activePill={pill}
         onPill={setPill}
+        pipeline={<StagePipeline counts={counts} chosen={stages} onToggle={(c) => setView({ stage: joined(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c]) })} />}
+        facets={facets}
+        parts={parts}
+        onClear={parts.length ? clearFilters : undefined}
         pills={[
           { key: 'all', label: 'All', count: base.length },
           { key: 'late', label: 'Past due', count: inState('late'), urgent: true },
@@ -284,22 +302,6 @@ export default function Orders() {
           { key: 'open', label: 'On track', count: inState('open') },
           { key: 'done', label: 'Delivered', count: inState('done') },
         ]}
-        filters={[
-          {
-            label: 'Product',
-            value: product,
-            onChange: setProduct,
-            options: allFirst('All products', uniq(orders.map((o) => o.pr))),
-          },
-          {
-            label: 'Client',
-            value: client,
-            onChange: setClient,
-            options: allFirst('All clients', uniq(orders.map((o) => o.cl))),
-          },
-          ...peopleFilters,
-        ]}
-        dateFilter={{ label: 'Due date', zone: TZ, value: dueDate, onChange: setDueDate }}
         cols={[
           { l: 'Order', w: 120 },
           { l: 'Product', w: 95 },
@@ -311,13 +313,6 @@ export default function Orders() {
         rows={rows}
         numbered
         emptyText="No orders match this filter."
-        emptyAction={
-          active.length ? (
-            <Btn size="sm" variant="outline" onClick={clearFilters}>
-              Clear filters
-            </Btn>
-          ) : undefined
-        }
       />
 
       <Note top={12}>

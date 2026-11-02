@@ -20,6 +20,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { fmtUsDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Input } from '@/shared/ui/Controls'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 export function ThisMonthTab({
   month,
@@ -95,7 +96,7 @@ export function ThisMonthTab({
 
   return (
     <>
-      <div className="fbar" role="group" aria-label="Month">
+      <FilterBar label="Month" facets={<>
         {PAYMONTHS.map((m) => {
           const r = runs[m]
           return (
@@ -104,7 +105,7 @@ export function ThisMonthTab({
             </Pill>
           )
         })}
-      </div>
+      </>} />
 
       {!run?.published ? (
         <Card padded>
@@ -166,14 +167,14 @@ export function ThisMonthTab({
             />
           </Kpis>
 
-          <div className="fbar" role="group" aria-label="Which payslips">
+          <FilterBar label="Which payslips" facets={<>
             <Pill on={only === 'all'} onClick={() => setOnly('all')}>
               Everyone
             </Pill>
             <Pill on={only === 'lop'} onClick={() => setOnly('lop')}>
               With a deduction — {totals.lop.length}
             </Pill>
-            <div className="sp">
+            <>
               <Input
                 className={inBar}
                 type="search"
@@ -182,8 +183,8 @@ export function ThisMonthTab({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
-            </div>
-          </div>
+            </>
+          </>} />
 
           <div ref={list}>
             <DataTable

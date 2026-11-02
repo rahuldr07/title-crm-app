@@ -8,6 +8,7 @@ import { fmtDate, fmtUsDate, initials } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Press } from '@/shared/ui/Button'
+import { Banner } from '@/shared/ui/Banner'
 
 export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
   const stageName = useStageName()
@@ -51,13 +52,8 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
         <b className="mono ok">{inr(f.total)}</b>
       </Inline>
       {f.yrs === null ? (
-        <div className="bnr d mt-3">
-          <span className="bi">⚑</span>
-          <div>
-            <b>No joining date, so gratuity cannot be worked out.</b> It is not zero — it is unknown,
-            which is worse.
-          </div>
-        </div>
+        <Banner tone="danger" className="mt-3"><b>No joining date, so gratuity cannot be worked out.</b> It is not zero — it is unknown,
+            which is worse.</Banner>
       ) : f.yrs < 5 ? (
         <Note top={10}>
           {f.yrs.toFixed(1)} years served. Gratuity becomes payable at five, so none is due — this is the

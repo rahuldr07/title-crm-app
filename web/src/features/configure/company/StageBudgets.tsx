@@ -114,8 +114,8 @@ export function StageBudgets() {
       </Assumption>
 
       <Banner
-        kind="b"
-        icon="◷"
+        tone="info"
+       
         title="A client promise of 24 hours is not a Search department promise of 24 hours"
       >
         If Search finishes in the 23rd hour, {stageName('Search QC')}, Typing, {stageName('Typing QC')} and {stageName('RTS')} have one hour
@@ -292,74 +292,70 @@ export function StageBudgets() {
             Cumulative, measured from when the order arrived. Shown for a 24-hour promise
             {pr === 'base' ? '' : ` on a ${pr}`}.
           </Note>
-          <div className="tsc">
-            <MatrixTable label="Checkpoint each department must hit" min={340}>
-              <thead>
-                <tr>
-                  <Th>Department</Th>
-                  <Th num>Its slice</Th>
-                  <Th num>Done by</Th>
+          <MatrixTable label="Checkpoint each department must hit" min={340}>
+            <thead>
+              <tr>
+                <Th>Department</Th>
+                <Th num>Its slice</Th>
+                <Th num>Done by</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {cps.map((c) => (
+                <tr key={c.stage}>
+                  <td>
+                    <b>{stageName(c.stage)}</b>
+                  </td>
+                  <td className="n mono">{hh(c.hours)}</td>
+                  <td className="tot">{hh(c.by)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {cps.map((c) => (
-                  <tr key={c.stage}>
-                    <td>
-                      <b>{stageName(c.stage)}</b>
-                    </td>
-                    <td className="n mono">{hh(c.hours)}</td>
-                    <td className="tot">{hh(c.by)}</td>
-                  </tr>
-                ))}
-                <tr>
-                  <td className="gr">Buffer</td>
-                  <td className="n mono gr">{hh((24 * budget.buffer) / 100)}</td>
-                  <td className="tot corner">24h</td>
-                </tr>
-              </tbody>
-            </MatrixTable>
-          </div>
+              ))}
+              <tr>
+                <td className="gr">Buffer</td>
+                <td className="n mono gr">{hh((24 * budget.buffer) / 100)}</td>
+                <td className="tot corner">24h</td>
+              </tr>
+            </tbody>
+          </MatrixTable>
 
           <div className="mt-5">
             <Label>The same split on other promises</Label>
           </div>
-          <div className="tsc">
-            <MatrixTable label="Checkpoints on other turnaround promises" min={340}>
-              <thead>
-                <tr>
-                  <Th>Promise</Th>
-                  {ASSIGN_STAGES.map((st) => (
-                    <Th key={st} num>
-                      {stageName(st)}
-                    </Th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {[4, 24, 48, 72].map((H) => {
-                  const run = stageWindows(H, budget.buffer, sh)
-                  return (
-                    <tr key={H}>
-                      <td>
-                        <b>{H}h</b>
-                        {H === 4 ? (
-                          <span className="gr text-eyebrow">
-                            {' '}
-                            rush
-                          </span>
-                        ) : null}
+          <MatrixTable label="Checkpoints on other turnaround promises" min={340}>
+            <thead>
+              <tr>
+                <Th>Promise</Th>
+                {ASSIGN_STAGES.map((st) => (
+                  <Th key={st} num>
+                    {stageName(st)}
+                  </Th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[4, 24, 48, 72].map((H) => {
+                const run = stageWindows(H, budget.buffer, sh)
+                return (
+                  <tr key={H}>
+                    <td>
+                      <b>{H}h</b>
+                      {H === 4 ? (
+                        <span className="gr text-eyebrow">
+                          {' '}
+                          rush
+                        </span>
+                      ) : null}
+                    </td>
+                    {run.map((c) => (
+                      <td key={c.stage} className="n mono">
+                        {hh(c.by)}
                       </td>
-                      {run.map((c) => (
-                        <td key={c.stage} className="n mono">
-                          {hh(c.by)}
-                        </td>
-                      ))}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </MatrixTable>
-          </div>
+                    ))}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </MatrixTable>
           <Note top={10}>
             Because the split is a percentage, a 4-hour rush is governed by the same setting as a
             72-hour full search. Watch the rush row: {stageName(ASSIGN_STAGES[1] ?? '')} gets{' '}

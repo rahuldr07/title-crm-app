@@ -17,7 +17,7 @@ const sentence = (e: unknown, fallback: string) => (e instanceof AppError ? e.me
 function Alert({ text }: { text: string | null }) {
   return text ? (
     <div role="alert">
-      <Banner kind="d" icon="⚑" margin="0 0 12px">
+      <Banner tone="danger" margin="0 0 12px">
         {text}
       </Banner>
     </div>

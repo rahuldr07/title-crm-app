@@ -22,7 +22,7 @@ export function Chip({ children, kind = 'n', plain }: { children: ReactNode; kin
 
 const MARK = { pause: 'M3 2v6M7 2v6', done: 'M2 5.5l2.5 2.5L8 3', canceled: 'M2.5 2.5l5 5M7.5 2.5l-5 5' } as const
 
-function Glyph({ g }: { g: StatusGlyph }) {
+export function StatusMark({ g }: { g: StatusGlyph }) {
   if (g.kind === 'step') return <>{g.n}</>
   return (
     <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -37,7 +37,7 @@ export function Status({ code }: { code: string }) {
   return (
     <span className="tf-status" style={{ '--c': statusColour(code, statuses) } as CSSProperties}>
       <span className="tf-status__glyph" aria-hidden="true">
-        <Glyph g={statusGlyph(code, map)} />
+        <StatusMark g={statusGlyph(code, map)} />
       </span>
       {statusName(code, statuses)}
     </span>

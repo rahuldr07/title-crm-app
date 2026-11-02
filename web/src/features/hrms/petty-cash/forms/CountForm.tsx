@@ -56,11 +56,11 @@ export function CountForm({
 
       {value !== null ? (
         drift === 0 ? (
-          <Banner kind="v" icon="✓" margin={0}>
+          <Banner tone="success" margin={0}>
             Matches the ledger exactly at {inr(expected)}.
           </Banner>
         ) : (
-          <Banner kind="d" icon="⚑" margin={0}>
+          <Banner tone="danger" margin={0}>
             <b>
               {drift > 0 ? 'Over' : 'Short'} by {inr(Math.abs(drift))}
             </b>{' '}

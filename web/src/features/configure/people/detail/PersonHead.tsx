@@ -89,14 +89,14 @@ export function PersonHead({
       </div>
 
       {person.conflict ? (
-        <Banner kind="r" icon="⚖" title="In a stage and its own QC" margin="14px 0 0">
+        <Banner tone="warning" title="In a stage and its own QC" margin="14px 0 0">
           {person.n} is in both Typing and {stageName('Typing QC')}, so they could be asked to check their own
           typing. Assignment blocks it order by order, but the pairing itself is worth a decision.
         </Banner>
       ) : null}
 
       {dis ? (
-        <Banner kind="d" icon="⚑" title="Disabled — takes no new work" margin="14px 0 0">
+        <Banner tone="danger" title="Disabled — takes no new work" margin="14px 0 0">
           Their history stays exactly as it is. Everything below still counts the work they did.
         </Banner>
       ) : null}

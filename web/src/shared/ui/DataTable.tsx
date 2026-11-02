@@ -15,16 +15,16 @@ import {
 } from '@tanstack/react-table'
 import type { ChipKind } from '@/data/types'
 import { cn } from '@/shared/lib/cn'
+import { bySortValue, sortValue } from '@/shared/lib/tableSort'
 import { Chip, cellChips } from './Chip'
 import { Empty } from './Banner'
-import { Btn } from './Button'
+import { Btn, Pill } from './Button'
 import { Pager } from './Pager'
 import { pressable } from './pressable'
 import { SkeletonText } from './Skeleton'
-import { TableBar, type DateFilter, type Pill, type SelectFilter } from './TableBar'
-import { setShown, useTablePrefs } from './tablePrefs'
-
-export type { SelectFilter }
+import { ColumnMenu, FilterBar } from './FilterBar'
+import { filterSummary } from '@/shared/lib/filterSummary'
+import { setShown, useTablePrefs, type Density } from './tablePrefs'
 
 interface Col {
   l: string
@@ -56,30 +56,40 @@ export interface DataRow {
   className?: string | undefined
 }
 
+interface TablePill {
+  key: string
+  label: string
+  count?: number
+  urgent?: boolean
+}
+
 export interface DataTableProps {
   cols: Col[]
   rows: DataRow[]
-  pills?: Pill[]
+  pills?: TablePill[]
   activePill?: string
   onPill?: (key: string) => void
-  filters?: SelectFilter[]
-  dateFilter?: DateFilter
+  pipeline?: ReactNode
+  facets?: ReactNode
+  parts?: string[]
+  onClear?: (() => void) | undefined
   search?: string
+  query?: string
+  onQuery?: (q: string) => void
   noun?: string
   total?: number
   min?: number
   emptyText: string
   emptyAction?: ReactNode
   numbered?: boolean
-  wideFilters?: boolean
   loading?: boolean
   frame?: boolean
-  footer?: ReactNode
-  foot?: Cell[]
+  density?: Density
+  below?: ReactNode
+  footer?: ReactNode[]
 }
 
 const PAGE = 25
-const STICKY = 15
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -91,26 +101,6 @@ const features = tableFeatures({
   paginatedRowModel: createPaginatedRowModel(),
   columnVisibilityFeature,
 })
-
-type SortValue = string | number | undefined
-
-const sortValue = (c: Cell | undefined): SortValue => {
-  if (c?.sort !== undefined) return c.sort
-  if (typeof c?.v === 'number') return c.v
-  const t = typeof c?.v === 'string' ? c.v.trim() : ''
-  if (!t || t === '—') return undefined
-  const n = Number(t.replace(/[$₹,\s]/g, '').replace('−', '-'))
-  return Number.isFinite(n) ? n : t
-}
-
-const bySortValue = (a: SortValue, b: SortValue): number =>
-  typeof a === 'number' && typeof b === 'number'
-    ? a - b
-    : typeof a === 'number'
-      ? -1
-      : typeof b === 'number'
-        ? 1
-        : String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' })
 
 const texts = new WeakMap<DataRow, string>()
 
@@ -145,23 +135,29 @@ export function DataTable({
   pills,
   activePill,
   onPill,
-  filters,
-  dateFilter,
+  pipeline,
+  facets,
+  parts = [],
+  onClear,
   search,
+  query: given,
+  onQuery,
   noun = 'orders',
   total,
   min = 860,
   emptyText,
   emptyAction,
   numbered,
-  wideFilters,
   loading,
   frame = true,
+  density = 'comfortable',
+  below,
   footer,
-  foot,
 }: DataTableProps) {
   const [innerPill, setInnerPill] = useState('all')
-  const [query, setQuery] = useState('')
+  const [innerQuery, setInnerQuery] = useState('')
+  const query = given ?? innerQuery
+  const setQuery = onQuery ?? setInnerQuery
   const [sorting, setSorting] = useState<SortingState>([])
   const box = useRef<HTMLDivElement>(null)
   const prefs = useTablePrefs()
@@ -229,8 +225,7 @@ export function DataTable({
   const shownCols = table.getVisibleLeafColumns().map((c) => ({ c, i: columns.findIndex((x) => x.id === c.id) }))
   const pageRows = table.getRowModel().rows
   const matched = table.getFilteredRowModel().rows.length
-  const compact = prefs.density === 'compact'
-  const sticky = pageRows.length > STICKY
+  const compact = density === 'compact'
 
   const den =
     active === 'all' ? (total ?? rows.length) : (pills?.find((p) => p.key === active)?.count ?? byPill.length)
@@ -238,25 +233,30 @@ export function DataTable({
   const tm =
     (numbered ? '40px ' : '') +
     shownCols.map(({ i }) => `minmax(${cols[i]?.w ?? 100}px,${cols[i]?.f ?? 1}fr)`).join(' ')
-  const hasBar = !!(pills?.length || search || filters?.length || dateFilter)
-  const filtered = !!query.trim() || active !== 'all'
+  const hasBar = !!(pills?.length || search || pipeline || facets)
+  const filtered = !!query.trim() || active !== 'all' || !!onClear
   const clear = () => {
     setQuery('')
     setActive('all')
+    onClear?.()
   }
+  const label = pills?.find((p) => p.key === active)?.label
+  const said = [...(label && active !== 'all' ? [label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
 
   const rowClass = cn('trow', compact && 'py-1.5')
+  const pin = 'max-[639px]:sticky max-[639px]:left-0 max-[639px]:z-1 max-[639px]:bg-card max-[560px]:static'
 
   const grid = (
-    <div ref={box} className={cn('tsc', sticky && 'max-h-[70vh] overflow-y-auto max-[561px]:max-h-none')}>
+    <div ref={box} className="tsc max-h-[70vh] overflow-y-auto max-[561px]:max-h-none">
       <div role="table" aria-label={noun} aria-busy={loading || undefined} style={{ minWidth: min }}>
-        <div role="row" className={cn('trow h', sticky && 'sticky top-0 z-10')} style={{ gridTemplateColumns: tm }}>
-          {numbered ? <span role="columnheader">#</span> : null}
-          {shownCols.map(({ c, i }) => {
+        <div role="row" className="trow h sticky top-0 z-10 max-[561px]:static" style={{ gridTemplateColumns: tm }}>
+          {numbered ? <span role="columnheader" className={pin}>#</span> : null}
+          {shownCols.map(({ c, i }, n) => {
             const label = cols[i]?.l ?? ''
             const dir = c.getIsSorted()
+            const at = cn(!numbered && n === 0 && pin, !numbered && n === 0 && 'bg-tint')
             return c.getCanSort() ? (
-              <span key={c.id} role="columnheader" aria-sort={dir ? ARIA_SORT[dir] : 'none'}>
+              <span key={c.id} role="columnheader" className={at} aria-sort={dir ? ARIA_SORT[dir] : 'none'}>
                 <button
                   type="button"
                   className="-my-1 inline-flex min-h-6 items-center gap-1 tracking-[inherit] uppercase"
@@ -269,7 +269,7 @@ export function DataTable({
                 </button>
               </span>
             ) : (
-              <span key={c.id} role="columnheader">{label}</span>
+              <span key={c.id} role="columnheader" className={at}>{label}</span>
             )
           })}
         </div>
@@ -297,14 +297,14 @@ export function DataTable({
                   role="row"
                 >
                   {numbered ? (
-                    <div role="cell" className={cellChips} data-label="#">
+                    <div role="cell" className={cn(cellChips, pin)} data-label="#">
                       <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
                         {pageIndex * PAGE + ri + 1}
                       </div>
                     </div>
                   ) : null}
-                  {shownCols.map(({ c, i }) => (
-                    <div role="cell" className={cellChips} key={c.id} data-label={cols[i]?.l || undefined}>
+                  {shownCols.map(({ c, i }, n) => (
+                    <div role="cell" className={cn(cellChips, !numbered && n === 0 && pin)} key={c.id} data-label={cols[i]?.l || undefined}>
                       {cellBody(r.c[i] ?? {})}
                     </div>
                   ))}
@@ -329,24 +329,20 @@ export function DataTable({
               </div>
             </div>
           )}
-          {foot && pageRows.length > 0 && !loading ? (
-            <div role="row" className={cn(rowClass, 'bg-tint')} style={{ gridTemplateColumns: tm }}>
+          {footer && pageRows.length > 0 && !loading ? (
+            <div role="row" className={cn(rowClass, 'bg-tint font-bold')} style={{ gridTemplateColumns: tm }}>
               {numbered ? <div role="cell" className={cellChips} /> : null}
-              {shownCols.map(({ c, i }) => {
-                const x = foot[i]
-                const has = x?.v != null || x?.raw != null
-                return (
-                  <div role="cell" className={cellChips} key={c.id} data-label={has ? cols[i]?.l || undefined : undefined}>
-                    {x && has ? cellBody(x) : null}
-                  </div>
-                )
-              })}
+              {shownCols.map(({ c, i }, n) => (
+                <div role="cell" className={cn(cellChips, n > 0 && 'font-mono', !numbered && n === 0 && pin)} key={c.id} data-label={footer[i] ? cols[i]?.l || undefined : undefined}>
+                  {footer[i]}
+                </div>
+              ))}
             </div>
           ) : null}
-          {footer ? (
+          {below ? (
             <div role="row" className="trow" style={{ gridTemplateColumns: '1fr' }}>
               <div role="cell" className={cellChips}>
-                {footer}
+                {below}
               </div>
             </div>
           ) : null}
@@ -358,23 +354,29 @@ export function DataTable({
   return (
     <>
       {hasBar ? (
-        <TableBar
-          pills={pills}
-          active={active}
-          onPill={setActive}
-          filters={filters}
-          dateFilter={dateFilter}
-          search={search}
-          query={query}
-          onQuery={setQuery}
-          wideFilters={wideFilters}
-          shown={matched}
-          of={den}
-          noun={noun}
-          columns={table
-            .getAllLeafColumns()
-            .filter((c) => c.getCanHide())
-            .map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))}
+        <FilterBar
+          pipeline={pipeline}
+          search={search ? { label: search, value: query, onChange: setQuery } : undefined}
+          facets={
+            <>
+              {(pills ?? []).map((p) => (
+                <Pill key={p.key} urgent={!!p.urgent} on={p.key === active} count={p.count ?? null} onClick={() => setActive(p.key)}>
+                  {p.label}
+                </Pill>
+              ))}
+              {facets}
+            </>
+          }
+          summary={filterSummary(matched, den, noun, said)}
+          onClear={filtered ? clear : undefined}
+          view={
+            <ColumnMenu
+              columns={table
+                .getAllLeafColumns()
+                .filter((c) => c.getCanHide())
+                .map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))}
+            />
+          }
         />
       ) : null}
 

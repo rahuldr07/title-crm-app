@@ -22,7 +22,7 @@ export function TeamToday() {
   if (days.isPending) return <Note>Loading the team.</Note>
   if (days.isError) {
     return (
-      <Banner kind="d" icon="⚑" title="The team could not be read from the server">
+      <Banner tone="danger" title="The team could not be read from the server">
         Reload to try again.
       </Banner>
     )

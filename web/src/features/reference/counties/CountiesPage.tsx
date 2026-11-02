@@ -24,6 +24,8 @@ import { LinkTypes, type LtView } from './LinkTypes'
 import type { County } from '@/data/types'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
+import { filterSummary } from '@/shared/lib/filterSummary'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 type Filter = 'all' | 'bad' | 'gap' | 'ok'
 
@@ -170,10 +172,10 @@ function Counties() {
 
       {bad.length ? (
         <Banner
-          kind="d"
-          icon="⚑"
+          tone="danger"
+         
           title={`${bad.length} link${bad.length === 1 ? '' : 's'} stopped working`}
-          actions={
+          action={
             <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/linkcheck' })}>
               See them
             </Btn>
@@ -226,13 +228,17 @@ function Counties() {
         />
       </Kpis>
 
-      <div className="fbar mt-4" role="group" aria-label="Which counties">
+      <FilterBar
+        className="mt-4"
+        label="Which counties"
+        summary={filterSummary(rows.length, counties.length, 'counties', [])}
+        facets={<>
         {PILLS.map(([k, label, n]) => (
           <Pill key={k} urgent={k === 'bad' && !!n} on={filter === k} count={n} onClick={() => setFilter(k)}>
             {label}
           </Pill>
         ))}
-        <div className="sp">
+        <>
           <Input
             className={inBar}
             label="Search counties"
@@ -241,12 +247,8 @@ function Counties() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-        </div>
-      </div>
-
-      <p className="cnt">
-        <span>ⓘ</span> Showing <b>{rows.length}</b> of <b>{counties.length}</b> counties
-      </p>
+        </>
+      </>} />
 
       <DataTable
         noun="counties"

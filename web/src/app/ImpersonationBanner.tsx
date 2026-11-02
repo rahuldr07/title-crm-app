@@ -4,6 +4,7 @@ import { endImpersonation } from '@/domain/auth/auth.api'
 import { Btn } from '@/shared/ui/Button'
 import { istInstant } from '@/domain/auth/security'
 import { AppError } from '@/shared/lib/errors'
+import { Banner } from '@/shared/ui/Banner'
 
 export function ImpersonationBanner() {
   const { account } = useSession()
@@ -25,18 +26,9 @@ export function ImpersonationBanner() {
   }
 
   return (
-    <div className="bnr r" role="region" aria-label="Support session">
-      <span className="bi">⚠</span>
-      <div>
-        <div className="bt">Support session: {info.by_name} is acting as {account.name}</div>
-        Reason: {info.reason}. Ends {istInstant(info.ends_at)}. Everything done here is logged.
-        {fault ? <div role="alert">{fault}</div> : null}
-      </div>
-      <div className="ba">
-        <Btn busy={busy} onClick={() => void end()}>
+    <Banner tone="warning" role="region" aria-label="Support session" title={<>Support session: {info.by_name} is acting as {account.name}</>} action={<><Btn busy={busy} onClick={() => void end()}>
           {busy ? 'Ending…' : 'End session'}
-        </Btn>
-      </div>
-    </div>
+        </Btn></>}>Reason: {info.reason}. Ends {istInstant(info.ends_at)}. Everything done here is logged.
+        {fault ? <div role="alert">{fault}</div> : null}</Banner>
   )
 }

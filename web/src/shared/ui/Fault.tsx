@@ -1,12 +1,11 @@
-import { Banner } from './Banner'
+import { Lock } from './Banner'
 
 export function Fault({ text }: { text: string | null }) {
   if (!text) return null
   return (
-    <div role="alert">
-      <Banner kind="d" icon="⚑" margin="0 0 12px">
-        {text}
-      </Banner>
+    <div className="tf-refusal mb-3" role="alert">
+      <Lock />
+      <div>{text}</div>
     </div>
   )
 }

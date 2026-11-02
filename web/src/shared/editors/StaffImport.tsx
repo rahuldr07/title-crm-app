@@ -37,13 +37,13 @@ export function StaffImport({ onCancel, onDone }: { onCancel: () => void; onDone
     <div>
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
       ) : null}
       {refused ? (
-        <Banner kind="b" icon="◔" margin="0 0 12px">
+        <Banner tone="info" margin="0 0 12px">
           {refused}
         </Banner>
       ) : null}
@@ -64,12 +64,12 @@ export function StaffImport({ onCancel, onDone }: { onCancel: () => void; onDone
         </Field>
       </Fields>
       {report ? (
-        <Banner kind={report.errors || report.header_errors.length ? 'd' : 'v'} icon={report.errors ? '⚑' : '✓'} margin="12px 0 0">
+        <Banner tone={report.errors || report.header_errors.length ? 'danger' : 'success'} margin="12px 0 0">
           <div role="status">{importSummary(report)}</div>
           {importProblems(report)
             .slice(0, 12)
             .map((p) => (
-              <div className="bs" key={p.line}>
+              <div className="mt-1 text-small" key={p.line}>
                 Line {p.line}: {p.text}
               </div>
             ))}

@@ -54,8 +54,8 @@ export function OrderQualityTab({
   return (
     <>
       <Banner
-        kind={rated ? 'v' : 'r'}
-        icon={rated ? '✓' : '★'}
+        tone={rated ? 'success' : 'warning'}
+       
         title={
           rated
             ? 'Rated — all stages scored before delivery'
@@ -65,7 +65,7 @@ export function OrderQualityTab({
         {rated
           ? 'Every person who touched this order was scored on all three criteria.'
           : 'Each stage worked needs a score from someone other than the person who worked it: whoever holds the paired QC stage, or someone who sees every order. Unrated stages block delivery.'}
-        <div className="bs">
+        <div className="mt-1 text-small">
           Scale: {QC_SCALE.map(([n, label]) => `${n} ${label}`).join(' · ')}.{' '}
           <b>1 is the worst outcome, 5 the best.</b>
         </div>

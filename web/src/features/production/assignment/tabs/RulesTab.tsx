@@ -23,6 +23,7 @@ import { RuleEditor } from '@/features/production/assignment/RuleEditor'
 import { RuleHistory } from '@/features/production/assignment/RuleHistory'
 import { blankRule, draftOf } from '@/features/production/assignment/ruleDraft'
 import { Note } from '@/shared/ui/Layout'
+import { Banner } from '@/shared/ui/Banner'
 
 export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 'Levels') => void }) {
   const everyone = useStaff()
@@ -135,21 +136,12 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
   return (
     <>
       <Fault text={fault} />
-      <div className="bnr b">
-        <span className="bi">⚙</span>
-        <div>
-          <div className="bt">Applied in order, top to bottom — each one narrows what is left</div>
-          {Object.entries(RULE_KIND).map(([k, v], i) => (
+      <Banner tone="info" title={<>Applied in order, top to bottom — each one narrows what is left</>} action={<><Btn onClick={() => startEdit()}>＋ Add rule</Btn></>}>{Object.entries(RULE_KIND).map(([k, v], i) => (
             <span key={k}>
               {i ? ' · ' : ''}
               <Chip kind={v[1]}>{v[0]}</Chip> {v[2]}
             </span>
-          ))}
-        </div>
-        <div className="ba">
-          <Btn onClick={() => startEdit()}>＋ Add rule</Btn>
-        </div>
-      </div>
+          ))}</Banner>
 
       <Card top={16}>
         <div className="ch">

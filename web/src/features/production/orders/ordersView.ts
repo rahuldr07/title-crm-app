@@ -5,6 +5,7 @@ export type OrdersView = {
   dept?: string
   staff?: string
   due?: string
+  stage?: string
 }
 
 let last: OrdersView = {}

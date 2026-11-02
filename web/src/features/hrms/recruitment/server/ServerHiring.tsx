@@ -198,7 +198,7 @@ export function ServerHiring() {
       />
       <Fault text={fault} />
       {book.unread.length ? (
-        <Banner kind="d" icon="⚑" title="Part of recruitment could not be read from the server">
+        <Banner tone="danger" title="Part of recruitment could not be read from the server">
           {book.unread.join(', ')}. Reload to try again.
         </Banner>
       ) : null}

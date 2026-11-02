@@ -63,15 +63,15 @@ function Integrations() {
       </div>
 
       <Banner
-        kind="b"
-        icon="◧"
+        tone="info"
+       
         title="The Titleflow connection is optional, both ways"
         top={18}
       >
         Title CRM works on its own for any abstracting firm. If you also take work from the Titleflow
         marketplace, connecting means an accepted order lands here ready to assign — and the finished
         report goes back without anyone re-typing it.
-        <div className="bs">Not connecting costs you nothing; nothing here depends on it.</div>
+        <div className="mt-1 text-small">Not connecting costs you nothing; nothing here depends on it.</div>
       </Banner>
     </>
   )

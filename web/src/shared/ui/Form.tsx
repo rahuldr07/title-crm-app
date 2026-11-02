@@ -85,7 +85,7 @@ export function FormAlert({
   if (!alert.fault) return null
   return (
     <div ref={box} role="alert" tabIndex={-1}>
-      <Banner kind="d" icon="⚑" title={title} {...space}>
+      <Banner tone="danger" title={title} {...space}>
         {alert.fault.message}
       </Banner>
     </div>

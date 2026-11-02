@@ -2,6 +2,7 @@ import { inBar } from '@/shared/ui/style'
 import { fmtDate, iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { Select } from '@/shared/ui/Controls'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 const DAY_LABEL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -17,7 +18,7 @@ export function DayPicker({
   const today = iso(now())
 
   return (
-    <div className="fbar">
+    <FilterBar facets={<>
       <Select
         className={inBar}
         label="Choose a day"
@@ -30,6 +31,6 @@ export function DayPicker({
           ['all', `All ${days.length} days — ${days.reduce((a, d) => a + d.n, 0)}`] as const,
         ]}
       />
-    </div>
+    </>} />
   )
 }

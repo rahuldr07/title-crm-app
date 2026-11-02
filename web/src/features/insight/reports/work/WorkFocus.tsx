@@ -75,7 +75,7 @@ export function WorkFocus({
                 <SectionHead>
                   {c[0]} — {list.length}
                 </SectionHead>
-                <Banner kind="r" icon="◷" title="What would clear these">
+                <Banner tone="warning" title="What would clear these">
                   {c[1]}
                 </Banner>
                 <DataTable

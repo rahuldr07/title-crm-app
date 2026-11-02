@@ -24,7 +24,7 @@ function Patterns() {
   const book = useLeaveBook()
   if (book.unread.includes('patterns')) {
     return (
-      <Banner kind="d" icon="⚑" title="Absence patterns could not be read from the server">
+      <Banner tone="danger" title="Absence patterns could not be read from the server">
         Reload to try again.
       </Banner>
     )
@@ -99,12 +99,12 @@ export function ServerLeave() {
         }
       />
       {book.noRecord ? (
-        <Banner kind="r" icon="◷" title="Your account has no staff record">
+        <Banner tone="warning" title="Your account has no staff record">
           Balances and requests belong to a staff record. A company admin can link one under Company, Staff. You can still read the policy and decide others’ requests.
         </Banner>
       ) : null}
       {book.unread.length ? (
-        <Banner kind="d" icon="⚑" title="Part of leave could not be read from the server">
+        <Banner tone="danger" title="Part of leave could not be read from the server">
           {book.unread.join(', ')}. Reload to try again. Changes to those parts are off until they load.
         </Banner>
       ) : null}

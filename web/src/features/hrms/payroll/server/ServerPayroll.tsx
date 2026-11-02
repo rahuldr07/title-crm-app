@@ -19,6 +19,7 @@ import { CostPanel } from './CostPanel'
 import { LeaversPanel } from './LeaversPanel'
 import { RegisterPanel } from './RegisterPanel'
 import { RunPanel } from './RunPanel'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 type Tab = 'The run' | 'Register' | 'Cost and statutory' | 'Leavers'
 
@@ -88,12 +89,12 @@ export function ServerPayroll() {
       />
 
       {book.unread.includes('runs') ? (
-        <Banner kind="d" icon="⚑" title="Pay runs could not be read from the server">
+        <Banner tone="danger" title="Pay runs could not be read from the server">
           Reload to try again. Changes to payroll are off until they load.
         </Banner>
       ) : null}
 
-      <div className="fbar" role="group" aria-label="Payroll month">
+      <FilterBar label="Payroll month" facets={<>
         {months.map((m) => {
           const r = runFor(book.runs, m)
           const [l, kind] = r ? runStatus(r.status) : ['Not started', 'n' as const, '']
@@ -103,14 +104,14 @@ export function ServerPayroll() {
             </Pill>
           )
         })}
-      </div>
+      </>} />
 
       <Fault text={fault} />
       <Tabs tabs={TABS} value={tab} onChange={setTab}>
         {tab === 'Leavers' ? (
           <LeaversPanel />
         ) : !run ? (
-          <Banner kind="r" icon="◷" title={`${monthName(month)} has no pay run yet`} actions={<Btn busy={busy} onClick={() => void start()}>Start the run</Btn>}>
+          <Banner tone="warning" title={`${monthName(month)} has no pay run yet`} action={<Btn busy={busy} onClick={() => void start()}>Start the run</Btn>}>
             Starting a run shows live figures for the month from salaries, attendance and leave. Nothing is committed until it is approved.
           </Banner>
         ) : tab === 'The run' ? (

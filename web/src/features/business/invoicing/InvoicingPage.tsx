@@ -41,6 +41,8 @@ import { PaymentForm } from '@/features/business/invoicing/forms/PaymentForm'
 import { InvoiceForm } from '@/features/business/invoicing/forms/InvoiceForm'
 import { SendInvoice } from './SendInvoice'
 import { rangeLabelOf, scopeLabel, statusPills as pillsOf } from './invoiceView'
+import { filterSummary } from '@/shared/lib/filterSummary'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 function Invoicing() {
   const { toast, openModal, closeModal } = useUi()
@@ -192,7 +194,15 @@ function Invoicing() {
         }
       />
 
-      <div className="fbar">
+      <FilterBar
+        summary={
+          month === 'custom' ? (
+            <>
+              Custom range — <b>{rangeLabel}</b>. Choosing a month replaces it.
+            </>
+          ) : undefined
+        }
+        facets={<>
         <Field
           layout="bare"
           className="gr"
@@ -226,7 +236,7 @@ function Invoicing() {
             if (!d || isDate(d)) setRange((r) => normalise({ ...r, to: d && iso(d) }))
           }}
         />
-        <div className="sp">
+        <>
           {RANGE_PRESETS.map(([label, preset]) => {
             const on = sameRange(preset, range)
             return (
@@ -235,10 +245,10 @@ function Invoicing() {
               </Pill>
             )
           })}
-        </div>
-      </div>
+        </>
+      </>} />
 
-      <div className="fbar">
+      <FilterBar facets={<>
         {statusPills.map(([key, label, count]) => (
           <Pill
             key={key}
@@ -251,19 +261,13 @@ function Invoicing() {
           </Pill>
         ))}
         {filtered ? (
-          <div className="sp">
+          <>
             <Btn variant="outline" size="sm" onClick={clear}>
               Clear filters
             </Btn>
-          </div>
+          </>
         ) : null}
-      </div>
-
-      {month === 'custom' ? (
-        <p className="cnt">
-          <span>ⓘ</span> Custom range — <b>{rangeLabel}</b>. Choosing a month replaces it.
-        </p>
-      ) : null}
+      </>} />
 
       <Kpis>
         <Kpi
@@ -314,9 +318,7 @@ function Invoicing() {
       />
 
       <SectionHead>{filtered ? `Invoices — ${scope}` : 'All invoices'}</SectionHead>
-      <p className="cnt">
-        <span>ⓘ</span> Showing <b>{rows.length}</b> of <b>{all.length}</b> invoices
-      </p>
+      <FilterBar summary={filterSummary(rows.length, all.length, 'invoices', [])} />
       <InvoiceTable
         rows={rows}
         scope={scope}

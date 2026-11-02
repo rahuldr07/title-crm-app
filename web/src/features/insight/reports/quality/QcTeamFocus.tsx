@@ -141,7 +141,7 @@ export function QcTeamFocus({
       <>
         {head}
         <SectionHead>{gaps.length} checks were never filled in</SectionHead>
-        <Banner kind="d" icon="⚑" title="This is the gap, and it is bigger than any score on the page">
+        <Banner tone="danger" title="This is the gap, and it is bigger than any score on the page">
           {gaps.length} of {dels.length * 2} checks have no rating at all. Nothing was recorded, so nothing
           can be reviewed — and every average on this report is drawn from the {cover}% that were. Making a
           rating mandatory before an order can be marked Sent closes this without asking anyone to work

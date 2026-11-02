@@ -59,7 +59,7 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
     >
       <FormAlert alert={alert} bottom={14} />
       {refused ? (
-        <Banner kind="b" icon="◔" margin="0 0 14px">
+        <Banner tone="info" margin="0 0 14px">
           {refused}
         </Banner>
       ) : null}
@@ -108,7 +108,7 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
       </div>
         </>
       ) : (
-        <Banner kind="b" icon="◔" margin="14px 0 0">
+        <Banner tone="info" margin="14px 0 0">
           Departments are not shown because this account cannot read them. Saving leaves this person’s departments as they are.
         </Banner>
       )}

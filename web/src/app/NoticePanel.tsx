@@ -21,7 +21,7 @@ function Preferences() {
   if (prefs.isPending) return <Note>Loading your preferences.</Note>
   if (prefs.isError || !prefs.data) {
     return (
-      <Banner kind="d" icon="⚑" title="Your preferences could not be read">
+      <Banner tone="danger" title="Your preferences could not be read">
         Close this and open it again to retry.
       </Banner>
     )
@@ -36,7 +36,7 @@ function Preferences() {
     <>
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
@@ -75,7 +75,7 @@ function Messages({ go }: { go: (route: string) => void }) {
   if (list.isPending) return <Note>Loading your messages.</Note>
   if (list.isError) {
     return (
-      <Banner kind="d" icon="⚑" title="Your messages could not be read">
+      <Banner tone="danger" title="Your messages could not be read">
         Close this and open it again to retry.
       </Banner>
     )
@@ -93,7 +93,7 @@ function Messages({ go }: { go: (route: string) => void }) {
     <>
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
@@ -127,9 +127,7 @@ function Messages({ go }: { go: (route: string) => void }) {
           </Note>
         </>
       ) : (
-        <div className="empty py-6.5 px-2.5">
-          <Empty icon="✓">No messages yet.</Empty>
-        </div>
+        <Empty icon="✓">No messages yet.</Empty>
       )}
     </>
   )

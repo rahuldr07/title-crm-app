@@ -21,7 +21,7 @@ function Form({ fault, children, onCancel, onSend, label }: { fault: string | nu
     <form noValidate onSubmit={(e) => { e.preventDefault(); onSend() }}>
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>

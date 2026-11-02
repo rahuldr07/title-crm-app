@@ -28,6 +28,7 @@ import { Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { ServerLeave } from './ServerLeave'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 function LeaveScreen() {
   const staff = useStaff()
@@ -214,7 +215,7 @@ function LeaveScreen() {
         onPolicy={() => setSub('Policy')}
       />
 
-      <div className="fbar mt-4">
+      <FilterBar className="mt-4" facets={<>
         {filters.map(([key, label]) => (
           <Pill
             key={key}
@@ -225,7 +226,7 @@ function LeaveScreen() {
             {label}
           </Pill>
         ))}
-      </div>
+      </>} />
 
       <DataTable
         noun="requests"

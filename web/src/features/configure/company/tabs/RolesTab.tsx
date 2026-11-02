@@ -117,82 +117,80 @@ export function RolesTab({
         }
       />
       {authority === 'server' && server ? (
-        <Banner kind="b" title="The server decides what each role can do">
+        <Banner tone="info" title="The server decides what each role can do">
           The table shows what the server grants each role. Roles are named, described and removed here;
           what a role can do changes through a reviewed permission change.
         </Banner>
       ) : authority === 'server' ? (
-        <Banner kind="r" title="The server decides what each role can do">
+        <Banner tone="warning" title="The server decides what each role can do">
           The roles could not be read from the server, so this table is the bundled seed and edits here do
           not change what anyone can do. Reload to try again.
         </Banner>
       ) : null}
 
       <Card>
-        <div className="tsc">
-          <MatrixTable label="Which roles hold each permission" min={240 + ROLELIST.length * 110}>
-            <thead>
-              <tr>
-                <Th className="min-w-60 max-[560px]:w-[40vw] max-[560px]:min-w-0">Permission</Th>
-                {ROLELIST.map((r) => (
-                  <Th key={r.id} className="text-center min-w-25">
-                    <CellButton title={`Edit ${r.n}`} onClick={() => editRole(r.id)}>
-                      {r.n}
-                    </CellButton>
-                    <div
-                      className="sd gr font-normal normal-case tracking-[0] text-eyebrow"
-                    >
-                      {holders(r.id).length}
-                    </div>
-                  </Th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {PERMS.map((p) => (
-                <tr key={p.k} style={p.never ? { background: 'var(--flag)' } : undefined}>
-                  <td>
-                    {p.n}
-                    {p.never ? (
-                      <div className="sd gr text-label">
-                        No role can hold this. A blocking rule is not configurable away.
-                      </div>
-                    ) : p.sys ? null : (
-                      <div className="sd gr text-label">
-                        Added here — a label, not yet wired to anything
-                      </div>
-                    )}
-                  </td>
-                  {ROLELIST.map((r) => (
-                    <td
-                      key={r.id}
-                      className={cx(r.p.includes(p.k) ? 'ok' : 'gr', 'text-center')}
-                    >
-                      {r.p.includes(p.k) ? '✓' : '·'}
-                    </td>
-                  ))}
-                </tr>
+        <MatrixTable label="Which roles hold each permission" min={240 + ROLELIST.length * 110}>
+          <thead>
+            <tr>
+              <Th className="min-w-60 max-[560px]:w-[40vw] max-[560px]:min-w-0">Permission</Th>
+              {ROLELIST.map((r) => (
+                <Th key={r.id} className="text-center min-w-25">
+                  <CellButton title={`Edit ${r.n}`} onClick={() => editRole(r.id)}>
+                    {r.n}
+                  </CellButton>
+                  <div
+                    className="sd gr font-normal normal-case tracking-[0] text-eyebrow"
+                  >
+                    {holders(r.id).length}
+                  </div>
+                </Th>
               ))}
-              <tr>
-                <td className="gr text-label">
-                  —
+            </tr>
+          </thead>
+          <tbody>
+            {PERMS.map((p) => (
+              <tr key={p.k} style={p.never ? { background: 'var(--flag)' } : undefined}>
+                <td>
+                  {p.n}
+                  {p.never ? (
+                    <div className="sd gr text-label">
+                      No role can hold this. A blocking rule is not configurable away.
+                    </div>
+                  ) : p.sys ? null : (
+                    <div className="sd gr text-label">
+                      Added here — a label, not yet wired to anything
+                    </div>
+                  )}
                 </td>
                 {ROLELIST.map((r) => (
-                  <td key={r.id} className="text-center">
-                    <Btn variant="outline" size="sm" onClick={() => editRole(r.id)}>
-                      Edit
-                    </Btn>
-                    {r.lock ? (
-                      <div className="sd gr text-eyebrow mt-1">
-                        cannot be deleted
-                      </div>
-                    ) : null}
+                  <td
+                    key={r.id}
+                    className={cx(r.p.includes(p.k) ? 'ok' : 'gr', 'text-center')}
+                  >
+                    {r.p.includes(p.k) ? '✓' : '·'}
                   </td>
                 ))}
               </tr>
-            </tbody>
-          </MatrixTable>
-        </div>
+            ))}
+            <tr>
+              <td className="gr text-label">
+                —
+              </td>
+              {ROLELIST.map((r) => (
+                <td key={r.id} className="text-center">
+                  <Btn variant="outline" size="sm" onClick={() => editRole(r.id)}>
+                    Edit
+                  </Btn>
+                  {r.lock ? (
+                    <div className="sd gr text-eyebrow mt-1">
+                      cannot be deleted
+                    </div>
+                  ) : null}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </MatrixTable>
       </Card>
 
       <Card top={18}>

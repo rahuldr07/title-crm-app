@@ -256,10 +256,10 @@ export function LevelCoverage({
       )}
 
       <Banner
-        kind={prodsOn && shownStates.length ? 'n' : 'd'}
-        icon={prodsOn && shownStates.length ? '·' : '⚑'}
+        tone={prodsOn && shownStates.length ? 'info' : 'danger'}
+       
         top={20}
-        actions={
+        action={
           <Btn
             variant="outline"
             size="sm"
@@ -298,7 +298,7 @@ export function LevelCoverage({
         }
       >
         <b>{levelSentence(level)}</b>
-        <div className="bs">
+        <div className="mt-1 text-small">
           {onLevelSentence(held.length)}
         </div>
       </Banner>

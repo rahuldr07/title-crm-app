@@ -67,11 +67,11 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
 
           {gaps && (gaps.missing.length || gaps.broken.length) ? (
             <Banner
-              kind="r"
-              icon="⚑"
+              tone="warning"
+             
               title="The searcher is short of at least one link here"
               margin="16px 0 0"
-              actions={
+              action={
                 <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/linkcheck' })}>
                   Link monitor
                 </Btn>

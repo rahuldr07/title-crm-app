@@ -25,7 +25,7 @@ export function ServerLoanDetail() {
     return (
       <>
         <PageHead parent={{ to: '/loans', label: 'Loans & advances' }} title="Loan" />
-        <Banner kind="d" icon="⚑" title="This loan could not be read">
+        <Banner tone="danger" title="This loan could not be read">
           It may not exist, or it is not yours to see. Go back to the list.
         </Banner>
       </>

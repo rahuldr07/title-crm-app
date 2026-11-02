@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Banner, Empty } from '@/shared/ui/Banner'
+import { Banner, Empty, Refusal } from '@/shared/ui/Banner'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -32,13 +32,11 @@ export function ServerPerformance() {
       <Seg label="Period" style={{ marginBottom: 14 }} value={span} onChange={setSpan} options={SPANS} />
       {!caps.own ? (
         <Card padded>
-          <Banner kind="r" icon="⚿" title="Ratings are not shown to this account" margin={0}>
-            Seeing your own ratings needs the “quality.own” capability, and the server has not given it to your account. A company admin can change that.
-          </Banner>
+          <Refusal cap="quality.own" what="see your ratings" who="The server has not given it to your account. A company admin can change that." />
         </Card>
       ) : mine.isError || (mine.data && mine.data.unread.includes('people')) ? (
         <Card padded>
-          <Banner kind="d" icon="⚑" title="The ratings could not be read from the server" margin={0}>
+          <Banner tone="danger" title="The ratings could not be read from the server" margin={0}>
             Reload to try again.
           </Banner>
         </Card>
@@ -63,7 +61,7 @@ export function ServerPerformance() {
             {mine.isPending ? (
               <div className="p-4 gr">Loading the ratings.</div>
             ) : mine.data?.unread.includes('entries') ? (
-              <Banner kind="d" icon="⚑" margin="12px">
+              <Banner tone="danger" margin="12px">
                 The list of checks could not be read from the server.
               </Banner>
             ) : entries.length ? (

@@ -12,6 +12,7 @@ import { now } from '@/shared/lib/clock'
 import { Pill } from './Button'
 import { DatePicker, type Zone } from './DatePicker'
 import { Field } from './Form'
+import { FilterBar } from './FilterBar'
 
 export function RangeBar({
   id,
@@ -34,7 +35,14 @@ export function RangeBar({
 
   return (
     <>
-      <div className="fbar" role="group" aria-label="Date range">
+      <FilterBar
+        label="Date range"
+        summary={
+          <>
+            Showing <b>{fmtDate(r.from)}</b> to <b>{fmtDate(r.to)}</b> — {note ?? 'every figure below follows this range'}. History goes back {QC_DAYS} days.
+          </>
+        }
+        facets={<>
         {RANGE_PRESETS.map(([key, label]) => (
           <Pill key={key} on={r.preset === key} onClick={() => onChange(setPreset(value, key))}>
             {label}
@@ -45,7 +53,7 @@ export function RangeBar({
             <Pill on={r.preset === 'custom'} onClick={() => onChange(setPreset(value, 'custom'))}>
               Custom
             </Pill>
-            <div className="sp" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <>
               <Field layout="bare" label="From" id={`${id}f`} className="gr" style={{ fontSize: 'var(--t-label)' }}>
                 <DatePicker
                   bar
@@ -70,14 +78,10 @@ export function RangeBar({
                   onChange={(d) => isDate(d) && onChange(setRangeEnd(value, 'to', iso(d)))}
                 />
               </Field>
-            </div>
+            </>
           </>
         ) : null}
-      </div>
-      <p className="cnt">
-        <span>ⓘ</span> Showing <b>{fmtDate(r.from)}</b> to <b>{fmtDate(r.to)}</b> —{' '}
-        {note ?? 'every figure below follows this range'}. History goes back {QC_DAYS} days.
-      </p>
+      </>} />
     </>
   )
 }

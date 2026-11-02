@@ -45,7 +45,7 @@ export function SendInvoice({
       </Note>
       {why ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="12px 0 0">
+          <Banner tone="danger" margin="12px 0 0">
             {why}
           </Banner>
         </div>

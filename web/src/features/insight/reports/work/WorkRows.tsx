@@ -10,6 +10,8 @@ import type { Arrival } from '@/domain/assignment/day'
 import { DataTable } from '@/shared/ui/DataTable'
 import { fmtHour } from '@/shared/lib/format'
 import { Inline } from '@/shared/ui/Layout'
+import { filterSummary } from '@/shared/lib/filterSummary'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 export interface WorkItem {
   o: Arrival
@@ -111,13 +113,16 @@ export function WorkFilter({
   ]
   return (
     <>
-      <div className="fbar" role="group" aria-label="Filter tasks">
+      <FilterBar
+        label="Filter tasks"
+        summary={filterSummary(shown, total, 'stage tasks', [])}
+        facets={<>
         {pills.map(([k, label, n]) => (
           <Pill key={k} on={filter === k} urgent={k === 'pend' && !!counts.pend} count={n} onClick={() => onFilter(k)}>
             {label}
           </Pill>
         ))}
-        <div className="sp">
+        <>
           <Input
             className={inBar}
             label="Search order number"
@@ -125,11 +130,8 @@ export function WorkFilter({
             value={query}
             onChange={(e) => onQuery(e.target.value)}
           />
-        </div>
-      </div>
-      <p className="cnt">
-        <span>ⓘ</span> Showing <b>{shown}</b> of <b>{total}</b> stage tasks
-      </p>
+        </>
+      </>} />
     </>
   )
 }

@@ -20,7 +20,7 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
   const book = useInvoiceBook()
   const manage = invoiceRefusal(book, 'manage', 'Changing this invoice')
   const record = invoiceRefusal(book, 'record', 'Recording a payment')
-  if (q.isError) return <Banner kind="d" icon="⚑">The invoice could not be read from the server.</Banner>
+  if (q.isError) return <Banner tone="danger">The invoice could not be read from the server.</Banner>
   const i = q.data
   if (!i) return <p className="gr">Loading the invoice.</p>
   const a = actionsFor(i)
@@ -41,33 +41,31 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
         ]}
       />
       {i.void_note ? (
-        <Banner kind="d" icon="⚑" margin="12px 0 0">
+        <Banner tone="danger" margin="12px 0 0">
           Voided: {i.void_note}
         </Banner>
       ) : null}
       <h3 className="mt-4 mb-1 text-body">Lines</h3>
-      <div className="tsc">
-        <MatrixTable label="Invoice lines" min={460}>
-          <thead>
-            <tr>
-              <Th>Description</Th>
-              <Th num>Qty</Th>
-              <Th num>Unit</Th>
-              <Th num>Amount</Th>
+      <MatrixTable label="Invoice lines" min={460}>
+        <thead>
+          <tr>
+            <Th>Description</Th>
+            <Th num>Qty</Th>
+            <Th num>Unit</Th>
+            <Th num>Amount</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {i.lines.map((l) => (
+            <tr key={l.id}>
+              <td>{l.description}</td>
+              <td className="n">{l.quantity}</td>
+              <td className="n">{usd(l.unit_amount)}</td>
+              <td className="n">{usd(l.amount)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {i.lines.map((l) => (
-              <tr key={l.id}>
-                <td>{l.description}</td>
-                <td className="n">{l.quantity}</td>
-                <td className="n">{usd(l.unit_amount)}</td>
-                <td className="n">{usd(l.amount)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </MatrixTable>
-      </div>
+          ))}
+        </tbody>
+      </MatrixTable>
       {i.payments.length ? (
         <>
           <h3 className="mt-4 mb-1 text-body">Payments</h3>

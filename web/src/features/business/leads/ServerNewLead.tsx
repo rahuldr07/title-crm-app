@@ -45,13 +45,13 @@ export function ServerNewLead() {
       <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
         {fault ? (
           <div role="alert">
-            <Banner kind="d" icon="⚑" margin="0 0 12px">
+            <Banner tone="danger" margin="0 0 12px">
               {fault}
             </Banner>
           </div>
         ) : null}
         {dupe ? (
-          <Banner kind="r" icon="⚠" margin="0 0 12px">
+          <Banner tone="warning" margin="0 0 12px">
             There is already a lead called {dupe.company_name} ({STATUS_LABEL[dupe.status][0]}). Open that one instead of adding it twice.
           </Banner>
         ) : null}

@@ -185,11 +185,11 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
 
       {thin.length ? (
         <Banner
-          kind="r"
-          icon="⚠"
+          tone="warning"
+         
           title="Some departments rest on one person"
           top={16}
-          actions={
+          action={
             <Btn variant="outline" size="sm" onClick={onOpenStaff}>
               Staff
             </Btn>

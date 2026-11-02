@@ -32,7 +32,7 @@ export function UpdateForm({
         <Textarea field rows={4} placeholder="Enough that someone picking this up tomorrow does not have to ask you" />
       </Field>
 
-      <Banner kind="b" icon="⚑" top={10}>
+      <Banner tone="info" top={10}>
         Once posted this cannot be edited or removed. An update you can quietly change afterwards is
         not a record of anything.
       </Banner>

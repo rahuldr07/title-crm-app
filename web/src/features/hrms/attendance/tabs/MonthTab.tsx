@@ -12,6 +12,7 @@ import { fmtUsDate } from '@/shared/lib/format'
 import { ist } from '@/domain/attendance/workingDay'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Pill } from '@/shared/ui/Button'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 export function MonthTab({
   list,
@@ -43,13 +44,13 @@ export function MonthTab({
 
   return (
     <>
-      <div className="fbar" role="group" aria-label="Month">
+      <FilterBar label="Month" facets={<>
         {PAYMONTHS.map((m) => (
           <Pill key={m} on={month === m} onClick={() => onMonth(m)}>
             {m}
           </Pill>
         ))}
-      </div>
+      </>} />
 
       <Kpis>
         <Kpi title="Days worked" value={tot.present} detail={`of ${tot.working} possible`} />

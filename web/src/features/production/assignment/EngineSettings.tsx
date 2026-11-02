@@ -3,6 +3,7 @@ import { Field } from '@/shared/ui/Form'
 import { Seg } from '@/shared/ui/Tabs'
 import { ENGINEOPTS } from '@/data/org'
 import type { EngineConfig } from '@/data/types'
+import { Banner } from '@/shared/ui/Banner'
 
 export function EngineSettings({
   engine,
@@ -37,14 +38,9 @@ export function EngineSettings({
           )
         })}
         {engine.trigger !== 'arrival' || engine.commit !== 'auto' ? (
-          <div className="bnr r m-0">
-            <span className="bi">⚑</span>
-            <div>
-              <b>The board still shows placement on arrival.</b> The setting is saved; the board
+          <Banner tone="warning" className="m-0"><b>The board still shows placement on arrival.</b> The setting is saved; the board
               models placement on arrival only, and drawing the others would be inventing a
-              result.
-            </div>
-          </div>
+              result.</Banner>
         ) : null}
       </div>
     </Card>

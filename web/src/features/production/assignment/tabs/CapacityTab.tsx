@@ -16,6 +16,7 @@ import { CAPACITY_AMBER, CAPACITY_RED, capacityTone } from '@/domain/orders/metr
 import type { AssignmentBoard } from '@/domain/assignment/engine'
 import { loadOf, useDayLoads } from '@/domain/orders/dayLoad'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { Banner } from '@/shared/ui/Banner'
 
 export function CapacityTab({ board }: { board: AssignmentBoard }) {
   const navigate = useGo()
@@ -39,21 +40,13 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
   return (
     <>
       {atTarget.length ? (
-        <div className="bnr r">
-          <span className="bi">◷</span>
-          <div>
-            <div className="bt">
-              {atTarget.length} {atTarget.length === 1 ? 'person is' : 'people are'} at their target
-              with orders still arriving
-            </div>
-            {atTarget.map((s) => s.n).join(', ')}. Anything else needing{' '}
+        <Banner tone="warning" title={<>{atTarget.length} {atTarget.length === 1 ? 'person is' : 'people are'} at their target
+              with orders still arriving</>}>{atTarget.map((s) => s.n).join(', ')}. Anything else needing{' '}
             {stagesAffected.map(stageName).join(' or ')} today becomes an exception.
-            <div className="bs">
+            <div className="mt-1 text-small">
               Raising a target or bringing someone in clears it prospectively — it does not re-place
               what already failed.
-            </div>
-          </div>
-        </div>
+            </div></Banner>
       ) : null}
 
       <Card padded>
@@ -151,41 +144,39 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
             </div>
           ) : null}
         </div>
-        <div className="tsc">
-          <MatrixTable label="Availability today">
-            <thead>
-              <tr>
-                <Th className="text-left">Staff</Th>
-                <Th className="text-left">Departments</Th>
-                <Th num>Target</Th>
-                <Th num>Load</Th>
-                <Th num>Room</Th>
-                <Th className="text-left">Status</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rostered.map((s) => {
-                const total = loadOf(loads, s.id)
-                return (
-                  <tr key={s.id}>
-                    <td>
-                      <b>{s.n}</b>
-                    </td>
-                    <td className="gr">{s.dep.map(stageName).join(', ')}</td>
-                    <td className="n">{s.cap}</td>
-                    <td className="n">{total}</td>
-                    <td className={`n ${total >= s.cap ? 'bad' : ''}`}>
-                      {Math.max(0, s.cap - total)}
-                    </td>
-                    <td>
-                      <Chip kind={labelOf(AVAIL, availOf(s))[1]}>{labelOf(AVAIL, availOf(s))[0]}</Chip>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </MatrixTable>
-        </div>
+        <MatrixTable label="Availability today">
+          <thead>
+            <tr>
+              <Th className="text-left">Staff</Th>
+              <Th className="text-left">Departments</Th>
+              <Th num>Target</Th>
+              <Th num>Load</Th>
+              <Th num>Room</Th>
+              <Th className="text-left">Status</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {rostered.map((s) => {
+              const total = loadOf(loads, s.id)
+              return (
+                <tr key={s.id}>
+                  <td>
+                    <b>{s.n}</b>
+                  </td>
+                  <td className="gr">{s.dep.map(stageName).join(', ')}</td>
+                  <td className="n">{s.cap}</td>
+                  <td className="n">{total}</td>
+                  <td className={`n ${total >= s.cap ? 'bad' : ''}`}>
+                    {Math.max(0, s.cap - total)}
+                  </td>
+                  <td>
+                    <Chip kind={labelOf(AVAIL, availOf(s))[1]}>{labelOf(AVAIL, availOf(s))[0]}</Chip>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </MatrixTable>
       </Card>
     </>
   )

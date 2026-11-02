@@ -16,6 +16,7 @@ import { LevelPeople } from '@/features/production/assignment/LevelPeople'
 import { gapWhere, gapsSentence, levelsNoticeTitle } from '@/features/production/assignment/levelsText'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Note } from '@/shared/ui/Layout'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 export function LevelsTab() {
   const staff = useStaff()
@@ -164,25 +165,25 @@ export function LevelsTab() {
 
   return (
     <>
-      <div className="fbar" role="group" aria-label="Levels">
+      <FilterBar label="Levels" facets={<>
         {levels.map((l) => (
           <Pill key={l.id} on={l.id === level.id} count={onLevel(l.id).length} onClick={() => select(l.id)}>
             {l.n}
           </Pill>
         ))}
-        <div className="sp">
+        <>
           <Btn size="sm" onClick={() => { lv.addLevel(); toast('Level added — it covers nothing until you say what') }}>
             ＋ New level
           </Btn>
-        </div>
-      </div>
+        </>
+      </>} />
 
       {covExc.length || gaps.length || moves.length ? (
         <Banner
-          kind={covExc.length ? 'r' : 'd'}
-          icon="⚑"
+          tone={covExc.length ? 'warning' : 'danger'}
+         
           title={levelsNoticeTitle(covExc.length, gaps.length, moves.length)}
-          actions={
+          action={
             <>
               {gaps.some((g) => g.kind === 'place') ? (
                 <Btn variant="outline" size="sm" onClick={() => showGaps('place')}>

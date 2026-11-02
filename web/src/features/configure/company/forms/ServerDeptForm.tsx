@@ -49,7 +49,7 @@ export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string
     >
       <FormAlert alert={alert} bottom={14} />
       {refused ? (
-        <Banner kind="b" icon="◔" margin="0 0 14px">
+        <Banner tone="info" margin="0 0 14px">
           {refused}
         </Banner>
       ) : null}
@@ -85,7 +85,7 @@ export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string
         </Field>
       </Fields>
       {d ? (
-        <Banner kind="b" icon="◔" margin="16px 0 0">
+        <Banner tone="info" margin="16px 0 0">
           <span className="text-small">
             <b>{d.people} people</b> belong to {stageName(d.name)}.
           </span>

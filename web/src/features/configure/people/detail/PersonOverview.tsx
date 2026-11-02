@@ -171,7 +171,7 @@ export function PersonOverview({
               <span />
             </div>
           ) : emergency.kind === 'none' ? (
-            <Banner kind="r" icon="⚠" top={12}>
+            <Banner tone="warning" top={12}>
               <b>No emergency contact on record.</b> This is the field nobody misses until the day it
               is needed.
             </Banner>

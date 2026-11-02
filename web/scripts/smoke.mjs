@@ -130,6 +130,15 @@ for (const route of routes) {
     await page.evaluate(() => document.body.classList.remove('dark'))
     await page.setViewportSize({ width: 420, height: 900 })
     await audit(page, route, '420px')
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    if (sideways > 0) problems.push(`${route} 420px scrolls sideways by ${sideways}px`)
+    if (route === '/orders') {
+      const pipe = page.getByRole('group', { name: 'Filter by stage' })
+      const tiles = await pipe.getByRole('button').count()
+      if (tiles < 7) problems.push(`${route} 420px shows ${tiles} stage tiles, not the pipeline`)
+      const own = await pipe.evaluate((el) => el.scrollWidth > el.clientWidth && el.getBoundingClientRect().right <= innerWidth)
+      if (!own) problems.push(`${route} 420px pipeline does not scroll in its own box`)
+    }
   } catch (e) {
     problems.push(`${route} failed :: ${e.message.split('\n')[0]}`)
     console.log(route.padEnd(14) + 'FAILED')

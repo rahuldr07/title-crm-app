@@ -123,7 +123,7 @@ function NewLoan() {
               </div>
 
               {!policy.ok && !form.formState.errors.amt ? (
-                <Banner kind="d" icon="⚑" top={16}>
+                <Banner tone="danger" top={16}>
                   {policy.reason}
                 </Banner>
               ) : null}

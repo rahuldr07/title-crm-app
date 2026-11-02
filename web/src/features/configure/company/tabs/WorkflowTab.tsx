@@ -154,7 +154,7 @@ export function WorkflowTab() {
               </Note>
             ) : null}
 
-            <Banner kind="b" icon="⚑" title="A status in use cannot be deleted" top={16}>
+            <Banner tone="info" title="A status in use cannot be deleted" top={16}>
               Deleting a status that live orders point at would orphan them, so the delete is refused
               with a count rather than allowed.
             </Banner>
@@ -167,40 +167,38 @@ export function WorkflowTab() {
               everywhere.
               {server ? ' Names of order statuses belong to the server while it is connected: change them on the Stages tab.' : ''}
             </Note>
-            <div className="tsc">
-              <MatrixTable label="Names used across the product">
-                <thead>
-                  <tr>
-                    <Th>Concept</Th>
-                    <Th>Display name</Th>
-                    <Th>Short code</Th>
-                    <Th>Used on</Th>
+            <MatrixTable label="Names used across the product">
+              <thead>
+                <tr>
+                  <Th>Concept</Th>
+                  <Th>Display name</Th>
+                  <Th>Short code</Th>
+                  <Th>Used on</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {naming.map((r) => (
+                  <tr key={r.concept}>
+                    <td>{r.concept}</td>
+                    <td>
+                      <Input
+                        style={{ maxWidth: 190 }}
+                        label={`Display name for ${r.concept}`}
+                        disabled={server && r.status !== null}
+                        defaultValue={r.name}
+                        key={`${r.concept}-${r.name}`}
+                        onBlur={(e) => refuse(setNaming(me, r.concept, e.target.value))}
+                      />
+                    </td>
+                    <td className="mono">{r.short}</td>
+                    <td className="gr">{r.used}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {naming.map((r) => (
-                    <tr key={r.concept}>
-                      <td>{r.concept}</td>
-                      <td>
-                        <Input
-                          style={{ maxWidth: 190 }}
-                          label={`Display name for ${r.concept}`}
-                          disabled={server && r.status !== null}
-                          defaultValue={r.name}
-                          key={`${r.concept}-${r.name}`}
-                          onBlur={(e) => refuse(setNaming(me, r.concept, e.target.value))}
-                        />
-                      </td>
-                      <td className="mono">{r.short}</td>
-                      <td className="gr">{r.used}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </MatrixTable>
-            </div>
+                ))}
+              </tbody>
+            </MatrixTable>
             <Banner
-              kind="r"
-              icon="⚑"
+              tone="warning"
+             
               title={'“Sent” and “Completed” were two names for one thing'}
               top={16}
             >

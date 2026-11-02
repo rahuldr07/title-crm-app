@@ -100,8 +100,8 @@ export function QcScoringConfig() {
         </div>
         {off.length ? (
           <Banner
-            kind="r"
-            icon="⚠"
+            tone="warning"
+           
             title={`${off.length} rule${off.length === 1 ? ' is' : 's are'} off, and each has a cost`}
             top={14}
           >
@@ -110,7 +110,7 @@ export function QcScoringConfig() {
         ) : null}
       </Card>
 
-      <Banner kind="r" icon="★" title="Worth deciding what a rating is for" top={18}>
+      <Banner tone="warning" title="Worth deciding what a rating is for" top={18}>
         Today it is 67% coverage and almost every score is a 5, which means it isn't separating anyone.
         Coaching, pay, or a filing requirement — the answer changes whether the person rated should see it,
         and whether raters will ever give a 3.

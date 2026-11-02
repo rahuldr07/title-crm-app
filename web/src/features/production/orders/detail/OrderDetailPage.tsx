@@ -161,7 +161,7 @@ export default function OrderDetail() {
   const { serverMoves, moveOff, cancelOff, reopenOff, wireStatuses } = server
 
   const notOnServer = (what: string): ReactNode => (
-    <Banner kind="b" icon="◔" title={`${what} are not on the server yet`}>
+    <Banner tone="info" title={`${what} are not on the server yet`}>
       They stay in the seed data, which is not this company’s, so this tab is off for a record that came from the server.
     </Banner>
   )

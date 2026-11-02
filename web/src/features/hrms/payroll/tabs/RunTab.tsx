@@ -11,6 +11,7 @@ import { bankProblem } from '@/shared/lib/forms'
 import type { Person } from '@/data/types'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { cx } from '@/shared/ui/style'
+import { Banner } from '@/shared/ui/Banner'
 
 export type PayrollTab = 'The run' | 'Register' | 'Cost and statutory' | 'Leavers'
 
@@ -51,21 +52,14 @@ export function RunTab({
 }) {
   return (
     <>
-      <div className={`bnr ${run.state === 'paid' ? 'v' : run.state === 'approved' ? 'b' : 'r'}`}>
-        <span className="bi">{run.state === 'paid' ? '✓' : '◷'}</span>
-        <div>
-          <div className="bt">
-            {month} — {stateLabel}
-          </div>
-          {stateNote}
-          {run.by && run.state !== 'draft' ? ` Approved by ${run.by}.` : ''}
-        </div>
-        {action ? (
-          <div className="ba">
-            <Btn onClick={advance}>{action[0]}</Btn>
-          </div>
-        ) : null}
-      </div>
+      <Banner
+        tone={run.state === 'paid' ? 'success' : run.state === 'approved' ? 'info' : 'warning'}
+        title={`${month} — ${stateLabel}`}
+        action={action ? <Btn onClick={advance}>{action[0]}</Btn> : undefined}
+      >
+        {stateNote}
+        {run.by && run.state !== 'draft' ? ` Approved by ${run.by}.` : ''}
+      </Banner>
 
       <Card padded top={16}>
         <Label>The month, step by step</Label>

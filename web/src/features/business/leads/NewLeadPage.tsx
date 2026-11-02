@@ -25,6 +25,7 @@ import type { Lead } from '@/data/types'
 import { ServerNewLead } from './ServerNewLead'
 import { useLeadBook } from '@/domain/leads/leadBook'
 import { blankLead, newLeadSchema, type NewLeadInput } from './newLeadSchema'
+import { Banner } from '@/shared/ui/Banner'
 
 const NOTE_STARTERS = [
   'Cold email sent — no reply yet.',
@@ -115,15 +116,7 @@ function NewLead() {
       <FormAlert alert={alert} />
 
       {dupeClient ? (
-        <div className="bnr d">
-          <span className="bi">⚑</span>
-          <div>
-            <div className="bt">{dupeClient.n} is already a client</div>
-            {(dupeClient.orders ?? 0).toLocaleString()} orders, {money(dupeClient.total ?? 0)} invoiced. Worth
-            checking before anyone cold-calls them.
-          </div>
-          <div className="ba">
-            <Btn
+        <Banner tone="danger" title={<>{dupeClient.n} is already a client</>} action={<><Btn
               variant="outline"
               size="sm"
               onClick={() =>
@@ -131,46 +124,27 @@ function NewLead() {
               }
             >
               Open the client
-            </Btn>
-          </div>
-        </div>
+            </Btn></>}>{(dupeClient.orders ?? 0).toLocaleString()} orders, {money(dupeClient.total ?? 0)} invoiced. Worth
+            checking before anyone cold-calls them.</Banner>
       ) : dupeLead ? (
-        <div className="bnr r">
-          <span className="bi">⚑</span>
-          <div>
-            <div className="bt">{dupeLead.co} is already on the leads list</div>
-            <Chip kind={labelOf(LSTATUS, dupeLead.st)[1]}>{labelOf(LSTATUS, dupeLead.st)[0]}</Chip> · owned by{' '}
-            {whoName(dupeLead.own)} · last contact {leadAge(dupeLead)} days ago.
-          </div>
-          <div className="ba">
-            <Btn
+        <Banner tone="warning" title={<>{dupeLead.co} is already on the leads list</>} action={<><Btn
               variant="outline"
               size="sm"
               onClick={() => navigate({ to: '/leads/$leadId', params: { leadId: dupeLead.id } })}
             >
               Open it
-            </Btn>
-          </div>
-        </div>
+            </Btn></>}><Chip kind={labelOf(LSTATUS, dupeLead.st)[1]}>{labelOf(LSTATUS, dupeLead.st)[0]}</Chip> · owned by{' '}
+            {whoName(dupeLead.own)} · last contact {leadAge(dupeLead)} days ago.</Banner>
       ) : null}
 
       {dupeMail && dupeMail !== dupeLead ? (
-        <div className="bnr r">
-          <span className="bi">✉</span>
-          <div>
-            <div className="bt">That email is already on {dupeMail.co}</div>
-            The same person may work at both, or this is a duplicate.
-          </div>
-          <div className="ba">
-            <Btn
+        <Banner tone="warning" title={<>That email is already on {dupeMail.co}</>} action={<><Btn
               variant="outline"
               size="sm"
               onClick={() => navigate({ to: '/leads/$leadId', params: { leadId: dupeMail.id } })}
             >
               Open it
-            </Btn>
-          </div>
-        </div>
+            </Btn></>}>The same person may work at both, or this is a duplicate.</Banner>
       ) : null}
 
       <Form

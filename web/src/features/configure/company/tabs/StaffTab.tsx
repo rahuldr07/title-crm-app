@@ -140,12 +140,12 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
 
       {clash.length ? (
         <Banner
-          kind="r"
-          icon="⚖"
+          tone="warning"
+         
           title={`${
             clash.length === 1 && clash[0] ? `${clash[0].n} sits` : `${clash.length} people sit`
           } in both Typing and ${stageName('Typing QC')}`}
-          actions={
+          action={
             <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/reports' })}>
               Review rule
             </Btn>

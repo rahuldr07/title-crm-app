@@ -127,8 +127,8 @@ function EditPerm({
 
       {p?.never ? (
         <Banner
-          kind="r"
-          icon="🔒"
+          tone="warning"
+         
           title={<span className="text-small">This one can never be granted</span>}
           margin="16px 0 0"
         >
@@ -138,8 +138,8 @@ function EditPerm({
         </Banner>
       ) : p?.sys ? (
         <Banner
-          kind="b"
-          icon="⚙"
+          tone="info"
+         
           title={<span className="text-small">Built in</span>}
           margin="16px 0 0"
         >
@@ -150,8 +150,8 @@ function EditPerm({
         </Banner>
       ) : (
         <Banner
-          kind="b"
-          icon="◔"
+          tone="info"
+         
           title={<span className="text-small">Your own permission</span>}
           margin="16px 0 0"
         >

@@ -78,8 +78,8 @@ export function ByDepartment({
 
         {thin.length ? (
           <Banner
-            kind="d"
-            icon="⚠"
+            tone="danger"
+           
             title={`${thin.map((x) => stageName(x.d)).join(' and ')} ${thin.length === 1 ? 'has' : 'have'} one person or none available`}
           >
             {thin.map((x) => `${stageName(x.d)}: ${x.staff.length} member${x.staff.length === 1 ? '' : 's'}, ${x.avail} available today.`).join(' ')}{' '}
@@ -218,7 +218,7 @@ export function ByDepartment({
       />
 
       {r.avail <= 1 ? (
-        <Banner kind="d" icon="⚠" title={`${r.avail ? 'One person' : 'Nobody'} available in ${stageName(r.d)}`}>
+        <Banner tone="danger" title={`${r.avail ? 'One person' : 'Nobody'} available in ${stageName(r.d)}`}>
           {r.staff.map((s) => `${s.n} — ${labelOf(AVAIL, s.avail)[0].toLowerCase()}`).join(', ')}.{' '}
           {r.avail ? 'If they are away, this stage stops.' : 'Anything needing this stage today has nowhere to go.'}
         </Banner>

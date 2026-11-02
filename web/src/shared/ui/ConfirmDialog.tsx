@@ -80,7 +80,7 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
           </div>
           {fault ? (
             <div role="alert">
-              <Banner kind="d" icon="⚑">
+              <Banner tone="danger">
                 {fault}
               </Banner>
             </div>

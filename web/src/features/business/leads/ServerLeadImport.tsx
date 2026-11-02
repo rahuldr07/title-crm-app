@@ -35,7 +35,7 @@ export function LeadImport({ onCancel, onDone }: { onCancel: () => void; onDone:
     <div>
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
@@ -57,10 +57,10 @@ export function LeadImport({ onCancel, onDone }: { onCancel: () => void; onDone:
         </Field>
       </Fields>
       {report ? (
-        <Banner kind={report.problems.length ? 'd' : 'v'} icon={report.problems.length ? '⚑' : '✓'} margin="12px 0 0">
+        <Banner tone={report.problems.length ? 'danger' : 'success'} margin="12px 0 0">
           <div role="status">{reportText(report)}</div>
           {report.problems.slice(0, 12).map((p) => (
-            <div className="bs" key={p.row}>
+            <div className="mt-1 text-small" key={p.row}>
               {problemLine(p)}
             </div>
           ))}

@@ -28,7 +28,7 @@ export function ServerMyPayslips() {
     return (
       <>
         <PageHead title="My payslips" />
-        <Banner kind="d" icon="⚑" title="Your payslips could not be read from the server">
+        <Banner tone="danger" title="Your payslips could not be read from the server">
           Reload to try again.
         </Banner>
       </>

@@ -57,9 +57,7 @@ export function useNotifications() {
           </Note>
         </>
       ) : (
-        <div className="empty py-6.5 px-2.5">
-          <Empty icon="✓">Nothing needs your attention.</Empty>
-        </div>
+        <Empty icon="✓">Nothing needs your attention.</Empty>
       ),
     })
 

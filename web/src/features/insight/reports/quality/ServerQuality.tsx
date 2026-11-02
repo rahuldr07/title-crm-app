@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Banner, Empty } from '@/shared/ui/Banner'
+import { Banner, Empty, Refusal } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -65,9 +65,7 @@ export function ServerQuality() {
   if (!caps.view)
     return (
       <Card padded>
-        <Banner kind="r" icon="⚿" title="Team quality is not shown to this account" margin={0}>
-          It needs the “quality.view” capability, and the server has not given it to your account. A company admin can change that.
-        </Banner>
+        <Refusal cap="quality.view" what="see team quality" who="The server has not given it to your account. A company admin can change that." />
       </Card>
     )
 
@@ -81,7 +79,7 @@ export function ServerQuality() {
     <>
       <Seg label="Period" style={{ marginBottom: 14 }} value={span} onChange={setSpan} options={SPANS} />
       {stats.isError ? (
-        <Banner kind="d" icon="⚑" title="The quality figures could not be read from the server">
+        <Banner tone="danger" title="The quality figures could not be read from the server">
           Reload to try again.
         </Banner>
       ) : stats.isPending ? (
@@ -89,7 +87,7 @@ export function ServerQuality() {
       ) : (
         <>
           {data && data.unread.length ? (
-            <Banner kind="r" icon="◔" title="Some figures could not be read">
+            <Banner tone="warning" title="Some figures could not be read">
               {data.unread.join(', ')} did not load, so those tables are left out.
             </Banner>
           ) : null}
@@ -112,9 +110,7 @@ export function ServerQuality() {
                     <h2>By department</h2>
                     <div className="r gr text-small">the work stage that was rated</div>
                   </div>
-                  <div className="tsc">
-                    <Table label="Quality by department" first="Stage" rows={data.departments} name={(id) => STAGE_TITLE[id] ?? id} />
-                  </div>
+                  <Table label="Quality by department" first="Stage" rows={data.departments} name={(id) => STAGE_TITLE[id] ?? id} />
                 </Card>
               ) : null}
               {data?.people ? (
@@ -123,9 +119,7 @@ export function ServerQuality() {
                     <h2>By person</h2>
                     <div className="r gr text-small">{people.length} rated</div>
                   </div>
-                  <div className="tsc">
-                    <Table label="Quality by person" first="Staff" rows={[...people].sort((a, b) => b.count - a.count)} name={nameOfPerson} />
-                  </div>
+                  <Table label="Quality by person" first="Staff" rows={[...people].sort((a, b) => b.count - a.count)} name={nameOfPerson} />
                 </Card>
               ) : null}
               {data?.clients ? (
@@ -133,9 +127,7 @@ export function ServerQuality() {
                   <div className="ch">
                     <h2>By client</h2>
                   </div>
-                  <div className="tsc">
-                    <Table label="Quality by client" first="Client" rows={[...data.clients].sort((a, b) => b.count - a.count)} name={nameOfClient} />
-                  </div>
+                  <Table label="Quality by client" first="Client" rows={[...data.clients].sort((a, b) => b.count - a.count)} name={nameOfClient} />
                 </Card>
               ) : null}
             </>

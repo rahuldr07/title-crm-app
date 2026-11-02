@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { cx } from '@/shared/ui/style'
+import { Banner } from '@/shared/ui/Banner'
 
 export interface FocusCard {
   key: string
@@ -62,17 +63,8 @@ export function FocusHead({
   onBack: () => void
 }) {
   return (
-    <div className="bnr b mt-3.5">
-      <span className="bi">▤</span>
-      <div>
-        <div className="bt">{title}</div>
-        {children ? <div className="bs">{children}</div> : null}
-      </div>
-      <div className="ba">
-        <Btn variant="outline" size="sm" onClick={onBack}>
+    <Banner tone="info" className="mt-3.5" title={<>{title}</>} action={<><Btn variant="outline" size="sm" onClick={onBack}>
           Back to the report
-        </Btn>
-      </div>
-    </div>
+        </Btn></>}>{children ? <div className="mt-1 text-small">{children}</div> : null}</Banner>
   )
 }

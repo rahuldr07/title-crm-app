@@ -358,8 +358,8 @@ export default function MyWork() {
 
         {risky.length ? (
           <Banner
-            kind="d"
-            icon="⚑"
+            tone="danger"
+           
             top={16}
             title={`${risky.length} of yours ${risky.length === 1 ? 'is' : 'are'} behind where they should be`}
           >

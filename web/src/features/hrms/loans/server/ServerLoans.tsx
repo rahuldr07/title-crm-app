@@ -24,7 +24,7 @@ function Why({ title, onSend, onCancel }: { title: string; onSend: (note: string
     <div>
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
@@ -127,12 +127,12 @@ export function ServerLoans() {
         }
       />
       {book.noRecord ? (
-        <Banner kind="r" icon="◷" title="Your account has no staff record">
+        <Banner tone="warning" title="Your account has no staff record">
           Loans belong to a staff record. A company admin can link one under Company, Staff.
         </Banner>
       ) : null}
       {book.unread.length ? (
-        <Banner kind="d" icon="⚑" title="Part of loans could not be read from the server">
+        <Banner tone="danger" title="Part of loans could not be read from the server">
           {book.unread.join(', ')}. Reload to try again.
         </Banner>
       ) : null}

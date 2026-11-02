@@ -246,7 +246,7 @@ export function ServerLeadDetail() {
       />
 
       {lead.status === 'won' ? (
-        <Banner kind="v" icon="✓" title="Won — this lead is now a client">
+        <Banner tone="success" title="Won — this lead is now a client">
           {client ? (
             <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/clients/$clientCode', params: { clientCode: client.n } })}>
               Open {client.n}
@@ -256,11 +256,11 @@ export function ServerLeadDetail() {
           )}
         </Banner>
       ) : lead.status === 'lost' ? (
-        <Banner kind="d" icon="⚑" title="Lost">
+        <Banner tone="danger" title="Lost">
           {lead.lost_reason ?? 'No reason recorded.'}
         </Banner>
       ) : lead.needs_follow_up ? (
-        <Banner kind="r" icon="◷" title={lead.flagged ? 'Flagged for follow-up' : `No contact for ${idleText(lead.days_idle)}`}>
+        <Banner tone="warning" title={lead.flagged ? 'Flagged for follow-up' : `No contact for ${idleText(lead.days_idle)}`}>
           {lead.next_follow_up_on ? `Follow-up date ${lead.next_follow_up_on}. ` : ''}Add a note once you have been in touch.
         </Banner>
       ) : null}

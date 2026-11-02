@@ -23,6 +23,7 @@ import type { WireInvoice } from '@/domain/invoices/invoices.api'
 import { InvoiceDetailModal } from './ServerInvoiceDetail'
 import { CreditForm, DraftForm, IssueForm, PayForm, VoidForm } from './ServerInvoiceForms'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 const TABS = ['Invoices', 'Unbilled', 'Client × month'] as const
 type Tab = (typeof TABS)[number]
@@ -96,12 +97,12 @@ export function ServerInvoicing() {
         }
       />
       {unread.length ? (
-        <Banner kind="r" icon="◔" title="Part of the billing book could not be read">
+        <Banner tone="warning" title="Part of the billing book could not be read">
           {unread.map((s) => (s === 'invoices' ? 'The invoices' : s === 'unbilled' ? 'The unbilled orders' : 'The client × month grid')).join(', ')} did not load, so that part is left out and changes are off where they depend on it. Reload to try again.
         </Banner>
       ) : null}
       {manage && !unread.length ? (
-        <Banner kind="b" icon="◔">
+        <Banner tone="info">
           {manage}
         </Banner>
       ) : null}
@@ -117,7 +118,7 @@ export function ServerInvoicing() {
       <Tabs tabs={[...TABS]} value={tab} onChange={setTab}>
         {tab === 'Invoices' ? (
           <>
-            <div className="fbar">
+            <FilterBar facets={<>
               <Combobox
                 label="Filter by client"
                 style={{ minWidth: 170 }}
@@ -138,13 +139,13 @@ export function ServerInvoicing() {
                 </Pill>
               ))}
               {filter !== NO_FILTER && (filter.client !== 'all' || filter.month !== 'all' || filter.status !== 'all') ? (
-                <div className="sp">
+                <>
                   <Btn variant="outline" size="sm" onClick={() => setFilter(NO_FILTER)}>
                     Clear filters
                   </Btn>
-                </div>
+                </>
               ) : null}
-            </div>
+            </>} />
             {loading ? (
               <Card padded>Loading the invoices.</Card>
             ) : (
@@ -197,7 +198,7 @@ export function ServerInvoicing() {
 
         {tab === 'Unbilled' ? (
           unread.includes('unbilled') ? (
-            <Banner kind="d" icon="⚑">
+            <Banner tone="danger">
               The unbilled orders could not be read from the server.
             </Banner>
           ) : groups.length ? (
@@ -249,61 +250,58 @@ export function ServerInvoicing() {
 
         {tab === 'Client × month' ? (
           unread.includes('matrix') || !data?.matrix ? (
-            <Banner kind="d" icon="⚑">
+            <Banner tone="danger">
               The client × month grid could not be read from the server.
             </Banner>
           ) : data.matrix.clients.length ? (
             <Card>
-              <div className="tsc">
-                <MatrixTable label="Invoiced by client and month" min={220 + data.matrix.months.length * 110}>
-                  <thead>
-                    <tr>
-                      <Th>Client</Th>
-                      {data.matrix.months.map((m) => (
-                        <Th key={m} num>
-                          {m}
-                        </Th>
-                      ))}
-                      <Th num>Total</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.matrix.clients.map((c) => (
-                      <tr key={c.client_id}>
-                        <td>
-                          <b>{c.name}</b>
-                          <div className="s gr">{c.code}</div>
-                        </td>
-                        {data.matrix!.months.map((m) => {
-                          const cell = cellOf(data.matrix!, c.client_id, m)
-                          return (
-                            <td className="n" key={m}>
-                              {cell ? (
-                                <>
-                                  {usd(cell.amount)}
-                                  <div className="s gr">{cell.invoices} invoice{cell.invoices === 1 ? '' : 's'}</div>
-                                </>
-                              ) : (
-                                <span className="gr">—</span>
-                              )}
-                            </td>
-                          )
-                        })}
-                        <td className="tot">{usd(c.total)}</td>
-                      </tr>
+              <MatrixTable
+                  label="Invoiced by client and month"
+                  min={220 + data.matrix.months.length * 110}
+                  footer={[
+                    'Everyone',
+                    ...data.matrix.months.map((m) => usd(data.matrix!.month_totals[m] ?? '0.00')),
+                    usd(data.matrix.grand_total),
+                  ]}
+                >
+                <thead>
+                  <tr>
+                    <Th>Client</Th>
+                    {data.matrix.months.map((m) => (
+                      <Th key={m} num>
+                        {m}
+                      </Th>
                     ))}
-                    <tr>
-                      <td className="font-bold">Everyone</td>
-                      {data.matrix.months.map((m) => (
-                        <td className="tot" key={m}>
-                          {usd(data.matrix!.month_totals[m] ?? '0.00')}
-                        </td>
-                      ))}
-                      <td className="tot">{usd(data.matrix.grand_total)}</td>
+                    <Th num>Total</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.matrix.clients.map((c) => (
+                    <tr key={c.client_id}>
+                      <td>
+                        <b>{c.name}</b>
+                        <div className="s gr">{c.code}</div>
+                      </td>
+                      {data.matrix!.months.map((m) => {
+                        const cell = cellOf(data.matrix!, c.client_id, m)
+                        return (
+                          <td className="n" key={m}>
+                            {cell ? (
+                              <>
+                                {usd(cell.amount)}
+                                <div className="s gr">{cell.invoices} invoice{cell.invoices === 1 ? '' : 's'}</div>
+                              </>
+                            ) : (
+                              <span className="gr">—</span>
+                            )}
+                          </td>
+                        )
+                      })}
+                      <td className="tot">{usd(c.total)}</td>
                     </tr>
-                  </tbody>
-                </MatrixTable>
-              </div>
+                  ))}
+                </tbody>
+              </MatrixTable>
             </Card>
           ) : (
             <Card>

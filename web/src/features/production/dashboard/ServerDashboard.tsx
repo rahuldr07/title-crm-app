@@ -68,7 +68,7 @@ export function ServerDashboard() {
       />
 
       {unread || !d ? (
-        <Banner kind="d" icon="⚑" title="The dashboard could not be read from the server">
+        <Banner tone="danger" title="The dashboard could not be read from the server">
           Reload to try again. The figures below are left out rather than guessed.
         </Banner>
       ) : (

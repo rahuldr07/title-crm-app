@@ -93,14 +93,14 @@ export function EntryForm({
       </div>
 
       {after < 0 ? (
-        <Banner kind="d" icon="⚑" margin="10px 0 0">
+        <Banner tone="danger" margin="10px 0 0">
           <b>That would take the box below zero.</b> Either the float needs topping up first, or an
           earlier entry is wrong.
         </Banner>
       ) : null}
 
       {kind === 'debit' && amt > cfg.limit ? (
-        <Banner kind="r" icon="⚠" margin="10px 0 0">
+        <Banner tone="warning" margin="10px 0 0">
           Above the {inr(cfg.limit)} cash ceiling. This should go by bank transfer against an
           invoice, so there is a second record of it.
         </Banner>

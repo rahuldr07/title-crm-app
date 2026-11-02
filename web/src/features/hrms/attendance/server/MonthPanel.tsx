@@ -9,6 +9,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { addDays } from '@/shared/lib/ist'
 import { istToday, useDays } from '@/domain/attendance/useAttendanceServer'
 import { minutesText, monthRange, monthTotals } from '@/domain/attendance/attendance.map'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 export function MonthPanel() {
   const { toast } = useUi()
@@ -22,7 +23,7 @@ export function MonthPanel() {
   if (days.isPending) return <Note>Loading {label}.</Note>
   if (days.isError) {
     return (
-      <Banner kind="d" icon="⚑" title="The month could not be read from the server">
+      <Banner tone="danger" title="The month could not be read from the server">
         Reload to try again.
       </Banner>
     )
@@ -51,7 +52,7 @@ export function MonthPanel() {
 
   return (
     <>
-      <div className="fbar">
+      <FilterBar facets={<>
         <Btn variant="outline" size="sm" onClick={() => setAnchor(addDays(first, -1))}>
           ← Earlier
         </Btn>
@@ -62,7 +63,7 @@ export function MonthPanel() {
         <Btn variant="outline" size="sm" onClick={exportMonth}>
           Export
         </Btn>
-      </div>
+      </>} />
       <DataTable
         noun="people"
         min={780}

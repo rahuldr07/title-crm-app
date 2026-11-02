@@ -119,7 +119,7 @@ export function ClientForm({
       </Fields>
 
       {onServer ? (
-        <Banner kind="b" icon="◷" margin="16px 0 0">
+        <Banner tone="info" margin="16px 0 0">
           <span className="text-small">
             The server keeps the name, code, whether invoices are raised per order, and active or inactive. Email, phone, other
             payment terms and deal value stay in this browser’s seed data for now.
@@ -128,7 +128,7 @@ export function ClientForm({
       ) : null}
 
       {c && !onServer ? (
-        <Banner kind="b" icon="◔" margin="16px 0 0">
+        <Banner tone="info" margin="16px 0 0">
           <span className="text-small">
             <b>{(c.orders ?? 0).toLocaleString()} orders</b>
             {can('pricing') ? <> and <b>{money(c.total ?? 0)}</b> invoiced</> : null} to date.
@@ -137,8 +137,8 @@ export function ClientForm({
         </Banner>
       ) : c ? null : (
         <Banner
-          kind="b"
-          icon="◷"
+          tone="info"
+         
           title={<span className="text-small">Set their turnaround next</span>}
           margin="16px 0 0"
         >

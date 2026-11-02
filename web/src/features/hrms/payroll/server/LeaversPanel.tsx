@@ -86,7 +86,7 @@ function NewSettlement({ onDone, onCancel }: { onDone: (m: string) => void; onCa
     >
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
@@ -157,7 +157,7 @@ function PayForm({ id, onDone, onCancel }: { id: string; onDone: (m: string) => 
     >
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
@@ -204,7 +204,7 @@ export function LeaversPanel() {
 
   if (q.isError) {
     return (
-      <Banner kind="d" icon="⚑" title="Settlements could not be read from the server">
+      <Banner tone="danger" title="Settlements could not be read from the server">
         Reload to try again.
       </Banner>
     )

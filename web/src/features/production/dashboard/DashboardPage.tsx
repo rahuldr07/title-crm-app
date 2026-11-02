@@ -13,7 +13,7 @@ import { openExceptions, useOrders } from '@/domain/orders/orders'
 import { STAGES } from '@/data/org'
 import { fmtDate, fmtTime, iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
-import { atRiskCount, openCount, pastDue, stageCounts } from '@/domain/orders/orderCounts'
+import { atRiskCount, openCount, pastDue, countByStatus } from '@/domain/orders/orderCounts'
 import { receivedOn } from '@/domain/orders/received'
 import { curStageOf } from '@/domain/assignment/sla'
 import { ONTIMETARGET, onTime30, whereTheTimeWent, type OnTime } from '@/domain/orders/metrics'
@@ -100,7 +100,7 @@ function Dashboard() {
   const atRisk = atRiskCount()
   const open = openCount()
 
-  const counts = stageCounts(orders)
+  const counts = countByStatus(orders)
   const shown = pipe ? orders.filter((o) => o.stt === pipe) : overdue
 
   const history = useDeliveries()

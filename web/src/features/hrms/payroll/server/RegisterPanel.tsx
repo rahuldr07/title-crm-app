@@ -17,7 +17,7 @@ export function RegisterPanel({ run }: { run: WireRun }) {
   const q = usePayrollRegister(run.id)
   if (q.isError) {
     return (
-      <Banner kind="d" icon="⚑" title="The register could not be read from the server">
+      <Banner tone="danger" title="The register could not be read from the server">
         Reload to try again.
       </Banner>
     )
@@ -57,17 +57,17 @@ export function RegisterPanel({ run }: { run: WireRun }) {
             { raw: <div className="v mono ok font-[650]">{rupees(x.net)}</div>, sort: num(x.net) },
           ],
         }))}
-        foot={[
-          { raw: <div className="v font-bold">Total</div> },
-          {},
-          { v: num(t.lop_days), mono: true },
-          { raw: <div className="v mono font-bold">{rupees(t.gross)}</div> },
-          { v: rupees(t.pf_employee), mono: true },
-          { v: rupees(t.professional_tax), mono: true },
-          { v: rupees(t.esi_employee), mono: true },
-          { v: rupees(t.tds), mono: true },
-          { v: rupees(t.other_deductions), mono: true },
-          { raw: <div className="v mono ok font-bold">{rupees(t.net)}</div> },
+        footer={[
+          'Total',
+          null,
+          num(t.lop_days),
+          rupees(t.gross),
+          rupees(t.pf_employee),
+          rupees(t.professional_tax),
+          rupees(t.esi_employee),
+          rupees(t.tds),
+          rupees(t.other_deductions),
+          rupees(t.net),
         ]}
         emptyText="Nobody has a salary on record, so there is no one to pay this month. Set a CTC on someone’s staff record and they appear in the register from the next run."
       />

@@ -16,6 +16,7 @@ import { followUpCount, isStale, lastTouch, leadAge, needsFollowUp, staleness, u
 import { Note } from '@/shared/ui/Layout'
 import { ServerLeads } from './ServerLeads'
 import { useLeadBook } from '@/domain/leads/leadBook'
+import { Banner } from '@/shared/ui/Banner'
 
 const COLS = [
   { l: 'Company', w: 210 },
@@ -127,25 +128,14 @@ function Leads() {
       />
 
       {fu ? (
-        <div className="bnr r">
-          <span className="bi">◷</span>
-          <div>
-            <div className="bt">
-              {fu} lead{fu === 1 ? '' : 's'} need{fu === 1 ? 's' : ''} following up
-            </div>
-            {flagged} flagged by hand, and {quiet} that {quiet === 1 ? 'has' : 'have'} simply gone
+        <Banner tone="warning" title={<>{fu} lead{fu === 1 ? '' : 's'} need{fu === 1 ? 's' : ''} following up</>} action={<><Btn variant="outline" size="sm" onClick={() => setPill('follow')}>
+              Show them
+            </Btn></>}>{flagged} flagged by hand, and {quiet} that {quiet === 1 ? 'has' : 'have'} simply gone
             quiet — no contact in over {STALE_WARN} days.
-            <div className="bs">
+            <div className="mt-1 text-small">
               There are no due dates to keep up to date. A lead goes amber on its own once it has been
               left long enough.
-            </div>
-          </div>
-          <div className="ba">
-            <Btn variant="outline" size="sm" onClick={() => setPill('follow')}>
-              Show them
-            </Btn>
-          </div>
-        </div>
+            </div></Banner>
       ) : null}
 
       <DataTable

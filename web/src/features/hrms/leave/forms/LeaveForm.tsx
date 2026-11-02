@@ -14,6 +14,8 @@ import { whoName } from '@/domain/people/roster'
 import { now } from '@/shared/lib/clock'
 import { fmtDate, midnight, parseIso, toIst, TZ2 } from '@/shared/lib/format'
 import { leaveSchema, leaveSpan } from './leaveSchema'
+import { NOTE_TONE } from '@/features/hrms/leave/noteTone'
+import { Banner } from '@/shared/ui/Banner'
 
 const LENGTHS = Array.from({ length: 30 }, (_, i) => i + 1)
 
@@ -26,14 +28,9 @@ function NoteBanner({ note }: { note: Note }) {
     )
   }
   return (
-    <div className={`bnr ${note.kind} mt-0 mb-2.5 mx-0`}>
-      <span className="bi">{note.kind === 'v' ? '✓' : note.kind === 'd' ? '⚑' : '◷'}</span>
-      <div>
-        {note.title ? <b>{note.title}</b> : null}
+    <Banner tone={NOTE_TONE[note.kind]} className="mt-0 mb-2.5 mx-0">{note.title ? <b>{note.title}</b> : null}
         {note.title ? ' ' : null}
-        {note.body}
-      </div>
-    </div>
+        {note.body}</Banner>
   )
 }
 

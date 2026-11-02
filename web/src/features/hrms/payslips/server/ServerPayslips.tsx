@@ -24,6 +24,7 @@ import type { WireRun, WireSlipSummary } from '@/domain/payroll/payroll.api'
 import { fmtDate } from '@/shared/lib/format'
 import { dayDate, istDay } from '@/shared/lib/ist'
 import { downloadPayslip } from './downloads'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 const TABS = ['This month', 'One person'] as const
 type Tab = (typeof TABS)[number]
@@ -89,13 +90,13 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
 
   return (
     <>
-      <div className="fbar" role="group" aria-label="Month">
+      <FilterBar label="Month" facets={<>
         {published.map((r) => (
           <Pill key={r.id} on={month === r.month} onClick={() => setMonth(r.month)}>
             {monthName(r.month)} <Chip kind="v">Published</Chip>
           </Pill>
         ))}
-      </div>
+      </>} />
       {!run ? (
         <Card padded>
           <Note margin={0}>No payslips are out yet. They are produced when a run is published, and showing a draft to anyone would be worse than showing nothing.</Note>
@@ -113,17 +114,17 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
             <Kpi title="With a deduction for unpaid days" value={<span className={withLop.length ? 'warn' : 'ok'}>{withLop.length}</span>} tone={withLop.length ? 'warn' : undefined} detail="the ones people query" icon="›" hint="Filter the list to just these" onClick={() => setOnly('lop')} />
             <Kpi title="Published" value={<span className="text-h3">{run.published_at ? fmtDate(dayDate(istDay(new Date(run.published_at)))) : '—'}</span>} detail="open the run" icon="›" onClick={() => go({ to: '/payroll' })} />
           </Kpis>
-          <div className="fbar" role="group" aria-label="Which payslips">
+          <FilterBar label="Which payslips" facets={<>
             <Pill on={only === 'all'} onClick={() => setOnly('all')}>
               Everyone
             </Pill>
             <Pill on={only === 'lop'} onClick={() => setOnly('lop')}>
               With a deduction — {withLop.length}
             </Pill>
-            <div className="sp">
+            <>
               <Input className={inBar} type="search" placeholder="Find a person or department" label="Find a payslip" value={query} onChange={(e) => setQuery(e.target.value)} />
-            </div>
-          </div>
+            </>
+          </>} />
           <DataTable
             noun="payslips"
             min={860}
@@ -202,7 +203,7 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
                 { raw: <Download run={r.run} who={r.slip} name={monthName(r.run.month)} /> },
               ],
             }))}
-            foot={[{ raw: <div className="v font-bold">Total of these months</div> }, { raw: <div className="v mono font-bold">{rupees(String(sum.gross))}</div> }, { v: rupees(String(sum.ded)), mono: true }, { raw: <div className="v mono ok font-bold">{rupees(String(sum.net))}</div> }]}
+            footer={['Total of these months', rupees(String(sum.gross)), rupees(String(sum.ded)), rupees(String(sum.net))]}
             emptyText="No month has been published yet, so there is nothing to send."
           />
         </>
@@ -229,7 +230,7 @@ export function ServerPayslips() {
     return (
       <>
         <PageHead title="Payslips" />
-        <Banner kind="d" icon="⚑" title="Pay runs could not be read from the server">
+        <Banner tone="danger" title="Pay runs could not be read from the server">
           Reload to try again.
         </Banner>
       </>

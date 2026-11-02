@@ -32,6 +32,7 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { NewOrderAside } from './NewOrderAside'
 import { NewOrderForm } from './NewOrderForm'
+import { Banner } from '@/shared/ui/Banner'
 
 function NewOrder() {
   const clients = useClients()
@@ -155,23 +156,14 @@ function NewOrder() {
         <FormAlert alert={alert} bottom={16} />
 
         {dupe ? (
-          <div className="bnr r">
-            <span className="bi">⚑</span>
-            <div>
-              <div className="bt">{f.client} already has an order on this address</div>
-              {dupe.id} — {statusName(dupe.stt)}, due {fmtDT(dupe.due)} {TZ}. Placing another may be a
-              duplicate.
-            </div>
-            <div className="ba">
-              <Btn
+          <Banner tone="warning" title={<>{f.client} already has an order on this address</>} action={<><Btn
                 variant="outline"
                 size="sm"
                 onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: dupe.id } })}
               >
                 Open it
-              </Btn>
-            </div>
-          </div>
+              </Btn></>}>{dupe.id} — {statusName(dupe.stt)}, due {fmtDT(dupe.due)} {TZ}. Placing another may be a
+              duplicate.</Banner>
         ) : null}
 
         <div className="two">

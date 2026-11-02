@@ -72,7 +72,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
         </Inline>
       </Inline>
       {refused && book.noRecord ? (
-        <Banner kind="r" icon="◷" top={12}>
+        <Banner tone="warning" top={12}>
           {refused}
         </Banner>
       ) : null}

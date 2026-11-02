@@ -66,8 +66,8 @@ function MyPerformance() {
         <PageHead title="How I’m doing" />
         <Card padded className="max-w-155">
           <Banner
-            kind="r"
-            icon="⚿"
+            tone="warning"
+           
             title="Ratings are not shown to the person rated on this account"
             margin={0}
           >

@@ -7,7 +7,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Controls'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Empty } from '@/shared/ui/Banner'
+import { Empty, Banner } from '@/shared/ui/Banner'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -122,31 +122,31 @@ export function ExceptionsTab({
   return (
     <>
       <Fault text={fault} />
-      <div className={`bnr ${exc.length ? 'r' : 'v'}`}>
-        <span className="bi">{exc.length ? '⚑' : '✓'}</span>
-        <div>
-          <div className="bt">
-            {exc.length} stage{exc.length === 1 ? '' : 's'} could not be placed
-          </div>
-          Out of {total} across {orders.length} orders. Everything else went out automatically as it
+      <Banner tone={exc.length ? 'warning' : 'success'} title={<>{exc.length} stage{exc.length === 1 ? '' : 's'} could not be placed</>} action={<><Btn variant="outline" onClick={() => onTab('Rules')}>
+            Change the rules
+          </Btn></>}>Out of {total} across {orders.length} orders. Everything else went out automatically as it
           arrived — these are the only ones waiting on a person.
-          <div className="bs">
+          <div className="mt-1 text-small">
             {stageName('Doc Req')} is not assigned here — it is an exception branch, given out only when an order
             enters it.
-          </div>
-        </div>
-        <div className="ba">
-          <Btn variant="outline" onClick={() => onTab('Rules')}>
-            Change the rules
-          </Btn>
-        </div>
-      </div>
+          </div></Banner>
 
       {deptOut.length ? (
-        <div className="bnr d">
-          <span className="bi">⚠</span>
-          <div>
-            <div className="bt">{deptOut.map(stageName).join(' and ')} has nobody available today</div>
+        <Banner
+          tone="danger"
+          title={`${deptOut.map(stageName).join(' and ')} has nobody available today`}
+          action={
+            mayOpenCompany ? (
+              <Btn
+                variant="outline"
+                size="sm"
+                onClick={() => navigate({ to: '/company', search: { tab: 'Departments' } })}
+              >
+                See departments
+              </Btn>
+            ) : undefined
+          }
+        >
             {deptOut.map((d) => {
               const members = everyone.filter((s) => s.dep.includes(d))
               const allOnLeave = members.every((s) => s.avail === 'leave')
@@ -159,20 +159,8 @@ export function ExceptionsTab({
               )
             })}
             Any order that needs it today has nowhere to go.
-            <div className="bs">This is why a department with one member is worth watching.</div>
-          </div>
-          {mayOpenCompany ? (
-            <div className="ba">
-              <Btn
-                variant="outline"
-                size="sm"
-                onClick={() => navigate({ to: '/company', search: { tab: 'Departments' } })}
-              >
-                See departments
-              </Btn>
-            </div>
-          ) : null}
-        </div>
+            <div className="mt-1 text-small">This is why a department with one member is worth watching.</div>
+        </Banner>
       ) : null}
 
       <h2 className="sec">Grouped by why — fixing the cause clears the whole group</h2>
@@ -240,7 +228,7 @@ export function ExceptionsTab({
                   }),
                 )}
                 emptyText="Every stage held for this reason has been placed. Nothing here needs a person."
-                footer={
+                below={
                   list.length > SHOWN_PER_CAUSE ? (
                     <div className="py-1.5 px-0">
                       <Btn

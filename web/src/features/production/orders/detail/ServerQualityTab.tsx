@@ -119,7 +119,7 @@ function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: R
         <>
           {fault ? (
             <div role="alert">
-              <Banner kind="d" icon="⚑" margin="0 0 8px">
+              <Banner tone="danger" margin="0 0 8px">
                 {fault}
               </Banner>
             </div>
@@ -158,17 +158,17 @@ export function ServerQualityTab({ srv }: { srv: ServerOrder }) {
 
   return (
     <>
-      <Banner kind={ratings.data && !unrated.length ? 'v' : 'r'} icon={ratings.data && !unrated.length ? '✓' : '★'} title={ratings.data && !unrated.length ? 'Rated — both worked stages scored' : 'Search and Typing are scored by whoever checks them'}>
+      <Banner tone={ratings.data && !unrated.length ? 'success' : 'warning'} title={ratings.data && !unrated.length ? 'Rated — both worked stages scored' : 'Search and Typing are scored by whoever checks them'}>
         Each worked stage is scored 1 to 5 on accuracy, completeness and formatting, by someone other than the person who did it, while its QC stage is open.{' '}
         {settings.required ? 'This company asks for a rating before an order is Sent.' : settings.required === false ? 'Ratings are not required before sending.' : ''}
-        <div className="bs">
+        <div className="mt-1 text-small">
           Scale: {QC_SCALE.map(([n, label]) => `${n} ${label}`).join(' · ')}. <b>1 is the worst outcome, 5 the best.</b> {defectLine(settings.defectAt)}
         </div>
       </Banner>
       <Card>
         <CardHead title="Rate the people on this order" actions={<span className="gr text-small">{RATED_STAGES.length} rated stages</span>} />
         {ratings.isError ? (
-          <Banner kind="d" icon="⚑" margin="12px">
+          <Banner tone="danger" margin="12px">
             The ratings could not be read from the server. Reload to try again.
           </Banner>
         ) : ratings.isPending ? (

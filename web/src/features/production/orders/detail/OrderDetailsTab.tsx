@@ -47,7 +47,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
       <Card padded>
         <Label>Order</Label>
         {locks.header || locks.findings ? (
-          <Banner kind="b" icon="◔" margin="0 0 14px">
+          <Banner tone="info" margin="0 0 14px">
             {[...new Set([locks.header, locks.findings].filter(Boolean))].join(' ')}
           </Banner>
         ) : null}
@@ -226,9 +226,9 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           </Field>
         </Fields>
         {o.flag ? (
-          <Banner kind="r" icon="◷" title="Clock paused" margin="14px 0 0">
+          <Banner tone="warning" title="Clock paused" margin="14px 0 0">
             {o.flag}
-            <div className="bs">Time waiting on the client is not counted against the SLA.</div>
+            <div className="mt-1 text-small">Time waiting on the client is not counted against the SLA.</div>
           </Banner>
         ) : null}
       </Card>
@@ -268,23 +268,23 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
 
         {plan.doomed ? (
           <Banner
-            kind="r"
-            icon="⚑"
+            tone="warning"
+           
             title="This order cannot be delivered on time"
             margin="0 0 14px"
           >
             The stages still to run need <b>{hh(plan.needs)}</b> of work and only{' '}
             <b>{plan.remaining > 0 ? hh(plan.remaining) : 'no time'}</b> remains — short by{' '}
             <b>{hh(plan.short)}</b>.
-            <div className="bs">
+            <div className="mt-1 text-small">
               Tell the client now, or move it to someone who can compress the remaining stages.
               Waiting does not make this better.
             </div>
           </Banner>
         ) : plan.behind ? (
           <Banner
-            kind="r"
-            icon="◷"
+            tone="warning"
+           
             title="Behind its internal checkpoint"
             margin="0 0 14px"
           >

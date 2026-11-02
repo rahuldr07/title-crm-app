@@ -31,42 +31,40 @@ function TurnaroundGroup({
       <div className="ch">
         <h2>By {label}</h2>
       </div>
-      <div className="tsc">
-        <MatrixTable label={`Turnaround by ${label}`} min={500}>
-          <thead>
-            <tr>
-              <Th>{label.charAt(0).toUpperCase() + label.slice(1)}</Th>
-              <Th num>Delivered</Th>
-              <Th num>On time</Th>
-              <Th num>Late</Th>
-              <Th num>Median</Th>
-              <Th num>Promise</Th>
+      <MatrixTable label={`Turnaround by ${label}`} min={500}>
+        <thead>
+          <tr>
+            <Th>{label.charAt(0).toUpperCase() + label.slice(1)}</Th>
+            <Th num>Delivered</Th>
+            <Th num>On time</Th>
+            <Th num>Late</Th>
+            <Th num>Median</Th>
+            <Th num>Promise</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {groupRows(d, by).map((g) => (
+            <tr key={g.k}>
+              <td>
+                <b>{g.k}</b>
+              </td>
+              <td className="n">{g.delivered}</td>
+              <td className={`n ${g.pct >= 95 ? 'ok' : g.pct >= 85 ? 'warn' : 'bad'}`}>{g.pct}%</td>
+              <td className={`n ${g.late ? 'warn' : 'gr'}`}>{g.late || '—'}</td>
+              <td className="n">{hh(g.med)}</td>
+              <td className="n gr">{g.promise}h</td>
             </tr>
-          </thead>
-          <tbody>
-            {groupRows(d, by).map((g) => (
-              <tr key={g.k}>
-                <td>
-                  <b>{g.k}</b>
-                </td>
-                <td className="n">{g.delivered}</td>
-                <td className={`n ${g.pct >= 95 ? 'ok' : g.pct >= 85 ? 'warn' : 'bad'}`}>{g.pct}%</td>
-                <td className={`n ${g.late ? 'warn' : 'gr'}`}>{g.late || '—'}</td>
-                <td className="n">{hh(g.med)}</td>
-                <td className="n gr">{g.promise}h</td>
-              </tr>
-            ))}
-            <tr>
-              <td className="font-bold">All</td>
-              <td className="tot">{d.length}</td>
-              <td className="tot">{pct}%</td>
-              <td className="tot">{late}</td>
-              <td className="tot">{hh(med)}</td>
-              <td className="tot">—</td>
-            </tr>
-          </tbody>
-        </MatrixTable>
-      </div>
+          ))}
+          <tr>
+            <td className="font-bold">All</td>
+            <td className="tot">{d.length}</td>
+            <td className="tot">{pct}%</td>
+            <td className="tot">{late}</td>
+            <td className="tot">{hh(med)}</td>
+            <td className="tot">—</td>
+          </tr>
+        </tbody>
+      </MatrixTable>
     </Card>
   )
 }

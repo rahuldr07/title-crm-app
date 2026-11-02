@@ -9,6 +9,7 @@ import { inBar } from '@/shared/ui/style'
 import { cursorOf, fetchSecurityLog, type Cursor } from '@/domain/auth/auth.api'
 import { KIND_FILTERS, eventName, eventTone, istInstant } from '@/domain/auth/security'
 import { AppError } from '@/shared/lib/errors'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 export function SecurityLog({ onError }: { onError: (error: unknown) => void }) {
   const [kind, setKind] = useState('')
@@ -56,7 +57,7 @@ export function SecurityLog({ onError }: { onError: (error: unknown) => void }) 
           </>
         }
       />
-      <div className="fbar mx-4 mt-3">
+      <FilterBar className="mx-4 mt-3" facets={<>
         <Select
           label="Event type"
           className={inBar}
@@ -68,7 +69,7 @@ export function SecurityLog({ onError }: { onError: (error: unknown) => void }) 
           }}
         />
         <Input label="Person on this page" className={inBar} type="search" placeholder="Filter by name or email" value={who} onChange={(e) => setWho(e.target.value)} />
-      </div>
+      </>} />
       <DataTable
         frame={false}
         loading={log.isPending}

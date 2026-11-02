@@ -7,9 +7,9 @@ export const cx = (...parts: ClassPart[]): string => parts.filter((p): p is stri
 export const inBar = 'w-auto min-w-[170px] max-[820px]:min-w-0 max-[820px]:flex-[1_1_190px] max-[560px]:basis-full'
 
 export interface Space {
-  margin?: number | string
-  top?: number
-  bottom?: number
+  margin?: number | string | undefined
+  top?: number | undefined
+  bottom?: number | undefined
 }
 
 const space = ({ margin, top, bottom }: Space): CSSProperties => ({

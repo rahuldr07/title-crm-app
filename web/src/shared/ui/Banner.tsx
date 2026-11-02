@@ -1,59 +1,114 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { cn } from '@/shared/lib/cn'
+import { Glyph } from './IntentIcon'
 import { spaced, type Space } from './style'
 
+export type Tone = 'danger' | 'warning' | 'info' | 'success'
+
+const ICON: Record<Tone, ReactNode> = {
+  danger: (
+    <Glyph>
+      <path d="M3.5 14V2M3.5 3h8l-1.6 2.7 1.6 2.8h-8" />
+    </Glyph>
+  ),
+  warning: (
+    <Glyph>
+      <path d="M8 2 14.5 13.5h-13ZM8 6.5v3M8 11.6v.1" />
+    </Glyph>
+  ),
+  info: (
+    <Glyph>
+      <circle cx="8" cy="8" r="6.2" />
+      <path d="M8 7.4v3.6M8 5v.1" />
+    </Glyph>
+  ),
+  success: (
+    <Glyph>
+      <circle cx="8" cy="8" r="6.2" />
+      <path d="m5.4 8.2 1.8 1.8 3.4-3.6" />
+    </Glyph>
+  ),
+}
+
+export const Lock = () => (
+  <Glyph>
+    <rect x="3" y="7" width="10" height="7" rx="1.5" />
+    <path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" />
+  </Glyph>
+)
+
 export function Banner({
-  kind = 'b',
-  icon,
+  tone = 'info',
   title,
   children,
-  actions,
+  action,
+  className,
   style,
-  ...s
-}: Space & {
-  kind?: 'b' | 'v' | 'r' | 'd' | 'n'
-  icon?: string
-  title?: ReactNode
-  children?: ReactNode
-  actions?: ReactNode
-  style?: CSSProperties
+  ...rest
+}: Space &
+  Omit<ComponentProps<'div'>, 'title'> & {
+    tone?: Tone
+    title?: ReactNode
+    action?: ReactNode
+  }) {
+  const { margin, top, bottom, ...attrs } = rest
+  return (
+    <div {...attrs} className={cn(`tf-alert tf-alert--${tone} mb-4`, className)} style={spaced({ margin, top, bottom }, style)}>
+      {ICON[tone]}
+      {title ? <div className="tf-alert__title">{title}</div> : null}
+      {children ? <div className="tf-alert__description">{children}</div> : null}
+      {action ? <div className="tf-alert__action">{action}</div> : null}
+    </div>
+  )
+}
+
+export function Refusal({
+  cap,
+  what,
+  who,
+  back,
+  role = 'status',
+}: {
+  cap: string
+  what: string
+  who: ReactNode
+  back?: ReactNode
+  role?: 'status' | 'alert'
 }) {
   return (
-    <div className={`bnr ${kind}`} style={spaced(s, style)}>
-      {icon ? <span className="bi">{icon}</span> : null}
+    <div className="tf-refusal" role={role}>
+      <Lock />
+      <div className="tf-refusal__title">You can’t {what}</div>
       <div>
-        {title ? <div className="bt">{title}</div> : null}
-        {children}
+        That needs the <span className="tf-refusal__cap">{cap}</span> capability. {who}
       </div>
-      {actions ? <div className="ba">{actions}</div> : null}
+      {back ? <div className="tf-refusal__actions">{back}</div> : null}
     </div>
   )
 }
 
 export function Assumption({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="asm">
-      <span className="ai">✎</span>
-      <div>
-        <b className="at">{title}</b>
-        {children}
-      </div>
+    <div className="tf-assume">
+      <b>{title}</b>
+      {children}
     </div>
   )
 }
 
 export function Empty({
-  icon = '☰',
+  icon,
   children,
   action,
 }: {
-  icon?: string
+  icon?: ReactNode
   children: ReactNode
   action?: ReactNode
 }) {
   return (
-    <div className="empty">
-      <span className="ei">{icon}</span>
-      <p>{children}</p>
+    <div className="tf-empty">
+      {icon ? <div className="tf-empty__icon">{icon}</div> : null}
+      <p className="tf-empty__text">{children}</p>
       {action}
     </div>
   )

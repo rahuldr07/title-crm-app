@@ -25,7 +25,7 @@ export function CompOffPanel({ mineId }: { mineId: string | undefined }) {
   return (
     <>
       {hasType ? null : (
-        <Banner kind="r" icon="◷" title="No compensatory leave is set up">
+        <Banner tone="warning" title="No compensatory leave is set up">
           Working a rest day or a holiday earns nothing until a company admin adds a compensatory kind of leave under Policy.
         </Banner>
       )}

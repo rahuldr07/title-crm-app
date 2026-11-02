@@ -227,12 +227,12 @@ function Surfaces() {
         <Kpi title="Held" value="4" tone="warn" onClick={() => setPicked(!picked)} pressed={picked} hint="Filter to held orders" />
       </Kpis>
       <div className="mt-4 grid gap-3">
-        <Banner kind="b" icon="ℹ" title="Brand banner">
+        <Banner tone="info" title="Brand banner">
           A banner explains and names the fix.
         </Banner>
-        <Banner kind="v" icon="✓" title="Done" />
-        <Banner kind="r" icon="⚠" title="Warning" actions={<Btn variant="outline">Fix it</Btn>} />
-        <Banner kind="d" icon="⚑" title="Refused" />
+        <Banner tone="success" title="Done" />
+        <Banner tone="warning" title="Warning" action={<Btn variant="outline">Fix it</Btn>} />
+        <Banner tone="danger" title="Refused" />
         <Assumption title="Assumption">A note on what the screen takes for granted.</Assumption>
         <Empty action={<Btn>Add one</Btn>}>Nothing here yet, and this says why.</Empty>
       </div>

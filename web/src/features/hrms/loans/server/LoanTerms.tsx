@@ -46,7 +46,7 @@ export function ServerNewLoan() {
       <PageHead parent={{ to: '/loans', label: 'Loans & advances' }} title="New request" sub="Checked against policy by the server before it goes to whoever decides it." />
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
@@ -93,7 +93,7 @@ export function ServerNewLoan() {
                 <Note top={8}>Enter the amount and the instalment to see the limit.</Note>
               )}
               {p && !p.allowed ? (
-                <Banner kind="d" icon="⚑" top={16}>
+                <Banner tone="danger" top={16}>
                   {p.problems.map((x) => x.detail).join(' ')}
                 </Banner>
               ) : null}

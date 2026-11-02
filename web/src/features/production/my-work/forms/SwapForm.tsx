@@ -46,7 +46,7 @@ export function SwapForm({
         <Input field placeholder="Enough for whoever approves it" />
       </Field>
 
-      <Banner kind="b" icon="⇄" top={10}>
+      <Banner tone="info" top={10}>
         Agree it with them first. This sends it to your manager for approval, because it changes who
         is covering that day — not because anyone doubts you.
       </Banner>

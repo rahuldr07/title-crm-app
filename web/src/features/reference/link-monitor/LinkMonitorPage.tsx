@@ -124,19 +124,19 @@ function LinkMonitor() {
       <Fault text={fault} />
       {bad.length ? (
         <Banner
-          kind="d"
-          icon="⚑"
+          tone="danger"
+         
           title={`${bad.length} link${bad.length === 1 ? ' is' : 's are'} not working`}
         >
           Across {countiesHit} {countiesHit === 1 ? 'county' : 'counties'}. A searcher working{' '}
           {bad.length === 1 ? 'that county' : 'those counties'} is doing it without the portal.
-          <div className="bs">
+          <div className="mt-1 text-small">
             Found by the check that ran {lastRun}. Notifying{' '}
             <b>{check.notify === 'admins' ? 'company admins' : check.notify}</b>.
           </div>
         </Banner>
       ) : (
-        <Banner kind="v" icon="✓" title="Every link is working">
+        <Banner tone="success" title="Every link is working">
           Last checked {lastRun}.
         </Banner>
       )}

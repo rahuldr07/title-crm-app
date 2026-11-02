@@ -57,6 +57,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
       </SectionHead>
       <DataTable
         noun="stages"
+        density="compact"
         numbered
         min={964}
         cols={[

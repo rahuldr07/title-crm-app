@@ -129,7 +129,7 @@ function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) =
       </Fields>
 
       {k && usage ? (
-        <Banner kind="b" icon="◔" margin="16px 0 0">
+        <Banner tone="info" margin="16px 0 0">
           <b>
             {usage.held} of {counties.length}
           </b>{' '}
@@ -138,8 +138,8 @@ function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) =
         </Banner>
       ) : (
         <Banner
-          kind="b"
-          icon="◈"
+          tone="info"
+         
           title={`All ${counties.length} counties get an empty slot`}
           margin="16px 0 0"
         >

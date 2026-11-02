@@ -4,7 +4,6 @@ import { cn } from '@/shared/lib/cn'
 
 export const DropdownMenu = Menu.Root
 export const DropdownMenuTrigger = Menu.Trigger
-export const DropdownMenuRadioGroup = Menu.RadioGroup
 
 export function DropdownMenuContent({ className, ...props }: ComponentProps<typeof Menu.Content>) {
   return (
@@ -58,18 +57,5 @@ export function DropdownMenuCheckboxItem({ className, children, ...props }: Comp
       </span>
       {children}
     </Menu.CheckboxItem>
-  )
-}
-
-export function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps<typeof Menu.RadioItem>) {
-  return (
-    <Menu.RadioItem data-slot="dropdown-menu-radio-item" className={cn(item, 'relative pl-7', className)} {...props}>
-      <span className="absolute left-2.5 flex">
-        <Menu.ItemIndicator>
-          <span className="block size-1.5 rounded-full bg-current" />
-        </Menu.ItemIndicator>
-      </span>
-      {children}
-    </Menu.RadioItem>
   )
 }

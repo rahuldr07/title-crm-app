@@ -170,7 +170,7 @@ export function CountyForm({
         })}
       </div>
 
-      <Banner kind="b" icon="◷" margin="16px 0 0">
+      <Banner tone="info" margin="16px 0 0">
         <span className="text-small">
           All {linkTypes.length} are checked automatically every {check.every} days. Anything
           that stops working is reported to{' '}

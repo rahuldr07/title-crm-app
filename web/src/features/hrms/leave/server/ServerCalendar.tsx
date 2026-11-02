@@ -68,7 +68,7 @@ export function ServerCalendar() {
     return (
       <>
         <PageHead parent={{ to: '/leave', label: 'Leave' }} title="Leave calendar" />
-        <Banner kind="d" icon="⚑" title="The calendar could not be read from the server">
+        <Banner tone="danger" title="The calendar could not be read from the server">
           Reload to try again.
         </Banner>
       </>

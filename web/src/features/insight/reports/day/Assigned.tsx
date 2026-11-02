@@ -46,10 +46,10 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
       <DayPicker value={day} days={receivedDays(orders)} onChange={setDay} />
 
       <Banner
-        kind="b"
-        icon="◔"
+        tone="info"
+       
         title={`${as.length} assignments across ${ASSIGN_STAGES.length} departments — ${scope}`}
-        actions={<Btn onClick={onOpenStaff}>Per-person detail</Btn>}
+        action={<Btn onClick={onOpenStaff}>Per-person detail</Btn>}
       >
         Every order passes through each department, so one order appears once per row of stages. A person
         listed with no orders was eligible but not needed.
@@ -77,60 +77,58 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
               {stageName(d)} — {mine.length} assigned
             </SectionHead>
             <Card>
-              <div className="tsc">
-                <MatrixTable label={`${stageName(d)} assignments by person and product`} min={296 + products.length * 68}>
-                  <thead>
-                    <tr>
-                      <Th>{stageName(d)}</Th>
-                      {products.map((p) => (
-                        <Th key={p} num title={PRODUCTS.find((x) => x.id === p)?.n ?? p}>
-                          {p}
-                        </Th>
-                      ))}
-                      <Th num>Total</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ppl.map((s) => {
-                      const his = mine.filter((a) => a.who === s.id)
-                      return (
-                        <tr key={s.id} style={his.length ? undefined : { opacity: 0.62 }}>
-                          <td>
-                            <Press
-                              className="font-[650]"
-                              style={{ color: 'var(--brand)' }}
-                              onClick={() => navigate({ to: '/staff/$personId', params: { personId: s.id } })}
-                            >
-                              {s.n}
-                            </Press>
-                            {s.avail !== 'ok' ? (
-                              <>
-                                {' '}
-                                <Chip kind="r">{labelOf(AVAIL, s.avail)[0]}</Chip>
-                              </>
-                            ) : null}
-                          </td>
-                          {products.map((p) => (
-                            <td className="n" key={p} title={`${s.n} · ${p}`}>
-                              {val(his.filter((a) => a.o.pr === p).length)}
-                            </td>
-                          ))}
-                          <td className="tot">{his.length || '—'}</td>
-                        </tr>
-                      )
-                    })}
-                    <tr>
-                      <td className="font-bold">All of {stageName(d)}</td>
-                      {products.map((p) => (
-                        <td className="tot" key={p}>
-                          {mine.filter((a) => a.o.pr === p).length || '—'}
+              <MatrixTable label={`${stageName(d)} assignments by person and product`} min={296 + products.length * 68}>
+                <thead>
+                  <tr>
+                    <Th>{stageName(d)}</Th>
+                    {products.map((p) => (
+                      <Th key={p} num title={PRODUCTS.find((x) => x.id === p)?.n ?? p}>
+                        {p}
+                      </Th>
+                    ))}
+                    <Th num>Total</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ppl.map((s) => {
+                    const his = mine.filter((a) => a.who === s.id)
+                    return (
+                      <tr key={s.id} style={his.length ? undefined : { opacity: 0.62 }}>
+                        <td>
+                          <Press
+                            className="font-[650]"
+                            style={{ color: 'var(--brand)' }}
+                            onClick={() => navigate({ to: '/staff/$personId', params: { personId: s.id } })}
+                          >
+                            {s.n}
+                          </Press>
+                          {s.avail !== 'ok' ? (
+                            <>
+                              {' '}
+                              <Chip kind="r">{labelOf(AVAIL, s.avail)[0]}</Chip>
+                            </>
+                          ) : null}
                         </td>
-                      ))}
-                      <td className="tot corner">{mine.length}</td>
-                    </tr>
-                  </tbody>
-                </MatrixTable>
-              </div>
+                        {products.map((p) => (
+                          <td className="n" key={p} title={`${s.n} · ${p}`}>
+                            {val(his.filter((a) => a.o.pr === p).length)}
+                          </td>
+                        ))}
+                        <td className="tot">{his.length || '—'}</td>
+                      </tr>
+                    )
+                  })}
+                  <tr>
+                    <td className="font-bold">All of {stageName(d)}</td>
+                    {products.map((p) => (
+                      <td className="tot" key={p}>
+                        {mine.filter((a) => a.o.pr === p).length || '—'}
+                      </td>
+                    ))}
+                    <td className="tot corner">{mine.length}</td>
+                  </tr>
+                </tbody>
+              </MatrixTable>
             </Card>
           </div>
         )

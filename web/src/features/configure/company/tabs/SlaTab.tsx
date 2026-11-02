@@ -125,12 +125,12 @@ function ClientPromise() {
 
       {under.length ? (
         <Banner
-          kind="d"
-          icon="⚠"
+          tone="danger"
+         
           title={`${under.length} product${under.length === 1 ? ' is' : 's are'} promised faster than ${
             under.length === 1 ? 'it takes' : 'they take'
           }`}
-          actions={
+          action={
             <Btn variant="outline" size="sm" onClick={addRule}>
               Add a rule
             </Btn>
@@ -139,7 +139,7 @@ function ClientPromise() {
           {under.map((p) => `${p.id} (${p.n}) needs about ${p.h}h`).join(', ')} — but{' '}
           {under.length === 1 ? 'it has' : 'they have'} no rule, so{' '}
           {under.length === 1 ? 'it inherits' : 'they inherit'} the {fb.h}h fallback.
-          <div className="bs">
+          <div className="mt-1 text-small">
             Either add a rule for {under.length === 1 ? 'it' : 'them'} or accept that the due date
             will be wrong from the moment the order arrives.
           </div>

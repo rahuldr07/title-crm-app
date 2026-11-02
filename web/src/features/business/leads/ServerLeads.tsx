@@ -89,16 +89,16 @@ export function ServerLeads() {
         }
       />
       {book.unread.includes('leads') ? (
-        <Banner kind="d" icon="⚑" title="The leads could not be read from the server">
+        <Banner tone="danger" title="The leads could not be read from the server">
           Reload to try again. Changes are off until they load.
         </Banner>
       ) : null}
       {c.follow ? (
         <Banner
-          kind="r"
-          icon="◷"
+          tone="warning"
+         
           title={`${c.follow} lead${c.follow === 1 ? '' : 's'} need${c.follow === 1 ? 's' : ''} following up`}
-          actions={
+          action={
             <Btn variant="outline" size="sm" onClick={() => setPill('follow')}>
               Show them
             </Btn>

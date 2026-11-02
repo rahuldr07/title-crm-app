@@ -21,6 +21,7 @@ import { Inline, Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useHiringBook } from '@/domain/recruitment/hiringBook'
 import { ServerHiring } from './server/ServerHiring'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 const COLUMN_MIN = 168
 
@@ -155,7 +156,7 @@ function Recruitment() {
         actions={<Btn onClick={raise}>＋ New opening</Btn>}
       />
 
-      <div className="fbar" role="group" aria-label="Which role">
+      <FilterBar label="Which role" facets={<>
         <Pill on={active === 'all'} count={candidates.length} onClick={() => setJob('all')}>
           All roles
         </Pill>
@@ -170,7 +171,7 @@ function Recruitment() {
             {pillLabel(o)}
           </Pill>
         ))}
-      </div>
+      </>} />
 
       <SectionHead>The pipeline</SectionHead>
       <Card padded>

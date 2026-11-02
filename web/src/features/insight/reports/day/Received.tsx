@@ -219,70 +219,68 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
         <>
           <SectionHead>By client and stage — where every order is sitting right now</SectionHead>
           <Card>
-            <div className="tsc" tabIndex={0}>
-              <MatrixTable label="Orders by client and current stage" min={880}>
-                <thead>
-                  <tr>
-                    <Th>Client</Th>
-                    <Th num>Received</Th>
-                    {STAGES.map((c) => (
-                      <Th key={c} num>
-                        {stageName(c)}
-                      </Th>
-                    ))}
-                    <Th num>Completed</Th>
-                    <Th num>WIP</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {clients.length ? (
-                    clients.map((c) => {
-                      const mine = os.filter((o) => o.cl === c)
-                      const cd = mine.filter((o) => !stageOf(o)).length
-                      return (
-                        <tr key={c}>
-                          <td>
-                            <b>{c}</b>
-                          </td>
-                          <td className="n">{val(mine.length)}</td>
-                          {STAGES.map((st) => (
-                            <td className="n" key={st} title={`${c} — ${cell(c, st)} in ${stageName(st)}`}>
-                              {val(cell(c, st))}
-                            </td>
-                          ))}
-                          <td className="n">
-                            {cd ? <b className="mono ok">{cd}</b> : <span className="gr">—</span>}
-                          </td>
-                          <td className="tot">{mine.length - cd || '—'}</td>
-                        </tr>
-                      )
-                    })
-                  ) : (
-                    <tr>
-                      <td
-                        colSpan={STAGES.length + 4}
-                        className="gr p-5.5 text-center"
-                      >
-                        No orders received on {scope}.
-                      </td>
-                    </tr>
-                  )}
-                  {clients.length ? (
-                    <tr>
-                      <td className="font-bold">All clients</td>
-                      <td className="tot">{os.length}</td>
-                      {STAGES.map((st) => (
-                        <td className="tot" key={st}>
-                          {os.filter((o) => stageOf(o) === st).length || '—'}
+            <MatrixTable label="Orders by client and current stage" min={880}>
+              <thead>
+                <tr>
+                  <Th>Client</Th>
+                  <Th num>Received</Th>
+                  {STAGES.map((c) => (
+                    <Th key={c} num>
+                      {stageName(c)}
+                    </Th>
+                  ))}
+                  <Th num>Completed</Th>
+                  <Th num>WIP</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {clients.length ? (
+                  clients.map((c) => {
+                    const mine = os.filter((o) => o.cl === c)
+                    const cd = mine.filter((o) => !stageOf(o)).length
+                    return (
+                      <tr key={c}>
+                        <td>
+                          <b>{c}</b>
                         </td>
-                      ))}
-                      <td className="tot">{done || '—'}</td>
-                      <td className="tot corner">{wip || '—'}</td>
-                    </tr>
-                  ) : null}
-                </tbody>
-              </MatrixTable>
-            </div>
+                        <td className="n">{val(mine.length)}</td>
+                        {STAGES.map((st) => (
+                          <td className="n" key={st} title={`${c} — ${cell(c, st)} in ${stageName(st)}`}>
+                            {val(cell(c, st))}
+                          </td>
+                        ))}
+                        <td className="n">
+                          {cd ? <b className="mono ok">{cd}</b> : <span className="gr">—</span>}
+                        </td>
+                        <td className="tot">{mine.length - cd || '—'}</td>
+                      </tr>
+                    )
+                  })
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={STAGES.length + 4}
+                      className="gr p-5.5 text-center"
+                    >
+                      No orders received on {scope}.
+                    </td>
+                  </tr>
+                )}
+                {clients.length ? (
+                  <tr>
+                    <td className="font-bold">All clients</td>
+                    <td className="tot">{os.length}</td>
+                    {STAGES.map((st) => (
+                      <td className="tot" key={st}>
+                        {os.filter((o) => stageOf(o) === st).length || '—'}
+                      </td>
+                    ))}
+                    <td className="tot">{done || '—'}</td>
+                    <td className="tot corner">{wip || '—'}</td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </MatrixTable>
           </Card>
           <Note top={10}>
             A stage column counts orders <i>currently</i> in that stage, so the stage columns plus Completed
@@ -292,54 +290,52 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
 
           <SectionHead>By client and product — what kind of work came in</SectionHead>
           <Card>
-            <div className="tsc" tabIndex={0}>
-              <MatrixTable label="Orders by client and product" min={260 + products.length * 72}>
-                <thead>
-                  <tr>
-                    <Th>Client</Th>
-                    {products.map((p) => (
-                      <Th
-                        key={p}
-                        num
-                        title={PRODUCTS.find((x) => x.id === p)?.n ?? p}
-                      >
-                        {p}
-                      </Th>
-                    ))}
-                    <Th num>Total</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {clients.map((c) => {
-                    const mine = os.filter((o) => o.cl === c)
-                    return (
-                      <tr key={c}>
-                        <td>
-                          <b>{c}</b>
-                        </td>
-                        {products.map((p) => (
-                          <td className="n" key={p} title={`${c} · ${p}`}>
-                            {val(mine.filter((o) => o.pr === p).length)}
-                          </td>
-                        ))}
-                        <td className="tot">{mine.length}</td>
-                      </tr>
-                    )
-                  })}
-                  {clients.length ? (
-                    <tr>
-                      <td className="font-bold">All clients</td>
+            <MatrixTable label="Orders by client and product" min={260 + products.length * 72}>
+              <thead>
+                <tr>
+                  <Th>Client</Th>
+                  {products.map((p) => (
+                    <Th
+                      key={p}
+                      num
+                      title={PRODUCTS.find((x) => x.id === p)?.n ?? p}
+                    >
+                      {p}
+                    </Th>
+                  ))}
+                  <Th num>Total</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {clients.map((c) => {
+                  const mine = os.filter((o) => o.cl === c)
+                  return (
+                    <tr key={c}>
+                      <td>
+                        <b>{c}</b>
+                      </td>
                       {products.map((p) => (
-                        <td className="tot" key={p}>
-                          {os.filter((o) => o.pr === p).length || '—'}
+                        <td className="n" key={p} title={`${c} · ${p}`}>
+                          {val(mine.filter((o) => o.pr === p).length)}
                         </td>
                       ))}
-                      <td className="tot corner">{os.length}</td>
+                      <td className="tot">{mine.length}</td>
                     </tr>
-                  ) : null}
-                </tbody>
-              </MatrixTable>
-            </div>
+                  )
+                })}
+                {clients.length ? (
+                  <tr>
+                    <td className="font-bold">All clients</td>
+                    {products.map((p) => (
+                      <td className="tot" key={p}>
+                        {os.filter((o) => o.pr === p).length || '—'}
+                      </td>
+                    ))}
+                    <td className="tot corner">{os.length}</td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </MatrixTable>
           </Card>
 
           {products.length ? (

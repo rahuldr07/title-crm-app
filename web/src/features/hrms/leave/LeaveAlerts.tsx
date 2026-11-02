@@ -5,6 +5,7 @@ import { CLASHRULES } from '@/domain/leave/leave'
 import { whoName } from '@/domain/people/roster'
 import { fmtDate } from '@/shared/lib/format'
 import type { Leave, Person } from '@/data/types'
+import { Banner } from '@/shared/ui/Banner'
 
 export function LeaveAlerts({
   mine,
@@ -26,14 +27,10 @@ export function LeaveAlerts({
   return (
     <>
       {!mine && (risky.length || approvedSoon.length) ? (
-        <div className="bnr d mt-3.5">
-          <span className="bi">⚑</span>
-          <div>
-            <div className="bt">
-              {risky.length + approvedSoon.length} thing
-              {risky.length + approvedSoon.length === 1 ? '' : 's'} would leave a department below cover
-            </div>
-            {risky.length ? (
+        <Banner tone="danger" className="mt-3.5" title={<>{risky.length + approvedSoon.length} thing
+              {risky.length + approvedSoon.length === 1 ? '' : 's'} would leave a department below cover</>} action={<><Btn variant="outline" size="sm" onClick={onPolicy}>
+              The policy
+            </Btn></>}>{risky.length ? (
               <>
                 <b>{risky.length} waiting on a decision:</b>{' '}
                 {risky.map((l) => `${whoName(l.who)} — ${stageName(l.clash?.dep ?? '')} down to ${l.clash?.left}`).join(' · ')}.
@@ -47,33 +44,18 @@ export function LeaveAlerts({
                 Worth arranging cover now rather than on the day.
               </>
             ) : null}
-            <div className="bs">
+            <div className="mt-1 text-small">
               The policy asks for at least {policy.minCover} working per department, and is set to “
               {(CLASHRULES[policy.clashRule]?.[0] ?? policy.clashRule).toLowerCase()}”.
-            </div>
-          </div>
-          <div className="ba">
-            <Btn variant="outline" size="sm" onClick={onPolicy}>
-              The policy
-            </Btn>
-          </div>
-        </div>
+            </div></Banner>
       ) : null}
 
       {!mine && waitingOnMe.length ? (
-        <div className="bnr r mt-3.5">
-          <span className="bi">◷</span>
-          <div>
-            <div className="bt">
-              {waitingOnMe.length} request{waitingOnMe.length === 1 ? '' : 's'}{' '}
-              {waitingOnMe.length === 1 ? 'is' : 'are'} yours to decide
-            </div>
-            {reportsToMe.length} people report to you:{' '}
+        <Banner tone="warning" className="mt-3.5" title={<>{waitingOnMe.length} request{waitingOnMe.length === 1 ? '' : 's'}{' '}
+              {waitingOnMe.length === 1 ? 'is' : 'are'} yours to decide</>}>{reportsToMe.length} people report to you:{' '}
             {reportsToMe.slice(0, 6).map((x) => x.n).join(', ')}
             {reportsToMe.length > 6 ? ' and others' : ''}. Everyone else’s requests are shown too, but
-            they belong to another approver.
-          </div>
-        </div>
+            they belong to another approver.</Banner>
       ) : null}
     </>
   )

@@ -31,87 +31,84 @@ export function InvoiceMatrix({
   return (
     <>
       <Card>
-        <div className="tsc">
-          <MatrixTable label="Invoiced amount by client and month" min={920}>
-            <thead>
-              <tr>
-                <Th>Client</Th>
-                {months.map((m) => {
-                  const on = monthInRange(m, range)
-                  return (
-                    <Th
-                      key={m}
-                      num
-                      style={{
-                        ...(month === m
-                          ? { background: 'var(--brandsoft)', color: 'var(--brand)' }
-                          : {}),
-                        ...(on ? {} : { opacity: 0.35 }),
-                      }}
-                    >
-                      <CellButton
-                        title={on ? `Filter to ${m}` : 'outside the date range'}
-                        onClick={() => setMonth(month === m ? 'all' : m)}
-                      >
-                        {m}
-                      </CellButton>
-                    </Th>
-                  )
-                })}
-                <Th num>Total</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {clients.map((c) => {
-                const total = months.reduce((a, m) => a + cellFor(all, c.n, m, status, range).amt, 0)
+        <MatrixTable
+            label="Invoiced amount by client and month"
+            min={920}
+            footer={[
+              'All clients',
+              ...months.map((m) => (
+                <span key={m} style={monthInRange(m, range) ? undefined : { opacity: 0.35 }}>
+                  {bare(monthTotal(all, m, status, range))}
+                </span>
+              )),
+              bare(grandTotal(all, status, range)),
+            ]}
+          >
+          <thead>
+            <tr>
+              <Th>Client</Th>
+              {months.map((m) => {
+                const on = monthInRange(m, range)
                 return (
-                  <tr key={c.n} style={client === c.n ? { background: 'var(--brandsoft)' } : undefined}>
-                    <td>
-                      <CellButton
-                        style={{ fontWeight: 600 }}
-                        onClick={() => setClient(client === c.n ? 'all' : c.n)}
-                      >
-                        {c.n}
-                      </CellButton>
-                    </td>
-                    {months.map((m) => {
-                      const v = cellFor(all, c.n, m, status, range)
-                      const on = monthInRange(m, range)
-                      return (
-                        <td className="n" key={m} style={on ? undefined : { opacity: 0.35 }}>
-                          <CellButton
-                            style={{ fontFamily: 'var(--mono)' }}
-                            title={`${c.n}, ${m} — ${v.n} invoice${v.n === 1 ? '' : 's'}`}
-                            onClick={() => {
-                              setClient(c.n)
-                              setMonth(m)
-                            }}
-                          >
-                            {v.amt ? bare(v.amt) : '—'}
-                          </CellButton>
-                        </td>
-                      )
-                    })}
-                    <td className="tot">{bare(total)}</td>
-                  </tr>
+                  <Th
+                    key={m}
+                    num
+                    style={{
+                      ...(month === m
+                        ? { background: 'var(--brandsoft)', color: 'var(--brand)' }
+                        : {}),
+                      ...(on ? {} : { opacity: 0.35 }),
+                    }}
+                  >
+                    <CellButton
+                      title={on ? `Filter to ${m}` : 'outside the date range'}
+                      onClick={() => setMonth(month === m ? 'all' : m)}
+                    >
+                      {m}
+                    </CellButton>
+                  </Th>
                 )
               })}
-              <tr>
-                <td className="font-bold">All clients</td>
-                {months.map((m) => (
-                  <td
-                    className="tot"
-                    key={m}
-                    style={monthInRange(m, range) ? undefined : { opacity: 0.35 }}
-                  >
-                    {bare(monthTotal(all, m, status, range))}
+              <Th num>Total</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {clients.map((c) => {
+              const total = months.reduce((a, m) => a + cellFor(all, c.n, m, status, range).amt, 0)
+              return (
+                <tr key={c.n} style={client === c.n ? { background: 'var(--brandsoft)' } : undefined}>
+                  <td>
+                    <CellButton
+                      style={{ fontWeight: 600 }}
+                      onClick={() => setClient(client === c.n ? 'all' : c.n)}
+                    >
+                      {c.n}
+                    </CellButton>
                   </td>
-                ))}
-                <td className="tot corner">{bare(grandTotal(all, status, range))}</td>
-              </tr>
-            </tbody>
-          </MatrixTable>
-        </div>
+                  {months.map((m) => {
+                    const v = cellFor(all, c.n, m, status, range)
+                    const on = monthInRange(m, range)
+                    return (
+                      <td className="n" key={m} style={on ? undefined : { opacity: 0.35 }}>
+                        <CellButton
+                          style={{ fontFamily: 'var(--mono)' }}
+                          title={`${c.n}, ${m} — ${v.n} invoice${v.n === 1 ? '' : 's'}`}
+                          onClick={() => {
+                            setClient(c.n)
+                            setMonth(m)
+                          }}
+                        >
+                          {v.amt ? bare(v.amt) : '—'}
+                        </CellButton>
+                      </td>
+                    )
+                  })}
+                  <td className="tot">{bare(total)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </MatrixTable>
       </Card>
       <Note top={10}>
         Amounts invoiced, in dollars. The bottom row totals each month, the right column totals each

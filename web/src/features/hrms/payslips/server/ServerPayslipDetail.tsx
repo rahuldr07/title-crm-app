@@ -56,7 +56,7 @@ export function ServerPayslipDetail() {
     return (
       <>
         <PageHead parent={parent} title="Payslip" />
-        <Banner kind="d" icon="⚑" title="This payslip could not be read from the server">
+        <Banner tone="danger" title="This payslip could not be read from the server">
           {q.error instanceof Error ? q.error.message : 'Reload to try again.'}
         </Banner>
       </>
@@ -93,12 +93,12 @@ export function ServerPayslipDetail() {
         }
       />
       {p.live ? (
-        <Banner kind="r" icon="◷" title="This run is not approved yet">
+        <Banner tone="warning" title="This run is not approved yet">
           These figures are live and change until the run is approved. No one else can see this payslip yet.
         </Banner>
       ) : null}
       {p.warnings.length ? (
-        <Banner kind="d" icon="⚑" title="Worth a look">
+        <Banner tone="danger" title="Worth a look">
           {p.warnings.join(' ')}
         </Banner>
       ) : null}

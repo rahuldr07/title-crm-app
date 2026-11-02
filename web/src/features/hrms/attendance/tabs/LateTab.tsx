@@ -1,6 +1,6 @@
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { Assumption } from '@/shared/ui/Banner'
+import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -15,6 +15,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { lateByPerson } from '@/features/hrms/attendance/attendance'
 import { fmtDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 const REPEAT_AT = 3
 
@@ -87,27 +88,13 @@ export function LateTab({
       </Kpis>
 
       {repeat.length ? (
-        <div className="bnr r">
-          <span className="bi">◷</span>
-          <div>
-            <div className="bt">
-              {repeat.length} {repeat.length === 1 ? 'person is' : 'people are'} late often enough to be
-              a pattern
-            </div>
-            {repeat.map((x) => `${x.p.n} — ${x.n} times, worst ${x.worst} minutes`).join(' · ')}. A
+        <Banner tone="warning" title={<>{repeat.length} {repeat.length === 1 ? 'person is' : 'people are'} late often enough to be
+              a pattern</>}>{repeat.map((x) => `${x.p.n} — ${x.n} times, worst ${x.worst} minutes`).join(' · ')}. A
             pattern is usually a shift that does not fit someone’s commute or household, not a
             discipline problem. The useful next step is asking, and moving them to a shift that works —
-            not a warning.
-          </div>
-        </div>
+            not a warning.</Banner>
       ) : (
-        <div className="bnr v">
-          <span className="bi">✓</span>
-          <div>
-            <div className="bt">Nobody is repeatedly late</div>
-            Every late mark in range is a one-off. Worth leaving alone.
-          </div>
-        </div>
+        <Banner tone="success" title={<>Nobody is repeatedly late</>}>Every late mark in range is a one-off. Worth leaving alone.</Banner>
       )}
 
       <SectionHead>Person by person</SectionHead>
@@ -168,13 +155,13 @@ export function LateTab({
       />
 
       <SectionHead>Every late punch</SectionHead>
-      <div className="fbar" role="group" aria-label="Filter late logins">
+      <FilterBar label="Filter late logins" facets={<>
         {filters.map(([k, label, n]) => (
           <Pill key={k} on={filter === k} onClick={() => onFilter(k)}>
             {label} <span className="mono">{n}</span>
           </Pill>
         ))}
-      </div>
+      </>} />
       <DataTable
         noun="late punches"
         min={900}

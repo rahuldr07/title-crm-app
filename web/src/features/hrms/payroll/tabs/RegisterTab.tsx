@@ -58,18 +58,18 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
             ],
           }
         })}
-        foot={[
-          { raw: <div className="v font-bold">Total</div> },
-          {},
-          { v: totals.list.reduce((a, x) => a + x.lopDays, 0), mono: true },
-          { raw: <div className="v mono font-bold">{inr(totals.gross)}</div> },
-          { v: inr(totals.pf), mono: true },
-          { v: inr(totals.pt), mono: true },
-          { v: inr(totals.esi), mono: true },
-          { v: inr(totals.tds), mono: true },
-          { v: inr(totals.loans), mono: true },
-          { v: `+${inr(totals.claims)}`, mono: true },
-          { raw: <div className="v mono ok font-bold">{inr(totals.net)}</div> },
+        footer={[
+          'Total',
+          null,
+          totals.list.reduce((a, x) => a + x.lopDays, 0),
+          inr(totals.gross),
+          inr(totals.pf),
+          inr(totals.pt),
+          inr(totals.esi),
+          inr(totals.tds),
+          inr(totals.loans),
+          `+${inr(totals.claims)}`,
+          inr(totals.net),
         ]}
         emptyText="Nobody has a salary on record, so there is no one to pay this month. Set a CTC on someone’s staff record and they appear in the register from the next run."
       />

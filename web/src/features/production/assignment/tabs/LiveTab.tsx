@@ -20,6 +20,7 @@ import type { Rule } from '@/data/types'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { arrivalRows } from '@/features/production/assignment/arrivals'
+import { Banner } from '@/shared/ui/Banner'
 
 const ARRIVALS = 'as-arrivals'
 const focusArrivals = () => focusSection(ARRIVALS)
@@ -124,15 +125,8 @@ export function LiveTab({
                     )
                   })}
                   {e ? (
-                    <div
-                      className={`bnr ${who ? 'v' : 'd'} mt-2 mb-0 mx-0 py-2 px-3 text-small`}
-                    >
-                      <span className="bi">{who ? '✓' : '⚑'}</span>
-                      <div>
-                        {e.t}
-                        {who ? ` The rules held it; ${whoName(who)} was assigned by hand.` : null}
-                      </div>
-                    </div>
+                    <Banner tone={who ? 'success' : 'danger'} className="mt-2 mb-0 mx-0 py-2 px-3 text-small">{e.t}
+                        {who ? ` The rules held it; ${whoName(who)} was assigned by hand.` : null}</Banner>
                   ) : null}
                 </div>
               </Card>
@@ -160,23 +154,14 @@ export function LiveTab({
 
   return (
     <>
-      <div className="bnr b">
-        <span className="bi">⟳</span>
-        <div>
-          <div className="bt">Assigning as orders arrive — {orders.length} so far today</div>
-          Between 10 and 15 an hour. Each one is placed across all {ASSIGN_STAGES.length} stages the
-          moment it lands, so nothing waits for a person to start a batch.
-          <div className="bs">
-            Exceptions collect in their own queue rather than holding up the rest.
-          </div>
-        </div>
-        <div className="ba">
-          <Chip kind="v">Running</Chip>
+      <Banner tone="info" title={<>Assigning as orders arrive — {orders.length} so far today</>} action={<><Chip kind="v">Running</Chip>
           <Btn variant="outline" onClick={() => onTab('Rules')}>
             Rules
-          </Btn>
-        </div>
-      </div>
+          </Btn></>}>Between 10 and 15 an hour. Each one is placed across all {ASSIGN_STAGES.length} stages the
+          moment it lands, so nothing waits for a person to start a batch.
+          <div className="mt-1 text-small">
+            Exceptions collect in their own queue rather than holding up the rest.
+          </div></Banner>
 
       <Kpis>
         <Kpi

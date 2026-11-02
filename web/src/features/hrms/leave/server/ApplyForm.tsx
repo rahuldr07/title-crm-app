@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
+import { NOTE_TONE } from '@/features/hrms/leave/noteTone'
 import { Btn } from '@/shared/ui/Button'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
@@ -48,7 +49,7 @@ export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone:
     <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
       {fault ? (
         <div role="alert">
-          <Banner kind="d" icon="⚑" margin="0 0 12px">
+          <Banner tone="danger" margin="0 0 12px">
             {fault}
           </Banner>
         </div>
@@ -95,7 +96,7 @@ export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone:
       ) : null}
       {preview.isError ? <Note top={10}>The server could not check this request yet. You can still send it and it will be checked then.</Note> : null}
       {notes.map((n, i) => (
-        <Banner key={i} kind={n.kind === 'plain' ? 'n' : n.kind} {...(n.title ? { title: n.title } : {})} top={8}>
+        <Banner key={i} tone={NOTE_TONE[n.kind]} {...(n.title ? { title: n.title } : {})} top={8}>
           {n.body}
         </Banner>
       ))}

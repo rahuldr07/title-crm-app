@@ -743,13 +743,15 @@ A module imports only from its own layer or the ones below it.
   all", and a page of more than 15 rows gets a sticky header in its own scroll
   box. A column sorts when its cells carry text or a number (`sort: false` on
   the column turns it off; `Cell.sort` gives a date or a rank its value).
-  Density is one global setting and column visibility is kept per table
-  (`tablePrefs.ts`, in localStorage), offered only on a table with a filter bar.
+  Density is the table's `density` prop (`compact` on My work and Orders) and
+  column visibility is kept per table (`tablePrefs.ts`, in localStorage), offered
+  only on a table with a filter bar.
   `emptyText` is required and says why the table is empty and what to do next;
   with a pill or search active, the empty row also offers "Clear filters".
   Beyond `raw` for a rich cell there are `Cell.tone` and `small`, `DataRow.label`
-  (a clickable row's accessible name) and `className`, `foot` (a totals row on
-  every page), `footer` (a last row, such as "Show N more"), `frame={false}`
+  (a clickable row's accessible name) and `className`, `footer` (one node per
+  column, a totals row on every page), `below` (a last row, such as "Show N
+  more"), `frame={false}`
   inside a card that already frames it, and `loading` (skeleton rows). The
   pivot grids stay on `MatrixTable`. Two card lists that are not tables keep a
   cap, My work's Finished today and the Quality report's defects:

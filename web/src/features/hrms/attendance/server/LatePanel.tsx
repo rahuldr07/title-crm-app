@@ -9,6 +9,7 @@ import { lastThirty, useAttendanceWrites, useAttendanceWritesPending, useLate } 
 import { dayLabel, istClock, zoneLabel } from '@/shared/lib/ist'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { LateReasonForm } from './LateReasonForm'
+import { FilterBar } from '@/shared/ui/FilterBar'
 
 export function LatePanel() {
   const book = useAttendanceBook()
@@ -23,7 +24,7 @@ export function LatePanel() {
   if (late.isPending) return <Note>Loading late logins.</Note>
   if (late.isError) {
     return (
-      <Banner kind="d" icon="⚑" title="Late logins could not be read from the server">
+      <Banner tone="danger" title="Late logins could not be read from the server">
         Reload to try again.
       </Banner>
     )
@@ -88,11 +89,11 @@ export function LatePanel() {
 
   return (
     <>
-      <div className="fbar">
+      <FilterBar facets={<>
         <Btn variant="outline" size="sm" onClick={exportLate}>
           Export
         </Btn>
-      </div>
+      </>} />
       <DataTable
         noun="late marks"
         min={900}
