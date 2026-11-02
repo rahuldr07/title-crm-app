@@ -6,7 +6,6 @@
 @import './tokens.css' layer(base);
 @import './kit.css' layer(design);
 @import './design.css' layer(design);
-@import './shell.css' layer(design);
 
 @custom-variant dark (&:where(body.dark, body.dark *));
 
@@ -322,7 +321,7 @@ body,
   right: -22%;
   width: 70%;
   aspect-ratio: 1;
-  border-radius: var(--r-full);
+  border-radius: var(--radius-full);
   background: radial-gradient(circle, color-mix(in oklab, var(--sidebar-primary) 38%, transparent), transparent 68%);
   filter: blur(8px);
 }
@@ -330,15 +329,16 @@ body,
   padding: clamp(36px, 7.5vh, 80px) 48px 8px clamp(32px, 11vw, 168px);
 }
 .si-kicker {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 8px;
   margin: 28px 0 0;
   padding: 5px 12px;
   border: 1px solid var(--ink-line);
-  border-radius: var(--r-full);
+  border-radius: var(--radius-full);
   background: var(--ink-line);
-  color: var(--sidebar-primary);
+  color: var(--hero-foreground);
   font-size: var(--t-eyebrow);
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -348,7 +348,7 @@ body,
   content: '';
   width: 6px;
   height: 6px;
-  border-radius: var(--r-full);
+  border-radius: var(--radius-full);
   background: var(--sidebar-primary);
 }
 .si-title {
@@ -384,7 +384,7 @@ body,
   gap: 14px;
   padding: 12px;
   border: 1px solid var(--ink-line);
-  border-radius: var(--r-lg);
+  border-radius: var(--radius-lg);
   background: var(--ink-line);
   transition:
     transform 0.2s ease,
@@ -404,7 +404,7 @@ body,
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: var(--r-md);
+  border-radius: var(--radius-md);
   background: var(--tone-brand-fill);
   color: var(--primary);
 }
@@ -452,10 +452,10 @@ body,
   max-width: 300px;
   padding: 12px 16px;
   border: 1px solid var(--border);
-  border-radius: var(--r-lg);
+  border-radius: var(--radius-lg);
   background: var(--card);
   color: var(--foreground);
-  box-shadow: var(--sh2);
+  box-shadow: var(--shadow-lg);
   animation: si-bob 6s ease-in-out infinite;
 }
 .si-float b {
@@ -471,9 +471,9 @@ body,
   flex: none;
   width: 10px;
   height: 10px;
-  border-radius: var(--r-full);
-  background: var(--ok);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 22%, transparent);
+  border-radius: var(--radius-full);
+  background: var(--success-strong);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--success-strong) 22%, transparent);
 }
 
 .si-side {
@@ -485,7 +485,7 @@ body,
   padding: 40px 24px;
   background:
     radial-gradient(90% 60% at 100% 0%, color-mix(in srgb, var(--tone-brand-fill) 70%, transparent), transparent 70%),
-    var(--bg);
+    var(--background);
 }
 .si-card {
   position: relative;
@@ -493,9 +493,9 @@ body,
   max-width: 480px;
   padding: 40px clamp(22px, 5vw, 44px) 28px;
   background: var(--card);
-  border: 1px solid var(--hair);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   animation: si-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .si-card::before {
@@ -503,7 +503,7 @@ body,
   position: absolute;
   inset: 0 0 auto;
   height: 4px;
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--primary);
 }
 .si-card-mark {
@@ -533,7 +533,7 @@ body,
 body.dark .si-logo-crop {
   mix-blend-mode: normal;
   background: var(--hero-foreground);
-  border-radius: var(--r-lg);
+  border-radius: var(--radius-lg);
 }
 .si-hero .si-wordmark {
   color: var(--hero-foreground);
@@ -594,7 +594,7 @@ body.dark .si-logo-crop {
   color: var(--primary);
 }
 .si-inp input {
-  border-radius: var(--r-md);
+  border-radius: var(--radius-md);
 }
 .si-eye {
   position: absolute;
@@ -604,13 +604,13 @@ body.dark .si-logo-crop {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: var(--r-md);
+  border-radius: var(--radius-md);
   background: none;
   color: var(--foreground);
   cursor: pointer;
 }
 .si-eye:hover {
-  background: var(--tint2);
+  background: var(--muted);
 }
 .si-row {
   display: flex;
@@ -654,13 +654,13 @@ body.dark .si-logo-crop {
   height: 52px;
   margin-top: 4px;
   border: 0;
-  border-radius: var(--r-lg);
+  border-radius: var(--radius-lg);
   background: var(--primary);
   color: var(--primary-foreground);
   font-size: var(--t-lead);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--sh1);
+  box-shadow: var(--shadow-sm);
 }
 .si-submit:hover:not(:disabled) {
   background: var(--primary-hover);
@@ -689,7 +689,7 @@ body.dark .si-logo-crop {
   height: 18px;
   border: 2px solid color-mix(in srgb, var(--primary-foreground) 35%, transparent);
   border-top-color: var(--primary-foreground);
-  border-radius: var(--r-full);
+  border-radius: var(--radius-full);
   animation: si-turn 0.7s linear infinite;
 }
 .si-spin-ink {
@@ -704,7 +704,7 @@ body.dark .si-logo-crop {
   width: 100%;
   height: 48px;
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
+  border-radius: var(--radius-md);
   background: var(--card);
   color: var(--foreground);
   font-size: var(--t-body);
@@ -712,7 +712,7 @@ body.dark .si-logo-crop {
   cursor: pointer;
 }
 .si-ms:hover {
-  background: var(--tint);
+  background: var(--muted);
 }
 .so-sec {
   margin-top: 12px;
@@ -721,7 +721,7 @@ body.dark .si-logo-crop {
   margin: 0;
   padding: 10px 12px;
   border-left: 3px solid var(--primary);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   background: var(--tone-brand-fill);
   font-size: var(--t-small);
   line-height: 1.5;
@@ -733,13 +733,13 @@ body.dark .si-logo-crop {
   gap: 8px;
   margin: 26px 0 0;
   padding-top: 18px;
-  border-top: 1px solid var(--hair);
+  border-top: 1px solid var(--border);
   font-size: var(--t-mini);
   text-align: center;
 }
 .si-foot svg {
   flex: none;
-  color: var(--ok);
+  color: var(--success-strong);
 }
 .si-demo {
   max-width: 480px;
@@ -767,7 +767,7 @@ body.dark .si-logo-crop {
   width: 26px;
   height: 2px;
   margin-right: 2px;
-  border-radius: var(--r-full);
+  border-radius: var(--radius-full);
   background: var(--border);
 }
 .si-steps li.now,
@@ -785,7 +785,7 @@ body.dark .si-logo-crop {
   width: 22px;
   height: 22px;
   border: 2px solid var(--border);
-  border-radius: var(--r-full);
+  border-radius: var(--radius-full);
   font-size: var(--t-mini);
 }
 .si-steps .now .si-step-dot {
@@ -803,7 +803,7 @@ body.dark .si-logo-crop {
   width: 60px;
   height: 60px;
   margin: 18px auto 0;
-  border-radius: var(--r-full);
+  border-radius: var(--radius-full);
   background: var(--tone-brand-fill);
   color: var(--primary);
   box-shadow: 0 0 0 8px color-mix(in srgb, var(--tone-brand-fill) 45%, transparent);
@@ -818,10 +818,10 @@ body.dark .si-logo-crop {
   height: 60px;
   padding: 0;
   border: 1.5px solid var(--border);
-  border-radius: var(--r-md);
+  border-radius: var(--radius-md);
   background: var(--card);
   color: var(--foreground);
-  font-family: var(--mono, ui-monospace, monospace);
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--t-h2);
   font-weight: 650;
   text-align: center;
@@ -843,7 +843,7 @@ body.dark .si-logo-crop {
   background: color-mix(in srgb, var(--tone-brand-fill) 45%, var(--card));
 }
 .si-code-box[aria-invalid] {
-  border-color: var(--bad);
+  border-color: var(--destructive-strong);
   animation: si-shake 0.32s ease;
 }
 .si-resend,
@@ -861,7 +861,7 @@ body.dark .si-logo-crop {
   margin: 18px auto 0;
   padding: 6px 10px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--foreground);
   font-size: var(--t-small);
@@ -869,7 +869,7 @@ body.dark .si-logo-crop {
   cursor: pointer;
 }
 .si-back:hover {
-  background: var(--tint);
+  background: var(--muted);
 }
 .si-pick {
   display: grid;
@@ -885,7 +885,7 @@ body.dark .si-logo-crop {
   width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
+  border-radius: var(--radius-md);
   background: var(--card);
   color: var(--foreground);
   text-align: left;
@@ -897,7 +897,7 @@ body.dark .si-logo-crop {
 }
 .si-pick-row:hover:not(:disabled) {
   border-color: var(--primary);
-  box-shadow: var(--sh1);
+  box-shadow: var(--shadow-sm);
   transform: translateY(-1px);
 }
 .si-pick-row > svg {
@@ -971,15 +971,15 @@ body.dark .si-logo-crop {
   margin: clamp(8px, 4vh, 40px) auto 0;
   overflow: hidden;
   background: var(--card);
-  border: 1px solid var(--hair);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 .so-art {
   position: relative;
   height: 170px;
   background: linear-gradient(180deg, var(--tone-brand-soft), var(--background) 72%);
-  border-bottom: 1px solid var(--hair);
+  border-bottom: 1px solid var(--border);
 }
 .so-body {
   padding: 24px clamp(20px, 5vw, 36px) 28px;
@@ -997,9 +997,9 @@ body.dark .si-logo-crop {
   align-items: center;
   gap: 16px;
   padding: 14px;
-  border: 1px solid var(--hair);
-  border-radius: var(--r-md);
-  background: var(--tint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
 }
 .so-who .si-tile {
   font-size: var(--t-lead);
@@ -1659,17 +1659,17 @@ body.dark .stepn .sn.now {
 }
 .si-meter-bars span {
   height: 6px;
-  border-radius: var(--r-full);
+  border-radius: var(--radius-full);
   background: var(--border);
 }
 .si-meter[data-level='1'] .si-meter-bars span:nth-child(-n + 1) {
-  background: var(--bad);
+  background: var(--destructive-strong);
 }
 .si-meter[data-level='2'] .si-meter-bars span:nth-child(-n + 2) {
-  background: var(--warn);
+  background: var(--warning-strong);
 }
 .si-meter[data-level='3'] .si-meter-bars span {
-  background: var(--ok);
+  background: var(--success-strong);
 }
 .si-meter .si-hint {
   margin: 8px 0 0;

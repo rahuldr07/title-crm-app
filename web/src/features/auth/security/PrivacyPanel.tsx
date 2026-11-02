@@ -1,9 +1,10 @@
 import { Fault } from '@/shared/ui/Fault'
 import { useState } from 'react'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
+import { List, ListItem } from '@/shared/ui/List'
 import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { usePrivacyScope, usePrivacyWrites, usePrivacyWritesPending, useDataRequests, useRetention, useRetentionRuns } from '@/domain/privacy/usePrivacy'
@@ -22,21 +23,27 @@ function RetentionRow({ row, busy, onSave }: { row: WireRetention; busy: boolean
     setFault(await onSave(Number(value)))
   }
   return (
-    <div className="rw">
-      <span>
-        <b>{label}</b>
-        <div className="s gr">
+    <ListItem
+      title={label}
+      detail={
+        <>
           Default {row.default_days} days, at least {row.minimum_days}. {row.enforced ? 'Cleared automatically.' : 'Not cleared automatically yet.'}
-        </div>
-        {fault ? <div className="s bad" role="alert">{fault}</div> : null}
-      </span>
-      <span className="flex gap-2 items-center">
-        <Input label={`${label}, days to keep`} mono inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} />
-        <Btn size="sm" variant="outline" busy={busy} disabled={value === String(row.keep_days)} why="This is already how long records are kept." onClick={() => void save()}>
-          Save
-        </Btn>
-      </span>
-    </div>
+          {fault ? (
+            <span className="block text-destructive-strong" role="alert">
+              {fault}
+            </span>
+          ) : null}
+        </>
+      }
+      right={
+        <span className="flex items-center gap-2">
+          <Input label={`${label}, days to keep`} mono inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} />
+          <Btn size="sm" variant="outline" busy={busy} disabled={value === String(row.keep_days)} why="This is already how long records are kept." onClick={() => void save()}>
+            Save
+          </Btn>
+        </span>
+      }
+    />
   )
 }
 
@@ -78,11 +85,11 @@ function Retention() {
             </Btn>
           }
         />
-        <div className="cb">
+        <CardBody>
           <Fault text={fault} />
           {retention.isPending ? <Note>Loading retention settings.</Note> : null}
           {retention.isError ? <Note>The retention settings could not be read.</Note> : null}
-          <div className="rows">
+          <List>
             {(retention.data ?? []).map((r) => (
               <RetentionRow
                 key={`${r.kind}-${r.keep_days}`}
@@ -95,8 +102,8 @@ function Retention() {
                 }}
               />
             ))}
-          </div>
-        </div>
+          </List>
+        </CardBody>
       </Card>
       <Card top={16}>
         <CardHead title="Recent clean-ups" />
@@ -189,7 +196,7 @@ function Requests({ manage }: { manage: boolean }) {
     <>
       <Card top={16}>
         <CardHead title="Ask about your data" />
-        <div className="cb">
+        <CardBody>
           <Fault text={fault} />
           <Note plain size="body">
             You can ask for a copy of what is held about you, ask for a correction, or ask for it to be erased. A company administrator answers.
@@ -208,7 +215,7 @@ function Requests({ manage }: { manage: boolean }) {
           <div className="pt-3">
             <Textarea label="Note for the administrator" value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
-        </div>
+        </CardBody>
       </Card>
       <Card top={16}>
         <CardHead title={manage ? 'Data requests in this company' : 'Your data requests'} />

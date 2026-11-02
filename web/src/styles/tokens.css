@@ -57,6 +57,8 @@ body {
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #22385c;
   --sidebar-ring: #9cbcf2;
+  --sidebar-hover: rgb(255 255 255 / 0.08);
+  --sidebar-wash: rgb(255 255 255 / 0.04);
 
   --hero-gradient: linear-gradient(125deg, #142f57, #1f4e8c);
   --hero-gradient-calm: linear-gradient(125deg, #24406a, #35598f);

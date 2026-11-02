@@ -85,7 +85,7 @@ function Devices() {
         { v: s.remember ? 'Until ' + istInstant(s.expires_at) : 'Until the browser closes', small: true },
         {
           raw: s.current ? (
-            <span className="gr text-small">You are here</span>
+            <span className="text-small">You are here</span>
           ) : (
             <Btn size="sm" variant="outline" aria-label={`Sign out ${s.device}`} busy={busy === s.id} {...blockedBy(busy !== null && busy !== s.id && 'Another action is running.')} onClick={() => void run(s.id, () => revokeSession(s.id), `Signed out ${s.device}.`)}>
               Sign out

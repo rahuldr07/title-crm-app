@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
 import { Input, Select } from '@/shared/ui/Controls'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
@@ -75,7 +75,7 @@ export function SupportAccessPanel() {
           </Btn>
         }
       />
-      <div className="cb">
+      <CardBody>
         {fault ? (
           <div role="alert">
             <Banner tone="danger" margin="0 0 12px">
@@ -110,7 +110,7 @@ export function SupportAccessPanel() {
             Allow support access
           </Btn>
         </div>
-      </div>
+      </CardBody>
       <DataTable
         frame={false}
         loading={grants.isPending}

@@ -100,10 +100,10 @@ export function Sidebar({
           <span className="tf-sidebar__logo" aria-hidden>
             T
           </span>
-          <span className="tf-sidebar__name">Title CRM</span>
+          Title CRM
         </div>
         {drawer.open ? (
-          <IconButton size="icon" label="Close navigation" onClick={onClose}>
+          <IconButton size="icon" variant="inverse" label="Close navigation" onClick={onClose}>
             <Icon name="x" />
           </IconButton>
         ) : null}
@@ -156,7 +156,7 @@ export function Sidebar({
           <b>{me.n}</b>
           <small>{roleLabel}</small>
         </span>
-        <IconButton size="icon" label="Sign out" onClick={() => go('signin')}>
+        <IconButton size="icon" variant="inverse" label="Sign out" onClick={() => go('signin')}>
           <Icon name="logout" />
         </IconButton>
       </div>

@@ -121,7 +121,7 @@ export default function SignIn() {
         {DEMO_IDENTITY && !serverAnswered ? (
           <p className="si-demo">
             Without the sign-in service, the password is asked for but not checked. Sign in with anyone’s
-            address on the roster to arrive as them; <b className="mono">{ADMIN_EMAIL}</b> is the
+            address on the roster to arrive as them; <b className="font-mono">{ADMIN_EMAIL}</b> is the
             administrator.
           </p>
         ) : null}

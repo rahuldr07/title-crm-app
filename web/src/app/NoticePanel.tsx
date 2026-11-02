@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Checkbox } from '@/shared/ui/Controls'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
 import { cx } from '@/shared/ui/style'
@@ -44,22 +44,23 @@ function Preferences() {
       <Note plain size="body">
         Choose where each kind of notice reaches you: in the app, by email, or both.
       </Note>
-      <div className="rows">
+      <List>
         {list.map((p) => (
-          <div className="rw" key={p.kind}>
-            <span>{KIND_ICON[p.kind]}</span>
-            <span>
-              <b>{p.label}</b>
-            </span>
-            <span className="flex gap-4">
-              <Checkbox label={`${p.label}, in the app`} checked={p.in_app} disabled={busy} onChange={(e) => void set(p.kind, 'in_app', e.target.checked)} />
-              <span aria-hidden>In app</span>
-              <Checkbox label={`${p.label}, by email`} checked={p.email} disabled={busy} onChange={(e) => void set(p.kind, 'email', e.target.checked)} />
-              <span aria-hidden>Email</span>
-            </span>
-          </div>
+          <ListItem
+            key={p.kind}
+            icon={KIND_ICON[p.kind]}
+            title={p.label}
+            right={
+              <span className="flex gap-4">
+                <Checkbox label={`${p.label}, in the app`} checked={p.in_app} disabled={busy} onChange={(e) => void set(p.kind, 'in_app', e.target.checked)} />
+                <span aria-hidden>In app</span>
+                <Checkbox label={`${p.label}, by email`} checked={p.email} disabled={busy} onChange={(e) => void set(p.kind, 'email', e.target.checked)} />
+                <span aria-hidden>Email</span>
+              </span>
+            }
+          />
         ))}
-      </div>
+      </List>
     </>
   )
 }
@@ -100,18 +101,18 @@ function Messages({ go }: { go: (route: string) => void }) {
       ) : null}
       {items.length ? (
         <>
-          <Rows>
+          <List>
             {items.map((n) => (
-              <Row
+              <ListItem
                 key={n.id}
-                icon={<span className={cx(n.unread ? 'bad' : 'gr', 'text-lead')}>{KIND_ICON[n.kind]}</span>}
-                title={n.unread ? n.title : <span className="gr">{n.title}</span>}
+                icon={<span className={cx(n.unread && 'text-destructive-strong', 'text-lead')}>{KIND_ICON[n.kind]}</span>}
+                title={n.title}
                 detail={`${n.body.split('\n')[0] ?? ''} · ${n.when}${n.unread ? ' · unread' : ''}`}
-                right={n.go ? <span className="gr">→</span> : null}
+                right={n.go ? '→' : null}
                 onClick={() => void open(n)}
               />
             ))}
-          </Rows>
+          </List>
           {list.hasNextPage ? (
             <Note top={10}>
               <Btn variant="outline" size="sm" busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
@@ -156,18 +157,18 @@ export function NoticePanel({ alerts, go }: { alerts: Alert[]; go: (route: strin
               <Note plain size="body">
                 Needs attention now
               </Note>
-              <Rows>
+              <List>
                 {alerts.map((a) => (
-                  <Row
+                  <ListItem
                     key={a.k}
-                    icon={<span className={cx(a.sev === 'bad' ? 'bad' : 'warn', 'text-lead')}>{a.sev === 'bad' ? '⚑' : '◷'}</span>}
+                    icon={<span className={cx(a.sev === 'bad' ? 'text-destructive-strong' : 'text-warning-strong', 'text-lead')}>{a.sev === 'bad' ? '⚑' : '◷'}</span>}
                     title={a.t}
                     detail={a.d}
-                    right={<span className="gr">→</span>}
+                    right="→"
                     onClick={() => go(a.go)}
                   />
                 ))}
-              </Rows>
+              </List>
               <Note plain size="body" top={14}>
                 Messages
               </Note>

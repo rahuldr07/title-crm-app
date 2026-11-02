@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Btn } from './Button'
-import { Card } from './Card'
+import { Glyph } from './IntentIcon'
 import { Empty } from './Banner'
 import { AppError } from '@/shared/lib/errors'
 import { log } from '@/shared/lib/log'
@@ -16,9 +16,13 @@ export function LoadFailed({
 }) {
   const detail = error instanceof AppError ? error.message : import.meta.env.DEV && error instanceof Error ? error.message : null
   return (
-    <Card>
-      <Empty
-        icon="⚠"
+    <Empty
+        icon={
+          <Glyph>
+            <path d="M8 2 14.5 13.5h-13Z" />
+            <path d="M8 6.5v3M8 11.6v.1" />
+          </Glyph>
+        }
         action={
           onRetry ? (
             <Btn size="sm" onClick={onRetry}>
@@ -29,7 +33,6 @@ export function LoadFailed({
       >
         {what} could not be loaded{detail ? ` — ${detail}` : '.'}
       </Empty>
-    </Card>
   )
 }
 

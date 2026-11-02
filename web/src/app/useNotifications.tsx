@@ -7,7 +7,7 @@ import { useOrders } from '@/domain/orders/orders'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { useNotificationBook } from '@/domain/notifications/notificationsBook'
 import { Empty } from '@/shared/ui/Banner'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { Note } from '@/shared/ui/Layout'
 import { cx } from '@/shared/ui/style'
 import { NoticePanel } from './NoticePanel'
@@ -30,18 +30,18 @@ export function useNotifications(close: () => void) {
 
   const seed = list.length ? (
     <>
-      <Rows>
+      <List>
         {list.map((a) => (
-          <Row
+          <ListItem
             key={a.k}
-            icon={<span className={cx(a.sev === 'bad' ? 'bad' : 'warn', 'text-lead')}>{a.sev === 'bad' ? '⚑' : '◷'}</span>}
+            icon={<span className={cx(a.sev === 'bad' ? 'text-destructive-strong' : 'text-warning-strong', 'text-lead')}>{a.sev === 'bad' ? '⚑' : '◷'}</span>}
             title={a.t}
             detail={a.d}
-            right={<span className="gr">→</span>}
+            right="→"
             onClick={() => go(a.go)}
           />
         ))}
-      </Rows>
+      </List>
       <Note size="label" top={12}>
         Going to {check.notify === 'admins' ? 'company admins' : check.notify}. Change who under Link monitor.
       </Note>
