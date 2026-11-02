@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { toast } from 'sonner'
-import { durationOf, normalise, type ToastSpec } from '@/shared/lib/toastSpec'
+import { durationOf, normalise, overflow, type ToastSpec } from '@/shared/lib/toastSpec'
 import { Glyph } from './IntentIcon'
 
 const ICON = {
@@ -106,13 +106,17 @@ export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec })
 }
 
 const MAX = 6
+const errs = new Set<string | number>()
 
 export function showInk(id: number, spec: ToastSpec, forget: () => void): void {
+  if (spec.tone === 'err') errs.add(id)
+  else errs.delete(id)
   toast.custom(() => <InkToast id={id} spec={spec} />, {
     id,
     duration: durationOf(spec),
     onDismiss: forget,
     onAutoClose: forget,
   })
-  for (const t of toast.getToasts().filter((x) => !('dismiss' in x && x.dismiss)).slice(MAX)) toast.dismiss(t.id)
+  const active = toast.getToasts().filter((x) => !('dismiss' in x && x.dismiss))
+  for (const gone of overflow(active.map((t) => ({ id: t.id, err: errs.has(t.id) })), MAX)) toast.dismiss(gone)
 }

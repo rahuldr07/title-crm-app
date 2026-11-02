@@ -21,3 +21,10 @@ export function durationOf(spec: ToastSpec): number {
   if (spec.action?.undo) return 10000
   return BY_TONE[spec.tone ?? 'ok']
 }
+
+export function overflow(oldestFirst: { id: string | number; err: boolean }[], max: number): (string | number)[] {
+  const extra = oldestFirst.length - max
+  if (extra <= 0) return []
+  const order = [...oldestFirst.filter((t) => !t.err), ...oldestFirst.filter((t) => t.err)]
+  return order.slice(0, extra).map((t) => t.id)
+}

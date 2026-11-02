@@ -6,14 +6,15 @@ import { refusal } from '@/domain/auth/permissions'
 interface Shown {
   id: number
   spec: ToastSpec
+  forget: () => void
 }
 
 function rig() {
   const shown: Shown[] = []
   let release: (() => void) | undefined
   let fail: ((e: unknown) => void) | undefined
-  const gate = new Promise<{ showInk: (id: number, spec: ToastSpec) => void }>((resolve, reject) => {
-    release = () => resolve({ showInk: (id, spec) => void shown.push({ id, spec }) })
+  const gate = new Promise<{ showInk: (id: number, spec: ToastSpec, forget: () => void) => void }>((resolve, reject) => {
+    release = () => resolve({ showInk: (id, spec, forget) => void shown.push({ id, spec, forget }) })
     fail = reject
   })
   return { shown, toast: createToast(() => gate), release: () => release?.(), fail: (e: unknown) => fail?.(e) }
@@ -47,6 +48,20 @@ describe('toast queue', () => {
     await settle()
     expect(shown.map((s) => [s.spec.tone, s.spec.title])).toEqual([['loading', 'Working'], ['err', 'Failed']])
     expect(shown[0]!.id).toBe(shown[1]!.id)
+  })
+
+  it('shows a new error toast when the loading toast was dismissed before the work failed', async () => {
+    const { shown, toast, release } = rig()
+    release()
+    let fail: (e: unknown) => void = () => undefined
+    const work = toast.promise(new Promise((_, reject) => (fail = reject)), { loading: 'Working', success: () => 'Done', error: () => 'Failed' })
+    await settle()
+    shown[0]!.forget()
+    fail(new Error('no'))
+    await work.catch(() => undefined)
+    await settle()
+    expect(shown.map((s) => [s.spec.tone, s.spec.title])).toEqual([['loading', 'Working'], ['err', 'Failed']])
+    expect(shown[1]!.id).not.toBe(shown[0]!.id)
   })
 
   it('drops the spec and logs when the toaster fails to load', async () => {
