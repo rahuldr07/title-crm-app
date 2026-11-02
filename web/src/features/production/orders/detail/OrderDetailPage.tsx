@@ -155,7 +155,7 @@ function OrderView({ base }: { base: Order }) {
 
   return (
     <>
-      <OrderKeys {...(srv ? {} : { n: openNext, f: () => stageNow && mayFinish && flows.finish(stageNow), r: rate })} />
+      <OrderKeys {...(srv ? { n: openNext } : { n: openNext, f: () => stageNow && mayFinish && flows.finish(stageNow), r: rate })} />
       <PageHead
         parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
         title={o.prop || o.id}

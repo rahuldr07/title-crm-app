@@ -17,7 +17,10 @@ import { now } from '@/shared/lib/clock'
 import { isStatus } from './orderDetail'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { Note } from '@/shared/ui/Layout'
+import { Zone } from '@/shared/ui/Zone'
 import { cx } from '@/shared/ui/style'
+
+const STAGE_STATE = { unplaced: 'Unplaced', assigned: 'Assigned', in_progress: 'In progress', finished: 'Done' } as const
 
 interface Props {
   o: EditedOrder
@@ -243,10 +246,10 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             {srv.stages.map((r) => (
               <ListItem
                 key={r.stage}
-                icon={<span className={cx(r.status === 'finished' && 'text-ok', 'text-lead')}>{r.status === 'finished' ? '✓' : '·'}</span>}
+                icon={<span className={cx(r.status === 'finished' && 'text-ok', 'text-lead')}>{r.status === 'finished' ? '✓' : '○'}</span>}
                 title={stageName(r.name)}
-                detail={r.status === 'finished' ? 'done' : r.checkpoint ? `by ${fmtDT(r.checkpoint)} ${TZ}` : 'no checkpoint'}
-                right={<span className="font-mono tabular-nums text-label">{r.status.replace('_', ' ')}</span>}
+                detail={r.status === 'finished' ? 'done' : r.checkpoint ? <>by {fmtDT(r.checkpoint)} <Zone z="ET" /></> : 'no checkpoint'}
+                right={<span className="font-mono tabular-nums text-label">{STAGE_STATE[r.status]}</span>}
               />
             ))}
           </List>
@@ -292,7 +295,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               key={r.stage}
               icon={
                 <span className={cx(r.done ? 'text-ok' : r.behind ? 'text-bad' : r.current ? 'text-warn' : '', 'text-lead')}>
-                  {r.done ? '✓' : r.behind ? '⚑' : r.current ? '◷' : '·'}
+                  {r.done ? '✓' : r.behind ? '⚑' : r.current ? '◷' : '○'}
                 </span>
               }
               title={stageName(r.stage)}
@@ -300,10 +303,10 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
                 r.done
                   ? 'done'
                   : r.behind
-                    ? `overdue — should have finished by ${fmtDT(r.at)} ${TZ}`
+                    ? <>overdue — should have finished by {fmtDT(r.at)} <Zone z="ET" /></>
                     : r.current
-                      ? `in progress — due by ${fmtDT(r.at)} ${TZ}`
-                      : `by ${fmtDT(r.at)} ${TZ}`
+                      ? <>in progress — due by {fmtDT(r.at)} <Zone z="ET" /></>
+                      : <>by {fmtDT(r.at)} <Zone z="ET" /></>
               }
               right={
                 <span className="font-mono tabular-nums text-label">
@@ -313,9 +316,9 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             />
           ))}
           <ListItem
-            icon="·"
+            icon={<span className="text-lead">◔</span>}
             title="Buffer"
-            detail={`${hh((plan.slaH * plan.buffer) / 100)} of slack before the client deadline at ${fmtDT(o.due)} ${TZ}`}
+            detail={<>{hh((plan.slaH * plan.buffer) / 100)} of slack before the client deadline at {fmtDT(o.due)} <Zone z="ET" /></>}
             right={<span className="font-mono tabular-nums text-label">{plan.buffer}%</span>}
           />
         </List>

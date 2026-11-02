@@ -4,7 +4,8 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
 import { curIdx } from '@/domain/assignment/sla'
 import { ASSIGN_STAGES } from '@/data/org'
-import type { Assignments } from '@/data/types'
+import type { Assignments, OrderStatus } from '@/data/types'
+import { statusRefusal } from '@/domain/orders/statusMoves'
 import { addCost, addNote, finishStage, setAssignee, setAssignments, setOrderField, targetBreach } from '@/domain/orders/orderWrites'
 import { markRated, ratedForSending } from '@/domain/orders/ratings'
 import { type EditedOrder, type OrderEdits, type StageRating, type workingOn } from '@/domain/orders/orders'
@@ -39,11 +40,13 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged }: Flow) {
   const stageName = useStageName()
   const assign: Assignments = o.a
 
+  const undoMove = (before: OrderStatus): (() => void) | null =>
+    statusRefusal(me, o.id, before) === null ? () => void refuse(setOrderField(me, o.id, 'stt', before)) : null
+
   const field = <K extends keyof OrderEdits>(key: K, value: OrderEdits[K]) => {
     if (o.srv) return
     if (refuse(setOrderField(me, o.id, key, value)) && key === 'stt') {
-      const before = o.stt
-      toast(movedToast(statusName(String(value), statuses), o.id, () => void refuse(setOrderField(me, o.id, 'stt', before))))
+      toast(movedToast(statusName(String(value), statuses), o.id, undoMove(o.stt)))
     }
   }
 
@@ -151,6 +154,7 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged }: Flow) {
     })
 
   const finish = (stageNow: string) => {
+    const before = o.stt
     const next = ASSIGN_STAGES[curIdx(o) + 1]
     const owner = next ? o.a[next] : null
     ask({
@@ -165,11 +169,13 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged }: Flow) {
       onConfirm: () => {
         const r = finishStage(me, o.id)
         if (!r.done) throw new Refusal(r.why)
-        toast(
-          r.to === 'Sent'
-            ? { title: `${stageName(r.from)} finished`, rec: o.id, text: 'Sent to the client.' }
-            : { title: `${stageName(r.from)} finished`, rec: o.id, text: `Handed to ${stageName(r.to)}.` },
-        )
+        const undo = undoMove(before)
+        toast({
+          title: `${stageName(r.from)} finished`,
+          rec: o.id,
+          text: r.to === 'Sent' ? 'Sent to the client.' : `Handed to ${stageName(r.to)}.`,
+          ...(undo ? { action: { label: 'Undo', undo: true, on: undo } } : {}),
+        })
       },
     })
   }

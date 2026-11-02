@@ -45,7 +45,7 @@ export function OrderAside({ o, pricing }: { o: Order; pricing: boolean }) {
         {o.srv ? (
           <CardBody>Stage owners are not on the server yet.</CardBody>
         ) : (
-          <List>
+          <List bare>
             {STAGES.map((s) => (
               <ListItem
                 key={s}

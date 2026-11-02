@@ -37,8 +37,8 @@ export function OrderNotesTab({ note, notes, onNote, onPost, locked }: Props) {
           </Btn>
         </div>
       </div>
-      <List>
-        {!notes.length ? <ListItem icon="·" title="No notes on this order yet." /> : null}
+      <List bare>
+        {!notes.length ? <ListItem title="No notes on this order yet." /> : null}
         {notes.map((n) => (
           <ListItem
             key={n.id}

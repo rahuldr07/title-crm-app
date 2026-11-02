@@ -17,7 +17,7 @@ export function AssignAllPreview({ orderId, plan }: { orderId: string; plan: Ass
         {preview.map(({ stage, person }) => (
           <ListItem
             key={stage}
-            icon="·"
+            icon={<span className="text-lead">○</span>}
             title={stageName(stage)}
             detail={
               person ? (

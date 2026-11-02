@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { heldStages, nextInQueue } from '@/domain/orders/dayLoad'
+import { heldStages, inArrivalOrder, nextInQueue } from '@/domain/orders/dayLoad'
 import { allOrders, orderAsEdited } from '@/domain/orders/orders'
 import { ASSIGN_STAGES } from '@/data/org'
 import { must } from './must'
@@ -55,5 +55,15 @@ describe('the order the n key opens', () => {
   it('does not reach carried stages on the seed', () => {
     const queue = heldStages({ id: 'p1' }, [carried, arrived], false, today)
     expect(nextInQueue(queue, 'SRV-3')).toBeNull()
+  })
+
+  it('is the next waiting item of the queue My work shows, from any opened order', () => {
+    const third = placed('SRV-4', new Date(2026, 7, 3, 11), false)
+    const held = heldStages({ id: 'p1' }, [third, arrived, carried], true, today)
+    const shown = inArrivalOrder(held)
+    for (const [at, item] of shown.entries()) {
+      const after = [...shown.slice(at + 1), ...shown.slice(0, at)].find((i) => !i.fin && i.o.id !== item.o.id)
+      expect(nextInQueue(held, item.o.id)?.id).toBe(after?.o.id)
+    }
   })
 })

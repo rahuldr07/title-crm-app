@@ -19,3 +19,5 @@ export function useBound(field: boolean | undefined, own: { value?: unknown; onC
   const control = use(FieldContext)?.control
   return field && control && own.value === undefined && own.onChange === undefined ? control : undefined
 }
+
+export const useFieldRef = (field: boolean | undefined) => (field ? use(FieldContext)?.control?.ref : undefined)

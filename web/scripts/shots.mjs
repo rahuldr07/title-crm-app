@@ -56,7 +56,14 @@ const shots = process.env.SHOTS_GALLERY ? gallery : [
   ['mywork-phone', '/mywork', 420, false, STAFF],
   ['myperf', '/myperf', 1440, false, STAFF],
   ['myperf-phone', '/myperf', 420, false, STAFF],
-  ['order-staff', '/orders/4192254-2', 1440, false, STAFF],
+  ['order-staff', '/orders/4192033-2', 1440, false, STAFF],
+  ['order-staff-assignment', '/orders/4192033-2?tab=Assignment', 1440, false, STAFF],
+  ['order-staff-quality', '/orders/4192033-2?tab=Quality', 1440, false, STAFF],
+  ['order-staff-documents', '/orders/4192033-2?tab=Documents', 1440, false, STAFF],
+  ['order-staff-history', '/orders/4192033-2?tab=History', 1440, false, STAFF],
+  ['order-staff-notes', '/orders/4192033-2?tab=Notes', 1440, false, STAFF],
+  ['order-staff-links', '/orders/4192033-2?tab=County+links', 1440, false, STAFF],
+  ['orders-staff-peek', '/orders?peek=4192033-2', 1440, false, STAFF],
   ['orders-staff', '/orders', 1440, false, STAFF],
 ]
 

@@ -6,7 +6,7 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
-import { List } from '@/shared/ui/List'
+import { List, ListItem } from '@/shared/ui/List'
 import type { Assignments } from '@/data/types'
 import { whoName } from '@/domain/people/roster'
 import { ratingComplete, type QcField, type StageRating } from '@/domain/orders/orders'
@@ -87,54 +87,47 @@ export function OrderQualityTab({
           }
         />
         {worked.length ? (
-          <List>
+          <List bare>
             {worked.map((s) => (
-              <div className="grid-cols-[1fr] gap-3" key={s}>
-                <Inline wrap gap={11}>
-                  <Avatar name={whoName(assign[s])} />
-                  <span>
-                    <b>{whoName(assign[s])}</b>
-                    <small>{stageName(s)}</small>
-                  </span>
-                  <span className="ml-auto">
-                    {!unrated.includes(s) ? (
-                      <Chip kind={ratingChip(stored[s]).kind}>{ratingChip(stored[s]).text}</Chip>
-                    ) : (
-                      <Chip kind="r">Not rated</Chip>
-                    )}
-                  </span>
-                </Inline>
-                {!unrated.includes(s) ? (
-                  stored[s]?.comment ? (
-                    <small>{stored[s].comment}</small>
-                  ) : null
-                ) : !rateable.includes(s) ? (
-                  <small>{whyNot[s]}</small>
-                ) : (
-                  <Fields style={{ gap: 11 }}>
-                    {QC_CRITERIA.map(([name, field, question]) => (
-                      <Field key={name} label={name} hint={question}>
-                        <Select
+              <ListItem
+                key={s}
+                icon={<Avatar name={whoName(assign[s])} />}
+                title={whoName(assign[s])}
+                detail={stageName(s)}
+                right={!unrated.includes(s) ? <Chip kind={ratingChip(stored[s]).kind}>{ratingChip(stored[s]).text}</Chip> : <Chip kind="r">Not rated</Chip>}
+                below={
+                  !unrated.includes(s) ? (
+                    stored[s]?.comment ? (
+                      <small>{stored[s].comment}</small>
+                    ) : null
+                  ) : !rateable.includes(s) ? (
+                    <small>{whyNot[s]}</small>
+                  ) : (
+                    <Fields style={{ gap: 11 }}>
+                      {QC_CRITERIA.map(([name, field, question]) => (
+                        <Field key={name} label={name} hint={question}>
+                          <Select
+                            field
+                            label={`${name} for ${whoName(assign[s])}`}
+                            value={String(scoring[s]?.scores[field] ?? '')}
+                            onChange={(v) => onScore(s, field, Number(v))}
+                            options={[['', '— score —'], ...QC_SCALE.map(([n, label]) => [String(n), `${n} · ${label}`] as const)]}
+                          />
+                        </Field>
+                      ))}
+                      <Field label="Comment" wide>
+                        <Input
                           field
-                          label={`${name} for ${whoName(assign[s])}`}
-                          value={String(scoring[s]?.scores[field] ?? '')}
-                          onChange={(v) => onScore(s, field, Number(v))}
-                          options={[['', '— score —'], ...QC_SCALE.map(([n, label]) => [String(n), `${n} · ${label}`] as const)]}
+                          label={`Comment for ${whoName(assign[s])}`}
+                          placeholder="What specifically — field, page, what was wrong"
+                          value={scoring[s]?.comment ?? ''}
+                          onChange={(e) => onComment(s, e.target.value)}
                         />
                       </Field>
-                    ))}
-                    <Field label="Comment" wide>
-                      <Input
-                        field
-                        label={`Comment for ${whoName(assign[s])}`}
-                        placeholder="What specifically — field, page, what was wrong"
-                        value={scoring[s]?.comment ?? ''}
-                        onChange={(e) => onComment(s, e.target.value)}
-                      />
-                    </Field>
-                  </Fields>
-                )}
-              </div>
+                    </Fields>
+                  )
+                }
+              />
             ))}
           </List>
         ) : (

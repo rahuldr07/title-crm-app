@@ -32,7 +32,6 @@ import { whoName, useStaff, findPerson } from '@/domain/people/roster'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { Note } from '@/shared/ui/Layout'
 import { useOrderBook } from '@/domain/orders/orderBook'
-import { blockedBy } from '@/shared/lib/buttonProps'
 
 const uniq = (xs: string[]) => [...new Set(xs)].sort()
 
@@ -65,7 +64,7 @@ export default function Orders() {
   const staff = view.staff ?? 'all'
   const dueDate = view.due ?? 'all'
   const county = view.co ?? 'all'
-  const window = view.dw ?? 'all'
+  const dueWindow = view.dw ?? 'all'
   const owner = view.own ?? 'all'
 
   useEffect(() => rememberOrdersView(view), [view])
@@ -92,7 +91,7 @@ export default function Orders() {
   const mayCreate = can('all') && (!book.server || book.caps.create)
   const scope = ordersFor(me, orders)
 
-  const filter: OrdersFilter = { stages, clients, products, dept, staff, due: dueDate, county, window, owner, pill, query }
+  const filter: OrdersFilter = { stages, clients, products, dept, staff, due: dueDate, county, window: dueWindow, owner, pill, query }
   const base = scope.filter((o) => facetOk(o, filter) && matchesQuery(o, query))
   const inState = (k: OrderState | 'risk') => base.filter((o) => stateOf(o) === k).length
   const counts = stageCounts(scope, (o) => facetOk(o, filter, 'stage') && viewOk(o, filter))
@@ -170,7 +169,7 @@ export default function Orders() {
     ...(products.length ? [`${or(products)} only`] : []),
     ...(dueDate !== 'all' ? [`due ${fmtDate(parseIso(dueDate))}`] : []),
     ...(county !== 'all' ? [`in ${county}`] : []),
-    ...(window !== 'all' ? [`due: ${DUE_WINDOWS.find(([k]) => k === window)?.[1].toLowerCase() ?? window}`] : []),
+    ...(dueWindow !== 'all' ? [`due: ${DUE_WINDOWS.find(([k]) => k === dueWindow)?.[1].toLowerCase() ?? dueWindow}`] : []),
     ...(owner !== 'all' ? [`at ${whoName(owner)}’s stage`] : []),
   ]
 
@@ -273,7 +272,7 @@ export default function Orders() {
         facet
         label="Due"
         options={DUE_WINDOWS.map(([k, name]) => [k, name] as const)}
-        value={window === 'all' ? '' : window}
+        value={dueWindow === 'all' ? '' : dueWindow}
         onChange={(v) => setView({ dw: v || 'all' })}
       />
       <DatePicker
@@ -300,7 +299,7 @@ export default function Orders() {
         }
         actions={
           <>
-            <Btn variant="outline" {...blockedBy(!can('export') && 'Exporting needs the “export” capability. Ask a company admin to grant it.')} onClick={exportOrders}>
+            <Btn variant="outline" onClick={exportOrders}>
               Export
             </Btn>
             {mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn> : null}

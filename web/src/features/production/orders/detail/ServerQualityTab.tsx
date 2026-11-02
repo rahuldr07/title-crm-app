@@ -174,7 +174,7 @@ export function ServerQualityTab({ srv, order }: { srv: ServerOrder; order: stri
         ) : ratings.isPending ? (
           <div className="p-4 tf-muted">Loading the ratings.</div>
         ) : (
-          <List>
+          <List bare>
             {RATED_STAGES.map((s) => (
               <StageRow key={s} srv={srv} order={order} stage={s} rating={ratings.data?.find((r) => r.stage === s)} defectAt={settings.defectAt} />
             ))}

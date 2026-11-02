@@ -7,8 +7,8 @@ export const assignedToast = (title: string, order: string, before: string | nul
   action: { label: 'Undo', undo: true, on: undo },
 })
 
-export const movedToast = (stage: string, order: string, undo: () => void): ToastSpec => ({
+export const movedToast = (stage: string, order: string, undo: (() => void) | null): ToastSpec => ({
   title: `Moved to ${stage}`,
   rec: order,
-  action: { label: 'Undo', undo: true, on: undo },
+  ...(undo ? { action: { label: 'Undo', undo: true, on: undo } } : {}),
 })

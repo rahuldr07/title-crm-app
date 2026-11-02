@@ -2,7 +2,7 @@ import { Fragment, useEffect, useId, useRef, useState, type ComponentProps, type
 import { cn } from '@/shared/lib/cn'
 import { initials } from '@/shared/lib/format'
 import { filterOpts, needsSearch, step, summarise, type Opt } from '@/shared/lib/listbox'
-import { monoFace, useBound, useName, type Own } from './binding'
+import { monoFace, useBound, useFieldRef, useName, type Own } from './binding'
 import { Btn } from './Button'
 import type { Named } from './naming'
 import { Popover, PopoverPanel, PopoverTrigger } from './primitives/popover'
@@ -81,6 +81,7 @@ export function Combobox<T extends string>({
 }: ComboboxProps<T>) {
   const name = useName({ label, field }, id, describedBy, invalid)
   const bound = useBound(field, { value, onChange })
+  const fieldRef = useFieldRef(field)
   const auto = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -171,7 +172,7 @@ export function Combobox<T extends string>({
     <button
       ref={(el) => {
         trigger.current = el
-        bound?.ref(el)
+        ;(bound?.ref ?? fieldRef)?.(el)
       }}
       type="button"
       role="combobox"

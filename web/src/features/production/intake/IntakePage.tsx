@@ -12,7 +12,8 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { MAILBOX, MAIL_STATE } from '@/data/intake'
 import { now } from '@/shared/lib/clock'
-import { TZ, fmtDT } from '@/shared/lib/format'
+import { fmtDT } from '@/shared/lib/format'
+import { Zone } from '@/shared/ui/Zone'
 import type { MailItem } from '@/data/types'
 import { Inline } from '@/shared/ui/Layout'
 
@@ -34,7 +35,7 @@ function MailCard({ m, kept, onHandle }: { m: MailItem; kept: boolean; onHandle:
           <div>
             <h2 className="text-lead m-0">{m.s}</h2>
             <div className="tf-muted text-small mt-0.5">
-              {m.f} · {fmtDT(m.t)} {TZ}
+              {m.f} · {fmtDT(m.t)} <Zone z="ET" />
             </div>
           </div>
         }

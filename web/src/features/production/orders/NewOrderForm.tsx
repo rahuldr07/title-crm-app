@@ -32,6 +32,8 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
   const places = [...counties]
     .sort((x, y) => x.st.localeCompare(y.st) || x.n.localeCompare(y.n))
     .map((c) => ({ v: `${c.n}, ${c.st}`, label: `${c.n}, ${c.st}`, group: `${c.st} · ${US_STATES[c.st] ?? c.st}` }))
+  const key = county ? `${county}, ${state}` : ''
+  if (key && !places.some((p) => p.v === key)) places.push({ v: key, label: `${key} (not on file)`, group: `${state} · ${US_STATES[state] ?? state}` })
   const pickCounty = (v: string) => {
     const c = counties.find((x) => `${x.n}, ${x.st}` === v)
     if (!c) return
@@ -52,7 +54,7 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
               search
               placeholder="Search by county or state"
               options={places}
-              value={county ? `${county}, ${state}` : ''}
+              value={key}
               onChange={pickCounty}
             />
           </Field>

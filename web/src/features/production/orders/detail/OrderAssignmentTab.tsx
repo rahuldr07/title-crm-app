@@ -4,7 +4,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { PersonPicker } from '@/shared/ui/PersonPicker'
 import { Card, CardHead } from '@/shared/ui/Card'
-import { List } from '@/shared/ui/List'
+import { List, ListItem } from '@/shared/ui/List'
 import type { Go } from '@/shared/hooks/useGo'
 import { PAIRS, STAGES } from '@/data/org'
 import { AVAIL } from '@/data/people'
@@ -36,24 +36,25 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
             </Btn>
           }
         />
-        <List>
+        <List bare>
           {STAGES.map((s) => {
             const a = assign[s]
             const person = a ? findPerson(everyone, a) : undefined
             const clash = !!person?.conflict && (s === 'Typing' || s === 'Typing QC')
             return (
-              <div key={s}>
-                <span>
+              <ListItem
+                key={s}
+                icon={
                   <Avatar
                     name={a ? whoName(a) : null}
                     conflict={clash}
                     title={a ? `Open ${whoName(a)}` : 'Unassigned'}
                     onClick={a ? () => navigate({ to: '/staff/$personId', params: { personId: a } }) : undefined}
                   />
-                </span>
-                <span>
-                  <b>{stageName(s)}</b>
-                  <small>
+                }
+                title={stageName(s)}
+                detail={
+                  <>
                     {a ? (
                       <LinkButton onClick={() => navigate({ to: '/staff/$personId', params: { personId: a } })}>{whoName(a)}</LinkButton>
                     ) : (
@@ -65,9 +66,9 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                         <span className="text-bad">also assigned to the paired QC stage</span>
                       </>
                     ) : null}
-                  </small>
-                </span>
-                <span>
+                  </>
+                }
+                right={
                   <PersonPicker
                     style={{ minWidth: 170 }}
                     label={`Assign ${stageName(s)}`}
@@ -86,8 +87,8 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                     onChange={(v) => v !== (a ?? '') && onPick(s, v || '__clear')}
                     onOverTarget={(x) => x.id !== a && onPick(s, x.id)}
                   />
-                </span>
-              </div>
+                }
+              />
             )
           })}
         </List>

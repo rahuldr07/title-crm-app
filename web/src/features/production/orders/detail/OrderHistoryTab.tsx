@@ -1,6 +1,6 @@
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { List, ListItem } from '@/shared/ui/List'
+import { Timeline } from '@/shared/ui/DetailList'
 import { fmtDT, TZ } from '@/shared/lib/format'
 import { Zone } from '@/shared/ui/Zone'
 import type { HistoryRow } from './orderDetail'
@@ -12,24 +12,24 @@ export function OrderHistoryTab({ rows, server = false, problem = null }: { rows
       <Card>
         <CardHead title="Activity log" actions={<Chip kind="v">Append-only</Chip>} />
         {problem ? <Note margin="12px">{problem}</Note> : null}
-        <List>
-          {rows.map(([at, what, by, detail], i) => (
-            <ListItem
-              key={i}
-              icon="·"
-              title={what}
-              detail={detail}
-              right={
-                <span className="text-right">
-                  <span className="block font-mono tabular-nums text-label">
-                    {fmtDT(at)} <Zone z={TZ} />
-                  </span>
-                  <small>{by}</small>
+        <CardBody>
+          <Timeline
+            entries={rows.map(([at, what, by, detail], i) => ({
+              id: String(i),
+              when: (
+                <>
+                  {fmtDT(at)} <Zone z={TZ} />
+                </>
+              ),
+              who: what,
+              what: (
+                <span className="block">
+                  {detail} · {by}
                 </span>
-              }
-            />
-          ))}
-        </List>
+              ),
+            }))}
+          />
+        </CardBody>
       </Card>
       <Note top={12}>
         {server

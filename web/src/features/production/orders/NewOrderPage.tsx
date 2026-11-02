@@ -27,6 +27,7 @@ import { statusName } from '@/domain/company/statuses'
 import { useClients } from '@/domain/company/clients'
 import { duplicateOf, feeFor, orderFromDraft, splitAddress, startingDraft } from './newOrder'
 import { newOrderSchema } from './newOrderSchema'
+import { Zone } from '@/shared/ui/Zone'
 import { Form, FormAlert, SaveState } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
@@ -162,7 +163,7 @@ function NewOrder() {
                 onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: dupe.id } })}
               >
                 Open it
-              </Btn></>}>{dupe.id} — {statusName(dupe.stt)}, due {fmtDT(dupe.due)} {TZ}. Placing another may be a
+              </Btn></>}>{dupe.id} — {statusName(dupe.stt)}, due {fmtDT(dupe.due)} <Zone z="ET" />. Placing another may be a
               duplicate.</Banner>
         ) : null}
 
