@@ -17,22 +17,22 @@ export function LoadFailed({
   const detail = error instanceof AppError ? error.message : import.meta.env.DEV && error instanceof Error ? error.message : null
   return (
     <Empty
-        icon={
-          <Glyph>
-            <path d="M8 2 14.5 13.5h-13Z" />
-            <path d="M8 6.5v3M8 11.6v.1" />
-          </Glyph>
-        }
-        action={
-          onRetry ? (
-            <Btn size="sm" onClick={onRetry}>
-              Try again
-            </Btn>
-          ) : undefined
-        }
-      >
-        {what} could not be loaded{detail ? ` — ${detail}` : '.'}
-      </Empty>
+      icon={
+        <Glyph>
+          <path d="M8 2 14.5 13.5h-13Z" />
+          <path d="M8 6.5v3M8 11.6v.1" />
+        </Glyph>
+      }
+      action={
+        onRetry ? (
+          <Btn size="sm" onClick={onRetry}>
+            Try again
+          </Btn>
+        ) : undefined
+      }
+    >
+      {what} could not be loaded{detail ? ` — ${detail}` : '.'}
+    </Empty>
   )
 }
 

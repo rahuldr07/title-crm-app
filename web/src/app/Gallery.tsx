@@ -5,7 +5,7 @@ import { Seg } from '@/shared/ui/Tabs'
 import { Dialogs, ToastsSection } from './sheet/Overlays'
 import { FieldsSection } from './sheet/Fields'
 import { Buttons, Colour, Shape, TypeScale } from './sheet/Foundations'
-import { Dropdowns, Filters, Tables } from './sheet/Lists'
+import { Dropdowns, Filters, Lists, Tables } from './sheet/Lists'
 import { People, Progress, States } from './sheet/Showcase'
 import { Kpis7, Messages, StatusTime } from './sheet/Status'
 
@@ -21,6 +21,7 @@ const TOC = [
   ['tables', 'Tables'],
   ['filters', 'Filters'],
   ['dropdowns', 'Dropdowns'],
+  ['lists', 'Lists'],
   ['dialogs', 'Dialogs'],
   ['toasts', 'Toasts'],
   ['people', 'People'],
@@ -76,6 +77,7 @@ export default function Gallery() {
       <Tables />
       <Filters />
       <Dropdowns />
+      <Lists />
       <Dialogs />
       <ToastsSection />
       <People />

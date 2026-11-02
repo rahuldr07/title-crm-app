@@ -6,6 +6,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
+import { Chip } from '@/shared/ui/Chip'
 import { Tabs } from '@/shared/ui/Tabs'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Empty } from '@/shared/ui/Banner'
@@ -85,7 +86,7 @@ function Devices() {
         { v: s.remember ? 'Until ' + istInstant(s.expires_at) : 'Until the browser closes', small: true },
         {
           raw: s.current ? (
-            <span className="text-small">You are here</span>
+            <Chip kind="b">You are here</Chip>
           ) : (
             <Btn size="sm" variant="outline" aria-label={`Sign out ${s.device}`} busy={busy === s.id} {...blockedBy(busy !== null && busy !== s.id && 'Another action is running.')} onClick={() => void run(s.id, () => revokeSession(s.id), `Signed out ${s.device}.`)}>
               Sign out

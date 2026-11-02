@@ -16,6 +16,7 @@ import { Combobox } from '@/shared/ui/Combobox'
 import { Select } from '@/shared/ui/Controls'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { KeyValues } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { FilterBar, StagePipeline } from '@/shared/ui/FilterBar'
 import { Field, Fields, Form } from '@/shared/ui/Form'
 import { PersonPicker } from '@/shared/ui/PersonPicker'
@@ -179,6 +180,25 @@ export function Dropdowns() {
           </div>
         </Col>
       </Row>
+    </Section>
+  )
+}
+
+export function Lists() {
+  return (
+    <Section id="lists" n="11b" title="Lists" intro="A short stack of rows: an icon, a title with one line under it, and something on the right. A row that goes somewhere is a button, with hover and focus.">
+      <Col label="Rows that open something">
+        <List>
+          <ListItem icon="⚑" title="2 orders past due" detail="The client is already owed an explanation" right="→" onClick={() => undefined} />
+          <ListItem icon="◷" title="3 leads need following up" detail="Flagged, or gone quiet on their own" right="→" onClick={() => undefined} />
+        </List>
+      </Col>
+      <Col label="Rows that only inform">
+        <List>
+          <ListItem title="Audit log" detail="Default 395 days, at least 90. Cleared automatically." />
+          <ListItem title="Exports" detail="Default 30 days, at least 7. Not cleared automatically yet." />
+        </List>
+      </Col>
     </Section>
   )
 }

@@ -272,6 +272,15 @@ a.tf-item:hover { background: var(--muted); }
   .tf-content { padding: 20px var(--page-gutter-narrow) 56px; }
   .tf-skip:focus { left: var(--space-4); }
 }
+.tf-list { display: grid; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); overflow: hidden; }
+.tf-list > * { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; }
+.tf-list > :last-child { border-bottom: 0; }
+.tf-list > * > :empty { display: none; }
+.tf-list b { display: block; font-weight: var(--weight-semibold); }
+.tf-list small { display: block; margin-top: 2px; font-size: var(--text-13); }
+.tf-list > button { cursor: pointer; }
+.tf-list > button:hover { background: var(--muted); box-shadow: inset 3px 0 0 var(--primary); }
+.tf-list > button:focus-visible { outline: none; background: var(--muted); box-shadow: inset 0 0 0 2px var(--ring); }
 .tf-sidebar__cta { display: flex; justify-content: center; align-items: center; gap: var(--space-2); width: 100%; padding: 0.75rem 0.9375rem; border: 0; border-radius: var(--radius-lg); background: var(--sidebar-primary); color: var(--sidebar-primary-foreground); font: var(--weight-extrabold) var(--text-sm)/1 var(--font-sans); cursor: pointer; }
 .tf-sidebar__cta:hover { background: color-mix(in oklab, var(--sidebar-primary) 82%, var(--sidebar-foreground)); }
 @keyframes tf-fade-in { from { opacity: 0; } }
