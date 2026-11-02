@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { setSingleKeys, singleKeysOn } from '@/shared/lib/shortcuts'
+import { setSingleKeys, shortcutAllowed, singleKeysOn } from '@/shared/lib/shortcuts'
 
 const blocked = () => {
   throw new DOMException('The operation is insecure.', 'SecurityError')
@@ -33,5 +33,18 @@ describe('the single-key switch', () => {
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked })
     setSingleKeys('am', false)
     expect(singleKeysOn('rk')).toBe(true)
+  })
+})
+
+describe('shortcutAllowed', () => {
+  const inside = (selector: string) => ({ closest: (s: string) => (s.split(',').some((p) => p.trim() === selector) ? {} : null) }) as unknown as EventTarget
+
+  it('is false inside a listbox, a menu, a dialog or a field', () => {
+    for (const s of ['[role="listbox"]', '[role="menu"]', '[role="dialog"]', 'input', 'textarea', 'select'])
+      expect(shortcutAllowed(inside(s))).toBe(false)
+  })
+  it('is true on the page and with no target', () => {
+    expect(shortcutAllowed(inside('nothing'))).toBe(true)
+    expect(shortcutAllowed(null)).toBe(true)
   })
 })

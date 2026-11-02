@@ -11,12 +11,9 @@ export function DropdownMenuContent({ className, ...props }: ComponentProps<type
     <Menu.Portal>
       <Menu.Content
         data-slot="dropdown-menu-content"
-        sideOffset={4}
+        sideOffset={6}
         align="end"
-        className={cn(
-          'z-100 min-w-[190px] overflow-hidden rounded-md border border-hair bg-card p-1 text-small text-foreground shadow-sh2',
-          className,
-        )}
+        className={cn('tf-menu z-50', className)}
         {...props}
       />
     </Menu.Portal>
@@ -27,18 +24,17 @@ export function DropdownMenuLabel({ className, ...props }: ComponentProps<typeof
   return (
     <Menu.Label
       data-slot="dropdown-menu-label"
-      className={cn('px-2.5 pt-1.5 pb-1 text-mini font-semibold tracking-[0.04em] uppercase', className)}
+      className={cn('tf-menu__label', className)}
       {...props}
     />
   )
 }
 
 export function DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof Menu.Separator>) {
-  return <Menu.Separator data-slot="dropdown-menu-separator" className={cn('my-1 h-px bg-hair', className)} {...props} />
+  return <Menu.Separator data-slot="dropdown-menu-separator" className={cn('tf-menu__sep', className)} {...props} />
 }
 
-const item =
-  'relative flex cursor-default items-center rounded-sm py-1.5 pr-2.5 pl-7 whitespace-nowrap outline-none select-none data-disabled:opacity-45 data-highlighted:bg-brandsoft'
+const item = 'tf-menu__item'
 
 function Tick() {
   return (
@@ -54,7 +50,7 @@ export function DropdownMenuItem({ className, ...props }: ComponentProps<typeof 
 
 export function DropdownMenuCheckboxItem({ className, children, ...props }: ComponentProps<typeof Menu.CheckboxItem>) {
   return (
-    <Menu.CheckboxItem data-slot="dropdown-menu-checkbox-item" className={cn(item, className)} {...props}>
+    <Menu.CheckboxItem data-slot="dropdown-menu-checkbox-item" className={cn(item, 'relative pl-7', className)} {...props}>
       <span className="absolute left-2.5 flex">
         <Menu.ItemIndicator>
           <Tick />
@@ -67,7 +63,7 @@ export function DropdownMenuCheckboxItem({ className, children, ...props }: Comp
 
 export function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps<typeof Menu.RadioItem>) {
   return (
-    <Menu.RadioItem data-slot="dropdown-menu-radio-item" className={cn(item, className)} {...props}>
+    <Menu.RadioItem data-slot="dropdown-menu-radio-item" className={cn(item, 'relative pl-7', className)} {...props}>
       <span className="absolute left-2.5 flex">
         <Menu.ItemIndicator>
           <span className="block size-1.5 rounded-full bg-current" />

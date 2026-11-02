@@ -23,3 +23,17 @@ export function PopoverContent({ className, ...props }: ComponentProps<typeof Po
     </PopoverPrimitive.Portal>
   )
 }
+
+export function PopoverPanel({ className, ...props }: ComponentProps<typeof PopoverPrimitive.Content>) {
+  return (
+    <PopoverPrimitive.Portal>
+      <PopoverPrimitive.Content
+        align="start"
+        sideOffset={6}
+        onEscapeKeyDown={(e) => e.stopPropagation()}
+        className={cn('tf-pop', className)}
+        {...props}
+      />
+    </PopoverPrimitive.Portal>
+  )
+}

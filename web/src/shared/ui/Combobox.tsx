@@ -1,129 +1,300 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { monoFace, useBound, useName, type SelectProps } from './Controls'
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from './primitives/command'
-import { Popover, PopoverContent, PopoverTrigger } from './primitives/popover'
-import { Chevron, triggerLook } from './primitives/select'
+import { initials } from '@/shared/lib/format'
+import { filterOpts, needsSearch, step, summarise, type Opt } from '@/shared/lib/listbox'
+import { monoFace, useBound, useName, type Own } from './binding'
+import { Btn } from './Button'
+import type { Named } from './naming'
+import { Popover, PopoverPanel, PopoverTrigger } from './primitives/popover'
+import { Check, Chevron } from './primitives/select'
+import { Why } from './Why'
 
-const layer = 'col-start-1 row-start-1 overflow-hidden whitespace-nowrap'
+export type ListOpt<T extends string> = Opt<T> & { avatar?: string; load?: { done: number; target: number } }
 
-const contains = (_: string, search: string, keywords?: string[]) =>
-  keywords?.some((k) => k.toLowerCase().includes(search.trim().toLowerCase())) ? 1 : 0
+type Entry<T extends string> = ListOpt<T> | readonly [T, string]
 
-const point = (box: HTMLInputElement | null, lit: string, reveal = false) => {
-  const list = box && document.getElementById(box.getAttribute('aria-controls') ?? '')
-  const item = list?.querySelector(`[cmdk-item][data-value="${lit}"]`)
-  if (!box || !list || !item) return
-  box.setAttribute('aria-activedescendant', item.id)
-  if (reveal) list.scrollTop += item.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3
+type Single<T extends string> = { multi?: false; value?: T; onChange?: (value: T) => void }
+type Multi<T extends string> = { multi: true; value: T[]; onChange: (value: T[]) => void }
+
+export type ComboboxProps<T extends string> = Own<Omit<ComponentProps<'button'>, 'value' | 'onChange' | 'children' | 'placeholder'>> &
+  Named & {
+    options: readonly Entry<T>[]
+    placeholder?: string
+    search?: boolean
+    why?: string
+    facet?: boolean
+    mono?: boolean
+    className?: string
+  } & (Single<T> | Multi<T>)
+
+const plain = <T extends string>(o: Entry<T>): ListOpt<T> => ('v' in o ? o : { v: o[0], label: o[1] })
+
+const typed = (e: KeyboardEvent) => e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey
+
+function Mark({ children }: { children: string }) {
+  return <span className="tf-avatar tf-avatar--sm tf-avatar--brand">{initials(children)}</span>
+}
+
+function Plus() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+      <path d="M8 3v10M3 8h10" />
+    </svg>
+  )
+}
+
+function Meta({ o }: { o: ListOpt<string> }) {
+  if (o.meta == null && !o.load) return null
+  const tone = o.load && o.load.done >= o.load.target ? 'warn' : undefined
+  return (
+    <span className="tf-option__meta" data-tone={tone}>
+      {o.load && !o.disabled ? (
+        <>
+          <span className="tf-load" data-tone={tone} style={{ '--v': `${Math.min(100, (o.load.done / o.load.target) * 100)}%` } as React.CSSProperties}>
+            <i />
+          </span>{' '}
+        </>
+      ) : null}
+      {o.meta}
+    </span>
+  )
 }
 
 export function Combobox<T extends string>({
   label,
   field,
-  value,
-  onChange,
   options,
+  placeholder,
+  search,
+  why,
+  facet,
   mono,
   className,
-  placeholder,
   id,
+  disabled,
+  multi,
+  value,
+  onChange,
   'aria-describedby': describedBy,
   'aria-invalid': invalid,
   ...rest
-}: SelectProps<T> & { placeholder?: string }) {
+}: ComboboxProps<T>) {
   const name = useName({ label, field }, id, describedBy, invalid)
   const bound = useBound(field, { value, onChange })
-  const current: unknown = bound ? bound.value : value
   const auto = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const [heading, setHeading] = useState('')
-  const [lit, setLit] = useState('')
-  const at = options.findIndex(([v]) => v === current)
+  const [q, setQ] = useState('')
+  const [active, setActive] = useState(-1)
 
-  useEffect(() => point(input.current, lit), [lit])
+  const opts = options.map(plain)
+  const current: unknown = bound ? bound.value : value
+  const chosen = multi ? (current as T[]) : opts.some((o) => o.v === current) ? [current as T] : []
+  const searchable = search ?? needsSearch(opts.length)
+  const shown = filterOpts(opts, q)
+  const picked = chosen.length === 1 && !multi ? opts.find((o) => o.v === chosen[0]) : undefined
+  const text = multi || !picked ? summarise(opts, chosen) : picked.label
+  const lbId = `${auto}-lb`
+  const gate = disabled ? { disabled: true, 'aria-describedby': why ? `${auto}-why` : describedBy } : {}
+  const known = label ?? ''
+  const emit = (next: T | T[]) => ((bound?.onChange ?? onChange) as ((v: T | T[]) => void) | undefined)?.(next)
 
-  const show = (on: boolean, typed = '') => {
-    if (on) {
-      setHeading(label ?? trigger.current?.labels?.[0]?.textContent ?? '')
-      setLit(at < 0 ? '' : String(at))
-    }
-    setSearch(typed)
+  useEffect(() => {
+    if (!open || active < 0) return
+    const el = document.getElementById(`${auto}-o${active}`)
+    el?.scrollIntoView?.({ block: 'nearest' })
+    ;(input.current ?? list.current)?.setAttribute('aria-activedescendant', el?.id ?? '')
+  }, [open, active, auto, shown.length])
+
+  const show = (on: boolean, typedKey = '') => {
     setOpen(on)
+    if (!on) return
+    const all = filterOpts(opts, searchable ? typedKey : '')
+    setQ(searchable ? typedKey : '')
+    const hit = !searchable && typedKey ? all.findIndex((o) => !o.disabled && o.label.toLowerCase().startsWith(typedKey.toLowerCase())) : -1
+    const first = all.findIndex((o) => chosen.includes(o.v) && !o.disabled)
+    setActive(hit >= 0 ? hit : first >= 0 ? first : step(all, -1, 1))
   }
-  const openOnKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+
+  const pick = (i: number) => {
+    const o = shown[i]
+    if (!o || o.disabled) return
+    if (multi) {
+      emit(chosen.includes(o.v) ? chosen.filter((x) => x !== o.v) : [...chosen, o.v])
+      setActive(i)
+      return
+    }
+    emit(facet && chosen[0] === o.v ? ('' as T) : o.v)
+    setOpen(false)
+  }
+
+  const onTriggerKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') show(true)
-    else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) show(true, e.key)
+    else if (typed(e)) show(true, e.key)
     else return
     e.preventDefault()
   }
 
-  return (
-    <Popover open={open} onOpenChange={(on) => show(on)} modal>
-      <PopoverTrigger asChild>
-        <button
-          ref={(el) => {
-            trigger.current = el
-            bound?.ref(el)
-          }}
-          type="button"
-          role="combobox"
-          aria-expanded={open}
-          className={cn(triggerLook, mono && monoFace, className)}
-          onKeyDown={openOnKey}
-          {...rest}
-          {...(bound
-            ? {
-                onBlur: () => {
-                  if (!open) bound.onBlur()
-                },
-              }
-            : {})}
-          {...name}
-          id={name.id ?? auto}
-        >
-          <span className="grid min-w-0 flex-1">
-            {options.map(([v, l], i) => (
-              <span key={`${i}-${v}`} className={cn(layer, i !== at && 'invisible')}>
-                {l}
-              </span>
-            ))}
-            {at < 0 ? <span className={cn(layer, !current && 'text-foreground/70')}>{String(current ?? '') || placeholder}</span> : null}
+  const onPanelKey = (e: KeyboardEvent) => {
+    const go = (i: number) => {
+      e.preventDefault()
+      setActive(i)
+    }
+    if (e.key === 'ArrowDown') go(step(shown, active, 1))
+    else if (e.key === 'ArrowUp') go(step(shown, active, -1))
+    else if (e.key === 'Home' && !searchable) go(step(shown, -1, 1))
+    else if (e.key === 'End' && !searchable) go(step(shown, 0, -1))
+    else if (e.key === 'Enter' && (e.target === input.current || e.target === list.current)) {
+      e.preventDefault()
+      pick(active)
+    } else if (e.key === ' ' && !searchable && e.target === list.current) {
+      e.preventDefault()
+      pick(active)
+    } else if (!searchable && typed(e) && e.target === list.current) {
+      const i = shown.findIndex((o) => !o.disabled && o.label.toLowerCase().startsWith(e.key.toLowerCase()))
+      if (i >= 0) go(i)
+    }
+  }
+
+  let group: string | undefined
+  const button = (
+    <button
+      ref={(el) => {
+        trigger.current = el
+        bound?.ref(el)
+      }}
+      type="button"
+      role="combobox"
+      aria-haspopup="listbox"
+      aria-expanded={open}
+      aria-controls={open ? lbId : undefined}
+      className={cn(facet ? 'tf-facet' : 'tf-trigger', mono && monoFace, className)}
+      data-on={chosen.length > 0 ? '' : undefined}
+      onKeyDown={onTriggerKey}
+      {...rest}
+      {...(bound ? { onBlur: () => !open && bound.onBlur() } : {})}
+      {...name}
+      {...gate}
+      id={name.id ?? auto}
+    >
+      {facet ? (
+        <>
+          {chosen.length ? <Chevron /> : <Plus />}
+          {label}
+          {chosen.length ? <span className="tf-facet__val">{text}</span> : null}
+        </>
+      ) : (
+        <>
+          <span className="tf-trigger__value" data-empty={text ? undefined : ''}>
+            {picked?.avatar ? <Mark>{picked.avatar}</Mark> : null}
+            {text || placeholder || 'Choose'}
           </span>
-          <Chevron className="ml-3.5 shrink-0" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        onOpenAutoFocus={(e) => {
-          e.preventDefault()
-          input.current?.focus()
-          point(input.current, lit, true)
-        }}
-      >
-        <Command label={heading} filter={contains} value={lit} onValueChange={setLit}>
-          <CommandInput ref={input} value={search} onValueChange={setSearch} placeholder="Type to filter" />
-          <CommandList>
-            <CommandEmpty>Nothing matches “{search}”.</CommandEmpty>
-            {options.map(([v, l], i) => (
-              <CommandItem
-                key={`${i}-${v}`}
-                value={String(i)}
-                keywords={[typeof l === 'string' ? l : v]}
-                data-state={i === at ? 'checked' : undefined}
-                onSelect={() => {
-                  (bound?.onChange ?? onChange)?.(v)
-                  show(false)
+          <Chevron className="tf-trigger__chev" />
+        </>
+      )}
+    </button>
+  )
+
+  return (
+    <>
+      <Popover open={open && !disabled} onOpenChange={(on) => show(on)} modal>
+        <PopoverTrigger asChild>{button}</PopoverTrigger>
+        <PopoverPanel
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            ;(input.current ?? list.current)?.focus()
+          }}
+          onKeyDown={onPanelKey}
+        >
+          {searchable ? (
+            <div className="tf-pop__search">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="m10.5 10.5 3 3" />
+              </svg>
+              <input
+                ref={input}
+                type="text"
+                role="combobox"
+                aria-expanded="true"
+                aria-autocomplete="list"
+                aria-controls={lbId}
+                aria-label={`Search ${known || 'options'}`}
+                placeholder="Type to filter"
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value)
+                  setActive(step(filterOpts(opts, e.target.value), -1, 1))
                 }}
-              >
-                {l}
-              </CommandItem>
-            ))}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+              />
+            </div>
+          ) : null}
+          <div
+            ref={list}
+            id={lbId}
+            role="listbox"
+            className="tf-listbox"
+            tabIndex={searchable ? -1 : 0}
+            aria-label={known || 'Options'}
+            aria-multiselectable={multi ? true : undefined}
+          >
+            {shown.length ? (
+              shown.map((o, i) => {
+                const head = o.group && o.group !== group ? (group = o.group) : null
+                return (
+                  <Fragment key={`${i}-${o.v}`}>
+                    {head ? (
+                      <div className="tf-listbox__group" role="presentation">
+                        {head}
+                      </div>
+                    ) : null}
+                    <div
+                      id={`${auto}-o${i}`}
+                      role="option"
+                      className="tf-option"
+                      aria-selected={chosen.includes(o.v)}
+                      aria-disabled={o.disabled ? true : undefined}
+                      data-active={i === active ? '' : undefined}
+                      onPointerMove={() => !o.disabled && i !== active && setActive(i)}
+                      onClick={() => pick(i)}
+                    >
+                      <span className="tf-option__mark">
+                        <Check />
+                      </span>
+                      <span className="tf-option__main">
+                        {o.avatar ? <Mark>{o.avatar}</Mark> : null}
+                        <span>
+                          {o.label}
+                          {o.disabled || o.desc ? <span className="tf-option__desc">{o.disabled || o.desc}</span> : null}
+                        </span>
+                      </span>
+                      <Meta o={o} />
+                    </div>
+                  </Fragment>
+                )
+              })
+            ) : (
+              <div className="tf-listbox__empty">Nothing matches “{q}”.</div>
+            )}
+          </div>
+          {multi ? (
+            <div className="tf-pop__foot">
+              <span>{chosen.length} selected</span>
+              <span className="flex gap-3">
+                <Btn variant="ghost" size="sm" onClick={() => emit([])}>
+                  Clear
+                </Btn>
+                <Btn size="sm" onClick={() => setOpen(false)}>
+                  Done
+                </Btn>
+              </span>
+            </div>
+          ) : null}
+        </PopoverPanel>
+      </Popover>
+      {disabled && why ? <Why id={`${auto}-why`}>{why}</Why> : null}
+    </>
   )
 }

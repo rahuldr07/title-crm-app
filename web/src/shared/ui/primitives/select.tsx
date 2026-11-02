@@ -1,7 +1,6 @@
 import type { ComponentProps } from 'react'
 import { Select as SelectPrimitive } from 'radix-ui'
 import { cn } from '@/shared/lib/cn'
-import { control } from './input'
 
 export const Select = SelectPrimitive.Root
 
@@ -13,44 +12,34 @@ export function Chevron({ className }: { className?: string }) {
   )
 }
 
-export const triggerLook = cn(control, 'flex cursor-pointer items-center pr-1 pl-4 text-left leading-[21px]')
-
 export const panelLook = 'z-100 overflow-hidden rounded-md border border-hair bg-card text-body text-foreground shadow-sh2'
 
 export const itemLook = 'cursor-default rounded-sm px-2.5 py-1.5 whitespace-nowrap outline-none select-none data-[state=checked]:font-semibold'
 
+export function Check() {
+  return (
+    <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="m2 5 2 2 4-5" />
+    </svg>
+  )
+}
+
 export function SelectTrigger({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Trigger>) {
   return (
-    <SelectPrimitive.Trigger
-      className={cn(triggerLook, className)}
-      {...props}
-    >
+    <SelectPrimitive.Trigger className={cn('tf-trigger', className)} {...props}>
       {children}
       <SelectPrimitive.Icon asChild>
-        <Chevron className="ml-3.5 shrink-0" />
+        <Chevron className="tf-trigger__chev" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )
 }
 
-const scroll = 'flex justify-center py-1'
-
 export function SelectContent({ children }: { children: ComponentProps<typeof SelectPrimitive.Viewport>['children'] }) {
   return (
     <SelectPrimitive.Portal>
-      <SelectPrimitive.Content
-        position="popper"
-        sideOffset={4}
-        onEscapeKeyDown={(e) => e.stopPropagation()}
-        className={cn(panelLook, 'max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width)')}
-      >
-        <SelectPrimitive.ScrollUpButton className={scroll}>
-          <Chevron className="rotate-180" />
-        </SelectPrimitive.ScrollUpButton>
-        <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
-        <SelectPrimitive.ScrollDownButton className={scroll}>
-          <Chevron />
-        </SelectPrimitive.ScrollDownButton>
+      <SelectPrimitive.Content position="popper" sideOffset={6} onEscapeKeyDown={(e) => e.stopPropagation()} className="tf-pop">
+        <SelectPrimitive.Viewport className="tf-listbox">{children}</SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   )
@@ -58,11 +47,13 @@ export function SelectContent({ children }: { children: ComponentProps<typeof Se
 
 export function SelectItem({ children, ...props }: ComponentProps<typeof SelectPrimitive.Item>) {
   return (
-    <SelectPrimitive.Item
-      className={cn(itemLook, 'data-highlighted:bg-brandsoft')}
-      {...props}
-    >
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+    <SelectPrimitive.Item className="tf-option" {...props}>
+      <span className="tf-option__mark">
+        <Check />
+      </span>
+      <span className="tf-option__main">
+        <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      </span>
     </SelectPrimitive.Item>
   )
 }

@@ -33,10 +33,10 @@ export function setSingleKeys(personId: string, on: boolean) {
   }
 }
 
-const TYPING =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"]'
+const BLOCKING =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="alertdialog"]'
 
-export const typingIn = (el: Element | null) => el?.closest(TYPING) != null
+export const shortcutAllowed = (target: EventTarget | null) => !(target as Element | null)?.closest?.(BLOCKING)
 
 export const otherDialogOpen = () =>
   document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]') !== null

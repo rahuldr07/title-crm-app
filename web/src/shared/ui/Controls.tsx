@@ -1,13 +1,12 @@
-import { use, type ComponentProps, type ReactNode } from 'react'
+import { lazy, Suspense, type ComponentProps, type ReactNode } from 'react'
 import type { ControllerRenderProps } from 'react-hook-form'
 import { cn } from '@/shared/lib/cn'
-import { FieldContext } from './fieldContext'
-import { nameOf, type Named } from './naming'
+import type { ComboboxProps } from './Combobox'
+import { monoFace, useBound, useName, type Own } from './binding'
+import type { Named } from './naming'
 import { Input as InputBox } from './primitives/input'
 import { Select as SelectRoot, SelectContent, SelectItem, SelectTrigger } from './primitives/select'
 import { Textarea as TextareaBox } from './primitives/textarea'
-
-type Own<P> = Omit<P, 'aria-label' | 'aria-labelledby' | 'aria-invalid' | 'className' | 'type' | 'prefix'> & { 'aria-invalid'?: boolean }
 
 type TextType = 'text' | 'email' | 'password' | 'search' | 'number' | 'tel' | 'color' | 'range' | 'date' | 'time'
 
@@ -24,24 +23,8 @@ export type InputProps = Own<ComponentProps<'input'>> &
 
 const ZONES = { ET: 'Eastern Time', IST: 'India Standard Time' }
 
-export function useName(
-  named: { label?: string | undefined; field?: boolean | undefined },
-  id?: string,
-  describedBy?: string,
-  invalid?: boolean,
-) {
-  return nameOf(named, use(FieldContext), { id, describedBy, invalid })
-}
-
-export function useBound(field: boolean | undefined, own: { value?: unknown; onChange?: unknown }) {
-  const control = use(FieldContext)?.control
-  return field && control && own.value === undefined && own.onChange === undefined ? control : undefined
-}
-
 const wired = (c: ControllerRenderProps | undefined) =>
   c ? { value: String(c.value ?? ''), onChange: c.onChange, onBlur: c.onBlur, ref: c.ref } : {}
-
-export const monoFace = 'font-mono tabular-nums'
 
 export function Input({
   label,
@@ -95,7 +78,23 @@ export type SelectProps<T extends string> = Own<Omit<ComponentProps<'button'>, '
     className?: string
   }
 
-export function Select<T extends string>({
+const SHORT = 7
+
+const Combobox = lazy(() => import('./Combobox').then((m) => ({ default: m.Combobox }))) as <T extends string>(
+  props: ComboboxProps<T>,
+) => ReactNode
+
+export function Select<T extends string>(props: SelectProps<T>) {
+  const plain = props.options.every(([, l]) => typeof l === 'string')
+  if (props.options.length > SHORT && plain) return (
+      <Suspense fallback={<span className={cn('tf-trigger', props.className)} style={props.style} aria-hidden />}>
+        <Combobox {...(props as SelectProps<T> & { options: readonly (readonly [T, string])[] })} />
+      </Suspense>
+    )
+  return <ShortSelect {...props} />
+}
+
+function ShortSelect<T extends string>({
   label,
   field,
   value,
@@ -126,9 +125,9 @@ export function Select<T extends string>({
         {...(bound ? { onBlur: bound.onBlur, ref: bound.ref } : {})}
         {...name}
       >
-        <span className="grid min-w-0 flex-1">
+        <span className="tf-trigger__value grid">
           {options.map(([v, l], i) => (
-            <span key={v} className={cn('col-start-1 row-start-1 overflow-hidden whitespace-nowrap', i !== at && 'invisible')}>
+            <span key={v} className={cn('col-start-1 row-start-1 overflow-hidden text-ellipsis', i !== at && 'invisible')}>
               {l}
             </span>
           ))}

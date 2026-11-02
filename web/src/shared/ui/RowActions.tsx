@@ -1,7 +1,7 @@
-import { useId, useRef } from 'react'
+import { Fragment, useId, useRef } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { IconButton } from './Button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './primitives/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './primitives/dropdown-menu'
 
 export interface RowAction {
   label: string
@@ -23,24 +23,27 @@ function Item({ action, pick }: { action: RowAction; pick: (run: () => void) => 
       textValue={label}
       aria-disabled={refused ? true : undefined}
       aria-describedby={refused ? why : undefined}
-      className={cn('flex-col items-start pl-2.5', danger && !refused && 'text-bad')}
+      className={cn(danger && !refused && 'tf-menu__item--danger')}
       onSelect={(e) => {
         if (refused) e.preventDefault()
         else pick(onSelect)
       }}
     >
-      <span className={refused ? 'opacity-45' : undefined}>{label}</span>
-      {refused ? (
-        <span id={why} className="max-w-[260px] text-label whitespace-normal">
-          {refused}
-        </span>
-      ) : null}
+      <span className="grid gap-0.5">
+        <span className={refused ? 'opacity-45' : undefined}>{label}</span>
+        {refused ? (
+          <span id={why} className="max-w-[260px] text-label whitespace-normal">
+            {refused}
+          </span>
+        ) : null}
+      </span>
     </DropdownMenuItem>
   )
 }
 
 export function RowActions({ name, actions }: { name: string; actions: RowAction[] }) {
   const picked = useRef<(() => void) | null>(null)
+  const ordered = [...actions.filter((a) => !a.danger), ...actions.filter((a) => a.danger)]
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -55,8 +58,11 @@ export function RowActions({ name, actions }: { name: string; actions: RowAction
           run?.()
         }}
       >
-        {actions.map((a) => (
-          <Item key={a.label} action={a} pick={(run) => (picked.current = run)} />
+        {ordered.map((a, i) => (
+          <Fragment key={a.label}>
+            {a.danger && i > 0 && !ordered[i - 1]?.danger ? <DropdownMenuSeparator /> : null}
+            <Item action={a} pick={(run) => (picked.current = run)} />
+          </Fragment>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

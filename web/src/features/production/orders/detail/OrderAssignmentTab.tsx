@@ -2,7 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
-import { Combobox } from '@/shared/ui/Combobox'
+import { PersonPicker } from '@/shared/ui/PersonPicker'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Rows } from '@/shared/ui/DetailList'
 import type { Go } from '@/shared/hooks/useGo'
@@ -74,28 +74,23 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                   </div>
                 </span>
                 <span>
-                  <Combobox<string>
+                  <PersonPicker
                     style={{ minWidth: 170 }}
                     label={`Assign ${stageName(s)}`}
+                    stage={s}
+                    people={everyone}
                     disabled={!!locked}
-                    aria-describedby={locked ? 'asg-locked' : undefined}
-                    value=""
-                    onChange={(v) => onPick(s, v)}
-                    options={[
-                      ['', a ? whoName(a) : '— choose —'],
-                      ...everyone
-                        .filter((x) => x.dep.includes(s) && x.id !== a && x.active !== false)
-                        .map(
-                          (x) =>
-                            [
-                              x.id,
-                              `${x.n}${x.avail !== 'ok' ? ` (${labelOf(AVAIL, x.avail)[0].toLowerCase()})` : ''}${
-                                wouldSelfReview(assign, s, x.id) ? ` — did the ${stageName(PAIRS[s] ?? '')}` : ''
-                              }`,
-                            ] as const,
-                        ),
-                      ...(a ? [['__clear', '— unassign —'] as const] : []),
-                    ]}
+                    {...(locked ? { why: locked, 'aria-describedby': 'asg-locked' } : {})}
+                    value={a ?? ''}
+                    placeholder="Choose"
+                    {...(a ? { clear: 'Unassign' } : {})}
+                    note={(x) => {
+                      const off = x.avail !== 'ok' ? labelOf(AVAIL, x.avail)[0] : null
+                      const did = wouldSelfReview(assign, s, x.id) ? `Did the ${stageName(PAIRS[s] ?? '')}` : null
+                      return [off, did].filter(Boolean).join('. ') || undefined
+                    }}
+                    onChange={(v) => onPick(s, v || '__clear')}
+                    onOverTarget={(x) => onPick(s, x.id)}
                   />
                 </span>
               </div>
