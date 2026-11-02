@@ -4,6 +4,7 @@
 @import 'tw-animate-css';
 
 @import './tokens.css' layer(base);
+@import './kit.css' layer(design);
 @import './design.css' layer(design);
 
 @custom-variant dark (&:where(body.dark, body.dark *));
