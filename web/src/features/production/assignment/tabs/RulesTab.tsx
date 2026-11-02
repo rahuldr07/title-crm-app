@@ -93,7 +93,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
     if (bad) return setProblem(bad)
     const refused = save(held, editing?.id ?? null)
     if (refused) return setProblem(refused)
-    toast({ title: editing?.id ? `${held.n.trim()} saved` : `${held.n.trim()} added` })
+    toast({ title: editing?.id ? 'Rule saved' : 'Rule added', rec: held.n.trim() })
     stopEdit()
   }, [draft, rules, editing, save, toast, stopEdit])
 
@@ -233,7 +233,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                             onConfirm: () => {
                               const refused = remove(r.id)
                               if (refused) throw new Refusal(refused)
-                              toast({ title: `${r.n} removed` })
+                              toast({ title: 'Rule removed', rec: r.n })
                             },
                           }),
                       },
@@ -255,7 +255,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
 
       <div className="mt-4 grid items-start gap-4 min-[900px]:grid-cols-2">
         <EngineSettings engine={engine} onPick={(k, v) => {
-            if (refuse(setEngine(k, v))) toast({ title: 'Engine setting saved', text: ENGINEOPTS[k].find((o) => o[0] === v)?.[1] ?? String(v) })
+            if (refuse(setEngine(k, v))) toast({ title: 'Engine setting saved', rec: 'Engine', text: ENGINEOPTS[k].find((o) => o[0] === v)?.[1] ?? String(v) })
           }} />
 
         <Card padded>

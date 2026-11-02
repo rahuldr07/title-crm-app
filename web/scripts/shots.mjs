@@ -159,7 +159,7 @@ for (const email of accounts) {
       await acts[act](page)
       await page.waitForTimeout(1000)
     }
-    await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true })
+    await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: !act })
     console.log(`  ${name.padEnd(14)} ${route}`)
   }
   await browser.close()

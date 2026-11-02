@@ -51,6 +51,7 @@ function Assignment() {
               toast({
                 tone: 'info',
                 title: 'Re-run finished',
+                rec: 'Re-run',
                 text: `${book.board.run.assigns.filter((a) => a.today).length} placed, ${openExceptions().length} need a person.`,
               })
             }}

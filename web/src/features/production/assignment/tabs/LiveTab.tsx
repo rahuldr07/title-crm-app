@@ -21,6 +21,7 @@ import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { arrivalRows } from '@/features/production/assignment/arrivals'
 import { Banner } from '@/shared/ui/Banner'
+import { Zone } from '@/shared/ui/Zone'
 
 const ARRIVALS = 'as-arrivals'
 const focusArrivals = () => focusSection(ARRIVALS)
@@ -49,7 +50,7 @@ export function LiveTab({
     onClick: () => showTrace(o),
     c: [
       { v: o.id, mono: true, s: o.cl },
-      { v: `${o.hr}:00`, mono: true, sort: o.hr },
+      { raw: <span className="font-mono tabular-nums">{o.hr}:00 <Zone z={TZ} /></span>, sort: o.hr },
       { v: o.pr },
       { v: o.st, mono: true },
       ...stages.map(([, who]) => ({
@@ -245,7 +246,7 @@ export function LiveTab({
         min={980}
         cols={[
           { l: 'Order', w: 130, f: 0 },
-          { l: `Arrived ${TZ}`, w: 90, f: 0 },
+          { l: 'Arrived', w: 100, f: 0 },
           { l: 'Product', w: 90, f: 0 },
           { l: 'State', w: 80, f: 0 },
           ...ASSIGN_STAGES.map((s) => ({ l: stageName(s), w: 96 })),

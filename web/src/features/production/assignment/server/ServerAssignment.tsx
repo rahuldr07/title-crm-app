@@ -36,7 +36,7 @@ export function ServerAssignment() {
     }
     refuse(null)
     const r = out.value
-    toast({ tone: 'info', title: 'Re-run finished', ...(r ? { text: `${r.placed} placed, ${r.replaced} moved, ${r.kept} kept.` } : {}) })
+    toast({ tone: 'info', title: 'Re-run finished', rec: 'Re-run', ...(r ? { text: `${r.placed} placed, ${r.replaced} moved, ${r.kept} kept.` } : {}) })
   }
 
   return (

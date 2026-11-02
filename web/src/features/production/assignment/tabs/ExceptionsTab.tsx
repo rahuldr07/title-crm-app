@@ -18,7 +18,7 @@ import { routeNeeds } from '@/domain/auth/permissions'
 import type { AssignmentBoard, Exception } from '@/domain/assignment/engine'
 import { EXCLUSION, wouldSelfReview, type ExclusionReason } from '@/domain/assignment/narrow'
 import { openExceptions, orderAsEdited, orderById, pipelineToday, useOrderState } from '@/domain/orders/orders'
-import { assignRefusal, setAssignee, targetBreach } from '@/domain/orders/orderWrites'
+import { setAssignee, targetBreach, undoAssignment } from '@/domain/orders/orderWrites'
 import { assignedToast } from '@/domain/orders/assignToast'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -89,13 +89,12 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
       const refused = setAssignee(me, e.o.id, e.stage, id, reason ? { overTarget, reason } : { overTarget })
       if (refused) return refused
       const left = openExceptions().length
-      const undo = assignRefusal(me, e.o.id) === null ? () => void refuse(setAssignee(me, e.o.id, e.stage, null)) : null
       toast(
         assignedToast(
           `${stageName(e.stage)} given to ${whoName(id)}`,
           e.o.id,
           left ? `${left} still need a person.` : 'Every stage is placed.',
-          undo,
+          () => void refuse(undoAssignment(me, e.o.id, e.stage, id, null)),
         ),
       )
       return null

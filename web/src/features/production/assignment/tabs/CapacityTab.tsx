@@ -144,6 +144,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
         <DataTable
           frame={false}
           noun="staff"
+          paged={false}
           min={640}
           cols={[
             { l: 'Staff', w: 170 },

@@ -153,7 +153,7 @@ export function targetBreach(id: string, stage: string, personId: string): strin
   return `${person.n} is at ${load} of a ${person.cap} target today, so giving them ${id} as well puts them over it. The engine stops at the target, which is why it left this stage for a person; confirm to give it to them anyway, or pick someone with room.`
 }
 
-export const assignRefusal = (actor: OrderActor, id: string): string | null =>
+const assignRefusal = (actor: OrderActor, id: string): string | null =>
   refusal(actor, 'assign', 'Assigning work') ?? serverRefusal(id, 'stage owners')
 
 export function setAssignee(
@@ -182,6 +182,19 @@ export function setAssignee(
     }),
   }))
   return null
+}
+
+export function undoAssignment(
+  actor: OrderActor,
+  id: string,
+  stage: string,
+  placed: string,
+  before: string | null,
+): string | null {
+  const base = orderById(id)
+  const holder = base ? orderAsEdited(base).a[stage] : null
+  if (holder !== placed) return holder ? `Already reassigned to ${whoName(holder)}, so there is nothing to undo.` : 'That stage was already cleared, so there is nothing to undo.'
+  return setAssignee(actor, id, stage, before, { overTarget: true })
 }
 
 export function setAssignments(actor: OrderActor, id: string, next: Assignments): string | null {

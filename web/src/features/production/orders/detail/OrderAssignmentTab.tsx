@@ -7,11 +7,9 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import type { Go } from '@/shared/hooks/useGo'
 import { PAIRS, STAGES } from '@/data/org'
-import { AVAIL } from '@/data/people'
 import type { Assignments, Person } from '@/data/types'
 import { whoName, findPerson } from '@/domain/people/roster'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
-import { labelOf } from '@/shared/lib/format'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
 interface Props {
@@ -80,9 +78,8 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                     placeholder="Choose"
                     {...(a ? { clear: 'Unassign' } : {})}
                     note={(x) => {
-                      const off = x.avail !== 'ok' ? labelOf(AVAIL, x.avail)[0] : null
                       const did = wouldSelfReview(assign, s, x.id) ? `Did the ${stageName(PAIRS[s] ?? '')}` : null
-                      return [off, did].filter(Boolean).join('. ') || undefined
+                      return did ?? undefined
                     }}
                     onChange={(v) => v !== (a ?? '') && onPick(s, v || '__clear')}
                     onOverTarget={(x) => x.id !== a && onPick(s, x.id)}

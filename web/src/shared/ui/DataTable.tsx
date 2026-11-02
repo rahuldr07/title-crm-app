@@ -87,6 +87,7 @@ export interface DataTableProps {
   density?: Density
   below?: ReactNode
   footer?: ReactNode[]
+  paged?: boolean
 }
 
 const PAGE = 25
@@ -153,6 +154,7 @@ export function DataTable({
   density = 'comfortable',
   below,
   footer,
+  paged = true,
 }: DataTableProps) {
   const [innerPill, setInnerPill] = useState('all')
   const [innerQuery, setInnerQuery] = useState('')
@@ -202,7 +204,8 @@ export function DataTable({
   const [page, setPage] = useState({ key: pageKey, index: 0 })
   if (page.key !== pageKey) setPage({ key: pageKey, index: 0 })
   const pageIndex = page.key === pageKey ? page.index : 0
-  const pagination = { pageIndex, pageSize: PAGE }
+  const size = paged ? PAGE : Math.max(rows.length, 1)
+  const pagination = { pageIndex, pageSize: size }
 
   const table = useTable({
     features,
@@ -297,7 +300,7 @@ export function DataTable({
                 >
                   {numbered ? (
                     <td className="tf-cell-num">
-                      <span className="tf-cell-sub">{pageIndex * PAGE + ri + 1}</span>
+                      <span className="tf-cell-sub">{pageIndex * size + ri + 1}</span>
                     </td>
                   ) : null}
                   {shownCols.map(({ c, i }) => (
@@ -384,7 +387,7 @@ export function DataTable({
 
       {grid}
 
-      <Pager index={pageIndex} size={PAGE} count={table.getPageCount()} total={matched} noun={noun} onPage={(i) => table.setPageIndex(i)} />
+      <Pager index={pageIndex} size={size} count={table.getPageCount()} total={matched} noun={noun} onPage={(i) => table.setPageIndex(i)} />
     </>
   )
 }

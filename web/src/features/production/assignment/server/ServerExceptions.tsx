@@ -14,11 +14,10 @@ import { STAGE_LABEL, type WireCapacityRow, type WireExceptionGroup, type WireEx
 import { useAssignmentWrites } from '@/domain/assignment/useAssignmentServer'
 import { suggestionsFor } from '@/domain/assignment/suggestions'
 
-function Group({ group, people }: { group: WireExceptionGroup; people: readonly WireCapacityRow[] }) {
+function Group({ group, people, refuse }: { group: WireExceptionGroup; people: readonly WireCapacityRow[]; refuse: (refused: string | null) => boolean }) {
   const { toast } = useUi()
   const ask = useConfirm()
   const writes = useAssignmentWrites()
-  const [fault, refuse] = useRefusal()
 
   const place = async (s: WireExceptionStage, staffId: string, confirm: string[] = [], reason?: string, strict = false): Promise<void> => {
     const out = await writes.assign(s.order_id, s.stage, {
@@ -53,7 +52,6 @@ function Group({ group, people }: { group: WireExceptionGroup; people: readonly 
 
   return (
     <Card bottom={13}>
-      <Fault text={fault} />
       <CardHead
         title={group.title}
         actions={
@@ -99,21 +97,24 @@ function Group({ group, people }: { group: WireExceptionGroup; people: readonly 
 }
 
 export function ServerExceptions({ data, people }: { data: WireExceptions; people: readonly WireCapacityRow[] }) {
-  if (!data.groups.length) {
-    return (
-      <Card>
-        <Empty icon="✓">No exceptions. Every stage found an owner inside the rules.</Empty>
-      </Card>
-    )
-  }
+  const [fault, refuse] = useRefusal()
   return (
     <>
-      <Note bottom={13}>
-        {data.total} stage{data.total === 1 ? '' : 's'} could not be placed for {data.day}; {data.ready} can go out now. Grouped by why, so fixing the cause clears the group.
-      </Note>
-      {data.groups.map((g) => (
-        <Group key={g.cause} group={g} people={people} />
-      ))}
+      <Fault text={fault} />
+      {data.groups.length ? (
+        <>
+          <Note bottom={13}>
+            {data.total} stage{data.total === 1 ? '' : 's'} could not be placed for {data.day}; {data.ready} can go out now. Grouped by why, so fixing the cause clears the group.
+          </Note>
+          {data.groups.map((g) => (
+            <Group key={g.cause} group={g} people={people} refuse={refuse} />
+          ))}
+        </>
+      ) : (
+        <Card>
+          <Empty icon="✓">No exceptions. Every stage found an owner inside the rules.</Empty>
+        </Card>
+      )}
     </>
   )
 }

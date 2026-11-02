@@ -4,6 +4,7 @@ import { currentStaff } from '@/domain/people/roster'
 import { targetState } from '@/domain/orders/dayLoad'
 import { allOrders, orderAsEdited } from '@/domain/orders/orders'
 import { targetBreach } from '@/domain/orders/orderWrites'
+import { personOptions } from '@/shared/ui/personOptions'
 import { must } from './must'
 
 describe('the picker and the dialog agree on who is at target', () => {
@@ -51,5 +52,18 @@ describe('the picker obeys the company’s target rule', () => {
     expect(currentRules().find((r) => r.id === 'r3')?.on).toBe(false)
     expect(targetState(p).atTarget).toBe(false)
     expect(targetBreach(order.id, stage, p.id)).toBeNull()
+  })
+})
+
+describe('the picker keeps people who are away selectable', () => {
+  it('lists someone on leave or off shift, enabled, with the reason', () => {
+    const away = currentStaff().filter((p) => p.avail !== 'ok' && p.dep.includes('Search'))
+    expect(away.length).toBeGreaterThan(0)
+    const options = personOptions(currentStaff(), 'Search', '', allOrders())
+    for (const p of away) {
+      const o = must(options.find((x) => x.v === p.id), p.n)
+      expect(o.disabled).toBeUndefined()
+      expect(o.desc).toContain(p.avail === 'leave' ? 'On leave today' : 'Off shift today')
+    }
   })
 })

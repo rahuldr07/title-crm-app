@@ -3,10 +3,10 @@ import type { Person } from '@/data/types'
 import { targetState } from '@/domain/orders/dayLoad'
 import { useRuleBook } from '@/domain/assignment/rules'
 import { useOrders } from '@/domain/orders/orders'
-import { Combobox, type ListOpt } from './Combobox'
+import { Combobox } from './Combobox'
+import { personOptions } from './personOptions'
 
 const NONE = '\0none'
-const LEAVE = 'On leave today'
 
 export interface PersonPickerProps {
   label: string
@@ -28,20 +28,8 @@ export interface PersonPickerProps {
 export function PersonPicker({ people, value, onChange, stage, onOverTarget, clear, note, ...rest }: PersonPickerProps) {
   const orders = useOrders()
   useRuleBook()
-  const state = (p: Person) => targetState(p, orders)
   const listed = people.filter((p) => p.dep.includes(stage) && (p.active !== false || p.id === value))
-  const options: ListOpt<string>[] = listed.map((p) => {
-    const leave = p.avail === 'leave'
-    const { done, target, atTarget } = state(p)
-    const desc = leave ? LEAVE : [note?.(p), atTarget ? 'At target. Picking them asks you to confirm.' : undefined].filter(Boolean).join('. ') || undefined
-    return {
-      v: p.id,
-      label: p.n,
-      avatar: p.n,
-      ...(leave ? { disabled: LEAVE } : { meta: `${done}/${target}`, load: { done, target, over: atTarget } }),
-      ...(desc ? { desc } : {}),
-    }
-  })
+  const options = personOptions(people, stage, value, orders, note)
   if (clear) options.push({ v: NONE, label: clear })
   return (
     <Combobox
@@ -52,7 +40,7 @@ export function PersonPicker({ people, value, onChange, stage, onOverTarget, cle
       onChange={(id) => {
         const who = listed.find((p) => p.id === id)
         if (id === NONE) onChange('')
-        else if (who && state(who).atTarget && onOverTarget) onOverTarget(who)
+        else if (who && onOverTarget && targetState(who, orders).atTarget) onOverTarget(who)
         else onChange(id)
       }}
     />
