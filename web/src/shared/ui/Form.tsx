@@ -59,8 +59,8 @@ export function SaveState({ zone, className }: { zone: typeof TZ | typeof TZ2; c
   const at = savedAt && (zone === TZ2 ? toIst(savedAt) : savedAt)
   const text = unsaved ? 'Unsaved changes' : at ? `Saved · ${fmtTime(at)} ${zone}` : null
   return (
-    <div role="status" className={className}>
-      {text ? <div className="tf-savebar">{text}</div> : null}
+    <div role="status" className={cx(text ? 'tf-savebar' : 'sr-only', className)}>
+      {text}
     </div>
   )
 }

@@ -27,7 +27,7 @@ import { statusName } from '@/domain/company/statuses'
 import { useClients } from '@/domain/company/clients'
 import { duplicateOf, feeFor, orderFromDraft, splitAddress, startingDraft } from './newOrder'
 import { newOrderSchema } from './newOrderSchema'
-import { Form, FormAlert } from '@/shared/ui/Form'
+import { Form, FormAlert, SaveState } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { NewOrderAside } from './NewOrderAside'
@@ -188,6 +188,7 @@ function NewOrder() {
             navigate={navigate}
           />
         </div>
+        <SaveState zone={TZ} />
       </Form>
     </>
   )

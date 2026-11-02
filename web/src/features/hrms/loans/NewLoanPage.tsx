@@ -135,10 +135,10 @@ function NewLoan() {
               <Btn variant="outline" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>
                 Cancel
               </Btn>
-              <SaveState zone={TZ2} className="mt-2.5 text-center" />
             </Card>
           </aside>
         </div>
+        <SaveState zone={TZ2} />
       </Form>
     </>
   )

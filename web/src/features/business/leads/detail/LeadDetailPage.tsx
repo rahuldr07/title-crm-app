@@ -230,7 +230,7 @@ function LeadDetail() {
                     Adding a note resets the quiet clock
                   </span>
                 </Inline>
-                <SaveState zone={TZ} className="mt-2" />
+                <SaveState zone={TZ} />
               </Form>
             </CardBody>
             <Rows bare>

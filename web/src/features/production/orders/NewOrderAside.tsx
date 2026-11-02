@@ -17,7 +17,6 @@ import type { PreviewView } from '@/domain/orders/orderPreview.map'
 import type { Draft } from './fromMail'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { cx } from '@/shared/ui/style'
-import { SaveState } from '@/shared/ui/Form'
 
 const NO_LINK: CountyLink = { u: '', s: 'none' }
 
@@ -313,7 +312,6 @@ export function NewOrderAside({
         >
           Cancel
         </Btn>
-        <SaveState zone={TZ} className="mt-2.5" />
       </Card>
     </aside>
   )
