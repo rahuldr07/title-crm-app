@@ -13,6 +13,7 @@ export function MyHero({
   shift,
   mark,
   rest,
+  local,
   actions,
 }: {
   open: DayLoad['items']
@@ -20,6 +21,7 @@ export function MyHero({
   shift: Shift
   mark: DayMark | null
   rest: RestState | null
+  local: boolean
   actions: ReactNode
 }) {
   const first = open[0]
@@ -28,7 +30,7 @@ export function MyHero({
       eyebrow={
         <>
           Today — {fmtDate(now())}
-          {mark ? (
+          {!local ? null : mark ? (
             <>
               {' · In at '}
               {mark.in} <Zone z="IST" />
@@ -47,13 +49,21 @@ export function MyHero({
             : first
               ? 'Nothing is past an internal checkpoint.'
               : 'New work appears here the moment it is assigned to you.'}
-          <br />
-          {shift.n} · {shift.from}–{shift.to} <Zone z="IST" />
-          {mark?.out ? ` · ${hm(worked(mark))} worked` : ''}
-          {mark?.late ? ` · ${mark.late} minutes late` : ''}
-          {mark ? ` · ${mark.where}${mark.acc ? `, accurate to ${mark.acc} m` : ''}` : ' · checking in asks the browser where you are'}
-          {mark?.breakMins ? ` · break ${mark.breakMins} minutes${mark.breakIn && !mark.breakOut ? ', on a break now' : ''}` : ''}
-          {rest ? ` · ${rest.ok ? 'rest break taken' : 'no rest break yet'}: ${rest.msg}` : ''}
+          {local ? (
+            <>
+              <br />
+              {shift.n} · {shift.from}–{shift.to} <Zone z="IST" />
+              {mark?.out ? ` · ${hm(worked(mark))} worked` : ''}
+              {mark?.late ? ` · ${mark.late} minutes late` : ''}
+              {mark
+                ? ` · ${mark.where}${mark.acc ? `, accurate to ${mark.acc} m` : ''}`
+                : ' · checking in asks the browser where you are'}
+              {mark?.breakMins
+                ? ` · break ${mark.breakMins} minutes${mark.breakIn && !mark.breakOut ? ', on a break now' : ''}`
+                : ''}
+              {rest ? ` · ${rest.ok ? 'rest break taken' : 'no rest break yet'}: ${rest.msg}` : ''}
+            </>
+          ) : null}
         </>
       }
       actions={actions}

@@ -11,8 +11,9 @@ describe('filterSummary', () => {
   it('uses the singular for a total of one', () => {
     expect(filterSummary(1, 1, 'stages', [])).toBe('Showing 1 of 1 stage.')
     expect(filterSummary(1, 1, 'open orders', ['in Search'])).toBe('Showing 1 of 1 open order in Search.')
-    expect(filterSummary(1, 1, 'addresses', [])).toBe('Showing 1 of 1 address.')
-    expect(filterSummary(1, 1, 'people', [])).toBe('Showing 1 of 1 people.')
+    expect(filterSummary(1, 1, 'people', [])).toBe('Showing 1 of 1 person.')
+    expect(filterSummary(1, 1, 'counties', [])).toBe('Showing 1 of 1 county.')
+    expect(filterSummary(1, 1, 'things', [])).toBe('Showing 1 of 1 things.')
     expect(filterSummary(1, 4, 'stages', [])).toBe('Showing 1 of 4 stages.')
   })
   it('says when nothing matches and what to do', () => {

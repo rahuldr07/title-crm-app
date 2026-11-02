@@ -1,8 +1,41 @@
-const singular = (noun: string): string =>
-  noun.replace(/ies$/, 'y').replace(/(ss|ch|sh|x)es$/, '$1').replace(/(?<![su])s$/, '')
+const SINGULAR: Record<string, string> = {
+  checks: 'check',
+  clients: 'client',
+  costs: 'cost',
+  counties: 'county',
+  defects: 'defect',
+  deliveries: 'delivery',
+  departments: 'department',
+  documents: 'document',
+  entries: 'entry',
+  events: 'event',
+  instalments: 'instalment',
+  invoices: 'invoice',
+  'late deliveries': 'late delivery',
+  'late marks': 'late mark',
+  'late punches': 'late punch',
+  leads: 'lead',
+  'leave types': 'leave type',
+  links: 'link',
+  loans: 'loan',
+  months: 'month',
+  orders: 'order',
+  'open orders': 'open order',
+  overruns: 'overrun',
+  payslips: 'payslip',
+  people: 'person',
+  products: 'product',
+  punches: 'punch',
+  rates: 'rate',
+  ratings: 'rating',
+  requests: 'request',
+  rules: 'rule',
+  'stage tasks': 'stage task',
+  stages: 'stage',
+}
 
 export function filterSummary(shown: number, total: number, noun: string, parts: string[]): string {
   const tail = parts.length ? ` ${parts.join(', ')}` : ''
   if (shown === 0) return `No ${noun}${tail}.${parts.length ? ' Take a filter off to see more.' : ''}`
-  return `Showing ${shown} of ${total} ${total === 1 ? singular(noun) : noun}${tail}.`
+  return `Showing ${shown} of ${total} ${total === 1 ? (SINGULAR[noun] ?? noun) : noun}${tail}.`
 }

@@ -241,19 +241,25 @@ export default function MyWork() {
         }
       />
 
-      <div className="flex flex-col">
-        <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
+      <div className="flex flex-col max-[559px]:gap-4">
+        <div className="max-[559px]:order-[-3]">
+          <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
+        </div>
 
-        <MyHero
-          open={open}
-          late={risky.length}
-          shift={shift}
-          mark={mark}
-          rest={rest}
-          actions={attendance.server ? null : heroActions}
-        />
+        <div className="max-[559px]:order-[-2]">
+          <MyHero
+            open={open}
+            late={risky.length}
+            shift={shift}
+            mark={mark}
+            rest={rest}
+            local={!attendance.server}
+            actions={attendance.server ? null : heroActions}
+          />
+          {attendance.server ? <PunchStrip /> : null}
+        </div>
 
-        <div className="max-[559px]:order-last max-[559px]:mt-4">
+        <div>
           <Kpis>
             <Kpi
               title="On your desk"
@@ -308,15 +314,16 @@ export default function MyWork() {
           </Banner>
         ) : null}
 
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[1500px]:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
-            <MyQueue open={open} done={wk.done} />
-            {attendance.server ? <PunchStrip /> : null}
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 max-[559px]:contents min-[1500px]:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 max-[559px]:contents">
+            <div className="max-[559px]:order-[-1]">
+              <MyQueue open={open} done={wk.done} />
+            </div>
             {wk.done ? <FinishedToday finished={finished} done={wk.done} /> : null}
             <YourUpdatesCard updates={myUpdates} onAdd={addUpdate} />
           </div>
 
-          <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 min-[760px]:grid-cols-2 min-[1500px]:grid-cols-[minmax(0,1fr)]">
+          <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 max-[559px]:contents min-[760px]:grid-cols-2 min-[1500px]:grid-cols-[minmax(0,1fr)]">
             <Card padded className="grid place-items-center">
               <ScoreRing
                 band={band}
