@@ -97,6 +97,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
   const step = stepOf(run.status)
   const d = detail.data
   const [fault, refuse] = useRefusal()
+  const [draftFault, refuseDraft] = useRefusal()
 
   if (detail.isError) {
     return (
@@ -153,7 +154,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
   }
 
   const discard = () => {
-    if (!refuse(payrollRefusal(book, 'Deleting a draft run', 'manage'))) return
+    if (!refuseDraft(payrollRefusal(book, 'Deleting a draft run', 'manage'))) return
     ask({
       intent: 'loss',
       title: `Delete the ${monthName(month)} draft?`,
@@ -165,7 +166,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
   }
 
   const adjust = () => {
-    if (!refuse(payrollRefusal(book, 'Adding an adjustment', 'manage'))) return
+    if (!refuseDraft(payrollRefusal(book, 'Adding an adjustment', 'manage'))) return
     openModal({ title: 'Add an adjustment', body: <AdjustForm runId={run.id} people={d.people} onDone={done} onCancel={closeModal} /> })
   }
 
@@ -291,6 +292,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
         ) : (
           <Note margin={0}>No arrears, reimbursements or one-off deductions on this run.</Note>
         )}
+        <Fault text={draftFault} />
         {run.status === 'draft' ? (
           <Inline gap={8} className="mt-3.5">
             <Btn variant="outline" size="sm" busy={busy} onClick={adjust}>

@@ -17,7 +17,7 @@ import { useDrawer } from './useDrawer'
 import { IconButton } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
-import { setLogContext } from '@/shared/lib/log'
+import { log, setLogContext } from '@/shared/lib/log'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/primitives/dialog'
 import { IntentIcon } from '@/shared/ui/IntentIcon'
 import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
@@ -25,7 +25,12 @@ import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
 
 const ServerSync = lazy(() => import('./ServerSync'))
 const ConfirmDialog = lazy(() => import('@/shared/ui/ConfirmDialog'))
-const Toaster = lazy(() => import('@/shared/ui/primitives/sonner'))
+const Toaster = lazy(() =>
+  import('@/shared/ui/primitives/sonner').catch((reason: unknown) => {
+    log.error('The toaster could not load', reason)
+    return { default: () => <></> }
+  }),
+)
 
 const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?? 'dash'
 
@@ -227,7 +232,9 @@ export function AppShell() {
           </div>
         )}
         <Modals />
-        <Toaster lift={bottomNav} />
+        <Suspense fallback={null}>
+          <Toaster lift={bottomNav} />
+        </Suspense>
       </RequireAuth>
       </Suspense>
     </TooltipProvider>

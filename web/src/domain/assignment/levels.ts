@@ -2,7 +2,7 @@ import { LEVELS } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
 import { createStore, useStore } from '@/shared/lib/store'
 import { isDuplicateName } from '@/shared/lib/forms'
-import { currentStaff, useStaff, personById, findPerson } from '@/domain/people/roster'
+import { currentStaff, useStaff, findPerson } from '@/domain/people/roster'
 import { currentCounties, currentLinkTypes, saveCounty, useCoverage as useCountyBook } from '@/domain/counties/counties'
 import { makeCoverage } from './qualification'
 import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
@@ -135,13 +135,11 @@ function addCounty(actor: Actor, st: string, name: string): { ok: true } | { ok:
   return refused ? { ok: false, error: refused } : { ok: true }
 }
 
-function setPersonLevel(actor: Actor, id: string, lid: string): string {
+function setPersonLevel(actor: Actor, id: string, lid: string): string | null {
   const refused = levelRefusal(actor)
   if (refused) return refused
   store.update((b) => ({ ...b, moved: { ...b.moved, [id]: lid || null } }))
-  const p = personById(id)
-  const l = store.get().levels.find((x) => x.id === lid)
-  return lid ? `${p?.n} → ${l?.n}` : `${p?.n} has no level — takes anything`
+  return null
 }
 
 function selectLevel(id: string): void {

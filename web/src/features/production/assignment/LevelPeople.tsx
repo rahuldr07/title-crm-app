@@ -1,3 +1,6 @@
+import { whoName } from '@/domain/people/roster'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn } from '@/shared/ui/Button'
@@ -28,11 +31,16 @@ export function LevelPeople({
 }) {
   const navigate = useGo()
   const { toast } = useUi()
+  const [fault, refuse] = useRefusal()
+  const place = (id: string, lid: string, done: string) => {
+    if (refuse(lv.setPersonLevel(id, lid))) toast(done)
+  }
   const stageName = useStageName()
   const { levels, onLevel, levelSentence, personLevel } = lv
 
   return (
     <>
+      <Fault text={fault} />
       <Card padded top={16}>
         <Inline gap={12} wrap>
           <div className="lb m-0">
@@ -45,7 +53,7 @@ export function LevelPeople({
                 id="lv-add"
                 style={{ minWidth: 200 }}
                 value=""
-                onChange={(v) => v && toast(lv.setPersonLevel(v, level.id))}
+                onChange={(v) => v && place(v, level.id, `${whoName(v)} → ${level.n}`)}
                 options={[
                   ['', '— choose —'],
                   ...eligible
@@ -78,7 +86,7 @@ export function LevelPeople({
                   size="sm"
                   className="py-0.5 px-2"
                   title={`Take ${x.n} off ${level.n}`}
-                  onClick={() => toast(lv.setPersonLevel(x.id, ''))}
+                  onClick={() => place(x.id, '', `${x.n} has no level — takes anything`)}
                 >
                   ×
                 </Btn>

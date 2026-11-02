@@ -53,6 +53,7 @@ function LinkMonitor() {
   const { counties, check, server } = useCoverage()
   const writes = useCoverageWrites()
   const [fault, refuse] = useRefusal()
+  const [scheduleFault, refuseSchedule] = useRefusal()
   const broken = useRef<HTMLHeadingElement>(null)
   const schedule = useRef<HTMLHeadingElement>(null)
 
@@ -272,6 +273,7 @@ function LinkMonitor() {
       <div ref={schedule}>
         <SectionHead>The check</SectionHead>
       </div>
+      <Fault text={scheduleFault} />
       <div className="two">
         <Card padded>
           <Label>Schedule</Label>
@@ -286,7 +288,7 @@ function LinkMonitor() {
                 disabled={!!locked || server}
                 aria-describedby={locked ? 'lc-locked' : undefined}
                 value={String(check.every)}
-                onChange={(v) => refuse(setCheckEvery(me, Number(v)))}
+                onChange={(v) => refuseSchedule(setCheckEvery(me, Number(v)))}
                 options={EVERY.map((d) => [String(d), `${d} day${d === 1 ? '' : 's'}`] as const)}
               />
             </Field>
@@ -300,7 +302,7 @@ function LinkMonitor() {
                 disabled={!!locked || server}
                 aria-describedby={locked ? 'lc-locked' : undefined}
                 value={check.notify}
-                onChange={(v) => refuse(setCheckNotify(me, v))}
+                onChange={(v) => refuseSchedule(setCheckNotify(me, v))}
                 options={NOTIFY}
               />
             </Field>

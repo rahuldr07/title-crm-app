@@ -98,6 +98,7 @@ export default function OrderDetail() {
   const [tab, setTab] = useState<Tab>('Details')
   const [note, setNote] = useState('')
   const [fault, refuse] = useRefusal()
+  const [noteFault, refuseNote] = useRefusal()
   const [scoring, setScoring] = useState<Record<string, StageRating>>({})
 
   useOrderState()
@@ -262,7 +263,7 @@ export default function OrderDetail() {
   const postNote = () => {
     const v = note.trim()
     if (!v) return toast('Nothing to add — type the note first')
-    if (!refuse(addNote(me, o.id, v))) return
+    if (!refuseNote(addNote(me, o.id, v))) return
     setNote('')
     toast('Note added')
   }
@@ -348,8 +349,8 @@ export default function OrderDetail() {
         }
       />
 
-      <Fault text={fault} />
       <Tabs tabs={TABS.filter((t) => t !== 'Costs' || can('pricing'))} value={tab} onChange={setTab}>
+        {tab === 'Details' || tab === 'Assignment' ? <Fault text={fault} /> : null}
         {tab === 'Details' ? (
           <OrderDetailsTab
             o={o}
@@ -424,6 +425,7 @@ export default function OrderDetail() {
 
         {tab === 'Notes' && srv ? notOnServer('Notes') : null}
 
+        {tab === 'Notes' && !srv ? <Fault text={noteFault} /> : null}
         {tab === 'Notes' && !srv ? <OrderNotesTab note={note} notes={w.notes} onNote={setNote} onPost={postNote} locked={stageWorkRefusal(me, o.id, NOTE_WORK)} /> : null}
 
         {tab === 'County links' ? (

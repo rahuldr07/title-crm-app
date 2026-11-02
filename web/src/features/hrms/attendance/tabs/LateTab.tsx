@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Assumption } from '@/shared/ui/Banner'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn, Pill } from '@/shared/ui/Button'
@@ -30,6 +32,7 @@ export function LateTab({
   openPerson: (id: string) => void
 }) {
   const { toast } = useUi()
+  const [fault, refuse] = useRefusal()
   const clock = useTimeclock()
   const { lateGraceMins } = useTimeRules()
 
@@ -108,6 +111,7 @@ export function LateTab({
       )}
 
       <SectionHead>Person by person</SectionHead>
+      <Fault text={fault} />
       <DataTable
         noun="people"
         min={880}
@@ -218,7 +222,7 @@ export function LateTab({
                   size="sm"
                   onClick={() => {
                     const next = !x.waived
-                    toast(clock.setWaived(x.id, next) ?? (next ? 'Waived — it stays in the log' : 'Waiver removed'))
+                    if (refuse(clock.setWaived(x.id, next))) toast(next ? 'Waived — it stays in the log' : 'Waiver removed')
                   }}
                 >
                   {x.waived ? 'Undo' : 'Waive'}

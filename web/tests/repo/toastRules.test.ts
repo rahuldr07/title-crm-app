@@ -43,10 +43,12 @@ describe('toast rules', () => {
     const bad = files.flatMap((f) => calls(f.source).filter((c) => /refus(?!e\()/i.test(c.first)).map((c) => `${f.path}: toast(${c.first})`))
     expect(bad).toEqual([])
   })
-  it('never prints money in a file that does not check pricing', () => {
+  it('keeps money out of toasts in files with no pricing check (check:pricing is the real net)', () => {
+    const guard = /can\('pricing'\)|has\('pricing'\)|\.includes\('pricing'\)|canSeePricing/
+    const money = /\$(?!\{)|₹|\b(?:money|usd|rupees)\(/
     const bad = files
-      .filter((f) => !/can\('pricing'\)|canSeePricing/.test(f.source))
-      .flatMap((f) => calls(f.source).filter((c) => /\$(?!\{)|₹/.test(c.all)).map((c) => `${f.path}: toast(${c.all})`))
+      .filter((f) => !guard.test(f.source))
+      .flatMap((f) => calls(f.source).filter((c) => money.test(c.all)).map((c) => `${f.path}: toast(${c.all})`))
     expect(bad).toEqual([])
   })
 })

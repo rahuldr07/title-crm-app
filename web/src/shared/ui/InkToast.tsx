@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react'
 import { toast } from 'sonner'
 import { durationOf, normalise, type ToastSpec } from '@/shared/lib/toastSpec'
 import { Glyph } from './IntentIcon'
-import { mounted } from './toastReady'
 
 const ICON = {
   ok: <path d="m3.5 8.5 3 3 6-7" />,
@@ -16,7 +15,7 @@ const ICON = {
   err: (
     <>
       <circle cx="8" cy="8" r="6" />
-      <path d="m6 6 4 4m0-4-4 4" />
+      <path d="M8 5v3.5M8 11v.1" />
     </>
   ),
 }
@@ -35,7 +34,7 @@ export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec })
   )
   if (mini) {
     return (
-      <div className="tf-toast tf-toast--mini tf-toast--ok">
+      <div key={tone} className="tf-toast tf-toast--mini tf-toast--ok">
         <span className="tf-toast__icon" aria-hidden>
           {icon}
         </span>
@@ -46,6 +45,7 @@ export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec })
   }
   return (
     <div
+      key={tone}
       className={`tf-toast tf-toast--${kind}`}
       role={tone === 'err' ? 'alert' : undefined}
       style={action?.undo ? ({ '--dur': `${durationOf(spec)}ms` } as CSSProperties) : undefined}
@@ -105,12 +105,14 @@ export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec })
   )
 }
 
-export async function showInk(id: number, spec: ToastSpec, forget: () => void): Promise<void> {
-  await mounted
+const MAX = 6
+
+export function showInk(id: number, spec: ToastSpec, forget: () => void): void {
   toast.custom(() => <InkToast id={id} spec={spec} />, {
     id,
     duration: durationOf(spec),
     onDismiss: forget,
     onAutoClose: forget,
   })
+  for (const t of toast.getToasts().filter((x) => !('dismiss' in x && x.dismiss)).slice(MAX)) toast.dismiss(t.id)
 }

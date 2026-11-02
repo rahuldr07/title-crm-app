@@ -1,3 +1,5 @@
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useStageName } from '@/domain/company/naming'
 import { whoName } from '@/domain/people/roster'
 import { Btn, Press } from '@/shared/ui/Button'
@@ -30,6 +32,7 @@ export function TodayTab({
   openPerson: (id: string) => void
 }) {
   const { toast } = useUi()
+  const [fault, refuse] = useRefusal()
   const stageName = useStageName()
   const clock = useTimeclock()
 
@@ -48,7 +51,7 @@ export function TodayTab({
   const decide =
     (fn: (id: string, st: 'approved' | 'rejected') => string | null, id: string, what: string) =>
     (st: 'approved' | 'rejected') =>
-      toast(fn(id, st) ?? `${what} ${st}`)
+      { if (refuse(fn(id, st))) toast(`${what} ${st}`) }
 
   return (
     <>
@@ -125,6 +128,7 @@ export function TodayTab({
         </Note>
       </Card>
 
+      <Fault text={fault} />
       {pendingCorrections.length ? (
         <>
           <SectionHead>Corrections waiting on you — {pendingCorrections.length}</SectionHead>

@@ -1,6 +1,5 @@
-import { useEffect, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { toast, Toaster as Sonner, useSonner } from 'sonner'
-import { markMounted } from '@/shared/ui/toastReady'
 
 const BASE = 26
 const LIFTED = 'calc(78px + env(safe-area-inset-bottom))'
@@ -8,7 +7,6 @@ const ROOM = '2.25rem'
 const VISIBLE = 3
 
 export default function Toaster({ lift }: { lift: boolean }) {
-  useEffect(markMounted, [])
   const more = useSonner().toasts.length - VISIBLE
   const floor = lift ? LIFTED : `${BASE}px`
   const bottom = more > 0 ? `calc(${floor} + ${ROOM})` : floor
@@ -20,10 +18,10 @@ export default function Toaster({ lift }: { lift: boolean }) {
         visibleToasts={VISIBLE}
         expand={false}
         gap={12}
-        offset={{ bottom, right: 24 }}
+        offset={{ bottom, right: 'var(--toast-edge)' }}
         mobileOffset={{ bottom, left: 16, right: 16 }}
         hotkey={['altKey', 'KeyT']}
-        style={{ '--width': '24.5rem' } as CSSProperties}
+        style={{ '--width': 'var(--toast-w)' } as CSSProperties}
         toastOptions={{ unstyled: true }}
       />
       {more > 0 ? (
