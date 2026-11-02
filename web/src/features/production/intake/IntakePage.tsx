@@ -53,12 +53,9 @@ function MailCard({ m }: { m: MailItem }) {
         {m.at.length ? (
           <Inline wrap gap={8} align={false} className="mb-3">
             {m.at.map((a) => (
-              <span
-                key={a}
-                className="chip pl n font-mono text-label"
-              >
+              <Chip key={a} plain>
                 📎 {a}
-              </span>
+              </Chip>
             ))}
           </Inline>
         ) : null}

@@ -2,8 +2,8 @@ import { useStageName } from '@/domain/company/naming'
 import { useMemo, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Press } from '@/shared/ui/Button'
-import { Due } from '@/shared/ui/Chip'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { Due, Status } from '@/shared/ui/Chip'
+import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { Row, Rows } from '@/shared/ui/DetailList'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -11,7 +11,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { openExceptions, useOrders } from '@/domain/orders/orders'
 import { STAGES } from '@/data/org'
-import { fmtDate, iso } from '@/shared/lib/format'
+import { fmtDate, fmtTime, iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { atRiskCount, openCount, pastDue, stageCounts } from '@/domain/orders/orderCounts'
 import { receivedOn } from '@/domain/orders/received'
@@ -139,15 +139,15 @@ function Dashboard() {
     })
 
   const openRow = (id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } })
-  const rows: DataRow[] = dashRows(shown, stageName).map(({ o, kind, sent, age }) => ({
+  const rows: DataRow[] = dashRows(shown, stageName).map(({ o, sent, age }) => ({
     id: o.id,
     onClick: () => openRow(o.id),
     c: [
       { v: o.id, mono: true, s: o.cl },
       { v: o.pr },
       { v: o.prop, s: `${o.co}, ${o.st}` },
-      { v: st(o.stt), chip: kind },
-      { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} />, sort: +o.due },
+      { raw: <Status code={o.stt} />, sort: st(o.stt) },
+      { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} zone="ET" />, sort: +o.due },
       {
         raw: (
           <>
@@ -184,15 +184,28 @@ function Dashboard() {
         }
       />
 
+      <Hero
+        eyebrow={`Right now · ${fmtTime(now())} ET`}
+        title={
+          overdue.length
+            ? `${overdue.length} ${overdue.length === 1 ? 'order is' : 'orders are'} past due, and ${atRisk} due within 4 hours.`
+            : `Nothing is past due, and ${atRisk} due within 4 hours.`
+        }
+        text={
+          overdue[0]
+            ? `${overdue[0].cl} is already owed an explanation on ${overdue[0].id}.`
+            : 'Every order is inside its deadline.'
+        }
+      />
+
       <Kpis>
         <Kpi
           title="Past due"
           icon="▲"
           value={overdue.length}
-          tone={overdue.length ? 'alert' : undefined}
+          tone={overdue.length ? 'bad' : undefined}
           detail={overdue.length ? 'client already owed an explanation' : 'nothing overdue'}
           detailTone={overdue.length ? 'bad' : 'ok'}
-          chevron
           hint="The orders that are already late"
           onClick={() => navigate({ to: '/orders', search: { pill: 'late' } })}
         />
@@ -203,7 +216,6 @@ function Dashboard() {
           tone={atRisk ? 'warn' : undefined}
           detail="act now to stay on time"
           detailTone="warn"
-          chevron
           hint="The orders with less than four hours left"
           onClick={() => navigate({ to: '/orders', search: { pill: 'soon' } })}
         />
@@ -212,7 +224,6 @@ function Dashboard() {
           icon="☰"
           value={open}
           detail={earlier ? `${open - earlier} from today, ${earlier} from earlier days` : `across ${STAGES.length} stages`}
-          chevron
           hint="Everything still moving"
           onClick={() => navigate({ to: '/orders', search: { pill: 'all' } })}
         />
@@ -221,7 +232,6 @@ function Dashboard() {
           icon="⇄"
           value={unassigned}
           detail="nobody picked them up"
-          chevron
           hint="Where the engine could not place them"
           onClick={() => navigate({ to: '/assign' })}
         />
@@ -232,7 +242,6 @@ function Dashboard() {
           tone={!otLoading && ot.pct !== null && ot.pct < ONTIMETARGET ? 'warn' : undefined}
           detail={`target ${ONTIMETARGET}%`}
           detailTone={ot.pct !== null && ot.pct < ONTIMETARGET ? 'warn' : 'ok'}
-          chevron
           hint="What was late, and where it went over"
           onClick={otLoading ? undefined : openOnTime}
         />
@@ -324,7 +333,7 @@ function Dashboard() {
         <Kpi
           title="Could not be placed"
           value={<span className={unplaced ? 'bad' : 'ok'}>{unplaced}</span>}
-          tone={unplaced ? 'alert' : undefined}
+          tone={unplaced ? 'bad' : undefined}
           detail={<>waiting on a person{clickToSee}</>}
           hint="Open the detail"
           onClick={() =>

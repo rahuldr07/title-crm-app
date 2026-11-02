@@ -290,7 +290,7 @@ function Invoicing() {
         <Kpi
           title="Overdue"
           value={money(outstandingOf(overdue))}
-          tone={overdue.length ? 'alert' : undefined}
+          tone={overdue.length ? 'bad' : undefined}
           detail={
             <span className={overdue.length ? 'bad' : 'ok'}>
               {overdue.length} invoice{overdue.length === 1 ? '' : 's'}

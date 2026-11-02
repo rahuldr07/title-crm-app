@@ -99,7 +99,7 @@ export function TurnaroundWorstFocus({
               label={n}
               value={c}
               max={peak}
-              color="var(--warn)"
+              tone="warn"
               rightClass="mono gr"
               right={c}
             />
@@ -178,7 +178,7 @@ export function TurnaroundSpreadFocus({
             label={b.label}
             value={b.n}
             max={d.length}
-            color={b.over ? 'var(--warn)' : 'var(--ok)'}
+            tone={b.over ? 'warn' : 'ok'}
             right={
               <>
                 {b.n} · {Math.round((b.n / d.length) * 100)}%

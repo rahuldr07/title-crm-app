@@ -25,7 +25,7 @@ export function Card({
   id?: string
 }) {
   return (
-    <Root id={id} className={cn('card [&_.ch_.chip.r]:flex [&_.ch_.chip.r]:gap-2', padded && 'p-5', className)} style={spaced(s, style)}>
+    <Root id={id} className={cn('card', padded && 'p-5', className)} style={spaced(s, style)}>
       {children}
     </Root>
   )

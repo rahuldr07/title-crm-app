@@ -210,7 +210,7 @@ function Scores({
             key: 'defects',
             title: 'Defects logged',
             value: defects.length,
-            tone: defects.length ? 'alert' : undefined,
+            tone: defects.length ? 'bad' : undefined,
             detail: 'a 3 or below on any criterion',
             count: defects.length,
           },

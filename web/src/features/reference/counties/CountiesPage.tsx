@@ -216,7 +216,7 @@ function Counties() {
         <Kpi
           title="Not working"
           value={<span className={stats.bad ? 'bad' : 'ok'}>{stats.bad}</span>}
-          tone={stats.bad ? 'alert' : undefined}
+          tone={stats.bad ? 'bad' : undefined}
           detail={stats.bad ? 'needs attention' : 'all good'}
           icon="›"
           hint="Filter to broken links"

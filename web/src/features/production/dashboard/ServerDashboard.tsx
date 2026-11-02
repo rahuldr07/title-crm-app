@@ -3,7 +3,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, Press } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
-import { Due } from '@/shared/ui/Chip'
+import { Due, Status } from '@/shared/ui/Chip'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Row, Rows } from '@/shared/ui/DetailList'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -37,15 +37,15 @@ export function ServerDashboard() {
   const shown = pipe ? orders.filter((o) => o.stt === pipe) : orders.filter((o) => orderState(o) === 'late')
   const ot = d ? onTimeView(d.on_time) : null
 
-  const rows: DataRow[] = dashRows(shown, stageName).map(({ o, kind, sent, age }) => ({
+  const rows: DataRow[] = dashRows(shown, stageName).map(({ o, sent, age }) => ({
     id: o.id,
     onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
     c: [
       { v: o.id, mono: true, s: o.cl },
       { v: o.pr },
       { v: o.prop, s: `${o.co}, ${o.st}` },
-      { v: st(o.stt), chip: kind },
-      { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} />, sort: +o.due },
+      { raw: <Status code={o.stt} />, sort: st(o.stt) },
+      { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} zone="ET" />, sort: +o.due },
       { raw: <div className="v text-small">{age}</div>, sort: age },
     ],
   }))
@@ -78,10 +78,9 @@ export function ServerDashboard() {
               title="Past due"
               icon="▲"
               value={d.past_due}
-              tone={d.past_due ? 'alert' : undefined}
+              tone={d.past_due ? 'bad' : undefined}
               detail={d.past_due ? 'client already owed an explanation' : 'nothing overdue'}
               detailTone={d.past_due ? 'bad' : 'ok'}
-              chevron
               hint="The orders that are already late"
               onClick={() => navigate({ to: '/orders', search: { pill: 'late' } })}
             />
@@ -92,7 +91,6 @@ export function ServerDashboard() {
               tone={d.due_within_4h ? 'warn' : undefined}
               detail={d.at_risk ? `${d.at_risk} at risk of missing their promise` : 'act now to stay on time'}
               detailTone="warn"
-              chevron
               hint="The orders with less than four hours left"
               onClick={() => navigate({ to: '/orders', search: { pill: 'soon' } })}
             />
@@ -101,7 +99,6 @@ export function ServerDashboard() {
               icon="☰"
               value={d.open_orders}
               detail={`${d.throughput.received_today} received today`}
-              chevron
               hint="Everything still moving"
               onClick={() => navigate({ to: '/orders', search: { pill: 'all' } })}
             />

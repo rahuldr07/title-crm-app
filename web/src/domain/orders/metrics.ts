@@ -49,10 +49,11 @@ export const CAPACITY_RED = 90
 export interface CapacityTone {
   fill: string
   text: 'gr' | 'warn' | 'bad'
+  meter: 'ok' | 'warn' | 'bad'
 }
 
 export function capacityTone(pct: number): CapacityTone {
-  if (pct > CAPACITY_RED) return { fill: 'var(--bad)', text: 'bad' }
-  if (pct > CAPACITY_AMBER) return { fill: 'var(--warn)', text: 'warn' }
-  return { fill: 'var(--ok)', text: 'gr' }
+  if (pct > CAPACITY_RED) return { fill: 'var(--bad)', text: 'bad', meter: 'bad' }
+  if (pct > CAPACITY_AMBER) return { fill: 'var(--warn)', text: 'warn', meter: 'warn' }
+  return { fill: 'var(--ok)', text: 'gr', meter: 'ok' }
 }

@@ -99,7 +99,6 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
           const total = loadOf(loads, s.id)
           const before = total - added
           const at = total >= s.cap
-          const carried = total ? Math.round((before / total) * 100) : 0
           return (
             <BarRow
               key={s.id}
@@ -123,13 +122,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
               }
               value={total}
               max={s.cap}
-              color={
-                at
-                  ? 'var(--bad)'
-                  : added
-                    ? `linear-gradient(90deg, var(--brand2) ${carried}%, var(--ok) ${carried}%)`
-                    : 'var(--brand2)'
-              }
+              tone={at ? 'bad' : added ? 'ok' : undefined}
               title={`${before} already open, ${added} added, target ${s.cap}`}
               rightClass={`mono ${at ? 'bad' : 'gr'}`}
               rightStyle={{ fontSize: 'var(--t-label)' }}

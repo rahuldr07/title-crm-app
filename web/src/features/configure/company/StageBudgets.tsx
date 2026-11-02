@@ -397,7 +397,7 @@ export function StageBudgets() {
                 </div>
               ),
             },
-            { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} />, sort: +o.due },
+            { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} zone="ET" />, sort: +o.due },
           ],
         }))}
         emptyText="No open order has missed a departmental checkpoint. Raise a share above and this list will fill — it is computed, not stored."

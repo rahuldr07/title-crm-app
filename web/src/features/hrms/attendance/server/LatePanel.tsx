@@ -1,4 +1,5 @@
 import { Banner } from '@/shared/ui/Banner'
+import { Chip } from '@/shared/ui/Chip'
 import { Btn } from '@/shared/ui/Button'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
@@ -59,7 +60,7 @@ export function LatePanel() {
       {
         raw: x.waived ? (
           <span className="flex items-center gap-2">
-            <span className="chip v">Waived</span>
+            <Chip kind="v">Waived</Chip>
             {waive ? null : (
               <Btn size="sm" variant="outline" busy={busy} onClick={() => void writes.waive(x.staff_member_id, x.work_on, false).then((o) => toast(o.error ?? 'Waiver removed'))}>
                 Undo

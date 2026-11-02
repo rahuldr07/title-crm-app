@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Chip } from '@/shared/ui/Chip'
 import { Banner } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
@@ -61,7 +62,7 @@ export function RosterPanel() {
                     const held = cell.shift_id ?? NONE
                     return (
                       <td key={cell.work_on} className="text-center">
-                        {cell.holiday ? <span className="chip n text-eyebrow">Holiday</span> : null}
+                        {cell.holiday ? <Chip kind="n">Holiday</Chip> : null}
                         {book.caps.manage && !refused ? (
                           <Select
                             label={`${row.full_name}, ${dayLabel(cell.work_on)}`}
@@ -77,7 +78,7 @@ export function RosterPanel() {
                         ) : (
                           <span className="gr text-label">{cell.holiday ? '' : 'off'}</span>
                         )}
-                        {cell.source === 'swap' ? <div className="chip b text-eyebrow">Swap</div> : null}
+                        {cell.source === 'swap' ? <Chip kind="b">Swap</Chip> : null}
                       </td>
                     )
                   })}

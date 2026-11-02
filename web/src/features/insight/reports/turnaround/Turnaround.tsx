@@ -96,7 +96,7 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
             key: 'late',
             title: 'Late',
             value: <span className={late.length ? 'bad' : 'ok'}>{late.length}</span>,
-            tone: late.length ? 'alert' : undefined,
+            tone: late.length ? 'bad' : undefined,
             detail: `of ${d.length} delivered`,
             count: late.length,
           },

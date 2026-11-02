@@ -35,7 +35,7 @@ export function CriteriaCard({
           label={a.name}
           value={a.n}
           max={raised}
-          color={a.n ? 'var(--warn)' : 'var(--ok)'}
+          tone={a.n ? 'warn' : 'ok'}
           right={
             <>
               {a.avg === null ? <span className="gr">—</span> : a.avg.toFixed(2)}

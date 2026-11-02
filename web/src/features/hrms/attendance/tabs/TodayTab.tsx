@@ -58,7 +58,7 @@ export function TodayTab({
         <Kpi
           title="Waiting on you"
           value={<span className={clock.waiting ? 'bad' : 'ok'}>{clock.waiting}</span>}
-          tone={clock.waiting ? 'alert' : undefined}
+          tone={clock.waiting ? 'bad' : undefined}
           detail={`${pendingCorrections.length} correction${pendingCorrections.length === 1 ? '' : 's'} · ${pendingOt.length} overtime · ${pendingSwaps.length} swap${pendingSwaps.length === 1 ? '' : 's'}`}
         />
         <Kpi title="Punches today" value={punchesToday} detail="in, out and breaks" />

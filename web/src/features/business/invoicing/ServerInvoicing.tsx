@@ -110,7 +110,7 @@ export function ServerInvoicing() {
         <Kpi title="Invoiced" value={usd(totals.invoiced)} detail={`${rows.filter((i) => i.status !== 'draft' && i.status !== 'void').length} issued invoices`} />
         <Kpi title="Paid" value={<span className="ok">{usd(totals.paid)}</span>} detail="payments recorded" />
         <Kpi title="Outstanding" value={usd(totals.outstanding)} tone={totals.outstanding !== '0.00' ? 'warn' : undefined} detail="still to collect, after credit notes" />
-        <Kpi title="Overdue" value={usd(totals.overdue)} tone={totals.overdue !== '0.00' ? 'alert' : undefined} detail="past terms" />
+        <Kpi title="Overdue" value={usd(totals.overdue)} tone={totals.overdue !== '0.00' ? 'bad' : undefined} detail="past terms" />
       </Kpis>
 
       <div className="mt-4" />

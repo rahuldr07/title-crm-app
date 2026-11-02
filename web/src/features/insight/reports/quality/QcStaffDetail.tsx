@@ -177,7 +177,7 @@ export function QcStaffDetail({
             key: 'defects',
             title: 'Defects',
             value: <span className={defects.length ? 'bad' : 'ok'}>{defects.length}</span>,
-            tone: defects.length ? 'alert' : undefined,
+            tone: defects.length ? 'bad' : undefined,
             detail: 'a 3 or below',
             count: defects.length,
           },
@@ -193,7 +193,7 @@ export function QcStaffDetail({
             key: 'late',
             title: 'Late deliveries they overran on',
             value: t ? <span className={t.causedLate ? 'bad' : 'ok'}>{t.causedLate}</span> : '—',
-            tone: t && t.causedLate ? 'alert' : undefined,
+            tone: t && t.causedLate ? 'bad' : undefined,
             detail: t ? 'their stage went over on a late order' : '',
             count: t ? t.causedLate : 0,
           },
@@ -237,7 +237,7 @@ export function QcStaffDetail({
               label={c.c}
               value={c.n}
               max={below.length}
-              color={c.n && c.c === topCrit?.c ? 'var(--warn)' : 'var(--brand2)'}
+              tone={c.n && c.c === topCrit?.c ? 'warn' : undefined}
               right={
                 <>
                   {c.avg.toFixed(2)} {c.n ? <span className="gr">· {c.n}</span> : null}
@@ -267,7 +267,6 @@ export function QcStaffDetail({
             label={<b>{x.n}</b>}
             value={x.c}
             max={mine.length}
-            color="var(--brand2)"
             right={
               <>
                 {x.c} · avg {x.avg.toFixed(2)}

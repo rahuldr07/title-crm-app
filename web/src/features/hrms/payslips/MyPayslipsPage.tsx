@@ -65,7 +65,6 @@ function SeedMyPayslips() {
             valueTone="ok"
             valueSize="var(--t-h1)"
             detail={newest}
-            chevron
             hint="Open that payslip"
             onClick={() => openPayslip(newest)}
           />
@@ -74,7 +73,6 @@ function SeedMyPayslips() {
             value={inr(latest.gross)}
             valueSize="var(--t-h1)"
             detail="before deductions"
-            chevron
             hint="Open that payslip"
             onClick={() => openPayslip(newest)}
           />
@@ -90,7 +88,6 @@ function SeedMyPayslips() {
             value={inr(year.net)}
             valueSize="var(--t-h1)"
             detail={`${year.months} month${year.months === 1 ? '' : 's'} of ${fyOfPayMonth(newest)}`}
-            chevron
             hint="Month by month"
             onClick={() => focusSection('mpList')}
           />

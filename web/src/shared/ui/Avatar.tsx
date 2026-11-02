@@ -4,17 +4,19 @@ import { initials } from '@/shared/lib/format'
 export function Avatar({
   name,
   self,
+  small,
   title,
   onClick,
   style,
 }: {
   name?: string | null
   self?: boolean
+  small?: boolean
   title?: string | undefined
   onClick?: ((e: React.MouseEvent) => void) | undefined
   style?: CSSProperties
 }) {
-  const cls = `ava${name ? '' : ' none'}${self ? ' self' : ''}`
+  const cls = `tf-avatar${small ? ' tf-avatar--sm' : ''}${name ? ' tf-avatar--brand' : ' tf-avatar--empty'}${self ? ' tf-avatar--conflict' : ''}`
   const text = name ? initials(name) : '·'
   const label = title ?? name ?? 'Unassigned'
   const unnamed = name ? {} : { 'aria-label': label }
@@ -28,6 +30,37 @@ export function Avatar({
   return (
     <span className={cls} title={label} style={style} {...(name ? {} : { role: 'img', ...unnamed })}>
       {text}
+    </span>
+  )
+}
+
+export interface Owner {
+  name: string | null
+  title: string
+  conflict?: boolean
+  onOpen?: (() => void) | undefined
+}
+
+export function Owners({ stages }: { stages: Owner[] }) {
+  return (
+    <span className="tf-owners">
+      {stages.map((s) => (
+        <Avatar
+          key={s.title}
+          small
+          name={s.name}
+          self={!!s.conflict}
+          title={s.title}
+          onClick={
+            s.onOpen
+              ? (e) => {
+                  e.stopPropagation()
+                  s.onOpen?.()
+                }
+              : undefined
+          }
+        />
+      ))}
     </span>
   )
 }

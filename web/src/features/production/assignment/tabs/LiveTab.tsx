@@ -66,9 +66,7 @@ export function LiveTab({
             </span>
           </Inline>
         ) : (
-          <span className="chip d text-eyebrow">
-            unplaced
-          </span>
+          <Chip kind="d">unplaced</Chip>
         ),
       })),
     ],
@@ -208,7 +206,7 @@ export function LiveTab({
         <Kpi
           title="Exceptions"
           value={open}
-          tone={open ? 'alert' : undefined}
+          tone={open ? 'bad' : undefined}
           detail={open ? 'waiting on a person' : 'none'}
           detailTone={open ? 'bad' : 'ok'}
           icon="›"

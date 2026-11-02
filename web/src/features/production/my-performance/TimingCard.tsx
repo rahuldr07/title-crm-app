@@ -1,3 +1,4 @@
+import { Meter } from '@/shared/ui/Bar'
 import { Card, Label } from '@/shared/ui/Card'
 import type { StageWork } from '@/domain/quality/quality'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -16,14 +17,7 @@ export function TimingCard({ t }: { t: StageWork | null }) {
             <span className="gr">of the time allowed for your stage, typically</span>
           </Inline>
           <div className="relative">
-            <div className="bar h-3">
-              <i
-                style={{
-                  width: `${Math.min(100, Math.round(t.ratio * 70))}%`,
-                  background: t.ratio > 1 ? 'var(--warn)' : 'var(--ok)',
-                }}
-              />
-            </div>
+            <Meter value={Math.round(t.ratio * 70)} max={100} tone={t.ratio > 1 ? 'warn' : 'ok'} />
             <span
               aria-hidden="true"
               className="absolute left-[70%] -top-1 h-4.5 w-0.5 rounded-full bg-foreground"

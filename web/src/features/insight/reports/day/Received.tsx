@@ -1,7 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
-import { BarRow } from '@/shared/ui/Bar'
+import { BarRow, Meter } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Card, Label } from '@/shared/ui/Card'
@@ -118,9 +118,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                 {
                   raw: (
                     <>
-                      <span className="bar mt-1">
-                        <i style={{ width: `${x.pct}%`, background: 'var(--brand2)' }} />
-                      </span>
+                      <Meter value={x.pct} max={100} />
                       <div className="s">{x.pct}%</div>
                     </>
                   ),
@@ -363,7 +361,6 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                     }
                     value={r.n}
                     max={os.length}
-                    color="var(--brand2)"
                     right={
                       <>
                         {r.n} · {os.length ? Math.round((r.n / os.length) * 100) : 0}%

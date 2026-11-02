@@ -1,5 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
-import { Bar, BarGrid } from '@/shared/ui/Bar'
+import { Meter, BarGrid } from '@/shared/ui/Bar'
 import { Card, Label } from '@/shared/ui/Card'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import { Note } from '@/shared/ui/Layout'
@@ -26,7 +26,7 @@ export function WhereYouFitCard({
               <span>
                 <b>{stageName(d)}</b>
               </span>
-              <Bar value={st.done + st.pend} max={Math.max(1, dept.tot)} color="var(--brand2)" />
+              <Meter value={st.done + st.pend} max={Math.max(1, dept.tot)} />
               <span className="mono gr text-right">
                 {st.done + st.pend} of {dept.tot}
               </span>

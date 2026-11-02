@@ -1,7 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
-import { Bar, BarGrid } from '@/shared/ui/Bar'
+import { Meter, BarGrid } from '@/shared/ui/Bar'
 import { Btn, Press } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
@@ -265,7 +265,6 @@ export default function MyWork() {
             value={<span className={open.length ? 'warn' : 'ok'}>{open.length}</span>}
             tone={open.length ? 'warn' : undefined}
             detail={open.length ? 'still to finish' : 'nothing outstanding'}
-            chevron
             hint="Your queue"
             onClick={() => focusSection('mwQueue')}
           />
@@ -273,16 +272,14 @@ export default function MyWork() {
             title="Finished today"
             value={<span className="ok">{wk.done}</span>}
             detail={`${wk.pct}% of what you were given`}
-            chevron
             hint="What you finished"
             onClick={myDone}
           />
           <Kpi
             title="Running late"
             value={<span className={risky.length ? 'bad' : 'ok'}>{risky.length}</span>}
-            tone={risky.length ? 'alert' : undefined}
+            tone={risky.length ? 'bad' : undefined}
             detail="past an internal checkpoint"
-            chevron
             hint="Which ones, and by how much"
             onClick={myLate}
           />
@@ -290,7 +287,6 @@ export default function MyWork() {
             title="Room left today"
             value={wk.room}
             detail={`of a ${me.cap} target`}
-            chevron
             hint="How the target is set"
             onClick={myCapacity}
           />
@@ -330,7 +326,7 @@ export default function MyWork() {
                     <span>
                       <Chip kind={t.c}>{t.n}</Chip>
                     </span>
-                    <Bar value={b.left} max={Math.max(1, b.earned)} color="var(--brand2)" />
+                    <Meter value={b.left} max={Math.max(1, b.earned)} />
                     <span className="mono text-right">
                       {b.left} of {b.earned}
                     </span>

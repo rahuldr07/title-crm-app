@@ -273,7 +273,7 @@ function PettyCash() {
         <Kpi
           title="Without a receipt"
           value={<span className={noReceipt.length ? 'bad' : 'ok'}>{noReceipt.length}</span>}
-          tone={noReceipt.length ? 'alert' : undefined}
+          tone={noReceipt.length ? 'bad' : undefined}
           detail={`${inr(total(noReceipt))} unvouched`}
           icon="›"
           hint="The unvouched payments"

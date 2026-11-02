@@ -117,7 +117,7 @@ export function TurnaroundOverview({
             value={x.med}
             max={Math.max(totMed, 1)}
             budget={{ value: x.budget, max: Math.max(totMed, 1) }}
-            color={x.overPct > 25 ? 'var(--warn)' : 'var(--brand2)'}
+            tone={x.overPct > 25 ? 'warn' : undefined}
             right={
               <>
                 {hh(x.med)} <span className="gr">of {hh(x.budget)}</span>

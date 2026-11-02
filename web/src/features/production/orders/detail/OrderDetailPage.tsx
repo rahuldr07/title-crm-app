@@ -3,7 +3,7 @@ import { Note } from '@/shared/ui/Layout'
 import { useParams } from '@tanstack/react-router'
 import { useGo, useMayOpen } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
-import { Chip } from '@/shared/ui/Chip'
+import { Status } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
@@ -29,7 +29,7 @@ import { refusal } from '@/domain/auth/permissions'
 import { countyName, useCoverage } from '@/domain/counties/counties'
 import { STAGES } from '@/data/org'
 import { money, r2 } from '@/shared/lib/format'
-import { dueMeta, orderChipKind, orderState } from '@/domain/orders/orderState'
+import { dueMeta, orderState } from '@/domain/orders/orderState'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { useStageName } from '@/domain/company/naming'
@@ -322,8 +322,8 @@ export default function OrderDetail() {
         sub={`${o.id} · ${o.cl} · ${o.pr} · ${o.co ? `${countyName(o.co, o.st)}, ` : ''}${o.st}`}
         actions={
           <>
-            <Chip kind={orderChipKind(o)}>{st(o.stt)}</Chip>
-            {orderState(o) === 'late' ? <span className="due late">{dueMeta(o.due).rel}</span> : null}
+            <Status code={o.stt} />
+            {orderState(o) === 'late' ? <span className="tf-due tf-due--late"><span className="tf-due__rel">{dueMeta(o.due).rel}</span></span> : null}
             <Btn variant="outline" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
               Open report
             </Btn>

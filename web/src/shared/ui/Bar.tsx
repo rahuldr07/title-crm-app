@@ -5,15 +5,17 @@ function fill(value: number, max: number) {
   return max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
 }
 
-function Fill({ value, max, color }: { value: number; max: number; color?: string | undefined }) {
-  return <i style={{ width: `${fill(value, max)}%`, ...(color ? { background: color } : {}) }} />
+type MeterTone = 'ok' | 'warn' | 'bad'
+
+function Fill({ value, max, tone, budget }: { value: number; max: number; tone?: MeterTone | undefined; budget?: boolean }) {
+  return <i className={budget ? 'is-budget' : tone ? `is-${tone}` : undefined} style={{ width: `${fill(value, max)}%` }} />
 }
 
-export function Bar({ value, max, color }: { value: number; max: number; color?: string }) {
+export function Meter({ value, max, tone }: { value: number; max: number; tone?: MeterTone | undefined }) {
   return (
-    <div className="bar">
-      <Fill value={value} max={max} color={color} />
-    </div>
+    <span className="tf-meter">
+      <Fill value={value} max={max} tone={tone} />
+    </span>
   )
 }
 
@@ -48,7 +50,7 @@ export function BarRow({
   labelClass = 'gr',
   value,
   max,
-  color,
+  tone,
   title,
   budget,
   right,
@@ -62,7 +64,7 @@ export function BarRow({
   labelClass?: string
   value: number
   max: number
-  color?: string
+  tone?: MeterTone | undefined
   title?: string
   budget?: { value: number; max: number }
   right: ReactNode
@@ -73,21 +75,14 @@ export function BarRow({
     <BarGrid cols={cols} gap={gap} padding={padding}>
       <span className={labelClass || undefined}>{label}</span>
       {budget ? (
-        <span style={{ position: 'relative', height: 16 }}>
-          <span className="bar" style={{ position: 'absolute', inset: 0, height: 16 }}>
-            <Fill value={budget.value} max={budget.max} color="var(--brandsoft)" />
-          </span>
-          <span
-            className="bar"
-            style={{ position: 'absolute', inset: '4px 0', height: 8, background: 'transparent' }}
-          >
-            <Fill value={value} max={max} color={color} />
-          </span>
+        <span className="tf-meter">
+          <Fill value={budget.value} max={budget.max} budget />
+          <i className={tone ? `is-${tone}` : undefined} style={{ width: `${fill(value, max)}%`, top: '25%', bottom: '25%' }} />
         </span>
       ) : (
         <Tip text={title}>
-          <span className="bar" {...(title ? { tabIndex: 0, role: 'img', 'aria-label': title } : {})}>
-            <Fill value={value} max={max} color={color} />
+          <span className="tf-meter" {...(title ? { tabIndex: 0, role: 'img', 'aria-label': title } : {})}>
+            <Fill value={value} max={max} tone={tone} />
           </span>
         </Tip>
       )}

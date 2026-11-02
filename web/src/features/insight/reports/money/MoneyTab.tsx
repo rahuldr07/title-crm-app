@@ -40,7 +40,7 @@ export function MoneyTab() {
         <Kpi
           title="Overdue"
           value={<span className={all.overdue ? 'bad' : 'ok'}>{money(all.overdue)}</span>}
-          tone={all.overdue ? 'alert' : undefined}
+          tone={all.overdue ? 'bad' : undefined}
           detail="past the client’s terms"
         />
       </Kpis>

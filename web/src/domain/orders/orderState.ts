@@ -1,11 +1,6 @@
 import { now } from '@/shared/lib/clock'
-import { fmtDate, fmtTime, TZ } from '@/shared/lib/format'
-import type { ChipKind } from '@/data/types'
+import { dueTone, SOON_HOURS, type DueTone } from '@/shared/lib/due'
 import { hh } from '@/domain/assignment/sla'
-
-export type DueKind = 'late' | 'soon' | 'ok'
-
-export const SOON_HOURS = 4
 
 export type Standing = 'done' | 'canceled' | 'paused' | 'late' | 'soon' | 'open'
 
@@ -18,24 +13,21 @@ const STANDING_REL: Record<Standing, string> = {
   open: '',
 }
 
-export function dueMeta(d: Date, sent?: Date | null, standing?: Standing): { kind: DueKind; abs: string; rel: string } {
-  const abs = `${fmtDate(d)} ${fmtTime(d)} ${TZ}`
-  if (standing && standing !== 'done')
-    return { kind: standing === 'late' ? 'late' : standing === 'soon' ? 'soon' : 'ok', abs, rel: STANDING_REL[standing] }
-  if (sent === null) return { kind: 'ok', abs, rel: 'delivered — no time on record' }
+export function dueMeta(d: Date, sent?: Date | null, standing?: Standing, ref: Date = now()): { tone: DueTone; rel: string } {
+  if (standing && standing !== 'done') return { tone: standing === 'open' ? dueTone(d, undefined, false, ref) : standing, rel: STANDING_REL[standing] }
+  if (sent === null) return { tone: 'done', rel: 'delivered — no time on record' }
   if (sent) {
     const late = (sent.getTime() - d.getTime()) / 3600000
-    return late > 0 ? { kind: 'late', abs, rel: `delivered ${hh(late)} late` } : { kind: 'ok', abs, rel: 'delivered on time' }
+    return late > 0 ? { tone: 'late', rel: `delivered ${hh(late)} late` } : { tone: 'done', rel: 'delivered on time' }
   }
-  const diff = (d.getTime() - now().getTime()) / 3600000
-  const kind: DueKind = diff < 0 ? 'late' : diff < SOON_HOURS ? 'soon' : 'ok'
+  const diff = (d.getTime() - ref.getTime()) / 3600000
   const rel =
     diff < 0
       ? `${Math.abs(Math.round(diff))}h overdue`
       : diff < 24
         ? `in ${Math.round(diff)}h`
         : `in ${Math.round(diff / 24)}d`
-  return { kind, abs, rel }
+  return { tone: dueTone(d, undefined, false, ref), rel }
 }
 
 export interface Dueable {
@@ -53,10 +45,7 @@ export type OrderState = 'done' | 'late' | 'soon' | 'open' | 'paused' | 'cancele
 export function orderState(o: Dueable): OrderState {
   if (o.srv) return o.srv.standing
   if (o.done) return 'done'
-  const { kind } = dueMeta(o.due)
-  return kind === 'ok' ? 'open' : kind
+  const tone = dueTone(o.due, undefined, false, now())
+  return tone === 'late' || tone === 'soon' ? tone : 'open'
 }
 
-const ORDER_CHIP: Record<OrderState, ChipKind> = { done: 'v', late: 'd', soon: 'b', open: 'b', paused: 'r', canceled: 'n' }
-
-export const orderChipKind = (o: Dueable): ChipKind => ORDER_CHIP[orderState(o)]

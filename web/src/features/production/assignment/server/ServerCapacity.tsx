@@ -21,7 +21,7 @@ export function ServerCapacity({ data }: { data: WireCapacity }) {
           }
           value={p.load}
           max={Math.max(p.target, 1)}
-          color={p.room <= 0 ? 'var(--bad)' : 'var(--brand2)'}
+          tone={p.room <= 0 ? 'bad' : undefined}
           title={`${p.load} of ${p.target}, room for ${Math.max(0, p.room)}`}
           rightClass={`mono ${p.room <= 0 ? 'bad' : 'gr'}`}
           right={`${p.load} / ${p.target} · room ${Math.max(0, p.room)}`}

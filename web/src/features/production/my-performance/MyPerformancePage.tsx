@@ -162,7 +162,6 @@ function MyPerformance() {
             </span>
           }
           detail={today.onDesk ? `stages done · ${today.onDesk} still in your queue` : 'stages done · queue clear'}
-          chevron
           hint="Your queue"
           onClick={() => navigate({ to: '/mywork' })}
         />
@@ -195,14 +194,12 @@ function MyPerformance() {
               ? `Everyone here averages ${spread.lo.toFixed(2)} to ${spread.hi.toFixed(2)} across the full log`
               : 'The average of every rating in range'
           }
-          chevron
           onClick={() => showChecks('all')}
         />
         <Kpi
           title="Work checked"
           value={qcLog.isPending ? <SkeletonValue /> : rows.length}
           detail="pieces of your work a colleague reviewed"
-          chevron
           hint="Every check in range"
           onClick={() => showChecks('all')}
         />
@@ -216,7 +213,6 @@ function MyPerformance() {
               `${rows.length ? Math.round((clean / rows.length) * 100) : 0}% of the checks`
             )
           }
-          chevron
           hint="The ones with nothing raised"
           onClick={() => showChecks('clean')}
         />
@@ -239,7 +235,6 @@ function MyPerformance() {
               'nothing came up twice'
             )
           }
-          chevron
           hint="The ones worth changing a habit for"
           onClick={showHabits}
         />
@@ -257,7 +252,6 @@ function MyPerformance() {
               'no timed work in range'
             )
           }
-          chevron
           hint="How often you finish inside the time allowed for the stage"
           onClick={can('assign') && dept ? () => focusSection('mfDept') : budgetHelp}
         />

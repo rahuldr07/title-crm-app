@@ -39,7 +39,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
           ),
           sort: o.co ? `${o.co}, ${o.st}` : undefined,
         },
-        { raw: <Due at={due} sent={sent} />, sort: +due },
+        { raw: <Due at={due} sent={sent} zone="ET" />, sort: +due },
         {
           raw: (
             <Btn variant="outline" size="sm" className="max-[821px]:min-h-11" onClick={openOrder}>

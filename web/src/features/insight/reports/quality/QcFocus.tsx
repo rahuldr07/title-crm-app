@@ -207,7 +207,7 @@ export function MarkSpread({ marks, mode }: { marks: number[]; mode: keyof typeo
             }
             value={n}
             max={marks.length}
-            color={v >= 4 ? 'var(--ok)' : 'var(--warn)'}
+            tone={v >= 4 ? 'ok' : 'warn'}
             rightClass="mono gr"
             right={
               mode === 'team'

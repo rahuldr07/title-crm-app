@@ -9,7 +9,7 @@ export interface FocusCard {
   value: ReactNode
   detail: ReactNode
   count?: number
-  tone?: 'alert' | 'warn' | undefined
+  tone?: 'bad' | 'warn' | undefined
 }
 
 export function FocusKpis({
@@ -32,7 +32,7 @@ export function FocusKpis({
             title={c.title}
             value={c.value}
             tone={c.tone}
-            selected={on}
+            pressed={on}
             onClick={live ? () => onFocus(on ? 'all' : c.key) : undefined}
             detail={
               <>

@@ -109,7 +109,7 @@ export function RunTab({
         <Kpi
           title="On the payroll"
           value={totals.list.length}
-          tone={blockers ? 'alert' : undefined}
+          tone={blockers ? 'bad' : undefined}
           detail={
             blockers ? (
               <span className="bad">{blockers} cannot be paid yet</span>

@@ -232,7 +232,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
       </Card>
 
       <Kpis style={{ marginTop: 16 }}>
-        <Kpi title="On the payroll" value={t.people} tone={blockers.length ? 'alert' : undefined} detail={blockers.length ? <span className="bad">{blockers.length} would bounce at the bank</span> : 'all payable'} onClick={() => setTab('Register')} />
+        <Kpi title="On the payroll" value={t.people} tone={blockers.length ? 'bad' : undefined} detail={blockers.length ? <span className="bad">{blockers.length} would bounce at the bank</span> : 'all payable'} onClick={() => setTab('Register')} />
         <Kpi title="Gross earnings" value={rupees(t.gross)} detail="before deductions" onClick={() => setTab('Register')} />
         <Kpi title="Deductions" value={<span className="warn">{rupees(t.deductions)}</span>} detail={`PF ${rupees(t.pf_employee)} · TDS ${rupees(t.tds)}`} onClick={() => setTab('Cost and statutory')} />
         <Kpi title="Net payable" value={<span className="ok">{rupees(t.net)}</span>} detail={`to ${t.people} bank accounts`} onClick={() => setTab('Register')} />

@@ -1,4 +1,4 @@
-import { Bar } from '@/shared/ui/Bar'
+import { Meter } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { LNKIND } from '@/data/loans'
@@ -29,7 +29,7 @@ export function LoanCard({ personId }: { personId: string }) {
                 <b>{labelOf(LNKIND, loan.kind)[0]}</b>
                 <span className="mono">{inr(loan.amt)}</span>
               </Inline>
-              <Bar value={loan.paid} max={loan.amt} />
+              <Meter value={loan.paid} max={loan.amt} />
               <Inline className="gr text-small mt-1.5" align={false} justify="space-between">
                 <span>Recovered {inr(loan.paid)}</span>
                 <span>Balance {inr(bal)}</span>

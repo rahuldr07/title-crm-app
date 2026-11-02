@@ -54,8 +54,8 @@ export function ServerMyPayslips() {
     <>
       <PageHead title="My payslips" sub={`${me.n} · ${list.length} published`} actions={<Btn onClick={() => open(newest.month)}>Open {monthName(newest.month)}</Btn>} />
       <Kpis>
-        <Kpi title="Last net pay" value={rupees(newest.net)} valueTone="ok" valueSize="var(--t-h1)" detail={monthName(newest.month)} chevron hint="Open that payslip" onClick={() => open(newest.month)} />
-        <Kpi title="Gross that month" value={rupees(newest.gross)} valueSize="var(--t-h1)" detail="before deductions" chevron hint="Open that payslip" onClick={() => open(newest.month)} />
+        <Kpi title="Last net pay" value={rupees(newest.net)} valueTone="ok" valueSize="var(--t-h1)" detail={monthName(newest.month)} hint="Open that payslip" onClick={() => open(newest.month)} />
+        <Kpi title="Gross that month" value={rupees(newest.gross)} valueSize="var(--t-h1)" detail="before deductions" hint="Open that payslip" onClick={() => open(newest.month)} />
         {ytd ? (
           <>
             <Kpi title="Deducted this year" value={rupees(ytd.deductions)} valueTone="warn" valueSize="var(--t-h1)" detail={`of which ${rupees(ytd.tds)} tax`} />

@@ -292,7 +292,6 @@ body {
 .me span,
 h2.sec,
 .lb,
-.kpi .t,
 .trow.h span,
 .mat th,
 .stepn .sn,
@@ -302,9 +301,7 @@ h2.sec,
 }
 
 .top .clock,
-.kpi .d,
 .cell .s,
-.chip,
 .pill .n,
 .fld label,
 .fld .hint,
@@ -318,11 +315,9 @@ h2.sec,
 .tenant .nm b,
 .me,
 .me b,
-.kpi .t .i,
 .pchip,
 .pchip .n,
 .cell .v.mono,
-.due,
 .pill,
 .cnt,
 .bnr .bs,
@@ -367,7 +362,6 @@ h1.pg {
   font-size: var(--t-h1);
 }
 
-.kpi .v,
 .empty .ei {
   font-size: var(--t-display);
 }
@@ -1353,16 +1347,6 @@ body.dark .lk {
   }
 }
 
-.kpi {
-  min-width: 0;
-  container-type: inline-size;
-}
-
-.kpi .v {
-  white-space: nowrap;
-  font-size: min(var(--t-display), 13cqi);
-}
-
 .rw.tagged {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
@@ -1443,11 +1427,6 @@ body.dark .lk {
   .top {
     gap: 8px;
   }
-  .chip {
-    white-space: normal;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
   .rw.tagged {
     grid-template-columns: fit-content(45%) minmax(0, 1fr);
     row-gap: 8px;
@@ -1459,10 +1438,10 @@ body.dark .lk {
   .rw.tagged > :nth-child(3):empty {
     display: none;
   }
-  .rw.tagged:has(> :first-child > .chip) {
+  .rw.tagged:has(> :first-child > .tf-badge) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rw.tagged:has(> :first-child > .chip) > * {
+  .rw.tagged:has(> :first-child > .tf-badge) > * {
     grid-column: 1;
   }
   .barrow {
@@ -1769,14 +1748,6 @@ html {
   box-shadow: none;
 }
 
-.kpi:not([role='button']) {
-  cursor: default;
-}
-.kpi:not([role='button']):hover {
-  transform: none;
-  box-shadow: var(--sh1);
-}
-
 body.dark .side nav a .bdg,
 body.dark .needsYou .bdg,
 body.dark .chat-unread,
@@ -1957,12 +1928,6 @@ body.dark .stepn .sn.now {
   color: var(--bg);
 }
 
-.cell .chip {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 .tl {
   display: grid;
   grid-template-columns: minmax(132px, max-content) minmax(0, 1fr);
@@ -1975,11 +1940,6 @@ body.dark .stepn .sn.now {
   .tl {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.ava.none {
-  border-color: var(--foreground);
-  color: var(--foreground);
 }
 
 .pair {

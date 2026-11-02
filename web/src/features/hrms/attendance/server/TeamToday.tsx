@@ -33,7 +33,7 @@ export function TeamToday() {
     <>
       <Kpis>
         <Kpi title="Working now" value={<span className="ok">{inNow}</span>} detail={`of ${days.data.length} on the team`} />
-        <Kpi title="Waiting on you" value={<span className={waiting ? 'bad' : 'ok'}>{waiting}</span>} tone={waiting ? 'alert' : undefined} detail="corrections, overtime and swaps you can decide" />
+        <Kpi title="Waiting on you" value={<span className={waiting ? 'bad' : 'ok'}>{waiting}</span>} tone={waiting ? 'bad' : undefined} detail="corrections, overtime and swaps you can decide" />
         <Kpi title="Flagged punches" value={flagged} detail="outside a site or no location" />
       </Kpis>
       <SectionHead>Today — who is in</SectionHead>

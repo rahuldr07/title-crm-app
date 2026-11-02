@@ -4,10 +4,10 @@ import { useStageName } from '@/domain/company/naming'
 import { useEffect, useMemo } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
-import { Avatar } from '@/shared/ui/Avatar'
+import { Owners } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Due } from '@/shared/ui/Chip'
+import { Due, Status } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
 import { DataTable, type DataRow, type SelectFilter } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -16,7 +16,8 @@ import { rememberOrdersView, type OrdersView } from './ordersView'
 import { ordersFor, useOrders } from '@/domain/orders/orders'
 import { STAGES } from '@/data/org'
 import { TZ, fmtDT, fmtDate, iso, parseIso } from '@/shared/lib/format'
-import { SOON_HOURS, orderChipKind, orderState, type OrderState, deliveryOf } from '@/domain/orders/orderState'
+import { SOON_HOURS } from '@/shared/lib/due'
+import { orderState, type OrderState, deliveryOf } from '@/domain/orders/orderState'
 import { routeNeeds } from '@/domain/auth/permissions'
 import { hh, orderAtRisk, orderPlan } from '@/domain/assignment/sla'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -101,11 +102,11 @@ export default function Orders() {
         { v: o.id, mono: true, s: o.cl },
         { v: o.pr },
         { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
-        { v: st(o.stt), chip: orderChipKind(o) },
+        { raw: <Status code={o.stt} />, sort: st(o.stt) },
         {
           raw: (
             <>
-              <Due at={o.due} sent={deliveryOf(o)} standing={o.srv?.standing} />
+              <Due at={o.due} sent={deliveryOf(o)} standing={o.srv?.standing} zone="ET" />
               {o.srv ? (
                 o.srv.slaStanding === 'at_risk' ? <div className="s warn">at risk of missing its deadline</div> : null
               ) : plan && orderAtRisk(o) ? (
@@ -122,29 +123,18 @@ export default function Orders() {
           raw: o.srv ? (
             <span className="gr text-label">not on the server yet</span>
           ) : (
-            <div className="asg">
-              {STAGES.map((s) => {
+            <Owners
+              stages={STAGES.map((s) => {
                 const a = o.a[s]
                 const person = a ? findPerson(roster, a) : undefined
-                const conflict = !!person?.conflict && (s === 'Typing' || s === 'Typing QC')
-                return (
-                  <Avatar
-                    key={s}
-                    name={a ? whoName(a) : null}
-                    self={conflict}
-                    title={a ? `${stageName(s)}: ${whoName(a)} — open their profile` : `${stageName(s)}: unassigned`}
-                    onClick={
-                      a
-                        ? (e) => {
-                            e.stopPropagation()
-                            navigate({ to: '/staff/$personId', params: { personId: a } })
-                          }
-                        : undefined
-                    }
-                  />
-                )
+                return {
+                  name: a ? whoName(a) : null,
+                  conflict: !!person?.conflict && (s === 'Typing' || s === 'Typing QC'),
+                  title: a ? `${stageName(s)}: ${whoName(a)} — open their profile` : `${stageName(s)}: unassigned`,
+                  onOpen: a ? () => navigate({ to: '/staff/$personId', params: { personId: a } }) : undefined,
+                }
               })}
-            </div>
+            />
           ),
         },
       ],

@@ -1,4 +1,5 @@
 import { Card } from '@/shared/ui/Card'
+import { Chip } from '@/shared/ui/Chip'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { HOLIDAYS } from '@/data/people'
@@ -37,9 +38,7 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
                         {fmtDate(d)}
                       </div>
                       {h ? (
-                        <div className="chip n text-eyebrow mt-1">
-                          {h.n.split(' ')[0]}
-                        </div>
+                        <Chip kind="n">{h.n.split(' ')[0]}</Chip>
                       ) : null}
                     </Th>
                   )
@@ -65,21 +64,15 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
                       return (
                         <td key={iso(d)} className="text-center">
                           {h && !h.opt ? (
-                            <span className="chip n text-eyebrow">
-                              Holiday
-                            </span>
+                            <Chip kind="n">Holiday</Chip>
                           ) : off ? (
-                            <span className="chip r text-eyebrow">
-                              Leave
-                            </span>
+                            <Chip kind="r">Leave</Chip>
                           ) : rest ? (
                             <span className="gr text-label">
                               rest
                             </span>
                           ) : sw ? (
-                            <span className="chip b text-eyebrow">
-                              Swap
-                            </span>
+                            <Chip kind="b">Swap</Chip>
                           ) : (
                             <span className="mono gr text-label">
                               {ist(sh.from)}

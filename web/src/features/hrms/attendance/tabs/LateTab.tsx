@@ -71,7 +71,7 @@ export function LateTab({
         <Kpi
           title="Repeatedly late"
           value={<span className={repeat.length ? 'bad' : 'ok'}>{repeat.length}</span>}
-          tone={repeat.length ? 'alert' : undefined}
+          tone={repeat.length ? 'bad' : undefined}
           detail={`${REPEAT_AT} or more times in the range`}
           onClick={() => onFilter('repeat')}
         />

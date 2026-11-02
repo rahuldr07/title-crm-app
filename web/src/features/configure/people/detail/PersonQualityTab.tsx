@@ -1,4 +1,4 @@
-import { Bar } from '@/shared/ui/Bar'
+import { Meter } from '@/shared/ui/Bar'
 import { Card } from '@/shared/ui/Card'
 import { Rows } from '@/shared/ui/DetailList'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -65,7 +65,7 @@ export function PersonQualityTab({
               </span>
             )
           }
-          tone={defects.length ? 'alert' : undefined}
+          tone={defects.length ? 'bad' : undefined}
           detail={busyDetail ?? (rated.length ? 'a 3 or below' : 'nothing to count')}
           hint="The ones scored 3 or below"
           onClick={() => onChecks('defect')}
@@ -160,10 +160,10 @@ export function PersonQualityTab({
                 average given, against {averageText(teamAvg)} across everyone
               </span>
             </Inline>
-            <Bar
+            <Meter
               value={Math.min(100, Math.round((gavg / 5) * 100))}
               max={100}
-              color={Math.abs(gavg - teamAvg) > 0.06 ? 'var(--warn)' : 'var(--ok)'}
+              tone={Math.abs(gavg - teamAvg) > 0.06 ? 'warn' : 'ok'}
             />
             <Note top={12}>
               {Math.abs(gavg - teamAvg) <= 0.06 ? (

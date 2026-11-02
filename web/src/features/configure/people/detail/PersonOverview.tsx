@@ -1,5 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
-import { Bar, BarGrid } from '@/shared/ui/Bar'
+import { Meter, BarGrid } from '@/shared/ui/Bar'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
@@ -206,7 +206,7 @@ export function PersonOverview({
                   <span>
                     <b>{stageName(d)}</b>
                   </span>
-                  <Bar value={st.done + st.pend} max={Math.max(1, work.given)} color="var(--brand2)" />
+                  <Meter value={st.done + st.pend} max={Math.max(1, work.given)} />
                   <span className="mono gr text-right">
                     {st.done + st.pend} today
                     {dept?.staff ? ` · 1 of ${dept.staff.length}` : ''}
@@ -241,10 +241,10 @@ export function PersonOverview({
             </b>
             <span className="gr">of {work.cap} today</span>
           </Inline>
-          <Bar
+          <Meter
             value={work.load}
             max={work.cap}
-            color={work.room ? 'var(--ok)' : 'var(--warn)'}
+            tone={work.room ? 'ok' : 'warn'}
           />
           <Note top={12}>
             {work.carried} carried in from earlier days and {work.given} given today.{' '}

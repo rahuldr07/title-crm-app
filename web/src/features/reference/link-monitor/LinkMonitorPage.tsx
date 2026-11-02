@@ -156,7 +156,7 @@ function LinkMonitor() {
         <Kpi
           title="Not working"
           value={<span className={stats.bad ? 'bad' : 'ok'}>{stats.bad}</span>}
-          tone={stats.bad ? 'alert' : undefined}
+          tone={stats.bad ? 'bad' : undefined}
           detail={stats.bad ? 'listed below' : 'none'}
           icon="›"
           hint={stats.bad ? 'What is broken and why' : 'Every county'}

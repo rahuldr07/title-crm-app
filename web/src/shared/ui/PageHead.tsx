@@ -15,7 +15,7 @@ export function PageHead({
 }) {
   useTitlePart('page', title)
   return (
-    <div className="hd [&_.chip.r]:flex [&_.chip.r]:gap-2">
+    <div className="hd">
       <div style={{ minWidth: 0 }}>
         {parent ? (
           <Parent to={parent.to} search={parent.search}>

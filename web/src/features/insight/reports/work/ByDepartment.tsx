@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
-import { Bar } from '@/shared/ui/Bar'
+import { Meter } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Controls'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -117,7 +117,7 @@ export function ByDepartment({
               key: 'exc',
               title: 'Never placed',
               value: tu,
-              tone: tu ? 'alert' : undefined,
+              tone: tu ? 'bad' : undefined,
               detail: (
                 <span className={tu ? 'bad' : 'ok'}>{tu ? 'no one could take them' : 'none'}</span>
               ),
@@ -179,7 +179,7 @@ export function ByDepartment({
               {
                 raw: (
                   <>
-                    <Bar value={used} max={x.cap} color={capacityTone(x.cap ? Math.round((used / x.cap) * 100) : 0).fill} />
+                    <Meter value={used} max={x.cap} tone={capacityTone(x.cap ? Math.round((used / x.cap) * 100) : 0).meter} />
                     <div className="s">
                       {used} of {x.cap}
                     </div>
@@ -236,7 +236,7 @@ export function ByDepartment({
         <Kpi
           title="Never placed"
           value={openIn(r.d)}
-          tone={openIn(r.d) ? 'alert' : undefined}
+          tone={openIn(r.d) ? 'bad' : undefined}
           detail={
             <span className={openIn(r.d) ? 'bad' : 'ok'}>
               {openIn(r.d) ? 'became exceptions' : 'none'}

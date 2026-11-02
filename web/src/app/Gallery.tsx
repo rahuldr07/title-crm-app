@@ -215,8 +215,8 @@ function Surfaces() {
       <Tabs tabs={['Live', ['Exceptions', 32], 'Rules']} value={tab} onChange={setTab} />
       <Kpis>
         <Kpi title="Open" value="128" detail="12 due today" />
-        <Kpi title="Late" value="7" valueTone="bad" tone="alert" detail="3 since noon" detailTone="bad" />
-        <Kpi title="Held" value="4" tone="warn" onClick={() => setPicked(!picked)} selected={picked} hint="Filter to held orders" chevron />
+        <Kpi title="Late" value="7" valueTone="bad" tone="bad" detail="3 since noon" detailTone="bad" />
+        <Kpi title="Held" value="4" tone="warn" onClick={() => setPicked(!picked)} pressed={picked} hint="Filter to held orders" />
       </Kpis>
       <div className="mt-4 grid gap-3">
         <Banner kind="b" icon="ℹ" title="Brand banner">

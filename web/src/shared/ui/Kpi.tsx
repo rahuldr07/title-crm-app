@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { pressable } from './pressable'
 import { Tip } from './Tip'
 
 export function Kpis({ children, style }: { children: ReactNode; style?: CSSProperties }) {
@@ -21,8 +20,7 @@ export function Kpi({
   icon,
   hint,
   onClick,
-  selected,
-  chevron,
+  pressed,
 }: {
   title: string
   value: ReactNode
@@ -30,62 +28,49 @@ export function Kpi({
   valueSize?: number | string
   detail?: ReactNode
   detailTone?: 'ok' | 'warn' | 'bad'
-  tone?: 'alert' | 'warn' | undefined
+  tone?: 'warn' | 'bad' | 'ok' | undefined
   icon?: string
   hint?: string
   onClick?: (() => void) | undefined
-  selected?: boolean
-  chevron?: boolean
+  pressed?: boolean
 }) {
-  const cls = [
-    'kpi',
-    tone === 'alert' ? 'alert' : tone === 'warn' ? 'warnk' : '',
-    selected ? 'sel' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-
-  const interactive = onClick
-    ? {
-        ...pressable(onClick),
-        ...(selected === undefined ? {} : { 'aria-pressed': selected }),
-      }
-    : {}
-
-  return (
-    <Tip text={onClick ? hint : undefined}>
-      <div className={cls} {...interactive}>
-        <div className="t">
-          {title}
-          {chevron ? (
-            <>
-              {icon ? (
-                <span aria-hidden="true" style={{ opacity: 0.7 }}>
-                  {icon}
-                </span>
-              ) : null}
-              {onClick ? (
-                <span className="i" aria-hidden="true">
-                  ›
-                </span>
-              ) : null}
-            </>
-          ) : icon ? (
-            <span className="i">{icon}</span>
-          ) : null}
-        </div>
-        <div
-          className={`v${valueTone ? ' ' + valueTone : ''}`}
-          style={
-            valueSize
-              ? { fontSize: `min(${typeof valueSize === 'number' ? `${valueSize}px` : valueSize}, 13cqi)` }
-              : undefined
-          }
-        >
-          {value}
-        </div>
-        {detail ? <div className={`d ${detailTone ?? 'gr'}`}>{detail}</div> : null}
-      </div>
+  const body = (
+    <>
+      <span className="tf-metric__label">
+        {title}
+        {icon ? <span className="tf-metric__icon">{icon}</span> : null}
+      </span>
+      <span
+        className={`tf-metric__value${valueTone ? ' ' + valueTone : ''}`}
+        style={
+          valueSize
+            ? { fontSize: `min(${typeof valueSize === 'number' ? `${valueSize}px` : valueSize}, 13cqi)` }
+            : undefined
+        }
+      >
+        {value}
+      </span>
+      {detail ? <span className={`tf-metric__hint ${detailTone ?? ''}`}>{detail}</span> : null}
+    </>
+  )
+  const cls = `tf-metric tf-kpi${tone ? ` tf-kpi--${tone}` : ''}`
+  return onClick ? (
+    <Tip text={hint}>
+      <button type="button" className={cls} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
+        {body}
+      </button>
     </Tip>
+  ) : (
+    <div className={cls}>{body}</div>
+  )
+}
+
+export function Hero({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
+  return (
+    <section className="tf-hero">
+      <span className="tf-hero__eyebrow">{eyebrow}</span>
+      <h2 className="tf-hero__title">{title}</h2>
+      <p className="tf-hero__text">{text}</p>
+    </section>
   )
 }

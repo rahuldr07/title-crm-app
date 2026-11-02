@@ -72,7 +72,7 @@ export const ROLELIST: Role[] = [
 ]
 
 export const STATUS: StatusMap = {
-  search: ["Search", "#3B82F6"],
+  search: ["Search", "#0284C7"],
   wip: ["WIP", "#6366F1"],
   sq: ["Search QC", "#8B5CF6"],
   typing: ["Typing", "#A855F7"],

@@ -77,7 +77,7 @@ export function PersonWorkTab({
               <span className={t?.causedLate ? 'bad' : 'ok'}>{t ? t.causedLate : '—'}</span>
             )
           }
-          tone={t?.causedLate ? 'alert' : undefined}
+          tone={t?.causedLate ? 'bad' : undefined}
           detail="their stage went over"
           hint="Which orders, and by how much"
           onClick={onLate}
@@ -115,7 +115,7 @@ export function PersonWorkTab({
                   value={md}
                   max={2}
                   budget={{ value: 1, max: 2 }}
-                  color={md > 1 ? 'var(--warn)' : 'var(--brand2)'}
+                  tone={md > 1 ? 'warn' : undefined}
                   right={
                     <>
                       {ratioText(md)}{' '}

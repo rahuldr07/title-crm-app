@@ -1,4 +1,4 @@
-import { Bar, BarGrid } from '@/shared/ui/Bar'
+import { Meter, BarGrid } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
@@ -20,7 +20,7 @@ export function ServerLeaveLeft() {
           <span>
             <Chip kind="b">{b.name}</Chip>
           </span>
-          <Bar value={Number(b.left)} max={Math.max(1, Number(b.earned))} color="var(--brand2)" />
+          <Meter value={Number(b.left)} max={Math.max(1, Number(b.earned))} />
           <span className="mono text-right">
             {daysText(b.left)} of {daysText(b.earned)}
           </span>

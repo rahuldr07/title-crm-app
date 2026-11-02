@@ -161,7 +161,7 @@ export function QcTeamFocus({
                 label={n}
                 value={c}
                 max={peak}
-                color="var(--warn)"
+                tone="warn"
                 rightClass="mono gr"
                 right={c}
               />

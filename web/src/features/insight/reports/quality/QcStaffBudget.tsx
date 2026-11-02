@@ -34,7 +34,7 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
               value={m}
               max={2}
               budget={{ value: 1, max: 2 }}
-              color={m > 1 ? 'var(--warn)' : 'var(--brand2)'}
+              tone={m > 1 ? 'warn' : undefined}
               right={
                 <>
                   {ratioText(m)} budget
