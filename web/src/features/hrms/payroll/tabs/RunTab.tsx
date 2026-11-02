@@ -94,7 +94,7 @@ export function RunTab({
               >
                 <span className="sh">
                   <span className="sn">{done ? '✓' : i + 1}</span>
-                  <b className="text-body" style={{ color: done || nowAt ? 'var(--ink)' : 'var(--gr)' }}>
+                  <b className="text-body" style={{ color: done || nowAt ? 'var(--foreground)' : 'var(--gr)' }}>
                     {s[0]}
                   </b>
                 </span>

@@ -7,7 +7,7 @@ import { Press } from '@/shared/ui/Button'
 const ROUTES = ['mywork', 'orders', 'leave', 'mypay']
 
 const item =
-  'flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-center text-eyebrow font-semibold text-ink'
+  'flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-center text-eyebrow font-semibold text-foreground'
 
 export function BottomNav({ current, onMore }: { current: string; onMore: (el: HTMLButtonElement) => void }) {
   const { me } = useSession()

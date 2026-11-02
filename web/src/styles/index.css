@@ -3,18 +3,81 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
+@import './tokens.css' layer(base);
 @import './design.css' layer(design);
 
 @custom-variant dark (&:where(body.dark, body.dark *));
 
 @theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-strong: var(--destructive-strong);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-strong: var(--success-strong);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-strong: var(--warning-strong);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-strong: var(--info-strong);
+  --color-tone-brand-fill: var(--tone-brand-fill);
+  --color-tone-brand-soft: var(--tone-brand-soft);
+  --color-tone-info-fill: var(--tone-info-fill);
+  --color-tone-info-soft: var(--tone-info-soft);
+  --color-tone-success-fill: var(--tone-success-fill);
+  --color-tone-success-soft: var(--tone-success-soft);
+  --color-tone-warning-fill: var(--tone-warning-fill);
+  --color-tone-warning-soft: var(--tone-warning-soft);
+  --color-tone-danger-fill: var(--tone-danger-fill);
+  --color-tone-danger-soft: var(--tone-danger-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-text: var(--ink-text);
+  --color-ink-meta: var(--ink-meta);
+  --color-ink-line: var(--ink-line);
+  --color-ink-ok: var(--ink-ok);
+  --color-ink-warn: var(--ink-warn);
+  --color-ink-err: var(--ink-err);
+  --color-ink-info: var(--ink-info);
+  --color-ink-brand: var(--ink-brand);
   --color-brand: var(--brand);
   --color-nav: var(--nav);
   --color-brandsoft: var(--brandsoft);
-  --color-ink: var(--ink);
   --color-hair: var(--hair);
   --color-bg: var(--bg);
-  --color-card: var(--card);
   --color-tint: var(--tint);
   --color-tint2: var(--tint2);
   --color-bad: var(--bad);
@@ -24,15 +87,35 @@
   --color-warn: var(--warn);
   --color-warnsoft: var(--warnsoft);
   --shadow-*: initial;
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
   --shadow-sh1: var(--sh1);
   --shadow-sh2: var(--sh2);
-  --shadow-ring: var(--ring);
+  --shadow-ring: var(--focus-ring-input);
   --radius-*: initial;
-  --radius-sm: var(--r-sm);
-  --radius-md: var(--r-md);
-  --radius-lg: var(--r-lg);
-  --font-sans: var(--sans);
-  --font-mono: var(--mono);
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-full: var(--radius-full);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --text-2xs: var(--text-2xs);
+  --text-xs: var(--text-xs);
+  --text-13: var(--text-13);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --text-display: var(--text-display);
+  --text-page: var(--text-page);
   --text-mini: var(--t-mini);
   --text-eyebrow: var(--t-eyebrow);
   --text-label: var(--t-label);
@@ -42,7 +125,6 @@
   --text-h2: var(--t-h2);
   --text-lead: var(--t-lead);
   --text-h1: var(--t-h1);
-  --text-display: var(--t-display);
   --animate-skel: skel 1.4s ease infinite;
 
   @keyframes skel {
@@ -57,62 +139,102 @@
 
 @layer design {
 @font-face {
-  font-family: 'Geist';
-  src: url('./fonts/Geist-Variable.woff2') format('woff2');
-  font-weight: 100 900;
+  font-family: 'Manrope';
+  src: url('./fonts/Manrope-Variable.woff2') format('woff2');
+  font-weight: 200 800;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Geist Mono';
-  src: url('./fonts/GeistMono-Variable.woff2') format('woff2');
-  font-weight: 100 900;
+  font-family: 'IBM Plex Mono';
+  src: url('./fonts/IBMPlexMono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./fonts/IBMPlexMono-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./fonts/IBMPlexMono-600.woff2') format('woff2');
+  font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Geist Fallback';
+  font-family: 'Manrope Fallback';
   src: local('Arial'), local('Helvetica');
-  ascent-override: 96.2%;
-  descent-override: 28.24%;
+  ascent-override: 108.45%;
+  descent-override: 30.52%;
   line-gap-override: 0%;
-  size-adjust: 104.47%;
+  size-adjust: 98.3%;
 }
 @font-face {
-  font-family: 'Geist Mono Fallback';
+  font-family: 'IBM Plex Mono Fallback';
   src: local('Courier New'), local('Courier');
-  ascent-override: 100.5%;
-  descent-override: 29.5%;
+  ascent-override: 102.5%;
+  descent-override: 27.5%;
   line-gap-override: 0%;
   size-adjust: 100%;
 }
 
-:root {
-  --sans: 'Geist', 'Geist Fallback', system-ui, sans-serif;
-  --mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
+:root,
+body {
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
 
-  --t-mini: 11px;
-  --t-eyebrow: 12px;
-  --t-label: 13px;
-  --t-small: 13.5px;
-  --t-body: 14.5px;
-  --t-lead: 16px;
-  --t-h3: 18.5px;
-  --t-h2: 20.5px;
-  --t-h1: 25px;
-  --t-display: 28px;
-
-  --gr2: var(--ink);
-  --gr: var(--ink);
-
+  --nav: var(--sidebar);
+  --nav2: var(--sidebar-accent);
+  --navon: var(--sidebar-accent-foreground);
   --navtx: var(--navon);
-}
+  --bg: var(--background);
+  --gr: var(--foreground);
+  --gr2: var(--foreground);
+  --hair: var(--border);
+  --hair2: color-mix(in oklab, var(--border), var(--foreground) 15%);
+  --rail: var(--border);
+  --tint: var(--muted);
+  --tint2: color-mix(in oklab, var(--muted), var(--foreground) 4%);
+  --brand: var(--primary);
+  --brand2: var(--primary-hover);
+  --brandsoft: var(--tone-brand-soft);
+  --brandline: color-mix(in oklab, var(--card), var(--primary) 30%);
+  --ok: var(--success-strong);
+  --oksoft: var(--tone-success-soft);
+  --oktint: var(--tone-success-soft);
+  --okline: color-mix(in oklab, var(--card), var(--success) 30%);
+  --warn: var(--warning-strong);
+  --warnsoft: var(--tone-warning-soft);
+  --warntint: var(--tone-warning-soft);
+  --bad: var(--destructive-strong);
+  --badsoft: var(--tone-danger-soft);
+  --badtint: var(--tone-danger-soft);
+  --badline: color-mix(in oklab, var(--card), var(--destructive) 30%);
+  --flag: var(--alert-surface);
+  --flagline: var(--alert-surface-border);
+  --sh1: var(--shadow-sm);
+  --sh2: var(--shadow-lg);
+  --r-sm: var(--radius-sm);
+  --r-md: var(--radius-md);
+  --r-lg: var(--radius-lg);
+  --r-full: var(--radius-full);
 
-body.dark {
-  --gr2: var(--ink);
-  --gr: var(--ink);
-  --navtx: var(--navon);
+  --t-mini: var(--text-2xs);
+  --t-eyebrow: var(--text-xs);
+  --t-label: var(--text-13);
+  --t-small: var(--text-13);
+  --t-body: var(--text-sm);
+  --t-lead: var(--text-base);
+  --t-h3: var(--text-lg);
+  --t-h2: var(--text-xl);
+  --t-h1: var(--text-page);
+  --t-display: var(--text-display);
 }
 
 .navlbl,
@@ -239,7 +361,7 @@ h1.pg {
   --si-on-teal: #fff;
   --si-navy: #0f2d44;
   --si-ring: rgba(19, 107, 138, 0.2);
-  --ring: 0 0 0 3px var(--si-ring);
+  --focus-ring-input: 0 0 0 3px var(--si-ring);
   --si-line: #d5dde5;
   --si-tile: #e6eef3;
   --si-sky1: #e2edf5;
@@ -265,7 +387,7 @@ body.dark .si,
 body.dark .so {
   --si-teal: #5cb8d6;
   --si-on-teal: #062230;
-  --si-navy: var(--ink);
+  --si-navy: var(--foreground);
   --si-ring: rgba(92, 184, 214, 0.25);
   --si-line: var(--hair);
   --si-tile: #1a2a42;
@@ -554,7 +676,7 @@ body.dark .si-hero-in .si-logo-crop {
   margin-bottom: 8px;
   font-size: var(--t-label);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--foreground);
 }
 .si-inp {
   position: relative;
@@ -585,7 +707,7 @@ body.dark .si-hero-in .si-logo-crop {
   border: 0;
   border-radius: var(--r-md);
   background: none;
-  color: var(--ink);
+  color: var(--foreground);
   opacity: 0.75;
   cursor: pointer;
 }
@@ -698,7 +820,7 @@ body.dark .si-hero-in .si-logo-crop {
   border: 1px solid var(--si-line);
   border-radius: var(--r-md);
   background: var(--card);
-  color: var(--ink);
+  color: var(--foreground);
   font-size: var(--t-body);
   font-weight: 500;
   cursor: pointer;
@@ -826,7 +948,7 @@ body.dark .si-hero-in .si-logo-crop {
 }
 .si-code-box:focus {
   border-color: var(--si-teal);
-  box-shadow: var(--ring);
+  box-shadow: var(--focus-ring-input);
   outline: 2px solid transparent;
   outline-offset: 2px;
   transform: translateY(-1px);
@@ -856,7 +978,7 @@ body.dark .si-hero-in .si-logo-crop {
   border: 0;
   border-radius: var(--r-sm);
   background: none;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: var(--t-small);
   font-weight: 500;
   cursor: pointer;
@@ -880,7 +1002,7 @@ body.dark .si-hero-in .si-logo-crop {
   border: 1px solid var(--si-line);
   border-radius: var(--r-md);
   background: var(--card);
-  color: var(--ink);
+  color: var(--foreground);
   text-align: left;
   cursor: pointer;
   transition:
@@ -1032,12 +1154,12 @@ body.dark .si-hero-in .si-logo-crop {
   --si-on-teal: #fff;
   --si-navy: #0f2d44;
   --si-ring: rgba(19, 107, 138, 0.2);
-  --ring: 0 0 0 3px var(--si-ring);
+  --focus-ring-input: 0 0 0 3px var(--si-ring);
 }
 body.dark .lk {
   --si-teal: #5cb8d6;
   --si-on-teal: #062230;
-  --si-navy: var(--ink);
+  --si-navy: var(--foreground);
   --si-ring: rgba(92, 184, 214, 0.25);
 }
 .lk-card {
@@ -1403,7 +1525,7 @@ body *::-webkit-scrollbar-thumb:hover {
   box-shadow: var(--sh1);
   font-size: var(--t-small);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--foreground);
 }
 .needsYou .bdg {
   background: var(--bad);
@@ -1473,7 +1595,7 @@ body *::-webkit-scrollbar-thumb:hover {
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--ink);
+  color: var(--foreground);
 }
 .chat-msg.me { align-self: flex-end; background: var(--brandsoft); border-bottom-right-radius: var(--r-sm); }
 .chat-msg.them {
@@ -1758,7 +1880,7 @@ body.dark .skip {
   justify-items: center;
   gap: 14px;
   font-size: var(--t-body);
-  color: var(--ink);
+  color: var(--foreground);
   animation: boot-in 0.2s 0.3s both;
 }
 @keyframes boot-in {
@@ -1782,7 +1904,7 @@ body.dark .asm b.at {
 
 .step .sn {
   background: var(--rail);
-  color: var(--ink);
+  color: var(--foreground);
 }
 .step.done .sn {
   background: var(--ok);
@@ -1819,8 +1941,8 @@ body.dark .stepn .sn.now {
 }
 
 .ava.none {
-  border-color: var(--ink);
-  color: var(--ink);
+  border-color: var(--foreground);
+  color: var(--foreground);
 }
 
 .pair {

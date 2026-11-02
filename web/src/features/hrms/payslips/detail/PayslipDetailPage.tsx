@@ -158,7 +158,7 @@ function SeedPayslipDetail() {
       />
 
       <Card padded className="max-w-235">
-        <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--ink)' }}>
+        <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
           <div>
             <div className="text-h3 font-bold">{tenant.name}</div>
             <div className="gr text-small">

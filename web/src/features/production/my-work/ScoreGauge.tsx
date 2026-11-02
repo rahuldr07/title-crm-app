@@ -40,12 +40,12 @@ export function ScoreGauge({ value, max = 5 }: { value: number; max?: number }) 
         y1={CY}
         x2={needleTip[0]}
         y2={needleTip[1]}
-        stroke="var(--ink)"
+        stroke="var(--foreground)"
         strokeWidth={2.5}
         strokeLinecap="round"
       />
-      <circle cx={CX} cy={CY} r={4} fill="var(--ink)" />
-      <text x={CX} y={CY + 20} textAnchor="middle" fontSize="18" fontWeight={700} fill="var(--ink)">
+      <circle cx={CX} cy={CY} r={4} fill="var(--foreground)" />
+      <text x={CX} y={CY + 20} textAnchor="middle" fontSize="18" fontWeight={700} fill="var(--foreground)">
         {value.toFixed(2)}
       </text>
     </svg>

@@ -112,7 +112,7 @@ function Dashboard() {
   const statuses = useStatuses()
   const stageName = useStageName()
   const st = (k: string) => statusName(k, statuses)
-  const stColor = (k: string) => statusColour(k, statuses) ?? 'var(--ink)'
+  const stColor = (k: string) => statusColour(k, statuses) ?? 'var(--foreground)'
   const openOnTime = () =>
     openModal({
       title:

@@ -56,7 +56,7 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
         <div className="flex items-center border-b border-hair px-5.5 py-5">
           <DialogTitle>{spec.title}</DialogTitle>
           <IconButton
-            className="ml-auto grid size-[30px] place-items-center rounded-md text-h2 text-ink hover:bg-bg"
+            className="ml-auto grid size-[30px] place-items-center rounded-md text-h2 text-foreground hover:bg-bg"
             onClick={onClose}
             label="Close"
           >

@@ -15,7 +15,7 @@ export function RadioGroupItem({ className, ...props }: ComponentProps<typeof Ra
   return (
     <RadioGroupPrimitive.Item
       className={cn(
-        'rounded-sm px-3 py-1.5 text-small font-medium text-ink transition-[background,color] duration-150 ease-[ease] data-[state=checked]:bg-card data-[state=checked]:font-semibold data-[state=checked]:shadow-sh1',
+        'rounded-sm px-3 py-1.5 text-small font-medium text-foreground transition-[background,color] duration-150 ease-[ease] data-[state=checked]:bg-card data-[state=checked]:font-semibold data-[state=checked]:shadow-sh1',
         className,
       )}
       {...props}

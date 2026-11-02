@@ -14,7 +14,7 @@ export function DropdownMenuContent({ className, ...props }: ComponentProps<type
         sideOffset={4}
         align="end"
         className={cn(
-          'z-100 min-w-[190px] overflow-hidden rounded-md border border-hair bg-card p-1 text-small text-ink shadow-sh2',
+          'z-100 min-w-[190px] overflow-hidden rounded-md border border-hair bg-card p-1 text-small text-foreground shadow-sh2',
           className,
         )}
         {...props}

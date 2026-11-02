@@ -51,7 +51,7 @@ export function ScoreRing({ band, label }: { band: ScoreBand | null; label: stri
               y1={C - R - STROKE / 2 + 3}
               x2={C}
               y2={C - R + STROKE / 2 - 3}
-              stroke="var(--ink)"
+              stroke="var(--foreground)"
               strokeOpacity={0.22}
               strokeWidth={1.2}
               strokeLinecap="round"

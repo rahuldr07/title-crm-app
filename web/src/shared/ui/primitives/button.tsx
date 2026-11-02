@@ -6,19 +6,19 @@ const btn =
   'inline-flex items-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-center text-body font-semibold transition-[translate,box-shadow,filter] duration-140 ease-[ease] hover:-translate-y-px active:translate-none disabled:cursor-not-allowed disabled:opacity-45 disabled:translate-none disabled:filter-none'
 
 const pill =
-  'pill flex items-center gap-2 rounded-md px-3 py-1.5 text-small font-medium text-ink transition-[background,color] duration-130 ease-[ease] hover:bg-bg aria-pressed:bg-brandsoft aria-pressed:font-semibold aria-pressed:text-brand'
+  'pill flex items-center gap-2 rounded-md px-3 py-1.5 text-small font-medium text-foreground transition-[background,color] duration-130 ease-[ease] hover:bg-bg aria-pressed:bg-brandsoft aria-pressed:font-semibold aria-pressed:text-brand'
 
 export const buttonVariants = cva('', {
   variants: {
     variant: {
-      primary: `${btn} bg-[linear-gradient(135deg,var(--brand),var(--brand2))] text-white dark:text-bg shadow-[0_1px_2px_rgba(15,23,42,0.16),0_3px_10px_rgba(79,70,229,0.24)] hover:brightness-[1.06] hover:shadow-[0_2px_4px_rgba(15,23,42,0.16),0_7px_18px_rgba(79,70,229,0.3)]`,
-      ghost: `${btn} bg-card text-ink inset-ring inset-ring-hair hover:bg-tint hover:inset-ring-(--hair2) hover:shadow-sh1`,
+      primary: `${btn} bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active`,
+      ghost: `${btn} bg-card text-foreground inset-ring inset-ring-hair hover:bg-tint hover:inset-ring-(--hair2) hover:shadow-sh1`,
       danger: `${btn} bg-card text-bad inset-ring inset-ring-(--badline) hover:bg-badsoft`,
       pill,
       urgent: `${pill} text-bad aria-pressed:bg-badsoft aria-pressed:text-bad`,
       link: 'inline-flex min-h-6 min-w-6 items-center',
       eyebrow:
-        'inline-flex items-center gap-1 pb-1 font-mono text-eyebrow font-semibold tracking-[0.09em] text-ink uppercase transition-[color] duration-150 ease-[ease] hover:text-brand print:hidden',
+        'inline-flex items-center gap-1 pb-1 font-mono text-eyebrow font-semibold tracking-[0.09em] text-foreground uppercase transition-[color] duration-150 ease-[ease] hover:text-brand print:hidden',
     },
     small: { true: 'px-3 py-1.5 text-small' },
   },

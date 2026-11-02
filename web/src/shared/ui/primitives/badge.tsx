@@ -10,7 +10,7 @@ const due = 'inline-flex flex-col items-start gap-0.5 font-mono text-small leadi
 const variants = cva('', {
   variants: {
     variant: {
-      n: `${chip} bg-tint2 text-ink`,
+      n: `${chip} bg-tint2 text-foreground`,
       b: `${chip} bg-brandsoft text-brand`,
       v: `${chip} bg-oksoft text-ok`,
       r: `${chip} bg-warnsoft text-warn`,

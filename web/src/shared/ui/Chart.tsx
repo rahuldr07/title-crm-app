@@ -8,7 +8,7 @@ export interface ChartPoint {
   text: string
 }
 
-const axisLine = { stroke: 'var(--ink)', strokeOpacity: 0.4 }
+const axisLine = { stroke: 'var(--foreground)', strokeOpacity: 0.4 }
 const pointOf = (item: { payload?: unknown } | undefined) => item?.payload as ChartPoint | undefined
 
 export function LineChart({

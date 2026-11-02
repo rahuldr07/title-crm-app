@@ -16,7 +16,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        '-mb-px flex items-center gap-2 border-0 border-b-2 border-transparent px-3.5 py-2 text-body font-medium whitespace-nowrap text-ink transition-[color,border-color] duration-150 ease-[ease] aria-selected:border-b-brand aria-selected:font-semibold aria-selected:text-brand',
+        '-mb-px flex items-center gap-2 border-0 border-b-2 border-transparent px-3.5 py-2 text-body font-medium whitespace-nowrap text-foreground transition-[color,border-color] duration-150 ease-[ease] aria-selected:border-b-brand aria-selected:font-semibold aria-selected:text-brand',
         className,
       )}
       {...props}

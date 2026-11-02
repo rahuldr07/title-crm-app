@@ -29,7 +29,7 @@ export function CardContent({ className, ...props }: ComponentProps<'div'>) {
 export function CardDescription({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
-      className={cn('mb-2.5 text-eyebrow font-bold tracking-[0.09em] text-ink uppercase', className)}
+      className={cn('mb-2.5 text-eyebrow font-bold tracking-[0.09em] text-foreground uppercase', className)}
       {...props}
     />
   )

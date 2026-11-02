@@ -30,7 +30,7 @@ const TINT: Record<ChipKind, string> = {
   b: 'var(--brand)',
   r: 'var(--warn)',
   d: 'var(--bad)',
-  n: 'var(--ink)',
+  n: 'var(--foreground)',
 }
 
 const shortName = (n: string) => {

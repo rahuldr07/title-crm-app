@@ -3,7 +3,7 @@ import { DayPicker } from 'react-day-picker'
 
 const cell = 'inline-flex size-9 items-center justify-center rounded-md tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
 
-const step = `${cell} text-ink hover:bg-tint disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent`
+const step = `${cell} text-foreground hover:bg-tint disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent`
 
 export function Calendar(props: ComponentProps<typeof DayPicker>) {
   return (

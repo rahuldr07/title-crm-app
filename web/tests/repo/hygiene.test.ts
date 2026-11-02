@@ -13,9 +13,7 @@ const OFF_SCALE =
   /^(?:rounded(?:-[a-z]+)?-\[|shadow-\[|-?(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|start|end)-(?:\[[^\]]*\d+px|px$)|-?[a-z-]+-\d+\.(?!5$)\d+$)/
 const SCALE_EXCEPTIONS = [
   '-mb-px',
-  'shadow-[0_1px_2px_rgba(15,23,42,0.16),0_3px_10px_rgba(79,70,229,0.24)]',
-  'hover:shadow-[0_2px_4px_rgba(15,23,42,0.16),0_7px_18px_rgba(79,70,229,0.3)]',
-  '[&_tr>:first-child]:shadow-[inset_-1px_0_0_var(--hair),6px_0_6px_-6px_color-mix(in_srgb,var(--ink)_30%,transparent)]',
+  '[&_tr>:first-child]:shadow-[inset_-1px_0_0_var(--hair),6px_0_6px_-6px_color-mix(in_srgb,var(--foreground)_30%,transparent)]',
 ]
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -128,6 +126,21 @@ describe('the repository', () => {
           .split(/[\s'"`{}]+/)
           .filter((t) => OFF_SCALE.test(utilityOf(t)) && !SCALE_EXCEPTIONS.includes(t))
           .map((t) => `${f}: ${t}`),
+      )
+    expect(offenders).toEqual([])
+  })
+
+  it('names only radius and shadow steps on the scale', () => {
+    const radius = /^rounded(?:-(?:[trblse]|tl|tr|bl|br|ss|se|es|ee))?(?:-(xs|sm|md|lg|xl|2xl|full|none))?$/
+    const shadow = /^(?:inset-)?shadow(?:-(xs|sm|md|lg|xl|sh1|sh2|ring|none))?$/
+    const offenders = files
+      .filter((f) => f.startsWith('src/') && /\.tsx?$/.test(f))
+      .flatMap((f) =>
+        readFileSync(join(ROOT, f), 'utf8')
+          .split(/[\s'"`{}]+/)
+          .map(utilityOf)
+          .filter((u) => /^(rounded|shadow)(-|$)/.test(u) && !u.includes('[') && !u.includes('(') && !(radius.test(u) || shadow.test(u)))
+          .map((u) => `${f}: ${u}`),
       )
     expect(offenders).toEqual([])
   })

@@ -1,89 +1,13 @@
-:root {
-  --nav: #131a2b;
-  --nav2: #1b2438;
-  --navtx: #94a3b8;
-  --navon: #fff;
-  --bg: #f6f7f9;
-  --card: #fff;
-  --ink: #0f172a;
-  --gr: #64748b;
-  --hair: #e6e9ef;
-  --brand: #4f46e5;
-  --brand2: #6366f1;
-  --brandsoft: #eef0fe;
-  --ok: #0f7b4f;
-  --oksoft: #e7f5ee;
-  --warn: #b45309;
-  --warnsoft: #fef3e2;
-  --bad: #be2a2a;
-  --badsoft: #fdecec;
-  --tint: #f8f9fc;
-  --tint2: #f1f3f7;
-  --rail: #e6e9ef;
-  --oktint: #e7f5ee;
-  --warntint: #fef3e2;
-  --badtint: #fdecec;
-  --flag: #fef9ee;
-  --flagline: #f0d9ae;
-  --hair2: #d6dbe5;
-  --badline: #f3cfcf;
-  --okline: #bfe3d0;
-  --brandline: #d5d8fb;
-  --sh1: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.05);
-  --sh2: 0 4px 10px rgba(15, 23, 42, 0.07), 0 18px 44px rgba(15, 23, 42, 0.1);
-  --ring: 0 0 0 3px var(--brandsoft);
-  --r-sm: 5px;
-  --r-md: 9px;
-  --r-lg: 13px;
-  --r-full: 99px;
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
-}
-
-body.dark {
-  --bg: #0b1120;
-  --card: #131c2e;
-  --ink: #e8edf6;
-  --gr: #94a3b8;
-  --hair: #25314a;
-  --nav: #080d18;
-  --nav2: #131c2e;
-  --navtx: #8fa0bc;
-  --brandsoft: #1e2544;
-  --tint: #18223a;
-  --tint2: #1b2540;
-  --rail: #243050;
-  --oksoft: #12301f;
-  --oktint: #12301f;
-  --warnsoft: #3a2a10;
-  --warntint: #3a2a10;
-  --badsoft: #3a1717;
-  --badtint: #3a1717;
-  --flag: #332711;
-  --flagline: #7a5b23;
-  --hair2: #34435f;
-  --badline: #6b2b2b;
-  --okline: #1f5a3a;
-  --brandline: #3a4280;
-  --ok: #4ade80;
-  --warn: #fbbf24;
-  --bad: #f87171;
-  --brand: #818cf8;
-  --brand2: #a5b4fc;
-  --sh1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
-  --sh2: 0 4px 10px rgba(0, 0, 0, 0.45), 0 18px 44px rgba(0, 0, 0, 0.4);
-  --ring: 0 0 0 3px var(--brandsoft);
-}
-
 body.dark input,
 body.dark select,
-body.dark textarea { background: var(--tint); color: var(--ink); }
+body.dark textarea { background: var(--tint); color: var(--foreground); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
   font-family: Inter, system-ui, sans-serif;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 13.5px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -232,7 +156,7 @@ button { cursor: pointer; border: none; background: none; text-align: left; }
   align-items: center;
   gap: 8px;
 }
-.top .clock b { color: var(--ink); font-weight: 500; }
+.top .clock b { color: var(--foreground); font-weight: 500; }
 .top .ic {
   width: 32px;
   height: 32px;
@@ -243,7 +167,7 @@ button { cursor: pointer; border: none; background: none; text-align: left; }
   color: var(--gr);
   position: relative;
 }
-.top .ic:hover { background: var(--bg); color: var(--ink); }
+.top .ic:hover { background: var(--bg); color: var(--foreground); }
 .top .ic .dot {
   position: absolute;
   top: 6px;
@@ -430,11 +354,11 @@ h2.sec {
   color: var(--gr);
   transition: background 0.13s, color 0.13s;
 }
-.pill:hover { background: var(--bg); color: var(--ink); }
+.pill:hover { background: var(--bg); color: var(--foreground); }
 .pill .n { font-family: var(--mono); font-size: 11.5px; opacity: 0.75; }
 .fbar .sp { margin-left: auto; display: flex; align-items: center; gap: 9px; }
 .cnt { font-size: 12.5px; color: var(--gr); margin: 0 2px 12px; display: flex; align-items: center; gap: 7px; }
-.cnt b { font-family: var(--mono); color: var(--ink); font-weight: 600; }
+.cnt b { font-family: var(--mono); color: var(--foreground); font-weight: 600; }
 .frm { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 15px; }
 .fld { min-width: 0; }
 .fld label { font-size: 11.5px; font-weight: 600; color: var(--gr); display: block; margin-bottom: 5px; }
@@ -682,7 +606,7 @@ main.anim > *:nth-child(n + 4) { animation-delay: 0.12s; }
 }
 .tl-e.on > .tl-body::before { background: var(--brand); }
 .tl-who { font-weight: 600; font-size: 13px; }
-.tl-what { font-size: 13.5px; color: var(--ink); margin-top: 2px; }
+.tl-what { font-size: 13.5px; color: var(--foreground); margin-top: 2px; }
 @media (max-width: 640px) {
   .tl-e { grid-template-columns: 1fr; gap: 0; }
   .tl-e > .tl-when { text-align: left; padding: 12px 0 0; }

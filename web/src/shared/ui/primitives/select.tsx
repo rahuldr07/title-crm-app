@@ -15,7 +15,7 @@ export function Chevron({ className }: { className?: string }) {
 
 export const triggerLook = cn(control, 'flex cursor-pointer items-center pr-1 pl-4 text-left leading-[21px]')
 
-export const panelLook = 'z-100 overflow-hidden rounded-md border border-hair bg-card text-body text-ink shadow-sh2'
+export const panelLook = 'z-100 overflow-hidden rounded-md border border-hair bg-card text-body text-foreground shadow-sh2'
 
 export const itemLook = 'cursor-default rounded-sm px-2.5 py-1.5 whitespace-nowrap outline-none select-none data-[state=checked]:font-semibold'
 

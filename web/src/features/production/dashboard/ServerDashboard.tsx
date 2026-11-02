@@ -30,7 +30,7 @@ export function ServerDashboard() {
   const d = book.dashboard
 
   const st = (k: string) => statusName(k, statuses)
-  const colour = (k: string) => statusColour(k, statuses) ?? 'var(--ink)'
+  const colour = (k: string) => statusColour(k, statuses) ?? 'var(--foreground)'
   const counts = d ? pipelineOf(d) : {}
   const countOf = (key: string): number =>
     Object.entries(counts).reduce((n, [code, c]) => (statusKey(code) === key ? n + c : n), 0)

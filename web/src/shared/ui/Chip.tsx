@@ -18,7 +18,7 @@ export function Due({ at, sent, standing }: { at: Date; sent?: Date | null | und
   return (
     <Badge variant={kind}>
       {abs}
-      <span className="font-sans text-eyebrow font-normal whitespace-nowrap text-ink">{rel}</span>
+      <span className="font-sans text-eyebrow font-normal whitespace-nowrap text-foreground">{rel}</span>
     </Badge>
   )
 }

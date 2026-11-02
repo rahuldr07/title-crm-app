@@ -220,7 +220,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
               <Press key={s[0]} className={`step ${was ? 'done' : nowAt ? 'now' : ''}`} label={`${s[0]}, ${was ? 'done' : nowAt ? 'the current step' : 'not yet'} — ${s[1]}`} onClick={() => setTab('Register')}>
                 <span className="sh">
                   <span className="sn">{was ? '✓' : i + 1}</span>
-                  <b className="text-body" style={{ color: was || nowAt ? 'var(--ink)' : 'var(--gr)' }}>
+                  <b className="text-body" style={{ color: was || nowAt ? 'var(--foreground)' : 'var(--gr)' }}>
                     {s[0]}
                   </b>
                 </span>

@@ -212,7 +212,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           </Field>
           <Field label="Due" as="text">
             <ReadOnly>
-              <span className="mono" style={{ color: o.due < now() ? 'var(--bad)' : 'var(--ink)' }}>
+              <span className="mono" style={{ color: o.due < now() ? 'var(--bad)' : 'var(--foreground)' }}>
                 {fmtDT(o.due)} {TZ}
               </span>
             </ReadOnly>
