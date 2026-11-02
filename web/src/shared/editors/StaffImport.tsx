@@ -8,6 +8,7 @@ import { useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffS
 import { staffRefusal } from '@/domain/people/staffBook'
 import { IMPORT_COLUMNS, importProblems, importSummary, mayCommit } from '@/domain/people/importReport'
 import type { WireImportReport } from '@/domain/people/staff.api'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function StaffImport({ onCancel, onDone }: { onCancel: () => void; onDone: (message: string) => void }) {
   const writes = useStaffWrites()
@@ -75,13 +76,13 @@ export function StaffImport({ onCancel, onDone }: { onCancel: () => void; onDone
         </Banner>
       ) : null}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn variant="ghost" disabled={!!refused || pending} onClick={() => void check()}>
+        <Btn variant="outline" {...blockedBy(refused)} busy={pending} onClick={() => void check()}>
           Check the file
         </Btn>
-        <Btn disabled={!!refused || pending || !report?.dry_run || !mayCommit(report)} onClick={() => void commit()}>
+        <Btn {...blockedBy(refused, !report?.dry_run && 'Check the file first.', !mayCommit(report) && 'The check found problems. Fix the file and check it again.')} busy={pending} onClick={() => void commit()}>
           Add them
         </Btn>
       </FormActions>

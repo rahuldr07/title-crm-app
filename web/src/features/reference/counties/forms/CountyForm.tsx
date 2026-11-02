@@ -87,11 +87,11 @@ export function CountyForm({
           taken.
         </Banner>
         <FormActions>
-          <Btn variant="ghost" onClick={() => setConfirming(false)}>
+          <Btn variant="outline" onClick={() => setConfirming(false)}>
             Cancel
           </Btn>
           <Btn
-            variant="danger"
+            variant="destructive"
             onClick={() => {
               if (server) {
                 void writes.removeCounty(county).then((failed) => {
@@ -199,11 +199,11 @@ export function CountyForm({
       </Banner>
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         {county ? (
-          <Btn variant="danger" onClick={() => setConfirming(true)}>
+          <Btn variant="destructive" onClick={() => setConfirming(true)}>
             Remove
           </Btn>
         ) : null}

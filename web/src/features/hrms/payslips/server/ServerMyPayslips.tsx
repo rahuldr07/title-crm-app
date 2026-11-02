@@ -83,8 +83,8 @@ export function ServerMyPayslips() {
             {
               raw: (
                 <Btn
-                  variant="ghost"
-                  small
+                  variant="outline"
+                  size="sm"
                   aria-label={`Download the ${monthName(s.month)} payslip`}
                   onClick={() =>
                     void loadMyPayslip(s.payslip_id).then((out) => {

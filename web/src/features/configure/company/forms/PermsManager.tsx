@@ -12,6 +12,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { rewordRefusal } from '@/domain/auth/permissions'
 import { Note } from '@/shared/ui/Layout'
 import { permSchema } from './permSchema'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export type PermView = { at: 'list' } | { at: 'edit'; k?: string } | { at: 'confirm'; k: string }
 
@@ -52,11 +53,11 @@ export function PermsManager({
           )}
         </Note>
         <FormActions>
-          <Btn variant="ghost" onClick={() => onView({ at: 'list' })}>
+          <Btn variant="outline" onClick={() => onView({ at: 'list' })}>
             Cancel
           </Btn>
           <Btn
-            variant="danger"
+            variant="destructive"
             onClick={() => {
               const refused = removePerm(me, p.k)
               onView({ at: 'list' })
@@ -91,7 +92,7 @@ export function PermsManager({
                 {locked ? <div className="sd">{locked}</div> : null}
               </span>
               <span>
-                <Btn variant="ghost" small disabled={!!locked} onClick={() => onView({ at: 'edit', k: p.k })}>
+                <Btn variant="outline" size="sm" {...blockedBy(locked)} onClick={() => onView({ at: 'edit', k: p.k })}>
                   Edit
                 </Btn>
               </span>
@@ -100,7 +101,7 @@ export function PermsManager({
         })}
       </Rows>
       <FormActions>
-        <Btn variant="ghost" onClick={onClose}>
+        <Btn variant="outline" onClick={onClose}>
           Close
         </Btn>
         <Btn onClick={() => onView({ at: 'edit' })}>＋ Add a permission</Btn>
@@ -194,11 +195,11 @@ function EditPerm({
       )}
 
       <FormActions>
-        <Btn variant="ghost" onClick={() => onView({ at: 'list' })}>
+        <Btn variant="outline" onClick={() => onView({ at: 'list' })}>
           Back
         </Btn>
         {k && !p?.sys ? (
-          <Btn variant="danger" onClick={() => onView({ at: 'confirm', k })}>
+          <Btn variant="destructive" onClick={() => onView({ at: 'confirm', k })}>
             Remove
           </Btn>
         ) : null}

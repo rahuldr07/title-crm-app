@@ -10,6 +10,7 @@ import { useStaffBook, staffRefusal } from '@/domain/people/staffBook'
 import { useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffServer'
 import { useStepUp } from '@/shared/editors/StepUp'
 import { serverDeptSchema } from './serverDeptSchema'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string | undefined; onCancel: () => void; onDone: (message: string) => void; onRemove: (id: string) => void }) {
   const book = useStaffBook()
@@ -89,15 +90,15 @@ export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string
         </Banner>
       ) : null}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         {id && !fixed ? (
-          <Btn variant="danger" onClick={() => onRemove(id)}>
+          <Btn variant="destructive" onClick={() => onRemove(id)}>
             Remove
           </Btn>
         ) : null}
-        <Btn submit disabled={!!refused || pending}>
+        <Btn submit {...blockedBy(refused)} busy={pending}>
           {id ? 'Save changes' : 'Add department'}
         </Btn>
       </FormActions>
@@ -140,10 +141,10 @@ export function ServerDeptDelete({ id, onCancel, onDone }: { id: string; onCance
         </Banner>
       ) : null}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn variant="danger" disabled={!!refused} title={refused ?? undefined} onClick={() => void remove()}>
+        <Btn variant="destructive" {...blockedBy(refused)} onClick={() => void remove()}>
           Remove {stageName(d.name)}
         </Btn>
       </FormActions>

@@ -54,7 +54,7 @@ export function AddSlaForm({ onCancel, onDone }: { onCancel: () => void; onDone:
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>Add rule</Btn>

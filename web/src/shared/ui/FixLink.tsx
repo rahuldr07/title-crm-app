@@ -87,12 +87,12 @@ export function FixLink({
       </Banner>
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         {server ? null : (
           <Btn
-            variant="ghost"
+            variant="outline"
             onClick={() => done(saveLink(me, county.n, county.st, type.k, { markOk: true }), `${type.n} — ${county.n} marked working`)}
           >
             Mark working

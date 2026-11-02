@@ -68,12 +68,12 @@ export function LinkTypes({
           </Banner>
         ) : null}
         <FormActions>
-          <Btn variant="ghost" onClick={() => onView({ at: 'list' })}>
+          <Btn variant="outline" onClick={() => onView({ at: 'list' })}>
             Cancel
           </Btn>
           <Btn
-            variant="danger"
-            disabled={last}
+            variant="destructive"
+            disabled={last} why="This is the last link type. A county needs at least one."
             onClick={() => {
               refuse(removeLinkType(me, t.k))
               onView({ at: 'list' })
@@ -119,7 +119,7 @@ export function LinkTypes({
         })}
       </Rows>
       <FormActions>
-        <Btn variant="ghost" onClick={onClose}>
+        <Btn variant="outline" onClick={onClose}>
           Close
         </Btn>
         <Btn onClick={() => onView({ at: 'edit' })}>＋ Add a link type</Btn>
@@ -191,11 +191,11 @@ function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) =
       )}
 
       <FormActions>
-        <Btn variant="ghost" onClick={() => onView({ at: 'list' })}>
+        <Btn variant="outline" onClick={() => onView({ at: 'list' })}>
           Back
         </Btn>
         {k ? (
-          <Btn variant="danger" onClick={() => onView({ at: 'confirm', k })}>
+          <Btn variant="destructive" onClick={() => onView({ at: 'confirm', k })}>
             Remove
           </Btn>
         ) : null}

@@ -25,15 +25,15 @@ export function PunchStrip() {
     <PunchCard
       extra={
         <>
-          <Btn variant="ghost" disabled={!ready} onClick={() => openModal({ title: 'Correct a day', body: <CorrectionForm onDone={done} onCancel={closeModal} /> })}>
+          <Btn variant="outline" disabled={!ready} why="This needs a staff record with time clock access." onClick={() => openModal({ title: 'Correct a day', body: <CorrectionForm onDone={done} onCancel={closeModal} /> })}>
             Correct a day
           </Btn>
-          <Btn variant="ghost" disabled={!ready} onClick={() => openModal({ title: 'Claim overtime', body: <OvertimeClaimForm onDone={done} onCancel={closeModal} /> })}>
+          <Btn variant="outline" disabled={!ready} why="This needs a staff record with time clock access." onClick={() => openModal({ title: 'Claim overtime', body: <OvertimeClaimForm onDone={done} onCancel={closeModal} /> })}>
             Claim overtime
           </Btn>
           <Btn
-            variant="ghost"
-            disabled={!ready}
+            variant="outline"
+            disabled={!ready} why="This needs a staff record with time clock access."
             onClick={() =>
               peers.length
                 ? openModal({ title: 'Ask someone to take a shift', body: <SwapAskForm peers={peers} onDone={done} onCancel={closeModal} /> })
@@ -42,7 +42,7 @@ export function PunchStrip() {
           >
             Swap a shift
           </Btn>
-          <Btn variant="ghost" onClick={() => navigate({ to: '/leave' })}>
+          <Btn variant="outline" onClick={() => navigate({ to: '/leave' })}>
             Leave
           </Btn>
         </>

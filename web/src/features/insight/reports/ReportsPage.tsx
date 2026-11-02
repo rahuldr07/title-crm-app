@@ -23,6 +23,7 @@ import { useOrderBook } from '@/domain/orders/orderBook'
 import { ServerReport } from './server/ServerReport'
 import { tabsFor } from './server/reportTabs'
 import { useServerExport } from './server/useServerExport'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const TABS = ['Received', 'Assigned', 'Turnaround', 'By staff', 'By department', 'Quality', 'Money'] as const
 type Tab = (typeof TABS)[number]
@@ -91,7 +92,7 @@ function Reports() {
         title="Reports"
         sub="Everything about the day in one place — what came in, who it went to, how fast, and how good."
         actions={
-          <Btn variant="ghost" onClick={exportTab} disabled={loading || !exporter}>
+          <Btn variant="outline" onClick={exportTab} {...blockedBy(loading && 'The report is still loading.', !exporter && 'This report has nothing to export.')}>
             Export
           </Btn>
         }
@@ -148,7 +149,7 @@ function ServerReports() {
                 ['xlsx', 'XLSX'],
               ]}
             />
-            <Btn variant="ghost" onClick={() => void exp.run(current.kind, format)} disabled={exp.busy}>
+            <Btn variant="outline" onClick={() => void exp.run(current.kind, format)} busy={exp.busy}>
               {exp.busy ? 'Preparing…' : 'Export'}
             </Btn>
           </>

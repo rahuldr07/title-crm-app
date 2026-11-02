@@ -68,9 +68,9 @@ export function CostTab({
           {STATUTORY_FILES.map((f) => (
             <Btn
               key={f[0]}
-              variant="ghost"
-              small
-              disabled={withheld.includes(f[0])}
+              variant="outline"
+              size="sm"
+              disabled={withheld.includes(f[0])} why="Your account cannot draw this file. Ask an admin who can see payroll to grant it."
               onClick={() => {
                 const out = statutoryFile(me, f, totals.list)
                 if (out.rows) exportCsv(f[1], out.rows, 'people')

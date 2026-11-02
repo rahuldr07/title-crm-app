@@ -73,11 +73,11 @@ export function ServerPayroll() {
         sub={sub}
         actions={
           <>
-            <Btn variant="ghost" onClick={() => go({ to: '/company' })}>
+            <Btn variant="outline" onClick={() => go({ to: '/company' })}>
               Settings
             </Btn>
             {tab === 'Register' && run ? (
-              <Btn variant="ghost" disabled={busy} onClick={() => void exportRegister()}>
+              <Btn variant="outline" busy={busy} onClick={() => void exportRegister()}>
                 Export register
               </Btn>
             ) : null}
@@ -107,7 +107,7 @@ export function ServerPayroll() {
         {tab === 'Leavers' ? (
           <LeaversPanel />
         ) : !run ? (
-          <Banner kind="r" icon="◷" title={`${monthName(month)} has no pay run yet`} actions={<Btn disabled={busy} onClick={() => void start()}>Start the run</Btn>}>
+          <Banner kind="r" icon="◷" title={`${monthName(month)} has no pay run yet`} actions={<Btn busy={busy} onClick={() => void start()}>Start the run</Btn>}>
             Starting a run shows live figures for the month from salaries, attendance and leave. Nothing is committed until it is approved.
           </Banner>
         ) : tab === 'The run' ? (

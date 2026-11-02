@@ -67,16 +67,16 @@ function Buttons() {
     <Section title="Buttons">
       <Row label="Btn">
         <Btn>Primary</Btn>
-        <Btn variant="ghost">Ghost</Btn>
-        <Btn variant="danger">Danger</Btn>
-        <Btn small>Small</Btn>
+        <Btn variant="outline">Ghost</Btn>
+        <Btn variant="destructive">Danger</Btn>
+        <Btn size="sm">Small</Btn>
       </Row>
       <Row label="Btn disabled">
-        <Btn disabled>Primary</Btn>
-        <Btn variant="ghost" disabled>
+        <Btn disabled why="Disabled on purpose, to show the state.">Primary</Btn>
+        <Btn variant="outline" disabled why="Disabled on purpose, to show the state.">
           Ghost
         </Btn>
-        <Btn variant="danger" disabled>
+        <Btn variant="destructive" disabled why="Disabled on purpose, to show the state.">
           Danger
         </Btn>
       </Row>
@@ -95,7 +95,7 @@ function Buttons() {
         <Pill urgent on count={2}>
           Urgent
         </Pill>
-        <Pill disabled>Disabled</Pill>
+        <Pill disabled why="Disabled on purpose, to show the state.">Disabled</Pill>
       </Row>
     </Section>
   )
@@ -199,7 +199,7 @@ function Surfaces() {
       </Row>
       <Row label="Tip">
         <Tip text="A tip names what a control does.">
-          <Btn variant="ghost">Hover or focus me</Btn>
+          <Btn variant="outline">Hover or focus me</Btn>
         </Tip>
       </Row>
       <Row label="RowActions">
@@ -223,7 +223,7 @@ function Surfaces() {
           A banner explains and names the fix.
         </Banner>
         <Banner kind="v" icon="✓" title="Done" />
-        <Banner kind="r" icon="⚠" title="Warning" actions={<Btn variant="ghost">Fix it</Btn>} />
+        <Banner kind="r" icon="⚠" title="Warning" actions={<Btn variant="outline">Fix it</Btn>} />
         <Banner kind="d" icon="⚑" title="Refused" />
         <Assumption title="Assumption">A note on what the screen takes for granted.</Assumption>
         <Empty action={<Btn>Add one</Btn>}>Nothing here yet, and this says why.</Empty>
@@ -292,7 +292,7 @@ export default function Gallery() {
                 ['dark', 'Dark'],
               ]}
             />
-            <Btn variant="ghost" onClick={() => toast('Saved the gallery.')}>
+            <Btn variant="outline" onClick={() => toast('Saved the gallery.')}>
               Toast
             </Btn>
             <Btn
@@ -302,7 +302,7 @@ export default function Gallery() {
                   body: <p>Dialogs open through openModal and close on Escape.</p>,
                   footer: (
                     <>
-                      <Btn variant="ghost" onClick={closeModal}>
+                      <Btn variant="outline" onClick={closeModal}>
                         Cancel
                       </Btn>
                       <Btn onClick={closeModal}>Save</Btn>

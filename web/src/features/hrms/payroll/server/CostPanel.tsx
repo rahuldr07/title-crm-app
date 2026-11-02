@@ -12,6 +12,7 @@ import { usePayrollWrites } from '@/shared/editors/usePayrollWrites'
 import type { WireExport, WireRun } from '@/domain/payroll/payroll.api'
 import { fmtDate } from '@/shared/lib/format'
 import { dayDate } from '@/shared/lib/ist'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 type Made = { error: string | null; value?: WireExport }
 
@@ -87,11 +88,11 @@ export function CostPanel({ run }: { run: WireRun }) {
         ))}
         <Inline align={false} gap={8} wrap className="mt-3.5">
           {files.map(([label, make]) => (
-            <Btn key={label} variant="ghost" small disabled={!frozen || busy || gate !== null} onClick={() => void draw(make)}>
+            <Btn key={label} variant="outline" size="sm" {...blockedBy(gate, !frozen && 'Approve the run first. Files are drawn from approved payslips.')} busy={busy} onClick={() => void draw(make)}>
               {label}
             </Btn>
           ))}
-          <Btn variant="ghost" small disabled={busy || gate !== null} onClick={() => void quarter()}>
+          <Btn variant="outline" size="sm" {...blockedBy(gate)} busy={busy} onClick={() => void quarter()}>
             Form 138 (quarter)
           </Btn>
         </Inline>

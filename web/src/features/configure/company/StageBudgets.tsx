@@ -204,10 +204,10 @@ export function StageBudgets() {
 
           {live && draft[pr] ? (
             <Inline align={false} gap={8} className="mt-3">
-              <Btn small disabled={!ok} onClick={() => void saveSplit()}>
+              <Btn size="sm" disabled={!ok} why="The stage shares do not add up to 100 yet." onClick={() => void saveSplit()}>
                 Save split
               </Btn>
-              <Btn variant="ghost" small onClick={() => setDraft(({ [pr]: _gone, ...rest }) => rest)}>
+              <Btn variant="outline" size="sm" onClick={() => setDraft(({ [pr]: _gone, ...rest }) => rest)}>
                 Discard
               </Btn>
               <span className="gr text-label self-center">
@@ -248,10 +248,10 @@ export function StageBudgets() {
 
           {pr === 'base' ? (
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               className="mt-3.5"
-              disabled={!spare.length}
+              disabled={!spare.length} why="Every product already has its own split."
               onClick={() => {
                 const [next] = spare
                 if (!next) return
@@ -266,8 +266,8 @@ export function StageBudgets() {
           ) : (
             <Inline align={false} gap={8} className="mt-3.5">
               <Btn
-                variant="ghost"
-                small
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   if (live) return void dropOwn()
                   refuse(removeOverride(me, pr))

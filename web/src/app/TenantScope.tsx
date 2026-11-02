@@ -19,7 +19,7 @@ export function TenantScope({ children }: { children: ReactNode }) {
         <Empty
           icon="◫"
           action={
-            <Btn small onClick={() => switchTenant(seeded.id)}>
+            <Btn size="sm" onClick={() => switchTenant(seeded.id)}>
               Switch to {seeded.name}
             </Btn>
           }

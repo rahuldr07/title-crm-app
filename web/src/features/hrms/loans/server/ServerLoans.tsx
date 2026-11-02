@@ -15,6 +15,7 @@ import { loanRefusal, useLoansBook } from '@/domain/loans/loansBook'
 import { useLoanWrites, useLoanWritesPending } from '@/domain/loans/useLoansServer'
 import { KIND_LABEL, MOVE_LABEL, money, movesFor, STATUS_LABEL, totalOutstanding } from '@/domain/loans/loans.map'
 import type { LoanMove, WireLoan } from '@/domain/loans/loans.api'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 function Why({ title, onSend, onCancel }: { title: string; onSend: (note: string) => Promise<string | null>; onCancel: () => void }) {
   const [note, setNote] = useState('')
@@ -34,7 +35,7 @@ function Why({ title, onSend, onCancel }: { title: string; onSend: (note: string
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn onClick={() => void onSend(note.trim()).then(setFault)}>Send</Btn>
@@ -100,7 +101,7 @@ export function ServerLoans() {
             <span className="flex gap-2" onClick={(e) => e.stopPropagation()}>
               {moves.length ? (
                 moves.map((m) => (
-                  <Btn key={m} small variant={m === 'approve' || m === 'resume' ? 'primary' : 'ghost'} disabled={busy} onClick={() => move(l, m)}>
+                  <Btn key={m} size="sm" variant={m === 'approve' || m === 'resume' ? 'primary' : 'outline'} busy={busy} onClick={() => move(l, m)}>
                     {MOVE_LABEL[m]}
                   </Btn>
                 ))
@@ -120,7 +121,7 @@ export function ServerLoans() {
         title="Loans & advances"
         sub={`${waiting.length} waiting · ${inr2(openAmount)} outstanding`}
         actions={
-          <Btn onClick={() => go({ to: '/loans/new' })} disabled={!!refusal} title={refusal ?? undefined}>
+          <Btn onClick={() => go({ to: '/loans/new' })} {...blockedBy(refusal)}>
             New request
           </Btn>
         }

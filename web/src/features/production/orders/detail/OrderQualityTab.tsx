@@ -13,6 +13,7 @@ import { ratingComplete, type QcField, type StageRating } from '@/domain/orders/
 import { QC_CRITERIA, QC_SCALE } from '@/domain/quality/quality'
 import { ratingChip } from './ratingChip'
 import { Inline } from '@/shared/ui/Layout'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 interface Props {
   assign: Assignments
@@ -134,7 +135,7 @@ export function OrderQualityTab({
           <Empty
             icon="◔"
             action={
-              <Btn variant="ghost" small onClick={onGoToAssignment}>
+              <Btn variant="outline" size="sm" onClick={onGoToAssignment}>
                 Go to assignment
               </Btn>
             }
@@ -146,19 +147,12 @@ export function OrderQualityTab({
         {rateable.length ? (
           <Inline className="cb border-t border-t-hair" wrap gap={9} align={false}>
             <Btn
-              disabled={!mayQc || !ready}
-              title={
-                !mayQc
-                  ? 'Your account cannot enter ratings'
-                  : ready
-                    ? undefined
-                    : 'Score every criterion for each person you are rating first'
-              }
+              {...blockedBy(!mayQc && 'Your account cannot enter ratings.', !ready && 'Score every criterion for each person you are rating first.')}
               onClick={onSave}
             >
               Save ratings
             </Btn>
-            <Btn variant="ghost" onClick={onDefect}>
+            <Btn variant="outline" onClick={onDefect}>
               Log a defect instead
             </Btn>
             <span

@@ -110,7 +110,7 @@ function Leads() {
         actions={
           <>
             <Btn
-              variant="ghost"
+              variant="outline"
               onClick={() =>
                 notBuilt(
                   'Importing a CSV',
@@ -141,7 +141,7 @@ function Leads() {
             </div>
           </div>
           <div className="ba">
-            <Btn variant="ghost" small onClick={() => setPill('follow')}>
+            <Btn variant="outline" size="sm" onClick={() => setPill('follow')}>
               Show them
             </Btn>
           </div>

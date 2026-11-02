@@ -41,8 +41,8 @@ export function LatePanel() {
           <span>{x.reason}</span>
         ) : x.staff_member_id === mineId ? (
           <Btn
-            small
-            variant="ghost"
+            size="sm"
+            variant="outline"
             onClick={() =>
               openModal({
                 title: `Why were you late on ${dayLabel(x.work_on)}?`,
@@ -61,7 +61,7 @@ export function LatePanel() {
           <span className="flex items-center gap-2">
             <span className="chip v">Waived</span>
             {waive ? null : (
-              <Btn small variant="ghost" disabled={busy} onClick={() => void writes.waive(x.staff_member_id, x.work_on, false).then((o) => toast(o.error ?? 'Waiver removed'))}>
+              <Btn size="sm" variant="outline" busy={busy} onClick={() => void writes.waive(x.staff_member_id, x.work_on, false).then((o) => toast(o.error ?? 'Waiver removed'))}>
                 Undo
               </Btn>
             )}
@@ -69,7 +69,7 @@ export function LatePanel() {
         ) : waive || x.staff_member_id === mineId ? (
           <span className="gr text-label">{x.staff_member_id === mineId ? 'Yours' : '—'}</span>
         ) : (
-          <Btn small variant="ghost" disabled={busy} onClick={() => void writes.waive(x.staff_member_id, x.work_on, true).then((o) => toast(o.error ?? 'Waived'))}>
+          <Btn size="sm" variant="outline" busy={busy} onClick={() => void writes.waive(x.staff_member_id, x.work_on, true).then((o) => toast(o.error ?? 'Waived'))}>
             Waive
           </Btn>
         ),
@@ -88,7 +88,7 @@ export function LatePanel() {
   return (
     <>
       <div className="fbar">
-        <Btn variant="ghost" small onClick={exportLate}>
+        <Btn variant="outline" size="sm" onClick={exportLate}>
           Export
         </Btn>
       </div>

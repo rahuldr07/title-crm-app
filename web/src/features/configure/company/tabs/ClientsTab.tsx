@@ -14,6 +14,7 @@ import { Field } from '@/shared/ui/Form'
 import { Checkbox } from '@/shared/ui/Controls'
 import { bookRefusal, unreadNote as unreadNoteFor, useBook } from '@/domain/clients/clientBook'
 import { ProductsCard } from './ProductsCard'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function ClientsTab() {
   const navigate = useGo()
@@ -87,7 +88,7 @@ export function ClientsTab() {
               <Checkbox field checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />
             </Field>
             <Btn
-              variant="ghost"
+              variant="outline"
               onClick={() => {
                 const out = exportClients()
                 toast(`${out.name} — ${out.rows.length - 1} clients`)
@@ -95,7 +96,7 @@ export function ClientsTab() {
             >
               Export
             </Btn>
-            <Btn disabled={server && bookRefusal('manageClients', 'clients.manage', 'Changing a client') !== null} onClick={() => editClient()}>＋ Add client</Btn>
+            <Btn {...blockedBy(server && bookRefusal('manageClients', 'clients.manage', 'Changing a client'))} onClick={() => editClient()}>＋ Add client</Btn>
           </>
         }
       />

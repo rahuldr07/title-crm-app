@@ -145,7 +145,7 @@ function Chat({
   return (
     <>
       <div className="chat-head">
-        <Btn variant="ghost" small onClick={onBack}>
+        <Btn variant="outline" size="sm" onClick={onBack}>
           ← Back
         </Btn>
         <Avatar name={person?.n ?? null} />
@@ -188,7 +188,7 @@ function Chat({
             }
           }}
         />
-        <Btn onClick={send} disabled={!draft.trim()}>
+        <Btn onClick={send} disabled={!draft.trim()} why="Write a message first.">
           Send
         </Btn>
       </div>

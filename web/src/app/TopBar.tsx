@@ -51,8 +51,8 @@ export function TopBar({
 
       {atTarget ? null : (
         <Btn
-          variant="ghost"
-          small
+          variant="outline"
+          size="sm"
           className="backbtn"
           aria-label={`Back to ${targetLabel}`}
           title={`Back to ${targetLabel}`}
@@ -76,8 +76,8 @@ export function TopBar({
       </div>
 
       <Btn
-        variant="ghost"
-        small
+        variant="outline"
+        size="sm"
         className="flex-none"
         aria-label="Search"
         aria-keyshortcuts="Control+K Meta+K"

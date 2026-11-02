@@ -38,7 +38,7 @@ export function UpdateForm({
       </Banner>
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>Post it</Btn>

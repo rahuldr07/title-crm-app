@@ -77,7 +77,7 @@ export function YourQualityCard({
               Nothing has been raised against your work in this range.
             </Note>
           )}
-          <Btn variant="ghost" small className="mwAll" onClick={onAll}>
+          <Btn variant="outline" size="sm" className="mwAll" onClick={onAll}>
             All of it
           </Btn>
         </>

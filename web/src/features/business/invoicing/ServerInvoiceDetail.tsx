@@ -11,6 +11,7 @@ import { usDay } from '@/domain/people/staff.map'
 import { invoiceRefusal, useInvoiceBook } from '@/domain/invoices/invoiceBook'
 import { useInvoiceDetail } from '@/domain/invoices/useInvoicesServer'
 import { METHOD_LABEL, STATUS_LABEL, actionsFor } from '@/domain/invoices/invoices.map'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const day = (iso: string | null): string => (iso ? fmtUsDate(usDay(iso)) : '—')
 
@@ -94,26 +95,26 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
       ) : null}
       {!a.issue && !a.pay ? <Note top={12}>Nothing more can be done to this invoice.</Note> : null}
       <FormActions>
-        <Btn variant="ghost" onClick={onClose}>
+        <Btn variant="outline" onClick={onClose}>
           Close
         </Btn>
         {a.void ? (
-          <Btn variant="danger" disabled={!!manage} title={manage ?? undefined} onClick={onVoid}>
+          <Btn variant="destructive" {...blockedBy(manage)} onClick={onVoid}>
             Void draft
           </Btn>
         ) : null}
         {a.issue ? (
-          <Btn disabled={!!manage} title={manage ?? undefined} onClick={onIssue}>
+          <Btn {...blockedBy(manage)} onClick={onIssue}>
             Issue
           </Btn>
         ) : null}
         {a.credit ? (
-          <Btn variant="ghost" disabled={!!manage} title={manage ?? undefined} onClick={onCredit}>
+          <Btn variant="outline" {...blockedBy(manage)} onClick={onCredit}>
             Credit note
           </Btn>
         ) : null}
         {a.pay ? (
-          <Btn disabled={!!record} title={record ?? undefined} onClick={onPay}>
+          <Btn {...blockedBy(record)} onClick={onPay}>
             Record payment
           </Btn>
         ) : null}

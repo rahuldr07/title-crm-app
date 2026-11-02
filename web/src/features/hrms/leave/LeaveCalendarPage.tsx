@@ -167,15 +167,15 @@ function SeedCalendar() {
         <Card padded>
           <div className="lcal-head">
             <div className="lcal-nav">
-              <Btn variant="ghost" small aria-label="Previous month" onClick={() => select(stepMonth(selected, -1))}>
+              <Btn variant="outline" size="sm" aria-label="Previous month" onClick={() => select(stepMonth(selected, -1))}>
                 ‹
               </Btn>
               <b className="text-lead">{monthLabel(month)}</b>
-              <Btn variant="ghost" small aria-label="Next month" onClick={() => select(stepMonth(selected, 1))}>
+              <Btn variant="outline" size="sm" aria-label="Next month" onClick={() => select(stepMonth(selected, 1))}>
                 ›
               </Btn>
               {sameDay(month, new Date(today.getFullYear(), today.getMonth(), 1)) ? null : (
-                <Btn variant="ghost" small onClick={() => select(today)}>
+                <Btn variant="outline" size="sm" onClick={() => select(today)}>
                   Today
                 </Btn>
               )}
@@ -285,7 +285,7 @@ function SeedCalendar() {
             </div>
             {mineThatDay ? null : (
               <div className="mt-3">
-                <Btn small onClick={() => apply(selected)}>
+                <Btn size="sm" onClick={() => apply(selected)}>
                   Apply for this date
                 </Btn>
               </div>
@@ -296,7 +296,7 @@ function SeedCalendar() {
             <div className="ch border-none pt-0 pb-2.5 px-0">
               <Label>Upcoming leave</Label>
               <div className="r">
-                <Btn variant="ghost" small onClick={() => navigate({ to: '/leave' })}>
+                <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/leave' })}>
                   All requests →
                 </Btn>
               </div>

@@ -10,6 +10,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { fmtUsDate } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
 import { recordedSort } from './orderDetail'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const DOC_KINDS = ['Deed', 'Mortgage', 'Assignment', 'Judgment', 'Tax', 'Plat']
 
@@ -28,7 +29,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
   }
   const image = (d: OrderDoc) => ({
     raw: d.image ? (
-      <Btn variant="ghost" small onClick={() => notBuilt('Opening the scan', 'the original document files')}>
+      <Btn variant="outline" size="sm" onClick={() => notBuilt('Opening the scan', 'the original document files')}>
         View
       </Btn>
     ) : (
@@ -58,13 +59,13 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
           actions={
             <>
               <Btn
-                variant="ghost"
-                small
+                variant="outline"
+                size="sm"
                 onClick={() => notBuilt('Upload', 'somewhere to put the file')}
               >
                 Upload
               </Btn>
-              <Btn small disabled={!!locked} onClick={() => refuse(addDoc(me, orderId))}>
+              <Btn size="sm" {...blockedBy(locked)} onClick={() => refuse(addDoc(me, orderId))}>
                 ＋ Add
               </Btn>
             </>
@@ -98,7 +99,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                     raw: (
                       <Select<string>
                         label="Document type"
-                        disabled={!!locked}
+                        {...blockedBy(locked)}
                         value=""
                         onChange={(v) => refuse(setDoc(me, orderId, d.id, 'kind', v))}
                         options={[['', '— choose type —'], ...DOC_KINDS.map((k) => [k, k] as const)]}
@@ -110,7 +111,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                       <Input
                         mono
                         label="Recording date"
-                        disabled={!!locked}
+                        {...blockedBy(locked)}
                         placeholder="MM/DD/YYYY"
                         value={d.recorded}
                         onChange={(e) => refuse(setDoc(me, orderId, d.id, 'recorded', e.target.value))}
@@ -122,7 +123,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                       <Input
                         mono
                         label="Book and page"
-                        disabled={!!locked}
+                        {...blockedBy(locked)}
                         value={d.bookPage}
                         onChange={(e) => refuse(setDoc(me, orderId, d.id, 'bookPage', e.target.value))}
                       />
@@ -133,7 +134,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                       <Input
                         mono
                         label="Instrument number"
-                        disabled={!!locked}
+                        {...blockedBy(locked)}
                         value={d.instrument}
                         onChange={(e) => refuse(setDoc(me, orderId, d.id, 'instrument', e.target.value))}
                       />

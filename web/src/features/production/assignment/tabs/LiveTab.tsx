@@ -148,7 +148,7 @@ export function LiveTab({
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Close
           </Btn>
           <Btn
@@ -178,7 +178,7 @@ export function LiveTab({
         </div>
         <div className="ba">
           <Chip kind="v">Running</Chip>
-          <Btn variant="ghost" onClick={() => onTab('Rules')}>
+          <Btn variant="outline" onClick={() => onTab('Rules')}>
             Rules
           </Btn>
         </div>

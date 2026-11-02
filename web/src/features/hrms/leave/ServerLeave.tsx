@@ -16,6 +16,7 @@ import { ApplyForm } from './server/ApplyForm'
 import { CompOffPanel } from './server/CompOffPanel'
 import { PolicyPanel } from './server/PolicyPanel'
 import { RequestsPanel } from './server/RequestsPanel'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 type View = 'Requests' | 'Comp-offs' | 'Patterns' | 'Policy'
 
@@ -88,10 +89,10 @@ export function ServerLeave() {
         actions={
           <>
             <Seg label="Leave view" options={views} value={view} onChange={setView} />
-            <Btn variant="ghost" onClick={() => navigate({ to: '/leave/calendar' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/leave/calendar' })}>
               Leave calendar
             </Btn>
-            <Btn onClick={apply} disabled={book.noRecord || !book.types.length} title={book.noRecord ? 'Your account has no staff record, so there is no leave book for it.' : undefined}>
+            <Btn onClick={apply} {...blockedBy(book.noRecord && 'Your account has no staff record, so there is no leave book for it.', !book.types.length && 'No kind of leave is set up yet.')}>
               Apply for leave
             </Btn>
           </>

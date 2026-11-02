@@ -66,9 +66,9 @@ export function SupportAccessPanel() {
         title="Support access"
         actions={
           <Btn
-            small
-            variant="danger"
-            disabled={busy || open.length === 0}
+            size="sm"
+            variant="destructive"
+            busy={busy} disabled={open.length === 0} why="No support access is open to withdraw."
             onClick={() => void run(revokeSupportAccess, 'Support access withdrawn', 'Withdrawing support access.')}
           >
             Withdraw access
@@ -97,7 +97,7 @@ export function SupportAccessPanel() {
           />
           <Input label="What they are helping with" value={note} onChange={(e) => setNote(e.target.value)} />
           <Btn
-            disabled={busy}
+            busy={busy}
             onClick={() =>
               void run(
                 () => grantSupportAccess({ hours: Number(hours), ...(note.trim() ? { note: note.trim() } : {}) }),

@@ -70,12 +70,12 @@ export function PersonPay({ personId, maySeePersonal }: { personId: string; mayS
                   <span className="flex items-center gap-2">
                     <b className="mono">{!has ? <span className="bad">not on record</span> : value ?? maskFor(field)}</b>
                     {has && value === undefined ? (
-                      <Btn variant="ghost" small disabled={busy === field} onClick={() => void reveal(field)} aria-label={`Show ${label}`}>
+                      <Btn variant="outline" size="sm" busy={busy === field} onClick={() => void reveal(field)} aria-label={`Show ${label}`}>
                         Show
                       </Btn>
                     ) : null}
                     {value !== undefined ? (
-                      <Btn variant="ghost" small onClick={() => setShown((prev) => hide(prev, field))} aria-label={`Hide ${label}`}>
+                      <Btn variant="outline" size="sm" onClick={() => setShown((prev) => hide(prev, field))} aria-label={`Hide ${label}`}>
                         Hide
                       </Btn>
                     ) : null}

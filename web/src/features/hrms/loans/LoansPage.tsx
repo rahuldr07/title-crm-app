@@ -111,7 +111,7 @@ function Loans() {
         actions={
           <>
             {canAll ? (
-              <Btn variant="ghost" onClick={exportLoans}>
+              <Btn variant="outline" onClick={exportLoans}>
                 ↓ Export CSV
               </Btn>
             ) : null}
@@ -197,19 +197,19 @@ function Loans() {
                     raw:
                       canAll && l.st === 'requested' && l.who !== me.id ? (
                         <span className="flex gap-1.5">
-                          <Btn variant="ghost" small onClick={() => confirm('reject', l)}>
+                          <Btn variant="outline" size="sm" onClick={() => confirm('reject', l)}>
                             Reject
                           </Btn>
-                          <Btn small onClick={() => confirm('approve', l)}>
+                          <Btn size="sm" onClick={() => confirm('approve', l)}>
                             Approve
                           </Btn>
                         </span>
                       ) : canAll && l.st === 'active' ? (
-                        <Btn variant="ghost" small onClick={() => confirm('pause', l)}>
+                        <Btn variant="outline" size="sm" onClick={() => confirm('pause', l)}>
                           Pause
                         </Btn>
                       ) : canAll && l.st === 'paused' ? (
-                        <Btn small onClick={() => confirm('resume', l)}>
+                        <Btn size="sm" onClick={() => confirm('resume', l)}>
                           Resume
                         </Btn>
                       ) : null,
@@ -222,7 +222,7 @@ function Loans() {
                   : 'No loans or advances yet. A request made with + New request appears here for whoever holds pricing to decide.'
               }
               emptyAction={
-                <Btn small onClick={() => go({ to: '/loans/new' })}>
+                <Btn size="sm" onClick={() => go({ to: '/loans/new' })}>
                   + New request
                 </Btn>
               }

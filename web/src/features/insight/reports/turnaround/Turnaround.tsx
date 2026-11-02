@@ -54,7 +54,7 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
           <Empty
             icon="◷"
             action={
-              <Btn small onClick={() => setRange({ preset: '30' })}>
+              <Btn size="sm" onClick={() => setRange({ preset: '30' })}>
                 Back to the last 30 days
               </Btn>
             }

@@ -86,7 +86,7 @@ export function ServerPayslipDetail() {
         actions={
           <>
             <Btn onClick={() => window.print()}>Print or save as PDF</Btn>
-            <Btn variant="ghost" onClick={() => toast(downloadPayslip(p, tenant.name))}>
+            <Btn variant="outline" onClick={() => toast(downloadPayslip(p, tenant.name))}>
               Download CSV
             </Btn>
           </>
@@ -189,7 +189,7 @@ export function ServerPayslipDetail() {
         <Note size="label" top={14}>Computer-generated. No signature is required.</Note>
       </Card>
       {own ? null : (
-        <Btn variant="ghost" onClick={() => go({ to: '/payslips' })}>
+        <Btn variant="outline" onClick={() => go({ to: '/payslips' })}>
           Back to payslips
         </Btn>
       )}

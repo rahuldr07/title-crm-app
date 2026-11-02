@@ -32,10 +32,10 @@ export function LateReasonForm({ day, onDone, onCancel }: { day: string; onDone:
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={busy}>
+        <Btn submit busy={busy}>
           Save
         </Btn>
       </FormActions>

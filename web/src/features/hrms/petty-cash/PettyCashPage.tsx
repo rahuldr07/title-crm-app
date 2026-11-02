@@ -139,7 +139,7 @@ function PettyCash() {
       footer: (
         <>
           <Btn
-            variant="ghost"
+            variant="outline"
             onClick={() => {
               closeModal()
               openCount()
@@ -237,10 +237,10 @@ function PettyCash() {
         sub={`${cfg.custodian} holds the box · counted every ${cfg.countEvery}`}
         actions={
           <>
-            <Btn variant="ghost" onClick={exportLedger}>
+            <Btn variant="outline" onClick={exportLedger}>
               Export
             </Btn>
-            <Btn variant="ghost" onClick={openCount}>
+            <Btn variant="outline" onClick={openCount}>
               Count the box
             </Btn>
             <Btn onClick={addEntry}>＋ Entry</Btn>

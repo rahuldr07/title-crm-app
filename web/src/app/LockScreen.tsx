@@ -72,7 +72,7 @@ export function LockScreen() {
             {fault}
           </p>
         ) : null}
-        <Press submit className="si-submit" label={busy ? 'Unlocking…' : 'Unlock'} disabled={busy || !password}>
+        <Press submit className="si-submit" label={busy ? 'Unlocking…' : 'Unlock'} busy={busy} disabled={!password} why="Type your password to unlock.">
           {busy ? 'Unlocking…' : 'Unlock'}
         </Press>
         <Press

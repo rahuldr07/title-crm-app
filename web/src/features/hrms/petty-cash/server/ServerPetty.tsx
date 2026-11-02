@@ -14,6 +14,7 @@ import { pettyRefusal, usePettyBook } from '@/domain/pettyCash/pettyBook'
 import { usePettyWrites, usePettyWritesPending } from '@/domain/pettyCash/usePettyServer'
 import { amountProblem, num, overCeiling, unvouched } from '@/domain/pettyCash/petty.map'
 import type { EntryKindCode } from '@/domain/pettyCash/petty.api'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 function Fault({ text }: { text: string | null }) {
   return text ? (
@@ -62,7 +63,7 @@ function EntryModal({ boxId, onDone }: { boxId: string; onDone: (m: string) => v
         </Field>
       </Fields>
       <FormActions>
-        <Btn submit disabled={busy}>
+        <Btn submit busy={busy}>
           Record
         </Btn>
       </FormActions>
@@ -95,7 +96,7 @@ function CountModal({ boxId, onDone }: { boxId: string; onDone: (m: string) => v
         </Field>
       </Fields>
       <FormActions>
-        <Btn submit disabled={busy}>
+        <Btn submit busy={busy}>
           Save count
         </Btn>
       </FormActions>
@@ -139,10 +140,10 @@ export function ServerPetty() {
         sub={`${box.name} · kept by ${box.custodian_name}`}
         actions={
           <>
-            <Btn variant="ghost" disabled={!!countRefusal} title={countRefusal ?? undefined} onClick={() => openModal({ title: 'Count the box', body: <CountModal boxId={box.id} onDone={done} /> })}>
+            <Btn variant="outline" {...blockedBy(countRefusal)} onClick={() => openModal({ title: 'Count the box', body: <CountModal boxId={box.id} onDone={done} /> })}>
               Count the box
             </Btn>
-            <Btn disabled={!!recordRefusal} title={recordRefusal ?? undefined} onClick={() => openModal({ title: 'Petty cash entry', body: <EntryModal boxId={box.id} onDone={done} /> })}>
+            <Btn {...blockedBy(recordRefusal)} onClick={() => openModal({ title: 'Petty cash entry', body: <EntryModal boxId={box.id} onDone={done} /> })}>
               New entry
             </Btn>
           </>

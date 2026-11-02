@@ -84,11 +84,11 @@ function Payslips() {
         sub={sub}
         actions={
           <>
-            <Btn variant="ghost" onClick={() => navigate({ to: '/payroll' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/payroll' })}>
               The run
             </Btn>
             {tab === 'This month' && run?.published ? (
-              <Btn variant="ghost" onClick={() => download.register(month, totals.list)}>
+              <Btn variant="outline" onClick={() => download.register(month, totals.list)}>
                 Export all
               </Btn>
             ) : null}

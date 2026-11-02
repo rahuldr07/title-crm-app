@@ -97,7 +97,7 @@ export function RateForm({
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>{card ? 'Save' : 'Add rate'}</Btn>

@@ -76,7 +76,7 @@ export function LeavePolicy() {
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Cancel
           </Btn>
           <Btn submit form="lt-form">
@@ -99,7 +99,7 @@ export function LeavePolicy() {
         <div className="ch">
           <h2>Leave types</h2>
           <div className="r">
-            <Btn small onClick={() => editType()}>
+            <Btn size="sm" onClick={() => editType()}>
               ＋ Add a type
             </Btn>
           </div>

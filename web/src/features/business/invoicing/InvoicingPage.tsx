@@ -143,7 +143,7 @@ function Invoicing() {
       footer: (
         <>
           <Btn
-            variant="ghost"
+            variant="outline"
             onClick={() => {
               closeModal()
               setStatus('overdue')
@@ -184,7 +184,7 @@ function Invoicing() {
                 ...(month === 'custom' ? [['custom', 'Custom range'] as const] : []),
               ]}
             />
-            <Btn variant="ghost" onClick={exportInvoices}>
+            <Btn variant="outline" onClick={exportInvoices}>
               Export
             </Btn>
             <Btn onClick={newInvoice}>New invoice</Btn>
@@ -252,7 +252,7 @@ function Invoicing() {
         ))}
         {filtered ? (
           <div className="sp">
-            <Btn variant="ghost" small onClick={clear}>
+            <Btn variant="outline" size="sm" onClick={clear}>
               Clear filters
             </Btn>
           </div>
@@ -338,7 +338,7 @@ function Invoicing() {
           <span className="ok mono">{money(paid)} paid</span>
           <span className="gr">·</span>
           <span className={`${out > 0 ? 'warn' : 'gr'} mono`}>{money(out)} outstanding</span>
-          <Btn variant="ghost" small className="ml-auto" onClick={exportInvoices}>
+          <Btn variant="outline" size="sm" className="ml-auto" onClick={exportInvoices}>
             Export selection
           </Btn>
         </Card>

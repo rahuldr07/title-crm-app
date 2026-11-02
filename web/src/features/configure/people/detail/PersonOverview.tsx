@@ -135,7 +135,7 @@ export function PersonOverview({
               </div>
             </span>
             <span>
-              <Btn variant="ghost" small onClick={() => onTab('Quality')}>
+              <Btn variant="outline" size="sm" onClick={() => onTab('Quality')}>
                 The detail
               </Btn>
             </span>

@@ -41,7 +41,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
         body: <DryRunResult r={r} live={live} liveExc={liveExc} today={run.today.length} />,
         footer: d ? (
           <>
-            <Btn variant="ghost" onClick={() => setReshow((n) => n + 1)}>
+            <Btn variant="outline" onClick={() => setReshow((n) => n + 1)}>
               Back to the rule
             </Btn>
             <Btn
@@ -105,10 +105,10 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={() => actions.current.stopEdit()}>
+          <Btn variant="outline" onClick={() => actions.current.stopEdit()}>
             Cancel
           </Btn>
-          <Btn variant="ghost" onClick={() => actions.current.showDryRun(draft.get())}>
+          <Btn variant="outline" onClick={() => actions.current.showDryRun(draft.get())}>
             Dry run
           </Btn>
           <Btn onClick={() => actions.current.commit()}>
@@ -238,7 +238,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
           <Btn className="w-full mt-3" onClick={() => showDryRun()}>
             Dry run against today
           </Btn>
-          <Btn variant="ghost" className="w-full mt-2" onClick={ruleHistory}>
+          <Btn variant="outline" className="w-full mt-2" onClick={ruleHistory}>
             Rule change history
           </Btn>
           <Note top={12}>

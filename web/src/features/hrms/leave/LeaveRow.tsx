@@ -50,17 +50,17 @@ function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
     return x.canAssign && !decidesOwn([l.who], x.meId) ? (
       <span className="flex flex-wrap gap-1.5 items-center">
         {approver?.id === x.meId ? null : <span className="gr text-label">{approver?.n ?? '—'}</span>}
-        <Btn variant="ghost" small onClick={() => x.onDecide(l.id, 'rejected')}>
+        <Btn variant="outline" size="sm" onClick={() => x.onDecide(l.id, 'rejected')}>
           Decline
         </Btn>
-        <Btn small onClick={() => x.onDecide(l.id, 'approved')}>
+        <Btn size="sm" onClick={() => x.onDecide(l.id, 'approved')}>
           Approve
         </Btn>
       </span>
     ) : (
       <span className="flex flex-wrap gap-1.5 items-center">
         <Chip kind="r">Awaiting approval</Chip>
-        <Btn variant="ghost" small onClick={() => x.onCancel(l)}>
+        <Btn variant="outline" size="sm" onClick={() => x.onCancel(l)}>
           Cancel
         </Btn>
       </span>
@@ -70,7 +70,7 @@ function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
     return (
       <span className="flex flex-wrap gap-1.5 items-center">
         <Chip kind="v">Approved</Chip>
-        <Btn variant="ghost" small onClick={() => x.onCancel(l)}>
+        <Btn variant="outline" size="sm" onClick={() => x.onCancel(l)}>
           Cancel
         </Btn>
       </span>

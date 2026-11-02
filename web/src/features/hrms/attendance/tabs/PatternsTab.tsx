@@ -45,7 +45,7 @@ export function PatternsTab({
                 ))}
               </span>
               <span>
-                <Btn variant="ghost" small onClick={() => openPerson(p.id)}>
+                <Btn variant="outline" size="sm" onClick={() => openPerson(p.id)}>
                   Their record
                 </Btn>
               </span>

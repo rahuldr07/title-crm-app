@@ -120,7 +120,7 @@ function Scores({
           <Empty
             icon="★"
             action={
-              <Btn small onClick={() => setRange({ preset: '30' })}>
+              <Btn size="sm" onClick={() => setRange({ preset: '30' })}>
                 Back to the last 30 days
               </Btn>
             }
@@ -168,7 +168,7 @@ function Scores({
           spread <= 2 ? 'These scores are not separating anyone' : 'Coverage is the weak point, not the scale'
         }
         actions={
-          <Btn variant="ghost" small onClick={onOpenRules}>
+          <Btn variant="outline" size="sm" onClick={onOpenRules}>
             How scoring works
           </Btn>
         }
@@ -344,7 +344,7 @@ function Scores({
               title={weak.map(([k, v]) => `${stageName(k)} is missed by everyone ${100 - v.rate}% of the time`).join(' · ')}
               actions={
                 mayOpenCompany ? (
-                  <Btn variant="ghost" small onClick={toBudgets}>
+                  <Btn variant="outline" size="sm" onClick={toBudgets}>
                     Stage budgets
                   </Btn>
                 ) : undefined

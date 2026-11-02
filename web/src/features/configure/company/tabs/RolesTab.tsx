@@ -113,14 +113,14 @@ export function RolesTab({
           <>
             {isAdmin && !server ? (
               <Btn
-                variant="ghost"
+                variant="outline"
                 onClick={() => managePerms()}
               >
                 Permissions
               </Btn>
             ) : null}
             <Btn
-              variant="ghost"
+              variant="outline"
               onClick={() => {
                 const out = exportRoles()
                 toast(`${out.name} — ${PERMS.length} permissions, ${ROLELIST.length} roles`)
@@ -128,7 +128,7 @@ export function RolesTab({
             >
               Export
             </Btn>
-            <Btn variant="ghost" onClick={onOpenStaff}>
+            <Btn variant="outline" onClick={onOpenStaff}>
               Staff
             </Btn>
             <Btn onClick={() => editRole()}>＋ Add role</Btn>
@@ -198,7 +198,7 @@ export function RolesTab({
                 </td>
                 {ROLELIST.map((r) => (
                   <td key={r.id} className="text-center">
-                    <Btn variant="ghost" small onClick={() => editRole(r.id)}>
+                    <Btn variant="outline" size="sm" onClick={() => editRole(r.id)}>
                       Edit
                     </Btn>
                     {r.lock ? (
@@ -234,7 +234,7 @@ export function RolesTab({
                   )}
                 </span>
                 <span>
-                  <Btn variant="ghost" small onClick={() => editRole(r.id)}>
+                  <Btn variant="outline" size="sm" onClick={() => editRole(r.id)}>
                     Edit
                   </Btn>
                 </span>

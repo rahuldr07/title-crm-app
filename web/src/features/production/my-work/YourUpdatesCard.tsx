@@ -13,7 +13,7 @@ export function YourUpdatesCard({ updates, onAdd }: { updates: Update[]; onAdd: 
       <div className="ch border-none pt-0 pb-2.5 px-0">
         <Label>What you wrote</Label>
         <div className="r">
-          <Btn small onClick={onAdd}>
+          <Btn size="sm" onClick={onAdd}>
             ＋ Add an update
           </Btn>
         </div>

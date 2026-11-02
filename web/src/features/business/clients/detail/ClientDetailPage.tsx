@@ -112,7 +112,7 @@ function ClientDetail() {
       footer: (
         <>
           <Btn
-            variant="ghost"
+            variant="outline"
             onClick={() => {
               closeModal()
               setTab('Invoices')
@@ -194,8 +194,8 @@ function ClientDetail() {
           top={16}
           actions={
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               onClick={() =>
                 notBuilt('The reconciliation report', 'your ledger, to compare against')
               }
@@ -235,7 +235,7 @@ function ClientDetail() {
         />
         <Inline align={false} gap={9} wrap className="mt-4">
           <Btn onClick={() => editClient(c.n)}>Edit client</Btn>
-          <Btn variant="ghost" onClick={() => setTab('Turnaround')}>
+          <Btn variant="outline" onClick={() => setTab('Turnaround')}>
             Set turnaround
           </Btn>
         </Inline>
@@ -248,7 +248,7 @@ function ClientDetail() {
       <CardHead
         title={`What you’ve promised ${c.n}`}
         actions={
-          <Btn small onClick={openSla}>
+          <Btn size="sm" onClick={openSla}>
             ＋ Add product
           </Btn>
         }
@@ -271,7 +271,7 @@ function ClientDetail() {
             { raw: <div className="v gr text-small">{CLOCK_RUN[clock.run] ?? clock.run}</div> },
             {
               raw: (
-                <Btn variant="ghost" small onClick={openSla}>
+                <Btn variant="outline" size="sm" onClick={openSla}>
                   Edit
                 </Btn>
               ),
@@ -280,7 +280,7 @@ function ClientDetail() {
         }))}
         emptyText={`No SLA set — orders for ${c.n} fall back to the 24h default. Set a turnaround for each product you have promised them.`}
         emptyAction={
-          <Btn small onClick={openSla}>
+          <Btn size="sm" onClick={openSla}>
             Set turnaround
           </Btn>
         }
@@ -293,7 +293,7 @@ function ClientDetail() {
       <CardHead
         title={`Order number prefixes that belong to ${c.n}`}
         actions={
-          <Btn small onClick={addPrefixModal}>
+          <Btn size="sm" onClick={addPrefixModal}>
             ＋ Add
           </Btn>
         }
@@ -309,8 +309,8 @@ function ClientDetail() {
               </span>
               <span>
                 <Btn
-                  variant="ghost"
-                  small
+                  variant="outline"
+                  size="sm"
                   onClick={() => {
                     const refused = removePrefix(me, c.n, p)
                     if (refused) return toast(refused)
@@ -324,7 +324,7 @@ function ClientDetail() {
           ))
         ) : (
           <div className="empty py-6.5 px-2.5">
-            <Empty icon="↳" action={<Btn small onClick={addPrefixModal}>Add one</Btn>}>
+            <Empty icon="↳" action={<Btn size="sm" onClick={addPrefixModal}>Add one</Btn>}>
               No prefixes — mail for {c.n} has to be matched by hand.
             </Empty>
           </div>
@@ -342,7 +342,7 @@ function ClientDetail() {
         actions={
           <>
             {c.active === false ? <Chip kind="n">Inactive</Chip> : null}
-            <Btn variant="ghost" onClick={() => editClient(c.n)}>
+            <Btn variant="outline" onClick={() => editClient(c.n)}>
               Edit client
             </Btn>
           </>

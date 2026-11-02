@@ -80,7 +80,7 @@ export function ThisMonthTab({
       footer: (
         <>
           <Btn
-            variant="ghost"
+            variant="outline"
             onClick={() => {
               closeModal()
               navigate({ to: '/payroll' })
@@ -223,8 +223,8 @@ export function ThisMonthTab({
                   {
                     raw: (
                       <Btn
-                        variant="ghost"
-                        small
+                        variant="outline"
+                        size="sm"
                         aria-label={`Download ${x.p.n}’s ${month} payslip`}
                         onClick={() => download.payslip(x.p, month)}
                       >

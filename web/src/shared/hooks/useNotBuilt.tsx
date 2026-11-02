@@ -22,7 +22,7 @@ export function useNotBuilt() {
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Close
           </Btn>
           {csv ? (

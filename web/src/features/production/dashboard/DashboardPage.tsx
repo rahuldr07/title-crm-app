@@ -124,7 +124,7 @@ function Dashboard() {
         <>
           {ot.pct === null ? null : (
             <Btn
-              variant="ghost"
+              variant="outline"
               onClick={() => {
                 closeModal()
                 navigate({ to: '/reports', search: { tab: 'Turnaround' } })
@@ -176,7 +176,7 @@ function Dashboard() {
         sub={`Everything live in ${tenant.name} right now.`}
         actions={
           <>
-            <Btn variant="ghost" onClick={() => navigate({ to: '/reports' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/reports' })}>
               Reports
             </Btn>
             <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn>

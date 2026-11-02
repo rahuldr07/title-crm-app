@@ -51,8 +51,8 @@ function Integrations() {
               {c.d}
             </p>
             <Btn
-              small
-              variant={c.connected ? 'ghost' : 'primary'}
+              size="sm"
+              variant={c.connected ? 'outline' : 'primary'}
               className="mt-2.5"
               onClick={() => notBuilt(`${VERB[c.cta] ?? 'Connecting'} ${c.n}`, c.needs, exportConnectors)}
             >

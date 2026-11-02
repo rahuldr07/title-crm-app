@@ -1,11 +1,10 @@
 import type { ComponentProps } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { control } from './input'
 
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
   return (
     <textarea
-      className={cn(control, 'min-h-[74px] resize-y', className)}
+      className={cn('tf-textarea', className)}
       {...props}
     />
   )

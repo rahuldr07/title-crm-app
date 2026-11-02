@@ -69,7 +69,7 @@ export function FocusHead({
         {children ? <div className="bs">{children}</div> : null}
       </div>
       <div className="ba">
-        <Btn variant="ghost" small onClick={onBack}>
+        <Btn variant="outline" size="sm" onClick={onBack}>
           Back to the report
         </Btn>
       </div>

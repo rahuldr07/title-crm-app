@@ -73,10 +73,10 @@ export function CountForm({
       <FormAlert alert={alert} margin="10px 0 0" />
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={value === null || value < 0}>
+        <Btn submit disabled={value === null || value < 0} why="Enter the amount counted. It cannot be below zero.">
           Record the count
         </Btn>
       </FormActions>

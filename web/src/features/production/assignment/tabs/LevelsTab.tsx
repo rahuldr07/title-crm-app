@@ -146,7 +146,7 @@ export function LevelsTab() {
         <Empty
           icon="◈"
           action={
-            <Btn small onClick={() => { lv.addLevel(); toast('Level 1 added — it covers nothing until you say what') }}>
+            <Btn size="sm" onClick={() => { lv.addLevel(); toast('Level 1 added — it covers nothing until you say what') }}>
               ＋ Create the first level
             </Btn>
           }
@@ -171,7 +171,7 @@ export function LevelsTab() {
           </Pill>
         ))}
         <div className="sp">
-          <Btn small onClick={() => { lv.addLevel(); toast('Level added — it covers nothing until you say what') }}>
+          <Btn size="sm" onClick={() => { lv.addLevel(); toast('Level added — it covers nothing until you say what') }}>
             ＋ New level
           </Btn>
         </div>
@@ -185,17 +185,17 @@ export function LevelsTab() {
           actions={
             <>
               {gaps.some((g) => g.kind === 'place') ? (
-                <Btn variant="ghost" small onClick={() => showGaps('place')}>
+                <Btn variant="outline" size="sm" onClick={() => showGaps('place')}>
                   {gaps.some((g) => g.kind !== 'place') ? 'County gaps' : 'The gaps'}
                 </Btn>
               ) : null}
               {gaps.some((g) => g.kind !== 'place') ? (
-                <Btn variant="ghost" small onClick={() => showGaps('product')}>
+                <Btn variant="outline" size="sm" onClick={() => showGaps('product')}>
                   {gaps.some((g) => g.kind === 'place') ? 'Product gaps' : 'The gaps'}
                 </Btn>
               ) : null}
               {moves.length ? (
-                <Btn variant="ghost" small onClick={showMoves}>
+                <Btn variant="outline" size="sm" onClick={showMoves}>
                   What moved
                 </Btn>
               ) : null}

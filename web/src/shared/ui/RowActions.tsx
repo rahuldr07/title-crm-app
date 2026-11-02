@@ -44,7 +44,7 @@ export function RowActions({ name, actions }: { name: string; actions: RowAction
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton variant="ghost" small label={`Actions for ${name}`}>
+        <IconButton variant="outline" size="sm" label={`Actions for ${name}`}>
           ⋯
         </IconButton>
       </DropdownMenuTrigger>

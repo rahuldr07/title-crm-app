@@ -23,10 +23,10 @@ function Fault({ text }: { text: string | null }) {
 function Actions({ onCancel, verb, busy, danger }: { onCancel: () => void; verb: string; busy: boolean; danger?: boolean }) {
   return (
     <FormActions>
-      <Btn variant="ghost" onClick={onCancel}>
+      <Btn variant="outline" onClick={onCancel}>
         Back
       </Btn>
-      <Btn submit variant={danger ? 'danger' : 'primary'} disabled={busy}>
+      <Btn submit variant={danger ? 'destructive' : 'primary'} busy={busy}>
         {verb}
       </Btn>
     </FormActions>

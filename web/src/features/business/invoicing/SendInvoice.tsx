@@ -51,11 +51,11 @@ export function SendInvoice({
         </div>
       ) : null}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           {why ? 'Close' : 'Cancel'}
         </Btn>
         {mail && !mail.to ? (
-          <Btn variant="ghost" onClick={onClient}>
+          <Btn variant="outline" onClick={onClient}>
             Open {invoice.cl}
           </Btn>
         ) : null}

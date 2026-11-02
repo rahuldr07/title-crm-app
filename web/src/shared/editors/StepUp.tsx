@@ -82,10 +82,10 @@ function StepUpForm({ why, onCancel, onConfirmed }: { why: string; onCancel: () 
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={busy}>
+        <Btn submit busy={busy}>
           {busy ? 'Confirming…' : 'Confirm'}
         </Btn>
       </FormActions>

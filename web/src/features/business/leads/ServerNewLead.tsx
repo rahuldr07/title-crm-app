@@ -11,6 +11,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { leadRefusal, useLeadBook } from '@/domain/leads/leadBook'
 import { useLeadWrites, useLeadWritesPending } from '@/domain/leads/useLeadsServer'
 import { OPEN_STATUSES, STATUS_LABEL, newLeadBody, newLeadProblem, ownerOptions, type NewLeadInput } from '@/domain/leads/leads.map'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const BLANK: NewLeadInput = { company: '', location: '', status: 'new', owner: '', value: '', followUp: '', note: '', contactName: '', contactEmail: '', contactPhone: '', contactRole: '' }
 
@@ -100,10 +101,10 @@ export function ServerNewLead() {
           </Field>
         </Card>
         <div className="mt-4 flex gap-2">
-          <Btn submit disabled={busy || !!refused} title={refused ?? undefined}>
+          <Btn submit {...blockedBy(refused)} busy={busy}>
             Add lead
           </Btn>
-          <Btn variant="ghost" onClick={() => navigate({ to: '/leads' })}>
+          <Btn variant="outline" onClick={() => navigate({ to: '/leads' })}>
             Cancel
           </Btn>
         </div>

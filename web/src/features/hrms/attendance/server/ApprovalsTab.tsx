@@ -120,10 +120,10 @@ export function ApprovalsTab() {
                   </span>
                   {iAmCover ? (
                     <span className="flex gap-2">
-                      <Btn small disabled={busy} onClick={() => void writes.answerSwap(s.id, true).then((o) => toast(o.error ?? 'You agreed to cover'))}>
+                      <Btn size="sm" busy={busy} onClick={() => void writes.answerSwap(s.id, true).then((o) => toast(o.error ?? 'You agreed to cover'))}>
                         Agree
                       </Btn>
-                      <Btn small variant="ghost" disabled={busy} onClick={() => void writes.answerSwap(s.id, false).then((o) => toast(o.error ?? 'You declined'))}>
+                      <Btn size="sm" variant="outline" busy={busy} onClick={() => void writes.answerSwap(s.id, false).then((o) => toast(o.error ?? 'You declined'))}>
                         Decline
                       </Btn>
                     </span>

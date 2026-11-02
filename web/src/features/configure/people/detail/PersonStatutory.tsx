@@ -51,7 +51,7 @@ export function PersonStatutory({
                     : 'not on record'}
                 </b>
                 {person.aadhaar && !aadhaarShown ? (
-                  <Btn variant="ghost" small onClick={onShowAadhaar}>
+                  <Btn variant="outline" size="sm" onClick={onShowAadhaar}>
                     Show
                   </Btn>
                 ) : null}

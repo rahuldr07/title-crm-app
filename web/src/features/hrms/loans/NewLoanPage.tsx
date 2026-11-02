@@ -132,7 +132,7 @@ function NewLoan() {
               <Btn submit className="w-full mt-4.5" onMouseDown={(e) => e.preventDefault()}>
                 Send request
               </Btn>
-              <Btn variant="ghost" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>
+              <Btn variant="outline" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>
                 Cancel
               </Btn>
               <SaveState zone={TZ2} className="mt-2.5 text-center" />

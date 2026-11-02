@@ -128,7 +128,7 @@ function PersonDetail({ personId }: { personId: string }) {
           <>
             {mayVisit(me, 'reports') ? (
               <Btn
-                variant="ghost"
+                variant="outline"
                 onClick={() =>
                   navigate({ to: '/reports', search: { tab: 'By staff', sw: person.id } })
                 }

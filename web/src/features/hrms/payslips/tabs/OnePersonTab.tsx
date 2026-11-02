@@ -166,8 +166,8 @@ export function OnePersonTab({
                 {
                   raw: (
                     <Btn
-                      variant="ghost"
-                      small
+                      variant="outline"
+                      size="sm"
                       aria-label={`Download the ${r.m} payslip`}
                       onClick={() => {
                         if (who) download.payslip(who, r.m)

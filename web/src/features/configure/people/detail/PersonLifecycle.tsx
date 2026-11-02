@@ -16,6 +16,7 @@ import { leaveProblem, movesFor, lifecycleOf } from '@/domain/people/lifecycle'
 import { statusText, usDay } from '@/domain/people/staff.map'
 import { fmtUsDate, iso, TZ2, isDate } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 function ReasonModal({ title, verb, onCancel, onSubmit }: { title: string; verb: string; onCancel: () => void; onSubmit: (reason: string, day: string) => Promise<string | null> }) {
   const [reason, setReason] = useState('')
@@ -53,7 +54,7 @@ function ReasonModal({ title, verb, onCancel, onSubmit }: { title: string; verb:
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>{verb}</Btn>
@@ -104,10 +105,10 @@ export function PersonLifecycle({ person }: { person: Person }) {
           right={
             moves.reactivate ? (
               <Btn
-                variant="ghost"
-                small
-                disabled={!!manage || pending}
-                title={manage ?? undefined}
+                variant="outline"
+                size="sm"
+                {...blockedBy(manage)}
+                busy={pending}
                 onClick={() => void writes.reactivate(person.id).then(({ error }) => report(error, `${person.n} is active again`))}
               >
                 {status === 'left' ? 'Re-enable' : 'Back to active'}
@@ -135,9 +136,9 @@ export function PersonLifecycle({ person }: { person: Person }) {
         ) : null}
         {moves.invite ? (
           <Btn
-            variant="ghost"
-            disabled={!!invite || !person.e || pending}
-            title={invite ?? (person.e ? undefined : 'Add a work email first.')}
+            variant="outline"
+            {...blockedBy(invite, !person.e && 'Add a work email first.')}
+            busy={pending}
             onClick={() =>
               void runGuarded('Inviting someone into a role with more than the basic access', () => writes.invite(person.id, role || null)).then((r) =>
                 report(r.error, `Invitation sent to ${person.e}`),
@@ -149,9 +150,9 @@ export function PersonLifecycle({ person }: { person: Person }) {
         ) : null}
         {moves.role ? (
           <Btn
-            variant="ghost"
-            disabled={!!manage || pending || role === person.srv?.roleId}
-            title={manage ?? undefined}
+            variant="outline"
+            {...blockedBy(manage, role === person.srv?.roleId && 'This is already their role.')}
+            busy={pending}
             onClick={() => void runGuarded('Changing someone’s role', () => writes.setRole(person.id, role)).then((r) => report(r.error, 'Role changed'))}
           >
             Change role
@@ -159,9 +160,9 @@ export function PersonLifecycle({ person }: { person: Person }) {
         ) : null}
         {moves.notice ? (
           <Btn
-            variant="ghost"
-            disabled={!!manage || pending}
-            title={manage ?? undefined}
+            variant="outline"
+            {...blockedBy(manage)}
+            busy={pending}
             onClick={() =>
               openModal({
                 title: `Put ${person.n} on notice`,
@@ -188,9 +189,9 @@ export function PersonLifecycle({ person }: { person: Person }) {
         ) : null}
         {moves.leave ? (
           <Btn
-            variant="danger"
-            disabled={!!manage || pending}
-            title={manage ?? undefined}
+            variant="destructive"
+            {...blockedBy(manage)}
+            busy={pending}
             onClick={() =>
               openModal({
                 title: `Record ${person.n} leaving`,

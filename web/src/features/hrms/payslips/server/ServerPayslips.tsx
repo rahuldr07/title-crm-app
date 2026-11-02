@@ -33,8 +33,8 @@ function Download({ run, who, name }: { run: WireRun; who: WireSlipSummary; name
   const { toast } = useUi()
   return (
     <Btn
-      variant="ghost"
-      small
+      variant="outline"
+      size="sm"
       aria-label={`Download ${who.name}’s ${name} payslip`}
       onClick={() =>
         void loadPayslip(run.id, who.staff_member_id).then((out) => {
@@ -243,7 +243,7 @@ export function ServerPayslips() {
         title="Payslips"
         sub={tab === 'One person' ? `${people.find((p) => p.id === who)?.name ?? 'Nobody'} · ${published.length} published payslip${published.length === 1 ? '' : 's'}` : latest ? `${monthName(month)} · ${label.toLowerCase()}` : 'Nothing has been published yet'}
         actions={
-          <Btn variant="ghost" onClick={() => go({ to: '/payroll' })}>
+          <Btn variant="outline" onClick={() => go({ to: '/payroll' })}>
             The run
           </Btn>
         }

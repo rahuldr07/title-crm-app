@@ -24,8 +24,8 @@ export function Pager({
     const off = target < 0 || target >= count
     return (
       <Btn
-        small
-        variant="ghost"
+        size="sm"
+        variant="outline"
         aria-disabled={off}
         className="aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:translate-none"
         onClick={() => {

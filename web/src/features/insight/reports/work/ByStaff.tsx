@@ -194,7 +194,7 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
 
   return (
     <>
-      <Btn variant="ghost" small className="mb-3.5" onClick={() => setSel('all')}>
+      <Btn variant="outline" size="sm" className="mb-3.5" onClick={() => setSel('all')}>
         ← All staff
       </Btn>
       <EmbedHead
@@ -203,8 +203,8 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
         actions={
           <>
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               onClick={() => navigate({ to: '/staff/$personId', params: { personId: r.s.id } })}
             >
               Full profile

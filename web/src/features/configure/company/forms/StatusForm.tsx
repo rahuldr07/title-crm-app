@@ -81,7 +81,7 @@ export function StatusForm({
       ) : null}
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>{statusKey ? 'Save' : 'Add status'}</Btn>
@@ -120,7 +120,7 @@ export function StatusDelete({
           Move {used === 1 ? 'it' : 'them'} first, then delete the status.
         </Note>
         <FormActions>
-          <Btn variant="ghost" onClick={onCancel}>
+          <Btn variant="outline" onClick={onCancel}>
             Close
           </Btn>
           <Btn onClick={onSee}>See {used === 1 ? 'it' : 'them'}</Btn>
@@ -133,11 +133,11 @@ export function StatusDelete({
     <>
       <Note plain size="body">Nothing is using it, so nothing breaks.</Note>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Keep it
         </Btn>
         <Btn
-          variant="danger"
+          variant="destructive"
           onClick={() => {
             onDone(removeStatus(me, statusKey) ?? `${name} deleted`)
           }}

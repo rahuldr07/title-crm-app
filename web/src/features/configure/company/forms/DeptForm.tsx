@@ -108,11 +108,11 @@ export function DeptForm({
       )}
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         {id ? (
-          <Btn variant="danger" onClick={() => onRemove(id)}>
+          <Btn variant="destructive" onClick={() => onRemove(id)}>
             Remove
           </Btn>
         ) : null}
@@ -160,11 +160,11 @@ export function DeptDelete({
         </Banner>
       ) : null}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn
-          variant="danger"
+          variant="destructive"
           onClick={() => {
             onDone(removeDept(me, id) ?? `${stageName(d.n)} removed`)
           }}

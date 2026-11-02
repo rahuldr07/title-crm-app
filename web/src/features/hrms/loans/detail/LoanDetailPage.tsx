@@ -76,13 +76,13 @@ function LoanDetail() {
   const actions =
     canAll && loan.st === 'requested' && loan.who !== me.id ? (
       <>
-        <Btn variant="ghost" onClick={() => confirm('reject', loan)}>
+        <Btn variant="outline" onClick={() => confirm('reject', loan)}>
           Reject
         </Btn>
         <Btn onClick={() => confirm('approve', loan)}>Approve</Btn>
       </>
     ) : canAll && loan.st === 'active' ? (
-      <Btn variant="ghost" onClick={() => confirm('pause', loan)}>
+      <Btn variant="outline" onClick={() => confirm('pause', loan)}>
         Pause
       </Btn>
     ) : canAll && loan.st === 'paused' ? (

@@ -133,7 +133,7 @@ export function NewOrderAside({
             {live.county.healthy ? (
               <p className="ok text-label mt-1.5">All {live.county.links.length} links working.</p>
             ) : (
-              <Btn variant="ghost" small className="mt-2" onClick={() => navigate({ to: '/linkcheck' })}>
+              <Btn variant="outline" size="sm" className="mt-2" onClick={() => navigate({ to: '/linkcheck' })}>
                 Link monitor
               </Btn>
             )}
@@ -168,8 +168,8 @@ export function NewOrderAside({
               </p>
             ) : (
               <Btn
-                variant="ghost"
-                small
+                variant="outline"
+                size="sm"
                 className="mt-2"
                 onClick={() => navigate({ to: '/linkcheck' })}
               >
@@ -187,8 +187,8 @@ export function NewOrderAside({
               searcher will be working without the links.
             </Note>
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               className="mt-2"
               onClick={() => navigate({ to: '/counties' })}
             >
@@ -303,11 +303,11 @@ export function NewOrderAside({
           </>
         ) : null}
 
-        <Btn submit disabled={working} className="w-full mt-4.5">
+        <Btn submit busy={working} className="w-full mt-4.5">
           Create order
         </Btn>
         <Btn
-          variant="ghost"
+          variant="outline"
           className="w-full mt-2"
           onClick={() => navigate({ to: '/orders' })}
         >

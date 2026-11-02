@@ -1,42 +1,84 @@
-import type { ComponentProps, ReactNode } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
+import { disabledWithWhy, type Gate } from '@/shared/lib/buttonProps'
 import { Button } from './primitives/button'
 import { Tip } from './Tip'
+import { Why } from './Why'
 
-type BtnVariant = 'primary' | 'ghost' | 'danger'
+function useGate(disabled: boolean | undefined, why: string | undefined) {
+  const id = useId()
+  return {
+    attrs: disabledWithWhy(disabled, why, id),
+    note: disabled && why ? <Why id={`${id}-why`}>{why}</Why> : null,
+  }
+}
+
+type BtnVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive'
 
 export function Btn({
   variant = 'primary',
+  size,
   submit,
+  disabled,
+  why,
   ...rest
-}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & {
-  variant?: BtnVariant
-  small?: boolean
-  submit?: boolean
-}) {
-  return <Button type={submit ? 'submit' : 'button'} variant={variant} {...rest} />
+}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'disabled'> &
+  Gate & {
+    variant?: BtnVariant
+    size?: 'sm' | 'md' | 'lg' | undefined
+    busy?: boolean
+    submit?: boolean
+  }) {
+  const gate = useGate(disabled, why)
+  return (
+    <>
+      <Button type={submit ? 'submit' : 'button'} variant={variant} size={size} {...gate.attrs} {...rest} />
+      {gate.note}
+    </>
+  )
 }
 
 export type Spoken = { children: string | number | readonly (string | number)[]; label?: string } | { label: string; children?: ReactNode }
 
-export type ButtonBase = Omit<ComponentProps<'button'>, 'type' | 'children' | 'aria-label'>
+export type ButtonBase = Omit<ComponentProps<'button'>, 'type' | 'children' | 'aria-label' | 'disabled'> & Gate & { busy?: boolean }
 
 export const spoken = (label: string | undefined) => (label ? { 'aria-label': label } : {})
 
-export function Press({ submit, label, ...rest }: ButtonBase & Spoken & { submit?: boolean }) {
-  return <Button type={submit ? 'submit' : 'button'} {...spoken(label)} {...rest} />
-}
-
-export function IconButton({ label, ...rest }: Omit<ComponentProps<typeof Button>, 'aria-label'> & { label: string }) {
+export function Press({ submit, label, disabled, why, ...rest }: ButtonBase & Spoken & { submit?: boolean }) {
+  const gate = useGate(disabled, why)
   return (
-    <Tip text={label}>
-      <Button aria-label={label} {...rest} />
-    </Tip>
+    <>
+      <Button type={submit ? 'submit' : 'button'} {...spoken(label)} {...gate.attrs} {...rest} />
+      {gate.note}
+    </>
   )
 }
 
-export function LinkButton({ label, ...rest }: ButtonBase & Spoken) {
-  return <Button variant="link" {...spoken(label)} {...rest} />
+export function IconButton({
+  label,
+  disabled,
+  why,
+  ...rest
+}: Omit<ComponentProps<typeof Button>, 'aria-label' | 'disabled'> & Gate & { label: string }) {
+  const gate = useGate(disabled, why)
+  return (
+    <>
+      <Tip text={label}>
+        <Button aria-label={label} variant="ghost" size="icon" {...gate.attrs} {...rest} />
+      </Tip>
+      {gate.note}
+    </>
+  )
+}
+
+export function LinkButton({ label, disabled, why, ...rest }: ButtonBase & Spoken) {
+  const gate = useGate(disabled, why)
+  return (
+    <>
+      <Button variant="link" {...spoken(label)} {...gate.attrs} {...rest} />
+      {gate.note}
+    </>
+  )
 }
 
 export function Pill({
@@ -44,13 +86,19 @@ export function Pill({
   urgent,
   count,
   children,
+  disabled,
+  why,
   ...rest
-}: Omit<ComponentProps<'button'>, 'aria-pressed'> & { on?: boolean; urgent?: boolean; count?: ReactNode }) {
+}: Omit<ComponentProps<'button'>, 'aria-pressed' | 'disabled'> & Gate & { on?: boolean; urgent?: boolean; count?: ReactNode }) {
+  const gate = useGate(disabled, why)
   return (
-    <Button variant={urgent ? 'urgent' : 'pill'} aria-pressed={on} {...rest}>
-      {children}
-      {count == null ? null : <span className="font-mono text-label">{count}</span>}
-    </Button>
+    <>
+      <Button variant={urgent ? 'urgent' : 'pill'} aria-pressed={on} {...gate.attrs} {...rest}>
+        {children}
+        {count == null ? null : <span className="font-mono text-label">{count}</span>}
+      </Button>
+      {gate.note}
+    </>
   )
 }
 

@@ -16,6 +16,7 @@ import { actionFor, EMPLOYMENT_LABEL, openingProblems, PIPELINE, STAGE_LABEL, ye
 import type { EmploymentCode, WireCandidate } from '@/domain/recruitment/hiring.api'
 import { iso } from '@/shared/lib/format'
 import { wallNow } from '@/shared/lib/clock'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 function Fault({ text }: { text: string | null }) {
   return text ? (
@@ -65,7 +66,7 @@ function OpeningModal({ onDone }: { onDone: (m: string) => void }) {
         </Field>
       </Fields>
       <FormActions>
-        <Btn submit disabled={busy}>
+        <Btn submit busy={busy}>
           Open the role
         </Btn>
       </FormActions>
@@ -114,7 +115,7 @@ function CandidateModal({ onDone }: { onDone: (m: string) => void }) {
         </Field>
       </Fields>
       <FormActions>
-        <Btn submit disabled={busy}>
+        <Btn submit busy={busy}>
           Add
         </Btn>
       </FormActions>
@@ -146,7 +147,7 @@ function JoinModal({ c, onDone }: { c: WireCandidate; onDone: (m: string) => voi
         </Field>
       </Fields>
       <FormActions>
-        <Btn submit disabled={busy}>
+        <Btn submit busy={busy}>
           Mark joined
         </Btn>
       </FormActions>
@@ -214,10 +215,10 @@ export function ServerHiring() {
         sub={`${book.openings.filter((o) => o.status === 'open').length} open roles · ${book.candidates.length} candidates`}
         actions={
           <>
-            <Btn variant="ghost" disabled={!!manage} title={manage ?? undefined} onClick={() => openModal({ title: 'Add a candidate', body: <CandidateModal onDone={done} /> })}>
+            <Btn variant="outline" {...blockedBy(manage)} onClick={() => openModal({ title: 'Add a candidate', body: <CandidateModal onDone={done} /> })}>
               Add candidate
             </Btn>
-            <Btn disabled={!!manage} title={manage ?? undefined} onClick={() => openModal({ title: 'Open a role', body: <OpeningModal onDone={done} /> })}>
+            <Btn {...blockedBy(manage)} onClick={() => openModal({ title: 'Open a role', body: <OpeningModal onDone={done} /> })}>
               Open a role
             </Btn>
           </>
@@ -245,12 +246,12 @@ export function ServerHiring() {
                       right={
                         <span className="flex gap-2">
                           {label ? (
-                            <Btn small disabled={busy || !!manage} title={manage ?? undefined} onClick={() => act(c)}>
+                            <Btn size="sm" {...blockedBy(manage)} busy={busy} onClick={() => act(c)}>
                               {label}
                             </Btn>
                           ) : null}
                           {c.stage !== 'rejected' && c.stage !== 'joined' ? (
-                            <Btn small variant="ghost" disabled={busy || !!manage} onClick={() => openModal({ title: `Reject ${c.full_name}?`, body: <RejectModal c={c} onDone={done} /> })}>
+                            <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={busy} onClick={() => openModal({ title: `Reject ${c.full_name}?`, body: <RejectModal c={c} onDone={done} /> })}>
                               Reject
                             </Btn>
                           ) : null}
@@ -278,7 +279,7 @@ export function ServerHiring() {
                 detail={`${EMPLOYMENT_LABEL[o.employment_type]} · ${o.filled} of ${o.seats} filled · ${o.reason}`}
                 right={
                   o.status === 'open' ? (
-                    <Btn small variant="ghost" disabled={busy || !!manage} onClick={() => run(writes.close(o.id), 'Opening closed')}>
+                    <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={busy} onClick={() => run(writes.close(o.id), 'Opening closed')}>
                       Close
                     </Btn>
                   ) : (

@@ -71,7 +71,7 @@ function AdjustForm({ runId, people, onDone, onCancel }: { runId: string; people
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>Add</Btn>
@@ -134,7 +134,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Not yet
           </Btn>
           <Btn onClick={() => void act(() => writes.approve(run.id), `${monthName(month)} approved`)}>Approve</Btn>
@@ -160,7 +160,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Cancel
           </Btn>
           <Btn onClick={() => void act(() => writes.publish(run.id), `${monthName(month)} published`)}>Publish</Btn>
@@ -177,10 +177,10 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
       body: <Note plain size="body">Nothing has been committed. The draft and its adjustments go, and you can start the month again.</Note>,
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Keep it
           </Btn>
-          <Btn variant="danger" onClick={() => void act(() => writes.deleteRun(run.id), 'Draft deleted')}>
+          <Btn variant="destructive" onClick={() => void act(() => writes.deleteRun(run.id), 'Draft deleted')}>
             Delete
           </Btn>
         </>
@@ -204,7 +204,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
 
   return (
     <>
-      <Banner kind={run.status === 'published' ? 'v' : run.status === 'approved' ? 'b' : 'r'} icon={run.status === 'published' ? '✓' : '◷'} title={`${monthName(month)} — ${label}`} actions={action ? <Btn disabled={busy} onClick={action.go}>{action.text}</Btn> : undefined}>
+      <Banner kind={run.status === 'published' ? 'v' : run.status === 'approved' ? 'b' : 'r'} icon={run.status === 'published' ? '✓' : '◷'} title={`${monthName(month)} — ${label}`} actions={action ? <Btn busy={busy} onClick={action.go}>{action.text}</Btn> : undefined}>
         {note}
         {run.approved_at ? ` Approved ${fmtDate(dayDate(istDay(new Date(run.approved_at))))}.` : ''}
         {d.live ? ' These figures are live.' : ''}
@@ -251,7 +251,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
                     <div className="sd">{c.detail}</div>
                   </span>
                   <span>
-                    <Btn variant="ghost" small onClick={() => go({ to: '/staff/$personId', params: { personId: c.staff_member_id } })}>
+                    <Btn variant="outline" size="sm" onClick={() => go({ to: '/staff/$personId', params: { personId: c.staff_member_id } })}>
                       Open
                     </Btn>
                   </span>
@@ -304,7 +304,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
                 <span className="mono">
                   {rupees(a.amount)}{' '}
                   {run.status === 'draft' ? (
-                    <Btn variant="ghost" small disabled={busy} aria-label={`Remove ${a.label} for ${name(a.staff_member_id)}`} onClick={() => void remove(a.id)}>
+                    <Btn variant="outline" size="sm" busy={busy} aria-label={`Remove ${a.label} for ${name(a.staff_member_id)}`} onClick={() => void remove(a.id)}>
                       Remove
                     </Btn>
                   ) : null}
@@ -317,10 +317,10 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
         )}
         {run.status === 'draft' ? (
           <Inline gap={8} className="mt-3.5">
-            <Btn variant="ghost" small disabled={busy} onClick={adjust}>
+            <Btn variant="outline" size="sm" busy={busy} onClick={adjust}>
               Add an adjustment
             </Btn>
-            <Btn variant="ghost" small disabled={busy} onClick={discard}>
+            <Btn variant="outline" size="sm" busy={busy} onClick={discard}>
               Delete this draft
             </Btn>
           </Inline>

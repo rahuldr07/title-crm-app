@@ -27,7 +27,7 @@ function Onboarding() {
 
   return (
     <>
-      <Btn variant="ghost" small className="mb-3.5" onClick={() => navigate({ to: '/dash' })}>
+      <Btn variant="outline" size="sm" className="mb-3.5" onClick={() => navigate({ to: '/dash' })}>
         ← Back
       </Btn>
 
@@ -64,7 +64,7 @@ function Onboarding() {
           saved and no company is added.
         </Banner>
         <div className="mt-4">
-          <Btn disabled>Create the workspace</Btn>
+          <Btn disabled why="A workspace is created on the server, which is not connected yet.">Create the workspace</Btn>
         </div>
       </Card>
 

@@ -56,7 +56,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
         >
           <Input label="Platform email" type="email" autoComplete="username webauthn" value={email} onChange={(e) => setEmail(e.target.value)} />
           <div className="pt-3">
-            <Btn submit disabled={busy || passkeyUnavailable()}>
+            <Btn submit busy={busy} disabled={passkeyUnavailable()} why="This browser cannot use passkeys.">
               {busy ? 'Waiting for your passkey…' : 'Sign in with a passkey'}
             </Btn>
           </div>
@@ -106,7 +106,7 @@ function Provision({ onDone }: { onDone: () => void }) {
           <Input label="First admin's email" type="email" value={form.admin_email} onChange={set('admin_email')} />
         </div>
         <div className="pt-3">
-          <Btn submit disabled={busy}>
+          <Btn submit busy={busy}>
             {busy ? 'Provisioning…' : 'Provision company'}
           </Btn>
         </div>
@@ -136,7 +136,7 @@ function Console({ onOut }: { onOut: () => void }) {
         sub={me.data ? `${me.data.name} · ${me.data.email}` : ''}
         actions={
           <Btn
-            variant="ghost"
+            variant="outline"
             onClick={() =>
               void platformSignOut().finally(() => {
                 queryClient.removeQueries({ queryKey: ['platform'] })

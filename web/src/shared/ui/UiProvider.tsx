@@ -50,11 +50,11 @@ export function UiProvider({ children }: { children: ReactNode }) {
             <>
               <p>What you changed here has not been saved, and leaving drops it.</p>
               <div className="mt-4.5 flex justify-end gap-2">
-                <Btn variant="ghost" onClick={() => layer.close()}>
+                <Btn variant="outline" onClick={() => layer.close()}>
                   Stay
                 </Btn>
                 <Btn
-                  variant="danger"
+                  variant="destructive"
                   onClick={() => {
                     setLayers((all) => all.filter((l) => l !== layer))
                     resolve(true)

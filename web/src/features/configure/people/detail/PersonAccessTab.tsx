@@ -34,7 +34,7 @@ export function PersonAccessTab({
   const depts = useDepartments()
   const change = (label: string) =>
     onEdit ? (
-      <Btn variant="ghost" small onClick={onEdit}>
+      <Btn variant="outline" size="sm" onClick={onEdit}>
         {label}
       </Btn>
     ) : undefined

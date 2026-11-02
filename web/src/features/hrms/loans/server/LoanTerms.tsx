@@ -13,6 +13,7 @@ import { useLoansBook, loanRefusal } from '@/domain/loans/loansBook'
 import { useLoanPreview, useLoanWrites, useLoanWritesPending } from '@/domain/loans/useLoansServer'
 import { KIND_LABEL, money, termsBody, termsProblem } from '@/domain/loans/loans.map'
 import type { LoanKindCode } from '@/domain/loans/loans.api'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function ServerNewLoan() {
   const go = useGo()
@@ -96,10 +97,10 @@ export function ServerNewLoan() {
                   {p.problems.map((x) => x.detail).join(' ')}
                 </Banner>
               ) : null}
-              <Btn submit className="w-full mt-4" disabled={busy || (p ? !p.allowed : false)}>
+              <Btn submit className="w-full mt-4" busy={busy} {...blockedBy(p && !p.allowed && (p.problems[0]?.detail ?? 'The server will not take this request as it stands.'))}>
                 Send request
               </Btn>
-              <Btn variant="ghost" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>
+              <Btn variant="outline" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>
                 Cancel
               </Btn>
             </Card>

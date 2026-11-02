@@ -227,10 +227,10 @@ function Decide({ parties, onDecide }: { parties: string[]; onDecide: (st: 'appr
   }
   return (
     <span className="flex gap-1.5">
-      <Btn variant="ghost" small onClick={() => onDecide('rejected')}>
+      <Btn variant="outline" size="sm" onClick={() => onDecide('rejected')}>
         Decline
       </Btn>
-      <Btn small onClick={() => onDecide('approved')}>
+      <Btn size="sm" onClick={() => onDecide('approved')}>
         Approve
       </Btn>
     </span>

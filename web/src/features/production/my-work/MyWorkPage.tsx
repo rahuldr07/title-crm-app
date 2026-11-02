@@ -167,7 +167,7 @@ export default function MyWork() {
       footer: (
         <>
           <Btn
-            variant="ghost"
+            variant="outline"
             onClick={() => {
               closeModal()
               focusSection('mwQueue')
@@ -193,7 +193,7 @@ export default function MyWork() {
       {mark.breakIn && !mark.breakOut ? (
         <Btn onClick={() => toast(clock.breakEnd(me.id))}>End break</Btn>
       ) : (
-        <Btn variant="ghost" onClick={() => toast(clock.breakStart(me.id))}>
+        <Btn variant="outline" onClick={() => toast(clock.breakStart(me.id))}>
           Start break
         </Btn>
       )}
@@ -202,7 +202,7 @@ export default function MyWork() {
   ) : (
     <>
       <Chip kind="v">Day complete</Chip>
-      <Btn variant="ghost" onClick={raiseOvertime}>
+      <Btn variant="outline" onClick={raiseOvertime}>
         Claim overtime
       </Btn>
     </>
@@ -248,10 +248,10 @@ export default function MyWork() {
             actions={
               <>
                 {clockActions}
-                <Btn variant="ghost" onClick={askSwap}>
+                <Btn variant="outline" onClick={askSwap}>
                   Swap a shift
                 </Btn>
-                <Btn variant="ghost" onClick={() => navigate({ to: '/leave' })}>
+                <Btn variant="outline" onClick={() => navigate({ to: '/leave' })}>
                   Leave
                 </Btn>
               </>
@@ -338,7 +338,7 @@ export default function MyWork() {
                 )
               })}
               <div className="mt-3">
-                <Btn variant="ghost" small onClick={() => navigate({ to: '/leave' })}>
+                <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/leave' })}>
                   Apply for leave
                 </Btn>
               </div>

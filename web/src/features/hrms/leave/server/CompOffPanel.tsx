@@ -10,6 +10,7 @@ import { dayLabel } from '@/shared/lib/ist'
 import { leaveRefusal, useLeaveBook } from '@/domain/leave/leaveBook'
 import { useLeaveWrites, useLeaveWritesPending } from '@/domain/leave/useLeaveServer'
 import { compKindText, daysText, plural } from '@/domain/leave/leave.map'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function CompOffPanel({ mineId }: { mineId: string | undefined }) {
   const book = useLeaveBook()
@@ -38,7 +39,7 @@ export function CompOffPanel({ mineId }: { mineId: string | undefined }) {
                 title={`${dayLabel(e.work_on)} — ${compKindText(e.kind)}`}
                 detail={`${Math.floor(e.worked_minutes / 60)}h ${e.worked_minutes % 60}m worked · earns ${plural(e.days, 'day')}`}
                 right={
-                  <Btn small disabled={!!refused || busy || !hasType} title={refused ?? undefined} onClick={() => void writes.claim(e.work_on).then((o) => toast(o.error ?? 'Claim sent for approval'))}>
+                  <Btn size="sm" {...blockedBy(refused, !hasType && 'There is no kind of leave to claim comp-off against.')} busy={busy} onClick={() => void writes.claim(e.work_on).then((o) => toast(o.error ?? 'Claim sent for approval'))}>
                     Claim
                   </Btn>
                 }

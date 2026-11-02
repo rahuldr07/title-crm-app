@@ -129,7 +129,7 @@ export function PasswordStep({
           </Press>
         </div>
         <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-        <Press submit className="si-submit" label={busy ? 'Signing in…' : 'Sign in'} disabled={busy}>
+        <Press submit className="si-submit" label={busy ? 'Signing in…' : 'Sign in'} busy={busy}>
           {busy ? <span className="si-spin" aria-hidden="true" /> : null}
           {busy ? 'Signing in…' : 'Sign in'}
           {busy ? null : <ArrowIcon />}
@@ -178,7 +178,7 @@ export function CompanyStep({
       <ul className="si-pick">
         {companies.map((company) => (
           <li key={company}>
-            <Press className="si-pick-row" label={`Sign in to ${companyLabel(company)}`} disabled={busy !== null} onClick={handled(() => pick(company))}>
+            <Press className="si-pick-row" label={`Sign in to ${companyLabel(company)}`} busy={busy !== null} onClick={handled(() => pick(company))}>
               <span className="si-tile si-pick-tile" aria-hidden="true">
                 {companyLabel(company).slice(0, 1)}
               </span>
@@ -280,7 +280,7 @@ export function CodeStep({
       >
         <CodeBoxes value={code} onChange={setCode} onComplete={(value) => void confirm(value)} disabled={busy} invalid={!!alert.fault} />
         <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-        <Press submit className="si-submit" label={busy ? 'Checking…' : 'Verify and sign in'} disabled={busy || !isComplete(code)}>
+        <Press submit className="si-submit" label={busy ? 'Checking…' : 'Verify and sign in'} busy={busy} disabled={!isComplete(code)} why="Enter all six digits of the code.">
           {busy ? <span className="si-spin" aria-hidden="true" /> : null}
           {busy ? 'Checking…' : 'Verify and sign in'}
         </Press>

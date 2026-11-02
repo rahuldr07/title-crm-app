@@ -150,7 +150,7 @@ function SeedPayslipDetail() {
         actions={
           <>
             <Btn onClick={() => window.print()}>Print or save as PDF</Btn>
-            <Btn variant="ghost" onClick={() => download.payslip(person, month)}>
+            <Btn variant="outline" onClick={() => download.payslip(person, month)}>
               Download CSV
             </Btn>
           </>

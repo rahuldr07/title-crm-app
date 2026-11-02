@@ -63,7 +63,7 @@ export function SignOutCard() {
         <Press
           className="si-submit"
           label={leaving ? 'Signing out…' : 'Sign out'}
-          disabled={leaving}
+          busy={leaving}
           onClick={() => {
             leave().catch((error: unknown) => log.error('Sign-out', error))
           }}

@@ -109,7 +109,7 @@ function Payroll() {
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Not yet
           </Btn>
           <Btn onClick={() => setState('locked')}>Lock it</Btn>
@@ -155,7 +155,7 @@ function Payroll() {
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Cancel
           </Btn>
           <Btn onClick={() => setState('paid')}>Publish</Btn>
@@ -193,11 +193,11 @@ function Payroll() {
         sub={sub}
         actions={
           <>
-            <Btn variant="ghost" onClick={() => navigate({ to: '/company' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/company' })}>
               Settings
             </Btn>
             {tab === 'Register' ? (
-              <Btn variant="ghost" onClick={exportRegister}>
+              <Btn variant="outline" onClick={exportRegister}>
                 Export register
               </Btn>
             ) : null}

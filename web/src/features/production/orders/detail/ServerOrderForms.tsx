@@ -54,7 +54,7 @@ export function MoveForm({ order, choices, onCancel, onSubmit }: { order: string
       </Fields>
       <Note top={4}>The server checks that nobody moved {order} after you opened it, and tells you if they did.</Note>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>Move</Btn>
@@ -95,10 +95,10 @@ export function ReasonForm({
       </Fields>
       <Note top={4}>{hint}</Note>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Back
         </Btn>
-        <Btn submit variant={verb === 'Cancel order' ? 'danger' : 'primary'}>
+        <Btn submit variant={verb === 'Cancel order' ? 'destructive' : 'primary'}>
           {verb}
         </Btn>
       </FormActions>

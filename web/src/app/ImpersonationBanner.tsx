@@ -33,7 +33,7 @@ export function ImpersonationBanner() {
         {fault ? <div role="alert">{fault}</div> : null}
       </div>
       <div className="ba">
-        <Btn disabled={busy} onClick={() => void end()}>
+        <Btn busy={busy} onClick={() => void end()}>
           {busy ? 'Ending…' : 'End session'}
         </Btn>
       </div>

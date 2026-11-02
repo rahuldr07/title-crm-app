@@ -14,6 +14,7 @@ import { changeText, defaultStructure, monthName, previewBody, rupees, settingsB
 import { usePayrollRates, usePayrollSettings, usePayrollStructures, usePayrollWritesPending, useSettingsPreview } from '@/domain/payroll/usePayrollServer'
 import { usePayrollWrites } from '@/shared/editors/usePayrollWrites'
 import type { WireSettings, WireStructure } from '@/domain/payroll/payroll.api'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 function Form({ settings, base }: { settings: WireSettings; base: WireStructure | undefined }) {
   const book = usePayrollBook()
@@ -112,7 +113,7 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
           <Note margin={0}>Working out the difference.</Note>
         )}
         <Inline gap={8} className="mt-3.5">
-          <Btn disabled={busy || Boolean(problem)} onClick={() => void save()}>
+          <Btn busy={busy} {...blockedBy(problem)} onClick={() => void save()}>
             Save settings
           </Btn>
         </Inline>
@@ -143,8 +144,8 @@ function Rates() {
           </span>
           <span>
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               onClick={() => {
                 const refused = payrollRefusal(book, 'Confirming a rate', 'manage')
                 if (refused) return toast(refused)

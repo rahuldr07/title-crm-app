@@ -72,8 +72,8 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
       {
         raw: (
           <Btn
-            variant="ghost"
-            small
+            variant="outline"
+            size="sm"
             aria-label={`Edit ${s.n}`}
             onClick={(e) => {
               e.stopPropagation()
@@ -109,11 +109,11 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
             >
               <Checkbox field checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />
             </Field>
-            <Btn variant="ghost" onClick={onOpenRoles}>
+            <Btn variant="outline" onClick={onOpenRoles}>
               Roles
             </Btn>
             <Btn
-              variant="ghost"
+              variant="outline"
               onClick={() =>
                 server
                   ? openModal({
@@ -146,7 +146,7 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
             clash.length === 1 && clash[0] ? `${clash[0].n} sits` : `${clash.length} people sit`
           } in both Typing and ${stageName('Typing QC')}`}
           actions={
-            <Btn variant="ghost" small onClick={() => navigate({ to: '/reports' })}>
+            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/reports' })}>
               Review rule
             </Btn>
           }

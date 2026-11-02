@@ -63,11 +63,11 @@ function Devices() {
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Cancel
           </Btn>
           <Btn
-            variant="danger"
+            variant="destructive"
             onClick={() => {
               closeModal()
               signOutEverywhere()
@@ -97,7 +97,7 @@ function Devices() {
           raw: s.current ? (
             <span className="gr text-small">You are here</span>
           ) : (
-            <Btn small variant="ghost" aria-label={`Sign out ${s.device}`} disabled={busy !== null} onClick={() => void run(s.id, () => revokeSession(s.id), `Signed out ${s.device}.`)}>
+            <Btn size="sm" variant="outline" aria-label={`Sign out ${s.device}`} busy={busy !== null} onClick={() => void run(s.id, () => revokeSession(s.id), `Signed out ${s.device}.`)}>
               Sign out
             </Btn>
           ),
@@ -115,10 +115,10 @@ function Devices() {
         title={`Where you’re signed in${sessions.data ? ` · ${sessions.data.length}` : ''}`}
         actions={
           <>
-            <Btn small variant="ghost" disabled={!others || busy !== null} onClick={() => void run('others', signOutOthers, `Signed out ${others} other device${others === 1 ? '' : 's'}.`)}>
+            <Btn size="sm" variant="outline" busy={busy !== null} disabled={!others} why="No other device is signed in." onClick={() => void run('others', signOutOthers, `Signed out ${others} other device${others === 1 ? '' : 's'}.`)}>
               Sign out other devices
             </Btn>
-            <Btn small variant="danger" onClick={everywhere}>
+            <Btn size="sm" variant="destructive" onClick={everywhere}>
               Sign out everywhere
             </Btn>
           </>
@@ -169,10 +169,10 @@ function History() {
         title="Your sign-in history · last 90 days"
         actions={
           <>
-            <Btn small variant="ghost" disabled={pages.length < 2} onClick={() => setPages((p) => p.slice(0, -1))}>
+            <Btn size="sm" variant="outline" disabled={pages.length < 2} why="You are on the first page." onClick={() => setPages((p) => p.slice(0, -1))}>
               Newer
             </Btn>
-            <Btn small variant="ghost" disabled={!next} onClick={() => next && setPages((p) => [...p, next])}>
+            <Btn size="sm" variant="outline" disabled={!next} why="This is the last page." onClick={() => next && setPages((p) => [...p, next])}>
               Older
             </Btn>
           </>

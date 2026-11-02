@@ -47,10 +47,10 @@ export function SecurityLog({ onError }: { onError: (error: unknown) => void }) 
         title="Company security log"
         actions={
           <>
-            <Btn small variant="ghost" disabled={pages.length < 2} onClick={() => setPages((p) => p.slice(0, -1))}>
+            <Btn size="sm" variant="outline" disabled={pages.length < 2} why="You are on the first page." onClick={() => setPages((p) => p.slice(0, -1))}>
               Newer
             </Btn>
-            <Btn small variant="ghost" disabled={!next} onClick={() => next && setPages((p) => [...p, next])}>
+            <Btn size="sm" variant="outline" disabled={!next} why="This is the last page." onClick={() => next && setPages((p) => [...p, next])}>
               Older
             </Btn>
           </>

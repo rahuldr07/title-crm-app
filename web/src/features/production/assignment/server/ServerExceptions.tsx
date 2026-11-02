@@ -25,10 +25,10 @@ function Override({ detail, onGo, onCancel }: { detail: string; onGo: (reason: s
       </Note>
       <Textarea label="Why this person takes the stage" value={why} onChange={(e) => setWhy(e.target.value)} />
       <div className="flex justify-end gap-2 pt-3">
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Pick someone else
         </Btn>
-        <Btn submit disabled={!why.trim()}>
+        <Btn submit disabled={!why.trim()} why="Give a reason first.">
           Place anyway
         </Btn>
       </div>

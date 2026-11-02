@@ -87,7 +87,7 @@ export function InvoiceForm({
       </Note>
       <FormAlert alert={alert} margin="12px 0 0" />
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>Issue invoice</Btn>

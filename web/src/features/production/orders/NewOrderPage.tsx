@@ -164,8 +164,8 @@ function NewOrder() {
             </div>
             <div className="ba">
               <Btn
-                variant="ghost"
-                small
+                variant="outline"
+                size="sm"
                 onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: dupe.id } })}
               >
                 Open it

@@ -318,7 +318,7 @@ export function DataTable({
                   action={
                     emptyAction ??
                     (filtered ? (
-                      <Btn small variant="ghost" onClick={clear}>
+                      <Btn size="sm" variant="outline" onClick={clear}>
                         Clear filters
                       </Btn>
                     ) : undefined)

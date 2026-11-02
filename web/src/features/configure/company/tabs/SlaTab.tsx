@@ -102,11 +102,11 @@ function ClientPromise() {
             is promised in {r.h}h. Without it, those orders fall back to {fb.h}h.
           </Note>
           <FormActions>
-            <Btn variant="ghost" onClick={closeModal}>
+            <Btn variant="outline" onClick={closeModal}>
               Keep it
             </Btn>
             <Btn
-              variant="danger"
+              variant="destructive"
               onClick={() =>
                 void (async () => {
                   const refused = server ? (mayManage() ?? (r.id ? await writes.removeRule(r.id) : null)) : removeSla(me, i)
@@ -146,7 +146,7 @@ function ClientPromise() {
             under.length === 1 ? 'it takes' : 'they take'
           }`}
           actions={
-            <Btn variant="ghost" small onClick={addRule}>
+            <Btn variant="outline" size="sm" onClick={addRule}>
               Add a rule
             </Btn>
           }
@@ -221,7 +221,7 @@ function ClientPromise() {
                 raw: isDefaultRule(s) ? (
                   <span className="gr text-label">the fallback</span>
                 ) : (
-                  <Btn variant="ghost" small onClick={() => confirmRemove(i)}>
+                  <Btn variant="outline" size="sm" onClick={() => confirmRemove(i)}>
                     Remove
                   </Btn>
                 ),

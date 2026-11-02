@@ -228,7 +228,7 @@ export default function Orders() {
         }
         actions={
           <>
-            <Btn variant="ghost" onClick={exportOrders}>
+            <Btn variant="outline" onClick={exportOrders}>
               Export
             </Btn>
             {mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn> : null}
@@ -264,7 +264,7 @@ export default function Orders() {
           }
           actions={
             <>
-              <Btn variant="ghost" onClick={clearFilters}>
+              <Btn variant="outline" onClick={clearFilters}>
                 Clear
               </Btn>
               {mayReport ? <Btn onClick={openWorkload}>Workload report</Btn> : null}
@@ -323,7 +323,7 @@ export default function Orders() {
         emptyText="No orders match this filter."
         emptyAction={
           active.length ? (
-            <Btn small variant="ghost" onClick={clearFilters}>
+            <Btn size="sm" variant="outline" onClick={clearFilters}>
               Clear filters
             </Btn>
           ) : undefined

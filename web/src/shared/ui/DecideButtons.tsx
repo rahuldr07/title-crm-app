@@ -26,11 +26,11 @@ function Why({ title, ask, onCancel, onSend }: { title: string; ask: string; onC
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn
-          disabled={busy}
+          busy={busy}
           onClick={() => {
             setBusy(true)
             void onSend(note.trim()).then((e) => {
@@ -69,13 +69,13 @@ export function DecideButtons({
   }
   return (
     <span className="flex gap-2">
-      <Btn small disabled={busy} onClick={() => void run('approved').then((e) => e && toast(e))}>
+      <Btn size="sm" busy={busy} onClick={() => void run('approved').then((e) => e && toast(e))}>
         Approve
       </Btn>
       <Btn
-        small
-        variant="ghost"
-        disabled={busy}
+        size="sm"
+        variant="outline"
+        busy={busy}
         onClick={() =>
           openModal({
             title: `Refuse this ${noun}?`,

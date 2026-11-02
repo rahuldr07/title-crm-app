@@ -132,7 +132,7 @@ export function RoleForm({
       ) : null}
 
       {isAdmin ? (
-        <Btn variant="ghost" small className="mt-3" onClick={onManagePerms}>
+        <Btn variant="outline" size="sm" className="mt-3" onClick={onManagePerms}>
           Manage permissions
         </Btn>
       ) : null}
@@ -163,11 +163,11 @@ export function RoleForm({
       ) : null}
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         {id && !r?.lock ? (
-          <Btn variant="danger" onClick={() => onRemove(id)}>
+          <Btn variant="destructive" onClick={() => onRemove(id)}>
             Remove
           </Btn>
         ) : null}
@@ -208,11 +208,11 @@ export function RoleDelete({
         )}
       </Note>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn
-          variant="danger"
+          variant="destructive"
           onClick={() => {
             onDone(removeRole(me, id) ?? `${r.n} removed`)
           }}

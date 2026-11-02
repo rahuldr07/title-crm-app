@@ -129,8 +129,8 @@ function SeedMyPayslips() {
               {
                 raw: (
                   <Btn
-                    variant="ghost"
-                    small
+                    variant="outline"
+                    size="sm"
                     aria-label={`Download the ${m} payslip`}
                     onClick={() => download.payslip(me, m)}
                   >

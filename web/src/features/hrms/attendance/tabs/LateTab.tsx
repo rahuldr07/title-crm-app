@@ -214,8 +214,8 @@ export function LateTab({
             {
               raw: (
                 <Btn
-                  variant="ghost"
-                  small
+                  variant="outline"
+                  size="sm"
                   onClick={() => {
                     const next = !x.waived
                     toast(clock.setWaived(x.id, next) ?? (next ? 'Waived — it stays in the log' : 'Waiver removed'))

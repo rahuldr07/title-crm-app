@@ -257,7 +257,7 @@ export function ForgotPage() {
               </div>
             </Field>
             <FormAlert alert={alert} title="Could not send the link" margin={0} />
-            <Press submit className="si-submit" label={busy ? 'Sending…' : 'Email me a reset link'} disabled={busy}>
+            <Press submit className="si-submit" label={busy ? 'Sending…' : 'Email me a reset link'} busy={busy}>
               {busy ? <span className="si-spin" aria-hidden="true" /> : null}
               {busy ? 'Sending…' : 'Email me a reset link'}
               {busy ? null : <ArrowIcon />}

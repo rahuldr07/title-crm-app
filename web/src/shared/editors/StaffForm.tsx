@@ -115,8 +115,8 @@ export function StaffForm({
           <Inline align={false} gap={7}>
             <Select field style={{ flex: 1 }} options={roles.map((r) => [r.id, r.n] as const)} />
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               className="flex-none"
               title="Create a role without leaving this form"
               onClick={() => onNewRole(typed())}
@@ -262,11 +262,11 @@ export function StaffForm({
       </Fields>
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         {id ? (
-          <Btn variant="danger" onClick={() => onRemove(id)}>
+          <Btn variant="destructive" onClick={() => onRemove(id)}>
             Remove
           </Btn>
         ) : null}

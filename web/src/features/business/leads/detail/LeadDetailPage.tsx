@@ -107,7 +107,7 @@ function LeadDetail() {
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Cancel
           </Btn>
           <Btn submit form="lc-form">
@@ -144,7 +144,7 @@ function LeadDetail() {
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Cancel
           </Btn>
           <Btn submit form="ld-form">
@@ -171,7 +171,7 @@ function LeadDetail() {
               onChange={setStatus}
               options={Object.entries(LSTATUS).map(([k, v]) => [k as Lead['st'], v[0]] as const)}
             />
-            <Btn variant={lead.flag ? 'primary' : 'ghost'} onClick={toggleFlag}>
+            <Btn variant={lead.flag ? 'primary' : 'outline'} onClick={toggleFlag}>
               {lead.flag ? '✓ Flagged for follow-up' : 'Flag for follow-up'}
             </Btn>
           </>
@@ -212,7 +212,7 @@ function LeadDetail() {
                   }}
                 />
                 <Inline wrap gap={9} className="mt-2.5">
-                  <Btn small submit disabled={!draft.trim()}>
+                  <Btn size="sm" submit disabled={!draft.trim()} why="Write a note first.">
                     Add note
                   </Btn>
                   <Field
@@ -273,7 +273,7 @@ function LeadDetail() {
                 ['Notes', String(lead.notes.length)],
               ]}
             />
-            <Btn variant="ghost" small className="w-full mt-3" onClick={editLead}>
+            <Btn variant="outline" size="sm" className="w-full mt-3" onClick={editLead}>
               Edit details
             </Btn>
           </Card>

@@ -11,6 +11,7 @@ import { wallNow } from '@/shared/lib/clock'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { useLeavePreview, useLeaveWrites, useLeaveWritesPending } from '@/domain/leave/useLeaveServer'
 import { plural, previewBody, previewNotes, previewReady, requestBody, requestProblem, type RequestInput } from '@/domain/leave/leave.map'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const asDay = (d: Date | null): string => (d ? iso(d) : '')
 
@@ -99,10 +100,10 @@ export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone:
         </Banner>
       ))}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={busy || (p ? !p.allowed : false)}>
+        <Btn submit busy={busy} {...blockedBy(p && !p.allowed && (p.problems[0]?.detail ?? 'The server will not take this request as it stands.'))}>
           Send
         </Btn>
       </FormActions>

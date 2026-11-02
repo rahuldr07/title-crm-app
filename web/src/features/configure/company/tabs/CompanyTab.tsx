@@ -127,7 +127,7 @@ export function CompanyTab({ plan }: { plan: string }) {
               </div>
             </span>
             <span>
-              <Btn variant="ghost" small onClick={runExport}>
+              <Btn variant="outline" size="sm" onClick={runExport}>
                 Export
               </Btn>
             </span>
@@ -139,7 +139,7 @@ export function CompanyTab({ plan }: { plan: string }) {
               <div className="sd">Export first — this removes access for everyone.</div>
             </span>
             <span>
-              <Btn variant="danger" small onClick={confirmClose}>
+              <Btn variant="destructive" size="sm" onClick={confirmClose}>
                 Close
               </Btn>
             </span>
@@ -182,13 +182,13 @@ function CloseWorkspace({
       <FormAlert alert={alert} margin="12px 0 0" />
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn variant="ghost" onClick={onExport}>
+        <Btn variant="outline" onClick={onExport}>
           Export everything
         </Btn>
-        <Btn variant="danger" submit>
+        <Btn variant="destructive" submit>
           Close the workspace
         </Btn>
       </FormActions>

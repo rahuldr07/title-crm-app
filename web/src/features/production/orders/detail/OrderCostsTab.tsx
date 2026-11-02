@@ -18,7 +18,7 @@ export function OrderCostsTab({ costs, fee, costTotal, onAdd }: Props) {
       <CardHead
         title="Pass-through costs"
         actions={
-          <Btn small onClick={onAdd}>
+          <Btn size="sm" onClick={onAdd}>
             ＋ Add cost
           </Btn>
         }

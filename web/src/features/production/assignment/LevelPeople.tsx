@@ -74,8 +74,8 @@ export function LevelPeople({
                 />
                 <b className="text-small">{x.n}</b>
                 <Btn
-                  variant="ghost"
-                  small
+                  variant="outline"
+                  size="sm"
                   className="py-0.5 px-2"
                   title={`Take ${x.n} off ${level.n}`}
                   onClick={() => toast(lv.setPersonLevel(x.id, ''))}

@@ -149,11 +149,11 @@ export function ClientForm({
       )}
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         {name && !onServer ? (
-          <Btn variant="danger" onClick={() => onRemove(name)}>
+          <Btn variant="destructive" onClick={() => onRemove(name)}>
             Remove
           </Btn>
         ) : null}
@@ -198,11 +198,11 @@ export function ClientDelete({
         </span>
       </Banner>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn
-          variant="danger"
+          variant="destructive"
           onClick={() => {
             onDone(removeClient(me, name) ?? `${name} removed`)
           }}

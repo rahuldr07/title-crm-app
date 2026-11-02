@@ -59,7 +59,7 @@ export function ServerDashboard() {
         sub={`Everything live in ${tenant.name} right now.`}
         actions={
           <>
-            <Btn variant="ghost" onClick={() => navigate({ to: '/reports' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/reports' })}>
               Reports
             </Btn>
             <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn>

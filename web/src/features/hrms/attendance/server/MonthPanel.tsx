@@ -52,14 +52,14 @@ export function MonthPanel() {
   return (
     <>
       <div className="fbar">
-        <Btn variant="ghost" small onClick={() => setAnchor(addDays(first, -1))}>
+        <Btn variant="outline" size="sm" onClick={() => setAnchor(addDays(first, -1))}>
           ← Earlier
         </Btn>
         <b>{label}</b>
-        <Btn variant="ghost" small disabled={last >= istToday()} onClick={() => setAnchor(addDays(last, 1))}>
+        <Btn variant="outline" size="sm" disabled={last >= istToday()} why="You are already looking at the latest month." onClick={() => setAnchor(addDays(last, 1))}>
           Later →
         </Btn>
-        <Btn variant="ghost" small onClick={exportMonth}>
+        <Btn variant="outline" size="sm" onClick={exportMonth}>
           Export
         </Btn>
       </div>

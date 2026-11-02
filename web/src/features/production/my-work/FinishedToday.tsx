@@ -39,7 +39,7 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
                 and {list.hidden} more
               </span>
               <span>
-                <Btn variant="ghost" small onClick={list.showAll}>
+                <Btn variant="outline" size="sm" onClick={list.showAll}>
                   Show all
                 </Btn>
               </span>

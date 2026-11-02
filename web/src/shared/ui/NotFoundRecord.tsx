@@ -27,7 +27,7 @@ export function NotFoundRecord({
       <Card>
         <Empty
           icon="⊘"
-          action={<Btn small onClick={() => navigate(back)}>Back to {backLabel.toLowerCase()}</Btn>}
+          action={<Btn size="sm" onClick={() => navigate(back)}>Back to {backLabel.toLowerCase()}</Btn>}
         >
           Nothing matches that reference.
         </Empty>

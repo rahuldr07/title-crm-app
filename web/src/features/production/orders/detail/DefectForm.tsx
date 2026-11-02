@@ -38,7 +38,7 @@ export function DefectForm({
       </Field>
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>Log it</Btn>

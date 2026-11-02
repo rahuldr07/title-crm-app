@@ -123,11 +123,11 @@ function Attendance() {
         sub={sub}
         actions={
           tab === 'This month' ? (
-            <Btn variant="ghost" onClick={exportMonth}>
+            <Btn variant="outline" onClick={exportMonth}>
               Export
             </Btn>
           ) : tab === 'Late logins' ? (
-            <Btn variant="ghost" onClick={exportLate}>
+            <Btn variant="outline" onClick={exportLate}>
               Export
             </Btn>
           ) : undefined

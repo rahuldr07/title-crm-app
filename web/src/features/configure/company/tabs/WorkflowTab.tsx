@@ -80,7 +80,7 @@ export function WorkflowTab() {
         sub="The stages an order moves through, and what each is called."
         actions={
           <Btn
-            variant="ghost"
+            variant="outline"
             onClick={() => {
               const out = exportStatuses()
               toast(`${out.name} — ${out.rows.length - 1} statuses`)
@@ -97,7 +97,7 @@ export function WorkflowTab() {
               <CardHead
                 title="Stages and statuses"
                 actions={
-                  <Btn small disabled={server} onClick={() => editStatus()}>
+                  <Btn size="sm" disabled={server} why="Statuses are not on the server yet, so they cannot be changed here." onClick={() => editStatus()}>
                     ＋ Add status
                   </Btn>
                 }

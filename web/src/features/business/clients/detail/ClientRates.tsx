@@ -52,11 +52,11 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
             at {usd(card.amount)} stops applying to new orders.
           </Note>
           <FormActions>
-            <Btn variant="ghost" onClick={closeModal}>
+            <Btn variant="outline" onClick={closeModal}>
               Keep it
             </Btn>
             <Btn
-              variant="danger"
+              variant="destructive"
               onClick={() =>
                 void (async () => {
                   const refused = bookRefusal('manageRates', 'rates.manage', 'Changing a rate card') ?? (await writes.removeRate(card.id))
@@ -78,7 +78,7 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
       <CardHead
         title={`Rate cards that price ${clientName}`}
         actions={
-          <Btn small disabled={!caps.manageRates} onClick={() => edit()}>
+          <Btn size="sm" disabled={!caps.manageRates} why="Changing rates needs the “rates.manage” capability. Ask an admin to grant it." onClick={() => edit()}>
             ＋ Add rate
           </Btn>
         }
@@ -108,10 +108,10 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
             {
               raw: (
                 <Inline gap={6} wrap={false}>
-                  <Btn variant="ghost" small disabled={!caps.manageRates} onClick={() => edit(r)}>
+                  <Btn variant="outline" size="sm" disabled={!caps.manageRates} why="Changing rates needs the “rates.manage” capability. Ask an admin to grant it." onClick={() => edit(r)}>
                     Change
                   </Btn>
-                  <Btn variant="ghost" small disabled={!caps.manageRates} onClick={() => confirmRemove(r)}>
+                  <Btn variant="outline" size="sm" disabled={!caps.manageRates} why="Changing rates needs the “rates.manage” capability. Ask an admin to grant it." onClick={() => confirmRemove(r)}>
                     Remove
                   </Btn>
                 </Inline>

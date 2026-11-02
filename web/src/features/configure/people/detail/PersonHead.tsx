@@ -74,14 +74,14 @@ export function PersonHead({
         </Inline>
         <div className="r">
           {onEdit ? (
-            <Btn variant="ghost" onClick={onEdit}>
+            <Btn variant="outline" onClick={onEdit}>
               Edit details
             </Btn>
           ) : (
             <span className="text-small">Changing this record needs the “people” capability.</span>
           )}
           {showRoles ? (
-            <Btn variant="ghost" onClick={onRoles}>
+            <Btn variant="outline" onClick={onRoles}>
               Roles
             </Btn>
           ) : null}

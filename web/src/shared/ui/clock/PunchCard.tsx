@@ -10,6 +10,7 @@ import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attend
 import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attendance/useAttendanceServer'
 import { DAY_STATUS, dayLine, flagText, minutesText, nextPunch, punchAt } from '@/domain/attendance/attendance.map'
 import { dayLabel, zoneLabel } from '@/shared/lib/ist'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function PunchCard({ extra }: { extra?: ReactNode }) {
   const book = useAttendanceBook()
@@ -64,7 +65,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
           )}
         </div>
         <Inline wrap gap={9}>
-          <Btn disabled={!!refused || busy || waiting || !t} title={refused ?? undefined} onClick={go}>
+          <Btn {...blockedBy(refused, !t && 'Today could not be read.')} busy={busy || waiting} onClick={go}>
             {next === 'in' ? 'Check in' : 'Check out'}
           </Btn>
           {extra}

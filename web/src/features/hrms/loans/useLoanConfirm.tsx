@@ -41,11 +41,11 @@ export function useLoanConfirm() {
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Cancel
           </Btn>
           <Btn
-            variant={action === 'reject' ? 'danger' : 'primary'}
+            variant={action === 'reject' ? 'destructive' : 'primary'}
             onClick={() => {
               const outcome = decideLoan(me, loan.id, action)
               closeModal()

@@ -32,7 +32,7 @@ function EntryRows({ title, list, onChange }: { title: string; list: EntryInput[
           </Field>
         </Fields>
       ))}
-      <Btn variant="ghost" small onClick={() => onChange([...list, { label: '', amount: '' }])}>
+      <Btn variant="outline" size="sm" onClick={() => onChange([...list, { label: '', amount: '' }])}>
         Add {title.toLowerCase()}
       </Btn>
     </>
@@ -124,10 +124,10 @@ function NewSettlement({ onDone, onCancel }: { onDone: (m: string) => void; onCa
         <Note top={12}>The server could not work this settlement out. {preview.error instanceof Error ? preview.error.message : ''}</Note>
       ) : null}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={!leaving.length}>
+        <Btn submit disabled={!leaving.length} why="No one has left, so there is no one to settle.">
           Save draft
         </Btn>
       </FormActions>
@@ -166,7 +166,7 @@ function PayForm({ id, onDone, onCancel }: { id: string; onDone: (m: string) => 
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>Mark paid</Btn>
@@ -214,7 +214,7 @@ export function LeaversPanel() {
   return (
     <>
       <Inline gap={8} className="mb-3">
-        <Btn disabled={busy} onClick={start}>
+        <Btn busy={busy} onClick={start}>
           New settlement
         </Btn>
       </Inline>
@@ -235,16 +235,16 @@ export function LeaversPanel() {
                 <Inline gap={8} className="mt-3.5">
                   {s.status === 'draft' ? (
                     <>
-                      <Btn small disabled={busy} onClick={() => void run(() => writes.approveSettlement(s.id as string), 'Settlement approved')}>
+                      <Btn size="sm" busy={busy} onClick={() => void run(() => writes.approveSettlement(s.id as string), 'Settlement approved')}>
                         Approve
                       </Btn>
-                      <Btn variant="ghost" small disabled={busy} onClick={() => void run(() => writes.discard(s.id as string), 'Draft discarded')}>
+                      <Btn variant="outline" size="sm" busy={busy} onClick={() => void run(() => writes.discard(s.id as string), 'Draft discarded')}>
                         Discard
                       </Btn>
                     </>
                   ) : null}
                   {s.status === 'approved' ? (
-                    <Btn small disabled={busy} onClick={() => pay(s.id as string)}>
+                    <Btn size="sm" busy={busy} onClick={() => pay(s.id as string)}>
                       Mark paid
                     </Btn>
                   ) : null}

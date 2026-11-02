@@ -13,6 +13,7 @@ import { usd } from '@/domain/clients/clients.map'
 import { leadRefusal, useLeadBook } from '@/domain/leads/leadBook'
 import { STATUS_LABEL, contactName, countsOf, idleText, isClosed, ownerName, visible } from '@/domain/leads/leads.map'
 import { LeadImport } from './ServerLeadImport'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function ServerLeads() {
   const navigate = useGo()
@@ -62,9 +63,8 @@ export function ServerLeads() {
         actions={
           <>
             <Btn
-              variant="ghost"
-              disabled={!!refused}
-              title={refused ?? undefined}
+              variant="outline"
+              {...blockedBy(refused)}
               onClick={() =>
                 openModal({
                   title: 'Import leads',
@@ -82,7 +82,7 @@ export function ServerLeads() {
             >
               Import
             </Btn>
-            <Btn disabled={!!refused} title={refused ?? undefined} onClick={() => navigate({ to: '/leads/new' })}>
+            <Btn {...blockedBy(refused)} onClick={() => navigate({ to: '/leads/new' })}>
               ＋ Add lead
             </Btn>
           </>
@@ -99,7 +99,7 @@ export function ServerLeads() {
           icon="◷"
           title={`${c.follow} lead${c.follow === 1 ? '' : 's'} need${c.follow === 1 ? 's' : ''} following up`}
           actions={
-            <Btn variant="ghost" small onClick={() => setPill('follow')}>
+            <Btn variant="outline" size="sm" onClick={() => setPill('follow')}>
               Show them
             </Btn>
           }

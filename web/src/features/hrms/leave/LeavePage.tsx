@@ -84,7 +84,7 @@ function LeaveScreen() {
       ),
       footer: started ? (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Close
           </Btn>
           <Btn
@@ -98,7 +98,7 @@ function LeaveScreen() {
         </>
       ) : (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Keep it
           </Btn>
           <Btn
@@ -180,7 +180,7 @@ function LeaveScreen() {
         actions={
           <>
             {subSwitch}
-            <Btn variant="ghost" onClick={() => navigate({ to: '/leave/calendar' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/leave/calendar' })}>
               Leave calendar
             </Btn>
             <Btn onClick={apply}>Apply for leave</Btn>

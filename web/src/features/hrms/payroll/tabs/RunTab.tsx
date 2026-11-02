@@ -222,7 +222,7 @@ function Check({
         <div className="sd">{detail}</div>
       </span>
       <span>
-        <Btn variant="ghost" small onClick={onAction}>
+        <Btn variant="outline" size="sm" onClick={onAction}>
           {action}
         </Btn>
       </span>

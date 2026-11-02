@@ -22,6 +22,7 @@ import { leadRefusal, useLeadBook } from '@/domain/leads/leadBook'
 import { useLeadDetail, useLeadWrites, useLeadWritesPending } from '@/domain/leads/useLeadsServer'
 import { STATUS_LABEL, codeFor, codeProblem, contactBody, contactName, contactProblem, idleText, isClosed, ownerName, valueProblem } from '@/domain/leads/leads.map'
 import type { ActivityKind, WireContact, WireLeadDetail } from '@/domain/leads/leads.api'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const KINDS: ActivityKind[] = ['note', 'call', 'email', 'meeting']
 
@@ -77,9 +78,9 @@ function ContactModal({ lead, existing, onClose }: { lead: string; existing: Wir
         <Checkbox field checked={v.main} onChange={(e) => setV({ ...v, main: e.target.checked })} />
       </Field>
       <FormActions>
-        <Btn variant="ghost" onClick={() => onClose(null)}>Cancel</Btn>
-        {existing ? <Btn variant="danger" disabled={busy} onClick={() => void remove()}>Remove</Btn> : null}
-        <Btn submit disabled={busy}>Save contact</Btn>
+        <Btn variant="outline" onClick={() => onClose(null)}>Cancel</Btn>
+        {existing ? <Btn variant="destructive" busy={busy} onClick={() => void remove()}>Remove</Btn> : null}
+        <Btn submit busy={busy}>Save contact</Btn>
       </FormActions>
     </form>
   )
@@ -114,8 +115,8 @@ function WinModal({ lead, onClose }: { lead: WireLeadDetail; onClose: (message: 
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={() => onClose(null)}>Cancel</Btn>
-        <Btn submit disabled={busy}>Win and create the client</Btn>
+        <Btn variant="outline" onClick={() => onClose(null)}>Cancel</Btn>
+        <Btn submit busy={busy}>Win and create the client</Btn>
       </FormActions>
     </form>
   )
@@ -139,8 +140,8 @@ function LoseModal({ lead, onClose }: { lead: WireLeadDetail; onClose: (message:
         <Field label="Why was it lost?" wide><Textarea field label="Why was it lost?" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={() => onClose(null)}>Cancel</Btn>
-        <Btn variant="danger" submit disabled={busy}>Mark lost</Btn>
+        <Btn variant="outline" onClick={() => onClose(null)}>Cancel</Btn>
+        <Btn variant="destructive" submit busy={busy}>Mark lost</Btn>
       </FormActions>
     </form>
   )
@@ -176,8 +177,8 @@ function EditModal({ lead, onClose }: { lead: WireLeadDetail; onClose: (message:
         {book.caps.priced ? <Field label="Expected value (USD)"><Input label="Expected value" mono value={v.value} onChange={(e) => setV({ ...v, value: e.target.value })} /></Field> : null}
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={() => onClose(null)}>Cancel</Btn>
-        <Btn submit disabled={busy}>Save changes</Btn>
+        <Btn variant="outline" onClick={() => onClose(null)}>Cancel</Btn>
+        <Btn submit busy={busy}>Save changes</Btn>
       </FormActions>
     </form>
   )
@@ -238,13 +239,13 @@ export function ServerLeadDetail() {
             <Chip kind={tone}>{label}</Chip>
             {!closed ? (
               <>
-                <Btn variant={lead.flagged ? 'primary' : 'ghost'} disabled={!!refused || busy} title={refused ?? undefined} onClick={() => void toggleFlag()}>
+                <Btn variant={lead.flagged ? 'primary' : 'outline'} {...blockedBy(refused)} busy={busy} onClick={() => void toggleFlag()}>
                   {lead.flagged ? '✓ Flagged for follow-up' : 'Flag for follow-up'}
                 </Btn>
-                <Btn variant="ghost" disabled={!!refused} title={refused ?? undefined} onClick={() => modal(`Mark ${lead.company_name} lost`, <LoseModal lead={lead} onClose={done} />)}>
+                <Btn variant="outline" {...blockedBy(refused)} onClick={() => modal(`Mark ${lead.company_name} lost`, <LoseModal lead={lead} onClose={done} />)}>
                   Lost
                 </Btn>
-                <Btn disabled={!!winRefused} title={winRefused ?? undefined} onClick={() => modal(`Win ${lead.company_name}`, <WinModal lead={lead} onClose={done} />)}>
+                <Btn {...blockedBy(winRefused)} onClick={() => modal(`Win ${lead.company_name}`, <WinModal lead={lead} onClose={done} />)}>
                   Won
                 </Btn>
               </>
@@ -256,7 +257,7 @@ export function ServerLeadDetail() {
       {lead.status === 'won' ? (
         <Banner kind="v" icon="✓" title="Won — this lead is now a client">
           {client ? (
-            <Btn variant="ghost" small onClick={() => navigate({ to: '/clients/$clientCode', params: { clientCode: client.n } })}>
+            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/clients/$clientCode', params: { clientCode: client.n } })}>
               Open {client.n}
             </Btn>
           ) : (
@@ -289,7 +290,7 @@ export function ServerLeadDetail() {
               </Inline>
               <Textarea label="Add to the activity" placeholder="What happened — what they said, what you quoted, what you agreed" value={text} onChange={(e) => setText(e.target.value)} />
               <Inline wrap gap={9} className="mt-2.5">
-                <Btn small disabled={!text.trim() || busy || !!refused} title={refused ?? undefined} onClick={() => void addNote()}>
+                <Btn size="sm" {...blockedBy(refused, !text.trim() && 'Write a note first.')} busy={busy} onClick={() => void addNote()}>
                   Add
                 </Btn>
                 <span className="gr text-label ml-auto">Adding resets the quiet clock</span>
@@ -320,7 +321,7 @@ export function ServerLeadDetail() {
                 <Inline gap={8}>
                   <b className="text-body">{contactName(c)}</b>
                   {c.is_main ? <Chip kind="b">Main</Chip> : null}
-                  <Btn variant="ghost" small className="ml-auto py-1 px-2" disabled={!!refused} title={refused ?? undefined} onClick={() => modal('Edit contact', <ContactModal lead={lead.id} existing={c} onClose={done} />)}>
+                  <Btn variant="outline" size="sm" className="ml-auto py-1 px-2" {...blockedBy(refused)} onClick={() => modal('Edit contact', <ContactModal lead={lead.id} existing={c} onClose={done} />)}>
                     Edit
                   </Btn>
                 </Inline>
@@ -329,7 +330,7 @@ export function ServerLeadDetail() {
                 {c.phone ? <div className="gr mono text-label mt-0.5">{c.phone}</div> : null}
               </div>
             ))}
-            <Btn variant="ghost" small className="w-full mt-3" disabled={!!refused} title={refused ?? undefined} onClick={() => modal(`Add a contact at ${lead.company_name}`, <ContactModal lead={lead.id} existing={undefined} onClose={done} />)}>
+            <Btn variant="outline" size="sm" className="w-full mt-3" {...blockedBy(refused)} onClick={() => modal(`Add a contact at ${lead.company_name}`, <ContactModal lead={lead.id} existing={undefined} onClose={done} />)}>
               ＋ Add a contact
             </Btn>
           </Card>
@@ -346,7 +347,7 @@ export function ServerLeadDetail() {
               ]}
             />
             {!closed ? (
-              <Btn variant="ghost" small className="w-full mt-3" disabled={!!refused} title={refused ?? undefined} onClick={() => modal(`Edit ${lead.company_name}`, <EditModal lead={lead} onClose={done} />)}>
+              <Btn variant="outline" size="sm" className="w-full mt-3" {...blockedBy(refused)} onClick={() => modal(`Edit ${lead.company_name}`, <EditModal lead={lead} onClose={done} />)}>
                 Edit details
               </Btn>
             ) : null}

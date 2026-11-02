@@ -60,7 +60,7 @@ export function OvertimeForm({
       <FormAlert alert={alert} margin="10px 0 0" />
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>Send for approval</Btn>

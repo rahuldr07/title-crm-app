@@ -153,17 +153,17 @@ function Counties() {
         actions={
           <>
             {editsTypes ? (
-              <Btn variant="ghost" onClick={() => manageTypes()}>
+              <Btn variant="outline" onClick={() => manageTypes()}>
                 Link types
               </Btn>
             ) : null}
-            <Btn variant="ghost" onClick={() => navigate({ to: '/linkcheck' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/linkcheck' })}>
               Link monitor
             </Btn>
             {isAdmin ? (
               <>
                 <Btn
-                  variant="ghost"
+                  variant="outline"
                   onClick={() => notBuilt('Importing a CSV', 'a file picker and a column mapper', exportCounties)}
                 >
                   Import CSV
@@ -181,7 +181,7 @@ function Counties() {
           icon="⚑"
           title={`${bad.length} link${bad.length === 1 ? '' : 's'} stopped working`}
           actions={
-            <Btn variant="ghost" small onClick={() => navigate({ to: '/linkcheck' })}>
+            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/linkcheck' })}>
               See them
             </Btn>
           }
@@ -316,7 +316,7 @@ function Counties() {
             }),
             {
               raw: isAdmin ? (
-                <Btn variant="ghost" small aria-label={`Edit ${c.n}, ${c.st}`} onClick={() => editCounty(c)}>
+                <Btn variant="outline" size="sm" aria-label={`Edit ${c.n}, ${c.st}`} onClick={() => editCounty(c)}>
                   Edit
                 </Btn>
               ) : null,
@@ -335,7 +335,7 @@ function Counties() {
         emptyAction={
           filter !== 'all' || query.trim() ? (
             <Btn
-              small
+              size="sm"
               onClick={() => {
                 setFilter('all')
                 setQuery('')
@@ -344,7 +344,7 @@ function Counties() {
               Show every county
             </Btn>
           ) : isAdmin ? (
-            <Btn small onClick={() => editCounty(null)}>
+            <Btn size="sm" onClick={() => editCounty(null)}>
               ＋ Add the first county
             </Btn>
           ) : undefined

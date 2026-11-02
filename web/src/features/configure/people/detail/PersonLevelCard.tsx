@@ -61,7 +61,7 @@ export function PersonLevelCard({
           </span>
           {onOpenLevel ? (
             <span>
-              <Btn variant="ghost" small onClick={() => onOpenLevel(levelId)}>
+              <Btn variant="outline" size="sm" onClick={() => onOpenLevel(levelId)}>
                 Open the level
               </Btn>
             </span>

@@ -72,7 +72,7 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
               title="The searcher is short of at least one link here"
               margin="16px 0 0"
               actions={
-                <Btn variant="ghost" small onClick={() => navigate({ to: '/linkcheck' })}>
+                <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/linkcheck' })}>
                   Link monitor
                 </Btn>
               }
@@ -91,7 +91,7 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
         <Empty
           icon="◈"
           action={
-            <Btn variant="ghost" small onClick={() => navigate({ to: '/counties' })}>
+            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/counties' })}>
               Add the county
             </Btn>
           }

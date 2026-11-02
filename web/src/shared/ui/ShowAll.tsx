@@ -8,7 +8,7 @@ export function ShowAll<T>({ list, noun }: { list: CappedList<T>; noun: string }
       <span>
         Showing the first {list.shown.length} of {list.total} {noun}.
       </span>
-      <Btn variant="ghost" small onClick={list.showAll}>
+      <Btn variant="outline" size="sm" onClick={list.showAll}>
         Show all {list.total}
       </Btn>
     </p>

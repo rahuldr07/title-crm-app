@@ -44,11 +44,11 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
       ),
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Keep it
           </Btn>
           <Btn
-            disabled={busy}
+            busy={busy}
             onClick={() =>
               void writes.cancel(r.id).then((o) => {
                 closeModal()
@@ -93,7 +93,7 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
                   onDecide={async (d, n) => (await writes.decide(r.id, d === 'refused' ? 'declined' : 'approved', n)).error}
                 />
                 {r.can_cancel ? (
-                  <Btn small variant="ghost" onClick={() => cancel(r)}>
+                  <Btn size="sm" variant="outline" onClick={() => cancel(r)}>
                     Cancel
                   </Btn>
                 ) : null}
@@ -102,7 +102,7 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
               <span className="flex flex-wrap items-center gap-2">
                 <Chip kind={kind}>{label}</Chip>
                 {r.can_cancel ? (
-                  <Btn small variant="ghost" onClick={() => cancel(r)}>
+                  <Btn size="sm" variant="outline" onClick={() => cancel(r)}>
                     Cancel
                   </Btn>
                 ) : null}

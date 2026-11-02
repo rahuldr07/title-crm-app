@@ -6,6 +6,7 @@ import { Rows } from '@/shared/ui/DetailList'
 import { fmtDT, TZ } from '@/shared/lib/format'
 import type { OrderNote } from './orderDetail'
 import { Note } from '@/shared/ui/Layout'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 interface Props {
   note: string
@@ -30,7 +31,7 @@ export function OrderNotesTab({ note, notes, onNote, onPost, locked }: Props) {
         />
         {locked ? <Note top={8}>{locked}</Note> : null}
         <div className="mt-2.5">
-          <Btn small disabled={!!locked} onClick={onPost}>
+          <Btn size="sm" {...blockedBy(locked)} onClick={onPost}>
             Add note
           </Btn>
         </div>

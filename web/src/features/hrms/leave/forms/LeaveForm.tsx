@@ -152,10 +152,10 @@ export function LeaveForm({
       <FormAlert alert={alert} margin="10px 0 0" />
 
       <div className="mf mt-4" onMouseDown={(e) => e.preventDefault()}>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={check.blocked}>
+        <Btn submit disabled={check.blocked} why="Department cover rules block these dates. Pick other days.">
           Send for approval
         </Btn>
       </div>

@@ -100,7 +100,7 @@ export function ExceptionsTab({
       body: <Note plain size="body">{over}</Note>,
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Pick someone else
           </Btn>
           <Btn onClick={() => { closeModal(); give(true) }}>Give it to {whoName(id)} anyway</Btn>
@@ -125,7 +125,7 @@ export function ExceptionsTab({
           </div>
         </div>
         <div className="ba">
-          <Btn variant="ghost" onClick={() => onTab('Rules')}>
+          <Btn variant="outline" onClick={() => onTab('Rules')}>
             Change the rules
           </Btn>
         </div>
@@ -153,8 +153,8 @@ export function ExceptionsTab({
           {mayOpenCompany ? (
             <div className="ba">
               <Btn
-                variant="ghost"
-                small
+                variant="outline"
+                size="sm"
                 onClick={() => navigate({ to: '/company', search: { tab: 'Departments' } })}
               >
                 See departments
@@ -233,8 +233,8 @@ export function ExceptionsTab({
                   list.length > SHOWN_PER_CAUSE ? (
                     <div className="py-1.5 px-0">
                       <Btn
-                        variant="ghost"
-                        small
+                        variant="outline"
+                        size="sm"
                         aria-expanded={!!expanded[why]}
                         onClick={() => setExpanded((x) => ({ ...x, [why]: !x[why] }))}
                       >

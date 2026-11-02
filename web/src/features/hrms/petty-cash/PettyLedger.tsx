@@ -51,7 +51,7 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
         })}
         emptyText="No entries yet. The first one is normally the opening float going in — until then the box holds nothing and there is nothing to reconcile."
         emptyAction={
-          <Btn small onClick={onAdd}>
+          <Btn size="sm" onClick={onAdd}>
             ＋ First entry
           </Btn>
         }

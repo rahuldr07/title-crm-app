@@ -54,6 +54,7 @@ import {
   planAssignAll,
   withScore,
 } from './orderDetail'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const SERVER_NOTE = 'The server does not hold this field yet, so it cannot be edited on a record that came from it.'
 
@@ -187,7 +188,7 @@ export default function OrderDetail() {
       body: <Note plain size="body">{over}</Note>,
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Pick someone else
           </Btn>
           <Btn onClick={() => { closeModal(); give(true) }}>Give it to {whoName(value)} anyway</Btn>
@@ -204,7 +205,7 @@ export default function OrderDetail() {
       body: <AssignAllPreview orderId={o.id} plan={p} />,
       footer: (
         <>
-          <Btn variant="ghost" onClick={closeModal}>
+          <Btn variant="outline" onClick={closeModal}>
             Cancel
           </Btn>
           <Btn
@@ -323,25 +324,25 @@ export default function OrderDetail() {
           <>
             <Chip kind={orderChipKind(o)}>{st(o.stt)}</Chip>
             {orderState(o) === 'late' ? <span className="due late">{dueMeta(o.due).rel}</span> : null}
-            <Btn variant="ghost" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
               Open report
             </Btn>
             {srv ? (
               <>
-                <Btn variant="ghost" disabled={writing || !!cancelOff || !mayCancel(srv.code, wireStatuses) || o.stt === 'canc'} title={cancelOff ?? undefined} onClick={server.openCancel}>
+                <Btn variant="outline" busy={writing} {...blockedBy(cancelOff, !mayCancel(srv.code, wireStatuses) && 'This order is locked or finished, so it cannot be cancelled.', o.stt === 'canc' && 'This order is already cancelled.')} onClick={server.openCancel}>
                   Cancel order
                 </Btn>
                 {mayReopen(srv.code) ? (
-                  <Btn variant="ghost" disabled={writing || !!reopenOff} title={reopenOff ?? undefined} onClick={server.openReopen}>
+                  <Btn variant="outline" {...blockedBy(reopenOff)} busy={writing} onClick={server.openReopen}>
                     Reopen
                   </Btn>
                 ) : null}
-                <Btn disabled={writing || !!moveOff || !serverMoves.length} title={moveOff ?? undefined} onClick={server.openMove}>
+                <Btn busy={writing} {...blockedBy(moveOff, !serverMoves.length && 'This order has no status it can move to.')} onClick={server.openMove}>
                   Move
                 </Btn>
               </>
             ) : (
-              <Btn variant={mayFinish ? 'ghost' : 'primary'} onClick={save}>
+              <Btn variant={mayFinish ? 'outline' : 'primary'} onClick={save}>
                 Save
               </Btn>
             )}

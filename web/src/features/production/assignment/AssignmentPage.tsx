@@ -44,7 +44,7 @@ function Assignment() {
         sub={`Orders arrive through the day and are placed automatically. ${exc.length} need a person.`}
         actions={
           <Btn
-            variant="ghost"
+            variant="outline"
             onClick={() => {
               rerun()
               toast(

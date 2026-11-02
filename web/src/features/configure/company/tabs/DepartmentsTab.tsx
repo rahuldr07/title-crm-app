@@ -93,7 +93,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
         actions={
           <>
             <Btn
-              variant="ghost"
+              variant="outline"
               onClick={() => {
                 const out = exportDepts()
                 toast(`${out.name} — ${out.rows.length - 1} departments`)
@@ -193,7 +193,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
           title="Some departments rest on one person"
           top={16}
           actions={
-            <Btn variant="ghost" small onClick={onOpenStaff}>
+            <Btn variant="outline" size="sm" onClick={onOpenStaff}>
               Staff
             </Btn>
           }

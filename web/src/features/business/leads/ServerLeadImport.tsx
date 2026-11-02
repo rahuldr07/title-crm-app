@@ -7,6 +7,7 @@ import { Note } from '@/shared/ui/Layout'
 import { useLeadWrites, useLeadWritesPending } from '@/domain/leads/useLeadsServer'
 import { IMPORT_COLUMNS, mayCommitImport, problemLine, reportText } from '@/domain/leads/leads.map'
 import type { WireImportReport } from '@/domain/leads/leads.api'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function LeadImport({ onCancel, onDone }: { onCancel: () => void; onDone: (message: string) => void }) {
   const writes = useLeadWrites()
@@ -66,13 +67,13 @@ export function LeadImport({ onCancel, onDone }: { onCancel: () => void; onDone:
         </Banner>
       ) : null}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn variant="ghost" disabled={busy} onClick={() => void check()}>
+        <Btn variant="outline" busy={busy} onClick={() => void check()}>
           Check the file
         </Btn>
-        <Btn disabled={busy || !mayCommitImport(report)} onClick={() => void commit()}>
+        <Btn busy={busy} {...blockedBy(!mayCommitImport(report) && 'Check the file first. It can be imported only when the check finds no problems.')} onClick={() => void commit()}>
           Add them
         </Btn>
       </FormActions>

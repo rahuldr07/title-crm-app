@@ -13,6 +13,7 @@ import { useLeaveWrites, useLeaveWritesPending } from '@/domain/leave/useLeaveSe
 import { ACCRUAL, COVER_MODE, adjustmentProblem, daysText, offDays, policyBody, policyInput, policyProblem, typeBody, typeProblem, WEEKDAY_BITS, type PolicyInput, type TypeInput } from '@/domain/leave/leave.map'
 import { useStaff } from '@/domain/people/roster'
 import type { AccrualCode, CoverModeCode, WireLeavePolicy, WireLeaveType } from '@/domain/leave/leave.api'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -29,10 +30,10 @@ function Shell({ fault, children, onCancel, onSend }: { fault: string | null; ch
       ) : null}
       {children}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={busy}>
+        <Btn submit busy={busy}>
           Save
         </Btn>
       </FormActions>
@@ -255,7 +256,7 @@ export function PolicyPanel() {
   return (
     <>
       <Card>
-        <CardHead title="The rules every request is judged against" actions={<Btn small disabled={!!refused || !p} title={refused ?? undefined} onClick={() => p && open('Leave policy', <PolicyForm now={p} onDone={done} onCancel={closeModal} />)}>Change</Btn>} />
+        <CardHead title="The rules every request is judged against" actions={<Btn size="sm" {...blockedBy(refused, !p && 'The policy has not loaded yet.')} onClick={() => p && open('Leave policy', <PolicyForm now={p} onDone={done} onCancel={closeModal} />)}>Change</Btn>} />
         {p ? (
           <Rows bare>
             <Row title="Leave year starts" right={<span className="mono">{MONTHS[p.year_start_month - 1]}</span>} />
@@ -274,7 +275,7 @@ export function PolicyPanel() {
       </Card>
 
       <Card top={16}>
-        <CardHead title="Kinds of leave" actions={<span className="flex gap-2"><Btn small variant="ghost" disabled={!!refused || busy || book.types.length > 0} title={book.types.length ? 'Defaults can only be installed on an empty list' : (refused ?? undefined)} onClick={() => void writes.defaults().then((o) => toast(o.error ?? 'Default kinds of leave added'))}>Install defaults</Btn><Btn small disabled={!!refused} title={refused ?? undefined} onClick={() => open('Add a kind of leave', <TypeForm type={null} onDone={done} onCancel={closeModal} />)}>＋ Add</Btn></span>} />
+        <CardHead title="Kinds of leave" actions={<span className="flex gap-2"><Btn size="sm" variant="outline" {...blockedBy(refused, book.types.length > 0 && 'Defaults can only be installed on an empty list.')} busy={busy} onClick={() => void writes.defaults().then((o) => toast(o.error ?? 'Default kinds of leave added'))}>Install defaults</Btn><Btn size="sm" {...blockedBy(refused)} onClick={() => open('Add a kind of leave', <TypeForm type={null} onDone={done} onCancel={closeModal} />)}>＋ Add</Btn></span>} />
         {book.types.length ? (
           <Rows bare>
             {book.types.map((t) => (
@@ -284,10 +285,10 @@ export function PolicyPanel() {
                 detail={`${t.is_comp_off ? 'Earned by working a rest day' : `${daysText(t.days_per_year)} days a year, ${ACCRUAL[t.accrual].toLowerCase()}`} · ${t.paid ? 'paid' : 'unpaid'}${t.in_use ? ' · in use' : ''}`}
                 right={
                   <span className="flex gap-2">
-                    <Btn small variant="ghost" disabled={!!refused} onClick={() => open('Edit kind of leave', <TypeForm type={t} onDone={done} onCancel={closeModal} />)}>
+                    <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => open('Edit kind of leave', <TypeForm type={t} onDone={done} onCancel={closeModal} />)}>
                       Edit
                     </Btn>
-                    <Btn small variant="ghost" disabled={!!refused || busy} onClick={() => void writes.retireType(t.id).then((o) => toast(o.error ?? `${t.name} retired`))}>
+                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => void writes.retireType(t.id).then((o) => toast(o.error ?? `${t.name} retired`))}>
                       Retire
                     </Btn>
                   </span>
@@ -301,7 +302,7 @@ export function PolicyPanel() {
       </Card>
 
       <Card top={16}>
-        <CardHead title="Department cover rules" actions={<Btn small disabled={!!refused} title={refused ?? undefined} onClick={() => open('Department cover rule', <CoverRuleForm onDone={done} onCancel={closeModal} />)}>Set a rule</Btn>} />
+        <CardHead title="Department cover rules" actions={<Btn size="sm" {...blockedBy(refused)} onClick={() => open('Department cover rule', <CoverRuleForm onDone={done} onCancel={closeModal} />)}>Set a rule</Btn>} />
         {book.coverRules.length ? (
           <Rows bare>
             {book.coverRules.map((c) => (
@@ -314,7 +315,7 @@ export function PolicyPanel() {
       </Card>
 
       <Card top={16}>
-        <CardHead title="Adjust a balance" actions={<Btn small disabled={!!refused || book.types.filter((t) => !t.is_comp_off && t.accrual !== 'none').length === 0} title={refused ?? undefined} onClick={() => open('Adjust a balance', <AdjustForm onDone={done} onCancel={closeModal} />)}>Adjust</Btn>} />
+        <CardHead title="Adjust a balance" actions={<Btn size="sm" {...blockedBy(refused, book.types.filter((t) => !t.is_comp_off && t.accrual !== 'none').length === 0 && 'No kind of leave accrues, so there is no balance to adjust.')} onClick={() => open('Adjust a balance', <AdjustForm onDone={done} onCancel={closeModal} />)}>Adjust</Btn>} />
         <Note>Adds or takes away days from one person’s balance, with a reason that stays on record.</Note>
       </Card>
     </>

@@ -95,15 +95,15 @@ export function ServerCalendar() {
         <Card padded>
           <div className="lcal-head">
             <div className="lcal-nav">
-              <Btn variant="ghost" small aria-label="Previous month" onClick={() => select(stepMonth(first, -1))}>
+              <Btn variant="outline" size="sm" aria-label="Previous month" onClick={() => select(stepMonth(first, -1))}>
                 ‹
               </Btn>
               <b className="text-lead">{MONTH.format(dayDate(first))}</b>
-              <Btn variant="ghost" small aria-label="Next month" onClick={() => select(stepMonth(first, 1))}>
+              <Btn variant="outline" size="sm" aria-label="Next month" onClick={() => select(stepMonth(first, 1))}>
                 ›
               </Btn>
               {first === `${today.slice(0, 8)}01` ? null : (
-                <Btn variant="ghost" small onClick={() => select(today)}>
+                <Btn variant="outline" size="sm" onClick={() => select(today)}>
                   Today
                 </Btn>
               )}
@@ -181,7 +181,7 @@ export function ServerCalendar() {
             )}
             {mineThatDay ? null : (
               <div className="mt-3">
-                <Btn small onClick={() => apply(selected)}>
+                <Btn size="sm" onClick={() => apply(selected)}>
                   Apply for this date
                 </Btn>
               </div>
@@ -191,7 +191,7 @@ export function ServerCalendar() {
             <div className="ch border-none pt-0 pb-2.5 px-0">
               <Label>Upcoming leave</Label>
               <div className="r">
-                <Btn variant="ghost" small onClick={() => navigate({ to: '/leave' })}>
+                <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/leave' })}>
                   All requests →
                 </Btn>
               </div>

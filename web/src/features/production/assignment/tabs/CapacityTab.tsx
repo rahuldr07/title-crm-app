@@ -153,8 +153,8 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
           {mayEditStaff ? (
             <div className="r">
               <Btn
-                variant="ghost"
-                small
+                variant="outline"
+                size="sm"
                 onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}
               >
                 Edit staff

@@ -109,7 +109,7 @@ function LinkMonitor() {
         sub={`Every county link is checked every ${every}. Anything that stops working is reported here.`}
         actions={
           <>
-            <Btn variant="ghost" onClick={() => toCoverage()}>
+            <Btn variant="outline" onClick={() => toCoverage()}>
               County coverage
             </Btn>
             {mayEdit ? <Btn onClick={runNow}>Run the check now</Btn> : null}
@@ -246,8 +246,8 @@ function LinkMonitor() {
                       {
                         raw: mayEdit ? (
                           <Btn
-                            variant="ghost"
-                            small
+                            variant="outline"
+                            size="sm"
                             aria-label={`Fix the ${x.lbl} link for ${x.c.n}`}
                             onClick={() => fix(x)}
                           >

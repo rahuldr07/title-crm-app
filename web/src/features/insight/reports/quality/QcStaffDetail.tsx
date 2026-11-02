@@ -47,7 +47,7 @@ export function QcStaffDetail({
   const staff = useStaff().find((x) => x.n === name)
 
   const back = (
-    <Btn variant="ghost" small className="mb-3.5" onClick={onBack}>
+    <Btn variant="outline" size="sm" className="mb-3.5" onClick={onBack}>
       ← Everyone
     </Btn>
   )
@@ -107,7 +107,7 @@ export function QcStaffDetail({
           </Inline>
           {staff ? (
             <div className="r">
-              <Btn small onClick={() => navigate({ to: '/staff/$personId', params: { personId: staff.id } })}>
+              <Btn size="sm" onClick={() => navigate({ to: '/staff/$personId', params: { personId: staff.id } })}>
                 Full profile
               </Btn>
             </div>

@@ -41,7 +41,7 @@ export function PrefixForm({
       </Field>
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>Add</Btn>

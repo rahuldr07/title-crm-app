@@ -42,7 +42,7 @@ function RetentionRow({ row, busy, onSave }: { row: WireRetention; busy: boolean
       </span>
       <span className="flex gap-2 items-center">
         <Input label={`${label}, days to keep`} mono inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} />
-        <Btn small variant="ghost" disabled={busy || value === String(row.keep_days)} onClick={() => void save()}>
+        <Btn size="sm" variant="outline" busy={busy} disabled={value === String(row.keep_days)} why="This is already how long records are kept." onClick={() => void save()}>
           Save
         </Btn>
       </span>
@@ -74,9 +74,9 @@ function Retention() {
           title="How long records are kept"
           actions={
             <Btn
-              small
-              variant="ghost"
-              disabled={busy}
+              size="sm"
+              variant="outline"
+              busy={busy}
               onClick={() =>
                 void writes.runNow().then((out) => {
                   setFault(out.error)
@@ -173,20 +173,20 @@ function Requests({ manage }: { manage: boolean }) {
             <span className="flex gap-2">
               {manage ? (
                 <>
-                  <Btn small disabled={busy} aria-label={`Complete ${REQUEST_NAME[r.kind]}`} onClick={() => void act(writes.process(r.id, 'complete'), 'Request completed')}>
+                  <Btn size="sm" busy={busy} aria-label={`Complete ${REQUEST_NAME[r.kind]}`} onClick={() => void act(writes.process(r.id, 'complete'), 'Request completed')}>
                     Complete
                   </Btn>
-                  <Btn small variant="ghost" disabled={busy} aria-label={`Refuse ${REQUEST_NAME[r.kind]}`} onClick={() => void act(writes.process(r.id, 'refuse', 'Refused by an administrator'), 'Request refused')}>
+                  <Btn size="sm" variant="outline" busy={busy} aria-label={`Refuse ${REQUEST_NAME[r.kind]}`} onClick={() => void act(writes.process(r.id, 'refuse', 'Refused by an administrator'), 'Request refused')}>
                     Refuse
                   </Btn>
                 </>
               ) : null}
-              <Btn small variant="ghost" disabled={busy} aria-label={`Cancel ${REQUEST_NAME[r.kind]}`} onClick={() => void act(writes.cancel(r.id), 'Request cancelled')}>
+              <Btn size="sm" variant="outline" busy={busy} aria-label={`Cancel ${REQUEST_NAME[r.kind]}`} onClick={() => void act(writes.cancel(r.id), 'Request cancelled')}>
                 Cancel
               </Btn>
             </span>
           ) : r.status === 'completed' && r.kind === 'access' ? (
-            <Btn small variant="ghost" onClick={() => void download(r.id)}>
+            <Btn size="sm" variant="outline" onClick={() => void download(r.id)}>
               Download copy
             </Btn>
           ) : null,
@@ -211,7 +211,7 @@ function Requests({ manage }: { manage: boolean }) {
               onChange={setKind}
               options={(['access', 'correction', 'erasure'] as const).map((k) => [k, REQUEST_NAME[k]] as const)}
             />
-            <Btn disabled={busy} onClick={() => void file()}>
+            <Btn busy={busy} onClick={() => void file()}>
               File request
             </Btn>
           </div>

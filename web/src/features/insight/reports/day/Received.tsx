@@ -149,8 +149,8 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                       </span>
                       <span>
                         <Btn
-                          variant="ghost"
-                          small
+                          variant="outline"
+                          size="sm"
                           aria-label={`Open ${c.n}`}
                           onClick={() =>
                             navigate({ to: '/clients/$clientCode', params: { clientCode: c.n } })

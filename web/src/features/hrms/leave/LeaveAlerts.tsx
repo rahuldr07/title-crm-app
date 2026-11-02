@@ -53,7 +53,7 @@ export function LeaveAlerts({
             </div>
           </div>
           <div className="ba">
-            <Btn variant="ghost" small onClick={onPolicy}>
+            <Btn variant="outline" size="sm" onClick={onPolicy}>
               The policy
             </Btn>
           </div>

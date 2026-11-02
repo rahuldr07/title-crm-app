@@ -21,7 +21,7 @@ export function LoadFailed({
         icon="⚠"
         action={
           onRetry ? (
-            <Btn small onClick={onRetry}>
+            <Btn size="sm" onClick={onRetry}>
               Try again
             </Btn>
           ) : undefined

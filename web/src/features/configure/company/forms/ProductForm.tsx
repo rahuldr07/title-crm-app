@@ -46,7 +46,7 @@ export function ProductForm({
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>{product ? 'Save' : 'Add product'}</Btn>

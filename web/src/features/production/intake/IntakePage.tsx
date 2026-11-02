@@ -77,17 +77,17 @@ function MailCard({ m }: { m: MailItem }) {
             </Btn>
           ) : m.st === 'attach' && m.match ? (
             <Btn
-              variant="ghost"
+              variant="outline"
               onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: m.match! } })}
             >
               Attach to {m.match}
             </Btn>
           ) : (
-            <Btn variant="ghost" onClick={keep}>
+            <Btn variant="outline" onClick={keep}>
               Keep as duplicate
             </Btn>
           )}
-          <Btn variant="ghost" onClick={dismiss}>
+          <Btn variant="outline" onClick={dismiss}>
             Dismiss
           </Btn>
         </Inline>
@@ -108,7 +108,7 @@ function Intake() {
         sub={`Mail arriving at ${mailboxAddress(tenant.name)}`}
         actions={
           <>
-            <Btn variant="ghost" onClick={() => navigate({ to: '/integ' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/integ' })}>
               Mailbox settings
             </Btn>
             <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ Manual order</Btn>
@@ -132,7 +132,7 @@ function Intake() {
         mails.map((m) => <MailCard key={m.s} m={m} />)
       ) : (
         <Card>
-          <Empty icon="✓" action={<Btn small onClick={() => navigate({ to: '/orders/new' })}>Manual order</Btn>}>
+          <Empty icon="✓" action={<Btn size="sm" onClick={() => navigate({ to: '/orders/new' })}>Manual order</Btn>}>
             Nothing waiting. New mail to {mailboxAddress(tenant.name)} appears here.
           </Empty>
         </Card>

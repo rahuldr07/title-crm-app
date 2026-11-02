@@ -13,7 +13,7 @@ export function NotFound() {
 
   return (
     <>
-      <Btn variant="ghost" small className="mb-3.5" onClick={() => navigate({ to: `/${home}` })}>
+      <Btn variant="outline" size="sm" className="mb-3.5" onClick={() => navigate({ to: `/${home}` })}>
         ← Back to {homeLabel}
       </Btn>
       <PageHead
@@ -24,7 +24,7 @@ export function NotFound() {
         <Empty
           icon="·"
           action={
-            <Btn small onClick={() => navigate({ to: `/${home}` })}>
+            <Btn size="sm" onClick={() => navigate({ to: `/${home}` })}>
               Back to {homeLabel}
             </Btn>
           }

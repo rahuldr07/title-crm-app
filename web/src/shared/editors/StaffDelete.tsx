@@ -33,11 +33,11 @@ export function StaffDelete({
         </span>
       </Banner>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn
-          variant="danger"
+          variant="destructive"
           onClick={() => {
             onDone(removeStaff(me, id) ?? `${s.n} removed`)
           }}

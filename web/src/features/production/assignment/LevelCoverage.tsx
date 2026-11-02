@@ -40,10 +40,10 @@ function PillRow({
           {count} of {total}
         </span>
         <span className="ml-auto flex gap-1.5">
-          <Btn variant="ghost" small disabled={count === total} title={count === total ? 'Already all of them' : undefined} onClick={onAll}>
+          <Btn variant="outline" size="sm" disabled={count === total} why="Already all of them." onClick={onAll}>
             All
           </Btn>
-          <Btn variant="ghost" small disabled={count === 0} title={count === 0 ? 'Already none' : undefined} onClick={onNone}>
+          <Btn variant="outline" size="sm" disabled={count === 0} why="Already none." onClick={onNone}>
             None
           </Btn>
         </span>
@@ -144,19 +144,19 @@ export function LevelCoverage({
               ]}
             />
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               disabled={level.states === 'all'}
-              title={level.states === 'all' ? 'Already every state' : undefined}
+              why="Already every state."
               onClick={() => setCov(level.id, 'allstates')}
             >
               All
             </Btn>
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               disabled={!chosenStates.length}
-              title={!chosenStates.length ? 'Already none' : undefined}
+              why="Already none."
               onClick={() => setCov(level.id, 'nostates')}
             >
               None
@@ -221,8 +221,8 @@ export function LevelCoverage({
                     </span>
                   )}
                   <Btn
-                    variant="ghost"
-                    small
+                    variant="outline"
+                    size="sm"
                     title={`Add a county in ${stateName(st)}`}
                     onClick={() =>
                       openModal({
@@ -261,8 +261,8 @@ export function LevelCoverage({
         top={20}
         actions={
           <Btn
-            variant="ghost"
-            small
+            variant="outline"
+            size="sm"
             onClick={() => {
               const r = lv.remove(level.id)
               if (r.ok) return toast(`${level.n} removed`)

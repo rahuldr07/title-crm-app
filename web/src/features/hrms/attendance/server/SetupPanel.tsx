@@ -13,6 +13,7 @@ import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attend
 import { clockOk, minutesText } from '@/domain/attendance/attendance.map'
 import { settingsBody, settingsProblem, shiftBody, shiftProblem, siteBody, siteProblem, type SettingsInput, type ShiftInput, type SiteInput } from '@/domain/attendance/setup.map'
 import type { WireSettings, WireShift, WireSite } from '@/domain/attendance/attendance.api'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 function Form({ fault, children, onCancel, onSend, label }: { fault: string | null; children: React.ReactNode; onCancel: () => void; onSend: () => void; label: string }) {
   const busy = useAttendanceWritesPending()
@@ -27,10 +28,10 @@ function Form({ fault, children, onCancel, onSend, label }: { fault: string | nu
       ) : null}
       {children}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={busy}>
+        <Btn submit busy={busy}>
           {label}
         </Btn>
       </FormActions>
@@ -162,7 +163,7 @@ export function SetupPanel() {
   return (
     <>
       <Card>
-        <CardHead title="Office sites" actions={<Btn small disabled={!!refused} title={refused ?? undefined} onClick={() => edit('Add a site', <SiteForm site={null} onDone={done} onCancel={closeModal} />)}>＋ Add site</Btn>} />
+        <CardHead title="Office sites" actions={<Btn size="sm" {...blockedBy(refused)} onClick={() => edit('Add a site', <SiteForm site={null} onDone={done} onCancel={closeModal} />)}>＋ Add site</Btn>} />
         {book.sites.length ? (
           <Rows bare>
             {book.sites.map((s) => (
@@ -172,10 +173,10 @@ export function SetupPanel() {
                 detail={`${s.latitude}, ${s.longitude} · ${s.radius_metres} m`}
                 right={
                   <span className="flex gap-2">
-                    <Btn small variant="ghost" disabled={!!refused} onClick={() => edit('Edit site', <SiteForm site={s} onDone={done} onCancel={closeModal} />)}>
+                    <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit('Edit site', <SiteForm site={s} onDone={done} onCancel={closeModal} />)}>
                       Edit
                     </Btn>
-                    <Btn small variant="ghost" disabled={!!refused || busy} onClick={() => void writes.removeSite(s.id).then((o) => toast(o.error ?? `${s.name} removed`))}>
+                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => void writes.removeSite(s.id).then((o) => toast(o.error ?? `${s.name} removed`))}>
                       Remove
                     </Btn>
                   </span>
@@ -189,7 +190,7 @@ export function SetupPanel() {
       </Card>
 
       <Card top={16}>
-        <CardHead title="Shifts" actions={<Btn small disabled={!!refused} title={refused ?? undefined} onClick={() => edit('Add a shift', <ShiftForm shift={null} onDone={done} onCancel={closeModal} />)}>＋ Add shift</Btn>} />
+        <CardHead title="Shifts" actions={<Btn size="sm" {...blockedBy(refused)} onClick={() => edit('Add a shift', <ShiftForm shift={null} onDone={done} onCancel={closeModal} />)}>＋ Add shift</Btn>} />
         {book.shifts.length ? (
           <Rows bare>
             {book.shifts.map((s) => (
@@ -199,10 +200,10 @@ export function SetupPanel() {
                 detail={`${s.starts_at} to ${s.ends_at} ${zoneLabel()} · ${minutesText(s.duration_minutes)}${s.crosses_midnight ? ' · crosses midnight' : ''}`}
                 right={
                   <span className="flex gap-2">
-                    <Btn small variant="ghost" disabled={!!refused} onClick={() => edit('Edit shift', <ShiftForm shift={s} onDone={done} onCancel={closeModal} />)}>
+                    <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit('Edit shift', <ShiftForm shift={s} onDone={done} onCancel={closeModal} />)}>
                       Edit
                     </Btn>
-                    <Btn small variant="ghost" disabled={!!refused || busy} onClick={() => void writes.retireShift(s.id).then((o) => toast(o.error ?? `${s.name} retired`))}>
+                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => void writes.retireShift(s.id).then((o) => toast(o.error ?? `${s.name} retired`))}>
                       Retire
                     </Btn>
                   </span>
@@ -219,7 +220,7 @@ export function SetupPanel() {
         <CardHead
           title="Rules"
           actions={
-            <Btn small disabled={!!refused || !book.settings} title={refused ?? undefined} onClick={() => book.settings && edit('Attendance rules', <SettingsForm now={book.settings} onDone={done} onCancel={closeModal} />)}>
+            <Btn size="sm" {...blockedBy(refused, !book.settings && 'The attendance rules have not loaded yet.')} onClick={() => book.settings && edit('Attendance rules', <SettingsForm now={book.settings} onDone={done} onCancel={closeModal} />)}>
               Change
             </Btn>
           }

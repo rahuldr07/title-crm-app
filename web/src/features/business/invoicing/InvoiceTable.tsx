@@ -70,11 +70,11 @@ export function InvoiceTable({
                 },
             {
               raw: !i.sent ? (
-                <Btn small variant="ghost" onClick={() => onSend(i)}>
+                <Btn size="sm" variant="outline" onClick={() => onSend(i)}>
                   Send
                 </Btn>
               ) : bal > 0 ? (
-                <Btn small variant="ghost" onClick={() => onPay(i)}>
+                <Btn size="sm" variant="outline" onClick={() => onPay(i)}>
                   Record payment
                 </Btn>
               ) : null,
@@ -84,7 +84,7 @@ export function InvoiceTable({
       })}
       emptyText={`No invoices match ${scope}. Clear the filters, or pick another client or month in the grid above.`}
       emptyAction={
-        <Btn small variant="ghost" onClick={onClear}>
+        <Btn size="sm" variant="outline" onClick={onClear}>
           Clear filters
         </Btn>
       }

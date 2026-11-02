@@ -3,13 +3,11 @@ import type { ControllerRenderProps } from 'react-hook-form'
 import { cn } from '@/shared/lib/cn'
 import { FieldContext } from './fieldContext'
 import { nameOf, type Named } from './naming'
-import { Checkbox as CheckboxBox } from './primitives/checkbox'
 import { Input as InputBox } from './primitives/input'
 import { Select as SelectRoot, SelectContent, SelectItem, SelectTrigger } from './primitives/select'
-import { Switch as SwitchBox } from './primitives/switch'
 import { Textarea as TextareaBox } from './primitives/textarea'
 
-type Own<P> = Omit<P, 'aria-label' | 'aria-labelledby' | 'aria-invalid' | 'className' | 'type'> & { 'aria-invalid'?: boolean }
+type Own<P> = Omit<P, 'aria-label' | 'aria-labelledby' | 'aria-invalid' | 'className' | 'type' | 'prefix'> & { 'aria-invalid'?: boolean }
 
 type TextType = 'text' | 'email' | 'password' | 'search' | 'number' | 'tel' | 'color' | 'range' | 'date' | 'time'
 
@@ -18,8 +16,13 @@ export type InputProps = Own<ComponentProps<'input'>> &
     type?: TextType
     mono?: boolean
     bare?: boolean
+    zone?: 'ET' | 'IST'
+    prefix?: ReactNode
+    suffix?: ReactNode
     className?: string
   }
+
+const ZONES = { ET: 'Eastern Time', IST: 'India Standard Time' }
 
 export function useName(
   named: { label?: string | undefined; field?: boolean | undefined },
@@ -40,9 +43,36 @@ const wired = (c: ControllerRenderProps | undefined) =>
 
 export const monoFace = 'font-mono tabular-nums'
 
-export function Input({ label, field, mono, bare, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: InputProps) {
+export function Input({
+  label,
+  field,
+  mono,
+  bare,
+  zone,
+  prefix,
+  suffix,
+  className,
+  id,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
+  ...rest
+}: InputProps) {
   const name = useName({ label, field }, id, describedBy, invalid)
   const bound = wired(useBound(field, rest))
+  if (zone || prefix || suffix) {
+    return (
+      <div className={cn('tf-input-group', className)}>
+        {prefix ? <span className="tf-input-group__addon">{prefix}</span> : null}
+        <input className={mono ? monoFace : undefined} {...rest} {...bound} {...name} />
+        {suffix ? <span className="tf-input-group__addon">{suffix}</span> : null}
+        {zone ? (
+          <abbr className="tf-zone" title={ZONES[zone]}>
+            {zone}
+          </abbr>
+        ) : null}
+      </div>
+    )
+  }
   const look = cn(mono && monoFace, className) || undefined
   return bare ? <input className={look} {...rest} {...bound} {...name} /> : <InputBox className={look} {...rest} {...bound} {...name} />
 }
@@ -117,21 +147,23 @@ export function Select<T extends string>({
 
 export type CheckProps = Own<ComponentProps<'input'>> & Named & { className?: string }
 
-type CheckboxProps = Own<Omit<ComponentProps<typeof CheckboxBox>, 'checked' | 'onChange' | 'onCheckedChange'>> &
+type CheckboxProps = Own<Omit<ComponentProps<'input'>, 'checked' | 'onChange'>> &
   Named & {
     checked?: boolean
     onChange?: (e: { target: { checked: boolean } }) => void
     className?: string
   }
 
-export function Checkbox({ label, field, checked, onChange, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: CheckboxProps) {
+export function Checkbox({ label, field, checked, onChange, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: CheckboxProps) {
   const name = useName({ label, field }, id, describedBy, invalid)
   const bound = useBound(field, { value: checked, onChange })
   const own = bound ? { checked: bound.value === true, onBlur: bound.onBlur, ref: bound.ref } : checked === undefined ? {} : { checked }
   return (
-    <CheckboxBox
+    <input
+      type="checkbox"
+      className={cn('tf-check', className)}
       {...own}
-      onCheckedChange={(c) => (bound ? bound.onChange(c === true) : onChange?.({ target: { checked: c === true } }))}
+      onChange={(e) => (bound ? bound.onChange(e.target.checked) : onChange?.({ target: { checked: e.target.checked } }))}
       {...rest}
       {...name}
     />
@@ -139,10 +171,10 @@ export function Checkbox({ label, field, checked, onChange, id, 'aria-describedb
 }
 
 export function Switch({ label, field, checked, onChange }: Named & { checked: boolean; onChange: (on: boolean) => void }) {
-  return <SwitchBox checked={checked} onCheckedChange={onChange} {...useName({ label, field })} />
+  return <input type="checkbox" role="switch" className="tf-switch" checked={checked} onChange={(e) => onChange(e.target.checked)} {...useName({ label, field })} />
 }
 
 export function Radio({ label, field, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: CheckProps) {
   const name = useName({ label, field }, id, describedBy, invalid)
-  return <input type="radio" className={className} {...rest} {...name} />
+  return <input type="radio" className={cn('tf-radio', className)} {...rest} {...name} />
 }

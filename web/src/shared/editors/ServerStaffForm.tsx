@@ -14,6 +14,7 @@ import { useStaff, findPerson } from '@/domain/people/roster'
 import { departmentIds, useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffServer'
 import { staffRefusal, useStaffBook } from '@/domain/people/staffBook'
 import { departmentsToSend, serverStaffSchema, staffBodyFrom } from './serverStaffSchema'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefined; onCancel: () => void; onDone: (message: string) => void }) {
   const staff = useStaff()
@@ -143,10 +144,10 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
       </Fields>
 
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={!!refused || pending}>
+        <Btn submit {...blockedBy(refused)} busy={pending}>
           {id ? 'Save changes' : 'Add staff'}
         </Btn>
       </FormActions>

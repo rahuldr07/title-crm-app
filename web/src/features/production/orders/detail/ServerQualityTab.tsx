@@ -127,17 +127,17 @@ function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: R
           <Scores draft={draft} set={setDraft} label={person ? who(person, me) : title} />
           <div className="sd">{isDefectDraft(draft, defectAt) ? `This will count as a defect. ${defectLine(defectAt)}` : defectLine(defectAt)}</div>
           <Inline gap={9}>
-            <Btn disabled={pending} onClick={() => void submit()}>
+            <Btn busy={pending} onClick={() => void submit()}>
               {rating ? 'Save the new rating' : 'Save rating'}
             </Btn>
-            <Btn variant="ghost" onClick={() => setEditing(false)}>
+            <Btn variant="outline" onClick={() => setEditing(false)}>
               Cancel
             </Btn>
           </Inline>
         </>
       ) : !off ? (
         <Inline gap={9}>
-          <Btn variant={rating ? 'ghost' : 'primary'} small={!!rating} onClick={open}>
+          <Btn variant={rating ? 'outline' : 'primary'} size={rating ? 'sm' : undefined} onClick={open}>
             {rating ? 'Change the rating' : `Rate ${title}`}
           </Btn>
         </Inline>

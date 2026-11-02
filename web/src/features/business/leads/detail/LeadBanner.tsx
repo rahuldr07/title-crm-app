@@ -25,7 +25,7 @@ export function LeadBanner({
         This lead stays here as the history of how it was won.
       </div>
       <div className="ba">
-        <Btn small onClick={onClient}>
+        <Btn size="sm" onClick={onClient}>
           {lead.client ? 'Open client' : 'Create client'}
         </Btn>
       </div>
@@ -53,7 +53,7 @@ export function LeadBanner({
       </div>
       {lead.flag ? (
         <div className="ba">
-          <Btn variant="ghost" small onClick={onToggleFlag}>
+          <Btn variant="outline" size="sm" onClick={onToggleFlag}>
             Clear flag
           </Btn>
         </div>

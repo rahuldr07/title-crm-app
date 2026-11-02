@@ -208,7 +208,7 @@ export function ByDepartment({
 
   return (
     <>
-      <Btn variant="ghost" small className="mb-3.5" onClick={() => setSel('all')}>
+      <Btn variant="outline" size="sm" className="mb-3.5" onClick={() => setSel('all')}>
         ← All departments
       </Btn>
       <EmbedHead

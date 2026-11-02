@@ -19,8 +19,8 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
             <b className="text-body">{c.n}</b>
             {c.main ? <Chip kind="b">Main</Chip> : null}
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               className="ml-auto py-1 px-2"
               onClick={() => onEdit(i)}
             >
@@ -43,8 +43,8 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
         </div>
       ))}
       <Btn
-        variant="ghost"
-        small
+        variant="outline"
+        size="sm"
         className="w-full mt-3"
         onClick={() => onEdit(-1)}
       >

@@ -10,6 +10,7 @@ import { freshName, isDuplicateName } from '@/shared/lib/forms'
 import { staffRefusal, useStaffBook } from '@/domain/people/staffBook'
 import { useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffServer'
 import { useStepUp } from './StepUp'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const schema = (taken: (name: string) => boolean) =>
   z.object({
@@ -57,15 +58,15 @@ export function ServerRoleForm({ id, onCancel, onDone, onRemove }: { id?: string
         What a role can do is changed through a reviewed permission change, not from this form.
       </Note>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         {id && !r?.built_in ? (
-          <Btn variant="danger" onClick={() => onRemove(id)}>
+          <Btn variant="destructive" onClick={() => onRemove(id)}>
             Remove
           </Btn>
         ) : null}
-        <Btn submit disabled={!!refused || pending}>
+        <Btn submit {...blockedBy(refused)} busy={pending}>
           {id ? 'Save role' : 'Add role'}
         </Btn>
       </FormActions>
@@ -99,10 +100,10 @@ export function ServerRoleDelete({ id, onCancel, onDone }: { id: string; onCance
         {r.members ? `${r.members} ${r.members === 1 ? 'person holds' : 'people hold'} ${r.name}. They move to the default role.` : 'Nobody holds it.'}
       </p>
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn variant="danger" disabled={!!refused} title={refused ?? undefined} onClick={() => void remove()}>
+        <Btn variant="destructive" {...blockedBy(refused)} onClick={() => void remove()}>
           Remove {r.name}
         </Btn>
       </FormActions>

@@ -23,7 +23,7 @@ export function RequireCap({ cap, children }: { cap: string; children: ReactNode
         <Empty
           icon="⊘"
           action={
-            <Btn small onClick={() => navigate({ to: `/${home}` })}>
+            <Btn size="sm" onClick={() => navigate({ to: `/${home}` })}>
               Back to where you were
             </Btn>
           }

@@ -114,14 +114,14 @@ function Messages({ go }: { go: (route: string) => void }) {
           </Rows>
           {list.hasNextPage ? (
             <Note top={10}>
-              <Btn variant="ghost" small disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+              <Btn variant="outline" size="sm" busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
                 Older messages
               </Btn>
             </Note>
           ) : null}
           <Note size="label" top={12}>
             {unread ? `${unread} unread. ` : 'Everything is read. '}
-            <Btn variant="ghost" small disabled={busy || !unread} onClick={() => void writes.readAll().then((o) => setFault(o.error))}>
+            <Btn variant="outline" size="sm" busy={busy} disabled={!unread} why="Nothing is unread." onClick={() => void writes.readAll().then((o) => setFault(o.error))}>
               Mark all read
             </Btn>
           </Note>

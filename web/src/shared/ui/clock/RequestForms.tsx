@@ -33,10 +33,10 @@ function Shell({ fault, children, onCancel, onSend, send }: { fault: string | nu
       ) : null}
       {children}
       <FormActions>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit disabled={busy}>
+        <Btn submit busy={busy}>
           {send}
         </Btn>
       </FormActions>

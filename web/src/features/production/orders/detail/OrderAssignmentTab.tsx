@@ -12,6 +12,7 @@ import type { Assignments, Person } from '@/data/types'
 import { whoName, findPerson } from '@/domain/people/roster'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
 import { labelOf } from '@/shared/lib/format'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 interface Props {
   assign: Assignments
@@ -30,16 +31,11 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
         <CardHead
           title="Who owns each stage"
           actions={
-            <Btn variant="ghost" small disabled={!!locked} aria-describedby={locked ? 'asg-locked' : undefined} onClick={onAssignAll}>
+            <Btn variant="outline" size="sm" {...blockedBy(locked)} onClick={onAssignAll}>
               Assign all
             </Btn>
           }
         />
-        {locked ? (
-          <p id="asg-locked" className="gr cb text-small m-0">
-            {locked}
-          </p>
-        ) : null}
         <Rows bare>
           {STAGES.map((s) => {
             const a = assign[s]

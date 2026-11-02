@@ -124,8 +124,8 @@ function NewLead() {
           </div>
           <div className="ba">
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               onClick={() =>
                 navigate({ to: '/clients/$clientCode', params: { clientCode: dupeClient.n } })
               }
@@ -144,8 +144,8 @@ function NewLead() {
           </div>
           <div className="ba">
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               onClick={() => navigate({ to: '/leads/$leadId', params: { leadId: dupeLead.id } })}
             >
               Open it
@@ -163,8 +163,8 @@ function NewLead() {
           </div>
           <div className="ba">
             <Btn
-              variant="ghost"
-              small
+              variant="outline"
+              size="sm"
               onClick={() => navigate({ to: '/leads/$leadId', params: { leadId: dupeMail.id } })}
             >
               Open it
@@ -310,7 +310,7 @@ function NewLead() {
               Add lead
             </Btn>
             <Btn
-              variant="ghost"
+              variant="outline"
               className="w-full mt-2"
               onClick={() => navigate({ to: '/leads' })}
             >

@@ -7,6 +7,7 @@ import { bookRefusal, useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import { ProductForm } from '@/features/configure/company/forms/ProductForm'
 import type { WireProduct } from '@/domain/clients/clients.api'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function ProductsCard() {
   const { products, caps } = useBook()
@@ -41,7 +42,7 @@ export function ProductsCard() {
       <CardHead
         title="Products"
         actions={
-          <Btn small disabled={bookRefusal('manageClients', 'clients.manage', 'Changing a product') !== null} onClick={() => edit()}>
+          <Btn size="sm" {...blockedBy(bookRefusal('manageClients', 'clients.manage', 'Changing a product'))} onClick={() => edit()}>
             ＋ Add product
           </Btn>
         }
@@ -65,10 +66,10 @@ export function ProductsCard() {
             {
               raw: (
                 <>
-                  <Btn variant="ghost" small disabled={!caps.manageClients} onClick={() => edit(p)}>
+                  <Btn variant="outline" size="sm" disabled={!caps.manageClients} why="Changing a product needs the “clients.manage” capability. Ask an admin to grant it." onClick={() => edit(p)}>
                     Rename
                   </Btn>{' '}
-                  <Btn variant="ghost" small disabled={!caps.manageClients} onClick={() => void toggle(p)}>
+                  <Btn variant="outline" size="sm" disabled={!caps.manageClients} why="Changing a product needs the “clients.manage” capability. Ask an admin to grant it." onClick={() => void toggle(p)}>
                     {p.active ? 'Switch off' : 'Switch on'}
                   </Btn>
                 </>

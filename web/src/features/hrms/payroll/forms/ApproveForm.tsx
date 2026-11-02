@@ -49,7 +49,7 @@ export function ApproveForm({
       </Field>
       <FormAlert alert={alert} margin={0} />
       <div className="mf mt-4" onMouseDown={(e) => e.preventDefault()}>
-        <Btn variant="ghost" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit>Approve</Btn>

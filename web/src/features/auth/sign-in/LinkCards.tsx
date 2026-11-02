@@ -80,7 +80,7 @@ export function ExpiredCard({
       <p className="si-sub">It was already used, or its time ran out. Links work once.</p>
       <FormAlert alert={alert} title="Could not send a new link" margin={0} />
       {state.renewable && renew ? (
-        <Press className="si-submit" label="Email me a new invitation" disabled={busy} onClick={renew}>
+        <Press className="si-submit" label="Email me a new invitation" busy={busy} onClick={renew}>
           {busy ? <span className="si-spin" aria-hidden="true" /> : null}
           {busy ? 'Sending…' : 'Email me a new invitation'}
         </Press>
@@ -180,7 +180,7 @@ export function NewPasswordForm({
         <Meter password={typed} />
         <Secret id="si-confirm" name="confirm" label="Confirm password" auto="new-password" placeholder="Type it again" />
         <FormAlert alert={alert} title="Could not save your password" margin={0} />
-        <Press submit className="si-submit" label={busy ? 'Saving…' : action} disabled={busy}>
+        <Press submit className="si-submit" label={busy ? 'Saving…' : action} busy={busy}>
           {busy ? <span className="si-spin" aria-hidden="true" /> : null}
           {busy ? 'Saving…' : action}
           {busy ? null : <ArrowIcon />}
@@ -216,7 +216,7 @@ export function RecoveryForm({ submit }: { submit: (current: string, password: s
         <Meter password={typed} />
         <Secret id="si-confirm" name="confirm" label="Confirm password" auto="new-password" placeholder="Type it again" />
         <FormAlert alert={alert} title="Could not recover your account" margin={0} />
-        <Press submit className="si-submit" label={busy ? 'Saving…' : 'Recover account'} disabled={busy}>
+        <Press submit className="si-submit" label={busy ? 'Saving…' : 'Recover account'} busy={busy}>
           {busy ? <span className="si-spin" aria-hidden="true" /> : null}
           {busy ? 'Saving…' : 'Recover account'}
           {busy ? null : <ArrowIcon />}

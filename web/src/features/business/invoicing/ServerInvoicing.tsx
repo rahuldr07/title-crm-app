@@ -22,6 +22,7 @@ import { NO_FILTER, STATUS_LABEL, actionsFor, cellOf, filterInvoices, groupUnbil
 import type { WireInvoice } from '@/domain/invoices/invoices.api'
 import { InvoiceDetailModal } from './ServerInvoiceDetail'
 import { CreditForm, DraftForm, IssueForm, PayForm, VoidForm } from './ServerInvoiceForms'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const TABS = ['Invoices', 'Unbilled', 'Client × month'] as const
 type Tab = (typeof TABS)[number]
@@ -85,10 +86,10 @@ export function ServerInvoicing() {
         sub="Raised from delivered orders. Every figure comes from the server and is exact to the cent."
         actions={
           <>
-            <Btn variant="ghost" onClick={() => void exportCsv()} disabled={pending || unread.includes('invoices')}>
+            <Btn variant="outline" onClick={() => void exportCsv()} busy={pending} disabled={unread.includes('invoices')} why="The invoice list has not loaded yet.">
               Export CSV
             </Btn>
-            <Btn onClick={() => newDraft()} disabled={!!manage || pending} title={manage ?? undefined}>
+            <Btn onClick={() => newDraft()} {...blockedBy(manage)} busy={pending}>
               New draft
             </Btn>
           </>
@@ -138,7 +139,7 @@ export function ServerInvoicing() {
               ))}
               {filter !== NO_FILTER && (filter.client !== 'all' || filter.month !== 'all' || filter.status !== 'all') ? (
                 <div className="sp">
-                  <Btn variant="ghost" small onClick={() => setFilter(NO_FILTER)}>
+                  <Btn variant="outline" size="sm" onClick={() => setFilter(NO_FILTER)}>
                     Clear filters
                   </Btn>
                 </div>
@@ -180,7 +181,7 @@ export function ServerInvoicing() {
                       { v: label, chip: kind },
                       {
                         raw: (
-                          <Btn small variant="ghost" aria-label={`Open ${invoiceName(i)}`} onClick={(e) => { e.stopPropagation(); open(i) }}>
+                          <Btn size="sm" variant="outline" aria-label={`Open ${invoiceName(i)}`} onClick={(e) => { e.stopPropagation(); open(i) }}>
                             Open
                           </Btn>
                         ),
@@ -216,7 +217,7 @@ export function ServerInvoicing() {
                         {m.orders.length} order{m.orders.length === 1 ? '' : 's'} · <span className="mono">{usd(m.total)}</span>
                       </span>
                       {!g.everyOrder ? (
-                        <Btn small className="ml-auto" disabled={!!manage || pending} title={manage ?? undefined} onClick={() => newDraft(g.clientId, m.month)}>
+                        <Btn size="sm" className="ml-auto" {...blockedBy(manage)} busy={pending} onClick={() => newDraft(g.clientId, m.month)}>
                           Draft {m.month}
                         </Btn>
                       ) : null}
@@ -228,7 +229,7 @@ export function ServerInvoicing() {
                           <span className="gr">{o.client_file_number ?? ''}</span>
                           <span className="mono ml-auto">{usd(o.fee)}</span>
                           {g.everyOrder ? (
-                            <Btn small variant="ghost" disabled={!!manage || pending} title={manage ?? undefined} onClick={() => newDraft(g.clientId, undefined, o.order_id)}>
+                            <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={pending} onClick={() => newDraft(g.clientId, undefined, o.order_id)}>
                               Invoice this order
                             </Btn>
                           ) : null}

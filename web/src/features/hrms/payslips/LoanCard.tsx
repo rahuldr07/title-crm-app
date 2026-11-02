@@ -43,8 +43,8 @@ export function LoanCard({ personId }: { personId: string }) {
                       : 'Nothing due next run'}
                 </span>
                 <Btn
-                  variant="ghost"
-                  small
+                  variant="outline"
+                  size="sm"
                   onClick={() =>
                     go({ to: '/loans/$loanId', params: { loanId: loan.id }, search: { tab: 'Schedule' } })
                   }
