@@ -166,6 +166,38 @@
   font-style: normal;
   font-display: swap;
 }
+@font-face {
+  font-family: 'Manrope';
+  src: url('./fonts/Manrope-Rupee.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./fonts/IBMPlexMono-400-Rupee.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./fonts/IBMPlexMono-500-Rupee.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./fonts/IBMPlexMono-600-Rupee.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
 
 @font-face {
   font-family: 'Manrope Fallback';
@@ -1827,7 +1859,11 @@ body.dark .skip {
   body.dark {
     --bg: #fff;
     --card: #fff;
-    --ink: #0f172a;
+    --background: #fff;
+    --foreground: #0f172a;
+    --card-foreground: #0f172a;
+    --popover-foreground: #0f172a;
+    --muted-foreground: #0f172a;
     --hair: #d8dde6;
     --hair2: #d6dbe5;
     --badline: #f3cfcf;

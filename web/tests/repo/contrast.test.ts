@@ -55,3 +55,16 @@ describe.each([
     expect(ratio(vars[fg]!, vars[bg]!)).toBeGreaterThanOrEqual(min)
   })
 })
+
+describe('print', () => {
+  it('sets dark text on white even from dark mode', () => {
+    const index = readFileSync(join(process.cwd(), 'src/styles/index.css'), 'utf8')
+    const at = index.indexOf('@media print')
+    const print = index.slice(at, index.indexOf('\n  }', at))
+    const vars = Object.fromEntries([...print.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]))
+    expect(vars['--background']).toBe('#fff')
+    for (const k of ['--foreground', '--card-foreground', '--popover-foreground']) {
+      expect(ratio(vars[k]!, '#ffffff')).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+})
