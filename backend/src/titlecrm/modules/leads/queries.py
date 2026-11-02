@@ -1,4 +1,3 @@
-from collections import Counter
 from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
@@ -111,8 +110,6 @@ class FollowUps:
 
 
 async def follow_ups_by_owner(ctx: RequestContext) -> list[FollowUps]:
-    rows = list(await ctx.db.scalars(select(Lead).where(Lead.status.not_in(rules.CLOSED))))
-    counted: Counter[UUID | None] = Counter(
-        s.owner_id for s in await present_many(ctx, rows) if s.needs_follow_up
-    )
-    return [FollowUps(owner, count) for owner, count in counted.items()]
+    query = select(Lead.owner_id, func.count()).where(await _needs_follow_up(ctx))
+    rows = await ctx.db.execute(query.group_by(Lead.owner_id))
+    return [FollowUps(owner, count) for owner, count in rows.tuples()]

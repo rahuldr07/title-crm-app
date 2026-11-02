@@ -1,4 +1,5 @@
 import asyncio
+from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -232,7 +233,7 @@ async def test_staleness_and_follow_up_are_computed_at_read_time(
     fresh = make(http, "Fresh Co")
     flagged = make(http, "Flagged Co", flagged=True)
     resting = make(http, "Resting Co", status="not_now")
-    due = make(http, "Due Co", next_follow_up_on="2020-01-01")
+    due = make(http, "Due Co", next_follow_up_on="2020-01-01", owner_id=str(PEOPLE[tenant]))
     base = datetime.now(UTC)
 
     async def read(days: int) -> dict[str, Any]:
@@ -247,7 +248,11 @@ async def test_staleness_and_follow_up_are_computed_at_read_time(
             shown = await queries.leads(scoped, LeadFilter())
             count = await queries.follow_up_count(scoped)
             due = await queries.leads(scoped, LeadFilter(needs_follow_up=True))
+            owners = await queries.follow_ups_by_owner(scoped)
         assert {s.id for s in due} == {s.id for s in shown if s.needs_follow_up}
+        assert {f.owner_id: f.count for f in owners} == Counter(
+            s.owner_id for s in shown if s.needs_follow_up
+        )
         return {s.company_name: s for s in shown} | {"count": count.count}
 
     now = await read(0)
