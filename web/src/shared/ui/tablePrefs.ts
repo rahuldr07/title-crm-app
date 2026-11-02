@@ -5,6 +5,7 @@ export type Density = 'comfortable' | 'compact'
 type Shown = Record<string, boolean>
 
 interface TablePrefs {
+  density: Density | undefined
   columns: Record<string, Shown>
 }
 
@@ -17,10 +18,11 @@ function saved(): TablePrefs {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     const read = isRecord(raw) ? raw : {}
     return {
+      density: read.density === 'compact' || read.density === 'comfortable' ? read.density : undefined,
       columns: isRecord(read.columns) ? (read.columns as Record<string, Shown>) : {},
     }
   } catch {
-    return { columns: {} }
+    return { density: undefined, columns: {} }
   }
 }
 
@@ -35,6 +37,8 @@ prefs.subscribe(() => {
 })
 
 export const useTablePrefs = () => useStore(prefs)
+
+export const setDensity = (density: Density) => prefs.update((p) => ({ ...p, density }))
 
 export const setShown = (table: string, shown: Shown) =>
   prefs.update((p) => ({ ...p, columns: { ...p.columns, [table]: shown } }))

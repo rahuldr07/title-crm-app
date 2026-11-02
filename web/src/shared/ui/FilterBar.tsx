@@ -1,9 +1,10 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import { statusGlyph } from '@/domain/orders/statusGlyph'
-import { FLOW, WAITING, type StageCount } from '@/domain/orders/stageCounts'
+import type { StageCount } from '@/domain/orders/stageCounts'
 import { cn } from '@/shared/lib/cn'
 import { Btn, LinkButton } from './Button'
+import { setDensity, useTablePrefs, type Density } from './tablePrefs'
 import { StatusMark } from './Chip'
 import { Input } from './Controls'
 import {
@@ -11,6 +12,9 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './primitives/dropdown-menu'
 
@@ -27,30 +31,40 @@ interface ColumnChoice {
   toggle: (shown: boolean) => void
 }
 
-export function ColumnMenu({ columns }: { columns: ColumnChoice[] }) {
-  if (!columns.length) return null
+export function ViewMenu({ columns, density }: { columns: ColumnChoice[]; density: Density }) {
+  const prefs = useTablePrefs()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <LinkButton label="Choose columns" className="gap-1 font-semibold text-brand">
-          Columns
+        <LinkButton label="View: density and columns" className="gap-1 font-semibold text-brand">
+          View
           <svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
             <path d="m1 1 4 4 4-4" />
           </svg>
         </LinkButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuLabel>Columns</DropdownMenuLabel>
-        {columns.map((c) => (
-          <DropdownMenuCheckboxItem
-            key={c.id}
-            checked={c.shown}
-            onCheckedChange={(on) => c.toggle(on === true)}
-            onSelect={(e) => e.preventDefault()}
-          >
-            {c.label}
-          </DropdownMenuCheckboxItem>
-        ))}
+        <DropdownMenuLabel>Density</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={prefs.density ?? density} onValueChange={(v) => setDensity(v === 'compact' ? 'compact' : 'comfortable')}>
+          <DropdownMenuRadioItem value="comfortable">Comfortable</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="compact">Compact</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        {columns.length ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Columns</DropdownMenuLabel>
+            {columns.map((c) => (
+              <DropdownMenuCheckboxItem
+                key={c.id}
+                checked={c.shown}
+                onCheckedChange={(on) => c.toggle(on === true)}
+                onSelect={(e) => e.preventDefault()}
+              >
+                {c.label}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -67,7 +81,6 @@ export function StagePipeline({
 }) {
   const statuses = useStatuses()
   const map = Object.fromEntries(statuses)
-  const by = (code: string) => counts.find((c) => c.code === code) ?? { code, n: 0, late: 0 }
   const tile = ({ code, n, late }: StageCount) => {
     const on = chosen.includes(code)
     const off = n === 0 && !on
@@ -95,16 +108,18 @@ export function StagePipeline({
       </button>
     )
   }
-  const waitOn = WAITING.filter((c) => by(c).n || chosen.includes(c))
-  const waitOff = WAITING.filter((c) => !waitOn.includes(c))
+  const flow = counts.filter((c) => !c.wait)
+  const waiting = counts.filter((c) => c.wait)
+  const waitOn = waiting.filter((c) => c.n || chosen.includes(c.code))
+  const waitOff = waiting.filter((c) => !waitOn.includes(c))
   return (
     <>
       <div className="tf-pipe" role="group" aria-label="Filter by stage">
         <div className="tf-pipe__group">
           <span className="tf-pipe__label">In production</span>
           <div className="tf-pipe__row">
-            {FLOW.map((c, i) => (
-              <Fragment key={c}>
+            {flow.map((c, i) => (
+              <Fragment key={c.code}>
                 {i ? (
                   <span className="tf-pipe__arrow" aria-hidden="true">
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -112,7 +127,7 @@ export function StagePipeline({
                     </svg>
                   </span>
                 ) : null}
-                {tile(by(c))}
+                {tile(c)}
               </Fragment>
             ))}
           </div>
@@ -120,21 +135,21 @@ export function StagePipeline({
         <div className="tf-pipe__group">
           <span className="tf-pipe__label">Waiting</span>
           <div className="tf-pipe__row">
-            {waitOn.map((c) => tile(by(c)))}
+            {waitOn.map(tile)}
             {waitOff.length ? (
-              <span className="tf-pipe__rest">{waitOff.map((c) => statusName(c, statuses)).join(', ')}: none</span>
+              <span className="tf-pipe__rest">{waitOff.map((c) => statusName(c.code, statuses)).join(', ')}: none</span>
             ) : null}
           </div>
         </div>
       </div>
       <div className="tf-pipe-share" aria-hidden="true">
-        {[...FLOW, ...WAITING]
-          .filter((c) => by(c).n)
+        {counts
+          .filter((c) => c.n)
           .map((c) => (
             <i
-              key={c}
-              style={{ '--c': statusColour(c, statuses), flex: by(c).n } as CSSProperties}
-              title={`${statusName(c, statuses)} ${by(c).n}`}
+              key={c.code}
+              style={{ '--c': statusColour(c.code, statuses), flex: c.n } as CSSProperties}
+              title={`${statusName(c.code, statuses)} ${c.n}`}
             />
           ))}
       </div>
@@ -190,7 +205,7 @@ export function FilterBar({
         <div className="tf-filterbar__summary" aria-live="polite">
           <span>{summary}</span>
           {onClear ? <LinkButton onClick={onClear}>Clear all</LinkButton> : null}
-          {onClear && onSave ? (
+          {onSave ? (
             <Btn variant="ghost" size="sm" onClick={onSave}>
               Save as view
             </Btn>

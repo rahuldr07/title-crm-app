@@ -22,7 +22,7 @@ import { Btn, Pill } from './Button'
 import { Pager } from './Pager'
 import { pressable } from './pressable'
 import { SkeletonText } from './Skeleton'
-import { ColumnMenu, FilterBar } from './FilterBar'
+import { FilterBar, ViewMenu } from './FilterBar'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { setShown, useTablePrefs, type Density } from './tablePrefs'
 
@@ -225,7 +225,7 @@ export function DataTable({
   const shownCols = table.getVisibleLeafColumns().map((c) => ({ c, i: columns.findIndex((x) => x.id === c.id) }))
   const pageRows = table.getRowModel().rows
   const matched = table.getFilteredRowModel().rows.length
-  const compact = density === 'compact'
+  const compact = (prefs.density ?? density) === 'compact'
 
   const den =
     active === 'all' ? (total ?? rows.length) : (pills?.find((p) => p.key === active)?.count ?? byPill.length)
@@ -243,18 +243,21 @@ export function DataTable({
   const label = pills?.find((p) => p.key === active)?.label
   const said = [...(label && active !== 'all' ? [label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
 
-  const rowClass = cn('trow', compact && 'py-1.5')
-  const pin = 'max-[639px]:sticky max-[639px]:left-0 max-[639px]:z-1 max-[639px]:bg-card max-[560px]:static'
+  const rowClass = cn('trow max-[639px]:pl-0 max-[560px]:pl-3.5', compact && 'py-1.5')
+  const stick = 'max-[639px]:sticky max-[639px]:z-1 max-[639px]:flex max-[639px]:flex-col max-[639px]:justify-center max-[639px]:self-stretch max-[560px]:static max-[560px]:block max-[560px]:self-auto'
+  const numPin = cn(stick, 'max-[639px]:left-0 max-[639px]:pl-4.5 max-[560px]:p-0')
+  const firstPin = (n: number) =>
+    n === 0 ? (numbered ? cn(stick, 'max-[639px]:left-10 max-[639px]:-ml-3 max-[639px]:pl-3 max-[560px]:m-0 max-[560px]:p-0') : cn(stick, 'max-[639px]:left-0 max-[639px]:pl-4.5 max-[560px]:p-0')) : ''
 
   const grid = (
     <div ref={box} className="tsc max-h-[70vh] overflow-y-auto max-[561px]:max-h-none">
       <div role="table" aria-label={noun} aria-busy={loading || undefined} style={{ minWidth: min }}>
-        <div role="row" className="trow h sticky top-0 z-10 max-[561px]:static" style={{ gridTemplateColumns: tm }}>
-          {numbered ? <span role="columnheader" className={pin}>#</span> : null}
+        <div role="row" className="trow h max-[639px]:pl-0 sticky top-0 z-10 max-[561px]:static" style={{ gridTemplateColumns: tm }}>
+          {numbered ? <span role="columnheader" className={cn(numPin, 'bg-tint')}>#</span> : null}
           {shownCols.map(({ c, i }, n) => {
             const label = cols[i]?.l ?? ''
             const dir = c.getIsSorted()
-            const at = cn(!numbered && n === 0 && pin, !numbered && n === 0 && 'bg-tint')
+            const at = cn(firstPin(n), n === 0 && 'bg-tint')
             return c.getCanSort() ? (
               <span key={c.id} role="columnheader" className={at} aria-sort={dir ? ARIA_SORT[dir] : 'none'}>
                 <button
@@ -297,14 +300,14 @@ export function DataTable({
                   role="row"
                 >
                   {numbered ? (
-                    <div role="cell" className={cn(cellChips, pin)} data-label="#">
+                    <div role="cell" className={cn(cellChips, numPin, 'bg-card')} data-label="#">
                       <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
                         {pageIndex * PAGE + ri + 1}
                       </div>
                     </div>
                   ) : null}
                   {shownCols.map(({ c, i }, n) => (
-                    <div role="cell" className={cn(cellChips, !numbered && n === 0 && pin)} key={c.id} data-label={cols[i]?.l || undefined}>
+                    <div role="cell" className={cn(cellChips, firstPin(n), n === 0 && 'bg-card')} key={c.id} data-label={cols[i]?.l || undefined}>
                       {cellBody(r.c[i] ?? {})}
                     </div>
                   ))}
@@ -331,9 +334,9 @@ export function DataTable({
           )}
           {footer && pageRows.length > 0 && !loading ? (
             <div role="row" className={cn(rowClass, 'bg-tint font-bold')} style={{ gridTemplateColumns: tm }}>
-              {numbered ? <div role="cell" className={cellChips} /> : null}
+              {numbered ? <div role="cell" className={cn(cellChips, numPin, 'bg-tint')} /> : null}
               {shownCols.map(({ c, i }, n) => (
-                <div role="cell" className={cn(cellChips, n > 0 && 'font-mono', !numbered && n === 0 && pin)} key={c.id} data-label={footer[i] ? cols[i]?.l || undefined : undefined}>
+                <div role="cell" className={cn(cellChips, n > 0 && 'font-mono', firstPin(n), n === 0 && 'bg-tint')} key={c.id} data-label={footer[i] ? cols[i]?.l || undefined : undefined}>
                   {footer[i]}
                 </div>
               ))}
@@ -370,7 +373,8 @@ export function DataTable({
           summary={filterSummary(matched, den, noun, said)}
           onClear={filtered ? clear : undefined}
           view={
-            <ColumnMenu
+            <ViewMenu
+              density={density}
               columns={table
                 .getAllLeafColumns()
                 .filter((c) => c.getCanHide())

@@ -318,7 +318,7 @@ function Invoicing() {
       />
 
       <SectionHead>{filtered ? `Invoices — ${scope}` : 'All invoices'}</SectionHead>
-      <FilterBar summary={filterSummary(rows.length, all.length, 'invoices', [])} />
+      <FilterBar summary={filterSummary(rows.length, all.length, 'invoices', filtered ? [scope] : [])} onClear={filtered ? clear : undefined} />
       <InvoiceTable
         rows={rows}
         scope={scope}

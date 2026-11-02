@@ -1,10 +1,8 @@
-import { inBar } from '@/shared/ui/style'
 import { useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, Pill, Press } from '@/shared/ui/Button'
-import { Input } from '@/shared/ui/Controls'
 import { WebLink } from '@/shared/ui/WebLink'
 import { Chip } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -231,23 +229,17 @@ function Counties() {
       <FilterBar
         className="mt-4"
         label="Which counties"
-        summary={filterSummary(rows.length, counties.length, 'counties', [])}
+        search={{ label: 'Search county or state', value: query, onChange: setQuery }}
+        summary={filterSummary(rows.length, counties.length, 'counties', [
+          ...(filter === 'all' ? [] : [`in “${PILLS.find(([k]) => k === filter)?.[1] ?? filter}”`]),
+          ...(query.trim() ? [`matching “${query.trim()}”`] : []),
+        ])}
         facets={<>
         {PILLS.map(([k, label, n]) => (
           <Pill key={k} urgent={k === 'bad' && !!n} on={filter === k} count={n} onClick={() => setFilter(k)}>
             {label}
           </Pill>
         ))}
-        <>
-          <Input
-            className={inBar}
-            label="Search counties"
-            type="search"
-            placeholder="Search county or state"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </>
       </>} />
 
       <DataTable

@@ -1,9 +1,7 @@
-import { inBar } from '@/shared/ui/style'
 import { useStageName } from '@/domain/company/naming'
 import { useMemo, useState } from 'react'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn, Pill } from '@/shared/ui/Button'
-import { Input } from '@/shared/ui/Controls'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -136,7 +134,7 @@ function Loans() {
 
       <div className="brkout mt-4">
         <div>
-          <FilterBar facets={<>
+          <FilterBar search={{ label: 'Search by person', value: q, onChange: setQ }} facets={<>
             {TABS.map(([key, label]) => (
               <Pill
                 key={key}
@@ -147,14 +145,6 @@ function Loans() {
                 {label}
               </Pill>
             ))}
-            <Input
-              className={inBar}
-              style={{ marginLeft: 'auto', maxWidth: 220 }}
-              placeholder="Search by person"
-              label="Search by person"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
           </>} />
 
           <Card top={12}>

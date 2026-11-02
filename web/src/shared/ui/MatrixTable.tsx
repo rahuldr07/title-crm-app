@@ -21,7 +21,7 @@ export function MatrixTable({
   children: ReactNode
 }) {
   return (
-    <div className="tsc max-h-[70vh] overflow-y-auto" tabIndex={0}>
+    <div className="tsc max-h-[70vh] overflow-y-auto max-[561px]:max-h-none" role="region" aria-label={`${label}, scrolls sideways`} tabIndex={0}>
       <table
         className={cx(
           'mat [&_tr]:bg-card [&_td:first-child]:bg-inherit [&_tr:hover>td:first-child]:bg-tint [&_tr.clk:hover>td:first-child]:bg-brandsoft [&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:z-1 [&_tr>:first-child]:shadow-[inset_-1px_0_0_var(--hair),6px_0_6px_-6px_color-mix(in_srgb,var(--foreground)_30%,transparent)] [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-2 [&_thead_th:first-child]:z-3 [&_tfoot_td]:bg-tint [&_tfoot_td]:text-right [&_tfoot_td]:font-mono [&_tfoot_td]:font-bold [&_tfoot_td:first-child]:text-left [&_tfoot_td:first-child]:font-sans',

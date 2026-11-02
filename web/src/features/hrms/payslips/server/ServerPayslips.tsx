@@ -8,7 +8,6 @@ import { Btn, Pill } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Combobox } from '@/shared/ui/Combobox'
-import { Input } from '@/shared/ui/Controls'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Field } from '@/shared/ui/Form'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -16,7 +15,6 @@ import { Inline, Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
-import { inBar } from '@/shared/ui/style'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { monthName, newestFirst, num, rupees, runStatus } from '@/domain/payroll/payroll.map'
 import { loadPayslip, useRunDetails } from '@/domain/payroll/usePayrollServer'
@@ -114,16 +112,13 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
             <Kpi title="With a deduction for unpaid days" value={<span className={withLop.length ? 'warn' : 'ok'}>{withLop.length}</span>} tone={withLop.length ? 'warn' : undefined} detail="the ones people query" icon="›" hint="Filter the list to just these" onClick={() => setOnly('lop')} />
             <Kpi title="Published" value={<span className="text-h3">{run.published_at ? fmtDate(dayDate(istDay(new Date(run.published_at)))) : '—'}</span>} detail="open the run" icon="›" onClick={() => go({ to: '/payroll' })} />
           </Kpis>
-          <FilterBar label="Which payslips" facets={<>
+          <FilterBar label="Which payslips" search={{ label: 'Find a person or department', value: query, onChange: setQuery }} facets={<>
             <Pill on={only === 'all'} onClick={() => setOnly('all')}>
               Everyone
             </Pill>
             <Pill on={only === 'lop'} onClick={() => setOnly('lop')}>
               With a deduction — {withLop.length}
             </Pill>
-            <>
-              <Input className={inBar} type="search" placeholder="Find a person or department" label="Find a payslip" value={query} onChange={(e) => setQuery(e.target.value)} />
-            </>
           </>} />
           <DataTable
             noun="payslips"
@@ -203,7 +198,7 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
                 { raw: <Download run={r.run} who={r.slip} name={monthName(r.run.month)} /> },
               ],
             }))}
-            footer={['Total of these months', rupees(String(sum.gross)), rupees(String(sum.ded)), rupees(String(sum.net))]}
+            footer={['Total of these months', rupees(String(sum.gross)), rupees(String(sum.ded)), <span className="ok">{rupees(String(sum.net))}</span>]}
             emptyText="No month has been published yet, so there is nothing to send."
           />
         </>

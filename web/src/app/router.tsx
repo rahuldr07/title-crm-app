@@ -49,7 +49,7 @@ const routeTree = rootRoute.addChildren([
     path: '/orders',
     validateSearch: (s: Record<string, unknown>): OrdersView =>
       Object.fromEntries(
-        (['pill', 'pr', 'cl', 'dept', 'staff', 'due', 'stage'] as const)
+        (['pill', 'pr', 'cl', 'dept', 'staff', 'due', 'stage', 'q'] as const)
           .filter((k) => typeof s[k] === 'string' && s[k] !== 'all')
           .map((k) => [k, s[k]]),
       ) as OrdersView,

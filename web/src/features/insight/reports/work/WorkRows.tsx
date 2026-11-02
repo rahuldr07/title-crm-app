@@ -1,10 +1,8 @@
-import { inBar } from '@/shared/ui/style'
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Pill } from '@/shared/ui/Button'
-import { Input } from '@/shared/ui/Controls'
 import { whoName } from '@/domain/people/roster'
 import type { Arrival } from '@/domain/assignment/day'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -115,22 +113,17 @@ export function WorkFilter({
     <>
       <FilterBar
         label="Filter tasks"
-        summary={filterSummary(shown, total, 'stage tasks', [])}
+        search={{ label: 'Search order number', value: query, onChange: onQuery }}
+        summary={filterSummary(shown, total, 'stage tasks', [
+          ...(filter === 'all' ? [] : [pills.find(([k]) => k === filter)?.[1].toLowerCase() ?? filter]),
+          ...(query.trim() ? [`matching “${query.trim()}”`] : []),
+        ])}
         facets={<>
         {pills.map(([k, label, n]) => (
           <Pill key={k} on={filter === k} urgent={k === 'pend' && !!counts.pend} count={n} onClick={() => onFilter(k)}>
             {label}
           </Pill>
         ))}
-        <>
-          <Input
-            className={inBar}
-            label="Search order number"
-            placeholder="Search order number"
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-          />
-        </>
       </>} />
     </>
   )

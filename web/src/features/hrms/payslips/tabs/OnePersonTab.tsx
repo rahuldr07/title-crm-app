@@ -179,7 +179,7 @@ export function OnePersonTab({
                 },
               ],
             }))}
-            footer={['Total of these months', inr(sum.gross), inr(sum.ded), inr(sum.net)]}
+            footer={['Total of these months', inr(sum.gross), inr(sum.ded), <span className="ok">{inr(sum.net)}</span>]}
             emptyText="No month has been published yet, so there is nothing to send. Payslips appear here once a payroll run is published."
           />
 

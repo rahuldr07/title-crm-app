@@ -740,11 +740,12 @@ A module imports only from its own layer or the ones below it.
   FlexTable is gone, and a hand-made `.trow`/`.cell` is a lint error (two lint
   messages in `eslint.config.js` still name FlexTable: read DataTable). It pages
   at 25 rows with a pager, so a table neither caps its rows nor offers "Show
-  all", and a page of more than 15 rows gets a sticky header in its own scroll
-  box. A column sorts when its cells carry text or a number (`sort: false` on
+  all", and its header is always sticky in the table's own scroll box (the
+  design sheet's N7 replaced the older "only past 15 rows" rule). A column sorts when its cells carry text or a number (`sort: false` on
   the column turns it off; `Cell.sort` gives a date or a rank its value).
-  Density is the table's `density` prop (`compact` on My work and Orders) and
-  column visibility is kept per table (`tablePrefs.ts`, in localStorage), offered
+  The `density` prop is the screen's default (`compact` on My work and Orders)
+  and a person's own choice in the View menu overrides it; both it and column
+  visibility (per table) are kept in `tablePrefs.ts` (localStorage), offered
   only on a table with a filter bar.
   `emptyText` is required and says why the table is empty and what to do next;
   with a pill or search active, the empty row also offers "Clear filters".

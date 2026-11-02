@@ -69,7 +69,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
           inr(totals.tds),
           inr(totals.loans),
           `+${inr(totals.claims)}`,
-          inr(totals.net),
+          <span className="ok">{inr(totals.net)}</span>,
         ]}
         emptyText="Nobody has a salary on record, so there is no one to pay this month. Set a CTC on someone’s staff record and they appear in the register from the next run."
       />

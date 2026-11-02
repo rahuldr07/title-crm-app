@@ -14,6 +14,7 @@ import { DatePicker } from '@/shared/ui/DatePicker'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { StagePipeline } from '@/shared/ui/FilterBar'
 import { stageCounts } from '@/domain/orders/stageCounts'
+import { facetOk, matchesQuery, stateOf, viewOk, type OrdersFilter } from '@/domain/orders/ordersFilter'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { rememberOrdersView, type OrdersView } from './ordersView'
@@ -21,7 +22,7 @@ import { ordersFor, useOrders } from '@/domain/orders/orders'
 import { STAGES } from '@/data/org'
 import { TZ, fmtDT, fmtDate, isDate, iso, parseIso } from '@/shared/lib/format'
 import { SOON_HOURS } from '@/shared/lib/due'
-import { orderState, type OrderState, deliveryOf } from '@/domain/orders/orderState'
+import { type OrderState, deliveryOf } from '@/domain/orders/orderState'
 import { routeNeeds } from '@/domain/auth/permissions'
 import { hh, orderAtRisk, orderPlan } from '@/domain/assignment/sla'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -49,8 +50,8 @@ export default function Orders() {
   const pill = view.pill ?? 'all'
   const products = list(view.pr)
   const clients = list(view.cl)
-  const stages = list(view.stage)
-  const [query, setQuery] = useState('')
+  const stages = pill === 'done' ? [] : list(view.stage)
+  const [query, setQuery] = useState(view.q ?? '')
   const dept = view.dept ?? 'all'
   const staff = view.staff ?? 'all'
   const dueDate = view.due ?? 'all'
@@ -64,6 +65,10 @@ export default function Orders() {
     navigate({ to: '/orders', search: next, replace: true })
   }
   const setPill = (v: string) => setView({ pill: v })
+  const askFor = (q: string) => {
+    setQuery(q)
+    setView({ q })
+  }
   const setStaff = (v: string) => setView({ staff: v })
   const setDueDate = (v: string) => setView({ due: v })
 
@@ -75,26 +80,12 @@ export default function Orders() {
   const mayCreate = can('all') && (!book.server || book.caps.create)
   const scope = ordersFor(me, orders)
 
-  type Row = (typeof scope)[number]
-  const atRisk = (o: Row): boolean => (o.srv ? o.srv.slaStanding === 'at_risk' : orderAtRisk(o))
-  const stateOf = (o: Row): OrderState | 'risk' => (orderState(o) === 'open' && atRisk(o) ? 'risk' : orderState(o))
-
-  const facetOk = (o: Row, skip?: 'stage' | 'cl' | 'pr') =>
-    (staff === 'all' || Object.values(o.a).includes(staff)) &&
-    (dept === 'all' || !!o.a[dept]) &&
-    (skip === 'pr' || !products.length || products.includes(o.pr)) &&
-    (skip === 'cl' || !clients.length || clients.includes(o.cl)) &&
-    (skip === 'stage' || !stages.length || stages.includes(o.stt)) &&
-    (dueDate === 'all' || iso(o.due) === dueDate)
-  const viewOk = (o: Row) =>
-    (pill === 'all' || stateOf(o) === pill) &&
-    `${o.id} ${o.prop} ${o.cl} ${o.co} ${o.st} ${o.pr}`.toLowerCase().includes(query.trim().toLowerCase())
-
-  const base = scope.filter((o) => facetOk(o))
+  const filter: OrdersFilter = { stages, clients, products, dept, staff, due: dueDate, pill, query }
+  const base = scope.filter((o) => facetOk(o, filter) && matchesQuery(o, query))
   const inState = (k: OrderState | 'risk') => base.filter((o) => stateOf(o) === k).length
-  const counts = stageCounts(scope, (o) => facetOk(o, 'stage') && viewOk(o))
-  const countOf = (skip: 'cl' | 'pr', key: 'cl' | 'pr', v: string) =>
-    String(scope.filter((o) => o[key] === v && facetOk(o, skip) && viewOk(o)).length)
+  const counts = stageCounts(scope, (o) => facetOk(o, filter, 'stage') && viewOk(o, filter))
+  const countOf = (skip: 'cl' | 'pr', v: string) =>
+    String(scope.filter((o) => o[skip] === v && facetOk(o, filter, skip) && viewOk(o, filter)).length)
 
   const rows: DataRow[] = base.map((o) => {
     const plan = o.srv ? null : orderPlan(o)
@@ -158,7 +149,7 @@ export default function Orders() {
 
   const clearFilters = () => {
     setQuery('')
-    setView({ pill: 'all', stage: '', cl: '', pr: '', staff: 'all', dept: 'all', due: 'all' })
+    setView({ pill: 'all', q: '', stage: '', cl: '', pr: '', staff: 'all', dept: 'all', due: 'all' })
   }
 
   const openWorkload = () =>
@@ -194,7 +185,7 @@ export default function Orders() {
         facet
         multi
         label="Client"
-        options={uniq(orders.map((o) => o.cl)).map((v) => ({ v, label: v, meta: countOf('cl', 'cl', v) }))}
+        options={uniq(orders.map((o) => o.cl)).map((v) => ({ v, label: v, meta: countOf('cl', v) }))}
         value={clients}
         onChange={(v) => setView({ cl: joined(v) })}
       />
@@ -202,7 +193,7 @@ export default function Orders() {
         facet
         multi
         label="Product"
-        options={uniq(orders.map((o) => o.pr)).map((v) => ({ v, label: v, meta: countOf('pr', 'pr', v) }))}
+        options={uniq(orders.map((o) => o.pr)).map((v) => ({ v, label: v, meta: countOf('pr', v) }))}
         value={products}
         onChange={(v) => setView({ pr: joined(v) })}
       />
@@ -287,10 +278,18 @@ export default function Orders() {
         total={scope.length}
         search="Search order #, property or client"
         query={query}
-        onQuery={setQuery}
+        onQuery={askFor}
         activePill={pill}
         onPill={setPill}
-        pipeline={<StagePipeline counts={counts} chosen={stages} onToggle={(c) => setView({ stage: joined(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c]) })} />}
+        pipeline={
+          pill === 'done' ? undefined : (
+            <StagePipeline
+              counts={counts}
+              chosen={stages}
+              onToggle={(c) => setView({ stage: joined(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c]) })}
+            />
+          )
+        }
         facets={facets}
         parts={parts}
         onClear={parts.length ? clearFilters : undefined}

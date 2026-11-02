@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
-import { Input, Select } from '@/shared/ui/Controls'
+import { Select } from '@/shared/ui/Controls'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 import { inBar } from '@/shared/ui/style'
@@ -57,7 +57,7 @@ export function SecurityLog({ onError }: { onError: (error: unknown) => void }) 
           </>
         }
       />
-      <FilterBar className="mx-4 mt-3" facets={<>
+      <FilterBar className="mx-4 mt-3" search={{ label: 'Filter by name or email', value: who, onChange: setWho }} facets={<>
         <Select
           label="Event type"
           className={inBar}
@@ -68,7 +68,6 @@ export function SecurityLog({ onError }: { onError: (error: unknown) => void }) 
             setPages([undefined])
           }}
         />
-        <Input label="Person on this page" className={inBar} type="search" placeholder="Filter by name or email" value={who} onChange={(e) => setWho(e.target.value)} />
       </>} />
       <DataTable
         frame={false}

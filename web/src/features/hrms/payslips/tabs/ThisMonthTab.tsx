@@ -1,4 +1,3 @@
-import { inBar } from '@/shared/ui/style'
 import { useStageName } from '@/domain/company/naming'
 import { useMemo, useRef, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
@@ -19,7 +18,6 @@ import { filterPayslips } from '@/features/hrms/payslips/payslips'
 import { DataTable } from '@/shared/ui/DataTable'
 import { fmtUsDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { Input } from '@/shared/ui/Controls'
 import { FilterBar } from '@/shared/ui/FilterBar'
 
 export function ThisMonthTab({
@@ -167,23 +165,13 @@ export function ThisMonthTab({
             />
           </Kpis>
 
-          <FilterBar label="Which payslips" facets={<>
+          <FilterBar label="Which payslips" search={{ label: 'Find a person or department', value: query, onChange: setQuery }} facets={<>
             <Pill on={only === 'all'} onClick={() => setOnly('all')}>
               Everyone
             </Pill>
             <Pill on={only === 'lop'} onClick={() => setOnly('lop')}>
               With a deduction — {totals.lop.length}
             </Pill>
-            <>
-              <Input
-                className={inBar}
-                type="search"
-                placeholder="Find a person or department"
-                label="Find a payslip"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </>
           </>} />
 
           <div ref={list}>
