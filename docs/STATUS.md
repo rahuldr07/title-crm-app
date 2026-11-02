@@ -30,6 +30,20 @@ is live.
   costs and delivery method (migration 0046).
 - 30 Oct: second review round, 27 bugs fixed across billing, payroll, HR, accounts, assignment and
   web (list in `docs/business-logic-review.md`, "Fixed on 30 Oct").
+- 30 Oct: redesign knowledge pack in `docs/redesign/` (every screen, rule, state and token, plus
+  end-to-end flows) as the brief for the full UI redesign in Claude Design. Its findings table
+  (`70-flows.md`) lists gaps found along the way, such as `export` never being checked.
+- 30 Oct: the new design system (Titleflow, teal) is in `docs/redesign/titleflow-design-system/`, and
+  `60-design-system.md` §1.12–1.15 maps every old token and component to it, with status colours
+  re-derived for AA and decisions D1–D11 for the owner (grey text and type sizes are the big two).
+- 30 Oct: owner decided D1–D11 (no grey text kept, the rest as recommended). Clickable HTML
+  prototype of the whole product in `docs/redesign/prototype/` (every nav group, three roles, mock
+  seed data, dark mode, phone). Applying the tokens in `web/` waits until the design is approved.
+
+- 2 Nov: brand changed to navy at the owner's request. `docs/redesign/design-system/` holds the navy
+- 2 Nov: element sheet now has live filters (stage pipeline + facets + summary line), one listbox for dropdowns (search, groups, person load, multi-select, phone sheet), native-`<dialog>` dialogs (intent icon, type-to-confirm, reason gate, phone bottom sheet) and a Sonner-model toaster in the owner-picked Ink style (navy in both themes, glowing icon tile, record chip, Undo countdown ring, progress toasts, "+N more" pill, mini pill). In `web/` these map to Radix, `cmdk` and Sonner, already installed.
+  tokens, components and an element sheet (every element with its rule, decisions N1–N8) for
+  approval before the prototype screens are redone in navy.
 
 ## Next
 

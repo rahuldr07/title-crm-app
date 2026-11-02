@@ -1,0 +1,1136 @@
+<title>Title CRM Elements</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<style>
+/* Layout: one reading column of numbered element sections, each = specimen on the left, the rule beside it */
+body { background: var(--background); color: var(--foreground); }
+.sheet { max-width: 76rem; margin: 0 auto; padding-block: var(--space-8) var(--space-16); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: var(--space-12); }
+.intro { display: grid; gap: var(--space-4); }
+.intro h1 { font: var(--weight-extrabold) clamp(1.75rem, 4vw, var(--text-display))/1.1 var(--font-heading); letter-spacing: var(--tracking-display); margin: 0; text-wrap: balance; }
+.intro p { margin: 0; max-width: 68ch; }
+.bar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: flex; gap: var(--space-1); overflow-x: auto; padding: var(--space-2); border-radius: var(--radius-xl); background: color-mix(in oklab, var(--card) 94%, transparent); backdrop-filter: blur(8px); box-shadow: var(--hairline), var(--shadow-sm); scrollbar-width: none; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--background); }
+.toc a { flex: none; padding: var(--space-1-5) var(--space-2-5); border-radius: var(--radius-md); font-size: var(--text-13); font-weight: var(--weight-semibold); text-decoration: none; color: var(--foreground); }
+.toc a:hover { background: var(--muted); }
+section.el { display: grid; gap: var(--space-5); scroll-margin-top: 5rem; }
+.el > header { display: grid; gap: var(--space-1-5); }
+.el > header .tf-eyebrow { color: var(--secondary-foreground); }
+.el > header h2 { font: var(--weight-extrabold) var(--text-2xl)/1.2 var(--font-heading); margin: 0; letter-spacing: var(--tracking-tight); }
+.el > header p { margin: 0; max-width: 72ch; }
+.spec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); gap: var(--space-5); align-items: start; }
+.spec > * { min-width: 0; }
+.stage { padding: var(--space-5); border-radius: var(--radius-xl); background: var(--card); box-shadow: var(--hairline); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.stage.on-bg { background: var(--background); }
+.rule { display: grid; gap: var(--space-2); font-size: var(--text-13); line-height: 1.5; }
+.rule h3 { margin: 0; font: var(--weight-bold) var(--text-sm)/1.3 var(--font-heading); }
+.rule ul { margin: 0; padding-left: 1.1rem; display: grid; gap: var(--space-1); }
+.rule .new { display: inline-block; margin-right: var(--space-1); padding: 0 var(--space-1-5); border-radius: var(--radius-sm); background: var(--tone-brand-fill); color: var(--secondary-foreground); font-size: var(--text-xs); font-weight: var(--weight-bold); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.col { display: grid; gap: var(--space-3); }
+.label { font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+.sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--space-3); }
+.sw { display: grid; gap: var(--space-1); font-size: var(--text-13); }
+.sw i { display: block; height: 3.5rem; border-radius: var(--radius-lg); box-shadow: var(--hairline); }
+.sw code { font-family: var(--font-mono); font-size: var(--text-xs); }
+.type-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--space-4); align-items: baseline; padding-block: var(--space-2); border-top: 1px solid var(--border); }
+.type-row:first-child { border-top: 0; }
+.type-row code { font-family: var(--font-mono); font-size: var(--text-xs); }
+.g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.toast-spec { align-items: start; }
+.g4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-4); }
+.static-dialog { position: relative; width: 100%; max-width: 32rem; animation: none; }
+.static-sheet { position: relative; width: 100%; height: auto; border-radius: var(--radius-xl); }
+.fake-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 22rem; border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--hairline); }
+.fake-shell .tf-sidebar { width: auto; padding: var(--space-4) var(--space-2); }
+.fake-shell .tf-sidebar__brand { padding: var(--space-1) var(--space-2) var(--space-4); }
+.fake-shell .tf-sidebar__group { font-size: var(--text-xs); }
+.fake-main { background: var(--background); display: grid; align-content: start; }
+.fake-top { display: flex; align-items: center; gap: var(--space-3); height: 4rem; padding: 0 var(--space-5); background: var(--card); border-bottom: 1px solid var(--border); }
+.fake-top .crumb { font-size: var(--text-13); font-weight: var(--weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.grow { flex: 1; min-width: 0; }
+.icon-btn { display: grid; place-items: center; width: var(--control-h); height: var(--control-h); border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--foreground); cursor: pointer; }
+.icon-btn:hover { background: var(--muted); }
+.icon-btn svg, .tf-btn svg, .tf-alert > svg, .tf-toast > svg, .tf-nav-item svg { flex: none; }
+.bottom { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--border); background: var(--card); border-radius: 0 0 var(--radius-xl) var(--radius-xl); box-shadow: var(--hairline); max-width: 26rem; }
+.bottom a { display: grid; justify-items: center; gap: 2px; min-height: 3.5rem; padding: var(--space-2) var(--space-1); font-size: var(--text-xs); font-weight: var(--weight-bold); text-decoration: none; color: var(--foreground); }
+.bottom a[aria-current="page"] { color: var(--primary); }
+.bottom svg { width: 1.25rem; height: 1.25rem; }
+.chart-bars { display: grid; gap: var(--space-3); }
+.chart-bars .r { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; font-size: var(--text-13); }
+.chart-bars .r span:last-child { font-family: var(--font-mono); }
+.cols { display: flex; align-items: flex-end; gap: var(--space-2); height: 9rem; }
+.cols div { flex: 1; display: grid; gap: 4px; justify-items: center; font-size: var(--text-xs); }
+.cols i { display: block; width: 100%; max-width: 2.25rem; border-radius: 6px 6px 2px 2px; background: var(--chart-1); }
+.cols i.late { background: var(--chart-5); }
+.cols b { font-family: var(--font-mono); font-weight: var(--weight-semibold); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.small { font-size: var(--text-13); }
+.semi { font-weight: var(--weight-semibold); }
+.t-bad { color: var(--destructive-strong); }
+.lr { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-3); border-top: 1px solid var(--border); }
+.lr:first-child { border-top: 0; padding-top: 0; }
+.lr b { display: block; font-size: var(--text-sm); }
+.lr span { font-size: var(--text-13); }
+.decisions { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-3); }
+.decisions div { padding: var(--space-4); border-radius: var(--radius-xl); background: var(--card); box-shadow: var(--hairline); font-size: var(--text-13); display: grid; gap: var(--space-1); }
+.decisions b { font: var(--weight-bold) var(--text-sm)/1.3 var(--font-heading); }
+.decisions code { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--secondary-foreground); }
+@media (max-width: 900px) { .spec { grid-template-columns: minmax(0, 1fr); } .g3 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .g2 { grid-template-columns: minmax(0, 1fr); } .fake-shell { grid-template-columns: minmax(0, 1fr); } .fake-shell .tf-sidebar { display: none; } .type-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="sheet tf-root">
+
+<div class="intro">
+  <span class="tf-eyebrow" style="color:var(--secondary-foreground)">Design system · for approval</span>
+  <h1>Every element of the new Title CRM, decided before any screen</h1>
+  <p>Navy brand on the Titleflow structure. Each section shows the element in its real states, with real figures from the seed day (Mon 3 Aug 2026, 5:30 PM ET), and the rule for when to use it. Items marked <span class="tf-badge tf-badge--secondary" style="vertical-align:middle">New</span> did not exist in the old app or the Titleflow kit.</p>
+  <div class="bar">
+    <span class="small semi">Theme</span>
+    <div class="tf-segmented" role="group" aria-label="Theme">
+      <button class="tf-tab" data-theme-pick="" aria-selected="true">System</button>
+      <button class="tf-tab" data-theme-pick="light" aria-selected="false">Light</button>
+      <button class="tf-tab" data-theme-pick="dark" aria-selected="false">Dark</button>
+    </div>
+  </div>
+</div>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#decisions">Decisions</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#shape">Shape</a><a href="#buttons">Buttons</a><a href="#fields">Fields</a><a href="#status">Status &amp; time</a><a href="#kpi">KPIs</a><a href="#messages">Messages</a><a href="#tables">Tables</a><a href="#filters">Filters</a><a href="#dropdowns">Dropdowns</a><a href="#dialogs">Dialogs</a><a href="#toasts">Toasts</a><a href="#people">People</a><a href="#progress">Progress &amp; charts</a><a href="#nav">Navigation</a><a href="#states">Empty &amp; loading</a>
+</nav>
+
+<section class="el" id="decisions">
+  <header><span class="tf-eyebrow">00</span><h2>Decisions this sheet locks in</h2><p>D1–D11 were decided on 30 Oct. Navy replaces teal in D1. N1–N8 are new and wait on your approval of this sheet.</p></header>
+  <div class="decisions">
+    <div><code>D1 · Brand</code><b>Navy #1f4e8c</b>Dark mode #86aceb. No tinted glows; buttons use the light shadow.</div>
+    <div><code>D2 · Secondary text</code><b>No grey text</b>Hierarchy comes from size and weight. Every word is full-strength ink.</div>
+    <div><code>D3 · Type sizes</code><b>Nothing under 12 px</b>Body 14, page title 24, metric 30.</div>
+    <div><code>D5 · Shape</code><b>7 radii, 5 shadows</b>The hygiene test is rewritten to these steps when the tokens land.</div>
+    <div><code>D6 · Fonts</code><b>Manrope, DM Sans, IBM Plex Mono</b>Bundled with the app, not loaded from Google, because of the app's security policy.</div>
+    <div><code>D7 · Layout</code><b>256 / 64 / 1510</b>Sidebar 256 px, top bar 64 px, content up to 1510 px.</div>
+    <div><code>D8 · Busy</code><b>Spinner on buttons only</b>The label stays; the button stops taking clicks.</div>
+    <div><code>D10 · Toast</code><b>Light card with a tone icon</b>A refusal inside a form never goes to a toast.</div>
+    <div><code>N1 · Info colour</code><b>Sky #0369a1</b>Moved off blue so "info" never reads as the brand.</div>
+    <div><code>N2 · Status pills</code><b>A glyph carries the kind</b>Step number, pause, check or cross, so a company's own colour is never the only signal.</div>
+    <div><code>N3 · Search default</code><b>Sky #0284c7</b>Moved off the brand blue. Other status colours keep their defaults.</div>
+    <div><code>N4 · Input borders</code><b>3:1 against the card</b>Field edges pass WCAG 1.4.11 (old and Titleflow were 1.3:1).</div>
+    <div><code>N5 · Disabled controls</code><b>Always say why</b>A line under the control names the cause and who can change it.</div>
+    <div><code>N6 · Every time has its zone</code><b>ET or IST tag on the figure</b>A small tag, not a column header that scrolls away.</div>
+    <div><code>N7 · Tables</code><b>Sticky header, pinned first column</b>Two densities: comfortable for admins, compact for the production queue.</div>
+    <div><code>N8 · Detail sheet</code><b>Right-hand sheet for quick looks</b>Opening an order from a list can peek in a sheet; the full page stays the link.</div>
+  </div>
+</section>
+
+<section class="el" id="colour">
+  <header><span class="tf-eyebrow">01</span><h2>Colour</h2><p>Brand for action and selection, four tones for meaning, and status colours that belong to the company. Switch the theme above to check dark.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="label">Brand and surfaces</div>
+      <div class="sw-grid">
+        <div class="sw"><i style="background:var(--primary)"></i><b>Primary</b><code>--primary</code></div>
+        <div class="sw"><i style="background:var(--secondary)"></i><b>Secondary</b><code>--secondary</code></div>
+        <div class="sw"><i style="background:var(--tone-brand-fill)"></i><b>Brand fill</b><code>--tone-brand-fill</code></div>
+        <div class="sw"><i style="background:var(--sidebar)"></i><b>Sidebar</b><code>--sidebar</code></div>
+        <div class="sw"><i style="background:var(--hero-gradient)"></i><b>Hero</b><code>--hero-gradient</code></div>
+        <div class="sw"><i style="background:var(--background)"></i><b>Page</b><code>--background</code></div>
+        <div class="sw"><i style="background:var(--card)"></i><b>Card</b><code>--card</code></div>
+        <div class="sw"><i style="background:var(--muted)"></i><b>Muted</b><code>--muted</code></div>
+        <div class="sw"><i style="background:var(--input)"></i><b>Field edge</b><code>--input</code></div>
+        <div class="sw"><i style="background:var(--ring)"></i><b>Focus</b><code>--ring</code></div>
+      </div>
+      <div class="label">Meaning</div>
+      <div class="sw-grid">
+        <div class="sw"><i style="background:var(--success)"></i><b>Success</b><code>--success</code></div>
+        <div class="sw"><i style="background:var(--warning)"></i><b>Warning</b><code>--warning</code></div>
+        <div class="sw"><i style="background:var(--destructive)"></i><b>Danger</b><code>--destructive</code></div>
+        <div class="sw"><i style="background:var(--info)"></i><b>Info</b><code>--info</code></div>
+      </div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>Navy means "you can act here" or "this is selected". It is never used for a state.</li>
+        <li>Green, amber, red and sky mean done, needs attention, blocked or late, and for your information. They never decorate.</li>
+        <li>Text on any surface reaches 4.5:1. Navy on white is 8.3:1, sidebar text 11.5:1.</li>
+        <li><span class="new">New</span>Field edges reach 3:1 on the card and on the page.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="type">
+  <header><span class="tf-eyebrow">02</span><h2>Type</h2><p>Manrope for everything you read, IBM Plex Mono for anything you compare: money, counts, order numbers, dates and times.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="type-row"><code>33 · display</code><span style="font:var(--weight-extrabold) var(--text-display)/1.1 var(--font-heading);letter-spacing:var(--tracking-display)">Sign-in headline</span></div>
+      <div class="type-row"><code>30 · metric</code><span class="mono" style="font-size:var(--text-3xl);font-weight:800;font-family:var(--font-heading)">90.1%</span></div>
+      <div class="type-row"><code>24 · page title</code><span style="font:var(--weight-extrabold) var(--text-page)/1.2 var(--font-heading)">Orders</span></div>
+      <div class="type-row"><code>18 · section</code><span style="font:var(--weight-bold) var(--text-lg)/1.3 var(--font-heading)">Past due, needs attention first</span></div>
+      <div class="type-row"><code>16 · card title</code><span style="font:var(--weight-semibold) var(--text-base)/1.3 var(--font-heading)">Stage checkpoints</span></div>
+      <div class="type-row"><code>14 · body</code><span>The stages still to run need 10.8h of work and the deadline passed 6h ago.</span></div>
+      <div class="type-row"><code>13 · secondary</code><span class="small">Received 08/02/2026 5:30 PM ET · MGR × LIEN is 24h</span></div>
+      <div class="type-row"><code>12 · label, chip</code><span class="label">Due (ET)</span></div>
+      <div class="type-row"><code>14 · mono</code><span class="mono">4192254-2 · $29.00 · ₹24,052 · 08/04/2026 5:30 PM</span></div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>One page title per screen, at 24. Sections inside it use 18.</li>
+        <li>Nothing is smaller than 12 px, including chips, table headers and sidebar group labels.</li>
+        <li>Figures that line up in a column are mono with tabular digits.</li>
+        <li>Rupees use Indian grouping (₹1,00,000); dollars use US grouping with cents. A negative figure uses a true minus sign (−).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="shape">
+  <header><span class="tf-eyebrow">03</span><h2>Shape and depth</h2><p>Radius grows with the size of the object; shadow says whether something sits on the page or floats above it.</p></header>
+  <div class="spec">
+    <div class="stage on-bg">
+      <div class="row">
+        <div class="col" style="justify-items:center"><span style="width:3rem;height:3rem;background:var(--card);box-shadow:var(--hairline);border-radius:var(--radius-xs)"></span><span class="small mono">4 check</span></div>
+        <div class="col" style="justify-items:center"><span style="width:3rem;height:3rem;background:var(--card);box-shadow:var(--hairline);border-radius:var(--radius-md)"></span><span class="small mono">9.6 tab</span></div>
+        <div class="col" style="justify-items:center"><span style="width:3rem;height:3rem;background:var(--card);box-shadow:var(--hairline);border-radius:var(--radius-lg)"></span><span class="small mono">12 control</span></div>
+        <div class="col" style="justify-items:center"><span style="width:3rem;height:3rem;background:var(--card);box-shadow:var(--hairline);border-radius:var(--radius-xl)"></span><span class="small mono">16.8 card</span></div>
+        <div class="col" style="justify-items:center"><span style="width:3rem;height:3rem;background:var(--card);box-shadow:var(--hairline);border-radius:var(--radius-2xl)"></span><span class="small mono">21.6 dialog</span></div>
+        <div class="col" style="justify-items:center"><span style="width:3rem;height:3rem;background:var(--card);box-shadow:var(--hairline);border-radius:var(--radius-full)"></span><span class="small mono">full chip</span></div>
+      </div>
+      <div class="g4">
+        <div style="padding:var(--space-4);background:var(--card);border-radius:var(--radius-xl);box-shadow:var(--hairline)" class="small"><b>Hairline</b><br>Cards at rest</div>
+        <div style="padding:var(--space-4);background:var(--card);border-radius:var(--radius-xl);box-shadow:var(--shadow-xs)" class="small"><b>xs</b><br>Controls, tables</div>
+        <div style="padding:var(--space-4);background:var(--card);border-radius:var(--radius-xl);box-shadow:var(--shadow-md)" class="small"><b>md</b><br>Hovered tile</div>
+        <div style="padding:var(--space-4);background:var(--card);border-radius:var(--radius-xl);box-shadow:var(--shadow-lg)" class="small"><b>lg</b><br>Menu, popover</div>
+        <div style="padding:var(--space-4);background:var(--card);border-radius:var(--radius-xl);box-shadow:var(--shadow-xl)" class="small"><b>xl</b><br>Dialog, toast</div>
+      </div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>Spacing is a 4 px grid. Sections inside a page are 24 apart, cards 20, fields 20, rows 12.</li>
+        <li>Only one level of card. A card inside a card becomes a list row or a divider.</li>
+        <li>Focus is a 3 px navy outline with 2 px offset on everything you can reach by keyboard.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="buttons">
+  <header><span class="tf-eyebrow">04</span><h2>Buttons</h2><p>One primary action per area. The rest step down in weight.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="row">
+        <button class="tf-btn"><i data-i="check"></i>Finish Search</button>
+        <button class="tf-btn tf-btn--secondary">Assign all</button>
+        <button class="tf-btn tf-btn--outline"><i data-i="file"></i>Open report</button>
+        <button class="tf-btn tf-btn--ghost">Cancel</button>
+        <button class="tf-btn tf-btn--destructive">Mark lost</button>
+        <button class="tf-btn tf-btn--destructive-solid">Void draft</button>
+        <button class="tf-btn tf-btn--link">Show 27 more</button>
+      </div>
+      <div class="row">
+        <button class="tf-btn tf-btn--lg">Create order</button>
+        <button class="tf-btn">Default</button>
+        <button class="tf-btn tf-btn--sm tf-btn--outline">Small</button>
+        <button class="tf-btn tf-btn--xs tf-btn--outline">Move on</button>
+        <button class="tf-btn tf-btn--outline tf-btn--icon" aria-label="More actions for this rule"><i data-i="more"></i></button>
+      </div>
+      <div class="g2">
+        <div class="col"><span class="label">Busy <span class="new tf-badge tf-badge--secondary">New</span></span><div><button class="tf-btn" aria-busy="true">Approving payroll</button></div></div>
+        <div class="col"><span class="label">Disabled, with the reason <span class="tf-badge tf-badge--secondary">New</span></span><div><button class="tf-btn" disabled aria-describedby="why1">Create the workspace</button><div class="tf-why" id="why1"><i data-i="lock"></i><span>Needs the server, which is not connected yet.</span></div></div></div>
+      </div>
+      <div class="col"><span class="label">On the hero band</span><div class="tf-hero" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between"><b style="font-family:var(--font-heading);font-size:var(--text-lg)">2 orders are past due</b><div class="tf-btn-group"><a class="tf-btn tf-btn--on-hero" href="#buttons">Open 4192254-2</a><a class="tf-btn tf-btn--ghost-inverse" href="#buttons">Exceptions</a></div></div></div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>The label is a verb with its object: "Finish Search", "Record payment". Never "OK" or "Submit".</li>
+        <li>A destructive action uses the soft red button; the confirm step inside its dialog uses solid red.</li>
+        <li><span class="new">New</span>Busy keeps the label and adds a spinner, so the person knows which action is running.</li>
+        <li><span class="new">New</span>A disabled button always has a reason line under it. If no reason fits, the button should not be shown at all.</li>
+        <li>On touch screens every button is at least 44 px tall.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="fields">
+  <header><span class="tf-eyebrow">05</span><h2>Fields and choices</h2><p>Label above, help under, error replaces help. Codes and amounts are mono.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="tf-form-grid">
+        <label class="tf-field"><span class="tf-label">Address <span class="tf-label__req">*</span></span><input class="tf-input" id="f-addr" value="611 Bedford St, Johnstown"></label>
+        <label class="tf-field"><span class="tf-label">County</span><select class="tf-select" id="f-county"><option>Cambria, PA</option><option>Luzerne, PA</option></select><span class="tf-help">It decides the recording conventions and which links the searcher gets.</span></label>
+        <label class="tf-field"><span class="tf-label">Amount received</span><span class="tf-input-group"><span class="tf-input-group__addon">$</span><input class="mono" id="f-amt" value="12,285.09" aria-label="Amount received in US dollars"><span class="tf-input-group__addon">USD</span></span></label>
+        <label class="tf-field"><span class="tf-label">Joining date</span><span class="tf-input-group"><i data-i="calendar"></i><input class="mono" id="f-join" value="08/10/2026" aria-label="Joining date, India time"><span class="tf-input-group__addon">IST</span></span><span class="tf-help">Drives the first month's pro-rata, leave accrual and gratuity.</span></label>
+        <label class="tf-field" data-invalid="true"><span class="tf-label">PAN</span><input class="tf-input mono" id="f-pan" value="ABCDE12" aria-invalid="true" aria-describedby="pan-err"><span class="tf-error" id="pan-err">PAN is five letters, four digits and a letter.</span></label>
+        <label class="tf-field"><span class="tf-label">Search</span><span class="tf-input-group"><i data-i="search"></i><input type="search" id="f-q" placeholder="Order #, property or client" aria-label="Search orders"></span></label>
+      </div>
+      <label class="tf-field"><span class="tf-label">Why this person takes the stage</span><textarea class="tf-textarea" id="f-why" placeholder="A reason is recorded with the placement"></textarea></label>
+      <div class="g3">
+        <div class="col"><span class="label">Checkbox</span><label class="tf-choice"><input type="checkbox" class="tf-check" id="c1" checked>Keep me signed in on this device</label><label class="tf-choice"><input type="checkbox" class="tf-check" id="c2">Flag it now</label></div>
+        <div class="col"><span class="label">Radio</span><label class="tf-choice"><input type="radio" class="tf-radio" name="len" id="r1" checked>Whole days</label><label class="tf-choice"><input type="radio" class="tf-radio" name="len" id="r2">First half</label></div>
+        <div class="col"><span class="label">Switch</span><label class="tf-choice"><input type="checkbox" class="tf-switch" id="s1" checked>Single-key shortcuts</label><label class="tf-choice"><input type="checkbox" class="tf-switch" id="s2">Scores visible to the person rated</label></div>
+      </div>
+      <div class="col"><span class="label">Choice cards and toggles</span>
+        <label class="tf-choice-card"><input type="checkbox" class="tf-check" id="cc1" checked><span><b>Flag it now</b><br><span class="small">Surfaces it immediately rather than waiting for it to go quiet.</span></span></label>
+        <div class="row"><button class="tf-toggle tf-toggle--outline" aria-pressed="true">COS</button><button class="tf-toggle tf-toggle--outline" aria-pressed="true">TOS</button><button class="tf-toggle tf-toggle--outline" aria-pressed="false">40Y</button><button class="tf-toggle tf-toggle--outline" aria-pressed="false">FS+</button></div>
+      </div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>The label says what to type; the help says why it matters; the error says what is wrong and the right shape.</li>
+        <li><span class="new">New</span>Money fields carry their currency on both sides of the figure, and date and time fields carry their zone. A staff form never shows $.</li>
+        <li>Errors are checked where the record is written as well as in the field, so a server refusal lands in the same place as a field error.</li>
+        <li>A switch takes effect at once. A checkbox waits for the form's Save.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="status">
+  <header><span class="tf-eyebrow">06</span><h2>Status, due and time</h2><p>The production seat reads these all day, so they must be readable at a glance and correct without colour.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="label">Order status <span class="tf-badge tf-badge--secondary">New glyphs</span></div>
+      <div class="row" id="statuses"></div>
+      <div class="label">Due, by standing</div>
+      <div class="g3">
+        <span class="tf-due tf-due--late"><span class="tf-due__when">08/03/2026 11:30 AM<abbr title="Eastern time">ET</abbr></span><span class="tf-due__rel">6h overdue</span></span>
+        <span class="tf-due tf-due--soon"><span class="tf-due__when">08/03/2026 7:30 PM<abbr title="Eastern time">ET</abbr></span><span class="tf-due__rel">in 2h</span></span>
+        <span class="tf-due tf-due--ok"><span class="tf-due__when">08/04/2026 5:30 PM<abbr title="Eastern time">ET</abbr></span><span class="tf-due__rel">in 24h</span></span>
+        <span class="tf-due tf-due--paused"><span class="tf-due__when">08/04/2026 2:30 AM<abbr title="Eastern time">ET</abbr></span><span class="tf-due__rel">clock paused</span></span>
+        <span class="tf-due tf-due--done"><span class="tf-due__when">08/02/2026 1:30 AM<abbr title="Eastern time">ET</abbr></span><span class="tf-due__rel">delivered on time</span></span>
+        <span class="tf-due tf-due--canceled"><span class="tf-due__when">08/03/2026 7:30 AM<abbr title="Eastern time">ET</abbr></span><span class="tf-due__rel">canceled</span></span>
+      </div>
+      <div class="label">Zone clock and badges</div>
+      <div class="row">
+        <span class="tf-zone">5:30 PM ET · 3:00 AM IST</span>
+        <span class="tf-badge tf-badge--success"><i class="tf-badge__dot"></i>Paid</span>
+        <span class="tf-badge tf-badge--warning"><i class="tf-badge__dot"></i>Part paid</span>
+        <span class="tf-badge tf-badge--danger"><i class="tf-badge__dot"></i>Overdue</span>
+        <span class="tf-badge tf-badge--info"><i class="tf-badge__dot"></i>Never checked</span>
+        <span class="tf-badge tf-badge--secondary">Open</span>
+        <span class="tf-badge tf-badge--outline"><i class="tf-badge__dot"></i>Draft</span>
+        <span class="tf-badge tf-badge--danger tf-badge--solid">32</span>
+        <span class="tf-count">3</span>
+      </div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li><span class="new">New</span>The glyph shows the kind: main-line step number, pause for an exception (clock stopped), check for Sent, cross for Canceled.</li>
+        <li>Status colours are the company's to change. The name and glyph carry the meaning; the colour only helps scanning.</li>
+        <li>Due shows the instant with its zone tag, then the standing in words. Late is measured to delivery for a sent order: "delivered 3h late".</li>
+        <li>Soon means under 4 hours. A paused order never shows late.</li>
+        <li>Badges use the four meaning tones. Navy "secondary" marks a neutral state such as Open.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="kpi">
+  <header><span class="tf-eyebrow">07</span><h2>KPI tiles and the hero band</h2><p>A tile is a number that leads somewhere. The hero band says the one thing to do first.</p></header>
+  <div class="spec">
+    <div class="stage on-bg">
+      <section class="tf-hero"><span class="tf-hero__eyebrow">Right now · 5:30 PM ET</span><h3 class="tf-hero__title" style="font-size:var(--text-xl)">2 orders are past due, and 1 lands within 4 hours.</h3><p class="tf-hero__text" style="opacity:1">MGR is already owed an explanation on 4192254-2. Nobody has picked up its search.</p></section>
+      <div class="g4">
+        <a class="tf-metric tf-kpi tf-kpi--bad" href="#kpi"><span class="tf-metric__label">Past due<span class="tf-metric__icon"><i data-i="alert"></i></span></span><span class="tf-metric__value">2</span><span class="tf-metric__hint">client already owed an explanation</span></a>
+        <a class="tf-metric tf-kpi tf-kpi--warn" href="#kpi" aria-pressed="true"><span class="tf-metric__label">Due within 4h<span class="tf-metric__icon"><i data-i="clock"></i></span></span><span class="tf-metric__value">1</span><span class="tf-metric__hint">filtering the list below</span></a>
+        <div class="tf-metric tf-kpi"><span class="tf-metric__label">Open orders<span class="tf-metric__icon"><i data-i="list"></i></span></span><span class="tf-metric__value">76</span><span class="tf-metric__hint">90 from today, 14 from earlier days</span></div>
+        <div class="tf-metric tf-kpi tf-kpi--ok"><span class="tf-metric__label">Net payable<span class="tf-metric__icon"><i data-i="wallet"></i></span></span><span class="tf-metric__value mono" style="font-family:var(--font-heading)">₹8,05,768</span><span class="tf-metric__hint">to 28 bank accounts</span></div>
+      </div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>Four tiles in a row at most. Each hint says what the number means, never a trend arrow alone.</li>
+        <li>A tile that filters the list below is a link or button and shows pressed while its filter is on.</li>
+        <li>Red and amber tiles are for numbers that need action today. Everything else is plain.</li>
+        <li>One hero band per screen, only on Dashboard and My work. It names the order to open first.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="messages">
+  <header><span class="tf-eyebrow">08</span><h2>Messages: alerts, refusals, assumptions</h2><p>Explain, don't hide. Every message says the cause and the fix.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="tf-alert tf-alert--danger" role="alert"><i data-i="flag"></i><div class="tf-alert__title">This order cannot be delivered on time</div><div class="tf-alert__description">The stages still to run need 10.8h of work and the deadline passed 6h ago. Tell the client now, or move it to someone who can compress the remaining stages.</div></div>
+      <div class="tf-alert tf-alert--warning" role="status"><i data-i="clock"></i><div class="tf-alert__title">Behind its internal checkpoint</div><div class="tf-alert__description">Still deliverable: 2h left against 1.6h of remaining work, but the slack is being spent.</div></div>
+      <div class="tf-alert tf-alert--info" role="status"><i data-i="pause"></i><div class="tf-alert__title">Clock paused</div><div class="tf-alert__description">Waiting on client. Time waiting on the client is not counted against the promise.</div></div>
+      <div class="tf-alert tf-alert--success" role="status"><i data-i="checkc"></i><div class="tf-alert__title">All 4 links working as of the last check.</div></div>
+      <div class="tf-refusal" role="status"><i data-i="lock"></i><div class="tf-refusal__title">You can't change county records</div><div>Changing a county record needs the <span class="tf-refusal__cap">all</span> capability, and the Staff role does not have it. A company admin can make the change, or give your role that capability.</div><div class="tf-refusal__actions"><a class="tf-btn tf-btn--sm tf-btn--outline" href="#messages">Back to my queue</a></div></div>
+      <div class="tf-assume"><b>These are the right figures in the right shape, not portal-ready files</b>Check each one against the portal's current format, and with the CA, before filing.</div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>Red is for blocked or late, amber for at risk, sky for information, green for confirmation. One alert per cause.</li>
+        <li><span class="new">New</span>A refusal has its own shape: what you can't do, the missing capability in mono, and who can change it. It never disappears into a toast.</li>
+        <li>An assumption (dashed amber) marks a figure the product cannot vouch for.</li>
+        <li>Short confirmations are toasts: see <a href="#toasts">13</a>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="tables">
+  <header><span class="tf-eyebrow">09</span><h2>Tables</h2><p>The workhorse. The header stays when you scroll, the first column stays when you swipe sideways, and the page itself never scrolls sideways.</p></header>
+  <div class="spec">
+    <div class="stage" style="padding:var(--space-3)">
+      <div class="tf-table-wrap" style="max-height:22rem;overflow:auto">
+        <table class="tf-table tf-table--sticky tf-table--pin" style="min-width:56rem">
+          <thead><tr><th aria-sort="none"><button class="tf-sort">Order<i data-i="sort"></i></button></th><th>Product</th><th>Property</th><th>Stage</th><th aria-sort="ascending"><button class="tf-sort">Due<i data-i="up"></i></button></th><th>Stage owners</th><th class="tf-cell-num">Fee</th><th><span class="tf-sr-only">Actions</span></th></tr></thead>
+          <tbody id="orders"></tbody>
+          <tfoot><tr><td>5 orders</td><td></td><td></td><td></td><td></td><td></td><td class="tf-cell-num">$127.00</td><td></td></tr></tfoot>
+        </table>
+      </div>
+      <div class="tf-pager" style="position:static;border:1px solid var(--border);border-radius:var(--radius-xl)"><span class="tf-pager__range">1–5 of 76 orders</span><div class="tf-pager__controls"><span class="small">Rows</span><select class="tf-select tf-select--sm" id="rows" style="width:5rem"><option>25</option><option>50</option></select><button class="tf-btn tf-btn--sm tf-btn--outline" disabled>Previous</button><button class="tf-btn tf-btn--sm tf-btn--outline">Next</button></div></div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li><span class="new">New</span>The header is sticky; the first column (the order, the person) is pinned on narrow screens.</li>
+        <li>Numbers and money align right in mono. A totals row repeats the column's unit.</li>
+        <li>A clickable row shows a navy edge on hover and opens with Enter. Actions live in the last column behind one icon button.</li>
+        <li><span class="new">New</span>Two densities: compact for My work and Orders (staff read a full shift), comfortable elsewhere.</li>
+        <li>Sorting lives in the header; filters live above the table, never inside it.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="filters">
+  <header><span class="tf-eyebrow">10</span><h2>Filters</h2><p>One bar above every list. The pipeline picks stages in the order work flows, facets narrow the rest, and one sentence says what is on screen. Try it: the counts move with every filter.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="tf-pipe" id="pipe" role="group" aria-label="Filter by stage"></div>
+      <div class="tf-pipe-share" id="share" aria-hidden="true"></div>
+      <div class="tf-filterbar">
+        <label class="tf-input-group"><i data-i="search"></i><input type="search" id="fq" placeholder="Order, address, county or client" aria-label="Search open orders"><span class="tf-kbd" aria-hidden="true">/</span></label>
+        <div id="fx-client"></div><div id="fx-product"></div><div id="fx-county"></div><div id="fx-due"></div>
+      </div>
+      <div class="tf-filterbar__summary" id="summary" aria-live="polite"></div>
+      <hr class="tf-sep" style="border:0;border-top:1px solid var(--border);margin:var(--space-1) 0">
+      <span class="label">Views and record tabs</span>
+      <div class="tf-segmented" role="group" aria-label="Saved views" data-pick><button class="tf-tab" aria-selected="true">My queue <b>12</b></button><button class="tf-tab" aria-selected="false">Team <b>17</b></button><button class="tf-tab" aria-selected="false">Past due <b data-tone="danger">2</b></button><button class="tf-tab" aria-selected="false">MGR, past due <b data-tone="danger">1</b></button></div>
+      <div class="tf-underline-tabs" role="tablist" data-pick><button class="tf-tab" role="tab" aria-selected="true">Details</button><button class="tf-tab" role="tab" aria-selected="false">Assignment</button><button class="tf-tab" role="tab" aria-selected="false">Quality</button><button class="tf-tab" role="tab" aria-selected="false">Documents <span class="tf-badge tf-badge--sm tf-badge--secondary">3</span></button><button class="tf-tab" role="tab" aria-selected="false">History</button></div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li><span class="new">New</span>The pipeline is the stage filter. Stages run in workflow order with an arrow between them, and waiting stages sit after a dashed line. Each tile shows the stage's symbol, its count, its name, and how many are late in red. A chosen tile turns navy and its symbol fills.</li>
+        <li>Tap a stage to add it, tap again to take it off. Several can be on at once. No stage on means every stage, so there is no "All" tile.</li>
+        <li>A stage with nothing in it keeps its place (dashed, 0) so the flow never jumps, and it can't be pressed. Empty waiting stages fold into one line.</li>
+        <li>Counts obey every other filter, so a tile always says what you would get.</li>
+        <li><span class="new">New</span>Facets are dashed pills until set. A set facet turns solid and names its value: <b>Client | MGR +1</b>. Its list shows how many match each value.</li>
+        <li>The sentence under the bar is the truth of the list: "Showing 3 of 17 open orders in Search, for MGR". Clear all and Save as view live in it.</li>
+        <li>Filters live in the URL, so a link or a refresh keeps them. <span class="tf-kbd">/</span> jumps to search.</li>
+        <li>Saved views are a segmented control above the list; underline tabs are only for the parts of one record.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="dropdowns">
+  <header><span class="tf-eyebrow">11</span><h2>Dropdowns, menus, popovers</h2><p>One listbox for every choice that needs more than a word: search, groups, a check on the chosen value, and a line of why when an option needs one. All of these work with the keyboard.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="g2">
+        <div class="tf-field"><span class="tf-label" id="l-county">County</span><div id="dd-county"></div><span class="tf-help" style="color:var(--foreground)">Grouped by state, with search. It decides the recording conventions.</span></div>
+        <div class="tf-field"><span class="tf-label" id="l-person">Give Search to</span><div id="dd-person"></div><span class="tf-help" style="color:var(--foreground)">Load against today's target. Damodaran M is at target, so picking them asks why.</span></div>
+        <div class="tf-field"><span class="tf-label" id="l-products">Products this client orders</span><div id="dd-products"></div></div>
+        <div class="tf-field"><span class="tf-label" id="l-shift">Shift</span><div id="dd-shift"></div><span class="tf-error">Pick a shift. It sets when this person's day starts in IST.</span></div>
+        <div class="tf-field"><span class="tf-label" id="l-role">Role</span><div id="dd-role"></div><span class="tf-why"><i data-i="lock"></i>Changing a role needs the <b class="mono">people</b> capability.</span></div>
+        <label class="tf-field"><span class="tf-label">Rows per page</span><select class="tf-select" id="dd-rows"><option>25</option><option>50</option><option>100</option></select><span class="tf-help" style="color:var(--foreground)">Native select: short, plain lists only.</span></label>
+      </div>
+      <div class="row" style="align-items:flex-start;gap:var(--space-6)">
+        <div class="col"><span class="label">Row actions</span><div class="tf-combo" id="mn-wrap"><button type="button" class="tf-btn tf-btn--outline tf-btn--sm" id="mn-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="mn"><i data-i="more"></i>Actions</button></div></div>
+        <div class="col"><span class="label">Tooltip</span><span class="tf-tooltip" role="tooltip">MGR × LIEN is 24h · received 08/02 5:30 PM ET</span></div>
+        <div class="col"><span class="label">Popover</span><div class="tf-popover"><b class="small">How your day is sized</b><dl class="tf-kv" style="margin-top:var(--space-2)"><dt>Target</dt><dd class="mono">19</dd><dt>Done</dt><dd class="mono">15</dd><dt>Room left</dt><dd class="mono">4</dd></dl></div></div>
+      </div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>A native select only for short, plain lists (7 values or fewer, nothing to explain), such as rows per page. It is the sturdiest control on phones.</li>
+        <li><span class="new">New</span>Everything else uses the listbox. Past 8 options it gets a search box. Long lists are grouped (counties by state). The chosen value carries a check, and a value that needs explaining gets one line under it.</li>
+        <li><span class="new">New</span>The person picker shows load against target. Someone at target can still be picked, but it warns in amber and asks why. Someone on leave is struck through with the reason.</li>
+        <li>Multi-select keeps the list open, with a count and Clear in the footer. The trigger summarises the choice: "MGR +2".</li>
+        <li>Keys: ↓ or Enter opens, ↑↓ move, Home/End jump, Enter picks, Esc closes and puts focus back, and typing filters the list.</li>
+        <li>On phones the list rises from the bottom as a sheet with 44 px rows.</li>
+        <li>A disabled dropdown says why under it (N5). An invalid one names the fix, not the fault.</li>
+        <li>Menus hold secondary actions. A destructive item comes last, in red, and opens a dialog.</li>
+        <li>In <code>web/</code>: Radix Select, Popover and DropdownMenu with <code>cmdk</code> for search. All are already installed.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="dialogs">
+  <header><span class="tf-eyebrow">12</span><h2>Dialogs and sheets</h2><p>A dialog asks one question that has consequences. A sheet shows a record without leaving the list. Open each one: they are live.</p></header>
+  <div class="spec">
+    <div class="stage on-bg">
+      <div class="row">
+        <button class="tf-btn tf-btn--outline" data-open="dlg-target"><i data-i="alert"></i>Override a target</button>
+        <button class="tf-btn tf-btn--outline" data-open="dlg-step"><i data-i="shield"></i>Approve payroll</button>
+        <button class="tf-btn tf-btn--destructive" data-open="dlg-cancel"><i data-i="trash"></i>Cancel an order</button>
+      </div>
+      <div class="g2">
+        <div class="tf-dialog static-dialog tf-dialog--sm" role="group" aria-label="Anatomy of a destructive dialog">
+          <div class="tf-dialog__head"><span class="tf-dialog__icon tf-dialog__icon--danger"><i data-i="trash"></i></span><h3 class="tf-dialog__title">Cancel order 4192254-2?</h3><p class="tf-dialog__description" style="color:var(--foreground)">The client is told it is canceled, and it leaves every queue.</p></div>
+          <dl class="tf-dialog__fact"><dt>Client</dt><dd>MGR</dd><dt>Fee</dt><dd>$23.00, not billed</dd><dt>Work done</dt><dd>none, Search not started</dd></dl>
+          <div class="tf-dialog__footer"><button class="tf-btn tf-btn--outline">Keep the order</button><button class="tf-btn tf-btn--destructive">Cancel the order</button></div>
+        </div>
+        <aside class="tf-sheet static-sheet" aria-label="Order 4192254-2"><div class="tf-sheet__header"><span class="tf-eyebrow" style="color:var(--secondary-foreground)">Order · peek</span><h3 class="tf-h2">118 Sara Ln, Johnstown</h3><span class="small mono">4192254-2 · MGR · LIEN · Cambria, PA</span></div><div class="tf-sheet__body"><dl class="tf-kv"><dt>Stage</dt><dd id="sheet-status"></dd><dt>Due</dt><dd><span class="tf-due tf-due--late"><span class="tf-due__when">08/03/2026 11:30 AM<abbr>ET</abbr></span><span class="tf-due__rel">6h overdue</span></span></dd><dt>Search</dt><dd>Nobody yet</dd></dl></div><div class="tf-sheet__footer"><a class="tf-btn tf-btn--sm" href="#dialogs">Open the order</a><button class="tf-btn tf-btn--sm tf-btn--outline">Assign Search</button></div></aside>
+      </div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>Use a dialog only to confirm something with consequences or to collect one missing fact. Information goes in an alert, and a long form gets its own page.</li>
+        <li><span class="new">New</span>The head carries an intent icon: navy for a check, amber for an override, red for a loss. The title states the fact or asks the question, and the line under it says what happens.</li>
+        <li>The primary button repeats the action in words: "Cancel the order", never "OK" or "Yes". The safe choice sits left of it. On phones the buttons stack full width with the primary on top.</li>
+        <li><span class="new">New</span>A destructive dialog lists what is lost. Anything that can't be undone also asks you to type the order number.</li>
+        <li>An override asks for the reason. Its button stays disabled until there is one, and says why.</li>
+        <li>Esc and × always close. Clicking outside closes only while nothing has been typed.</li>
+        <li>Focus lands on the first field, or on the safe button. It stays inside the dialog, then goes back to the button that opened it.</li>
+        <li>Three widths: sm 26 rem for a confirmation, md 32 rem for one field, lg 44 rem for a short form. On phones every dialog becomes a bottom sheet with a handle.</li>
+        <li>Sensitive actions (paying out money, showing PAN or bank details, changing a role) pass through "Confirm it is you".</li>
+        <li><span class="new">New</span>A right-hand sheet previews an order, lead or person from a list (N8). On phones it is the full page.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="toasts">
+  <header><span class="tf-eyebrow">13</span><h2>Toasts</h2><p>The Ink toast: deep navy in both themes, so it never looks like page content. Built on the Sonner model, which the web app already has. Fire some, then hover the stack.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="row">
+        <button class="tf-btn tf-btn--outline tf-btn--sm" data-toast="success">Record a payment</button>
+        <button class="tf-btn tf-btn--outline tf-btn--sm" data-toast="undo">Move to Typing (Undo)</button>
+        <button class="tf-btn tf-btn--outline tf-btn--sm" data-toast="promise">Generate payslips</button>
+        <button class="tf-btn tf-btn--outline tf-btn--sm" data-toast="warning">Make the bank file</button>
+        <button class="tf-btn tf-btn--outline tf-btn--sm" data-toast="error">Fail a save</button>
+        <button class="tf-btn tf-btn--outline tf-btn--sm" data-toast="mini">Copy an order number</button>
+        <button class="tf-btn tf-btn--ghost tf-btn--sm" data-toast="burst">Send six at once</button>
+      </div>
+      <div class="g2 toast-spec" id="toast-specimens"></div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li><span class="new">New</span>Ink surface: navy with a soft top light, the same in light and dark themes. Nothing else on a page is this dark, so a toast always reads as the system speaking.</li>
+        <li><span class="new">New</span>The meaning lives in a glowing icon tile: green for done, amber for a gap, red for a failure, blue for working or information. The icon shape carries it too, never colour alone.</li>
+        <li><span class="new">New</span>Under the title, a mono chip names the record (<b class="mono">4192033-2</b>, <b class="mono">INV-2026-0405</b>), then when it happened. One plain line below gives the figure that changed.</li>
+        <li><span class="new">New</span>Undo carries a ring that empties over its 10 s. It pauses while you hover.</li>
+        <li><span class="new">New</span>Long work shows one toast with a count and a bar ("12 of 42 · about 20 s left"), which turns into the result in place.</li>
+        <li>An error has a red outline, Retry, and a Details link, and stays until closed. The page keeps the same fact; a toast is never its only copy. Refusals are never toasts.</li>
+        <li><span class="new">New</span>A tiny confirmation with nothing to add ("Copied 4192254-2") is a slim pill for 2 s.</li>
+        <li>Bottom right (on phones, full width at the bottom). Three stack as a deck. Past three, a "+2 more · Clear all" pill sits under the stack.</li>
+        <li>Hover or focus fans the stack out and pauses every timer. Swipe right to dismiss. × appears on hover and is always shown on touch.</li>
+        <li>Timing: done 4 s, information 5 s, gap 8 s, Undo 10 s. A failure stays until closed.</li>
+        <li>Screen readers hear the title, the record and the line (politely; failures interrupt). <span class="tf-kbd">Alt</span> <span class="tf-kbd">T</span> jumps to the toasts.</li>
+        <li>In <code>web/</code>: Sonner with <code>unstyled</code> and these classes, <code>position="bottom-right"</code>, <code>visibleToasts={3}</code>, <code>toast.promise</code> for long work, and a custom JSX toast for the ring and the bar.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<dialog class="tf-dialog" id="dlg-target" aria-labelledby="dt-t" aria-describedby="dt-d">
+  <button class="icon-btn tf-dialog__close" data-close aria-label="Close"><i data-i="x"></i></button>
+  <div class="tf-dialog__head"><span class="tf-dialog__icon tf-dialog__icon--warning"><i data-i="alert"></i></span><h3 class="tf-dialog__title" id="dt-t">Damodaran M is at their target</h3><p class="tf-dialog__description" id="dt-d" style="color:var(--foreground)">They have done 34 of a 34 target today, so this order puts them over it.</p></div>
+  <label class="tf-field"><span class="tf-label">Why Damodaran M takes this Search <span class="tf-label__req">*</span></span><textarea class="tf-textarea" id="dt-why" placeholder="For example: only they have worked Cambria this week"></textarea><span class="tf-help" style="color:var(--foreground)">Saved on the order's history with your name.</span></label>
+  <div class="tf-dialog__footer"><span class="tf-why" id="dt-hint"><i data-i="alert"></i>Write why first</span><button class="tf-btn tf-btn--outline" data-close>Pick someone else</button><button class="tf-btn" id="dt-go" disabled>Give it to Damodaran M</button></div>
+</dialog>
+
+<dialog class="tf-dialog tf-dialog--sm" id="dlg-step" aria-labelledby="ds-t">
+  <button class="icon-btn tf-dialog__close" data-close aria-label="Close"><i data-i="x"></i></button>
+  <div class="tf-dialog__head"><span class="tf-dialog__icon"><i data-i="shield"></i></span><h3 class="tf-dialog__title" id="ds-t">Confirm it is you</h3><p class="tf-dialog__description" style="color:var(--foreground)">Approving July payroll (₹18,42,600 for 42 people) is logged against your name. This holds for 5 minutes.</p></div>
+  <div class="tf-tabs" role="tablist" data-pick><button class="tf-tab" role="tab" aria-selected="true">Password</button><button class="tf-tab" role="tab" aria-selected="false">Authenticator code</button></div>
+  <label class="tf-field"><span class="tf-label">Password</span><input class="tf-input" type="password" id="ds-pw" autocomplete="current-password"></label>
+  <div class="tf-dialog__footer"><button class="tf-btn tf-btn--outline" data-close>Cancel</button><button class="tf-btn" id="ds-go">Approve payroll</button></div>
+</dialog>
+
+<dialog class="tf-dialog tf-dialog--sm" id="dlg-cancel" aria-labelledby="dc-t">
+  <button class="icon-btn tf-dialog__close" data-close aria-label="Close"><i data-i="x"></i></button>
+  <div class="tf-dialog__head"><span class="tf-dialog__icon tf-dialog__icon--danger"><i data-i="trash"></i></span><h3 class="tf-dialog__title" id="dc-t">Cancel order 4192254-2?</h3><p class="tf-dialog__description" style="color:var(--foreground)">The client is told it is canceled, and it leaves every queue. This can't be undone.</p></div>
+  <dl class="tf-dialog__fact"><dt>Client</dt><dd>MGR</dd><dt>Fee</dt><dd>$23.00, not billed</dd><dt>Work done</dt><dd>none, Search not started</dd></dl>
+  <label class="tf-field"><span class="tf-label">Type <b class="mono">4192254-2</b> to confirm</span><input class="tf-input mono" id="dc-num" autocomplete="off" spellcheck="false"></label>
+  <div class="tf-dialog__footer"><button class="tf-btn tf-btn--outline" data-close>Keep the order</button><button class="tf-btn tf-btn--destructive" id="dc-go" disabled>Cancel the order</button></div>
+</dialog>
+
+<section class="el" id="people">
+  <header><span class="tf-eyebrow">14</span><h2>People</h2><p>Initials on a navy tint. The stage owners strip shows who holds each stage, in order.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="row"><span class="tf-avatar tf-avatar--sm tf-avatar--brand">US</span><span class="tf-avatar tf-avatar--brand">US</span><span class="tf-avatar tf-avatar--lg tf-avatar--brand">US</span><span class="tf-avatar tf-avatar--lg tf-avatar--brand">AS<span class="tf-avatar__status"></span></span></div>
+      <div class="col"><span class="label">Stage owners, Search → RTS</span>
+        <div class="row"><span class="tf-owners"><span class="tf-avatar tf-avatar--sm tf-avatar--brand" title="Search: Uma Sankar">US</span><span class="tf-avatar tf-avatar--sm tf-avatar--brand" title="Search QC: Mamatha A">MA</span><span class="tf-avatar tf-avatar--sm tf-avatar--brand" title="Typing: Pavan Kumar">PK</span><span class="tf-avatar tf-avatar--sm tf-avatar--brand" title="Typing QC: Uma Reddy">UR</span><span class="tf-avatar tf-avatar--sm tf-avatar--brand" title="RTS: Neil Barrow">NB</span></span><span class="small">all five placed</span></div>
+        <div class="row"><span class="tf-owners"><span class="tf-avatar tf-avatar--sm tf-avatar--brand">VS</span><span class="tf-avatar tf-avatar--sm tf-avatar--brand">SN</span><span class="tf-avatar tf-avatar--sm tf-avatar--brand">AS</span><span class="tf-avatar tf-avatar--sm tf-avatar--brand tf-avatar--conflict" title="Typing QC: Ashok S, also did Typing">AS</span><span class="tf-avatar tf-avatar--sm tf-avatar--empty" title="RTS: nobody yet">·</span></span><span class="small t-bad semi">self-review on Typing QC · RTS unassigned</span></div>
+      </div>
+      <div class="col">
+        <div class="lr"><span class="tf-avatar tf-avatar--brand">DM</span><div class="grow"><b>Damodaran M</b><span>Typing QC · 34 of 34 today</span></div><span class="tf-badge tf-badge--warning"><i class="tf-badge__dot"></i>At target</span></div>
+        <div class="lr"><span class="tf-avatar tf-avatar--brand">SN</span><div class="grow"><b>Satheesh N</b><span>Search QC · Casual leave 2–4 Aug</span></div><span class="tf-badge tf-badge--danger"><i class="tf-badge__dot"></i>On leave</span></div>
+      </div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>Every avatar has the person's name as its label for screen readers and on hover.</li>
+        <li>A dashed circle means nobody holds that stage yet. A red ring means the same person would check their own work.</li>
+        <li>A person row is avatar, name, one line of context, and one status on the right.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="progress">
+  <header><span class="tf-eyebrow">15</span><h2>Progress, history and charts</h2><p>Where an order is, how full a person is, what happened when. Charts are bars and lines drawn to scale.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="tf-track" style="--n:5">
+        <div class="tf-track__step is-done"><span class="tf-track__dot"><i data-i="check"></i></span><b>Search</b><span class="small">Uma Sankar</span></div>
+        <div class="tf-track__step is-done"><span class="tf-track__dot"><i data-i="check"></i></span><b>Search QC</b><span class="small">Mamatha A</span></div>
+        <div class="tf-track__step is-now"><span class="tf-track__dot"></span><b>Typing</b><span class="small">Pavan Kumar</span></div>
+        <div class="tf-track__step"><span class="tf-track__dot"></span><b>Typing QC</b><span class="small">Uma Reddy</span></div>
+        <div class="tf-track__step is-blocked"><span class="tf-track__dot"><i data-i="alert"></i></span><b>RTS</b><span class="small t-bad">Unassigned</span></div>
+      </div>
+      <ol class="tf-steps" style="grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))">
+        <li class="tf-step" data-state="done"><span class="tf-step__dot"><i data-i="check"></i></span><div><div class="tf-step__title">Attendance</div><div class="tf-step__meta" style="color:var(--foreground)">Days present and unpaid days</div></div></li>
+        <li class="tf-step" data-state="current"><span class="tf-step__dot">2</span><div><div class="tf-step__title">Review</div><div class="tf-step__meta" style="color:var(--foreground)">3 checks before approving</div></div></li>
+        <li class="tf-step"><span class="tf-step__dot">3</span><div><div class="tf-step__title">Approve</div><div class="tf-step__meta" style="color:var(--foreground)">The month closes to edits</div></div></li>
+        <li class="tf-step"><span class="tf-step__dot">4</span><div><div class="tf-step__title">Publish</div><div class="tf-step__meta" style="color:var(--foreground)">Payslips out, bank file drawn</div></div></li>
+      </ol>
+      <div class="g2">
+        <div class="chart-bars">
+          <div class="r"><span class="semi">Damodaran M</span><span class="tf-meter"><i class="is-bad" style="width:100%"></i></span><span>34 / 34</span></div>
+          <div class="r"><span class="semi">Mamatha A</span><span class="tf-meter"><i class="is-bad" style="width:100%"></i></span><span>23 / 23</span></div>
+          <div class="r"><span class="semi">Uma Sankar</span><span class="tf-meter"><i class="is-warn" style="width:79%"></i></span><span>15 / 19</span></div>
+          <div class="r"><span class="semi">Uma Reddy</span><span class="tf-meter"><i style="width:49%"></i></span><span>17 / 35</span></div>
+          <div class="r"><span class="semi">Search median</span><span class="tf-meter"><i class="is-budget" style="width:100%"></i><i style="width:82%;top:25%;bottom:25%"></i></span><span>8.9h of 10.8h</span></div>
+        </div>
+        <div class="col"><span class="label">Delivered per day · rose = late</span><div class="cols" id="cols"></div></div>
+      </div>
+      <div class="tf-timeline">
+        <div class="tf-timeline__ev"><span class="tf-timeline__t">08/02 5:30 PM ET</span><span class="tf-timeline__rail"></span><div class="tf-timeline__body"><b>Order received</b>MGR · LIEN</div></div>
+        <div class="tf-timeline__ev"><span class="tf-timeline__t">08/02 5:36 PM ET</span><span class="tf-timeline__rail"></span><div class="tf-timeline__body"><b>Stages placed</b>Assignment engine placed 4 of 5 stages</div></div>
+        <div class="tf-timeline__ev"><span class="tf-timeline__t">08/03 11:30 AM ET</span><span class="tf-timeline__rail"></span><div class="tf-timeline__body"><b>Due passed</b>Search still unassigned</div></div>
+      </div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>The stage track sits under the title of every order. Done is filled navy, now is ringed, blocked is red.</li>
+        <li>A meter shows load against target. It turns amber past 75% and red at the target.</li>
+        <li>A budget meter shows the allowance faintly and actual time solid inside it.</li>
+        <li>History is append-only. Every entry has a time with its zone.</li>
+        <li>Charts are drawn to scale with labelled values. Late is rose, not red, so it isn't read as an error.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="nav">
+  <header><span class="tf-eyebrow">16</span><h2>Navigation</h2><p>Deep navy sidebar with groups, a 64 px top bar with the zone clock, and a bottom bar for staff on phones.</p></header>
+  <div class="spec">
+    <div class="stage on-bg" style="padding:0;background:none;box-shadow:none">
+      <div class="fake-shell">
+        <aside class="tf-sidebar" aria-label="Main navigation sample">
+          <div class="tf-sidebar__brand"><span class="tf-sidebar__logo" style="width:34px;height:34px;font-size:18px">T</span><b style="font-family:var(--font-heading)">Title CRM</b></div>
+          <div class="tf-sidebar__group">Production</div>
+          <a class="tf-nav-item" href="#nav"><i data-i="home"></i><span>Dashboard</span><span class="tf-nav-item__badge" style="background:var(--destructive);color:#fff">2</span></a>
+          <a class="tf-nav-item" href="#nav" aria-current="page"><i data-i="list"></i><span>Orders</span></a>
+          <a class="tf-nav-item" href="#nav"><i data-i="shuffle"></i><span>Assignment</span><span class="tf-nav-item__badge" data-tone="warning">32</span></a>
+          <div class="tf-sidebar__group">HRMS</div>
+          <a class="tf-nav-item" href="#nav"><i data-i="calendar"></i><span>Leave</span></a>
+        </aside>
+        <div class="fake-main">
+          <div class="fake-top"><div class="crumb grow">Firstkey Title · <b>Orders</b></div><span class="tf-zone">5:30 PM ET · 3:00 AM IST</span><button class="icon-btn" aria-label="Search"><i data-i="search"></i></button><button class="icon-btn" aria-label="Notifications"><i data-i="bell"></i></button></div>
+          <div style="padding:var(--space-5);display:grid;gap:var(--space-2)"><a class="small semi" href="#nav" style="color:var(--secondary-foreground);text-decoration:none;text-transform:uppercase;letter-spacing:var(--tracking-eyebrow);font-size:var(--text-xs)">← Orders</a><b style="font:var(--weight-extrabold) var(--text-page)/1.2 var(--font-heading)">118 Sara Ln, Johnstown</b><span class="small mono">4192254-2 · MGR · LIEN · Cambria, PA</span></div>
+        </div>
+      </div>
+      <nav class="bottom" aria-label="Phone navigation sample" style="margin-top:var(--space-4)"><a href="#nav" aria-current="page"><i data-i="inbox"></i>My work</a><a href="#nav"><i data-i="list"></i>Orders</a><a href="#nav"><i data-i="calendar"></i>Leave</a><a href="#nav"><i data-i="rupee"></i>My payslips</a><a href="#nav"><i data-i="more"></i>More</a></nav>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>The sidebar shows only what the person may open. A group with nothing in it disappears.</li>
+        <li>Badges count work waiting: red for past due and broken links, amber for exceptions and follow-ups.</li>
+        <li>The top bar always shows the time in both zones. Search is Ctrl K anywhere.</li>
+        <li>A detail page opens with a parent link above its title instead of a breadcrumb trail.</li>
+        <li>Staff without "all" get the bottom bar on phones: My work, Orders, Leave, My payslips, More.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="el" id="states">
+  <header><span class="tf-eyebrow">17</span><h2>Empty, loading, not found</h2><p>Every list and page has all three, written for that screen.</p></header>
+  <div class="spec">
+    <div class="stage">
+      <div class="g2">
+        <div class="tf-empty"><div class="tf-empty__icon"><i data-i="inbox"></i></div><h4 class="tf-empty__title">Your queue is clear</h4><p class="tf-empty__text" style="color:var(--foreground)">Everything assigned to you today is done. New work appears here the moment it is assigned to you.</p></div>
+        <div class="tf-empty"><div class="tf-empty__icon"><i data-i="search"></i></div><h4 class="tf-empty__title">No orders match</h4><p class="tf-empty__text" style="color:var(--foreground)">Nothing is past due for MGR in Search. Clear the filters to see all 24.</p><button class="tf-btn tf-btn--sm tf-btn--outline">Clear filters</button></div>
+      </div>
+      <div class="tf-table-wrap"><table class="tf-table" aria-busy="true" aria-label="Loading orders"><tbody><tr class="tf-skeleton-row"><td><span class="tf-skeleton" style="height:.9rem;width:6rem"></span></td><td><span class="tf-skeleton" style="height:.9rem;width:10rem"></span></td><td><span class="tf-skeleton" style="height:1.4rem;width:5rem;border-radius:var(--radius-full)"></span></td></tr><tr class="tf-skeleton-row"><td><span class="tf-skeleton" style="height:.9rem;width:5rem"></span></td><td><span class="tf-skeleton" style="height:.9rem;width:12rem"></span></td><td><span class="tf-skeleton" style="height:1.4rem;width:5rem;border-radius:var(--radius-full)"></span></td></tr></tbody></table></div>
+      <div class="tf-refusal"><i data-i="file"></i><div class="tf-refusal__title">That order is not here</div><div>It may have been removed, or the link may be out of date.</div><div class="tf-refusal__actions"><a class="tf-btn tf-btn--sm" href="#states">Back to orders</a></div></div>
+    </div>
+    <div class="rule">
+      <h3>Rules</h3>
+      <ul>
+        <li>An empty list says why it is empty and what fills it. With filters on, it offers to clear them.</li>
+        <li>Loading shows the shape of what is coming: skeleton rows for tables, never a bare spinner on a page.</li>
+        <li>A list refused for lack of a capability shows the refusal, never "nothing here yet".</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+(() => {
+  const P = {
+    check: 'M20 6 9 17l-5-5', checkc: 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3', file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8',
+    more: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM19 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM5 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z', lock: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4',
+    calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
+    alert: 'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01', clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
+    list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', wallet: 'M21 12V7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h16v-5M18 12a2 2 0 0 0 0 4h4v-4z',
+    flag: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', x: 'M18 6 6 18M6 6l12 12',
+    edit: 'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z', play: 'm5 3 14 9-14 9z', home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+    shuffle: 'M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5', bell: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0',
+    inbox: 'M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z',
+    rupee: 'M6 3h12M6 8h12M6 13l8.5 8M6 13h3a5 5 0 0 0 0-10', sort: 'm7 15 5 5 5-5M7 9l5-5 5 5', up: 'm18 15-6-6-6 6',
+  }
+  const svg = (n) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`
+  Object.assign(P, {
+    plus: 'M12 5v14M5 12h14', chev: 'm6 9 6 6 6-6', right: 'm9 18 6-6-6-6', info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',
+    alertc: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 8v4M12 16h.01', shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+    trash: 'M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2',
+    bookmark: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  })
+  const S = [['search','Search','#0284C7',1],['wip','WIP','#6366F1',1],['sq','Search QC','#8B5CF6',2],['typing','Typing','#A855F7',3],['tqc','Typing QC','#C026D3',4],['rts','RTS','#06B6D4',5],['upload','Upload','#10B981',6],['docreq','Doc Req','#EAB308','p'],['hold','Hold','#F97316','p'],['fee','Fee Approval','#F59E0B','p'],['eff','Eff Date','#EC4899','p'],['clar','Clarification','#14B8A6','p'],['sent','Sent','#0F7B4F','c'],['canc','Canceled','#94A3B8','x']]
+  const status = (k) => { const s = S.find((x) => x[0] === k); const g = s[3] === 'p' ? svg('pause') : s[3] === 'c' ? svg('check') : s[3] === 'x' ? svg('x') : s[3]; return `<span class="tf-status" style="--c:${s[2]}"><span class="tf-status__glyph" aria-hidden="true">${g}</span>${s[1]}</span>` }
+  document.getElementById('statuses').innerHTML = S.map((s) => status(s[0])).join('')
+  document.getElementById('sheet-status').innerHTML = status('search')
+  const av = (t, cls = '') => t ? `<span class="tf-avatar tf-avatar--sm tf-avatar--brand ${cls}">${t}</span>` : '<span class="tf-avatar tf-avatar--sm tf-avatar--empty" title="nobody yet">·</span>'
+  const rows = [
+    ['4192254-2','MGR','LIEN','118 Sara Ln, Johnstown','Cambria, PA','search','late','08/03/2026 11:30 AM','6h overdue',[null,null,null,null,null],23],
+    ['4192033-2','MGR','LIEN','42 Ridge Rd, Wilkes-Barre','Luzerne, PA','sq','soon','08/03/2026 3:30 PM','in 2h',['US','JR','AS',null,null],23],
+    ['4192345-1','MGR','PRLP','12 Roast Meat Hill Rd','Killingworth, CT','typing','ok','08/03/2026 10:30 PM','in 5h',['VS','SN','AS','AS!',null],29],
+    ['4192361-1','CSS','PRLP','2201 Bogard Rd, Wasilla','Palmer, AK','docreq','paused','08/04/2026 2:30 AM','clock paused',['SM','JR','PK',null,null],29],
+    ['4192410-1','MGR','Update','307 Honchell Hill Rd','Boyd, KY','sent','done','08/02/2026 1:30 AM','delivered on time',['US','SN','DK','DM','GK'],18],
+  ]
+  document.getElementById('orders').innerHTML = rows.map((r) => `<tr class="is-click" tabindex="0"><td><div class="mono semi">${r[0]}</div><span class="tf-cell-sub" style="color:var(--foreground)">${r[1]}</span></td><td class="semi">${r[2]}</td><td><div class="semi">${r[3]}</div><span class="tf-cell-sub" style="color:var(--foreground)">${r[4]}</span></td><td>${status(r[5])}</td><td><span class="tf-due tf-due--${r[6]}"><span class="tf-due__when">${r[7]}<abbr title="Eastern time">ET</abbr></span><span class="tf-due__rel">${r[8]}</span></span></td><td><span class="tf-owners">${r[9].map((a) => av(a && a.replace('!', ''), a && a.endsWith('!') ? 'tf-avatar--conflict' : '')).join('')}</span></td><td class="tf-cell-num">$${r[10]}.00</td><td><button class="icon-btn" aria-label="Actions for ${r[0]}">${svg('more')}</button></td></tr>`).join('')
+  const d14 = [['07/28',11,1],['07/29',10,3],['07/30',12,1],['07/31',7,1],['08/01',7,0],['08/02',5,0],['08/03',9,0]]
+  document.getElementById('cols').innerHTML = d14.map(([d, n, l]) => `<div><b>${n}</b><span style="display:flex;flex-direction:column-reverse;width:100%;max-width:2.25rem;border-radius:6px 6px 2px 2px;overflow:hidden"><i style="height:${(n - l) * 8}px;border-radius:0"></i>${l ? `<i class="late" style="height:${l * 8}px;border-radius:0"></i>` : ''}</span><span>${d.slice(3)}</span></div>`).join('')
+  document.querySelectorAll('i[data-i]').forEach((el) => { el.outerHTML = svg(el.dataset.i) })
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const glyph = (s) => s[3] === 'p' ? svg('pause') : s[3] === 'c' ? svg('check') : s[3] === 'x' ? svg('x') : s[3]
+  let uid = 0
+
+  const Toast = (() => {
+    const host = document.createElement('ol')
+    host.className = 'tf-toaster'
+    host.tabIndex = -1
+    host.setAttribute('aria-label', 'Notifications, Alt+T to reach them')
+    const more = document.createElement('div')
+    more.className = 'tf-toaster__more'
+    more.hidden = true
+    const live = document.createElement('div'), loud = document.createElement('div')
+    live.className = loud.className = 'tf-sr-only'
+    live.setAttribute('aria-live', 'polite')
+    loud.setAttribute('aria-live', 'assertive')
+    document.body.append(host, live, loud)
+    host.after(more)
+    const GAP = 12, PEEK = 13, MAX = 3, DUR = { ok: 4000, info: 5000, warn: 8000, err: Infinity, loading: Infinity, mini: 2000 }
+    const ICON = { ok: () => svg('check'), info: () => svg('info'), warn: () => svg('alert'), err: () => svg('alertc'), mini: () => svg('check'), loading: () => '<span class="tf-spinner"></span>' }
+    const ring = '<svg class="tf-toast__ring" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/><circle cx="9" cy="9" r="7"/></svg>'
+    let list = [], open = false
+    const layout = () => {
+      const front = list[0]
+      let off = 0
+      list.forEach((t, i) => {
+        const st = t.el.style
+        t.el.dataset.front = String(i === 0)
+        t.el.dataset.hidden = String(i >= MAX)
+        st.zIndex = String(list.length - i)
+        if (open) { st.setProperty('--y', `${-off}px`); st.setProperty('--s', '1'); st.height = `${t.h}px`; off += t.h + GAP }
+        else { st.setProperty('--y', `${-Math.min(i, MAX - 1) * PEEK}px`); st.setProperty('--s', String(1 - Math.min(i, MAX - 1) * 0.05)); st.height = `${i === 0 ? t.h : front.h}px` }
+      })
+      host.style.height = !front ? '0px' : open ? `${off - GAP}px` : `${front.h + Math.min(list.length - 1, MAX - 1) * PEEK}px`
+      const extra = list.length - MAX
+      more.hidden = extra <= 0
+      host.toggleAttribute('data-more', extra > 0)
+      if (extra > 0) {
+        const r = host.getBoundingClientRect()
+        Object.assign(more.style, { position: 'fixed', zIndex: 'var(--z-toast)', left: `${r.left + r.width / 2}px`, bottom: `${innerHeight - r.bottom - 36}px`, top: 'auto' })
+        more.innerHTML = `+${extra} more <span aria-hidden="true">·</span> <button type="button">Clear all</button>`
+        more.querySelector('button').onclick = () => [...list].forEach((t) => dismiss(t))
+      }
+    }
+    const measure = (t) => { const was = t.el.style.height; t.el.style.height = 'auto'; t.h = t.el.offsetHeight; t.el.style.height = was }
+    const run = (t) => { clearTimeout(t.timer); t.timer = null; if (!Number.isFinite(t.left) || open || document.hidden) return; t.at = Date.now(); t.timer = setTimeout(() => dismiss(t), t.left) }
+    const hold = (t) => { if (!t.timer) return; clearTimeout(t.timer); t.timer = null; t.left -= Date.now() - t.at }
+    const expand = (v) => { if (open === v) return; open = v; host.toggleAttribute('data-expanded', v); list.forEach(v ? hold : run); layout() }
+    const dismiss = (t, how) => {
+      if (t.gone) return
+      t.gone = true
+      clearTimeout(t.timer)
+      t.el.toggleAttribute(how === 'swipe' ? 'data-swiped' : 'data-removed', true)
+      list = list.filter((x) => x !== t)
+      if (!list.length) expand(false)
+      layout()
+      setTimeout(() => t.el.remove(), 400)
+    }
+    const html = (o, live) => {
+      if (o.type === 'mini') return `<div class="tf-toast tf-toast--mini tf-toast--ok${live ? '' : ' tf-toast--static'}"><span class="tf-toast__icon" aria-hidden="true">${ICON.mini()}</span><span class="tf-toast__title">${o.title}</span>${o.rec ? `<span class="tf-toast__rec">${o.rec}</span>` : ''}</div>`
+      const a = o.action
+      const act = a ? `<button type="button" class="tf-toast__action${a.quiet ? ' tf-toast__action--quiet' : ''}" ${live ? '' : 'tabindex="-1"'}>${a.ring ? ring : ''}${a.label}</button>` : ''
+      const link = o.link ? `<button type="button" class="tf-toast__link" ${live ? '' : 'tabindex="-1"'}>${o.link.label}</button>` : ''
+      return `<div class="tf-toast tf-toast--${o.type === 'loading' ? 'info' : o.type}${live ? '' : ' tf-toast--static'}" ${a?.ring ? `style="--dur:${o.duration ?? 10000}ms"` : ''}><span class="tf-toast__icon" aria-hidden="true">${ICON[o.type]()}</span><div class="tf-toast__body"><div class="tf-toast__title">${o.title}</div><div class="tf-toast__meta">${o.rec ? `<span class="tf-toast__rec">${o.rec}</span><i></i>` : ''}<span>${o.when ?? 'just now'}</span></div>${o.text ? `<div class="tf-toast__text">${o.text}</div>` : ''}</div>${act || link ? `<div class="tf-toast__side">${act}${link}</div>` : '<span></span>'}${o.progress != null ? `<div class="tf-toast__prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(o.progress * 100)}"><i style="--p:${o.progress * 100}%"></i></div>` : ''}<button type="button" class="tf-toast__close" aria-label="Dismiss" ${live ? '' : 'tabindex="-1"'}>${svg('x')}</button></div>`
+    }
+    const paint = (t) => {
+      const o = t.o
+      t.el.innerHTML = html(o, true)
+      t.el.querySelector('.tf-toast__close')?.addEventListener('click', () => dismiss(t))
+      t.el.querySelector('.tf-toast__action')?.addEventListener('click', () => { dismiss(t); o.action.on?.() })
+      t.el.querySelector('.tf-toast__link')?.addEventListener('click', () => o.link.on?.())
+      if (!t.quiet) (o.type === 'err' ? loud : live).textContent = [o.title, o.rec, t.el.querySelector('.tf-toast__text')?.textContent].filter(Boolean).join('. ')
+    }
+    const swipe = (t) => {
+      let x0 = null, dx = 0
+      t.el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; x0 = e.clientX; dx = 0; t.el.setPointerCapture(e.pointerId); t.el.toggleAttribute('data-swiping', true) })
+      t.el.addEventListener('pointermove', (e) => { if (x0 === null) return; dx = Math.max(0, e.clientX - x0); t.el.style.setProperty('--sx', `${dx}px`); t.el.style.opacity = String(1 - Math.min(dx / 220, 0.6)) })
+      const end = () => { if (x0 === null) return; x0 = null; t.el.removeAttribute('data-swiping'); t.el.style.opacity = ''; if (dx > 64) dismiss(t, 'swipe'); else t.el.style.setProperty('--sx', '0px') }
+      t.el.addEventListener('pointerup', end)
+      t.el.addEventListener('pointercancel', end)
+    }
+    const show = (o) => {
+      const el = document.createElement('li')
+      el.dataset.mounted = 'false'
+      const t = { el, o, left: o.duration ?? (o.action?.ring ? 10000 : DUR[o.type]) }
+      paint(t)
+      host.prepend(el)
+      measure(t)
+      list.unshift(t)
+      swipe(t)
+      layout()
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.dataset.mounted = 'true' }))
+      run(t)
+      list.slice(MAX + 3).forEach((x) => dismiss(x))
+      return {
+        update: (p, quiet) => {
+          if (t.gone) return
+          const typeChanged = p.type && p.type !== t.o.type
+          t.o = { ...t.o, ...(typeChanged ? { action: undefined, link: undefined, progress: undefined, when: undefined } : {}), ...p }
+          t.quiet = quiet
+          if (quiet) {
+            const bar = t.el.querySelector('.tf-toast__prog')
+            if (bar) { bar.querySelector('i').style.setProperty('--p', `${p.progress * 100}%`); bar.setAttribute('aria-valuenow', String(Math.round(p.progress * 100))) }
+            const meta = t.el.querySelector('.tf-toast__meta')
+            if (meta) meta.innerHTML = `${t.o.rec ? `<span class="tf-toast__rec">${t.o.rec}</span><i></i>` : ''}<span>${t.o.when ?? 'just now'}</span>`
+            return
+          }
+          paint(t); measure(t); layout(); t.left = p.duration ?? DUR[t.o.type]; run(t)
+        },
+        dismiss: () => dismiss(t),
+      }
+    }
+    host.addEventListener('mouseenter', () => expand(true))
+    host.addEventListener('mouseleave', () => { if (!host.contains(document.activeElement)) expand(false) })
+    host.addEventListener('focusin', () => expand(true))
+    host.addEventListener('focusout', (e) => { if (!host.contains(e.relatedTarget) && !host.matches(':hover')) expand(false) })
+    host.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') expand(true) })
+    document.addEventListener('pointerdown', (e) => { if (open && !host.contains(e.target)) expand(false) })
+    document.addEventListener('visibilitychange', () => list.forEach(document.hidden ? hold : run))
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && e.code === 'KeyT' && list.length) { e.preventDefault(); host.focus() }
+      if (e.key === 'Escape' && host.contains(document.activeElement)) { document.activeElement.blur(); expand(false) }
+    })
+    const api = (type) => (title, x = {}) => show({ type, title, ...x })
+    return {
+      success: api('ok'), info: api('info'), warning: api('warn'), error: api('err'), mini: api('mini'),
+      loading: api('loading'),
+      specimen: (type, title, x = {}) => html({ type, title, ...x }, false),
+      promise: (p, m) => { const h = show({ type: 'loading', ...m.loading }); p.then((r) => h.update({ type: 'ok', ...m.success(r) }), (e) => h.update({ type: 'err', ...m.error(e) })); return h },
+    }
+  })()
+
+  const pops = new Set()
+  document.addEventListener('pointerdown', (e) => pops.forEach((p) => { if (!p.host.contains(e.target)) p.close(false) }))
+
+  const combo = (host, c) => {
+    const sel = new Set([].concat(c.value ?? []))
+    const id = `cb${++uid}`
+    host.classList.add('tf-combo')
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = c.facet ? 'tf-facet' : 'tf-trigger'
+    btn.setAttribute('aria-haspopup', 'listbox')
+    btn.setAttribute('aria-expanded', 'false')
+    if (c.labelledby) btn.setAttribute('aria-labelledby', `${c.labelledby} ${id}-v`)
+    if (c.invalid) btn.setAttribute('aria-invalid', 'true')
+    if (c.disabled) btn.disabled = true
+    host.append(btn)
+    let pop = null, list = null, focusEl = null, q = '', active = -1, shown = []
+    const opts = () => typeof c.options === 'function' ? c.options() : c.options
+    const byV = (v) => opts().find((o) => o.v === v)
+    const summary = () => { const v = [...sel].map((x) => byV(x)?.short ?? byV(x)?.label ?? x); return v.length > 1 ? `${v[0]} +${v.length - 1}` : v[0] ?? '' }
+    const paint = () => {
+      if (c.facet) btn.innerHTML = `${svg(sel.size ? 'chev' : 'plus')}${c.name}${sel.size ? `<span class="tf-facet__val" id="${id}-v">${esc(summary())}</span>` : ''}`
+      else {
+        const one = !c.multi && sel.size ? byV([...sel][0]) : null
+        btn.innerHTML = `<span class="tf-trigger__value" id="${id}-v" ${sel.size ? '' : 'data-empty'}>${one?.avatar ? `<span class="tf-avatar tf-avatar--sm tf-avatar--brand">${one.avatar}</span>` : ''}${esc(sel.size ? summary() : c.placeholder ?? 'Choose')}</span>${svg('chev').replace('<svg', '<svg class="tf-trigger__chev"')}`
+      }
+      btn.toggleAttribute('data-on', sel.size > 0)
+      btn.setAttribute('aria-label', `${c.name ?? ''}${sel.size ? `: ${summary()}` : ''}`.trim() || 'Choose')
+      if (c.labelledby) btn.removeAttribute('aria-label')
+    }
+    const optionHtml = (o, i) => `<div class="tf-option" role="option" id="${id}-o${i}" data-i="${i}" aria-selected="${sel.has(o.v)}" ${o.disabled ? 'aria-disabled="true"' : ''}><span class="tf-option__mark">${svg('check')}</span><span class="tf-option__main">${o.avatar ? `<span class="tf-avatar tf-avatar--sm tf-avatar--brand">${o.avatar}</span>` : ''}<span>${esc(o.label)}${o.desc ? `<span class="tf-option__desc">${esc(o.desc)}</span>` : ''}</span></span>${o.meta != null ? `<span class="tf-option__meta" ${o.tone ? `data-tone="${o.tone}"` : ''}>${o.meta}</span>` : ''}</div>`
+    const draw = () => {
+      shown = opts().filter((o) => !q || `${o.label} ${o.group ?? ''} ${o.desc ?? ''}`.toLowerCase().includes(q))
+      let g = null
+      list.innerHTML = shown.length ? shown.map((o, i) => (o.group && o.group !== g ? `<div class="tf-listbox__group" role="presentation">${esc((g = o.group))}</div>` : '') + optionHtml(o, i)).join('') : `<div class="tf-listbox__empty">Nothing matches "${esc(q)}".</div>`
+      if (c.multi) pop.querySelector('[data-count]').textContent = `${sel.size} selected`
+      mark()
+    }
+    const mark = () => {
+      list.querySelectorAll('[data-active]').forEach((x) => x.removeAttribute('data-active'))
+      const el = list.querySelector(`[data-i="${active}"]`)
+      if (el) { el.toggleAttribute('data-active', true); el.scrollIntoView({ block: 'nearest' }); focusEl.setAttribute('aria-activedescendant', el.id) } else focusEl.removeAttribute('aria-activedescendant')
+    }
+    const step = (d) => {
+      if (!shown.length) return
+      let i = active
+      for (let n = 0; n < shown.length; n++) { i = (i + d + shown.length) % shown.length; if (!shown[i].disabled) break }
+      active = i
+      mark()
+    }
+    const pick = (i) => {
+      const o = shown[i]
+      if (!o || o.disabled) return
+      if (c.multi) sel.has(o.v) ? sel.delete(o.v) : sel.add(o.v)
+      else if (sel.has(o.v) && c.facet) sel.clear()
+      else { sel.clear(); sel.add(o.v) }
+      paint()
+      if (c.multi) { c.onChange?.([...sel], o); active = i; draw() } else { close(true); c.onChange?.([...sel], o) }
+    }
+    const close = (refocus) => {
+      if (!pop) return
+      pop.remove(); pop = null; pops.delete(api)
+      btn.setAttribute('aria-expanded', 'false')
+      if (refocus) btn.focus()
+    }
+    const openIt = () => {
+      if (pop) return
+      pops.forEach((p) => p.close(false))
+      q = ''
+      pop = document.createElement('div')
+      pop.className = 'tf-pop'
+      if (c.align) pop.dataset.align = c.align
+      pop.innerHTML = `${c.search ? `<div class="tf-pop__search">${svg('search')}<input type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="${id}-lb" aria-label="Search ${esc(c.name ?? 'options')}" placeholder="Search ${esc((c.name ?? 'options').toLowerCase())}"></div>` : ''}<div class="tf-listbox" role="listbox" id="${id}-lb" ${c.search ? '' : 'tabindex="0"'} aria-label="${esc(c.name ?? 'Options')}" ${c.multi ? 'aria-multiselectable="true"' : ''}></div>${c.multi ? `<div class="tf-pop__foot"><span data-count></span><span class="row" style="gap:var(--space-3)"><button type="button" class="tf-linkbtn" data-clear>Clear</button><button type="button" class="tf-btn tf-btn--sm" data-done>Done</button></span></div>` : ''}`
+      host.append(pop)
+      list = pop.querySelector('.tf-listbox')
+      focusEl = pop.querySelector('input') ?? list
+      const cur = opts().findIndex((o) => sel.has(o.v))
+      active = cur
+      draw()
+      if (active < 0) step(1)
+      btn.setAttribute('aria-expanded', 'true')
+      pops.add(api)
+      focusEl.focus()
+      pop.querySelector('input')?.addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); active = -1; draw(); step(1) })
+      list.addEventListener('pointermove', (e) => { const el = e.target.closest('.tf-option'); if (el && !el.hasAttribute('aria-disabled') && +el.dataset.i !== active) { active = +el.dataset.i; mark() } })
+      list.addEventListener('click', (e) => { const el = e.target.closest('.tf-option'); if (el) { pick(+el.dataset.i); if (pop) focusEl.focus() } })
+      pop.querySelector('[data-clear]')?.addEventListener('click', () => { sel.clear(); paint(); c.onChange?.([]); draw(); focusEl.focus() })
+      pop.querySelector('[data-done]')?.addEventListener('click', () => close(true))
+      pop.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); step(1) }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1) }
+        else if (e.key === 'Home' && !c.search) { e.preventDefault(); active = -1; step(1) }
+        else if (e.key === 'End' && !c.search) { e.preventDefault(); active = 0; step(-1) }
+        else if (e.key === 'Enter' && e.target === focusEl) { e.preventDefault(); pick(active) }
+        else if (e.key === ' ' && !c.search && e.target === list) { e.preventDefault(); pick(active) }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true) }
+        else if (e.key === 'Tab') close(false)
+        else if (!c.search && e.key.length === 1) { const i = shown.findIndex((o) => !o.disabled && o.label.toLowerCase().startsWith(e.key.toLowerCase())); if (i >= 0) { active = i; mark() } }
+      })
+    }
+    btn.addEventListener('click', () => (pop ? close(true) : openIt()))
+    btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openIt() } })
+    const api = { host, close, set: (v) => { sel.clear(); [].concat(v).forEach((x) => sel.add(x)); paint() }, values: () => [...sel] }
+    paint()
+    return api
+  }
+
+  const COUNTY = [['Cambria, PA', 'Pennsylvania', '4 links'], ['Luzerne, PA', 'Pennsylvania', '3 links'], ['Allegheny, PA', 'Pennsylvania', '5 links'], ['Middlesex, CT', 'Connecticut', 'town records'], ['Matanuska-Susitna, AK', 'Alaska', '2 links'], ['Boyd, KY', 'Kentucky', '1 link']]
+  const ORD = ['search MGR LIEN Cambria late', 'search MGR LIEN Luzerne late', 'search CSS PRLP Allegheny soon', 'search MGR Update Cambria today', 'search TCI LIEN Boyd today', 'search CSS LIEN Luzerne today', 'search MGR PRLP Middlesex later', 'search CSS Update Allegheny later', 'search MGR LIEN Matanuska later', 'sq MGR LIEN Luzerne soon', 'typing MGR PRLP Middlesex today', 'typing TCI LIEN Cambria later', 'typing CSS Update Boyd later', 'tqc CSS LIEN Allegheny today', 'rts MGR LIEN Luzerne later', 'upload TCI PRLP Allegheny later', 'docreq CSS PRLP Matanuska later'].map((r) => { const [stage, client, product, county, due] = r.split(' '); return { stage, client, product, county: COUNTY.find((x) => x[0].startsWith(county))[0], due } })
+  const FLOW = ['search', 'wip', 'sq', 'typing', 'tqc', 'rts', 'upload'], WAIT = ['docreq', 'hold', 'fee', 'eff', 'clar']
+  const DUE = [['late', 'Past due'], ['soon', 'Due within 4 hours'], ['today', 'Due today'], ['later', 'Due later']]
+  const F = { stages: new Set(), client: [], product: [], county: [], due: [], q: '' }
+  const hit = (o, skip) => (skip === 'stage' || !F.stages.size || F.stages.has(o.stage)) && ['client', 'product', 'county', 'due'].every((k) => k === skip || !F[k].length || F[k].includes(o[k])) && (!F.q || `${o.client} ${o.product} ${o.county}`.toLowerCase().includes(F.q))
+  const facetOpts = (k, vals) => () => vals.map(([v, label, group]) => ({ v, label, group, short: k === 'county' ? v.split(',')[0] : undefined, meta: String(ORD.filter((o) => o[k] === v && hit(o, k)).length) }))
+  const fx = {
+    client: combo(document.getElementById('fx-client'), { facet: true, multi: true, name: 'Client', options: facetOpts('client', [['MGR', 'MGR'], ['CSS', 'CSS'], ['TCI', 'TCI']]), onChange: (v) => { F.client = v; drawFilters() } }),
+    product: combo(document.getElementById('fx-product'), { facet: true, multi: true, name: 'Product', options: facetOpts('product', [['LIEN', 'LIEN'], ['PRLP', 'PRLP'], ['Update', 'Update']]), onChange: (v) => { F.product = v; drawFilters() } }),
+    county: combo(document.getElementById('fx-county'), { facet: true, multi: true, search: true, name: 'County', options: facetOpts('county', COUNTY.map(([v, g]) => [v, v, g])), onChange: (v) => { F.county = v; drawFilters() } }),
+    due: combo(document.getElementById('fx-due'), { facet: true, name: 'Due', align: 'end', options: facetOpts('due', DUE), onChange: (v) => { F.due = v; drawFilters() } }),
+  }
+  const stageTile = (k, n, late) => {
+    const s = S.find((x) => x[0] === k), on = F.stages.has(k), off = n === 0 && !on
+    return `<button type="button" class="tf-stage" style="--c:${s[2]}" data-k="${k}" aria-pressed="${on}" ${off ? `aria-disabled="true" title="Nothing in ${s[1]} right now"` : ''}><span class="tf-stage__glyph" aria-hidden="true">${glyph(s)}</span><span class="tf-stage__count">${n}</span><span class="tf-stage__name">${s[1]}${late ? `<span class="tf-stage__flag">${late} late</span>` : ''}</span></button>`
+  }
+  const drawFilters = () => {
+    const base = ORD.filter((o) => hit(o, 'stage'))
+    const n = (k) => base.filter((o) => o.stage === k).length
+    const late = (k) => base.filter((o) => o.stage === k && o.due === 'late').length
+    const waitOn = WAIT.filter((k) => n(k) || F.stages.has(k)), waitOff = WAIT.filter((k) => !waitOn.includes(k))
+    document.getElementById('pipe').innerHTML = `<div class="tf-pipe__group"><span class="tf-pipe__label">In production</span><div class="tf-pipe__row">${FLOW.map((k) => stageTile(k, n(k), late(k))).join(`<span class="tf-pipe__arrow" aria-hidden="true">${svg('right')}</span>`)}</div></div><div class="tf-pipe__group"><span class="tf-pipe__label">Waiting</span><div class="tf-pipe__row">${waitOn.map((k) => stageTile(k, n(k), late(k))).join('')}${waitOff.length ? `<span class="tf-pipe__rest">${waitOff.map((k) => S.find((x) => x[0] === k)[1]).join(', ')}: none</span>` : ''}</div></div>`
+    document.getElementById('share').innerHTML = [...FLOW, ...WAIT].filter((k) => n(k)).map((k) => `<i style="--c:${S.find((x) => x[0] === k)[2]};flex:${n(k)}" title="${S.find((x) => x[0] === k)[1]} ${n(k)}"></i>`).join('')
+    const shown = base.filter((o) => hit(o)).length
+    const parts = []
+    if (F.stages.size) parts.push(`in ${[...F.stages].map((k) => S.find((x) => x[0] === k)[1]).join(' or ')}`)
+    if (F.client.length) parts.push(`for ${F.client.join(' or ')}`)
+    if (F.product.length) parts.push(`${F.product.join(' or ')} only`)
+    if (F.county.length) parts.push(`in ${F.county.map((c) => c.split(',')[0]).join(' or ')}`)
+    if (F.due.length) parts.push(DUE.find((d) => d[0] === F.due[0])[1].toLowerCase())
+    if (F.q) parts.push(`matching "${esc(F.q)}"`)
+    const any = parts.length > 0
+    document.getElementById('summary').innerHTML = shown ? `<span>Showing <b>${shown}</b> of ${ORD.length} open orders${any ? ` ${parts.join(', ')}` : ''}.</span>${any ? '<button type="button" class="tf-linkbtn" data-clear-all>Clear all</button><button type="button" class="tf-btn tf-btn--ghost tf-btn--sm" data-save-view><i data-i="bookmark"></i>Save as view</button>' : ''}` : `<span>No open orders ${parts.join(', ')}. Take a filter off to see more.</span><button type="button" class="tf-linkbtn" data-clear-all>Clear all</button>`
+    document.querySelectorAll('#summary i[data-i]').forEach((el) => { el.outerHTML = svg(el.dataset.i) })
+  }
+  document.getElementById('pipe').addEventListener('click', (e) => {
+    const b = e.target.closest('.tf-stage')
+    if (!b || b.getAttribute('aria-disabled') === 'true') return
+    F.stages.has(b.dataset.k) ? F.stages.delete(b.dataset.k) : F.stages.add(b.dataset.k)
+    drawFilters()
+    document.querySelector(`.tf-stage[data-k="${b.dataset.k}"]`)?.focus()
+  })
+  document.getElementById('summary').addEventListener('click', (e) => {
+    if (e.target.closest('[data-clear-all]')) { F.stages.clear(); ['client', 'product', 'county', 'due'].forEach((k) => { F[k] = []; fx[k].set([]) }); F.q = ''; document.getElementById('fq').value = ''; drawFilters() }
+    if (e.target.closest('[data-save-view]')) Toast.success('View saved', { text: 'It sits beside My queue and Team above the list.' })
+  })
+  document.getElementById('fq').addEventListener('input', (e) => { F.q = e.target.value.trim().toLowerCase(); drawFilters() })
+  document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.target.closest('input, textarea, [contenteditable]')) { e.preventDefault(); document.getElementById('fq').focus() } })
+  drawFilters()
+
+  combo(document.getElementById('dd-county'), { labelledby: 'l-county', name: 'County', search: true, value: 'Cambria, PA', options: COUNTY.map(([v, g, m]) => ({ v, label: v, group: g, meta: m })) })
+  const PEOPLE = [['us', 'Uma Sankar', 'US', 12, 19], ['jr', 'Jaya R', 'JR', 15, 19], ['sn', 'Sneha N', 'SN', 17, 19], ['dm', 'Damodaran M', 'DM', 34, 34], ['pk', 'Priya K', 'PK', 0, 19, 'On leave today, back 08/04'], ['vs', 'Vikram S', 'VS', 9, 22]]
+  let dmOk = false
+  const person = combo(document.getElementById('dd-person'), {
+    labelledby: 'l-person', name: 'Person', search: true, placeholder: 'Nobody yet',
+    options: PEOPLE.map(([v, label, avatar, done, target, why]) => ({ v, label, avatar, disabled: !!why, desc: why ?? (done >= target ? 'At target. Picking them asks why.' : undefined), tone: done >= target ? 'warn' : undefined, meta: why ? '' : `<span class="tf-load" ${done >= target ? 'data-tone="warn"' : ''} style="--v:${Math.min(100, (done / target) * 100)}%"><i></i></span> ${done}/${target}` })),
+    onChange: (v) => { if (v[0] === 'dm') { dmOk = false; openDialog('dlg-target') } else if (v[0]) Toast.success(`Search given to ${PEOPLE.find((p) => p[0] === v[0])[1]}`, { rec: '4192254-2', text: '118 Sara Ln, Johnstown', action: { label: 'Undo', ring: true, on: () => Toast.info('Assignment undone', { rec: '4192254-2', text: 'Nobody is on Search again.' }) } }) },
+  })
+  combo(document.getElementById('dd-products'), { labelledby: 'l-products', name: 'Products', multi: true, value: ['LIEN', 'PRLP'], options: [['LIEN', 'Lien search', '24h'], ['PRLP', 'Property report', '48h'], ['Update', 'Update', '12h'], ['FS', 'Full search, 30 yr', '72h'], ['TO', 'Two owner', '48h']].map(([v, label, meta]) => ({ v, label, short: v, meta })) })
+  combo(document.getElementById('dd-shift'), { labelledby: 'l-shift', name: 'Shift', invalid: true, placeholder: 'Choose a shift', options: [['day', 'Day', '9:30 AM–6:30 PM IST'], ['us', 'US overlap', '5:30 PM–2:30 AM IST'], ['night', 'Night', '9:30 PM–6:30 AM IST']].map(([v, label, desc]) => ({ v, label, desc })) })
+  combo(document.getElementById('dd-role'), { labelledby: 'l-role', name: 'Role', disabled: true, value: 'staff', options: [{ v: 'staff', label: 'Staff' }] })
+
+  const mnBtn = document.getElementById('mn-btn'), mnWrap = document.getElementById('mn-wrap')
+  const menu = document.createElement('div')
+  menu.className = 'tf-menu'; menu.id = 'mn'; menu.setAttribute('role', 'menu'); menu.hidden = true
+  menu.innerHTML = `<div class="tf-menu__label">4192254-2</div><button class="tf-menu__item" role="menuitem" tabindex="-1">${svg('user')}Assign Search<span class="tf-menu__shortcut">A</span></button><button class="tf-menu__item" role="menuitem" tabindex="-1">${svg('edit')}Edit details<span class="tf-menu__shortcut">E</span></button><button class="tf-menu__item" role="menuitem" tabindex="-1">${svg('pause')}Pause the clock</button><div class="tf-menu__sep" role="separator"></div><button class="tf-menu__item tf-menu__item--danger" role="menuitem" tabindex="-1" data-open="dlg-cancel">${svg('trash')}Cancel order</button>`
+  mnWrap.append(menu)
+  const items = () => [...menu.querySelectorAll('[role=menuitem]')]
+  const mnClose = (refocus) => { menu.hidden = true; mnBtn.setAttribute('aria-expanded', 'false'); pops.delete(mnApi); if (refocus) mnBtn.focus() }
+  const mnApi = { host: mnWrap, close: mnClose }
+  const mnOpen = () => { pops.forEach((p) => p.close(false)); menu.hidden = false; mnBtn.setAttribute('aria-expanded', 'true'); pops.add(mnApi); items()[0].focus() }
+  mnBtn.addEventListener('click', () => (menu.hidden ? mnOpen() : mnClose(true)))
+  mnBtn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); mnOpen() } })
+  menu.addEventListener('keydown', (e) => {
+    const it = items(), i = it.indexOf(document.activeElement)
+    if (e.key === 'ArrowDown') { e.preventDefault(); it[(i + 1) % it.length].focus() }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); it[(i - 1 + it.length) % it.length].focus() }
+    else if (e.key === 'Escape') { e.preventDefault(); mnClose(true) }
+    else if (e.key === 'Tab') mnClose(false)
+  })
+  menu.addEventListener('click', (e) => { const b = e.target.closest('[role=menuitem]'); if (!b) return; mnClose(true); if (!b.dataset.open) Toast.info(b.textContent.replace(/[AE]$/, ''), { rec: '4192254-2', text: 'Opens in the full prototype.' }) })
+
+  let opener = null
+  const openDialog = (id) => {
+    const d = document.getElementById(id)
+    opener = document.activeElement
+    d.querySelectorAll('input, textarea').forEach((x) => { x.value = '' })
+    d.removeAttribute('data-dirty')
+    d.dispatchEvent(new Event('reset-state'))
+    d.showModal()
+    ;(d.querySelector('input, textarea') ?? d.querySelector('[data-close]:not(.tf-dialog__close)'))?.focus()
+  }
+  document.querySelectorAll('dialog.tf-dialog').forEach((d) => {
+    d.addEventListener('input', () => d.toggleAttribute('data-dirty', true))
+    d.addEventListener('click', (e) => { if (e.target.closest('[data-close]') || (e.target === d && !d.hasAttribute('data-dirty'))) d.close() })
+    d.addEventListener('close', () => { opener?.focus?.(); opener = null })
+  })
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) openDialog(b.dataset.open) })
+
+  const dtWhy = document.getElementById('dt-why'), dtGo = document.getElementById('dt-go'), dtHint = document.getElementById('dt-hint')
+  const dtSync = () => { const ok = dtWhy.value.trim().length > 2; dtGo.disabled = !ok; dtHint.hidden = ok }
+  dtWhy.addEventListener('input', dtSync)
+  document.getElementById('dlg-target').addEventListener('reset-state', dtSync)
+  document.getElementById('dlg-target').addEventListener('close', () => { if (!dmOk && person.values()[0] === 'dm') person.set([]) })
+  dtGo.addEventListener('click', () => { dmOk = true; document.getElementById('dlg-target').close(); Toast.success('Search given to Damodaran M', { rec: '4192254-2', text: 'Over target by 1. Your reason is on the order history.', action: { label: 'Undo', ring: true, on: () => Toast.info('Assignment undone', { rec: '4192254-2' }) } }) })
+
+  const dsGo = document.getElementById('ds-go')
+  dsGo.addEventListener('click', () => {
+    dsGo.setAttribute('aria-busy', 'true')
+    setTimeout(() => { dsGo.removeAttribute('aria-busy'); document.getElementById('dlg-step').close(); Toast.success('July payroll approved', { rec: 'JUL-2026', text: '<span class="mono">₹18,42,600</span> for 42 people. The bank file is ready.', action: { label: 'View', quiet: true, on: () => {} } }) }, 900)
+  })
+
+  const dcNum = document.getElementById('dc-num'), dcGo = document.getElementById('dc-go')
+  const dcSync = () => { dcGo.disabled = dcNum.value.trim() !== '4192254-2' }
+  dcNum.addEventListener('input', dcSync)
+  document.getElementById('dlg-cancel').addEventListener('reset-state', dcSync)
+  dcGo.addEventListener('click', () => { document.getElementById('dlg-cancel').close(); Toast.success('Order canceled', { rec: '4192254-2', text: 'MGR was told. Nothing was billed.' }) })
+
+  document.querySelectorAll('[data-pick]').forEach((g) => g.addEventListener('click', (e) => { const b = e.target.closest('.tf-tab'); if (!b) return; g.querySelectorAll('.tf-tab').forEach((x) => x.setAttribute('aria-selected', String(x === b))) }))
+
+  const later = (ms, fail) => new Promise((ok, no) => setTimeout(() => (fail ? no() : ok()), ms))
+  const payslips = () => {
+    const h = Toast.loading('Generating July payslips', { rec: '0 of 42', when: 'about 20 s left', progress: 0 })
+    let n = 0
+    const tick = setInterval(() => {
+      n = Math.min(42, n + 6)
+      if (n < 42) return h.update({ rec: `${n} of 42`, when: `about ${Math.round((42 - n) / 3)} s left`, progress: n / 42 }, true)
+      clearInterval(tick)
+      h.update({ type: 'ok', title: '42 payslips ready', rec: 'JUL-2026', text: 'Each person can download theirs.', action: { label: 'View', quiet: true, on: () => {} } })
+    }, 450)
+  }
+  const DEMO = {
+    success: () => Toast.success('Payment recorded', { rec: 'INV-2026-0405', text: '<span class="mono">$12,285.09</span> still owed on this invoice.', action: { label: 'View', quiet: true, on: () => {} } }),
+    undo: () => Toast.success('Moved to Typing', { rec: '4192033-2', text: 'Sneha N has it next.', action: { label: 'Undo', ring: true, on: () => Toast.info('Move undone', { rec: '4192033-2', text: 'Back in Search QC.' }) } }),
+    promise: payslips,
+    warning: () => Toast.warning('Bank file made with one gap', { rec: 'JUL-2026', text: 'No IFSC on file for Suresh R., so he is left out. The payroll page shows the same.' }),
+    error: () => Toast.error('Couldn’t save Cambria, PA', { rec: 'County record', text: 'The connection dropped. Your changes are still in the form.', action: { label: 'Retry', on: () => Toast.promise(later(1200), { loading: { title: 'Saving Cambria, PA', rec: 'County record' }, success: () => ({ title: 'Cambria, PA saved', rec: 'County record', text: '4 links, checked 5:30 PM ET.' }), error: () => ({}) }) }, link: { label: 'Details', on: () => {} } }),
+    mini: () => Toast.mini('Copied', { rec: '4192254-2' }),
+    burst: () => ['success', 'undo', 'warning', 'mini', 'success', 'error'].forEach((k, i) => setTimeout(DEMO[k], i * 260)),
+  }
+  document.querySelectorAll('[data-toast]').forEach((b) => b.addEventListener('click', () => DEMO[b.dataset.toast]()))
+  document.getElementById('toast-specimens').innerHTML = [
+    Toast.specimen('ok', 'Payment recorded', { rec: 'INV-2026-0405', text: '<span class="mono">$12,285.09</span> still owed on this invoice.', action: { label: 'View', quiet: true } }),
+    Toast.specimen('ok', 'Moved to Typing', { rec: '4192033-2', text: 'Sneha N has it next.', action: { label: 'Undo', ring: true } }),
+    Toast.specimen('loading', 'Generating July payslips', { rec: '12 of 42', when: 'about 20 s left', progress: 12 / 42 }),
+    Toast.specimen('info', 'Clock paused', { rec: '4192361-1', text: 'Waiting on the client. This time is not counted against the promise.' }),
+    Toast.specimen('warn', 'Bank file made with one gap', { rec: 'JUL-2026', text: 'No IFSC on file for Suresh R., so he is left out.' }),
+    Toast.specimen('err', 'Couldn\u2019t save Cambria, PA', { rec: 'County record', text: 'The connection dropped. Your changes are still in the form.', action: { label: 'Retry' }, link: { label: 'Details' } }),
+    Toast.specimen('mini', 'Copied', { rec: '4192254-2' }),
+  ].join('')
+  const root = document.documentElement
+  document.querySelectorAll('[data-theme-pick]').forEach((b) => b.addEventListener('click', () => {
+    const v = b.dataset.themePick
+    if (v) root.dataset.theme = v; else delete root.dataset.theme
+    document.querySelectorAll('[data-theme-pick]').forEach((x) => x.setAttribute('aria-selected', String(x === b)))
+  }))
+})()
+</script>
