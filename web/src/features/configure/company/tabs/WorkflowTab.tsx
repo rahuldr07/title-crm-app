@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { moveStatus, removeStatus, useStatuses } from '@/domain/company/statuses'
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
@@ -64,7 +65,7 @@ export function WorkflowTab() {
           cancel: 'Keep it',
           onConfirm: () => {
             const refused = removeStatus(me, k)
-            if (refused) throw new Error(refused)
+            if (refused) throw new Refusal(refused)
             closeAll()
             toast(`${name} deleted`)
           },

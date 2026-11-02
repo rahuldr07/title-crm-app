@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Select } from '@/shared/ui/Controls'
@@ -15,7 +16,7 @@ function Group({ group, people }: { group: WireExceptionGroup; people: readonly 
   const ask = useConfirm()
   const writes = useAssignmentWrites()
 
-  const place = async (s: WireExceptionStage, staffId: string, confirm: string[] = [], reason?: string): Promise<void> => {
+  const place = async (s: WireExceptionStage, staffId: string, confirm: string[] = [], reason?: string, strict = false): Promise<void> => {
     const out = await writes.assign(s.order_id, s.stage, {
       staff_member_id: staffId,
       ...(confirm.length ? { confirm, override_reason: reason ?? '' } : {}),
@@ -28,10 +29,11 @@ function Group({ group, people }: { group: WireExceptionGroup; people: readonly 
         reason: { label: 'Why this person takes the stage', placeholder: 'For example: only they have worked this county this week' },
         confirm: 'Place anyway',
         cancel: 'Pick someone else',
-        onConfirm: (why) => place(s, staffId, [...out.confirm], why),
+        onConfirm: (why) => place(s, staffId, [...out.confirm], why, true),
       })
       return
     }
+    if (strict && out.error) throw new Refusal(out.error)
     toast(out.error ?? `${s.number} ${STAGE_LABEL[s.stage]} placed`)
   }
 

@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { z } from 'zod/mini'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -93,10 +94,10 @@ export function useServerRoleRemoval() {
       onConfirm: async () => {
         let done = await writes.removeRole(id)
         if (done.code === 'auth.step_up_required') {
-          if (!(await confirm('Removing a role moves everyone who holds it to the default role.'))) return
+          if (!(await confirm('Removing a role moves everyone who holds it to the default role.', 'Remove the role'))) return
           done = await writes.removeRole(id)
         }
-        if (done.error) throw new Error(done.error)
+        if (done.error) throw new Refusal(done.error)
         onDone(`${r.name} removed`)
       },
     })

@@ -53,7 +53,8 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault()
-          opener.current?.focus()
+          const back = opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>('main')
+          back?.focus()
         }}
       >
         <IconButton className="tf-dialog__close" size="icon" label="Close" onClick={onClose}>
@@ -73,16 +74,20 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
 function Modals() {
   const { modal, asks, guard, closeModal } = useUi()
   const [shown, setShown] = useState(modal)
-  if (modal && modal !== shown) setShown(modal)
+  const [epoch, setEpoch] = useState(0)
+  if (modal && modal !== shown) {
+    setShown(modal)
+    if (asks.length) setEpoch(epoch + 1)
+  }
   return (
     <>
       {shown ? (
         <ModalGuard value={guard}>
-          <Modal spec={shown} open={modal !== null} onClose={closeModal} />
+          <Modal key={epoch} spec={shown} open={modal !== null} onClose={closeModal} />
         </ModalGuard>
       ) : null}
-      {asks.map((item, i) => (
-        <Suspense key={i} fallback={null}>
+      {asks.map((item) => (
+        <Suspense key={item.id} fallback={null}>
           <ConfirmDialog spec={item.spec} opener={item.opener} onClose={item.close} />
         </Suspense>
       ))}

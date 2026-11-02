@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useGo } from '@/shared/hooks/useGo'
@@ -67,7 +68,7 @@ function Devices() {
           .then(() => signOut())
           .then(() => navigate({ to: '/signin', replace: true }))
           .catch((error: unknown) => {
-            throw new Error(ended(error))
+            throw new Refusal(ended(error))
           }),
     })
 

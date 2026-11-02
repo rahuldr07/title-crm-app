@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -48,7 +49,7 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
       cancel: 'Keep it',
       onConfirm: async () => {
         const refused = bookRefusal('manageRates', 'rates.manage', 'Changing a rate card') ?? (await writes.removeRate(card.id))
-        if (refused) throw new Error(refused)
+        if (refused) throw new Refusal(refused)
         toast('Rate removed')
       },
     })

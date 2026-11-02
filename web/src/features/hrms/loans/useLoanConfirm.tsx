@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -37,11 +38,11 @@ export function useLoanConfirm() {
         ['EMI', inr(loan.emi)],
         ['Outstanding', inr(outstanding(loan))],
       ],
-      confirm: VERB[action],
+      confirm: `${VERB[action]} the loan`,
       cancel: 'Cancel',
       onConfirm: () => {
         const outcome = decideLoan(me, loan.id, action)
-        if (!outcome.ok) throw new Error(outcome.reason)
+        if (!outcome.ok) throw new Refusal(outcome.reason)
         toast(`${who} — ${VERB[action].toLowerCase()}d`)
       },
     })

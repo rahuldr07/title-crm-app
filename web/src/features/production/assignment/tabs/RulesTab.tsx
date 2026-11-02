@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createStore } from '@/shared/lib/store'
 import { Btn } from '@/shared/ui/Button'
@@ -221,7 +222,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                           cancel: 'Keep the rule',
                           onConfirm: () => {
                             const refused = remove(r.id)
-                            if (refused) throw new Error(refused)
+                            if (refused) throw new Refusal(refused)
                             toast(`${r.n} removed`)
                           },
                         }),

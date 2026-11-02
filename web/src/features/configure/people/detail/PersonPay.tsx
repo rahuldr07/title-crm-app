@@ -36,7 +36,7 @@ export function PersonPay({ personId, maySeePersonal }: { personId: string; mayS
   const reveal = async (field: PayField) => {
     setBusy(field)
     try {
-      const done = await guard(REVEAL_WHY, () => revealPay(personId, field))
+      const done = await guard(REVEAL_WHY, () => revealPay(personId, field), 'Show the detail')
       setShown((prev) => ({ ...prev, [field]: done.value }))
     } catch (e) {
       toast(e instanceof AppError ? e.message : 'Could not show that. Try again.')

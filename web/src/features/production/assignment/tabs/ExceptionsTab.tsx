@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
@@ -5,7 +6,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Controls'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Empty } from '@/shared/ui/Banner'
+import { Banner, Empty } from '@/shared/ui/Banner'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -55,6 +56,7 @@ export function ExceptionsTab({
   const mayOpenCompany = !companyNeeds || can(companyNeeds)
   const { toast, openModal, closeModal } = useUi()
   const ask = useConfirm()
+  const [fault, setFault] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   useOrderState()
 
@@ -98,8 +100,7 @@ export function ExceptionsTab({
     }
     const over = targetBreach(e.o.id, e.stage, id)
     if (!over) {
-      const refused = give(false)
-      if (refused) toast(refused)
+      setFault(give(false))
       return
     }
     ask({
@@ -111,13 +112,20 @@ export function ExceptionsTab({
       cancel: 'Pick someone else',
       onConfirm: (why) => {
         const refused = give(true, why)
-        if (refused) throw new Error(refused)
+        if (refused) throw new Refusal(refused)
       },
     })
   }
 
   return (
     <>
+      {fault ? (
+        <div role="alert">
+          <Banner kind="d" icon="⚑">
+            {fault}
+          </Banner>
+        </div>
+      ) : null}
       <div className={`bnr ${exc.length ? 'r' : 'v'}`}>
         <span className="bi">{exc.length ? '⚑' : '✓'}</span>
         <div>

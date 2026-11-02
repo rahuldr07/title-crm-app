@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useUi } from '@/shared/ui/UiProvider'
 import type { Client } from '@/data/types'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -9,7 +10,7 @@ import { ClientForm, type ClientSave } from './ClientForm'
 export function useClientEditor() {
   const { openModal, closeModal, closeAll, toast } = useUi()
   const ask = useConfirm()
-  const { me } = useSession()
+  const { me, can } = useSession()
   const clients = useClients()
 
   const editClient = (name?: string, draft?: Partial<Client>, save?: ClientSave) =>
@@ -39,15 +40,16 @@ export function useClientEditor() {
       body: 'Marking them inactive stops new orders without losing anything. Removing is only right when the record should never have existed.',
       facts: [
         ['Orders', c.orders === undefined ? 'not held by the server yet' : c.orders.toLocaleString()],
-        ['Invoiced', money(c.total ?? 0)],
+        ...(can('pricing') ? ([['Invoiced', money(c.total ?? 0)]] as [string, string][]) : []),
       ],
       confirm: `Remove ${name}`,
       cancel: 'Keep the client',
       typeToConfirm: name,
       onConfirm: () => {
         const refused = removeClient(me, name)
+        if (refused) throw new Refusal(refused)
         closeAll()
-        toast(refused ?? `${name} removed`)
+        toast(`${name} removed`)
       },
     })
   }

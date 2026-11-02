@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions, moveActions } from '@/shared/ui/RowActions'
@@ -168,7 +169,7 @@ function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) =
                 cancel: 'Keep it',
                 onConfirm: () => {
                   const refused = removeLinkType(me, k)
-                  if (refused) throw new Error(refused)
+                  if (refused) throw new Refusal(refused)
                   onView({ at: 'list' })
                 },
               })

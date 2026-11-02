@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
@@ -177,7 +178,7 @@ function EditPerm({
                 cancel: 'Keep it',
                 onConfirm: () => {
                   const refused = removePerm(me, k)
-                  if (refused) throw new Error(refused)
+                  if (refused) throw new Refusal(refused)
                   onView({ at: 'list' })
                   onDone(`“${p?.n ?? ''}” removed`)
                 },

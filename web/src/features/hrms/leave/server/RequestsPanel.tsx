@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { Pill, Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
@@ -41,7 +42,7 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
       cancel: 'Keep it',
       onConfirm: async () => {
         const o = await writes.cancel(r.id)
-        if (o.error) throw new Error(o.error)
+        if (o.error) throw new Refusal(o.error)
         toast('Cancelled, balance restored')
       },
     })

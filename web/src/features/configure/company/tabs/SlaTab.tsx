@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -100,7 +101,7 @@ function ClientPromise() {
       cancel: 'Keep it',
       onConfirm: async () => {
         const refused = server ? (mayManage() ?? (r.id ? await writes.removeRule(r.id) : null)) : removeSla(me, i)
-        if (refused) throw new Error(refused)
+        if (refused) throw new Refusal(refused)
         toast(`${r.cl} · ${r.pr} removed`)
       },
     })

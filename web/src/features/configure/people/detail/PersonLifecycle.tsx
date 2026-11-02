@@ -81,10 +81,10 @@ export function PersonLifecycle({ person }: { person: Person }) {
     return failed
   }
 
-  const runGuarded = async <T extends { error: string | null; code?: string }>(why: string, work: () => Promise<T>): Promise<T> => {
+  const runGuarded = async <T extends { error: string | null; code?: string }>(why: string, action: string, work: () => Promise<T>): Promise<T> => {
     const first = await work()
     if (first.code !== 'auth.step_up_required') return first
-    const confirmed = await confirm(why)
+    const confirmed = await confirm(why, action)
     return confirmed ? work() : first
   }
 
@@ -140,7 +140,7 @@ export function PersonLifecycle({ person }: { person: Person }) {
             {...blockedBy(invite, !person.e && 'Add a work email first.')}
             busy={pending}
             onClick={() =>
-              void runGuarded('Inviting someone into a role with more than the basic access', () => writes.invite(person.id, role || null)).then((r) =>
+              void runGuarded('Inviting someone into a role with more than the basic access', 'Send the invite', () => writes.invite(person.id, role || null)).then((r) =>
                 report(r.error, `Invitation sent to ${person.e}`),
               )
             }
@@ -153,7 +153,7 @@ export function PersonLifecycle({ person }: { person: Person }) {
             variant="outline"
             {...blockedBy(manage, role === person.srv?.roleId && 'This is already their role.')}
             busy={pending}
-            onClick={() => void runGuarded('Changing someone’s role', () => writes.setRole(person.id, role)).then((r) => report(r.error, 'Role changed'))}
+            onClick={() => void runGuarded('Changing someone’s role', 'Change the role', () => writes.setRole(person.id, role)).then((r) => report(r.error, 'Role changed'))}
           >
             Change role
           </Btn>

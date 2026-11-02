@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { Chip } from '@/shared/ui/Chip'
 import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
 import { daysSince } from '@/shared/lib/format'
@@ -13,6 +14,7 @@ import { LSTATE, isBrokenLink } from '@/domain/counties/links'
 import type { County, CountyLink } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
+import { useUi } from '@/shared/ui/UiProvider'
 import { countySchema } from './countySchema'
 
 export function CountyForm({
@@ -35,6 +37,7 @@ export function CountyForm({
   const alert = useFormAlert()
   const { me } = useSession()
   const ask = useConfirm()
+  const { closeAll, toast } = useUi()
 
   const submit = ({ n, st, idx, urls }: { n: string; st: string; idx: string; urls: string[] }) => {
     const links: Record<string, CountyLink> = {}
@@ -85,12 +88,14 @@ export function CountyForm({
       onConfirm: async () => {
         if (server) {
           const failed = await writes.removeCounty(county)
-          if (failed) throw new Error(failed)
-          return onDone()
+          if (failed) throw new Refusal(failed)
+          closeAll()
+          return toast(`${county.n} removed`)
         }
         const refused = removeCounty(me, county.n, county.st)
-        if (refused) throw new Error(refused)
-        onDone()
+        if (refused) throw new Refusal(refused)
+        closeAll()
+        toast(`${county.n} removed`)
       },
     })
   }

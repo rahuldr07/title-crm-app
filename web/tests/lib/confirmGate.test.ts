@@ -15,6 +15,9 @@ describe('canConfirm', () => {
     expect(canConfirm(spec, ' 4192254-2 ')).toBe(true)
     expect(canConfirm(spec, '4192254')).toBe(false)
   })
+  it('trims the target as well', () => {
+    expect(canConfirm({ typeToConfirm: ' Uma Sankar ' }, 'Uma Sankar')).toBe(true)
+  })
   it('is always true with neither', () => {
     expect(canConfirm({}, '')).toBe(true)
   })

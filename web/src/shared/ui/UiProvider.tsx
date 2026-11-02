@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import {
   createContext,
   use,
@@ -15,6 +16,7 @@ import { createModalSlot, type ModalSpec } from './modalSlot'
 export type { ModalSpec }
 
 export interface Ask {
+  id: number
   spec: ConfirmSpec
   opener: HTMLElement | null
   close: () => void
@@ -36,6 +38,8 @@ interface UiValue {
 
 const UiContext = createContext<UiValue | null>(null)
 
+let nextAsk = 0
+
 export const ModalGuard = createContext<Guard | null>(null)
 
 export function UiProvider({ children }: { children: ReactNode }) {
@@ -46,6 +50,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
   const ask = useCallback((spec: ConfirmSpec, onDismiss?: () => void) => {
     const item: Ask = {
+      id: (nextAsk += 1),
       spec,
       opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
       close: () => {
@@ -97,6 +102,6 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
 export function useUi(): UiValue {
   const ctx = use(UiContext)
-  if (!ctx) throw new Error('useUi must be used inside <UiProvider>')
+  if (!ctx) throw new Refusal('useUi must be used inside <UiProvider>')
   return ctx
 }

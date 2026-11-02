@@ -23,6 +23,7 @@ import { Seg, Tabs } from '@/shared/ui/Tabs'
 import { Tip } from '@/shared/ui/Tip'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
+import { useStepUp } from '@/shared/editors/StepUp'
 import { Peek } from '@/shared/ui/Peek'
 
 const COUNTIES = [
@@ -283,6 +284,7 @@ export default function Gallery() {
   const { theme, toggleTheme } = useSession()
   const { openModal, closeModal, toast } = useUi()
   const ask = useConfirm()
+  const stepUp = useStepUp()
   const [peeking, setPeeking] = useState(false)
   return (
     <div className="wrap grid gap-4">
@@ -336,6 +338,24 @@ export default function Gallery() {
               }
             >
               Open override
+            </Btn>
+            <Btn
+              variant="outline"
+              onClick={() => {
+                openModal({ title: 'Edit a department', body: <p>The form stays open under the confirm.</p> })
+                ask({
+                  intent: 'loss',
+                  title: 'Remove Search?',
+                  body: 'Nobody belongs to it.',
+                  confirm: 'Remove Search',
+                  cancel: 'Keep it',
+                  onConfirm: async () => {
+                    await stepUp.confirm('Removing a department takes it off everyone who belongs to it.', 'Remove the department')
+                  },
+                })
+              }}
+            >
+              Open stacked
             </Btn>
             <Btn variant="outline" onClick={() => setPeeking(true)}>
               Open peek

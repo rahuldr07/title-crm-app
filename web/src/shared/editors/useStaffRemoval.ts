@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useStageName } from '@/domain/company/naming'
 import { removeStaff, useStaff, findPerson } from '@/domain/people/roster'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -24,7 +25,7 @@ export function useStaffRemoval() {
       typeToConfirm: s.n,
       onConfirm: () => {
         const refused = removeStaff(me, id)
-        if (refused) throw new Error(refused)
+        if (refused) throw new Refusal(refused)
         onDone(`${s.n} removed`)
       },
     })

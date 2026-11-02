@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -238,7 +239,7 @@ export function ServerHiring() {
                                 cancel: 'Keep them',
                                 onConfirm: async (why) => {
                                   const out = await writes.reject(c.id, why ?? '')
-                                  if (out.error) throw new Error(out.error)
+                                  if (out.error) throw new Refusal(out.error)
                                   toast('Candidate rejected')
                                 },
                               })

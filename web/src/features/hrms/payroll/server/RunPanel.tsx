@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
@@ -112,7 +113,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
 
   const act = async (work: () => Promise<{ error: string | null }>, ok: string) => {
     const out = await work()
-    if (out.error) throw new Error(out.error)
+    if (out.error) throw new Refusal(out.error)
     toast(ok)
   }
 

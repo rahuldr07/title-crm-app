@@ -1,5 +1,7 @@
 import { useId, useState } from 'react'
 import { canConfirm } from '@/shared/lib/confirmGate'
+import { log } from '@/shared/lib/log'
+import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from './Banner'
 import { Btn, IconButton } from './Button'
 import type { ConfirmSpec } from './Confirm'
@@ -23,7 +25,11 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
       await spec.onConfirm(spec.reason ? typed.trim() : undefined)
       onClose()
     } catch (e) {
-      setFault(e instanceof Error ? e.message : 'That did not go through.')
+      if (e instanceof Refusal) setFault(e.message)
+      else {
+        log.error('A confirmed action failed', e)
+        setFault('That did not go through.')
+      }
     } finally {
       setBusy(false)
     }
@@ -32,7 +38,7 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
   const waiting = spec.reason ? 'Write why first' : `Type ${spec.typeToConfirm} first`
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent
         size={spec.reason ? 'md' : 'sm'}
         aria-describedby={`${id}-d`}
@@ -44,10 +50,12 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault()
-          opener?.focus()
+          const back = opener?.isConnected ? opener : document.querySelector<HTMLElement>('main')
+          back?.focus()
         }}
+        onEscapeKeyDown={(e) => busy && e.preventDefault()}
         onInteractOutside={(e) => {
-          if (typed) e.preventDefault()
+          if (typed || busy) e.preventDefault()
         }}
       >
         <form
@@ -58,7 +66,7 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
             void submit()
           }}
         >
-          <IconButton className="tf-dialog__close" size="icon" label="Close" onClick={onClose}>
+          <IconButton className="tf-dialog__close" size="icon" label="Close" onClick={() => !busy && onClose()}>
             <Glyph>
               <path d="m4 4 8 8M12 4l-8 8" />
             </Glyph>

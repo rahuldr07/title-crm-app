@@ -36,11 +36,11 @@ export function SupportAccessPanel() {
   })
   const open = (grants.data ?? []).filter((g) => live(g.expires_at, g.revoked_at))
 
-  const run = async (work: () => Promise<unknown>, done: string, why: string) => {
+  const run = async (work: () => Promise<unknown>, done: string, why: string, action: string) => {
     setBusy(true)
     setFault(null)
     try {
-      await stepUp.guard(why, work)
+      await stepUp.guard(why, work, action)
       toast(done)
       await queryClient.invalidateQueries({ queryKey: ['auth', 'support-access'] })
     } catch (e) {
@@ -69,7 +69,7 @@ export function SupportAccessPanel() {
             size="sm"
             variant="destructive"
             busy={busy} disabled={open.length === 0} why="No support access is open to withdraw."
-            onClick={() => void run(revokeSupportAccess, 'Support access withdrawn', 'Withdrawing support access.')}
+            onClick={() => void run(revokeSupportAccess, 'Support access withdrawn', 'Withdrawing support access.', 'Withdraw access')}
           >
             Withdraw access
           </Btn>
@@ -103,6 +103,7 @@ export function SupportAccessPanel() {
                 () => grantSupportAccess({ hours: Number(hours), ...(note.trim() ? { note: note.trim() } : {}) }),
                 'Support access allowed',
                 'Allowing platform support into your company.',
+                'Allow support access',
               )
             }
           >

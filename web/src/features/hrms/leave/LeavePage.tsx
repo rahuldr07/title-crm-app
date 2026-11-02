@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
@@ -69,7 +70,7 @@ function LeaveScreen() {
         cancel: 'Keep it',
         onConfirm: () => {
           const refused = cancelLeave(me, l.id)
-          if (refused) throw new Error(refused)
+          if (refused) throw new Refusal(refused)
           toast('Cancelled, balance restored')
         },
       })

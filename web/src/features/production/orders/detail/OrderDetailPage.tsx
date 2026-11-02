@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useState, type ReactNode } from 'react'
 import { Note } from '@/shared/ui/Layout'
 import { useParams } from '@tanstack/react-router'
@@ -192,8 +193,7 @@ export default function OrderDetail() {
       title: `${whoName(value)} is at their target`, body: over, reason: { label: `Why ${whoName(value)} takes this ${stageName(stage)}`, placeholder: 'For example: only they have worked this county this week' },
       confirm: `Give it to ${whoName(value)}`, cancel: 'Pick someone else',
       onConfirm: (why) => {
-        const refused = give(true, why)
-        if (refused) throw new Error(refused)
+        const refused = give(true, why); if (refused) throw new Refusal(refused)
       },
     })
   }

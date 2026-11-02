@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
@@ -129,10 +130,10 @@ export function useServerDeptRemoval() {
       onConfirm: async () => {
         let done = await writes.removeDept(id)
         if (done.code === 'auth.step_up_required') {
-          if (!(await confirm('Removing a department takes it off everyone who belongs to it.'))) return
+          if (!(await confirm('Removing a department takes it off everyone who belongs to it.', 'Remove the department'))) return
           done = await writes.removeDept(id)
         }
-        if (done.error) throw new Error(done.error)
+        if (done.error) throw new Refusal(done.error)
         onDone(`${stageName(d.name)} removed`)
       },
     })

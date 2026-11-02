@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import type { CSSProperties } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions } from '@/shared/ui/RowActions'
@@ -97,7 +98,7 @@ export function LeavePolicy() {
       cancel: `Keep ${t.n}`,
       onConfirm: () => {
         const refused = removeLeaveType(me, t.k)
-        if (refused) throw new Error(refused)
+        if (refused) throw new Refusal(refused)
         toast(`${t.n} removed`)
       },
     })

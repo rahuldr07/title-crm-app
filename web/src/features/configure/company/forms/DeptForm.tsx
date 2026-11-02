@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useStageName } from '@/domain/company/naming'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -145,7 +146,7 @@ export function useDeptRemoval() {
       cancel: 'Keep it',
       onConfirm: () => {
         const refused = removeDept(me, id)
-        if (refused) throw new Error(refused)
+        if (refused) throw new Refusal(refused)
         onDone(`${stageName(d.n)} removed`)
       },
     })

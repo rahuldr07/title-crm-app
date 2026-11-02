@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
@@ -78,7 +79,7 @@ function Payroll() {
 
   const setState = (to: RunState) => {
     const refused = setRunState(me, month, to)
-    if (refused) throw new Error(refused)
+    if (refused) throw new Refusal(refused)
     toast(`${month} — ${runStateOf(to)[0]}`)
   }
 
@@ -121,7 +122,7 @@ function Payroll() {
           month,
           totals.list.map((x) => x.p.id),
         )
-        if (refused) throw new Error(refused)
+        if (refused) throw new Refusal(refused)
         setState('approved')
       },
     })

@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { Btn, Pill, Press } from '@/shared/ui/Button'
@@ -120,7 +121,7 @@ function Recruitment() {
       cancel: 'Cancel',
       onConfirm: () => {
         const refused = moveCandidate(me, c.id)
-        if (refused) throw new Error(refused)
+        if (refused) throw new Refusal(refused)
         toast(`${c.n} → ${next}`)
       },
     })

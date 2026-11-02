@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { useController } from 'react-hook-form'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -196,7 +197,7 @@ export function useRoleRemoval() {
       cancel: 'Keep the role',
       onConfirm: () => {
         const refused = removeRole(me, id)
-        if (refused) throw new Error(refused)
+        if (refused) throw new Refusal(refused)
         onDone(`${r.n} removed`)
       },
     })

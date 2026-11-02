@@ -15,7 +15,7 @@ const CALL: Record<StepUpMethod, (value: string) => Promise<unknown>> = {
   recovery: stepUpWithRecovery,
 }
 
-function StepUpForm({ why, onCancel, onConfirmed }: { why: string; onCancel: () => void; onConfirmed: () => void }) {
+function StepUpForm({ why, action, onCancel, onConfirmed }: { why: string; action: string; onCancel: () => void; onConfirmed: () => void }) {
   const [method, setMethod] = useState<StepUpMethod>('password')
   const [value, setValue] = useState('')
   const [fault, setFault] = useState<string | null>(null)
@@ -86,7 +86,7 @@ function StepUpForm({ why, onCancel, onConfirmed }: { why: string; onCancel: () 
           Cancel
         </Btn>
         <Btn submit busy={busy}>
-          {busy ? 'Confirming…' : 'Confirm'}
+          {busy ? 'Confirming…' : action}
         </Btn>
       </FormActions>
     </form>
@@ -94,14 +94,14 @@ function StepUpForm({ why, onCancel, onConfirmed }: { why: string; onCancel: () 
 }
 
 export interface StepUp {
-  confirm: (why: string) => Promise<boolean>
-  guard: <T>(why: string, run: () => Promise<T>) => Promise<T>
+  confirm: (why: string, action: string) => Promise<boolean>
+  guard: <T>(why: string, run: () => Promise<T>, action: string) => Promise<T>
 }
 
 export function useStepUp(): StepUp {
   const { openModal, closeModal } = useUi()
   const queryClient = useQueryClient()
-  const confirm = (why: string) =>
+  const confirm = (why: string, action: string) =>
     new Promise<boolean>((resolve) => {
       openModal({
         title: 'Confirm it is you',
@@ -110,6 +110,7 @@ export function useStepUp(): StepUp {
         body: (
           <StepUpForm
             why={why}
+            action={action}
             onCancel={() => {
               resolve(false)
               closeModal()
@@ -123,9 +124,9 @@ export function useStepUp(): StepUp {
         onClose: () => resolve(false),
       })
     })
-  const guard = <T,>(why: string, run: () => Promise<T>): Promise<T> =>
+  const guard = <T,>(why: string, run: () => Promise<T>, action: string): Promise<T> =>
     guarded(
-      () => confirm(why),
+      () => confirm(why, action),
       () => queryClient.invalidateQueries({ queryKey: ['account'] }),
       run,
     )

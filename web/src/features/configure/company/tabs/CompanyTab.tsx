@@ -1,3 +1,4 @@
+import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
@@ -51,7 +52,7 @@ export function CompanyTab({ plan }: { plan: string }) {
       cancel: 'Keep the workspace',
       typeToConfirm: profile.name,
       onConfirm: () => {
-        throw new Error('Closing a workspace needs the server, which is not connected yet. Access cannot be revoked from here, and this dialog will not pretend it was.')
+        throw new Refusal('Closing a workspace needs the server, which is not connected yet. Access cannot be revoked from here, and this dialog will not pretend it was.')
       },
     })
 
