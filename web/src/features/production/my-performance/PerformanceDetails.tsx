@@ -11,10 +11,10 @@ export function HabitsDetail({ habits }: { habits: [reason: string, count: numbe
           {habits.map(([reason, n]) => (
             <Row
               key={reason}
-              icon={<span className="bad">⚑</span>}
+              icon={<span className="text-bad">⚑</span>}
               title={reason}
               detail="the same thing raised on separate pieces of work"
-              right={<span className="mono">{n} times</span>}
+              right={<span className="font-mono tabular-nums">{n} times</span>}
             />
           ))}
         </Rows>
@@ -40,10 +40,10 @@ export function ChecksDetail({ list }: { list: QcEntry[] }) {
           {list.map((x, i) => (
             <Row
               key={`${x.order}-${i}`}
-              icon={<span className={x.crit ? 'bad' : 'ok'}>{x.crit ? '⚑' : '✓'}</span>}
+              icon={<span className={x.crit ? 'text-bad' : 'text-ok'}>{x.crit ? '⚑' : '✓'}</span>}
               title={`${x.order}${x.crit ? ` · ${x.crit}` : ''}`}
               detail={`${fmtDate(x.d)} · checked by ${x.byName}${x.note ? ` — ${x.note}` : ''}`}
-              right={<span className="mono">{x.avg.toFixed(2)}</span>}
+              right={<span className="font-mono tabular-nums">{x.avg.toFixed(2)}</span>}
             />
           ))}
         </Rows>

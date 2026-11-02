@@ -1,0 +1,81 @@
+import { useGo } from '@/shared/hooks/useGo'
+import { Due, Status } from '@/shared/ui/Chip'
+import { DataTable, type DataRow } from '@/shared/ui/DataTable'
+import { StagePipeline } from '@/shared/ui/FilterBar'
+import { SectionHead } from '@/shared/ui/PageHead'
+import { useStageName } from '@/domain/company/naming'
+import { statusName, useStatuses } from '@/domain/company/statuses'
+import type { StageCount } from '@/domain/orders/stageCounts'
+import type { Order } from '@/data/types'
+import { boardOrders, boardTitle, dashRows, type Board } from './dashboard'
+
+const EMPTY: Record<Board, string> = {
+  late: 'Nothing past due — the board is clean. Pick a stage above to see what is moving through it.',
+  soon: 'Nothing is due within four hours.',
+  open: 'No open orders.',
+}
+
+export function DashboardBoard({
+  orders,
+  board,
+  counts,
+  chosen,
+  onToggle,
+}: {
+  orders: readonly Order[]
+  board: Board
+  counts: StageCount[]
+  chosen: string[]
+  onToggle: (code: string) => void
+}) {
+  const navigate = useGo()
+  const stageName = useStageName()
+  const statuses = useStatuses()
+  const st = (k: string) => statusName(k, statuses)
+  const shown = boardOrders(orders, board, chosen)
+  const rows: DataRow[] = dashRows(shown, stageName).map(({ o, sent, age }) => ({
+    id: o.id,
+    onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
+    c: [
+      { v: o.id, mono: true, s: o.cl },
+      { v: o.pr },
+      { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
+      { raw: <Status code={o.stt} />, sort: st(o.stt) },
+      { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} zone="ET" />, sort: +o.due },
+      {
+        raw: (
+          <>
+            <div className="text-small">{age}</div>
+            {o.flag ? <div className="text-label text-bad">{o.flag}</div> : null}
+          </>
+        ),
+        sort: age,
+      },
+    ],
+  }))
+  return (
+    <>
+      <SectionHead>{boardTitle(board, shown.length, chosen, st)}</SectionHead>
+      <DataTable
+        numbered
+        min={975}
+        noun="orders"
+        pipeline={<StagePipeline counts={counts} chosen={chosen} onToggle={onToggle} />}
+        cols={[
+          { l: 'Order', w: 130, f: 0 },
+          { l: 'Product', w: 110, f: 0 },
+          { l: 'Property', f: 1.4 },
+          { l: 'Stage', w: 150, f: 0 },
+          { l: 'Due', w: 190, f: 0 },
+          { l: 'Age in stage', w: 130, f: 0 },
+        ]}
+        rows={rows}
+        emptyText={
+          chosen.length
+            ? `Nothing in ${chosen.map(st).join(', ')} on this list. Pick another stage above, or press the same stage again to clear it.`
+            : EMPTY[board]
+        }
+      />
+    </>
+  )
+}

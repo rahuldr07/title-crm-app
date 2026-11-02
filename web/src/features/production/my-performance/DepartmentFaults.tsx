@@ -1,4 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
+import { Row } from '@/shared/ui/DetailList'
 import { Card, Label } from '@/shared/ui/Card'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { QC_FIX } from '@/data/quality'
@@ -14,19 +15,13 @@ export function DepartmentFaults({ dept, top }: { dept: string; top: [reason: st
         <Label>What {stageName(dept)} keeps losing marks on</Label>
         {top.length ? (
           top.map(([reason, n]) => (
-            <div className="rw py-2 px-0" key={reason}>
-              <span className={cx(n > 2 ? 'warn' : 'gr', 'text-lead')}>
-                {n > 2 ? '⚑' : '○'}
-              </span>
-              <span>
-                <b className="text-body">{reason}</b>
-                <div className="sd gr">{n} across the department</div>
-                <div className="sd mt-1">
-                  {QC_FIX[reason] ?? ''}
-                </div>
-              </span>
-              <span className="mono gr">{n}</span>
-            </div>
+            <Row
+              key={reason}
+              icon={<span className={cx(n > 2 ? 'text-warn' : '', 'text-lead')}>{n > 2 ? '⚑' : '○'}</span>}
+              title={<span className="text-body">{reason}</span>}
+              detail={`${n} across the department${QC_FIX[reason] ? ` — ${QC_FIX[reason]}` : ''}`}
+              right={<span className="font-mono tabular-nums">{n}</span>}
+            />
           ))
         ) : (
           <Note margin={0}>

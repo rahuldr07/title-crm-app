@@ -4,7 +4,6 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { Btn, Press } from '@/shared/ui/Button'
 import { Textarea } from '@/shared/ui/Controls'
 import { Chip } from '@/shared/ui/Chip'
-import { Rows } from '@/shared/ui/DetailList'
 import { UPDKIND } from '@/data/production'
 import { personById, whoName } from '@/domain/people/roster'
 import { fmtDate } from '@/shared/lib/format'
@@ -51,12 +50,12 @@ export function NeedsYou({ me }: { me: Person }) {
     <>
       {talks.length ? (
         <>
-          <div className="lb">Messages</div>
-          <Rows bare style={{ marginBottom: 16 }}>
+          <div className="tf-eyebrow mb-2">Messages</div>
+          <div className="tf-list mb-4">
             {talks.map((c) => (
               <Press
                 key={c.other}
-                className="rw tagged w-full text-left"
+                className="w-full text-left"
                 label={`${whoName(c.other)} — ${c.last.from === me.id ? 'You: ' : ''}${c.last.b}${c.unread ? `, ${c.unread} unread` : ''}`}
                 onClick={() => setWithId(c.other)}
               >
@@ -65,27 +64,27 @@ export function NeedsYou({ me }: { me: Person }) {
                 </span>
                 <span>
                   <b className="text-body">{whoName(c.other)}</b>
-                  <div className="sd chat-last">
+                  <small className="chat-last">
                     {c.last.from === me.id ? 'You: ' : ''}
                     {c.last.b}
-                  </div>
+                  </small>
                 </span>
                 <span>
                   <UnreadDot n={c.unread} />
                 </span>
               </Press>
             ))}
-          </Rows>
+          </div>
         </>
       ) : null}
 
-      <div className="lb">From your department</div>
+      <div className="tf-eyebrow mb-2">From your department</div>
       {updates.length ? (
-        <Rows bare>
+        <div className="tf-list">
           {updates.map((u) => (
             <Press
               key={u.id}
-              className="rw tagged w-full text-left"
+              className="w-full text-left"
               title={`Chat with ${whoName(u.who)}`}
               label={`${u.kind}: ${whoName(u.who)} — ${u.b}, ${fmtDate(u.d)}${unreadFrom(chats, me.id, u.who) ? `, ${unreadFrom(chats, me.id, u.who)} unread` : ''}. Chat`}
               onClick={() => setWithId(u.who)}
@@ -95,8 +94,8 @@ export function NeedsYou({ me }: { me: Person }) {
               </span>
               <span>
                 <b className="text-body">{whoName(u.who)}</b>
-                <div className="sd">{u.b}</div>
-                <div className="sd gr">{fmtDate(u.d)}</div>
+                <small>{u.b}</small>
+                <small>{fmtDate(u.d)}</small>
               </span>
               <span className="flex items-center gap-2">
                 <UnreadDot n={unreadFrom(chats, me.id, u.who)} />
@@ -104,7 +103,7 @@ export function NeedsYou({ me }: { me: Person }) {
               </span>
             </Press>
           ))}
-        </Rows>
+        </div>
       ) : (
         <Note size="body" margin={0}>
           Nothing from the rest of {stageName(me.dep[0] ?? '') || 'your department'} recently.

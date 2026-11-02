@@ -1,8 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import { useMemo, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
-import { Btn, Press } from '@/shared/ui/Button'
-import { Due, Status } from '@/shared/ui/Chip'
+import { Btn } from '@/shared/ui/Button'
 import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { Row, Rows } from '@/shared/ui/DetailList'
@@ -13,24 +12,26 @@ import { openExceptions, useOrders } from '@/domain/orders/orders'
 import { STAGES } from '@/data/org'
 import { fmtDate, fmtTime, iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
-import { atRiskCount, openCount, pastDue, countByStatus } from '@/domain/orders/orderCounts'
+import { atRiskCount, openCount, pastDue } from '@/domain/orders/orderCounts'
+import { stageCounts } from '@/domain/orders/stageCounts'
 import { receivedOn } from '@/domain/orders/received'
 import { curStageOf } from '@/domain/assignment/sla'
-import { ONTIMETARGET, onTime30, whereTheTimeWent, type OnTime } from '@/domain/orders/metrics'
+import { ONTIMETARGET, lateByDay, onTime30, whereTheTimeWent, type OnTime } from '@/domain/orders/metrics'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { celebrationsWithin } from '@/domain/people/celebrations'
 import { SkeletonValue } from '@/shared/ui/Skeleton'
+import { Card } from '@/shared/ui/Card'
 import { TeamWishes } from '@/shared/ui/Wishes'
-import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import { useStaff } from '@/domain/people/roster'
-import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-import { dashRows } from './dashboard'
+import { boardHit, type Board } from './dashboard'
+import { DashboardBoard } from './DashboardBoard'
+import { LateChart } from './LateChart'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { ServerDashboard } from './ServerDashboard'
 
-const clickToSee = <span className="text-mini"> · click to see</span>
+const clickToSee = <span className="text-label"> · click to see</span>
 
 function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
   if (ot.pct === null) {
@@ -48,17 +49,17 @@ function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
         <Row
           title="Delivered inside the promise"
           detail="over the last thirty days"
-          right={<span className="mono ok">{ot.total - ot.late}</span>}
+          right={<span className="font-mono tabular-nums text-ok">{ot.total - ot.late}</span>}
         />
         <Row
           title="Delivered late"
           detail="the client was owed an explanation for each"
-          right={<span className={`mono ${ot.late ? 'bad' : 'ok'}`}>{ot.late}</span>}
+          right={<span className={`font-mono tabular-nums ${ot.late ? 'text-bad' : 'text-ok'}`}>{ot.late}</span>}
         />
         <Row
           title="Against a target of"
           detail={`${ONTIMETARGET}%`}
-          right={<span className={`mono ${gap < 0 ? 'bad' : 'ok'}`}>{gap.toFixed(1)} pts</span>}
+          right={<span className={`font-mono tabular-nums ${gap < 0 ? 'text-bad' : 'text-ok'}`}>{gap.toFixed(1)} pts</span>}
         />
       </Rows>
       {ranked.length ? (
@@ -71,7 +72,7 @@ function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
                 title={stageName(stage)}
                 detail="the stage that took longest on a late order"
                 right={
-                  <span className={`mono ${n > ot.late / 3 ? 'bad' : 'gr'}`}>
+                  <span className={`font-mono tabular-nums ${n > ot.late / 3 ? 'text-bad' : ''}`}>
                     {n} order{n === 1 ? '' : 's'}
                   </span>
                 }
@@ -93,26 +94,28 @@ function Dashboard() {
   const { tenant } = useSession()
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
-  const [pipe, setPipe] = useState<string | null>(null)
+  const [board, setBoard] = useState<Board>('late')
+  const [chosen, setChosen] = useState<string[]>([])
 
   const orders = useOrders()
   const overdue = pastDue()
   const atRisk = atRiskCount()
   const open = openCount()
 
-  const counts = countByStatus(orders)
-  const shown = pipe ? orders.filter((o) => o.stt === pipe) : overdue
+  const counts = useMemo(() => stageCounts(orders, (o) => boardHit(o, board)), [orders, board])
+  const pick = (b: Board) => {
+    setBoard((now) => (now === b ? 'late' : b))
+    setChosen([])
+  }
 
   const history = useDeliveries()
   const ot = useMemo(() => onTime30(history.data ?? []), [history.data])
   const otLoading = history.isPending
+  const lateDays = useMemo(() => lateByDay(history.data ?? [], now(), 14), [history.data])
   const wishes = celebrationsWithin(staff, now(), 7)
 
   const unassigned = openExceptions().length
-  const statuses = useStatuses()
   const stageName = useStageName()
-  const st = (k: string) => statusName(k, statuses)
-  const stColor = (k: string) => statusColour(k, statuses) ?? 'var(--foreground)'
   const openOnTime = () =>
     openModal({
       title:
@@ -138,30 +141,6 @@ function Dashboard() {
       ),
     })
 
-  const openRow = (id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } })
-  const rows: DataRow[] = dashRows(shown, stageName).map(({ o, sent, age }) => ({
-    id: o.id,
-    onClick: () => openRow(o.id),
-    c: [
-      { v: o.id, mono: true, s: o.cl },
-      { v: o.pr },
-      { v: o.prop, s: `${o.co}, ${o.st}` },
-      { raw: <Status code={o.stt} />, sort: st(o.stt) },
-      { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} zone="ET" />, sort: +o.due },
-      {
-        raw: (
-          <>
-            <div className="v text-small">
-              {age}
-            </div>
-            {o.flag ? <div className="s bad">{o.flag}</div> : null}
-          </>
-        ),
-        sort: age,
-      },
-    ],
-  }))
-
   const received = receivedOn(orders, iso(now()))
   const delivered = received.filter((o) => !curStageOf(o)).length
   const moving = received.length - delivered
@@ -179,7 +158,7 @@ function Dashboard() {
             <Btn variant="outline" onClick={() => navigate({ to: '/reports' })}>
               Reports
             </Btn>
-            <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn>
+            <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn>
           </>
         }
       />
@@ -201,35 +180,38 @@ function Dashboard() {
       <Kpis>
         <Kpi
           title="Past due"
-          icon="▲"
+          icon="alert"
           value={overdue.length}
           tone={overdue.length ? 'bad' : undefined}
           detail={overdue.length ? 'client already owed an explanation' : 'nothing overdue'}
           detailTone={overdue.length ? 'bad' : 'ok'}
-          hint="The orders that are already late"
-          onClick={() => navigate({ to: '/orders', search: { pill: 'late' } })}
+          hint="Show the orders that are already late"
+          pressed={board === 'late'}
+          onClick={() => pick('late')}
         />
         <Kpi
           title="Due within 4h"
-          icon="◷"
+          icon="clock"
           value={atRisk}
           tone={atRisk ? 'warn' : undefined}
           detail="act now to stay on time"
           detailTone="warn"
-          hint="The orders with less than four hours left"
-          onClick={() => navigate({ to: '/orders', search: { pill: 'soon' } })}
+          hint="Show the orders with less than four hours left"
+          pressed={board === 'soon'}
+          onClick={() => pick('soon')}
         />
         <Kpi
           title="Open orders"
-          icon="☰"
+          icon="list"
           value={open}
           detail={earlier ? `${open - earlier} from today, ${earlier} from earlier days` : `across ${STAGES.length} stages`}
-          hint="Everything still moving"
-          onClick={() => navigate({ to: '/orders', search: { pill: 'all' } })}
+          hint="Show everything still moving"
+          pressed={board === 'open'}
+          onClick={() => pick('open')}
         />
         <Kpi
           title="Unassigned stages"
-          icon="⇄"
+          icon="swap"
           value={unassigned}
           detail="nobody picked them up"
           hint="Where the engine could not place them"
@@ -237,7 +219,7 @@ function Dashboard() {
         />
         <Kpi
           title="On time · 30d"
-          icon="✓"
+          icon="check"
           value={otLoading ? <SkeletonValue /> : ot.pct === null ? '—' : ot.pct.toFixed(1) + '%'}
           tone={!otLoading && ot.pct !== null && ot.pct < ONTIMETARGET ? 'warn' : undefined}
           detail={`target ${ONTIMETARGET}%`}
@@ -247,60 +229,19 @@ function Dashboard() {
         />
       </Kpis>
 
-      <SectionHead>Pipeline — click a stage to filter</SectionHead>
-      <div className="pipe">
-        {statuses.map(([k]) => {
-          const n = counts[k] ?? 0
-          return (
-            <Press
-              key={k}
-              className={`pchip aria-disabled:cursor-not-allowed ${pipe === k ? 'on' : ''}`}
-              aria-pressed={pipe === k}
-              aria-disabled={!n || undefined}
-              label={`${st(k)} ${n}`}
-              onClick={() => {
-                if (n || pipe === k) setPipe(pipe === k ? null : k)
-              }}
-            >
-              <span className="dt" style={{ background: stColor(k) }} />
-              {st(k)}
-              <span className="n">{n}</span>
-            </Press>
-          )
-        })}
-      </div>
-
-      <SectionHead>
-        {pipe
-          ? `${st(pipe)} — ${shown.length} order${shown.length === 1 ? '' : 's'}`
-          : 'Past due — needs attention first'}
-      </SectionHead>
-
-      <DataTable
-        numbered
-        min={975}
-        cols={[
-          { l: 'Order', w: 130, f: 0 },
-          { l: 'Product', w: 110, f: 0 },
-          { l: 'Property', f: 1.4 },
-          { l: 'Stage', w: 150, f: 0 },
-          { l: 'Due', w: 190, f: 0 },
-          { l: 'Age in stage', w: 130, f: 0 },
-        ]}
-        rows={rows}
-        emptyText={
-          pipe
-            ? `Nothing in ${st(pipe)} right now. Pick another stage above, or click ${st(pipe)} again to go back to the past-due list.`
-            : 'Nothing past due — the board is clean. Click a stage above to see what is moving through it.'
-        }
+      <DashboardBoard
+        orders={orders}
+        board={board}
+        counts={counts}
+        chosen={chosen}
+        onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
       />
 
-      {wishes.length ? (
-        <>
-          <SectionHead>Worth a word</SectionHead>
-          <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" />
-        </>
-      ) : null}
+      <SectionHead>Late by day</SectionHead>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-2">
+        {otLoading ? <Card padded><SkeletonValue /></Card> : <LateChart days={lateDays} />}
+        {wishes.length ? <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" /> : null}
+      </div>
 
       <SectionHead>Today</SectionHead>
       <Kpis>
@@ -317,14 +258,16 @@ function Dashboard() {
         />
         <Kpi
           title="Delivered"
-          value={<span className="ok">{delivered}</span>}
+          value={delivered}
+          valueTone="ok"
           detail={<>through every department{clickToSee}</>}
           hint="Open the detail"
           onClick={() => navigate({ to: '/reports', search: { tab: 'Received', focus: 'done' } })}
         />
         <Kpi
           title="Still moving"
-          value={<span className="warn">{moving}</span>}
+          value={moving}
+          valueTone="warn"
           tone="warn"
           detail={<>of today’s {received.length}, still in the pipeline{clickToSee}</>}
           hint="Open the detail"
@@ -332,7 +275,8 @@ function Dashboard() {
         />
         <Kpi
           title="Could not be placed"
-          value={<span className={unplaced ? 'bad' : 'ok'}>{unplaced}</span>}
+          value={unplaced}
+          valueTone={unplaced ? 'bad' : 'ok'}
           tone={unplaced ? 'bad' : undefined}
           detail={<>waiting on a person{clickToSee}</>}
           hint="Open the detail"

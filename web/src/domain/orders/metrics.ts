@@ -2,6 +2,7 @@ import { ONTIMETARGET } from '@/data/budget'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { Delivery } from '@/data/deliveries'
 import { now } from '@/shared/lib/clock'
+import { iso } from '@/shared/lib/format'
 
 export { ONTIMETARGET }
 export type { Delivery }
@@ -56,4 +57,26 @@ export function capacityTone(pct: number): CapacityTone {
   if (pct > CAPACITY_RED) return { fill: 'var(--bad)', text: 'bad', meter: 'bad' }
   if (pct > CAPACITY_AMBER) return { fill: 'var(--warn)', text: 'warn', meter: 'warn' }
   return { fill: 'var(--ok)', text: 'gr', meter: 'ok' }
+}
+
+export interface LateDay {
+  day: Date
+  total: number
+  late: number
+}
+
+export function lateByDay(deliveries: readonly Delivery[], to: Date, days: number): LateDay[] {
+  const out: LateDay[] = Array.from({ length: days }, (_, i) => ({
+    day: new Date(to.getFullYear(), to.getMonth(), to.getDate() - (days - 1 - i)),
+    total: 0,
+    late: 0,
+  }))
+  const at = new Map(out.map((d) => [iso(d.day), d]))
+  for (const d of deliveries) {
+    const slot = at.get(iso(d.d))
+    if (!slot) continue
+    slot.total += 1
+    if (d.late) slot.late += 1
+  }
+  return out
 }

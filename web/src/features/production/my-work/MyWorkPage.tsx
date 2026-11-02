@@ -2,11 +2,11 @@ import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Meter, BarGrid } from '@/shared/ui/Bar'
-import { Btn, Press } from '@/shared/ui/Button'
+import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { DetailRow } from '@/shared/ui/DetailList'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { focusSection } from '@/shared/ui/focus'
 import { TeamWishes, YourWish } from '@/shared/ui/Wishes'
@@ -38,7 +38,7 @@ import { ATT } from '@/data/hrms'
 import { useLeaveTypes } from '@/domain/leave/leaveStore'
 import { LATEST_PAY_MONTH } from '@/domain/payroll/payruns'
 import { useLiveWork } from '@/domain/orders/liveWork'
-import { inArrivalOrder, useDayLoad } from '@/domain/orders/dayLoad'
+import { inArrivalOrder, useDayLoad, useQueue } from '@/domain/orders/dayLoad'
 import { orderPlan } from '@/domain/assignment/sla'
 import { useLeaveBalance } from '@/domain/leave/balance'
 import { useQcRules } from '@/domain/quality/qcRules'
@@ -48,7 +48,7 @@ import { clockNow, restCheck, shiftOf, worked } from '@/domain/attendance/workin
 import { qcAverage, scoreBand } from '@/domain/quality/quality'
 import { celebrationsWithin } from '@/domain/people/celebrations'
 import { now } from '@/shared/lib/clock'
-import { useStaff } from '@/domain/people/roster'
+import { useStaff, whoName } from '@/domain/people/roster'
 import { fmtDate } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
 
@@ -65,7 +65,7 @@ export default function MyWork() {
   const updates = useUpdates()
   const { dwork } = useLiveWork()
   const wk = useDayLoad(me)
-  const mine = inArrivalOrder(wk.items)
+  const mine = inArrivalOrder(useQueue(me))
   const open = mine.filter((i) => !i.fin)
   const finished = mine.filter((i) => i.fin)
   const risky = open.map((i) => ({ i, p: orderPlan(i.o) })).filter((x) => x.p.doomed || x.p.behind)
@@ -100,7 +100,7 @@ export default function MyWork() {
     const peers = staff.filter(
       (x) => x.id !== me.id && x.active !== false && x.dep.some((d) => me.dep.includes(d)),
     )
-    if (!peers.length) return toast('Nobody else is in your department to swap with')
+    if (!peers.length) return toast({ tone: 'warn', title: 'Nobody to swap with', text: 'Nobody else is in your department.' })
     openModal({
       title: 'Ask someone to take a shift',
       body: (
@@ -111,7 +111,7 @@ export default function MyWork() {
             const refused = clock.requestSwap(me.id, to, date, why)
             if (refused) return refused
             closeModal()
-            toast('Sent to your manager')
+            toast({ title: 'Swap sent to your manager', rec: date, text: `${whoName(to)} covers if they approve.` })
             return null
           }}
         />
@@ -130,7 +130,7 @@ export default function MyWork() {
             const refused = clock.claimOvertime(me.id, date, minutes, why)
             if (refused) return refused
             closeModal()
-            toast('Sent for approval')
+            toast({ title: 'Overtime sent for approval', rec: date, text: `${minutes} minutes, with your reason.` })
             return null
           }}
         />
@@ -146,7 +146,7 @@ export default function MyWork() {
           onSubmit={(kind, body) => {
             postUpdate(me.id, kind, body)
             closeModal()
-            toast('Posted')
+            toast({ title: 'Update posted', rec: kind, text: 'It cannot be edited now, which is what makes it worth reading back.' })
           }}
         />
       ),
@@ -187,17 +187,17 @@ export default function MyWork() {
     })
 
   const clockActions = !mark ? (
-    <Btn onClick={() => clock.checkIn(me.id, toast)}>Check in</Btn>
+    <Btn onClick={() => clock.checkIn(me.id, (text) => toast({ title: 'Checked in', text }))}>Check in</Btn>
   ) : !mark.out ? (
     <>
       {mark.breakIn && !mark.breakOut ? (
-        <Btn onClick={() => toast(clock.breakEnd(me.id))}>End break</Btn>
+        <Btn onClick={() => toast({ title: 'Break ended', text: clock.breakEnd(me.id) })}>End break</Btn>
       ) : (
-        <Btn variant="outline" onClick={() => toast(clock.breakStart(me.id))}>
+        <Btn variant="outline" onClick={() => toast({ title: 'Break started', text: clock.breakStart(me.id) })}>
           Start break
         </Btn>
       )}
-      <Btn onClick={() => clock.checkOut(me.id, toast)}>Check out</Btn>
+      <Btn onClick={() => clock.checkOut(me.id, (text) => toast({ title: 'Checked out', text }))}>Check out</Btn>
     </>
   ) : (
     <>
@@ -215,19 +215,9 @@ export default function MyWork() {
         sub={`${me.dep.map(stageName).join(' · ') || 'No department'} · target ${me.cap} a day`}
         actions={
           <>
-            <Press
-              className="needsYou"
-              label={`Needs you${deptUpdates.length + unread ? `, ${deptUpdates.length + unread} new` : ''}`}
-              onClick={openNeedsYou}
-            >
-              <span>Needs you</span>
-              {deptUpdates.length + unread ? (
-                <span className="bdg">{deptUpdates.length + unread}</span>
-              ) : null}
-              <span className="sw" aria-hidden="true">
-                <i />
-              </span>
-            </Press>
+            <Btn variant="outline" onClick={openNeedsYou}>
+              Needs you{deptUpdates.length + unread ? ` · ${deptUpdates.length + unread} new` : ''}
+            </Btn>
             <Btn onClick={() => navigate({ to: '/staff/$personId', params: { personId: me.id } })}>
               My profile
             </Btn>
@@ -235,9 +225,74 @@ export default function MyWork() {
         }
       />
 
-      <div className="mw">
-        <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
+      <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
 
+      <Hero
+        eyebrow={`Today — ${fmtDate(now())}`}
+        title={open[0] ? `${open.length} on your desk. Start with ${open[0].o.id}.` : 'Your queue is clear.'}
+        text={
+          risky.length
+            ? `${risky.length} of them ${risky.length === 1 ? 'is' : 'are'} past an internal checkpoint, marked in the queue below.`
+            : open[0]
+              ? 'Nothing is past an internal checkpoint.'
+              : 'New work appears here the moment it is assigned to you.'
+        }
+      />
+
+      <Kpis>
+        <Kpi
+          title="On your desk"
+          icon="inbox"
+          value={open.length}
+          valueTone={open.length ? 'warn' : 'ok'}
+          tone={open.length ? 'warn' : undefined}
+          detail={open.length ? 'still to finish' : 'nothing outstanding'}
+          hint="Your queue"
+          onClick={() => focusSection('mwQueue')}
+        />
+        <Kpi
+          title="Finished today"
+          icon="check"
+          value={wk.done}
+          valueTone="ok"
+          detail={`${wk.pct}% of what you were given`}
+          hint="What you finished"
+          onClick={myDone}
+        />
+        <Kpi
+          title="Running late"
+          icon="alert"
+          value={risky.length}
+          valueTone={risky.length ? 'bad' : 'ok'}
+          tone={risky.length ? 'bad' : undefined}
+          detail="past an internal checkpoint"
+          hint="Which ones, and by how much"
+          onClick={myLate}
+        />
+        <Kpi
+          title="Room left today"
+          icon="target"
+          value={wk.room}
+          detail={`of a ${me.cap} target`}
+          hint="How the target is set"
+          onClick={myCapacity}
+        />
+      </Kpis>
+
+      {risky.length ? (
+        <Banner
+          tone="danger"
+          top={16}
+          title={`${risky.length} of yours ${risky.length === 1 ? 'is' : 'are'} behind where they should be`}
+        >
+          They are marked “past your checkpoint” in the queue below.{' '}
+          {risky.some((x) => x.p.doomed)
+            ? 'One or more cannot be finished in time — tell whoever runs your department now, not at five o’clock.'
+            : 'Still recoverable, but the slack is going.'}
+        </Banner>
+      ) : null}
+
+      <div className="mt-4">
         {attendance.server ? (
           <PunchStrip />
         ) : (
@@ -258,42 +313,33 @@ export default function MyWork() {
             }
           />
         )}
+      </div>
 
-        <Kpis>
-          <Kpi
-            title="On your desk"
-            value={<span className={open.length ? 'warn' : 'ok'}>{open.length}</span>}
-            tone={open.length ? 'warn' : undefined}
-            detail={open.length ? 'still to finish' : 'nothing outstanding'}
-            hint="Your queue"
-            onClick={() => focusSection('mwQueue')}
-          />
-          <Kpi
-            title="Finished today"
-            value={<span className="ok">{wk.done}</span>}
-            detail={`${wk.pct}% of what you were given`}
-            hint="What you finished"
-            onClick={myDone}
-          />
-          <Kpi
-            title="Running late"
-            value={<span className={risky.length ? 'bad' : 'ok'}>{risky.length}</span>}
-            tone={risky.length ? 'bad' : undefined}
-            detail="past an internal checkpoint"
-            hint="Which ones, and by how much"
-            onClick={myLate}
-          />
-          <Kpi
-            title="Room left today"
-            value={wk.room}
-            detail={`of a ${me.cap} target`}
-            hint="How the target is set"
-            onClick={myCapacity}
-          />
-        </Kpis>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[1500px]:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+          <MyQueue open={open} done={wk.done} />
+          {wk.done ? <FinishedToday finished={finished} done={wk.done} /> : null}
+          <YourUpdatesCard updates={myUpdates} onAdd={addUpdate} />
+        </div>
 
-        <div className="two mt-4 grid-flow-row-dense">
-          {attendance.server ? <ServerMyMonth /> : (
+        <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 min-[760px]:grid-cols-2 min-[1500px]:grid-cols-[minmax(0,1fr)]">
+          <Card padded className="grid place-items-center">
+            <ScoreRing
+              band={band}
+              label={band ? `Quality score ${band.pct}%, ${band.label}` : 'No quality score to show'}
+            />
+          </Card>
+          <YourQualityCard
+            showScores={showScores}
+            pending={qcLog.isPending}
+            rated={rated}
+            qavg={qavg}
+            rangeLabel={range.label}
+            onAll={() => navigate({ to: '/staff/$personId', params: { personId: me.id } })}
+          />
+          {attendance.server ? (
+            <ServerMyMonth />
+          ) : (
             <Card padded>
               <Label>Your {month}</Label>
               {(
@@ -304,7 +350,7 @@ export default function MyWork() {
                   ['Holidays in the month', att.hol],
                 ] as [string, string | number][]
               ).map((r) => (
-                <DetailRow key={r[0]} label={r[0]} value={<b className="mono">{r[1]}</b>} />
+                <DetailRow key={r[0]} label={r[0]} value={<b className="font-mono tabular-nums">{r[1]}</b>} />
               ))}
               {nextHoliday ? (
                 <Note top={12}>
@@ -314,25 +360,28 @@ export default function MyWork() {
               ) : null}
             </Card>
           )}
-
-          {leaveBook.server ? <ServerLeaveLeft /> : (
+          {leaveBook.server ? (
+            <ServerLeaveLeft />
+          ) : (
             <Card padded>
               <Label>Leave you have left</Label>
-              {leaveTypes.filter((t) => t.annual > 0).map((t) => {
-                const b = balances[t.k]
-                if (!b) return null
-                return (
-                  <BarGrid key={t.k} cols="130px 1fr 78px" gap={11} padding="6px 0" fontSize="var(--t-body)">
-                    <span>
-                      <Chip kind={t.c}>{t.n}</Chip>
-                    </span>
-                    <Meter value={b.left} max={Math.max(1, b.earned)} />
-                    <span className="mono text-right">
-                      {b.left} of {b.earned}
-                    </span>
-                  </BarGrid>
-                )
-              })}
+              {leaveTypes
+                .filter((t) => t.annual > 0)
+                .map((t) => {
+                  const b = balances[t.k]
+                  if (!b) return null
+                  return (
+                    <BarGrid key={t.k} cols="110px 1fr 70px" gap={10} padding="6px 0" fontSize="var(--t-body)">
+                      <span>
+                        <Chip kind={t.c}>{t.n}</Chip>
+                      </span>
+                      <Meter value={b.left} max={Math.max(1, b.earned)} />
+                      <span className="font-mono tabular-nums text-right">
+                        {b.left} of {b.earned}
+                      </span>
+                    </BarGrid>
+                  )
+                })}
               <div className="mt-3">
                 <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/leave' })}>
                   Apply for leave
@@ -340,53 +389,9 @@ export default function MyWork() {
               </div>
             </Card>
           )}
-
-          <Card
-            padded
-            className="col-[-2/-1] self-stretch grid place-items-center"
-          >
-            <ScoreRing
-              band={band}
-              label={band ? `Quality score ${band.pct}%, ${band.label}` : 'No quality score to show'}
-            />
-          </Card>
-
-          {theirs.length ? (
-            <TeamWishes celebrations={theirs} title="Around the team" style={{ alignSelf: 'stretch' }} />
-          ) : null}
-        </div>
-
-        {risky.length ? (
-          <Banner
-            tone="danger"
-           
-            top={16}
-            title={`${risky.length} of yours ${risky.length === 1 ? 'is' : 'are'} behind where they should be`}
-          >
-            These are at the top of the list.{' '}
-            {risky.some((x) => x.p.doomed)
-              ? 'One or more cannot be finished in time — tell whoever runs your department now, not at five o’clock.'
-              : 'Still recoverable, but the slack is going.'}
-          </Banner>
-        ) : null}
-
-        <YourUpdatesCard updates={myUpdates} onAdd={addUpdate} />
-
-        <MyQueue open={open} done={wk.done} />
-
-        {wk.done ? <FinishedToday finished={finished} done={wk.done} /> : null}
-
-        <div className="two mt-4.5">
-          <YourQualityCard
-            showScores={showScores}
-            pending={qcLog.isPending}
-            rated={rated}
-            qavg={qavg}
-            rangeLabel={range.label}
-            onAll={() => navigate({ to: '/staff/$personId', params: { personId: me.id } })}
-          />
           <WhereYouFitCard deps={me.dep} deptTotals={dwork} stages={wk.stages} />
-        </div>
+          {theirs.length ? <TeamWishes celebrations={theirs} title="Around the team" /> : null}
+        </aside>
       </div>
     </>
   )

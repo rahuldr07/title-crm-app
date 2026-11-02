@@ -1207,50 +1207,6 @@ body *::-webkit-scrollbar-thumb:hover {
   padding-bottom: 4px;
 }
 
-.needsYou {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 10px 7px 14px;
-  border: 1px solid var(--hair);
-  border-radius: var(--r-full);
-  background: var(--card);
-  box-shadow: var(--sh1);
-  font-size: var(--t-small);
-  font-weight: 600;
-  color: var(--foreground);
-}
-.needsYou .bdg {
-  background: var(--bad);
-  color: #fff;
-  font-size: var(--t-mini);
-  font-weight: 700;
-  min-width: 20px;
-  height: 20px;
-  border-radius: var(--r-full);
-  display: grid;
-  place-items: center;
-  padding: 0 5px;
-}
-.needsYou .sw {
-  width: 34px;
-  height: 19px;
-  border-radius: var(--r-full);
-  background: var(--rail);
-  position: relative;
-  flex: none;
-}
-.needsYou .sw i {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 15px;
-  height: 15px;
-  border-radius: var(--r-full);
-  background: #fff;
-  box-shadow: var(--sh1);
-}
-
 .chat-head {
   display: flex;
   align-items: center;
@@ -1326,18 +1282,6 @@ html {
   scrollbar-gutter: stable;
 }
 
-@media (max-width: 560px) {
-  .mw {
-    display: flex;
-    flex-direction: column;
-  }
-  .mw-queue {
-    order: -1;
-    margin-bottom: 16px;
-  }
-}
-
-body.dark .needsYou .bdg,
 body.dark .chat-unread {
   color: var(--bg);
 }

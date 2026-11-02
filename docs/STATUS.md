@@ -45,6 +45,7 @@ is live.
   tokens, components and an element sheet (every element with its rule, decisions N1–N8) for
   approval before the prototype screens are redone in navy.
 - 2 Nov: `web/` app shell and signed-out pages rebuilt in navy on `redesign-navy` (sidebar, top bar, bottom nav, notices as a right sheet, lock screen, sign-in; the `--si-*` sub-theme is gone). Screens follow one nav group at a time.
+- 2 Nov: Production A rebuilt on the navy kit (`web/`): My work, How I'm doing and the Dashboard. My work leads with the queue (stage pipeline over a compact table, `j`/`k`), the Dashboard's KPI tiles filter the board in place and a late-by-day column chart sits beside it, and a server account's queue now holds every unfinished stage it is assigned, not only today's arrivals.
 
 ## Next
 

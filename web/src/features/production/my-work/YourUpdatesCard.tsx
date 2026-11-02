@@ -1,7 +1,7 @@
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Rows } from '@/shared/ui/DetailList'
+import { Row, Rows } from '@/shared/ui/DetailList'
 import { UPDKIND } from '@/data/production'
 import { fmtDate } from '@/shared/lib/format'
 import type { Update } from '@/data/types'
@@ -10,27 +10,24 @@ import { Note } from '@/shared/ui/Layout'
 export function YourUpdatesCard({ updates, onAdd }: { updates: Update[]; onAdd: () => void }) {
   return (
     <Card padded top={18}>
-      <div className="ch border-none pt-0 pb-2.5 px-0">
+      <div className="flex items-start justify-between gap-3 pb-1">
         <Label>What you wrote</Label>
-        <div className="r">
-          <Btn size="sm" onClick={onAdd}>
-            ＋ Add an update
-          </Btn>
-        </div>
+        <Btn size="sm" onClick={onAdd}>
+          Add an update
+        </Btn>
       </div>
       {updates.length ? (
         <Rows bare>
           {updates.map((u) => (
-            <div className="rw tagged" key={u.id}>
-              <span>
-                <Chip kind={UPDKIND[u.kind] ?? 'n'}>{u.kind}</Chip>
-              </span>
-              <span>
-                <div className="sd">{u.b}</div>
-                <div className="sd gr">{fmtDate(u.d)}</div>
-              </span>
-              <span />
-            </div>
+            <Row
+              key={u.id}
+              title={
+                <span className="font-normal">
+                  <Chip kind={UPDKIND[u.kind] ?? 'n'}>{u.kind}</Chip> {u.b}
+                </span>
+              }
+              detail={fmtDate(u.d)}
+            />
           ))}
         </Rows>
       ) : (

@@ -1,10 +1,12 @@
-import { useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { stepFocus } from '@/shared/ui/focus'
 import { Btn } from '@/shared/ui/Button'
 import { Due } from '@/shared/ui/Chip'
+import { StagePipeline } from '@/shared/ui/FilterBar'
+import { stageCounts } from '@/domain/orders/stageCounts'
 import { SectionHead } from '@/shared/ui/PageHead'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import { fmtDT, fmtHour, TZ } from '@/shared/lib/format'
@@ -18,7 +20,13 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
   const queue = useRef<HTMLElement>(null)
   const step = (by: 1 | -1) => stepFocus(queue.current, 'tbody > [tabindex="0"]', by)
   useShortcuts({ j: () => step(1), k: () => step(-1) })
-  const rows: DataRow[] = queueRows(open).map(({ id, o, stage, hr, checkpoint: cp, due, sent }) => {
+  const [chosen, setChosen] = useState<string[]>([])
+  const counts = useMemo(
+    () => stageCounts([...new Map(open.map((i) => [i.o.id, i.o])).values()], () => true),
+    [open],
+  )
+  const shown = chosen.length ? open.filter((i) => chosen.includes(i.o.stt)) : open
+  const rows: DataRow[] = queueRows(shown).map(({ id, o, stage, hr, checkpoint: cp, due, sent }) => {
     const openOrder = () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })
     return {
       id,
@@ -33,7 +41,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
         },
         {
           raw: (
-            <div className="v text-small">
+            <div className="text-small">
               {o.co ? `${o.co}, ${o.st}` : '—'}
             </div>
           ),
@@ -51,13 +59,22 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
     }
   })
   return (
-    <section className="mw-queue" ref={queue}>
+    <section ref={queue}>
       <SectionHead id="mwQueue">
         {open.length ? `Your queue — ${open.length} to do` : 'Your queue is clear'}
       </SectionHead>
       <DataTable
         noun="stages"
         density="compact"
+        pipeline={
+          open.length ? (
+            <StagePipeline
+              counts={counts}
+              chosen={chosen}
+              onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
+            />
+          ) : undefined
+        }
         numbered
         min={964}
         cols={[
@@ -69,12 +86,12 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
           { l: '', w: 110, f: 0 },
         ]}
         rows={rows}
-        emptyText={`Everything assigned to you today is done — ${done} stage${done === 1 ? '' : 's'} finished. New work appears here the moment it is assigned to you.`}
+        emptyText={chosen.length ? 'Nothing of yours is at the stages you picked. Pick another, or press the same stage again to clear it.' : `Everything assigned to you today is done — ${done} stage${done === 1 ? '' : 's'} finished. New work appears here the moment it is assigned to you.`}
       />
       {open.length ? (
         <Note top={10}>
           Ordered by when it arrived. Your checkpoint is your department’s slice of the client’s
-          promise — not the client deadline itself, which is later.
+          promise — not the client deadline itself, which is later. J and K move between rows, Enter opens one.
         </Note>
       ) : null}
     </section>

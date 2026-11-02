@@ -11,10 +11,10 @@ export function TimingCard({ t }: { t: StageWork | null }) {
       {t ? (
         <>
           <Inline gap={9} align="baseline" className="mt-2 mb-2.5 mx-0">
-            <b className="mono text-display">
+            <b className="font-mono tabular-nums text-display">
               {ratioText(t.ratio)}
             </b>
-            <span className="gr">of the time allowed for your stage, typically</span>
+            <span className="text-muted-foreground">of the time allowed for your stage, typically</span>
           </Inline>
           <div className="relative">
             <Meter value={Math.round(t.ratio * 70)} max={100} tone={t.ratio > 1 ? 'warn' : 'ok'} />

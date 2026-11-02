@@ -4,7 +4,7 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Seg } from '@/shared/ui/Tabs'
-import { Rows } from '@/shared/ui/DetailList'
+import { Row, Rows } from '@/shared/ui/DetailList'
 import { Chip } from '@/shared/ui/Chip'
 import { Note } from '@/shared/ui/Layout'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -43,11 +43,11 @@ export function ServerPerformance() {
       ) : (
         <>
           <Kpis>
-            <Kpi title="Your score" value={mine.isPending ? '…' : <span className="ok">{scoreText(figures?.overall ?? null)}</span>} detail="out of 5, the average of every rating in range" />
+            <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-ok">{scoreText(figures?.overall ?? null)}</span>} detail="out of 5, the average of every rating in range" />
             <Kpi title="Work checked" value={mine.isPending ? '…' : (figures?.count ?? 0)} detail="pieces of your work a colleague reviewed" />
             <Kpi
               title="Defects"
-              value={mine.isPending ? '…' : <span className={figures?.defects ? 'warn' : 'ok'}>{figures?.defects ?? 0}</span>}
+              value={mine.isPending ? '…' : <span className={figures?.defects ? 'text-warn' : 'text-ok'}>{figures?.defects ?? 0}</span>}
               tone={figures?.defects ? 'warn' : undefined}
               detail={figures?.count ? `${rateText(figures.defectRate)} of the checks` : 'nothing checked yet'}
             />
@@ -57,9 +57,9 @@ export function ServerPerformance() {
           </Kpis>
 
           <Card top={16}>
-            <CardHead title="Your latest checks" actions={<span className="gr text-small">{entries.length} shown</span>} />
+            <CardHead title="Your latest checks" actions={<span className="text-muted-foreground text-small">{entries.length} shown</span>} />
             {mine.isPending ? (
-              <div className="p-4 gr">Loading the ratings.</div>
+              <div className="p-4 text-muted-foreground">Loading the ratings.</div>
             ) : mine.data?.unread.includes('entries') ? (
               <Banner tone="danger" margin="12px">
                 The list of checks could not be read from the server.
@@ -67,22 +67,23 @@ export function ServerPerformance() {
             ) : entries.length ? (
               <Rows bare>
                 {entries.map((e) => (
-                  <div className="rw" key={e.id}>
-                    <span>
-                      <b>{e.order}</b> · {STAGE_TITLE[e.stage] ?? e.stage}
-                      <div className="sd">
+                  <Row
+                    key={e.id}
+                    title={<span className="font-normal"><b>{e.order}</b> · {STAGE_TITLE[e.stage] ?? e.stage}</span>}
+                    detail={
+                      <>
                         Accuracy {e.accuracy} · Completeness {e.completeness} · Formatting {e.format}
                         {e.lowest ? ` · lowest: ${e.lowest}` : ''}. Rated by {who(e.raterId)}, {fmtDT(toIst(e.at))} {TZ2}.
                         {e.note ? <div>{e.note}</div> : null}
-                      </div>
-                    </span>
-                    <span>
+                      </>
+                    }
+                    right={
                       <Chip kind={e.defect ? 'd' : e.overall >= 4.5 ? 'v' : 'r'}>
                         {e.overall.toFixed(2)}
                         {e.defect ? ' · defect' : ''}
                       </Chip>
-                    </span>
-                  </div>
+                    }
+                  />
                 ))}
               </Rows>
             ) : (

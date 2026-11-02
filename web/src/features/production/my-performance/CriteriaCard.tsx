@@ -1,3 +1,4 @@
+import { Banner } from '@/shared/ui/Banner'
 import { BarRow } from '@/shared/ui/Bar'
 import { Card, Label } from '@/shared/ui/Card'
 import { listOf } from '@/shared/lib/format'
@@ -38,26 +39,16 @@ export function CriteriaCard({
           tone={a.n ? 'warn' : 'ok'}
           right={
             <>
-              {a.avg === null ? <span className="gr">—</span> : a.avg.toFixed(2)}
-              {a.n ? <span className="gr"> · {a.n}</span> : null}
+              {a.avg === null ? <span className="text-muted-foreground">—</span> : a.avg.toFixed(2)}
+              {a.n ? <span className="text-muted-foreground"> · {a.n}</span> : null}
             </>
           }
         />
       ))}
       {strongest.length ? (
-        <div
-          className="rw bg-oksoft rounded-md p-3 mt-3"
-          style={{ border: '1px solid color-mix(in srgb, var(--ok) 28%, transparent)' }}
-        >
-          <span className="ok text-lead">
-            ✓
-          </span>
-          <span>
-            <b>Doing well: {listOf(strongest.map((c) => c.name))}</b>
-            <div className="sd">Nothing raised across {checked} checks.</div>
-          </span>
-          <span />
-        </div>
+        <Banner tone="success" title={`Doing well: ${listOf(strongest.map((c) => c.name))}`} margin="12px 0 0">
+          Nothing raised across {checked} checks.
+        </Banner>
       ) : null}
     </Card>
   )

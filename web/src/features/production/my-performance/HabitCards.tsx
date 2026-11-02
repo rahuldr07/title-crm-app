@@ -1,3 +1,4 @@
+import { Banner } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { QC_FIX, type QcEntry } from '@/data/quality'
@@ -30,41 +31,29 @@ export function HabitCards({
         return (
           <Card padded key={reason} bottom={12}>
             <Inline gap={12} align="flex-start">
-              <span className="warn text-h3 leading-[1.2]">
+              <span className="text-warn text-h3 leading-[1.2]">
                 ⚑
               </span>
               <div className="flex-1 min-w-0">
                 <div className="text-lead font-[650]">{reason}</div>
-                <div className="gr text-small mt-0.5">
+                <div className="text-muted-foreground text-small mt-0.5">
                   {n} times in {rangeLabel}
                   {stillHappening === 0 ? (
                     <>
                       {' — '}
-                      <b className="ok">none in the more recent half</b>
+                      <b className="text-ok">none in the more recent half</b>
                     </>
                   ) : usedTo === 0 ? (
                     <>
                       {' — '}
-                      <b className="warn">all of them recently</b>
+                      <b className="text-warn">all of them recently</b>
                     </>
                   ) : null}
                 </div>
-                <div
-                  className="rw bg-brandsoft rounded-md py-3 px-3.5 mt-3"
-                  style={{ border: '1px solid color-mix(in srgb, var(--brand) 22%, transparent)' }}
-                >
-                  <span className="brand text-lead">
-                    →
-                  </span>
-                  <span>
-                    <b>What to do next</b>
-                    <div className="sd">
-                      {QC_FIX[reason] ?? 'No practice recorded for this one yet.'}
-                    </div>
-                  </span>
-                  <span />
-                </div>
-                <div className="gr text-label mt-2">
+                <Banner tone="info" title="What to do next" margin="12px 0 0">
+                  {QC_FIX[reason] ?? 'No practice recorded for this one yet.'}
+                </Banner>
+                <div className="text-muted-foreground text-label mt-2">
                   On {below.filter((x) => x.note === reason).map((x) => x.order).join(', ')}
                 </div>
               </div>

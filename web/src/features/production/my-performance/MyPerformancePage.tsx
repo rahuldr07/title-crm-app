@@ -156,8 +156,9 @@ function MyPerformance() {
       <Kpis>
         <Kpi
           title="Today"
+          icon="check"
           value={
-            <span className={today.done >= me.cap ? 'ok' : undefined}>
+            <span className={today.done >= me.cap ? 'text-ok' : undefined}>
               {today.done} of {me.cap}
             </span>
           }
@@ -167,11 +168,12 @@ function MyPerformance() {
         />
         <Kpi
           title="Your score"
+          icon="star"
           value={
             qcLog.isPending ? (
               <SkeletonValue />
             ) : mineAvg !== null ? (
-              <span className="ok">{mineAvg.toFixed(2)}</span>
+              <span className="text-ok">{mineAvg.toFixed(2)}</span>
             ) : (
               '—'
             )
@@ -198,6 +200,7 @@ function MyPerformance() {
         />
         <Kpi
           title="Work checked"
+          icon="eye"
           value={qcLog.isPending ? <SkeletonValue /> : rows.length}
           detail="pieces of your work a colleague reviewed"
           hint="Every check in range"
@@ -205,7 +208,8 @@ function MyPerformance() {
         />
         <Kpi
           title="No issues found"
-          value={qcLog.isPending ? <SkeletonValue /> : <span className="ok">{clean}</span>}
+          icon="shield"
+          value={qcLog.isPending ? <SkeletonValue /> : <span className="text-ok">{clean}</span>}
           detail={
             qcLog.isPending ? (
               <SkeletonText className="w-4/5" />
@@ -218,11 +222,12 @@ function MyPerformance() {
         />
         <Kpi
           title="Keeps happening"
+          icon="repeat"
           value={
             qcLog.isPending ? (
               <SkeletonValue />
             ) : (
-              <span className={habits.length ? 'warn' : 'ok'}>{habits.length}</span>
+              <span className={habits.length ? 'text-warn' : 'text-ok'}>{habits.length}</span>
             )
           }
           tone={habits.length ? 'warn' : undefined}
@@ -240,6 +245,7 @@ function MyPerformance() {
         />
         <Kpi
           title="Finished in time"
+          icon="clock"
           value={history.isPending ? <SkeletonValue /> : t ? `${t.onBudget}%` : '—'}
           valueTone={t ? (t.vsPeers >= -5 ? 'ok' : 'warn') : undefined}
           tone={t && t.vsPeers < -5 ? 'warn' : undefined}
@@ -293,7 +299,7 @@ function MyPerformance() {
           <Card padded>
             <SkeletonLines lines={5} className="h-[155px]" />
           </Card>
-          <div className="two mt-4.5">
+          <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[821px]:grid-cols-2">
             <Card padded>
               <SkeletonLines lines={7} className="h-[235px]" />
             </Card>
@@ -315,7 +321,7 @@ function MyPerformance() {
 
           {oneOffs.length ? <OneOffs oneOffs={oneOffs} below={below} /> : null}
 
-          <div className="two mt-4.5">
+          <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[821px]:grid-cols-2">
             <CriteriaCard axes={axes} strongest={strongest} raised={below.length} checked={rows.length} />
             <TimingCard t={t} />
           </div>

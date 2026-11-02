@@ -1,6 +1,6 @@
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { Rows } from '@/shared/ui/DetailList'
+import { Row, Rows } from '@/shared/ui/DetailList'
 import { Loading, Skeleton, SkeletonLines, SkeletonText } from '@/shared/ui/Skeleton'
 import { ScoreGauge } from './ScoreGauge'
 import type { QcEntry } from '@/data/quality'
@@ -31,9 +31,8 @@ export function YourQualityCard({
             Scores are not shown to the person rated on this account.
           </Note>
           <Note top={10}>
-            That is a company setting — <b>Quality → How scoring works → “Scores are visible to
-            the person rated”</b>. It is off by default, on the view that ratings used for filing
-            should not be read as a report card.
+            That is a company setting — <b>Reports → Quality → How scoring works → “Scores are
+            visible to the person rated”</b>. An admin who can change quality rules turns it on.
           </Note>
         </>
       ) : pending ? (
@@ -48,7 +47,7 @@ export function YourQualityCard({
         <>
           <Inline gap={12} className="mt-2 mb-2.5 mx-0">
             <ScoreGauge value={qavg} />
-            <span className="gr">
+            <span className="text-muted-foreground">
               from {rated.length} checks · {rangeLabel}
             </span>
           </Inline>
@@ -58,18 +57,12 @@ export function YourQualityCard({
                 .filter((x) => x.note)
                 .slice(0, 4)
                 .map((x, i) => (
-                  <div className="rw" key={`${x.order}-${i}`}>
-                    <span className="warn text-lead">
-                      ⚑
-                    </span>
-                    <span>
-                      <b className="text-small">{x.note}</b>
-                      <div className="sd gr">
-                        {x.crit} · {x.order} · {fmtDate(x.d)}
-                      </div>
-                    </span>
-                    <span />
-                  </div>
+                  <Row
+                    key={`${x.order}-${i}`}
+                    icon={<span className="text-warn text-lead">⚑</span>}
+                    title={<span className="text-small">{x.note}</span>}
+                    detail={`${x.crit} · ${x.order} · ${fmtDate(x.d)}`}
+                  />
                 ))}
             </Rows>
           ) : (

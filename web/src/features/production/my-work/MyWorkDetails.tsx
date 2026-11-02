@@ -17,10 +17,10 @@ export function FinishedTodayDetail({ finished, pct }: { finished: WorkItem[]; p
           {finished.map((x, i) => (
             <Row
               key={`${x.o.id}-${x.stage}-${i}`}
-              icon={<span className="ok">✓</span>}
+              icon={<span className="text-ok">✓</span>}
               title={`${x.o.id} · ${stageName(x.stage)}`}
               detail={`${x.o.cl} · ${x.o.pr}`}
-              right={<span className="mono gr">from {fmtHour(x.hr)}</span>}
+              right={<span className="font-mono tabular-nums text-muted-foreground">from {fmtHour(x.hr)}</span>}
             />
           ))}
         </Rows>
@@ -45,13 +45,13 @@ export function PastCheckpointDetail({ risky }: { risky: { i: WorkItem; p: Order
           {risky.map((x, i) => (
             <Row
               key={`${x.i.o.id}-${x.i.stage}-${i}`}
-              icon={<span className={x.p.doomed ? 'bad' : 'gr'}>{x.p.doomed ? '⚑' : '◷'}</span>}
+              icon={<span className={x.p.doomed ? 'text-bad' : 'text-muted-foreground'}>{x.p.doomed ? '⚑' : '◷'}</span>}
               title={x.i.o.id}
               detail={`${x.i.o.cl} · ${x.i.o.pr} · ${stageName(x.i.stage)}${
                 x.p.short > 0 ? ` · short ${x.p.short}h` : ''
               }`}
               right={
-                <span className={x.p.doomed ? 'bad' : 'gr'}>
+                <span className={x.p.doomed ? 'text-bad' : 'text-muted-foreground'}>
                   {x.p.doomed ? 'cannot land' : 'still recoverable'}
                 </span>
               }
@@ -79,22 +79,22 @@ export function DaySizingDetail({ me, day }: { me: Person; day: DayLoad }) {
         <Row
           title="Your target"
           detail={`set on your record — ${me.dep.map(stageName).join(', ') || 'no department'}`}
-          right={<span className="mono">{day.cap} stages</span>}
+          right={<span className="font-mono tabular-nums">{day.cap} stages</span>}
         />
         <Row
           title="Carried in"
           detail="still open from earlier days, and counted against today"
-          right={<span className="mono">{day.carried}</span>}
+          right={<span className="font-mono tabular-nums">{day.carried}</span>}
         />
         <Row
           title="Given to you today"
           detail={`${day.done} done, ${day.onDesk} on your desk — by the run or by hand`}
-          right={<span className="mono">{day.given}</span>}
+          right={<span className="font-mono tabular-nums">{day.given}</span>}
         />
         <Row
           title="Room left"
           detail="what the run will still place with you"
-          right={<span className={`mono ${day.room ? 'ok' : 'bad'}`}>{day.room}</span>}
+          right={<span className={`font-mono tabular-nums ${day.room ? 'text-ok' : 'text-bad'}`}>{day.room}</span>}
         />
       </Rows>
       <Note top={12}>

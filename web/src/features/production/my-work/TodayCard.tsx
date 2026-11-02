@@ -6,7 +6,7 @@ import { fmtDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import type { DayMark, Shift } from '@/data/types'
 import { Inline } from '@/shared/ui/Layout'
-import { cx } from '@/shared/ui/style'
+import { Banner } from '@/shared/ui/Banner'
 
 export function TodayCard({
   shift,
@@ -26,32 +26,32 @@ export function TodayCard({
           <Label>Today — {fmtDate(now())}</Label>
           <div className="text-body mt-1.5">
             <Chip kind={shift.c}>{shift.n}</Chip>{' '}
-            <span className="gr">
+            <span className="text-muted-foreground">
               {shiftHours(shift)}
             </span>
           </div>
           {mark ? (
             <>
-              <div className="gr text-small mt-2">
-                In at <b className="mono">{ist(mark.in)}</b>
+              <div className="text-muted-foreground text-small mt-2">
+                In at <b className="font-mono tabular-nums">{ist(mark.in)}</b>
                 {mark.out ? (
                   <>
                     {' · out at '}
-                    <b className="mono">{ist(mark.out)}</b> · <b>{hm(worked(mark))}</b>
+                    <b className="font-mono tabular-nums">{ist(mark.out)}</b> · <b>{hm(worked(mark))}</b>
                   </>
                 ) : (
                   ' · still working'
                 )}
-                {mark.late ? <span className="warn"> · {mark.late} minutes late</span> : null}
+                {mark.late ? <span className="text-warn"> · {mark.late} minutes late</span> : null}
               </div>
-              <div className="gr text-label mt-1">
-                {mark.inside ? <span className="ok">✓</span> : <span className="warn">◷</span>}{' '}
+              <div className="text-muted-foreground text-label mt-1">
+                {mark.inside ? <span className="text-ok">✓</span> : <span className="text-warn">◷</span>}{' '}
                 {mark.where}
                 {mark.acc ? ` · accurate to ${mark.acc} m` : ''}
               </div>
             </>
           ) : (
-            <div className="gr text-small mt-2">
+            <div className="text-muted-foreground text-small mt-2">
               Not marked yet. Checking in asks the browser where you are.
             </div>
           )}
@@ -60,23 +60,13 @@ export function TodayCard({
       </Inline>
 
       {rest ? (
-        <div
-          className="rw rounded-md p-3 mt-3"
-          style={{ background: rest.ok ? 'var(--oktint)' : 'var(--warntint)' }}
-        >
-          <span className={cx(rest.ok ? 'ok' : 'warn', 'text-lead')}>
-            {rest.ok ? '✓' : '◷'}
-          </span>
-          <span>
-            <b>{rest.ok ? 'Rest break taken' : 'No rest break yet'}</b>
-            <div className="sd">{rest.msg}</div>
-          </span>
-          <span />
-        </div>
+        <Banner tone={rest.ok ? 'success' : 'warning'} title={rest.ok ? 'Rest break taken' : 'No rest break yet'} margin="12px 0 0">
+          {rest.msg}
+        </Banner>
       ) : null}
 
       {mark?.breakMins ? (
-        <div className="gr text-label mt-2">
+        <div className="text-muted-foreground text-label mt-2">
           Break: {mark.breakMins} minutes
           {mark.breakIn && !mark.breakOut ? ' — on a break now' : ''}
         </div>

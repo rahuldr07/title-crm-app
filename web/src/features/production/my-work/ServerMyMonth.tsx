@@ -28,7 +28,7 @@ export function ServerMyMonth() {
             ['Missing punches', t?.missing ?? 0],
             ['Worked', minutesText(t?.worked ?? 0)],
           ] as [string, string | number][]
-        ).map((r) => <DetailRow key={r[0]} label={r[0]} value={<b className="mono">{r[1]}</b>} />)
+        ).map((r) => <DetailRow key={r[0]} label={r[0]} value={<b className="font-mono tabular-nums">{r[1]}</b>} />)
       )}
     </Card>
   )

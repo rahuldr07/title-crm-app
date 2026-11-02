@@ -27,7 +27,7 @@ export function WhereYouFitCard({
                 <b>{stageName(d)}</b>
               </span>
               <Meter value={st.done + st.pend} max={Math.max(1, dept.tot)} />
-              <span className="mono gr text-right">
+              <span className="font-mono tabular-nums text-muted-foreground text-right">
                 {st.done + st.pend} of {dept.tot}
               </span>
             </BarGrid>

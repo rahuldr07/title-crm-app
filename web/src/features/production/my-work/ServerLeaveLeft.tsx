@@ -21,7 +21,7 @@ export function ServerLeaveLeft() {
             <Chip kind="b">{b.name}</Chip>
           </span>
           <Meter value={Number(b.left)} max={Math.max(1, Number(b.earned))} />
-          <span className="mono text-right">
+          <span className="font-mono tabular-nums text-right">
             {daysText(b.left)} of {daysText(b.earned)}
           </span>
         </BarGrid>

@@ -5,6 +5,7 @@ import { curIdx } from '@/domain/assignment/sla'
 import { iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { allOrders, useOrders, type EditedOrder } from './orders'
+import { useOrderBook } from './orderBook'
 import { receivedOn } from './received'
 
 interface DayItem {
@@ -29,13 +30,23 @@ export interface DayLoad {
 
 type Loaded = Pick<Person, 'id' | 'cap' | 'open'>
 
-export function dayLoadOf(person: Loaded, orders: readonly EditedOrder[] = allOrders()): DayLoad {
-  const items = receivedOn(orders, iso(now())).flatMap((o) => {
+export const heldStages = (
+  person: Pick<Person, 'id'>,
+  orders: readonly EditedOrder[],
+  server: boolean,
+  today: string,
+): DayItem[] =>
+  (server ? receivedOn(orders, 'all') : receivedOn(orders, today)).flatMap((o) => {
     const at = curIdx(o)
     return ASSIGN_STAGES.flatMap((stage, i) =>
-      o.a[stage] === person.id ? [{ o, stage, fin: i < at, hr: o.recv.getHours() }] : [],
+      o.a[stage] === person.id && (!server || i >= at || iso(o.recv) === today)
+        ? [{ o, stage, fin: i < at, hr: o.recv.getHours() }]
+        : [],
     )
   })
+
+export function dayLoadOf(person: Loaded, orders: readonly EditedOrder[] = allOrders()): DayLoad {
+  const items = heldStages(person, orders, false, iso(now()))
   const stages: DayLoad['stages'] = {}
   for (const i of items) {
     const cell = (stages[i.stage] ??= { done: 0, pend: 0 })
@@ -73,7 +84,13 @@ export function targetState(person: Loaded, orders: readonly EditedOrder[] = all
 
 export const useDayLoad = (person: Loaded): DayLoad => dayLoadOf(person, useOrders())
 
-export const inArrivalOrder = (items: readonly DayItem[]): DayItem[] => [...items].sort((a, b) => a.hr - b.hr)
+export const useQueue = (person: Pick<Person, 'id'>): DayItem[] => {
+  const orders = useOrders()
+  return heldStages(person, orders, useOrderBook().server, iso(now()))
+}
+
+export const inArrivalOrder = (items: readonly DayItem[]): DayItem[] =>
+  [...items].sort((a, b) => iso(a.o.recv).localeCompare(iso(b.o.recv)) || a.hr - b.hr)
 
 export function nextInQueue(person: Loaded, orderId: string, orders: readonly EditedOrder[] = allOrders()): EditedOrder | null {
   const day = inArrivalOrder(dayLoadOf(person, orders).items)
