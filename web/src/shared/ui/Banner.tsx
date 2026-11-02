@@ -98,16 +98,19 @@ export function Assumption({ title, children }: { title: string; children: React
 
 export function Empty({
   icon,
+  title,
   children,
   action,
 }: {
   icon?: ReactNode
+  title?: string
   children: ReactNode
   action?: ReactNode
 }) {
   return (
     <div className="tf-empty">
       {icon ? <div className="tf-empty__icon">{icon}</div> : null}
+      {title ? <h3 className="tf-empty__title">{title}</h3> : null}
       <p className="tf-empty__text">{children}</p>
       {action}
     </div>

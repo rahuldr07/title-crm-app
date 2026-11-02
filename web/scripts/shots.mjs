@@ -6,7 +6,14 @@ const OUT = process.env.SHOTS_DIR ?? 'shots'
 const EMAIL = 'harry.whitfield@keystoneabstract.com'
 const PASSWORD = 'titlecrm-dev'
 
-const shots = [
+const gallery = [
+  ['gallery', '/gallery', 1440, false],
+  ['gallery-dark', '/gallery', 1440, true],
+  ['gallery-phone', '/gallery', 420, false],
+  ['gallery-phone-dark', '/gallery', 420, true],
+]
+
+const shots = process.env.SHOTS_GALLERY ? gallery : [
   ['dash', '/dash', 1440, false],
   ['dash-dark', '/dash', 1440, true],
   ['orders', '/orders', 1440, false],

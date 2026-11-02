@@ -262,7 +262,7 @@ export function DataTable({
               <span key={c.id} role="columnheader" className={at} aria-sort={dir ? ARIA_SORT[dir] : 'none'}>
                 <button
                   type="button"
-                  className="-my-1 inline-flex min-h-6 items-center gap-1 tracking-[inherit] uppercase"
+                  className="-my-1 inline-flex min-h-6 items-center gap-1 tracking-[inherit]"
                   onClick={() => c.toggleSorting(undefined, false)}
                 >
                   {label}

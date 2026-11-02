@@ -6,7 +6,7 @@ export type Standing = 'done' | 'canceled' | 'paused' | 'late' | 'soon' | 'open'
 
 const STANDING_REL: Record<Standing, string> = {
   done: 'delivered',
-  canceled: 'cancelled',
+  canceled: 'canceled',
   paused: 'clock paused',
   late: 'past due',
   soon: `due within ${SOON_HOURS}h`,
