@@ -1,4 +1,4 @@
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { ISTATUS } from '@/data/business'
 import { labelOf, money } from '@/shared/lib/format'
 import { balance } from '@/domain/invoices/invoices'
@@ -9,26 +9,16 @@ export function OutstandingList({ owing }: { owing: Invoice[] }) {
   return (
     <>
       {owing.length ? (
-        <Rows>
+        <List>
           {owing.map((i) => (
-            <div className="rw" key={i.id}>
-              <span className={i.st === 'overdue' ? 'bad' : 'gr'}>·</span>
-              <span>
-                <b>
-                  {i.cl} · {i.m}
-                </b>
-                <div className="sd">
-                  invoiced {money(i.amt)}
-                  {i.paid ? `, ${money(i.paid)} received` : ', nothing received'} ·{' '}
-                  {labelOf(ISTATUS, i.st)[0].toLowerCase()}
-                </div>
-              </span>
-              <span className={`mono ${i.st === 'overdue' ? 'bad' : 'gr'}`}>
-                {money(balance(i))}
-              </span>
-            </div>
+            <ListItem
+              key={i.id}
+              title={`${i.cl} · ${i.m}`}
+              detail={`invoiced ${money(i.amt)}${i.paid ? `, ${money(i.paid)} received` : ', nothing received'} · ${labelOf(ISTATUS, i.st)[0].toLowerCase()}`}
+              right={<span className={`font-mono tabular-nums ${i.st === 'overdue' ? 'text-bad' : ''}`}>{money(balance(i))}</span>}
+            />
           ))}
-        </Rows>
+        </List>
       ) : (
         <Note size="body" margin={0}>
           Everything in scope has been settled.

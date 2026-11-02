@@ -1,3 +1,4 @@
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
@@ -18,7 +19,7 @@ export function PaymentForm({
 }: {
   invoice: Invoice
   onCancel: () => void
-  onDone: (message: string) => void
+  onDone: (toast: ToastSpec) => void
 }) {
   const form = useZodForm(paymentSchema, { amount: balance(invoice).toFixed(2) })
   const alert = useFormAlert()
@@ -31,7 +32,11 @@ export function PaymentForm({
         const refused = recordPayment(me, invoice.id, amount)
         if (refused) return alert.fail(refused)
         const left = r2(balance(invoice) - amount)
-        onDone(left > 0 ? `${money(amount)} recorded — ${money(left)} still owed on ${invoice.id}` : `${invoice.id} is paid in full`)
+        onDone(
+          left > 0
+            ? { title: `${money(amount)} recorded`, rec: invoice.id, text: `${money(left)} still owed on ${invoice.id}.` }
+            : { title: `${invoice.id} is paid in full`, rec: invoice.id, text: `${money(amount)} recorded.` },
+        )
       }}
     >
       <Note size="body" plain>

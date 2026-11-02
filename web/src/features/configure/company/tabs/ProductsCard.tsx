@@ -11,9 +11,10 @@ import type { WireProduct } from '@/domain/clients/clients.api'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function ProductsCard() {
-  const { products, caps } = useBook()
+  const { products } = useBook()
   const { openModal, closeModal, toast } = useUi()
   const writes = useBookWrites()
+  const gate = blockedBy(bookRefusal('manageClients', 'clients.manage', 'Changing a product'))
   const [fault, refuse] = useRefusal()
 
   const edit = (product?: WireProduct) =>
@@ -44,7 +45,7 @@ export function ProductsCard() {
       <CardHead
         title="Products"
         actions={
-          <Btn size="sm" {...blockedBy(bookRefusal('manageClients', 'clients.manage', 'Changing a product'))} onClick={() => edit()}>
+          <Btn size="sm" {...gate} onClick={() => edit()}>
             ＋ Add product
           </Btn>
         }
@@ -68,10 +69,10 @@ export function ProductsCard() {
             {
               raw: (
                 <>
-                  <Btn variant="outline" size="sm" disabled={!caps.manageClients} why="Changing a product needs the “clients.manage” capability. Ask an admin to grant it." onClick={() => edit(p)}>
+                  <Btn variant="outline" size="sm" {...gate} onClick={() => edit(p)}>
                     Rename
                   </Btn>{' '}
-                  <Btn variant="outline" size="sm" disabled={!caps.manageClients} why="Changing a product needs the “clients.manage” capability. Ask an admin to grant it." onClick={() => void toggle(p)}>
+                  <Btn variant="outline" size="sm" {...gate} onClick={() => void toggle(p)}>
                     {p.active ? 'Switch off' : 'Switch on'}
                   </Btn>
                 </>

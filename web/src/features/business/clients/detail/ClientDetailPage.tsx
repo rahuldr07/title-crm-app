@@ -1,14 +1,14 @@
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { useState } from 'react'
-import { useParams } from '@tanstack/react-router'
+import { useParams, useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { MailLink } from '@/shared/ui/Anchor'
 import { Card, CardHead, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { KeyValues, Row, Rows } from '@/shared/ui/DetailList'
+import { KeyValues } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -23,7 +23,7 @@ import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
 import { ClientInvoices } from './ClientInvoices'
 import { PrefixForm } from './PrefixForm'
-import { removePrefix, usePrefixes } from './prefixes'
+import { addPrefix, removePrefix, usePrefixes } from './prefixes'
 import { balance, invoicesNow, outstandingOf, unbilledOrders } from '@/domain/invoices/invoices'
 import { money, r2 } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -53,9 +53,12 @@ function ClientDetail() {
   const clock = useClock()
   const prefixMap = usePrefixes()
   const [fault, refuse] = useRefusal()
-  const [tab, setTab] = useState<Tab>('Overview')
+  const { tab: tabParam } = useSearch({ from: '/clients/$clientCode' })
   const { server, caps } = useBook()
   const showRates = server && caps.viewRates && can('pricing')
+  const shown: readonly Tab[] = server ? [...TABS.filter((t) => t !== 'Invoices'), ...(showRates ? [RATES_TAB] : [])] : TABS
+  const tab: Tab = shown.find((t) => t === tabParam) ?? 'Overview'
+  const setTab = (t: Tab) => navigate({ to: '/clients/$clientCode', params: { clientCode }, search: t === 'Overview' ? {} : { tab: t }, replace: true })
 
   const client = clients.find((c) => c.n === clientCode)
 
@@ -82,25 +85,24 @@ function ClientDetail() {
       body: (
         <>
           {mine.some((i) => balance(i) > 0) ? (
-            <Rows>
+            <List>
               {mine
                 .filter((i) => balance(i) > 0)
                 .map((i) => (
-                  <Row
+                  <ListItem
                     key={i.id}
-                    icon={<span className={i.st === 'overdue' ? 'bad' : 'gr'}>·</span>}
                     title={i.m}
                     detail={`invoiced ${money(i.amt)}${
                       i.paid ? `, ${money(i.paid)} received` : ', nothing received'
                     }`}
                     right={
-                      <span className={`mono ${i.st === 'overdue' ? 'bad' : 'gr'}`}>
+                      <span className={`font-mono tabular-nums ${i.st === 'overdue' ? 'text-bad' : ''}`}>
                         {money(balance(i))}
                       </span>
                     }
                   />
                 ))}
-            </Rows>
+            </List>
           ) : (
             <Note size="body" margin={0}>
               Nothing outstanding — every invoice is settled.
@@ -137,7 +139,7 @@ function ClientDetail() {
           onCancel={closeModal}
           onDone={(m) => {
             closeModal()
-            toast(m)
+            toast({ title: m, rec: c.n })
           }}
         />
       ),
@@ -164,7 +166,8 @@ function ClientDetail() {
         />
         <Kpi
           title="Paid"
-          value={figures ? <span className="ok">{money(paid)}</span> : '—'}
+          value={figures ? money(paid) : '—'}
+          valueTone="ok"
           detail={figures ? `${collected}% collected` : 'not on the server yet'}
           hint="Every invoice"
           onClick={server ? undefined : () => setTab('Invoices')}
@@ -219,16 +222,16 @@ function ClientDetail() {
         <KeyValues
           rows={[
             ['Name', c.n],
-            ['Code on orders', <span className="mono">{c.dn}</span>],
+            ['Code on orders', <span className="font-mono tabular-nums">{c.dn}</span>],
             [
               'Email',
               c.e ? (
                 <MailLink address={c.e} />
               ) : (
-                <span className="gr">not recorded</span>
+                <span>not recorded</span>
               ),
             ],
-            ['Phone', c.p ? c.p : <span className="gr">not recorded</span>],
+            ['Phone', c.p ? c.p : <span>not recorded</span>],
             ['Payment terms', c.terms || 'Net 30'],
             [
               'Status',
@@ -271,7 +274,7 @@ function ClientDetail() {
           c: [
             { v: s.pr },
             { v: `${s.h}h`, mono: true, sort: s.h },
-            { raw: <div className="v gr text-small">{CLOCK_RUN[clock.run] ?? clock.run}</div> },
+            { v: CLOCK_RUN[clock.run] ?? clock.run, small: true },
             {
               raw: (
                 <Btn variant="outline" size="sm" onClick={openSla}>
@@ -302,35 +305,39 @@ function ClientDetail() {
         }
       />
       <Fault text={fault} />
-      <Rows bare>
-        {prefixes.length ? (
-          prefixes.map((p) => (
-            <div className="rw" key={p}>
-              <span className="gr">↳</span>
-              <span>
-                <b className="mono">{p}…</b>
-                <div className="sd">Incoming mail carrying this prefix resolves to {c.n}</div>
-              </span>
-              <span>
+      {prefixes.length ? (
+        <List bare>
+          {prefixes.map((p) => (
+            <ListItem
+              key={p}
+              icon="↳"
+              title={<span className="font-mono">{p}…</span>}
+              detail={`Incoming mail carrying this prefix resolves to ${c.n}`}
+              right={
                 <Btn
                   variant="outline"
                   size="sm"
                   onClick={() => {
                     if (!refuse(removePrefix(me, c.n, p))) return
-                    toast(`${p} removed — mail with that prefix now needs matching by hand`)
+                    toast({
+                      title: `${p} removed`,
+                      rec: c.n,
+                      text: 'Mail with that prefix now needs matching by hand.',
+                      action: { label: 'Undo', undo: true, on: () => void refuse(addPrefix(me, c.n, p)) },
+                    })
                   }}
                 >
                   Remove
                 </Btn>
-              </span>
-            </div>
-          ))
-        ) : (
-          <Empty icon="↳" action={<Btn size="sm" onClick={addPrefixModal}>Add one</Btn>}>
-              No prefixes — mail for {c.n} has to be matched by hand.
-            </Empty>
-        )}
-      </Rows>
+              }
+            />
+          ))}
+        </List>
+      ) : (
+        <Empty icon="↳" action={<Btn size="sm" onClick={addPrefixModal}>Add one</Btn>}>
+          No prefixes — mail for {c.n} has to be matched by hand.
+        </Empty>
+      )}
     </Card>
   )
 
@@ -350,7 +357,7 @@ function ClientDetail() {
         }
       />
 
-      <Tabs tabs={server ? [...TABS.filter((t) => t !== 'Invoices'), ...(showRates ? [RATES_TAB] : [])] : [...TABS]} value={tab} onChange={setTab}>
+      <Tabs tabs={[...shown]} value={tab} onChange={setTab}>
         {tab === 'Overview' ? overview : null}
         {tab === 'Turnaround' ? turnaround : null}
         {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} /> : null}

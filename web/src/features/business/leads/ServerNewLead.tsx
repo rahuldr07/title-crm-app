@@ -35,7 +35,7 @@ export function ServerNewLead() {
     if (v.value.trim() && !book.caps.priced) return setFault('Setting an expected value needs the “pricing” capability.')
     const out = await writes.create(newLeadBody(v))
     if (out.error || !out.value) return setFault(out.error ?? 'The lead could not be added.')
-    toast(`${out.value.company_name} added`)
+    toast({ title: `${out.value.company_name} added`, rec: out.value.company_name })
     navigate({ to: '/leads/$leadId', params: { leadId: out.value.id } })
   }
 

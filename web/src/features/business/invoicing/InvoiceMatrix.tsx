@@ -17,6 +17,7 @@ export function InvoiceMatrix({
   status,
   setClient,
   setMonth,
+  onCell,
 }: {
   all: Invoice[]
   months: string[]
@@ -27,6 +28,7 @@ export function InvoiceMatrix({
   status: string
   setClient: (c: string) => void
   setMonth: (m: string) => void
+  onCell: () => void
 }) {
   return (
     <>
@@ -79,7 +81,7 @@ export function InvoiceMatrix({
                 <tr key={c.n} style={client === c.n ? { background: 'var(--brandsoft)' } : undefined}>
                   <td>
                     <CellButton
-                      style={{ fontWeight: 600 }}
+                      className="font-semibold"
                       onClick={() => setClient(client === c.n ? 'all' : c.n)}
                     >
                       {c.n}
@@ -89,13 +91,14 @@ export function InvoiceMatrix({
                     const v = cellFor(all, c.n, m, status, range)
                     const on = monthInRange(m, range)
                     return (
-                      <td className="n" key={m} style={on ? undefined : { opacity: 0.35 }}>
+                      <td className="text-right font-mono tabular-nums" key={m} style={on ? undefined : { opacity: 0.35 }}>
                         <CellButton
-                          style={{ fontFamily: 'var(--mono)' }}
+                          className="font-mono tabular-nums"
                           title={`${c.n}, ${m} — ${v.n} invoice${v.n === 1 ? '' : 's'}`}
                           onClick={() => {
                             setClient(c.n)
                             setMonth(m)
+                            onCell()
                           }}
                         >
                           {v.amt ? bare(v.amt) : '—'}
@@ -103,7 +106,7 @@ export function InvoiceMatrix({
                       </td>
                     )
                   })}
-                  <td className="tot">{bare(total)}</td>
+                  <td className="text-right font-mono font-bold tabular-nums bg-tint">{bare(total)}</td>
                 </tr>
               )
             })}

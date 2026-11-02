@@ -1,8 +1,13 @@
 import { wallNow } from '@/shared/lib/clock'
 import { useMemo, useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
+import { useGo } from '@/shared/hooks/useGo'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn, Pill } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
+import { Card, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Combobox } from '@/shared/ui/Combobox'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -36,7 +41,10 @@ export function ServerInvoicing() {
   const writes = useInvoiceWrites()
   const pending = useInvoiceWritesPending()
   const { openModal, closeModal, toast } = useUi()
-  const [tab, setTab] = useState<Tab>('Invoices')
+  const { tab: tabParam } = useSearch({ from: '/billing' })
+  const navigate = useGo()
+  const tab: Tab = TABS.find((t) => t === tabParam) ?? 'Invoices'
+  const setTab = (t: Tab) => navigate({ to: '/billing', search: t === 'Invoices' ? {} : { tab: t }, replace: true })
   const [filter, setFilter] = useState<InvoiceFilter>(NO_FILTER)
 
   const invoices = useMemo(() => data?.invoices ?? [], [data])
@@ -45,9 +53,10 @@ export function ServerInvoicing() {
   const clients = useMemo(() => [...new Map(invoices.map((i) => [i.client_id, i.client_name])).entries()], [invoices])
   const months = useMemo(() => [...new Set(invoices.flatMap((i) => (i.month ? [i.month] : [])))].sort().reverse(), [invoices])
   const manage = invoiceRefusal(book, 'manage', 'Invoicing')
-  const done = (message: string) => {
+  const [fault, refuse] = useRefusal()
+  const done = (spec: ToastSpec) => {
     closeModal()
-    toast(message)
+    toast(book.caps.priced ? spec : { title: spec.title, ...(spec.rec ? { rec: spec.rec } : {}) })
   }
   const open = (i: WireInvoice) =>
     openModal({
@@ -56,14 +65,14 @@ export function ServerInvoicing() {
     })
   const issue = (i: WireInvoice) => openModal({ title: `Issue ${invoiceName(i)}`, body: <IssueForm invoice={i} onCancel={() => open(i)} onDone={done} /> })
   const voidIt = (i: WireInvoice) => openModal({ title: `Void ${invoiceName(i)}`, body: <VoidForm invoice={i} onCancel={() => open(i)} onDone={done} /> })
-  const pay = (i: WireInvoice) => openModal({ title: `Record a payment on ${invoiceName(i)}`, body: <PayForm invoice={i} onCancel={() => open(i)} onDone={(title) => { closeModal(); toast({ title, rec: invoiceName(i), action: { label: 'View', quiet: true, on: () => open(i) } }) }} /> })
+  const pay = (i: WireInvoice) => openModal({ title: `Record a payment on ${invoiceName(i)}`, body: <PayForm invoice={i} onCancel={() => open(i)} onDone={(spec) => done({ ...spec, action: { label: 'View', quiet: true, on: () => open(i) } })} /> })
   const credit = (i: WireInvoice) => openModal({ title: `Credit note on ${invoiceName(i)}`, body: <CreditForm invoice={i} onCancel={() => open(i)} onDone={done} /> })
   const newDraft = (clientId?: string, month?: string, orderId?: string) =>
     openModal({ title: 'New draft invoice', body: <DraftForm clients={clients} clientId={clientId} month={month} orderId={orderId} onCancel={closeModal} onDone={done} /> })
 
   const exportCsv = async () => {
     const out = await writes.csv(queryFor(filter))
-    if (out.error || out.value === undefined) return toast(out.error ?? 'The export could not be read.')
+    if (!refuse(out.error ?? (out.value === undefined ? 'The export could not be read.' : null)) || out.value === undefined) return
     const blob = new Blob([out.value], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
@@ -74,7 +83,8 @@ export function ServerInvoicing() {
       URL.revokeObjectURL(a.href)
       a.remove()
     }, 0)
-    toast(`${a.download} — ${Math.max(0, out.value.trim().split('\n').length - 1)} invoices`)
+    const n = Math.max(0, out.value.trim().split('\n').length - 1)
+    toast({ title: a.download, rec: 'Export', text: `${n} invoice${n === 1 ? '' : 's'}` })
   }
 
   const unread = book.unread
@@ -96,6 +106,7 @@ export function ServerInvoicing() {
           </>
         }
       />
+      <Fault text={fault} />
       {unread.length ? (
         <Banner tone="warning" title="Part of the billing book could not be read">
           {unread.map((s) => (s === 'invoices' ? 'The invoices' : s === 'unbilled' ? 'The unbilled orders' : 'The client × month grid')).join(', ')} did not load, so that part is left out and changes are off where they depend on it. Reload to try again.
@@ -109,7 +120,7 @@ export function ServerInvoicing() {
 
       <Kpis>
         <Kpi title="Invoiced" value={usd(totals.invoiced)} detail={`${rows.filter((i) => i.status !== 'draft' && i.status !== 'void').length} issued invoices`} />
-        <Kpi title="Paid" value={<span className="ok">{usd(totals.paid)}</span>} detail="payments recorded" />
+        <Kpi title="Paid" value={usd(totals.paid)} valueTone="ok" detail="payments recorded" />
         <Kpi title="Outstanding" value={usd(totals.outstanding)} tone={totals.outstanding !== '0.00' ? 'warn' : undefined} detail="still to collect, after credit notes" />
         <Kpi title="Overdue" value={usd(totals.overdue)} tone={totals.overdue !== '0.00' ? 'bad' : undefined} detail="past terms" />
       </Kpis>
@@ -178,7 +189,7 @@ export function ServerInvoicing() {
                       { v: day(i.issued_on), mono: true },
                       { v: day(i.due_on), mono: true },
                       { v: usd(i.total), mono: true, sort: Number(i.total) },
-                      { v: <span className={a.pay ? 'warn' : 'gr'}>{a.pay ? usd(i.outstanding) : '—'}</span>, mono: true, sort: Number(i.outstanding) },
+                      { v: <span className={a.pay ? 'text-warn' : ''}>{a.pay ? usd(i.outstanding) : '—'}</span>, mono: true, sort: Number(i.outstanding) },
                       { v: label, chip: kind },
                       {
                         raw: (
@@ -204,18 +215,13 @@ export function ServerInvoicing() {
           ) : groups.length ? (
             groups.map((g) => (
               <Card key={g.clientId} top={14}>
-                <div className="ch">
-                  <h2>{g.name}</h2>
-                  <div className="r gr text-small">
-                    {g.code} · {g.everyOrder ? 'an invoice for every order' : 'one invoice a month'}
-                  </div>
-                </div>
+                <CardHead title={g.name} actions={<span className="text-small">{g.code} · {g.everyOrder ? 'an invoice for every order' : 'one invoice a month'}</span>} />
                 {g.months.map((m) => (
                   <div className="p-3" key={m.month}>
                     <div className="flex flex-wrap items-center gap-3">
                       <b>{m.month}</b>
-                      <span className="gr text-small">
-                        {m.orders.length} order{m.orders.length === 1 ? '' : 's'} · <span className="mono">{usd(m.total)}</span>
+                      <span className="text-small">
+                        {m.orders.length} order{m.orders.length === 1 ? '' : 's'} · <span className="font-mono tabular-nums">{usd(m.total)}</span>
                       </span>
                       {!g.everyOrder ? (
                         <Btn size="sm" className="ml-auto" {...blockedBy(manage)} busy={pending} onClick={() => newDraft(g.clientId, m.month)}>
@@ -226,9 +232,9 @@ export function ServerInvoicing() {
                     <ul className="m-0 mt-2 list-none p-0">
                       {m.orders.map((o) => (
                         <li className="flex flex-wrap items-center gap-3 py-1 text-small" key={o.order_id}>
-                          <span className="mono">{o.number}</span>
-                          <span className="gr">{o.client_file_number ?? ''}</span>
-                          <span className="mono ml-auto">{usd(o.fee)}</span>
+                          <span className="font-mono">{o.number}</span>
+                          <span>{o.client_file_number ?? ''}</span>
+                          <span className="ml-auto font-mono tabular-nums">{usd(o.fee)}</span>
                           {g.everyOrder ? (
                             <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={pending} onClick={() => newDraft(g.clientId, undefined, o.order_id)}>
                               Invoice this order
@@ -280,24 +286,24 @@ export function ServerInvoicing() {
                     <tr key={c.client_id}>
                       <td>
                         <b>{c.name}</b>
-                        <div className="s gr">{c.code}</div>
+                        <div className="tf-cell-sub">{c.code}</div>
                       </td>
                       {data.matrix!.months.map((m) => {
                         const cell = cellOf(data.matrix!, c.client_id, m)
                         return (
-                          <td className="n" key={m}>
+                          <td className="text-right font-mono tabular-nums" key={m}>
                             {cell ? (
                               <>
                                 {usd(cell.amount)}
-                                <div className="s gr">{cell.invoices} invoice{cell.invoices === 1 ? '' : 's'}</div>
+                                <div className="tf-cell-sub">{cell.invoices} invoice{cell.invoices === 1 ? '' : 's'}</div>
                               </>
                             ) : (
-                              <span className="gr">—</span>
+                              <span>—</span>
                             )}
                           </td>
                         )
                       })}
-                      <td className="tot">{usd(c.total)}</td>
+                      <td className="text-right font-mono font-bold tabular-nums bg-tint">{usd(c.total)}</td>
                     </tr>
                   ))}
                 </tbody>

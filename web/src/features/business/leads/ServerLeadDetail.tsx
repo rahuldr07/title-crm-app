@@ -4,9 +4,9 @@ import { useParams } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardBody, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { KeyValues, Rows } from '@/shared/ui/DetailList'
+import { Zone } from '@/shared/ui/Zone'
+import { KeyValues, Timeline } from '@/shared/ui/DetailList'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { Checkbox, Input, Select, Textarea } from '@/shared/ui/Controls'
 import { Inline } from '@/shared/ui/Layout'
@@ -19,6 +19,9 @@ import { useClients } from '@/domain/company/clients'
 import { useUi } from '@/shared/ui/UiProvider'
 import { usd } from '@/domain/clients/clients.map'
 import { fmtDT, TZ } from '@/shared/lib/format'
+import { AppError } from '@/shared/lib/errors'
+import { etWall } from '@/domain/orders/orders.map'
+import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
 import { leadRefusal, useLeadBook } from '@/domain/leads/leadBook'
 import { useLeadDetail, useLeadWrites, useLeadWritesPending } from '@/domain/leads/useLeadsServer'
 import { STATUS_LABEL, codeFor, codeProblem, contactBody, contactName, contactProblem, idleText, isClosed, ownerName, valueProblem } from '@/domain/leads/leads.map'
@@ -194,15 +197,16 @@ export function ServerLeadDetail() {
   const winRefused = leadRefusal(book, 'Winning a lead', 'clients')
   const me = account ? { id: account.account_id, name: account.name } : null
 
-  if (q.isError) return <NotFoundRecord what="lead" backTo="/leads" backLabel="Leads" />
-  if (!lead) return <p className="gr">Loading the lead.</p>
+  if (q.error instanceof AppError && q.error.status === 404) return <NotFoundRecord what="lead" backTo="/leads" backLabel="Leads" />
+  if (q.isError) return <Banner tone="danger" title="The lead could not be read from the server">Reload to try again.</Banner>
+  if (!lead) return <p className="text-muted-foreground">Loading the lead.</p>
 
   const [label, tone] = STATUS_LABEL[lead.status]
   const closed = isClosed(lead.status)
   const client = clients.find((c) => c.id === lead.client_id)
   const done = (m: string | null) => {
     closeModal()
-    if (m) toast(m)
+    if (m) toast({ title: m, rec: lead.company_name })
   }
   const modal = (title: string, body: React.ReactNode) => openModal({ title, body })
 
@@ -212,11 +216,13 @@ export function ServerLeadDetail() {
     const out = await writes.note(lead.id, kind, text.trim())
     if (out.error) return setFault(out.error)
     setText('')
-    toast('Note added, the quiet clock resets')
+    toast({ title: 'Note added', rec: lead.company_name, text: 'The quiet clock resets.' })
   }
   const toggleFlag = async () => {
     const out = await writes.change(lead.id, { flagged: !lead.flagged })
-    toast(out.error ?? (lead.flagged ? 'Flag cleared' : 'Flagged for follow-up'))
+    if (out.error) return setFault(out.error)
+    setFault(null)
+    toast({ title: lead.flagged ? 'Flag cleared' : 'Flagged for follow-up', rec: lead.company_name })
   }
 
   return (
@@ -245,6 +251,8 @@ export function ServerLeadDetail() {
         }
       />
 
+      <Fault text={fault} />
+
       {lead.status === 'won' ? (
         <Banner tone="success" title="Won — this lead is now a client">
           {client ? (
@@ -265,17 +273,18 @@ export function ServerLeadDetail() {
         </Banner>
       ) : null}
 
-      <div className="two">
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
         <div>
           <Card>
-            <div className="ch">
-              <h2>Activity</h2>
-              <div className="r gr text-small">
-                {lead.activities.length} · last {idleText(lead.days_idle)}
-              </div>
-            </div>
+            <CardHead
+              title="Activity"
+              actions={
+                <span className="text-small text-muted-foreground">
+                  {lead.activities.length} · last {idleText(lead.days_idle)}
+                </span>
+              }
+            />
             <CardBody>
-              <Fault text={fault} />
               <Inline wrap gap={9} className="mb-2">
                 <Select label="Kind" style={{ minWidth: 120 }} value={kind} onChange={setKind} options={KINDS.map((k) => [k, k[0]?.toUpperCase() + k.slice(1)] as const)} />
               </Inline>
@@ -284,24 +293,23 @@ export function ServerLeadDetail() {
                 <Btn size="sm" {...blockedBy(refused, !text.trim() && 'Write a note first.')} busy={busy} onClick={() => void addNote()}>
                   Add
                 </Btn>
-                <span className="gr text-label ml-auto">Adding resets the quiet clock</span>
+                <span className="text-label text-muted-foreground ml-auto">Adding resets the quiet clock</span>
               </Inline>
             </CardBody>
-            <Rows bare>
-              {lead.activities.map((a) => (
-                <div className="rw grid-cols-[1fr_auto] items-start" key={a.id}>
-                  <span>
-                    <div className="text-body">{a.summary}</div>
-                    <div className="sd">
-                      {a.kind} · {a.created_by_id ? ownerName(a.created_by_id, staff, me) : 'system'}
-                    </div>
-                  </span>
-                  <span className="mono gr text-label">
-                    {fmtDT(new Date(a.occurred_at))} {TZ}
-                  </span>
-                </div>
-              ))}
-            </Rows>
+            <CardBody>
+              <Timeline
+                entries={lead.activities.map((a) => ({
+                  id: a.id,
+                  when: (
+                    <>
+                      {fmtDT(etWall(a.occurred_at))} <Zone z={TZ} />
+                    </>
+                  ),
+                  who: `${a.kind} · ${a.created_by_id ? ownerName(a.created_by_id, staff, me) : 'system'} · `,
+                  what: a.summary,
+                }))}
+              />
+            </CardBody>
           </Card>
         </div>
         <aside>
@@ -316,9 +324,9 @@ export function ServerLeadDetail() {
                     Edit
                   </Btn>
                 </Inline>
-                {c.role ? <div className="gr text-small mt-1">{c.role}</div> : null}
+                {c.role ? <div className="text-small text-muted-foreground mt-1">{c.role}</div> : null}
                 {c.email ? <div className="text-small mt-1"><MailLink address={c.email} /></div> : null}
-                {c.phone ? <div className="gr mono text-label mt-0.5">{c.phone}</div> : null}
+                {c.phone ? <div className="font-mono tabular-nums text-label text-muted-foreground mt-0.5">{c.phone}</div> : null}
               </div>
             ))}
             <Btn variant="outline" size="sm" className="w-full mt-3" {...blockedBy(refused)} onClick={() => modal(`Add a contact at ${lead.company_name}`, <ContactModal lead={lead.id} existing={undefined} onClose={done} />)}>
@@ -332,7 +340,7 @@ export function ServerLeadDetail() {
                 ['Status', <Chip kind={tone}>{label}</Chip>],
                 ['Owner', ownerName(lead.owner_id, staff, me)],
                 ['Location', lead.location_note ?? '—'],
-                ...(book.caps.priced ? [['Expected value', lead.expected_value ? <span className="mono">{usd(lead.expected_value)}</span> : '—'] as [React.ReactNode, React.ReactNode]] : []),
+                ...(book.caps.priced ? [['Expected value', lead.expected_value ? <span className="font-mono tabular-nums">{usd(lead.expected_value)}</span> : '—'] as [React.ReactNode, React.ReactNode]] : []),
                 ['Follow up on', lead.next_follow_up_on ?? '—'],
                 ['Notes', lead.notes ?? '—'],
               ]}

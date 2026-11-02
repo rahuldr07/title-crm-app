@@ -6,9 +6,9 @@ import { useWatch } from 'react-hook-form'
 import { useParams } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardBody, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { KeyValues, Rows } from '@/shared/ui/DetailList'
+import { KeyValues, Timeline } from '@/shared/ui/DetailList'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -16,7 +16,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { LSTATUS } from '@/data/budget'
 import { whoName } from '@/domain/people/roster'
-import { daysSince, fmtDate, initials, labelOf, money, TZ } from '@/shared/lib/format'
+import { daysSince, fmtDate, labelOf, money, TZ } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { convertLead, isStale, lastTouch, leadAge, leadById, updateLead, useLeads } from '@/domain/leads/leads'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
@@ -63,12 +63,12 @@ function LeadDetail() {
 
   const setStatus = (v: Lead['st']) => {
     if (edit((l) => ({ ...l, st: v, flag: v === 'won' || v === 'lost' ? false : !!l.flag })))
-      toast(`${lead.co} — ${labelOf(LSTATUS, v)[0]}`)
+      toast({ title: `${lead.co} — ${labelOf(LSTATUS, v)[0]}`, rec: lead.co })
   }
 
   const toggleFlag = () => {
     const on = !lead.flag
-    if (edit((l) => ({ ...l, flag: on }))) toast(on ? 'Flagged for follow-up' : 'Flag cleared')
+    if (edit((l) => ({ ...l, flag: on }))) toast({ title: on ? 'Flagged for follow-up' : 'Flag cleared', rec: lead.co })
   }
 
   const addNote = ({ t }: { t: string }) => {
@@ -76,7 +76,7 @@ function LeadDetail() {
     const refused = updateLead(me, leadId, (l) => ({ ...l, notes: [...l.notes, { w: me.id, at: now(), t }] }))
     if (refused) return alert.fail(refused)
     note.reset({ t: '' })
-    toast('Note added — the quiet clock resets')
+    toast({ title: 'Note added', rec: lead.co, text: 'The quiet clock resets.' })
   }
 
   const toClient = () =>
@@ -102,7 +102,7 @@ function LeadDetail() {
             })
             if (refused) return refused
             closeModal()
-            toast(index >= 0 ? `${held.n || held.e} saved` : `${held.n || held.e} added`)
+            toast({ title: index >= 0 ? `${held.n || held.e} saved` : `${held.n || held.e} added`, rec: lead.co })
             return null
           }}
         />
@@ -139,7 +139,7 @@ function LeadDetail() {
             }))
             if (refused) return refused
             closeModal()
-            toast(`${held.co} saved`)
+            toast({ title: `${held.co} saved`, rec: held.co })
             return null
           }}
         />
@@ -189,15 +189,17 @@ function LeadDetail() {
         onToggleFlag={toggleFlag}
       />
 
-      <div className="two">
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
         <div>
           <Card>
-            <div className="ch">
-              <h2>Notes</h2>
-              <div className="r gr text-small">
-                {lead.notes.length} · last {age} day{age === 1 ? '' : 's'} ago
-              </div>
-            </div>
+            <CardHead
+              title="Notes"
+              actions={
+                <span className="text-small text-muted-foreground">
+                  {lead.notes.length} · last {age} day{age === 1 ? '' : 's'} ago
+                </span>
+              }
+            />
             <CardBody>
               <Form form={note} onSubmit={addNote}>
                 <FormAlert alert={alert} bottom={10} />
@@ -221,42 +223,28 @@ function LeadDetail() {
                   <Field
                     layout="wrap"
                     style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 'var(--t-small)' }}
-                    className="gr"
+                    className="text-muted-foreground"
                     label=" Keep flagged for follow-up"
                   >
                     <Checkbox field checked={!!lead.flag} onChange={toggleFlag} />
                   </Field>
-                  <span className="gr text-label ml-auto">
+                  <span className="text-label text-muted-foreground ml-auto">
                     Adding a note resets the quiet clock
                   </span>
                 </Inline>
                 <SaveState zone={TZ} />
               </Form>
             </CardBody>
-            <Rows bare>
-              {notes.map((n, i) => (
-                <div
-                  className="rw grid-cols-[32px_1fr_auto] items-start"
-                  key={`${n.at.getTime()}-${i}`}
-                >
-                  <span className="ava w-7 h-7 text-mini">
-                    {initials(whoName(n.w ?? n.who ?? ''))}
-                  </span>
-                  <span>
-                    <div className="text-body">{n.t}</div>
-                    <div className="sd">{whoName(n.w ?? n.who ?? '')}</div>
-                  </span>
-                  <span className="text-right">
-                    <div className="mono gr text-label">
-                      {fmtDate(n.at)}
-                    </div>
-                    <div className="sd">
-                      {daysSince(n.at)} day{daysSince(n.at) === 1 ? '' : 's'} ago
-                    </div>
-                  </span>
-                </div>
-              ))}
-            </Rows>
+            <CardBody>
+              <Timeline
+                entries={notes.map((n, i) => ({
+                  id: `${n.at.getTime()}-${i}`,
+                  when: fmtDate(n.at),
+                  who: `${whoName(n.w ?? n.who ?? '')} · `,
+                  what: `${n.t} (${daysSince(n.at)} day${daysSince(n.at) === 1 ? '' : 's'} ago)`,
+                }))}
+              />
+            </CardBody>
           </Card>
         </div>
 
@@ -270,9 +258,9 @@ function LeadDetail() {
                 ['Status', <Chip kind={kind}>{label}</Chip>],
                 ['Owner', whoName(lead.own)],
                 ['Location', lead.loc],
-                ...(can('pricing') ? [['Deal value', lead.deal ? <span className="mono">{money(lead.deal)}</span> : '—'] satisfies [ReactNode, ReactNode]] : []),
-                ['First contact', <span className="mono">{firstContact ? fmtDate(firstContact) : '—'}</span>],
-                ['Last contact', <span className="mono">{fmtDate(lastTouch(lead))}</span>],
+                ...(can('pricing') ? [['Deal value', lead.deal ? <span className="font-mono tabular-nums">{money(lead.deal)}</span> : '—'] satisfies [ReactNode, ReactNode]] : []),
+                ['First contact', <span className="font-mono tabular-nums">{firstContact ? fmtDate(firstContact) : '—'}</span>],
+                ['Last contact', <span className="font-mono tabular-nums">{fmtDate(lastTouch(lead))}</span>],
                 ['Notes', String(lead.notes.length)],
               ]}
             />

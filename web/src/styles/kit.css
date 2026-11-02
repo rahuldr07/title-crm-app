@@ -588,3 +588,7 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
 .tf-table--num tfoot td:nth-child(2) { background: var(--muted); }
 .mat tfoot td { text-align: right; font-family: var(--font-mono); }
 .mat tfoot td:first-child { text-align: left; font-family: var(--font-sans); }
+.tf-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13rem, 1fr); gap: var(--space-3); overflow-x: auto; }
+.tf-board__col { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-xl); background: var(--muted); }
+.tf-board__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-weight: var(--weight-bold); }
+.tf-board__card { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--hairline), var(--shadow-xs); font-size: var(--text-13); }

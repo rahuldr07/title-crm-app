@@ -1,10 +1,11 @@
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { ISTATUS } from '@/data/business'
 import { fmtDate, labelOf, money } from '@/shared/lib/format'
-import { balance } from '@/domain/invoices/invoices'
-import type { Invoice } from '@/data/types'
+import { balance, dueOn } from '@/domain/invoices/invoices'
+import type { Client, Invoice } from '@/data/types'
 import { DataTable } from '@/shared/ui/DataTable'
-import { Chip } from '@/shared/ui/Chip'
+import { Chip, Due } from '@/shared/ui/Chip'
+import { Zone } from '@/shared/ui/Zone'
 
 export function InvoiceTable({
   rows,
@@ -13,6 +14,7 @@ export function InvoiceTable({
   onSend,
   onClear,
   onClient,
+  clients,
 }: {
   rows: Invoice[]
   scope: string
@@ -20,11 +22,12 @@ export function InvoiceTable({
   onSend: (i: Invoice) => void
   onClear: () => void
   onClient: (code: string) => void
+  clients: Client[]
 }) {
   return (
     <DataTable
       noun="invoices"
-      min={1130}
+      min={1380}
       cols={[
         { l: 'Invoice', w: 160, f: 0 },
         { l: 'Client', w: 150, f: 0 },
@@ -33,11 +36,13 @@ export function InvoiceTable({
         { l: 'Amount', w: 130, f: 0 },
         { l: 'Paid', w: 130, f: 0 },
         { l: 'Outstanding', w: 130, f: 0 },
+        { l: 'Due', w: 230, f: 0 },
         { l: 'Status', w: 110, f: 0 },
         { l: '', w: 150, f: 0 },
       ]}
       rows={rows.map((i) => {
         const bal = balance(i)
+        const due = dueOn(i, clients.find((c) => c.n === i.cl)?.terms ?? '')
         const [label, kind] = labelOf(ISTATUS, i.st)
         return {
           id: i.id,
@@ -48,14 +53,25 @@ export function InvoiceTable({
             { v: i.orders.toLocaleString(), mono: true, sort: i.orders },
             { v: money(i.amt), mono: true, sort: i.amt },
             {
-              v: <span className={i.paid ? 'ok' : 'gr'}>{i.paid ? money(i.paid) : '—'}</span>,
+              v: <span className={i.paid ? 'text-ok' : ''}>{i.paid ? money(i.paid) : '—'}</span>,
               mono: true,
               sort: i.paid,
             },
             {
-              v: <span className={bal > 0 ? 'warn' : 'gr'}>{bal > 0 ? money(bal) : '—'}</span>,
+              v: <span className={bal > 0 ? 'text-warn' : ''}>{bal > 0 ? money(bal) : '—'}</span>,
               mono: true,
               sort: bal,
+            },
+            {
+              raw:
+                bal > 0 ? (
+                  <Due at={due} zone="ET" />
+                ) : (
+                  <span className="font-mono tabular-nums">
+                    {fmtDate(due)} <Zone z="ET" />
+                  </span>
+                ),
+              sort: +due,
             },
             i.sent
               ? { v: label, chip: kind }

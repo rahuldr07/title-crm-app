@@ -1,5 +1,6 @@
 import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
+import { blockedBy } from '@/shared/lib/buttonProps'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -13,10 +14,11 @@ import { fmtDate, parseIso } from '@/shared/lib/format'
 import { RateForm } from './RateForm'
 
 export function ClientRates({ clientId, clientName }: { clientId: string; clientName: string }) {
-  const { rates, products, caps } = useBook()
+  const { rates, products } = useBook()
   const { openModal, closeModal, toast } = useUi()
   const ask = useConfirm()
   const writes = useBookWrites()
+  const gate = blockedBy(bookRefusal('manageRates', 'rates.manage', 'Changing a rate card'))
 
   const mine = rates
     .filter((r) => r.client_id === clientId || r.client_id === null)
@@ -34,7 +36,7 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
           onCancel={closeModal}
           onDone={(m) => {
             closeModal()
-            toast(m)
+            toast({ title: m, rec: clientName })
           }}
         />
       ),
@@ -50,7 +52,7 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
       onConfirm: async () => {
         const refused = bookRefusal('manageRates', 'rates.manage', 'Changing a rate card') ?? (await writes.removeRate(card.id))
         if (refused) throw new Refusal(refused)
-        toast('Rate removed')
+        toast({ title: 'Rate removed', rec: clientName })
       },
     })
 
@@ -59,7 +61,7 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
       <CardHead
         title={`Rate cards that price ${clientName}`}
         actions={
-          <Btn size="sm" disabled={!caps.manageRates} why="Changing rates needs the “rates.manage” capability. Ask an admin to grant it." onClick={() => edit()}>
+          <Btn size="sm" {...gate} onClick={() => edit()}>
             ＋ Add rate
           </Btn>
         }
@@ -89,10 +91,10 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
             {
               raw: (
                 <Inline gap={6} wrap={false}>
-                  <Btn variant="outline" size="sm" disabled={!caps.manageRates} why="Changing rates needs the “rates.manage” capability. Ask an admin to grant it." onClick={() => edit(r)}>
+                  <Btn variant="outline" size="sm" {...gate} onClick={() => edit(r)}>
                     Change
                   </Btn>
-                  <Btn variant="outline" size="sm" disabled={!caps.manageRates} why="Changing rates needs the “rates.manage” capability. Ask an admin to grant it." onClick={() => confirmRemove(r)}>
+                  <Btn variant="outline" size="sm" {...gate} onClick={() => confirmRemove(r)}>
                     Remove
                   </Btn>
                 </Inline>

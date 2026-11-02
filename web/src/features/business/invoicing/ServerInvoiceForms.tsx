@@ -1,3 +1,4 @@
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { Fault } from '@/shared/ui/Fault'
 import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
@@ -23,7 +24,7 @@ function Actions({ onCancel, verb, busy, danger }: { onCancel: () => void; verb:
   )
 }
 
-export function DraftForm({ clients, clientId, month, orderId, onCancel, onDone }: { clients: [string, string][]; clientId: string | undefined; month: string | undefined; orderId: string | undefined; onCancel: () => void; onDone: (m: string) => void }) {
+export function DraftForm({ clients, clientId, month, orderId, onCancel, onDone }: { clients: [string, string][]; clientId: string | undefined; month: string | undefined; orderId: string | undefined; onCancel: () => void; onDone: (toast: ToastSpec) => void }) {
   const writes = useInvoiceWrites()
   const busy = useInvoiceWritesPending()
   const [client, setClient] = useState(clientId ?? clients[0]?.[0] ?? '')
@@ -34,7 +35,7 @@ export function DraftForm({ clients, clientId, month, orderId, onCancel, onDone 
     if (!orderId && when && !/^\d{4}-(0[1-9]|1[0-2])$/.test(when)) return setFault('Write the month as 2026-07.')
     const out = await writes.draft({ client_id: client, ...(when && !orderId ? { month: when } : {}), ...(orderId ? { order_id: orderId } : {}) })
     if (out.error) return setFault(out.error)
-    onDone(`Draft ${out.value ? invoiceName(out.value) : ''} created — open it from the register to issue it`)
+    onDone({ title: 'Draft created', rec: out.value ? invoiceName(out.value) : 'Draft', text: 'Open it from the register to issue it.' })
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
@@ -55,7 +56,7 @@ export function DraftForm({ clients, clientId, month, orderId, onCancel, onDone 
   )
 }
 
-export function IssueForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; onCancel: () => void; onDone: (m: string) => void }) {
+export function IssueForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; onCancel: () => void; onDone: (toast: ToastSpec) => void }) {
   const writes = useInvoiceWrites()
   const busy = useInvoiceWritesPending()
   const [on, setOn] = useState('')
@@ -64,7 +65,7 @@ export function IssueForm({ invoice, onCancel, onDone }: { invoice: WireInvoice;
     if (on && !/^\d{4}-\d{2}-\d{2}$/.test(on)) return setFault('Write the day as 2026-07-31, or leave it empty for today.')
     const out = await writes.issue(invoice.id, on || undefined)
     if (out.error) return setFault(out.error)
-    onDone(`${out.value?.number ?? 'The invoice'} issued for ${usd(invoice.total)}`)
+    onDone({ title: `${out.value?.number ?? 'The invoice'} issued`, rec: out.value?.number ?? invoiceName(invoice), text: `For ${usd(invoice.total)}.` })
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
@@ -82,7 +83,7 @@ export function IssueForm({ invoice, onCancel, onDone }: { invoice: WireInvoice;
   )
 }
 
-export function VoidForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; onCancel: () => void; onDone: (m: string) => void }) {
+export function VoidForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; onCancel: () => void; onDone: (toast: ToastSpec) => void }) {
   const writes = useInvoiceWrites()
   const busy = useInvoiceWritesPending()
   const [note, setNote] = useState('')
@@ -91,7 +92,7 @@ export function VoidForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; 
     if (!note.trim()) return setFault('A reason is required, so the register explains itself later.')
     const out = await writes.void(invoice.id, note.trim())
     if (out.error) return setFault(out.error)
-    onDone('The draft is void and its orders are unbilled again')
+    onDone({ title: 'Draft voided', rec: invoiceName(invoice), text: 'Its orders are unbilled again.' })
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
@@ -106,7 +107,7 @@ export function VoidForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; 
   )
 }
 
-export function PayForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; onCancel: () => void; onDone: (m: string) => void }) {
+export function PayForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; onCancel: () => void; onDone: (toast: ToastSpec) => void }) {
   const writes = useInvoiceWrites()
   const busy = useInvoiceWritesPending()
   const [amount, setAmount] = useState(invoice.outstanding)
@@ -120,7 +121,11 @@ export function PayForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; o
     if (on && !/^\d{4}-\d{2}-\d{2}$/.test(on)) return setFault('Write the day as 2026-07-31, or leave it empty for today.')
     const out = await writes.pay(invoice.id, { amount: amount.trim(), method, ...(reference.trim() ? { reference: reference.trim() } : {}), ...(on ? { received_on: on } : {}) })
     if (out.error) return setFault(out.error)
-    onDone(out.value && out.value.status === 'paid' ? `${invoiceName(invoice)} is paid in full` : `${usd(amount.trim())} recorded on ${invoiceName(invoice)}`)
+    onDone(
+      out.value && out.value.status === 'paid'
+        ? { title: `${invoiceName(invoice)} is paid in full`, rec: invoiceName(invoice) }
+        : { title: 'Payment recorded', rec: invoiceName(invoice), text: `${usd(amount.trim())} on ${invoiceName(invoice)}.` },
+    )
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
@@ -147,7 +152,7 @@ export function PayForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; o
   )
 }
 
-export function CreditForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; onCancel: () => void; onDone: (m: string) => void }) {
+export function CreditForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; onCancel: () => void; onDone: (toast: ToastSpec) => void }) {
   const writes = useInvoiceWrites()
   const busy = useInvoiceWritesPending()
   const [amount, setAmount] = useState('')
@@ -158,7 +163,7 @@ export function CreditForm({ invoice, onCancel, onDone }: { invoice: WireInvoice
     if (problem) return setFault(problem)
     const out = await writes.credit(invoice.id, { reason_note: reason.trim(), ...(amount.trim() ? { amount: amount.trim() } : {}) })
     if (out.error) return setFault(out.error)
-    onDone(`Credit note added to ${invoiceName(invoice)}`)
+    onDone({ title: 'Credit note added', rec: invoiceName(invoice) })
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>

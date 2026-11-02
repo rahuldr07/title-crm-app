@@ -27,7 +27,7 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
               Edit
             </Btn>
           </Inline>
-          <div className="gr text-small mt-1">
+          <div className="text-small text-muted-foreground mt-1">
             {c.role}
           </div>
           {c.e ? (
@@ -36,7 +36,7 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
             </div>
           ) : null}
           {c.p ? (
-            <div className="gr mono text-label mt-0.5">
+            <div className="font-mono tabular-nums text-label text-muted-foreground mt-0.5">
               {c.p}
             </div>
           ) : null}

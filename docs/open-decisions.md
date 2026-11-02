@@ -17,6 +17,8 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
    Doc Req and the others?
 18. **Orders Export.** Should Orders Export require the `export` capability? Today anyone who
     sees Orders can export; Leads would lose it.
+19. **Leads CSV.** Should the leads export (seed Import fallback) require the `export` capability?
+    Today anyone with `pricing` can download it.
 
 ## Assignment
 
@@ -28,6 +30,8 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 8. **Part-paid invoices** can never be reopened. Allow voiding a payment or a refund?
 9. **$0 orders** cannot be invoiced, so they stay unbilled forever. Invoice them at $0, or mark
    them as not billable?
+20. **Invoice CSV.** Should the invoice export (both the seed Export and the server Export CSV)
+    require the `export` capability? Today anyone with `pricing` can download it.
 
 ## HR and payroll
 

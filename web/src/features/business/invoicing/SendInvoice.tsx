@@ -1,3 +1,4 @@
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { useState } from 'react'
 import { MailButton } from '@/shared/ui/Anchor'
 import { Banner } from '@/shared/ui/Banner'
@@ -20,7 +21,7 @@ export function SendInvoice({
   invoice: Invoice
   onCancel: () => void
   onClient: () => void
-  onDone: (message: string) => void
+  onDone: (toast: ToastSpec) => void
 }) {
   const { me } = useSession()
   const clients = useClients()
@@ -64,7 +65,7 @@ export function SendInvoice({
             href={mail.href}
             onClick={(e) => {
               const failed = sendInvoice(me, invoice.id)
-              if (!failed) return onDone(`${invoice.id} marked sent — finish it in your mail app`)
+              if (!failed) return onDone({ title: `${invoice.id} marked sent`, rec: invoice.id, text: 'Finish it in your mail app.' })
               e.preventDefault()
               setRefused(failed)
             }}

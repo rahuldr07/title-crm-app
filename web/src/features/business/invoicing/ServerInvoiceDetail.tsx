@@ -22,7 +22,7 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
   const record = invoiceRefusal(book, 'record', 'Recording a payment')
   if (q.isError) return <Banner tone="danger">The invoice could not be read from the server.</Banner>
   const i = q.data
-  if (!i) return <p className="gr">Loading the invoice.</p>
+  if (!i) return <p className="text-muted-foreground">Loading the invoice.</p>
   const a = actionsFor(i)
   const [label, kind] = STATUS_LABEL[i.status]
   return (
@@ -34,10 +34,10 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
           ['Month', i.month ?? '—'],
           ['Issued', day(i.issued_on)],
           ['Due', day(i.due_on)],
-          ['Total', <span className="mono">{usd(i.total)}</span>],
-          ['Paid', <span className="mono">{usd(i.paid)}</span>],
-          ['Credited', <span className="mono">{usd(i.credited)}</span>],
-          ['Outstanding', <b className="mono">{usd(i.outstanding)}</b>],
+          ['Total', <span className="font-mono tabular-nums">{usd(i.total)}</span>],
+          ['Paid', <span className="font-mono tabular-nums">{usd(i.paid)}</span>],
+          ['Credited', <span className="font-mono tabular-nums">{usd(i.credited)}</span>],
+          ['Outstanding', <b className="font-mono tabular-nums">{usd(i.outstanding)}</b>],
         ]}
       />
       {i.void_note ? (
@@ -59,9 +59,9 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
           {i.lines.map((l) => (
             <tr key={l.id}>
               <td>{l.description}</td>
-              <td className="n">{l.quantity}</td>
-              <td className="n">{usd(l.unit_amount)}</td>
-              <td className="n">{usd(l.amount)}</td>
+              <td className="text-right font-mono tabular-nums">{l.quantity}</td>
+              <td className="text-right font-mono tabular-nums">{usd(l.unit_amount)}</td>
+              <td className="text-right font-mono tabular-nums">{usd(l.amount)}</td>
             </tr>
           ))}
         </tbody>
@@ -72,7 +72,7 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
           <ul className="m-0 list-none p-0 text-small">
             {i.payments.map((p) => (
               <li className="py-1" key={p.id}>
-                {day(p.received_on)} · <span className="mono">{usd(p.amount)}</span> · {METHOD_LABEL[p.method]}
+                {day(p.received_on)} · <span className="font-mono tabular-nums">{usd(p.amount)}</span> · {METHOD_LABEL[p.method]}
                 {p.reference ? ` · ${p.reference}` : ''}
               </li>
             ))}
@@ -85,7 +85,7 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
           <ul className="m-0 list-none p-0 text-small">
             {i.credit_notes.map((c) => (
               <li className="py-1" key={c.id}>
-                <span className="mono">{c.number}</span> · {day(c.issued_on)} · <span className="mono">{usd(c.amount)}</span> · {c.reason_note}
+                <span className="font-mono tabular-nums">{c.number}</span> · {day(c.issued_on)} · <span className="font-mono tabular-nums">{usd(c.amount)}</span> · {c.reason_note}
               </li>
             ))}
           </ul>

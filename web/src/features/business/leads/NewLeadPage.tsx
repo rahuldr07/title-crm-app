@@ -38,7 +38,7 @@ const NOTE_STARTERS = [
 function Check({ ok, warn, children }: { ok: boolean; warn?: boolean; children: string }) {
   return (
     <Inline align={false} gap={8}>
-      <span className={warn ? 'warn' : ok ? 'ok' : 'gr'}>{warn ? '!' : ok ? '✓' : '○'}</span>
+      <span className={warn ? 'text-warn' : ok ? 'text-ok' : 'text-muted-foreground'}>{warn ? '!' : ok ? '✓' : '○'}</span>
       <span>{children}</span>
     </Inline>
   )
@@ -149,7 +149,7 @@ function NewLead() {
 
       <Form
         form={form}
-        className="two"
+        className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]"
         onSubmit={(d) => {
           const saved = addLead(me, {
             co: d.co,
@@ -162,7 +162,7 @@ function NewLead() {
             notes: [{ w: d.own, at: now(), t: d.note }],
           })
           if (saved.id === null) return alert.fail(saved.refused)
-          toast(`${d.co} added`)
+          toast({ title: `${d.co} added`, rec: d.co })
           navigate({ to: '/leads/$leadId', params: { leadId: saved.id } })
         }}
       >
@@ -232,8 +232,8 @@ function NewLead() {
               Whoever will actually chase it.
             </Note>
 
-            <div className="lb mt-5">
-              Follow-up
+            <div className="mt-5">
+              <Label>Follow-up</Label>
             </div>
             <Field
               layout="wrap"
@@ -250,7 +250,7 @@ function NewLead() {
               label={
                 <span>
                   <b>Flag it now</b>
-                  <div className="sd gr text-label">
+                  <div className="text-label text-muted-foreground">
                     Surfaces it immediately rather than waiting for it to go quiet.
                   </div>
                 </span>
@@ -268,8 +268,8 @@ function NewLead() {
               {STALE_BAD}. Nothing to schedule.
             </Note>
 
-            <div className="lb mt-5">
-              Check
+            <div className="mt-5">
+              <Label>Check</Label>
             </div>
             <div className="grid gap-1.5 text-small">
               <Check ok={!!f.co.trim()}>Company named</Check>

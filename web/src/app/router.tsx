@@ -91,11 +91,26 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/production/commitment/CommitmentReportPage')),
   }),
 
-  screen('/leads', () => import('@/features/business/leads/LeadsPage')),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/leads',
+    validateSearch: (s: Record<string, unknown>): { view?: string } => (typeof s.view === 'string' ? { view: s.view } : {}),
+    component: page(() => import('@/features/business/leads/LeadsPage')),
+  }),
   screen('/leads/new', () => import('@/features/business/leads/NewLeadPage')),
   screen('/leads/$leadId', () => import('@/features/business/leads/detail/LeadDetailPage')),
-  screen('/billing', () => import('@/features/business/invoicing/InvoicingPage')),
-  screen('/clients/$clientCode', () => import('@/features/business/clients/detail/ClientDetailPage')),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/billing',
+    validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
+    component: page(() => import('@/features/business/invoicing/InvoicingPage')),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/clients/$clientCode',
+    validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
+    component: page(() => import('@/features/business/clients/detail/ClientDetailPage')),
+  }),
 
   screen('/attend', () => import('@/features/hrms/attendance/AttendancePage')),
   screen('/leave', () => import('@/features/hrms/leave/LeavePage')),

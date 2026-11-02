@@ -95,7 +95,7 @@ type InvoiceStatus = Invoice['st']
 
 const termDays = (terms: string): number => Number(/net\s*(\d+)/i.exec(terms)?.[1] ?? 0)
 
-function dueOn(i: Invoice, terms: string): Date {
+export function dueOn(i: Invoice, terms: string): Date {
   const d = new Date(i.issued)
   d.setDate(d.getDate() + termDays(terms))
   d.setHours(23, 59, 59, 999)

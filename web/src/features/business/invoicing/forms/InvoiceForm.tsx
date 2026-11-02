@@ -1,3 +1,4 @@
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { useWatch } from 'react-hook-form'
 import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
@@ -27,7 +28,7 @@ export function InvoiceForm({
 }: {
   client: string
   onCancel: () => void
-  onDone: (message: string) => void
+  onDone: (toast: ToastSpec) => void
 }) {
   const { me } = useSession()
   const clients = useClients()
@@ -53,7 +54,7 @@ export function InvoiceForm({
       onSubmit={(draft) => {
         const saved = issueInvoice(me, draft)
         if (saved.refused) return alert.fail(saved.refused)
-        onDone(`${saved.id} issued to ${draft.cl} for ${money(draft.amt)} — send it from its row`)
+        onDone({ title: `${saved.id ?? 'The invoice'} issued to ${draft.cl}`, rec: saved.id ?? draft.cl, text: `${money(draft.amt)}. Send it from its row.` })
       }}
     >
       <Fields>

@@ -28,6 +28,14 @@ const acts = {
     await page.getByRole('button', { name: /Add rule/ }).click()
     await page.getByRole('dialog').waitFor()
   },
+  invoice: async (page) => {
+    await page.getByRole('button', { name: 'New invoice' }).click()
+    await page.getByRole('dialog').waitFor()
+  },
+  payment: async (page) => {
+    await page.getByRole('button', { name: 'Record payment' }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
   dryrun: async (page) => {
     await page.getByRole('button', { name: 'Dry run against today' }).click()
     await page.getByRole('dialog').waitFor()
@@ -98,6 +106,22 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['person', '/staff/pd', 1440, false],
   ['person-dark', '/staff/pd', 1440, true],
   ['client', '/clients/MGR', 1440, false],
+  ['client-turnaround', '/clients/MGR?tab=Turnaround', 1440, false],
+  ['client-invoices', '/clients/MGR?tab=Invoices', 1440, false],
+  ['client-prefixes', '/clients/MGR?tab=Order+prefixes', 1440, false],
+  ['client-dark', '/clients/MGR', 1440, true],
+  ['client-phone', '/clients/MGR', 420, false],
+  ['leads', '/leads', 1440, false],
+  ['leads-list', '/leads?view=list', 1440, false],
+  ['leads-dark', '/leads', 1440, true],
+  ['leads-phone', '/leads', 420, false],
+  ['leads-list-phone', '/leads?view=list', 420, false],
+  ['billing', '/billing', 1440, false],
+  ['billing-matrix', '/billing?tab=Client+%C3%97+month', 1440, false],
+  ['billing-dark', '/billing', 1440, true],
+  ['billing-phone', '/billing', 420, false],
+  ['billing-invoice', '/billing', 1440, false, EMAIL, 'invoice'],
+  ['billing-payment', '/billing', 1440, false, EMAIL, 'payment'],
   ['lead', '/leads/l1', 1440, false],
   ['lead-dark', '/leads/l1', 1440, true],
   ['lead-new', '/leads/new', 1440, false],
