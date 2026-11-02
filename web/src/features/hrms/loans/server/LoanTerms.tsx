@@ -34,7 +34,7 @@ export function ServerNewLoan() {
   const send = async () => {
     if (refusal) return setFault(refusal)
     if (problem) return setFault(problem)
-    if (p && !p.allowed) return setFault(p.problems[0]?.detail ?? 'The server will not take this request as it stands.')
+    if (p && !p.allowed) return setFault(p.problems[0]?.detail || 'The server will not take this request as it stands.')
     const out = await writes.request({ ...termsBody(kind, amount, emi), note: note.trim() })
     if (out.error || !out.value) return setFault(out.error ?? 'The server did not confirm the request.')
     toast(`${KIND_LABEL[kind]} request sent`)
@@ -97,7 +97,7 @@ export function ServerNewLoan() {
                   {p.problems.map((x) => x.detail).join(' ')}
                 </Banner>
               ) : null}
-              <Btn submit className="w-full mt-4" busy={busy} {...blockedBy(p && !p.allowed && (p.problems[0]?.detail ?? 'The server will not take this request as it stands.'))}>
+              <Btn submit className="w-full mt-4" busy={busy} {...blockedBy(p && !p.allowed && (p.problems[0]?.detail || 'The server will not take this request as it stands.'))}>
                 Send request
               </Btn>
               <Btn variant="outline" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>

@@ -147,7 +147,7 @@ export function OrderQualityTab({
         {rateable.length ? (
           <Inline className="cb border-t border-t-hair" wrap gap={9} align={false}>
             <Btn
-              {...blockedBy(!mayQc && 'Your account cannot enter ratings.', !ready && 'Score every criterion for each person you are rating first.')}
+              {...blockedBy(!mayQc && 'Entering ratings needs the “qc” capability. Ask an admin to grant it.', !ready && 'Score every criterion for each person you are rating first.')}
               onClick={onSave}
             >
               Save ratings

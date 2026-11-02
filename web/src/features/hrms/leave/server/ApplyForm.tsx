@@ -34,7 +34,7 @@ export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone:
   const send = async () => {
     const problem = requestProblem(v)
     if (problem) return setFault(problem)
-    if (p && !p.allowed) return setFault(p.problems[0]?.detail ?? 'The server will not take this request as it stands.')
+    if (p && !p.allowed) return setFault(p.problems[0]?.detail || 'The server will not take this request as it stands.')
     if (p?.needs_cover_reason && !v.cover.trim()) return setFault('Say how the department will manage, because cover would fall below the minimum.')
     if (p?.needs_document && !v.document.trim()) return setFault('This kind of leave needs a document reference.')
     const out = await writes.file(requestBody(v))
@@ -103,7 +103,7 @@ export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone:
         <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit busy={busy} {...blockedBy(p && !p.allowed && (p.problems[0]?.detail ?? 'The server will not take this request as it stands.'))}>
+        <Btn submit busy={busy} {...blockedBy(p && !p.allowed && (p.problems[0]?.detail || 'The server will not take this request as it stands.'))}>
           Send
         </Btn>
       </FormActions>

@@ -64,7 +64,7 @@ export function IconButton({
   return (
     <>
       <Tip text={label}>
-        <Button aria-label={label} variant="ghost" size="icon" {...gate.attrs} {...rest} />
+        <Button aria-label={label} variant="ghost" {...gate.attrs} {...rest} />
       </Tip>
       {gate.note}
     </>

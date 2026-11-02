@@ -39,6 +39,7 @@ export function TopBar({
   return (
     <header className="top">
       <IconButton
+        size="icon"
         className="ic burger"
         ref={burger}
         label={drawer.burgerLabel}
@@ -94,6 +95,7 @@ export function TopBar({
       </Btn>
 
       <IconButton
+        size="icon"
         className="ic"
         label={bellLabel(unread, list.length)}
         onClick={openAlerts}
@@ -103,6 +105,7 @@ export function TopBar({
       </IconButton>
 
       <IconButton
+        size="icon"
         className="ic"
         label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         aria-pressed={theme === 'dark'}
@@ -112,7 +115,7 @@ export function TopBar({
       </IconButton>
 
       <IconButton
-        className="who"
+        className="who h-auto"
         label={DEMO_IDENTITY ? 'Account — switch who you are signed in as' : 'Account'}
         onClick={() => navigate({ to: '/signin' })}
       >

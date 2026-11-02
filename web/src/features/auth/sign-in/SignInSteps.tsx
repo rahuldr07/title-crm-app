@@ -23,6 +23,7 @@ import {
   wrongStep,
   type Stage,
 } from './signInFlow'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export type Values = { email: string; password: string; remember: boolean }
 
@@ -111,6 +112,7 @@ export function PasswordStep({
               placeholder="Enter your password"
             />
             <IconButton
+              size="icon"
               className="si-eye"
               label={showPassword ? 'Hide password' : 'Show password'}
               aria-pressed={showPassword}
@@ -178,7 +180,7 @@ export function CompanyStep({
       <ul className="si-pick">
         {companies.map((company) => (
           <li key={company}>
-            <Press className="si-pick-row" label={`Sign in to ${companyLabel(company)}`} busy={busy !== null} onClick={handled(() => pick(company))}>
+            <Press className="si-pick-row" label={`Sign in to ${companyLabel(company)}`} busy={busy === company} {...blockedBy(busy !== null && busy !== company && 'Another action is running.')} onClick={handled(() => pick(company))}>
               <span className="si-tile si-pick-tile" aria-hidden="true">
                 {companyLabel(company).slice(0, 1)}
               </span>

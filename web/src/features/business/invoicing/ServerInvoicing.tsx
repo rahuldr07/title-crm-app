@@ -86,7 +86,7 @@ export function ServerInvoicing() {
         sub="Raised from delivered orders. Every figure comes from the server and is exact to the cent."
         actions={
           <>
-            <Btn variant="outline" onClick={() => void exportCsv()} busy={pending} disabled={unread.includes('invoices')} why="The invoice list has not loaded yet.">
+            <Btn variant="outline" onClick={() => void exportCsv()} busy={pending} disabled={unread.includes('invoices')} why="The invoice list did not load. Reload to try again.">
               Export CSV
             </Btn>
             <Btn onClick={() => newDraft()} {...blockedBy(manage)} busy={pending}>

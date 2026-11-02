@@ -83,7 +83,7 @@ function Buttons() {
       <Row label="Press, link, icon">
         <Press>Press</Press>
         <LinkButton>Link button</LinkButton>
-        <IconButton label="Close" className="grid size-7.5 place-items-center rounded-md text-h2 hover:bg-bg">
+        <IconButton size="icon" label="Close" className="grid size-7.5 place-items-center rounded-md text-h2 hover:bg-bg">
           ×
         </IconButton>
       </Row>

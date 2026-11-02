@@ -72,7 +72,7 @@
 .tf-help { font-size: var(--text-13); color: var(--muted-foreground); }
 .tf-error { font-size: var(--text-13); font-weight: var(--weight-medium); color: var(--destructive); }
 .tf-field[data-invalid="true"] .tf-label { color: var(--destructive); }
-.tf-check, .tf-radio { appearance: none; position: relative; flex: none; width: 1rem; height: 1rem; margin: 0; border: 1px solid var(--input); background: var(--card); cursor: pointer; display: inline-grid; place-items: center; transition: background var(--duration-base), border-color var(--duration-base); }
+.tf-check, .tf-radio { appearance: none; position: relative; flex: none; width: 1.125rem; height: 1.125rem; margin: 0; border: 1px solid var(--input); background: var(--card); cursor: pointer; display: inline-grid; place-items: center; transition: background var(--duration-base), border-color var(--duration-base); }
 .tf-check { border-radius: var(--radius-xs); }
 .tf-radio { border-radius: 50%; }
 .tf-check:checked, .tf-radio:checked { background: var(--primary); border-color: var(--primary); }
@@ -87,6 +87,7 @@
 .tf-switch:checked::after { transform: translateX(calc(2rem - 1.15rem)); }
 .tf-switch:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
 .tf-switch:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
+.tf-check::before, .tf-radio::before, .tf-switch::before { content: ""; position: absolute; inset: -0.1875rem; }
 .tf-switch--sm { width: 1.5rem; height: 0.875rem; }
 .tf-switch--sm::after { width: 0.75rem; height: 0.75rem; }
 .tf-switch--sm:checked::after { transform: translateX(0.625rem); }

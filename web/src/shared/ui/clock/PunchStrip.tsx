@@ -5,6 +5,7 @@ import { useStaff } from '@/domain/people/roster'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { PunchCard } from './PunchCard'
 import { CorrectionForm, OvertimeClaimForm, SwapAskForm } from './RequestForms'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 export function PunchStrip() {
   const book = useAttendanceBook()
@@ -20,20 +21,23 @@ export function PunchStrip() {
     closeModal()
     toast(m)
   }
-  const ready = !!mine && book.caps.punch
+  const off = blockedBy(
+    !mine && 'Your account has no staff record, so there is no time clock for it.',
+    !book.caps.punch && 'The time clock needs the “punch” capability. Ask an admin to grant it.',
+  )
   return (
     <PunchCard
       extra={
         <>
-          <Btn variant="outline" disabled={!ready} why="This needs a staff record with time clock access." onClick={() => openModal({ title: 'Correct a day', body: <CorrectionForm onDone={done} onCancel={closeModal} /> })}>
+          <Btn variant="outline" {...off} onClick={() => openModal({ title: 'Correct a day', body: <CorrectionForm onDone={done} onCancel={closeModal} /> })}>
             Correct a day
           </Btn>
-          <Btn variant="outline" disabled={!ready} why="This needs a staff record with time clock access." onClick={() => openModal({ title: 'Claim overtime', body: <OvertimeClaimForm onDone={done} onCancel={closeModal} /> })}>
+          <Btn variant="outline" {...off} onClick={() => openModal({ title: 'Claim overtime', body: <OvertimeClaimForm onDone={done} onCancel={closeModal} /> })}>
             Claim overtime
           </Btn>
           <Btn
             variant="outline"
-            disabled={!ready} why="This needs a staff record with time clock access."
+            {...off}
             onClick={() =>
               peers.length
                 ? openModal({ title: 'Ask someone to take a shift', body: <SwapAskForm peers={peers} onDone={done} onCancel={closeModal} /> })

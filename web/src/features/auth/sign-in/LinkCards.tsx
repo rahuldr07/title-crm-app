@@ -137,7 +137,7 @@ function Secret({ id, name, label, auto, placeholder, focus }: { id: string; nam
       <div className="si-inp">
         <LockIcon />
         <Input field className={box} type={shown ? 'text' : 'password'} autoComplete={auto} required autoFocus={focus} placeholder={placeholder} />
-        <IconButton className="si-eye" label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} onClick={() => setShown((v) => !v)}>
+        <IconButton size="icon" className="si-eye" label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} onClick={() => setShown((v) => !v)}>
           <EyeIcon off={shown} />
         </IconButton>
       </div>

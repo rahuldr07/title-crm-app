@@ -7,6 +7,7 @@ import { inr } from '@/domain/company/money'
 import { payCfgOf } from '@/domain/payroll/payruns'
 import type { CsvRow } from '@/shared/lib/csv'
 import { exportRefusal, STATUTORY_FILES, statutoryFile } from '@/features/hrms/payroll/payrollFiles'
+import { blockedBy } from '@/shared/lib/buttonProps'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Inline, Note } from '@/shared/ui/Layout'
 
@@ -70,7 +71,7 @@ export function CostTab({
               key={f[0]}
               variant="outline"
               size="sm"
-              disabled={withheld.includes(f[0])} why="Your account cannot draw this file. Ask an admin who can see payroll to grant it."
+              {...blockedBy(exportRefusal(me, f[2]))}
               onClick={() => {
                 const out = statutoryFile(me, f, totals.list)
                 if (out.rows) exportCsv(f[1], out.rows, 'people')

@@ -329,7 +329,7 @@ export default function OrderDetail() {
             </Btn>
             {srv ? (
               <>
-                <Btn variant="outline" busy={writing} {...blockedBy(cancelOff, !mayCancel(srv.code, wireStatuses) && 'This order is locked or finished, so it cannot be cancelled.', o.stt === 'canc' && 'This order is already cancelled.')} onClick={server.openCancel}>
+                <Btn variant="outline" busy={writing} {...blockedBy(cancelOff, o.stt === 'canc' && 'This order is already cancelled.', !mayCancel(srv.code, wireStatuses) && 'This order is locked or finished, so it cannot be cancelled.')} onClick={server.openCancel}>
                   Cancel order
                 </Btn>
                 {mayReopen(srv.code) ? (

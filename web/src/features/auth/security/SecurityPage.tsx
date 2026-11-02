@@ -26,6 +26,7 @@ import { log } from '@/shared/lib/log'
 import { SecurityLog } from './SecurityLog'
 import { PrivacyPanel } from './PrivacyPanel'
 import { SupportAccessPanel } from './SupportAccessPanel'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 type Tab = 'Devices' | 'Sign-in history' | 'Company log' | 'Privacy' | 'Support access'
 
@@ -97,7 +98,7 @@ function Devices() {
           raw: s.current ? (
             <span className="gr text-small">You are here</span>
           ) : (
-            <Btn size="sm" variant="outline" aria-label={`Sign out ${s.device}`} busy={busy !== null} onClick={() => void run(s.id, () => revokeSession(s.id), `Signed out ${s.device}.`)}>
+            <Btn size="sm" variant="outline" aria-label={`Sign out ${s.device}`} busy={busy === s.id} {...blockedBy(busy !== null && busy !== s.id && 'Another action is running.')} onClick={() => void run(s.id, () => revokeSession(s.id), `Signed out ${s.device}.`)}>
               Sign out
             </Btn>
           ),
@@ -115,7 +116,7 @@ function Devices() {
         title={`Where you’re signed in${sessions.data ? ` · ${sessions.data.length}` : ''}`}
         actions={
           <>
-            <Btn size="sm" variant="outline" busy={busy !== null} disabled={!others} why="No other device is signed in." onClick={() => void run('others', signOutOthers, `Signed out ${others} other device${others === 1 ? '' : 's'}.`)}>
+            <Btn size="sm" variant="outline" busy={busy === 'others'} {...blockedBy(!others && 'No other device is signed in.', busy !== null && busy !== 'others' && 'Another action is running.')} onClick={() => void run('others', signOutOthers, `Signed out ${others} other device${others === 1 ? '' : 's'}.`)}>
               Sign out other devices
             </Btn>
             <Btn size="sm" variant="destructive" onClick={everywhere}>

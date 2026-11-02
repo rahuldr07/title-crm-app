@@ -98,7 +98,7 @@ export function Sidebar({
       <div className="logo">
         <i>◧</i> Title CRM
         {drawer.open ? (
-          <IconButton className="navclose" label="Close navigation" onClick={onClose}>
+          <IconButton size="icon" className="navclose" label="Close navigation" onClick={onClose}>
             ×
           </IconButton>
         ) : null}
@@ -154,7 +154,7 @@ export function Sidebar({
           <b>{me.n}</b>
           <span>{roleLabel}</span>
         </span>
-        <IconButton className="lo" label="Sign out" title="Sign out" onClick={() => go('signin')}>
+        <IconButton size="icon" className="lo" label="Sign out" title="Sign out" onClick={() => go('signin')}>
           ⏻
         </IconButton>
       </div>
