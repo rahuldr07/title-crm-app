@@ -6,7 +6,7 @@ export const Select = SelectPrimitive.Root
 
 export function Chevron({ className }: { className?: string }) {
   return (
-    <svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className={className}>
+    <svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
       <path d="m1 1 4 4 4-4" />
     </svg>
   )

@@ -16,7 +16,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
   const navigate = useGo()
   const stageName = useStageName()
   const queue = useRef<HTMLElement>(null)
-  const step = (by: 1 | -1) => stepFocus(queue.current, '[role="rowgroup"] > [tabindex="0"]', by)
+  const step = (by: 1 | -1) => stepFocus(queue.current, 'tbody > [tabindex="0"]', by)
   useShortcuts({ j: () => step(1), k: () => step(-1) })
   const rows: DataRow[] = queueRows(open).map(({ id, o, stage, hr, checkpoint: cp, due, sent }) => {
     const openOrder = () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })

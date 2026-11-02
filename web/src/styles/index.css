@@ -282,8 +282,6 @@ body {
 .me span,
 h2.sec,
 .lb,
-.trow.h span,
-.mat th,
 .stepn .sn,
 .hbar-n,
 .hbar-l {
@@ -306,7 +304,6 @@ h2.sec,
 .pchip .n,
 .cell .v.mono,
 .pill,
-.mat,
 .step .sd2,
 .stepn {
   font-size: var(--t-small);
@@ -1561,10 +1558,6 @@ body *::-webkit-scrollbar-thumb:hover {
   font-weight: 700;
 }
 
-.mat th {
-  padding: 12px 11px;
-}
-
 html {
   scrollbar-gutter: stable;
 }
@@ -1572,29 +1565,6 @@ html {
   .brkout {
     width: calc(100vw - 232px - 26px);
     max-width: none;
-  }
-}
-
-@media (max-width: 560px) {
-  .tsc > div {
-    min-width: 0 !important;
-  }
-  .tsc .trow.h {
-    display: none;
-  }
-  .tsc .trow {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px 14px;
-    padding: 12px 14px;
-  }
-  .tsc .cell[data-label]::before {
-    content: attr(data-label);
-    display: block;
-    margin-bottom: 2px;
-    font-size: var(--t-mini);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 }
 
@@ -1644,14 +1614,6 @@ html {
   padding: 1px 6px;
   border-radius: var(--r-full);
   font-weight: 700;
-}
-
-.tb .trow:not([role='button'], [tabindex]) {
-  cursor: default;
-}
-.tb .trow:not([role='button'], [tabindex]):hover {
-  background: none;
-  box-shadow: none;
 }
 
 body.dark .side nav a .bdg,

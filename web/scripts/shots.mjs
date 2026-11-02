@@ -52,6 +52,11 @@ for (const [name, route, width, dark] of shots) {
   await page.setViewportSize({ width, height: width < 700 ? 900 : 1000 })
   await page.goto(BASE + route, { waitUntil: 'domcontentloaded', timeout: 15_000 })
   await page.waitForSelector('main', { timeout: 10_000 })
+  if (route === '/gallery' && !(await page.locator('#colour').count())) {
+    console.error('/gallery exists only in the dev server. Run npm run dev and set SMOKE_URL=http://localhost:5173.')
+    await browser.close()
+    process.exit(1)
+  }
   await page.waitForTimeout(1600)
   if (dark) {
     await page.evaluate(() => document.body.classList.add('dark'))

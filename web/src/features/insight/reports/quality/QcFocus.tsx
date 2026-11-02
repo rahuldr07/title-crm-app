@@ -48,7 +48,7 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
       ) : null}
 
       <Card>
-        <div className="tb">
+        <div>
           {shown.shown.map((x, i) => {
             const failed = QC_CRITERIA.filter(([, field]) => x[field] <= 3)
             const severe = x.acc <= 2 || x.comp <= 2 || x.fmt <= 2

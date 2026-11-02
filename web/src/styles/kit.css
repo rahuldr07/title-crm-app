@@ -161,7 +161,6 @@
 .tf-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .tf-table thead { background: color-mix(in oklab, var(--muted) 60%, transparent); }
 .tf-table th { height: 2.5rem; padding: 0 var(--space-3); text-align: left; font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--muted-foreground); white-space: nowrap; border-bottom: 1px solid var(--border); }
-.trow.h [role="columnheader"], .trow.h [role="columnheader"] span { font-size: var(--text-xs); font-weight: var(--weight-medium); letter-spacing: normal; text-transform: none; color: var(--muted-foreground); }
 .tf-table td { padding: var(--space-2-5) var(--space-3); border-bottom: 1px solid var(--border); vertical-align: middle; }
 .tf-table tbody tr { transition: background var(--duration-base); }
 .tf-table tbody tr:hover { background: color-mix(in oklab, var(--muted) 40%, transparent); }
@@ -371,7 +370,7 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
 .tf-trigger:focus-visible, .tf-trigger[aria-expanded="true"] { outline: none; border-color: var(--ring); box-shadow: var(--focus-ring-input); }
 .tf-trigger__value { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tf-trigger__value[data-empty] { font-style: italic; }
-.tf-trigger__chev { flex: none; width: var(--icon-sm); height: var(--icon-sm); transition: transform var(--duration-medium) var(--ease-out); }
+.tf-trigger__chev { opacity: 0.7; flex: none; width: var(--icon-sm); height: var(--icon-sm); transition: transform var(--duration-medium) var(--ease-out); }
 [aria-expanded="true"] > .tf-trigger__chev { transform: rotate(180deg); }
 .tf-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-popover); display: grid; min-width: 100%; width: max-content; max-width: min(24rem, calc(100vw - 2rem)); padding: var(--space-1-5); border-radius: var(--radius-xl); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-lg), 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent); transform-origin: top left; animation: tf-pop-in var(--duration-medium) var(--ease-out) backwards; }
 .tf-pop[data-align="end"] { left: auto; right: 0; transform-origin: top right; }
@@ -507,3 +506,11 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
 .tf-trigger[aria-invalid="true"] { border-color: var(--destructive); box-shadow: var(--focus-ring-danger); }
 .tf-trigger:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
 .tf-underline-tabs { overflow-x: auto; scrollbar-width: none; }
+.tf-table-wrap--bare { border: 0; border-radius: 0; background: none; }
+.tf-table--pin tfoot td:first-child { background: var(--muted); }
+.tf-table--num th:first-child, .tf-table--num td:first-child { width: 2.75rem; min-width: 2.75rem; padding-inline: var(--space-2); }
+.tf-table--num th:nth-child(2), .tf-table--num td:nth-child(2) { position: sticky; left: 2.75rem; z-index: 1; background: var(--card); box-shadow: 1px 0 0 var(--border); }
+.tf-table--num th:nth-child(2) { background: var(--muted); z-index: 2; }
+.tf-table--num tfoot td:nth-child(2) { background: var(--muted); }
+.mat tfoot td { text-align: right; font-family: var(--font-mono); }
+.mat tfoot td:first-child { text-align: left; font-family: var(--font-sans); }

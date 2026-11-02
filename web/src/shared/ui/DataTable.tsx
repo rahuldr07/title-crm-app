@@ -230,9 +230,6 @@ export function DataTable({
   const den =
     active === 'all' ? (total ?? rows.length) : (pills?.find((p) => p.key === active)?.count ?? byPill.length)
 
-  const tm =
-    (numbered ? '40px ' : '') +
-    shownCols.map(({ i }) => `minmax(${cols[i]?.w ?? 100}px,${cols[i]?.f ?? 1}fr)`).join(' ')
   const hasBar = !!(pills?.length || search || pipeline || facets)
   const filtered = !!query.trim() || active !== 'all' || !!onClear
   const clear = () => {
@@ -243,80 +240,77 @@ export function DataTable({
   const label = pills?.find((p) => p.key === active)?.label
   const said = [...(label && active !== 'all' ? [label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
 
-  const rowClass = cn('trow max-[639px]:pl-0 max-[560px]:pl-3.5', compact && 'py-1.5')
-  const stick = 'max-[639px]:sticky max-[639px]:z-1 max-[639px]:flex max-[639px]:flex-col max-[639px]:justify-center max-[639px]:self-stretch max-[560px]:static max-[560px]:block max-[560px]:self-auto'
-  const numPin = cn(stick, 'max-[639px]:left-0 max-[639px]:pl-4.5 max-[560px]:p-0')
-  const firstPin = (n: number) =>
-    n === 0 ? (numbered ? cn(stick, 'max-[639px]:left-10 max-[639px]:-ml-3 max-[639px]:pl-3 max-[560px]:m-0 max-[560px]:p-0') : cn(stick, 'max-[639px]:left-0 max-[639px]:pl-4.5 max-[560px]:p-0')) : ''
-
+  const span = shownCols.length + (numbered ? 1 : 0)
   const grid = (
-    <div ref={box} className="tsc max-h-[70vh] overflow-y-auto max-[561px]:max-h-none">
-      <div role="table" aria-label={noun} aria-busy={loading || undefined} style={{ minWidth: min }}>
-        <div role="row" className="trow h max-[639px]:pl-0 sticky top-0 z-10 max-[561px]:static" style={{ gridTemplateColumns: tm }}>
-          {numbered ? <span role="columnheader" className={cn(numPin, 'bg-tint')}>#</span> : null}
-          {shownCols.map(({ c, i }, n) => {
-            const label = cols[i]?.l ?? ''
-            const dir = c.getIsSorted()
-            const at = cn(firstPin(n), n === 0 && 'bg-tint')
-            return c.getCanSort() ? (
-              <span key={c.id} role="columnheader" className={at} aria-sort={dir ? ARIA_SORT[dir] : 'none'}>
-                <button
-                  type="button"
-                  className="-my-1 inline-flex min-h-6 items-center gap-1 tracking-[inherit]"
-                  onClick={() => c.toggleSorting(undefined, false)}
-                >
+    <div ref={box} role="region" aria-label={`${noun}, scrolls sideways`} tabIndex={0} className={cn('tf-table-wrap max-h-[70vh] overflow-auto', !frame && 'tf-table-wrap--bare')}>
+      <table
+        className={cn('tf-table tf-table--sticky tf-table--pin', numbered && 'tf-table--num', compact && 'tf-table--compact')}
+        aria-label={noun}
+        aria-busy={loading || undefined}
+        style={{ minWidth: min }}
+      >
+        <thead>
+          <tr>
+            {numbered ? <th scope="col" className="tf-cell-num">#</th> : null}
+            {shownCols.map(({ c, i }) => {
+              const label = cols[i]?.l ?? ''
+              const dir = c.getIsSorted()
+              const width = cols[i]?.w
+              return c.getCanSort() ? (
+                <th key={c.id} scope="col" aria-sort={dir ? ARIA_SORT[dir] : 'none'} style={{ minWidth: width }}>
+                  <button type="button" className="tf-sort" onClick={() => c.toggleSorting(undefined, false)}>
+                    {label}
+                    <span aria-hidden className={cn(!dir && 'opacity-50')}>
+                      {dir === 'asc' ? '↑' : dir === 'desc' ? '↓' : '↕'}
+                    </span>
+                  </button>
+                </th>
+              ) : (
+                <th key={c.id} scope="col" style={{ minWidth: width }}>
                   {label}
-                  <span aria-hidden className={cn(!dir && 'opacity-50')}>
-                    {dir === 'asc' ? '↑' : dir === 'desc' ? '↓' : '↕'}
-                  </span>
-                </button>
-              </span>
-            ) : (
-              <span key={c.id} role="columnheader" className={at}>{label}</span>
-            )
-          })}
-        </div>
-        <div className="tb" role="rowgroup">
+                </th>
+              )
+            })}
+          </tr>
+        </thead>
+        <tbody>
           {loading ? (
             Array.from({ length: 6 }, (_, r) => (
-              <div key={r} role="row" className={rowClass} style={{ gridTemplateColumns: tm }}>
-                {numbered ? <div role="cell" className={cellChips} /> : null}
+              <tr key={r} className="tf-skeleton-row">
+                {numbered ? <td /> : null}
                 {shownCols.map(({ c }, n) => (
-                  <div key={c.id} role="cell" className={cellChips}>
+                  <td key={c.id}>
                     <SkeletonText className={n === 0 ? 'w-3/5' : 'w-2/5'} />
-                  </div>
+                  </td>
                 ))}
-              </div>
+              </tr>
             ))
           ) : pageRows.length ? (
             pageRows.map((row, ri) => {
               const r = row.original
               return (
-                <div
+                <tr
                   key={r.id}
-                  className={cn(rowClass, r.className)}
-                  style={{ gridTemplateColumns: tm }}
+                  className={cn(r.onClick && 'is-click', r.className)}
                   {...(r.onClick ? { ...pressable(r.onClick), 'aria-label': r.label } : {})}
                   role="row"
                 >
                   {numbered ? (
-                    <div role="cell" className={cn(cellChips, numPin, 'bg-card')} data-label="#">
-                      <div className="gr mono" style={{ fontSize: 'var(--t-label)' }}>
-                        {pageIndex * PAGE + ri + 1}
-                      </div>
-                    </div>
+                    <td className="tf-cell-num">
+                      <span className="tf-cell-sub">{pageIndex * PAGE + ri + 1}</span>
+                    </td>
                   ) : null}
-                  {shownCols.map(({ c, i }, n) => (
-                    <div role="cell" className={cn(cellChips, firstPin(n), n === 0 && 'bg-card')} key={c.id} data-label={cols[i]?.l || undefined}>
+                  {shownCols.map(({ c, i }) => (
+                    <td className={cellChips} key={c.id}>
                       {cellBody(r.c[i] ?? {})}
-                    </div>
+                    </td>
                   ))}
-                </div>
+                </tr>
               )
             })
           ) : (
-            <div role="row">
-              <div role="cell">
+            <tr>
+              <td colSpan={span} style={{ position: 'static' }}>
                 <Empty
                   action={
                     emptyAction ??
@@ -329,28 +323,32 @@ export function DataTable({
                 >
                   {emptyText}
                 </Empty>
-              </div>
-            </div>
+              </td>
+            </tr>
           )}
-          {footer && pageRows.length > 0 && !loading ? (
-            <div role="row" className={cn(rowClass, 'bg-tint font-bold')} style={{ gridTemplateColumns: tm }}>
-              {numbered ? <div role="cell" className={cn(cellChips, numPin, 'bg-tint')} /> : null}
+        </tbody>
+        {footer && pageRows.length > 0 && !loading ? (
+          <tfoot>
+            <tr>
+              {numbered ? <td /> : null}
               {shownCols.map(({ c, i }, n) => (
-                <div role="cell" className={cn(cellChips, n > 0 && 'font-mono', firstPin(n), n === 0 && 'bg-tint')} key={c.id} data-label={footer[i] ? cols[i]?.l || undefined : undefined}>
+                <td className={cn(n > 0 && 'font-mono')} key={c.id}>
                   {footer[i]}
-                </div>
+                </td>
               ))}
-            </div>
-          ) : null}
-          {below ? (
-            <div role="row" className="trow" style={{ gridTemplateColumns: '1fr' }}>
-              <div role="cell" className={cellChips}>
+            </tr>
+          </tfoot>
+        ) : null}
+        {below ? (
+          <tbody>
+            <tr>
+              <td colSpan={span} style={{ position: 'static' }}>
                 {below}
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </div>
+              </td>
+            </tr>
+          </tbody>
+        ) : null}
+      </table>
     </div>
   )
 
@@ -384,7 +382,7 @@ export function DataTable({
         />
       ) : null}
 
-      {frame ? <div className="tbl">{grid}</div> : grid}
+      {grid}
 
       <Pager index={pageIndex} size={PAGE} count={table.getPageCount()} total={matched} noun={noun} onPage={(i) => table.setPageIndex(i)} />
     </>

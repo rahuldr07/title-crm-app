@@ -87,7 +87,7 @@ const staff = async () => {
 
   await page.keyboard.press('j')
   await expect('j moves to the first row of the queue', () =>
-    page.evaluate(() => document.activeElement?.closest('.mw-queue [role="rowgroup"]') != null),
+    page.evaluate(() => document.activeElement?.closest('.mw-queue tbody') != null),
   )
   await page.keyboard.press('Enter')
   await expect('Enter opens the queued order', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
