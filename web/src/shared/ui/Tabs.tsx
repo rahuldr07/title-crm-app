@@ -15,7 +15,7 @@ export function Seg<T extends string>({
   field,
   style,
 }: Named & {
-  options: readonly (readonly [T, ReactNode])[]
+  options: readonly (readonly [T, ReactNode, ReactNode?, ('warning' | 'danger')?])[]
   value: T
   onChange: (v: T) => void
   style?: CSSProperties
@@ -27,9 +27,10 @@ export function Seg<T extends string>({
       {...nameOf({ label, field }, use(FieldContext))}
       style={style}
     >
-      {options.map(([v, text]) => (
+      {options.map(([v, text, count, tone]) => (
         <RadioGroupItem key={v} value={v}>
           {text}
+          {count == null ? null : <b data-tone={tone}>{count}</b>}
         </RadioGroupItem>
       ))}
     </RadioGroup>
@@ -66,11 +67,7 @@ export function Tabs<T extends string>({
           return (
             <TabsTrigger key={name} value={String(i)}>
               {name}
-              {badge ? (
-                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-mini font-bold text-white dark:text-bg">
-                  {badge}
-                </span>
-              ) : null}
+              {badge ? <span className="tf-badge tf-badge--secondary">{badge}</span> : null}
             </TabsTrigger>
           )
         })}

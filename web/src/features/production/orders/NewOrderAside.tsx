@@ -265,7 +265,7 @@ export function NewOrderAside({
           <>
             <AsideLabel>Price</AsideLabel>
             {live && live.lines.length ? (
-              <dl className="kv text-small">
+              <dl className="tf-kv text-small">
                 {live.lines.map((l) => (
                   <Fragment key={l.label}>
                     <dt className={l.label === 'Total' ? 'font-semibold' : undefined}>{l.label}</dt>
@@ -286,7 +286,7 @@ export function NewOrderAside({
         {pricing && !server ? (
           <>
             <AsideLabel>Price</AsideLabel>
-            <dl className="kv text-small">
+            <dl className="tf-kv text-small">
               <dt>{productId}</dt>
               <dd className="mono">{money(productFee)}</dd>
               {tier.up ? (
@@ -313,7 +313,7 @@ export function NewOrderAside({
         >
           Cancel
         </Btn>
-        <SaveState zone={TZ} className="mt-2.5 text-center" />
+        <SaveState zone={TZ} className="mt-2.5" />
       </Card>
     </aside>
   )

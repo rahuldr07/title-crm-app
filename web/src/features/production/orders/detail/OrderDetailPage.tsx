@@ -10,6 +10,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Status } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
+import { OrderTrack } from './OrderTrack'
 import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { useShortcuts, type ShortcutKeys } from '@/shared/hooks/useShortcuts'
 import { nextInQueue } from '@/domain/orders/dayLoad'
@@ -348,6 +349,8 @@ export default function OrderDetail() {
           </>
         }
       />
+
+      <OrderTrack o={o} statuses={statuses} />
 
       <Tabs tabs={TABS.filter((t) => t !== 'Costs' || can('pricing'))} value={tab} onChange={setTab}>
         {tab === 'Details' || tab === 'Assignment' ? <Fault text={fault} /> : null}

@@ -1,14 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { spaced, type Space } from './style'
-import {
-  Card as Root,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from './primitives/card'
 
 export function Card({
   children,
@@ -25,25 +17,29 @@ export function Card({
   id?: string
 }) {
   return (
-    <Root id={id} className={cn('card', padded && 'p-5', className)} style={spaced(s, style)}>
+    <div id={id} className={cn('tf-panel', padded && 'p-4', className)} style={spaced(s, style)}>
       {children}
-    </Root>
+    </div>
   )
 }
 
 export function CardHead({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
   return (
-    <CardHeader className="ch">
-      {typeof title === 'string' ? <CardTitle>{title}</CardTitle> : title}
-      {actions ? <CardAction>{actions}</CardAction> : null}
-    </CardHeader>
+    <div className="tf-panel__head">
+      {typeof title === 'string' ? <h2>{title}</h2> : title}
+      {actions ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
+    </div>
   )
 }
 
 export function CardBody({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return <CardContent style={style}>{children}</CardContent>
+  return (
+    <div className="tf-panel__body" style={style}>
+      {children}
+    </div>
+  )
 }
 
 export function Label({ children }: { children: ReactNode }) {
-  return <CardDescription>{children}</CardDescription>
+  return <div className="tf-eyebrow mb-2.5">{children}</div>
 }

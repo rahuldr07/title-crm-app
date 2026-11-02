@@ -58,7 +58,7 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
                       <WebLink address={l.u} />
                     </div>
                   ) : (
-                    <div className="ro warn">Not on file</div>
+                    <div className="tf-ro warn">Not on file</div>
                   )}
                 </Field>
               )

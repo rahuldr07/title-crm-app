@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { Skeleton as Shimmer } from './primitives/skeleton'
+
+function Shimmer({ className }: { className?: string | undefined }) {
+  return <span aria-hidden="true" className={cn('tf-skeleton', className)} />
+}
 
 export function Skeleton({ className }: { className?: string }) {
-  return <Shimmer aria-hidden="true" className={cn('block h-3.5 w-full rounded-sm', className)} />
+  return <Shimmer className={cn('h-3.5 w-full', className)} />
 }
 
 export function SkeletonText({ className }: { className?: string | undefined }) {
   return (
     <span aria-hidden="true" className={cn('flex h-[1lh] items-center', className)}>
-      <Shimmer className="h-[0.7lh] w-full rounded-sm" />
+      <Shimmer className="h-[0.7lh] w-full" />
     </span>
   )
 }
@@ -25,7 +28,7 @@ export function SkeletonLines({ lines, className }: { lines: number; className?:
 }
 
 export function SkeletonValue({ className }: { className?: string }) {
-  return <Shimmer aria-hidden="true" className={cn('block h-[1lh] w-18 rounded-sm', className)} />
+  return <Shimmer className={cn('h-[1lh] w-18', className)} />
 }
 
 export function Loading({ children, className }: { children: ReactNode; className?: string }) {

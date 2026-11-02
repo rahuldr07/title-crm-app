@@ -161,7 +161,7 @@ export function CountyForm({
                 }}
               />
               {l.err ? (
-                <div className="hint bad">
+                <div className="tf-error">
                   {l.err} — first seen {l.since ? daysSince(l.since) : '—'} days ago
                 </div>
               ) : null}

@@ -126,16 +126,6 @@
   --text-h2: var(--t-h2);
   --text-lead: var(--t-lead);
   --text-h1: var(--t-h1);
-  --animate-skel: skel 1.4s ease infinite;
-
-  @keyframes skel {
-    0% {
-      background-position: 100% 50%;
-    }
-    100% {
-      background-position: 0 50%;
-    }
-  }
 }
 
 @layer design {
@@ -303,11 +293,8 @@ h2.sec,
 .top .clock,
 .cell .s,
 .pill .n,
-.fld label,
-.fld .hint,
 .rw .sd,
-.step .sn,
-.tl-e > .tl-when {
+.step .sn {
   font-size: var(--t-label);
 }
 
@@ -319,7 +306,6 @@ h2.sec,
 .pchip .n,
 .cell .v.mono,
 .pill,
-.kv dt,
 .mat,
 .step .sd2,
 .stepn {
@@ -330,25 +316,15 @@ body,
 .side nav a,
 .side nav a i,
 .me .lo,
-p.sub,
 .cell .v,
-.fld .ro,
 .rw,
-.kv,
-.skip,
-.tl-who,
-.tl-what {
+.skip {
   font-size: var(--t-body);
 }
 
 .logo,
-.top .ic,
-.card .ch h2 {
+.top .ic {
   font-size: var(--t-lead);
-}
-
-h1.pg {
-  font-size: var(--t-h1);
 }
 
 .top .crumb {
@@ -684,7 +660,7 @@ body.dark .si-hero-in .si-logo-crop {
   flex-direction: column;
   gap: 18px;
 }
-.si-card .fld label {
+.si-card .tf-label {
   margin-bottom: 8px;
   font-size: var(--t-label);
   font-weight: 600;
@@ -1425,11 +1401,6 @@ body.dark .lk {
   }
 }
 
-.hd .r {
-  flex-wrap: wrap;
-  max-width: 100%;
-}
-
 body,
 body * {
   scrollbar-width: thin;
@@ -1802,11 +1773,10 @@ body.dark .skip {
   }
   .side,
   .top,
-  .skip,
-  .hd .r {
+  .skip {
     display: none !important;
   }
-  .card {
+  .tf-panel {
     box-shadow: none;
     break-inside: avoid;
   }
@@ -1847,20 +1817,6 @@ body.dark .step.done .sn,
 body.dark .step.now .sn,
 body.dark .stepn .sn.now {
   color: var(--bg);
-}
-
-.tl {
-  display: grid;
-  grid-template-columns: minmax(132px, max-content) minmax(0, 1fr);
-  column-gap: 14px;
-}
-.tl-e {
-  display: contents;
-}
-@media (max-width: 640px) {
-  .tl {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .pair {

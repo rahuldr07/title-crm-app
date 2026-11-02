@@ -113,7 +113,7 @@ export function CompanyTab({ plan }: { plan: string }) {
           <Field label="Plan" as="text">
             <ReadOnly>{plan || 'Not on the server yet'}</ReadOnly>
             {over > 0 ? (
-              <div className="hint bad">
+              <div className="tf-error">
                 {active} active people on a {seats}-seat plan — {over} over.
               </div>
             ) : null}

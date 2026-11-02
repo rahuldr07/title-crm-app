@@ -8,17 +8,14 @@ export function Tabs({ className, ...props }: ComponentProps<typeof TabsPrimitiv
 
 export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {
   return (
-    <TabsPrimitive.List className={cn('mb-5 flex flex-wrap gap-1 border-b border-hair', className)} {...props} />
+    <TabsPrimitive.List className={cn('tf-underline-tabs mb-5', className)} {...props} />
   )
 }
 
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
-      className={cn(
-        '-mb-px flex items-center gap-2 border-0 border-b-2 border-transparent px-3.5 py-2 text-body font-medium whitespace-nowrap text-foreground transition-[color,border-color] duration-150 ease-[ease] aria-selected:border-b-brand aria-selected:font-semibold aria-selected:text-brand',
-        className,
-      )}
+      className={cn('tf-tab', className)}
       {...props}
     />
   )

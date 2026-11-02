@@ -3,11 +3,13 @@ import { Parent } from './Button'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 
 export function PageHead({
+  eyebrow,
   title,
   sub,
   actions,
   parent,
 }: {
+  eyebrow?: string
   title: string
   sub?: ReactNode
   actions?: ReactNode
@@ -15,17 +17,18 @@ export function PageHead({
 }) {
   useTitlePart('page', title)
   return (
-    <div className="hd">
-      <div style={{ minWidth: 0 }}>
+    <div className="tf-pagehead">
+      <div className="tf-pagehead__main">
         {parent ? (
           <Parent to={parent.to} search={parent.search}>
             {parent.label}
           </Parent>
         ) : null}
-        <h1 className="pg">{title}</h1>
-        {sub ? <p className="sub">{sub}</p> : null}
+        {eyebrow ? <span className="tf-eyebrow">{eyebrow}</span> : null}
+        <h1 className="tf-page-title">{title}</h1>
+        {sub ? <p className="tf-pagehead__sub">{sub}</p> : null}
       </div>
-      {actions ? <div className="r">{actions}</div> : null}
+      {actions ? <div className="tf-pagehead__actions">{actions}</div> : null}
     </div>
   )
 }

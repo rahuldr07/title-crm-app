@@ -127,7 +127,7 @@ export function RoleForm({
         })}
       </div>
       {fieldState.error ? (
-        <div className="hint text-bad" role="alert">
+        <div className="tf-error" role="alert">
           {fieldState.error.message}
         </div>
       ) : null}

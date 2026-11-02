@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 export function KeyValues({ rows }: { rows: [ReactNode, ReactNode][] }) {
   return (
-    <dl className="kv">
+    <dl className="tf-kv">
       {rows.map(([k, v], i) => (
         <div key={i} style={{ display: 'contents' }}>
           <dt>{k}</dt>
@@ -23,13 +23,14 @@ export interface TimelineEntry {
 
 export function Timeline({ entries }: { entries: TimelineEntry[] }) {
   return (
-    <div className="tl">
+    <div className="tf-timeline">
       {entries.map((e) => (
-        <div className={`tl-e${e.current ? ' on' : ''}`} key={e.id}>
-          <div className="tl-when">{e.when}</div>
-          <div className="tl-body">
-            <div className="tl-who">{e.who}</div>
-            <div className="tl-what">{e.what}</div>
+        <div className={`tf-timeline__ev${e.current ? ' is-now' : ''}`} key={e.id}>
+          <span className="tf-timeline__t">{e.when}</span>
+          <span className="tf-timeline__rail" />
+          <div className="tf-timeline__body">
+            <b>{e.who}</b>
+            {e.what}
           </div>
         </div>
       ))}

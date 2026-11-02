@@ -33,7 +33,7 @@ export function EngineSettings({
                 onChange={(v) => onPick(k, v as EngineConfig[typeof k])}
                 options={opts.map((o) => [o[0], o[1]] as const)}
               />
-              <div className="hint">{cur?.[2]}</div>
+              <div className="tf-help">{cur?.[2]}</div>
             </Field>
           )
         })}

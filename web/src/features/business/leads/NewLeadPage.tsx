@@ -290,7 +290,7 @@ function NewLead() {
             >
               Cancel
             </Btn>
-            <SaveState zone={TZ} className="mt-2.5 text-center" />
+            <SaveState zone={TZ} className="mt-2.5" />
           </Card>
         </aside>
       </Form>

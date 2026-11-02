@@ -57,16 +57,17 @@ export function Form<I extends FieldValues, O extends FieldValues>({
 export function SaveState({ zone, className }: { zone: typeof TZ | typeof TZ2; className?: string }) {
   const { unsaved, savedAt } = use(Saved)
   const at = savedAt && (zone === TZ2 ? toIst(savedAt) : savedAt)
+  const text = unsaved ? 'Unsaved changes' : at ? `Saved · ${fmtTime(at)} ${zone}` : null
   return (
-    <div role="status" className={cx('min-h-[1lh] text-label', className)}>
-      {unsaved ? 'Unsaved changes' : at ? `Saved · ${fmtTime(at)} ${zone}` : null}
+    <div role="status" className={className}>
+      {text ? <div className="tf-savebar">{text}</div> : null}
     </div>
   )
 }
 
 export function Fields({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return (
-    <div className="frm" style={style}>
+    <div className="tf-fields" style={style}>
       {children}
     </div>
   )
@@ -163,16 +164,16 @@ function FieldBody({
   }
   return (
     <FieldContext value={binding}>
-      <div className={cx('fld', className)} style={wide ? { gridColumn: '1/-1', ...style } : style}>
-        <label {...tag}>{label}</label>
+      <div className={cx('tf-field', className)} style={wide ? { gridColumn: '1/-1', ...style } : style}>
+        <label className="tf-label" {...tag}>{label}</label>
         {children}
         {hint ? (
-          <div className="hint" id={hintId}>
+          <div className="tf-help" id={hintId}>
             {hint}
           </div>
         ) : null}
         {messageId ? (
-          <div className="hint text-bad" id={messageId}>
+          <div className="tf-error" id={messageId}>
             {message}
           </div>
         ) : null}
@@ -182,12 +183,12 @@ function FieldBody({
 }
 
 export function ReadOnly({ children }: { children: ReactNode }) {
-  return <div className="ro">{children}</div>
+  return <div className="tf-ro">{children}</div>
 }
 
 export function FormActions({ children }: { children: ReactNode }) {
   return (
-    <div style={{ display: 'flex', gap: 9, justifyContent: 'flex-end', marginTop: 18 }} onMouseDown={(e) => e.preventDefault()}>
+    <div className="tf-form-actions" onMouseDown={(e) => e.preventDefault()}>
       {children}
     </div>
   )
