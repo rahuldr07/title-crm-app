@@ -1,0 +1,200 @@
+import { useStageName } from '@/domain/company/naming'
+import { useRules } from '@/domain/assignment/RulesProvider'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { wouldSelfReview } from '@/domain/assignment/narrow'
+import { curIdx } from '@/domain/assignment/sla'
+import { ASSIGN_STAGES } from '@/data/org'
+import type { Assignments } from '@/data/types'
+import { addCost, addNote, finishStage, setAssignee, setAssignments, setOrderField, targetBreach } from '@/domain/orders/orderWrites'
+import { markRated, ratedForSending } from '@/domain/orders/ratings'
+import { type EditedOrder, type OrderEdits, type StageRating, type workingOn } from '@/domain/orders/orders'
+import { statusName, useStatuses } from '@/domain/company/statuses'
+import { whoName } from '@/domain/people/roster'
+import { money, r2 } from '@/shared/lib/format'
+import { Refusal } from '@/shared/lib/refusal'
+import { Btn } from '@/shared/ui/Button'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { useUi } from '@/shared/ui/UiProvider'
+import { AssignAllPreview, SelfReviewNote } from './AssignAllPreview'
+import { CostForm } from './CostForm'
+import { DefectForm } from './DefectForm'
+import { costTotalOf, planAssignAll } from './orderDetail'
+import { assignedToast, movedToast } from './orderToasts'
+
+type Working = ReturnType<typeof workingOn>
+
+interface Flow {
+  o: EditedOrder
+  w: Working
+  refuse: (refused: string | null) => boolean
+  onDefectLogged: () => void
+}
+
+export function useOrderFlows({ o, w, refuse, onDefectLogged }: Flow) {
+  const { me, can } = useSession()
+  const { toast, openModal, closeModal } = useUi()
+  const ask = useConfirm()
+  const { rules } = useRules()
+  const statuses = useStatuses()
+  const stageName = useStageName()
+  const assign: Assignments = o.a
+
+  const field = <K extends keyof OrderEdits>(key: K, value: OrderEdits[K]) => {
+    if (o.srv) return
+    if (refuse(setOrderField(me, o.id, key, value)) && key === 'stt') {
+      const before = o.stt
+      toast(movedToast(statusName(String(value), statuses), o.id, () => void refuse(setOrderField(me, o.id, 'stt', before))))
+    }
+  }
+
+  const setStage = (stage: string, value: string) => {
+    if (!value) return
+    if (value === '__clear') {
+      if (refuse(setAssignee(me, o.id, stage, null))) toast({ title: `${stageName(stage)} unassigned`, rec: o.id })
+      return
+    }
+    const paired = wouldSelfReview(assign, stage, value)
+    if (paired) {
+      openModal({
+        title: 'That would be self-review',
+        body: <SelfReviewNote who={value} paired={paired} stage={stage} />,
+        footer: <Btn onClick={closeModal}>Pick someone else</Btn>,
+      })
+      return
+    }
+    const give = (overTarget: boolean, reason?: string) => {
+      const before = assign[stage] ?? null
+      const refused = setAssignee(me, o.id, stage, value, reason ? { overTarget, reason } : { overTarget })
+      if (!refused) {
+        toast(assignedToast(`${stageName(stage)} given to ${whoName(value)}`, o.id, before && whoName(before), () => void refuse(setAssignee(me, o.id, stage, before, { overTarget: true }))))
+      }
+      return refused
+    }
+    const over = targetBreach(o.id, stage, value)
+    if (!over) return void refuse(give(false))
+    ask({
+      intent: 'override',
+      title: `${whoName(value)} is at their target`,
+      body: over,
+      reason: { label: `Why ${whoName(value)} takes this ${stageName(stage)}`, placeholder: 'For example: only they have worked this county this week' },
+      confirm: `Give it to ${whoName(value)}`,
+      cancel: 'Pick someone else',
+      onConfirm: (why) => {
+        const refused = give(true, why)
+        if (refused) throw new Refusal(refused)
+      },
+    })
+  }
+
+  const assignAll = () => {
+    const p = planAssignAll(o, assign, rules)
+    if (!p.open.length) return toast({ title: 'Every stage already has an owner', rec: o.id, tone: 'info' })
+    openModal({
+      title: 'Assign the remaining stages',
+      body: <AssignAllPreview orderId={o.id} plan={p} />,
+      footer: (
+        <>
+          <Btn variant="outline" onClick={closeModal}>
+            Cancel
+          </Btn>
+          <Btn
+            onClick={() => {
+              const n = p.preview.filter((x) => x.person).length
+              closeModal()
+              if (refuse(setAssignments(me, o.id, p.taken))) toast({ title: `${n} stage${n === 1 ? '' : 's'} assigned`, rec: o.id })
+            }}
+          >
+            Assign these
+          </Btn>
+        </>
+      ),
+    })
+  }
+
+  const openCost = () =>
+    openModal({
+      title: 'Add a pass-through cost',
+      body: (
+        <CostForm
+          onCancel={closeModal}
+          onSubmit={(what, amt) => {
+            const refused = addCost(me, o.id, what, amt)
+            if (refused) return refused
+            closeModal()
+            toast(
+              can('pricing')
+                ? { title: `${money(amt)} added`, rec: o.id, text: `${money(r2(costTotalOf(w.costs) + amt))} in pass-through costs on this order` }
+                : { title: 'Cost added', rec: o.id },
+            )
+            return null
+          }}
+        />
+      ),
+    })
+
+  const openDefect = () =>
+    openModal({
+      title: 'Log a defect',
+      body: (
+        <DefectForm
+          onCancel={closeModal}
+          onSubmit={(criterion, text) => {
+            const refused = addNote(me, o.id, `Defect · ${criterion} — ${text}`, true)
+            if (refused) return refused
+            closeModal()
+            toast({ title: 'Defect logged', rec: o.id, text: 'Against the order and the field.' })
+            onDefectLogged()
+            return null
+          }}
+        />
+      ),
+    })
+
+  const finish = (stageNow: string) => {
+    const next = ASSIGN_STAGES[curIdx(o) + 1]
+    const owner = next ? o.a[next] : null
+    ask({
+      intent: 'check',
+      title: `Finish ${stageName(stageNow)} on ${o.id}?`,
+      body: next
+        ? `The order moves on to ${stageName(next)}.`
+        : 'This is the last stage, so the order is sent to the client.',
+      facts: [['Hands to', next ? `${stageName(next)} — ${owner ? whoName(owner) : 'nobody yet'}` : 'The client (Sent)']],
+      confirm: `Finish ${stageName(stageNow)}`,
+      cancel: 'Not yet',
+      onConfirm: () => {
+        const r = finishStage(me, o.id)
+        if (!r.done) throw new Refusal(r.why)
+        toast(
+          r.to === 'Sent'
+            ? { title: `${stageName(r.from)} finished`, rec: o.id, text: 'Sent to the client.' }
+            : { title: `${stageName(r.from)} finished`, rec: o.id, text: `Handed to ${stageName(r.to)}.` },
+        )
+      },
+    })
+  }
+
+  const saveRatings = (scoring: Record<string, StageRating>, rateable: readonly string[], required: boolean, clear: () => void) => {
+    const chosen = Object.fromEntries(Object.entries(scoring).filter(([s]) => rateable.includes(s)))
+    ask({
+      intent: 'check',
+      title: `Save ${Object.keys(chosen).length === 1 ? 'this rating' : 'these ratings'}?`,
+      body: 'A rating is kept with the order and counts toward the person’s score. You can change it afterwards.',
+      facts: Object.keys(chosen).map((s): [string, string] => [stageName(s), o.a[s] ? whoName(o.a[s]) : 'Nobody']),
+      confirm: 'Save ratings',
+      cancel: 'Back to scoring',
+      onConfirm: () => {
+        const r = markRated(me, o.id, chosen)
+        if (!r.ok) throw new Refusal(r.why)
+        clear()
+        toast({
+          title: 'Ratings saved',
+          rec: o.id,
+          ...(required && ratedForSending(o.id) ? { text: 'The order can now be marked Sent.' } : {}),
+        })
+      },
+    })
+  }
+
+  return { field, setStage, assignAll, openCost, openDefect, finish, saveRatings }
+}

@@ -47,6 +47,7 @@ is live.
 - 2 Nov: `web/` app shell and signed-out pages rebuilt in navy on `redesign-navy` (sidebar, top bar, bottom nav, notices as a right sheet, lock screen, sign-in; the `--si-*` sub-theme is gone). Screens follow one nav group at a time.
 - 2 Nov: Production A rebuilt on the navy kit (`web/`): My work, How I'm doing and the Dashboard. My work leads with the queue (stage pipeline over a compact table, `j`/`k`), the Dashboard's KPI tiles filter the board in place and a late-by-day column chart sits beside it, and a server account's queue now holds every unfinished stage it is assigned, not only today's arrivals.
 
+- 2 Nov: Production B rebuilt on the navy kit (`web/`): Orders (County, Due and Stage owner facets, row peek), order detail (URL tabs, side summary, confirm-first finish and rate), New order (county grouped by state), Intake and Commitment (tab and order in the URL).
 ## Next
 
 1. Owner answers `docs/open-decisions.md`, then build to the answers.

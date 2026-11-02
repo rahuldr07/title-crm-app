@@ -5,7 +5,7 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
-import { Rows } from '@/shared/ui/DetailList'
+import { List } from '@/shared/ui/List'
 import { Inline } from '@/shared/ui/Layout'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -55,7 +55,7 @@ function Scores({ draft, set, label }: { draft: Draft; set: (next: Draft) => voi
   )
 }
 
-function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: RatedStage; rating: WireRating | undefined; defectAt: number }) {
+function StageRow({ srv, order, stage, rating, defectAt }: { srv: ServerOrder; order: string; stage: RatedStage; rating: WireRating | undefined; defectAt: number }) {
   const { account } = useSession()
   const caps = useQualityCaps()
   const rate = useRateOrder()
@@ -80,7 +80,7 @@ function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: R
     const failed = await rate(srv.uuid, draftBody(stage, draft))
     if (failed) return setFault(failed)
     setEditing(false)
-    toast(rating ? `${title} rating updated` : `${title} rated`)
+    toast({ title: rating ? `${title} rating updated` : `${title} rated`, rec: order })
   }
 
   const open = () => {
@@ -90,11 +90,11 @@ function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: R
   }
 
   return (
-    <div className="rw grid-cols-[1fr] gap-3">
+    <div className="grid-cols-[1fr] gap-3">
       <Inline wrap gap={11}>
         <span>
           <b>{person ? who(person, me) : 'Nobody has finished it yet'}</b>
-          <div className="sd">{title}</div>
+          <small>{title}</small>
         </span>
         <span className="ml-auto">
           {rating && band ? (
@@ -107,14 +107,14 @@ function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: R
         </span>
       </Inline>
       {rating ? (
-        <div className="sd">
+        <small>
           Accuracy {rating.accuracy} · Completeness {rating.completeness} · Formatting {rating.format}
           {rating.lowest_criterion ? ` · lowest: ${rating.lowest_criterion}` : ''}. Rated by {who(rating.rater_id, me)}
           {rating.revision > 1 ? `, revised ${rating.revision - 1} time${rating.revision === 2 ? '' : 's'}` : ''}.
-          {rating.note ? <div>{rating.note}</div> : null}
-        </div>
+          {rating.note ? <span className="block">{rating.note}</span> : null}
+        </small>
       ) : null}
-      {!editing && off && !rating ? <div className="sd">{off}</div> : null}
+      {!editing && off && !rating ? <small>{off}</small> : null}
       {editing ? (
         <>
           {fault ? (
@@ -125,7 +125,7 @@ function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: R
             </div>
           ) : null}
           <Scores draft={draft} set={setDraft} label={person ? who(person, me) : title} />
-          <div className="sd">{isDefectDraft(draft, defectAt) ? `This will count as a defect. ${defectLine(defectAt)}` : defectLine(defectAt)}</div>
+          <small>{isDefectDraft(draft, defectAt) ? `This will count as a defect. ${defectLine(defectAt)}` : defectLine(defectAt)}</small>
           <Inline gap={9}>
             <Btn busy={pending} onClick={() => void submit()}>
               {rating ? 'Save the new rating' : 'Save rating'}
@@ -142,16 +142,16 @@ function StageRow({ srv, stage, rating, defectAt }: { srv: ServerOrder; stage: R
           </Btn>
         </Inline>
       ) : rating ? (
-        <div className="sd">{off}</div>
+        <small>{off}</small>
       ) : null}
       {rating && rating.revisions.length ? (
-        <div className="sd">Earlier: {rating.revisions.map((r) => `${r.overall} by ${who(r.rater_id, me)}`).join(' · ')}</div>
+        <small>Earlier: {rating.revisions.map((r) => `${r.overall} by ${who(r.rater_id, me)}`).join(' · ')}</small>
       ) : null}
     </div>
   )
 }
 
-export function ServerQualityTab({ srv }: { srv: ServerOrder }) {
+export function ServerQualityTab({ srv, order }: { srv: ServerOrder; order: string }) {
   const ratings = useOrderRatings(srv.uuid)
   const settings = useQualitySettings()
   const unrated = RATED_STAGES.filter((s) => !ratings.data?.some((r) => r.stage === s))
@@ -166,19 +166,19 @@ export function ServerQualityTab({ srv }: { srv: ServerOrder }) {
         </div>
       </Banner>
       <Card>
-        <CardHead title="Rate the people on this order" actions={<span className="gr text-small">{RATED_STAGES.length} rated stages</span>} />
+        <CardHead title="Rate the people on this order" actions={<span className="tf-muted text-small">{RATED_STAGES.length} rated stages</span>} />
         {ratings.isError ? (
           <Banner tone="danger" margin="12px">
             The ratings could not be read from the server. Reload to try again.
           </Banner>
         ) : ratings.isPending ? (
-          <div className="p-4 gr">Loading the ratings.</div>
+          <div className="p-4 tf-muted">Loading the ratings.</div>
         ) : (
-          <Rows bare>
+          <List>
             {RATED_STAGES.map((s) => (
-              <StageRow key={s} srv={srv} stage={s} rating={ratings.data?.find((r) => r.stage === s)} defectAt={settings.defectAt} />
+              <StageRow key={s} srv={srv} order={order} stage={s} rating={ratings.data?.find((r) => r.stage === s)} defectAt={settings.defectAt} />
             ))}
-          </Rows>
+          </List>
         )}
       </Card>
     </>

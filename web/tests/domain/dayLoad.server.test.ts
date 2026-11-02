@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { heldStages } from '@/domain/orders/dayLoad'
+import { heldStages, nextInQueue } from '@/domain/orders/dayLoad'
 import { allOrders, orderAsEdited } from '@/domain/orders/orders'
 import { ASSIGN_STAGES } from '@/data/org'
 import { must } from './must'
@@ -32,5 +32,28 @@ describe('what a person holds on their desk', () => {
 
   it('drops stages finished on earlier days on the server', () => {
     expect(heldStages({ id: 'p1' }, [shipped], true, today)).toEqual([])
+  })
+})
+
+describe('the order the n key opens', () => {
+  const today = '2026-08-03'
+  const earlier = new Date(2026, 6, 20, 10)
+  const carried = placed('SRV-1', earlier, false)
+  const arrived = placed('SRV-3', new Date(2026, 7, 3, 9), false)
+
+  it('follows the queue My work shows, carried stages included, on the server', () => {
+    const queue = heldStages({ id: 'p1' }, [arrived, carried], true, today)
+    expect(nextInQueue(queue, 'SRV-3')?.id).toBe('SRV-1')
+    expect(nextInQueue(queue, 'SRV-1')?.id).toBe('SRV-3')
+  })
+
+  it('has nothing to open when the only waiting stage is the one on screen', () => {
+    const queue = heldStages({ id: 'p1' }, [carried], true, today)
+    expect(nextInQueue(queue, 'SRV-1')).toBeNull()
+  })
+
+  it('does not reach carried stages on the seed', () => {
+    const queue = heldStages({ id: 'p1' }, [carried, arrived], false, today)
+    expect(nextInQueue(queue, 'SRV-3')).toBeNull()
   })
 })

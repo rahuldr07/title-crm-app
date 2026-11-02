@@ -39,12 +39,12 @@ export function OrderCostsTab({ costs, fee, costTotal, onAdd }: Props) {
         }))}
         emptyText="Nothing has been paid out on this order yet. When a county or courier fee is paid, record it with ＋ Add cost so it is billed at cost."
       />
-      <Inline className="cb border-t border-t-hair" wrap gap={12} align={false}>
-        <span className="gr text-small">
+      <Inline className="border-t border-t-hair p-4" wrap gap={12} align={false}>
+        <span className="tf-muted text-small">
           Search fee {money(fee)} + costs {money(costTotal)} =
         </span>
-        <b className="mono">{money(r2(fee + costTotal))}</b>
-        <span className="gr text-small ml-auto">
+        <b className="font-mono tabular-nums">{money(r2(fee + costTotal))}</b>
+        <span className="tf-muted text-small ml-auto">
           Costs are reimbursed at cost — no margin applied.
         </span>
       </Inline>

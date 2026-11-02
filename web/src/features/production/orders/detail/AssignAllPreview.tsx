@@ -1,5 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { whoName } from '@/domain/people/roster'
 import type { AssignAllPlan } from './orderDetail'
 import { Note } from '@/shared/ui/Layout'
@@ -10,30 +10,28 @@ export function AssignAllPreview({ orderId, plan }: { orderId: string; plan: Ass
   return (
     <>
       <Note plain size="body">
-        {open.length} stage{open.length === 1 ? '' : 's'} on <b className="mono">{orderId}</b>{' '}
+        {open.length} stage{open.length === 1 ? '' : 's'} on <b className="font-mono tabular-nums">{orderId}</b>{' '}
         {open.length === 1 ? 'has' : 'have'} nobody on {open.length === 1 ? 'it' : 'them'}.
       </Note>
-      <Rows bare>
+      <List>
         {preview.map(({ stage, person }) => (
-          <div className="rw" key={stage}>
-            <span className="gr">·</span>
-            <span>
-              <b>{stageName(stage)}</b>
-              <div className="sd">
-                {person ? (
-                  <>
-                    {`${person.n} — emptiest of the eligible at ${load[person.id] ?? 0}/${person.cap}`}
-                    {(load[person.id] ?? 0) >= person.cap ? <span className="warn"> · takes them over their target</span> : null}
-                  </>
-                ) : (
-                  <span className="bad">nobody eligible</span>
-                )}
-              </div>
-            </span>
-            <span />
-          </div>
+          <ListItem
+            key={stage}
+            icon="·"
+            title={stageName(stage)}
+            detail={
+              person ? (
+                <>
+                  {`${person.n} — emptiest of the eligible at ${load[person.id] ?? 0}/${person.cap}`}
+                  {(load[person.id] ?? 0) >= person.cap ? <span className="text-warn"> · takes them over their target</span> : null}
+                </>
+              ) : (
+                <span className="text-bad">nobody eligible</span>
+              )
+            }
+          />
         ))}
-      </Rows>
+      </List>
       <Note top={12}>
         These names come from the rules the automatic pass runs, as those rules stand right now:{' '}
         {applied.join(' · ')}. One switched off under Assignment → Rules is off here too. The

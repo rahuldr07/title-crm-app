@@ -6,7 +6,7 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
-import { Rows } from '@/shared/ui/DetailList'
+import { List } from '@/shared/ui/List'
 import type { Assignments } from '@/data/types'
 import { whoName } from '@/domain/people/roster'
 import { ratingComplete, type QcField, type StageRating } from '@/domain/orders/orders'
@@ -19,6 +19,7 @@ interface Props {
   assign: Assignments
   worked: readonly string[]
   rated: boolean
+  required: boolean
   unrated: readonly string[]
   rateable: readonly string[]
   whyNot: Readonly<Record<string, string>>
@@ -36,6 +37,7 @@ export function OrderQualityTab({
   assign,
   worked,
   rated,
+  required,
   unrated,
   rateable,
   whyNot,
@@ -59,12 +61,16 @@ export function OrderQualityTab({
         title={
           rated
             ? 'Rated — all stages scored before delivery'
-            : 'A rating is required before this order can be marked Sent'
+            : required
+              ? 'A rating is required before this order can be marked Sent'
+              : 'This order has stages that are not rated yet'
         }
       >
         {rated
           ? 'Every person who touched this order was scored on all three criteria.'
-          : 'Each stage worked needs a score from someone other than the person who worked it: whoever holds the paired QC stage, or someone who sees every order. Unrated stages block delivery.'}
+          : required
+            ? 'Each stage worked needs a score from someone other than the person who worked it: whoever holds the paired QC stage, or someone who sees every order. Unrated stages block delivery.'
+            : 'Each stage worked can be scored by someone other than the person who worked it: whoever holds the paired QC stage, or someone who sees every order. This company does not hold delivery for a rating.'}
         <div className="mt-1 text-small">
           Scale: {QC_SCALE.map(([n, label]) => `${n} ${label}`).join(' · ')}.{' '}
           <b>1 is the worst outcome, 5 the best.</b>
@@ -75,20 +81,20 @@ export function OrderQualityTab({
         <CardHead
           title="Rate the people on this order"
           actions={
-            <span className="gr text-small">
+            <span className="tf-muted text-small">
               {worked.length} stage{worked.length === 1 ? '' : 's'} worked
             </span>
           }
         />
         {worked.length ? (
-          <Rows bare>
+          <List>
             {worked.map((s) => (
-              <div className="rw grid-cols-[1fr] gap-3" key={s}>
+              <div className="grid-cols-[1fr] gap-3" key={s}>
                 <Inline wrap gap={11}>
                   <Avatar name={whoName(assign[s])} />
                   <span>
                     <b>{whoName(assign[s])}</b>
-                    <div className="sd">{stageName(s)}</div>
+                    <small>{stageName(s)}</small>
                   </span>
                   <span className="ml-auto">
                     {!unrated.includes(s) ? (
@@ -100,10 +106,10 @@ export function OrderQualityTab({
                 </Inline>
                 {!unrated.includes(s) ? (
                   stored[s]?.comment ? (
-                    <div className="sd">{stored[s].comment}</div>
+                    <small>{stored[s].comment}</small>
                   ) : null
                 ) : !rateable.includes(s) ? (
-                  <div className="sd">{whyNot[s]}</div>
+                  <small>{whyNot[s]}</small>
                 ) : (
                   <Fields style={{ gap: 11 }}>
                     {QC_CRITERIA.map(([name, field, question]) => (
@@ -130,7 +136,7 @@ export function OrderQualityTab({
                 )}
               </div>
             ))}
-          </Rows>
+          </List>
         ) : (
           <Empty
             icon="◔"
@@ -145,7 +151,7 @@ export function OrderQualityTab({
         )}
 
         {rateable.length ? (
-          <Inline className="cb border-t border-t-hair" wrap gap={9} align={false}>
+          <Inline className="border-t border-t-hair p-4" wrap gap={9} align={false}>
             <Btn
               {...blockedBy(!mayQc && 'Entering ratings needs the “qc” capability. Ask an admin to grant it.', !ready && 'Score every criterion for each person you are rating first.')}
               onClick={onSave}
@@ -155,9 +161,7 @@ export function OrderQualityTab({
             <Btn variant="outline" onClick={onDefect}>
               Log a defect instead
             </Btn>
-            <span
-              className="gr text-small ml-auto self-center"
-            >
+            <span className="tf-muted text-small ml-auto self-center">
               A defect attaches to the field and page — that is what feeds the rulebook.
             </span>
           </Inline>

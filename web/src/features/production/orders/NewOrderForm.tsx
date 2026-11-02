@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { Card, Label } from '@/shared/ui/Card'
 import { Field, Fields } from '@/shared/ui/Form'
@@ -26,20 +25,19 @@ interface Props {
 export function NewOrderForm({ clients, pricing, server }: Props) {
   const { counties } = useCoverage()
   const products = useProducts()
-  const { register, setValue, subscribe } = useFormContext<Draft>()
+  const { register, setValue } = useFormContext<Draft>()
   const tier = useWatch<Draft, 'tier'>({ name: 'tier' })
-  useEffect(
-    () =>
-      subscribe({
-        name: 'county',
-        formState: { values: true },
-        callback: ({ values }) => {
-          const st = counties.find((c) => c.n === values.county)?.st
-          if (st && st !== values.st) setValue('st', st, { shouldDirty: true })
-        },
-      }),
-    [subscribe, setValue, counties],
-  )
+  const county = useWatch<Draft, 'county'>({ name: 'county' })
+  const state = useWatch<Draft, 'st'>({ name: 'st' })
+  const places = [...counties]
+    .sort((x, y) => x.st.localeCompare(y.st) || x.n.localeCompare(y.n))
+    .map((c) => ({ v: `${c.n}, ${c.st}`, label: `${c.n}, ${c.st}`, group: `${c.st} · ${US_STATES[c.st] ?? c.st}` }))
+  const pickCounty = (v: string) => {
+    const c = counties.find((x) => `${x.n}, ${x.st}` === v)
+    if (!c) return
+    setValue('county', c.n, { shouldDirty: true, shouldValidate: true })
+    setValue('st', c.st, { shouldDirty: true })
+  }
   return (
     <div>
       <Card padded>
@@ -51,8 +49,11 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
           <Field label="County" id="n-co" name="county">
             <Combobox
               field
-              placeholder="e.g. Cambria"
-              options={counties.map((c) => [c.n, `${c.n}, ${c.st}`] as const)}
+              search
+              placeholder="Search by county or state"
+              options={places}
+              value={county ? `${county}, ${state}` : ''}
+              onChange={pickCounty}
             />
           </Field>
           <Field label="State" name="st">

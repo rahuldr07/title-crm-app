@@ -4,7 +4,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { PersonPicker } from '@/shared/ui/PersonPicker'
 import { Card, CardHead } from '@/shared/ui/Card'
-import { Rows } from '@/shared/ui/DetailList'
+import { List } from '@/shared/ui/List'
 import type { Go } from '@/shared/hooks/useGo'
 import { PAIRS, STAGES } from '@/data/org'
 import { AVAIL } from '@/data/people'
@@ -36,42 +36,36 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
             </Btn>
           }
         />
-        <Rows bare>
+        <List>
           {STAGES.map((s) => {
             const a = assign[s]
             const person = a ? findPerson(everyone, a) : undefined
             const clash = !!person?.conflict && (s === 'Typing' || s === 'Typing QC')
             return (
-              <div className="rw" key={s}>
+              <div key={s}>
                 <span>
                   <Avatar
                     name={a ? whoName(a) : null}
                     conflict={clash}
                     title={a ? `Open ${whoName(a)}` : 'Unassigned'}
-                    onClick={
-                      a
-                        ? () => navigate({ to: '/staff/$personId', params: { personId: a } })
-                        : undefined
-                    }
+                    onClick={a ? () => navigate({ to: '/staff/$personId', params: { personId: a } }) : undefined}
                   />
                 </span>
                 <span>
                   <b>{stageName(s)}</b>
-                  <div className="sd">
+                  <small>
                     {a ? (
-                      <LinkButton onClick={() => navigate({ to: '/staff/$personId', params: { personId: a } })}>
-                        {whoName(a)}
-                      </LinkButton>
+                      <LinkButton onClick={() => navigate({ to: '/staff/$personId', params: { personId: a } })}>{whoName(a)}</LinkButton>
                     ) : (
                       'Unassigned'
                     )}
                     {clash ? (
                       <>
                         {' · '}
-                        <span className="bad">also assigned to the paired QC stage</span>
+                        <span className="text-bad">also assigned to the paired QC stage</span>
                       </>
                     ) : null}
-                  </div>
+                  </small>
                 </span>
                 <span>
                   <PersonPicker
@@ -96,12 +90,11 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
               </div>
             )
           })}
-        </Rows>
+        </List>
       </Card>
 
       <Banner tone="info" title="Self-review is blocked" top={16}>
-        A person cannot QC a stage they performed. Ashok S sits in both Typing and {stageName('Typing QC')}, so
-        he is filtered out of the QC list on any order he typed.
+        A person cannot QC a stage they performed, so anyone who worked {stageName('Typing')} is filtered out of the {stageName('Typing QC')} list on that order, and the same for {stageName('Search')} and {stageName('Search QC')}.
         <div className="mt-1 text-small">Configured under Quality → Segregation of duties.</div>
       </Banner>
     </>

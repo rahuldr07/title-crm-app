@@ -365,7 +365,9 @@ a.tf-kpi:hover, button.tf-kpi:hover { border-color: color-mix(in oklab, var(--pr
 th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color: var(--foreground); font-weight: var(--weight-bold); }
 .tf-table td.tf-cell-num, .tf-table th.tf-cell-num { font-family: var(--font-mono); }
 .tf-table tbody tr.is-click { cursor: pointer; }
-.tf-table tbody tr.is-click:hover { box-shadow: inset 3px 0 0 var(--primary); }
+.tf-table tbody tr:hover > td:first-child, .tf-table--num tbody tr:hover > td:nth-child(2) { background: color-mix(in oklab, var(--muted) 40%, var(--card)); }
+.tf-table tbody tr.is-click:hover > td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
+.tf-table--pin tbody tr.is-click:hover > td:first-child { box-shadow: inset 3px 0 0 var(--primary), 1px 0 0 var(--border); }
 .tf-table tfoot td { padding: var(--space-2-5) var(--space-3); font-weight: var(--weight-bold); background: var(--muted); border-top: 1px solid var(--border); }
 .tf-skeleton-row td { padding: var(--space-3); }
 .tf-meter { position: relative; display: block; height: 0.625rem; border-radius: var(--radius-full); background: var(--muted); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; }

@@ -2,11 +2,12 @@ import { wallNow } from '@/shared/lib/clock'
 import { feeCell } from '@/domain/orders/orderFee'
 import { useStageName } from '@/domain/company/naming'
 import { useEffect, useState } from 'react'
+import { OrderPeek } from './OrderPeek'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Owners } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Due, Status } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Combobox } from '@/shared/ui/Combobox'
@@ -14,12 +15,13 @@ import { DatePicker } from '@/shared/ui/DatePicker'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { StagePipeline } from '@/shared/ui/FilterBar'
 import { stageCounts } from '@/domain/orders/stageCounts'
-import { facetOk, matchesQuery, stateOf, viewOk, type OrdersFilter } from '@/domain/orders/ordersFilter'
+import { DUE_WINDOWS, countyKey, facetOk, matchesQuery, ownerOf, searchText, stateOf, viewOk, type OrdersFilter, type Skip } from '@/domain/orders/ordersFilter'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { rememberOrdersView, type OrdersView } from './ordersView'
 import { ordersFor, useOrders } from '@/domain/orders/orders'
 import { STAGES } from '@/data/org'
+import { US_STATES } from '@/data/catalog'
 import { TZ, fmtDT, fmtDate, isDate, iso, parseIso } from '@/shared/lib/format'
 import { SOON_HOURS } from '@/shared/lib/due'
 import { type OrderState, deliveryOf } from '@/domain/orders/orderState'
@@ -30,6 +32,7 @@ import { whoName, useStaff, findPerson } from '@/domain/people/roster'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { Note } from '@/shared/ui/Layout'
 import { useOrderBook } from '@/domain/orders/orderBook'
+import { blockedBy } from '@/shared/lib/buttonProps'
 
 const uniq = (xs: string[]) => [...new Set(xs)].sort()
 
@@ -51,10 +54,19 @@ export default function Orders() {
   const products = list(view.pr)
   const clients = list(view.cl)
   const stages = pill === 'done' ? [] : list(view.stage)
-  const [query, setQuery] = useState(view.q ?? '')
+  const urlQuery = view.q ?? ''
+  const [query, setQuery] = useState(urlQuery)
+  const [seenQuery, setSeenQuery] = useState(urlQuery)
+  if (seenQuery !== urlQuery) {
+    setSeenQuery(urlQuery)
+    setQuery(urlQuery)
+  }
   const dept = view.dept ?? 'all'
   const staff = view.staff ?? 'all'
   const dueDate = view.due ?? 'all'
+  const county = view.co ?? 'all'
+  const window = view.dw ?? 'all'
+  const owner = view.own ?? 'all'
 
   useEffect(() => rememberOrdersView(view), [view])
 
@@ -80,23 +92,35 @@ export default function Orders() {
   const mayCreate = can('all') && (!book.server || book.caps.create)
   const scope = ordersFor(me, orders)
 
-  const filter: OrdersFilter = { stages, clients, products, dept, staff, due: dueDate, pill, query }
+  const filter: OrdersFilter = { stages, clients, products, dept, staff, due: dueDate, county, window, owner, pill, query }
   const base = scope.filter((o) => facetOk(o, filter) && matchesQuery(o, query))
   const inState = (k: OrderState | 'risk') => base.filter((o) => stateOf(o) === k).length
   const counts = stageCounts(scope, (o) => facetOk(o, filter, 'stage') && viewOk(o, filter))
-  const countOf = (skip: 'cl' | 'pr', v: string) =>
-    String(scope.filter((o) => o[skip] === v && facetOk(o, filter, skip) && viewOk(o, filter)).length)
+  const countOf = (skip: Skip, v: string) =>
+    String(
+      scope.filter((o) => (skip === 'co' ? countyKey(o) : o[skip === 'cl' ? 'cl' : 'pr']) === v && facetOk(o, filter, skip) && viewOk(o, filter)).length,
+    )
+  const peeked = view.peek ? scope.find((o) => o.id === view.peek) : undefined
+  const open = (id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } })
 
   const rows: DataRow[] = base.map((o) => {
     const plan = o.srv ? null : orderPlan(o)
     return {
       id: o.id,
       k: stateOf(o),
-      onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
+      onClick: () => open(o.id),
       label: `Open order ${o.id}`,
-      search: `${o.id} ${o.prop} ${o.cl} ${o.co} ${o.st} ${o.pr}`,
+      search: searchText(o),
       c: [
-        { v: o.id, mono: true, s: o.cl },
+        {
+          raw: (
+            <LinkButton className="font-mono tabular-nums" label={`Peek at order ${o.id}`} onClick={() => setView({ peek: o.id })}>
+              {o.id}
+            </LinkButton>
+          ),
+          sort: o.id,
+          s: o.cl,
+        },
         { v: o.pr },
         { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
         { raw: <Status code={o.stt} />, sort: st(o.stt) },
@@ -105,11 +129,11 @@ export default function Orders() {
             <>
               <Due at={o.due} sent={deliveryOf(o)} standing={o.srv?.standing} zone="ET" />
               {o.srv ? (
-                o.srv.slaStanding === 'at_risk' ? <div className="s warn">at risk of missing its deadline</div> : null
+                o.srv.slaStanding === 'at_risk' ? <div className="tf-cell-sub text-warn">at risk of missing its deadline</div> : null
               ) : plan && orderAtRisk(o) ? (
-                <div className="s bad">short {hh(plan.short)} for the stages left</div>
+                <div className="tf-cell-sub text-bad">short {hh(plan.short)} for the stages left</div>
               ) : plan?.behind ? (
-                <div className="s warn">
+                <div className="tf-cell-sub text-warn">
                   behind its {stageName(plan?.rows.find((r) => r.behind)?.stage ?? '')} checkpoint
                 </div>
               ) : null}
@@ -118,7 +142,7 @@ export default function Orders() {
         },
         {
           raw: o.srv ? (
-            <span className="gr text-label">not on the server yet</span>
+            <span className="tf-muted text-label">not on the server yet</span>
           ) : (
             <Owners
               stages={STAGES.map((s) => {
@@ -145,11 +169,14 @@ export default function Orders() {
     ...(clients.length ? [`for ${or(clients)}`] : []),
     ...(products.length ? [`${or(products)} only`] : []),
     ...(dueDate !== 'all' ? [`due ${fmtDate(parseIso(dueDate))}`] : []),
+    ...(county !== 'all' ? [`in ${county}`] : []),
+    ...(window !== 'all' ? [`due: ${DUE_WINDOWS.find(([k]) => k === window)?.[1].toLowerCase() ?? window}`] : []),
+    ...(owner !== 'all' ? [`at ${whoName(owner)}’s stage`] : []),
   ]
 
   const clearFilters = () => {
     setQuery('')
-    setView({ pill: 'all', q: '', stage: '', cl: '', pr: '', staff: 'all', dept: 'all', due: 'all' })
+    setView({ pill: 'all', q: '', stage: '', cl: '', pr: '', staff: 'all', dept: 'all', due: 'all', co: '', dw: '', own: '' })
   }
 
   const openWorkload = () =>
@@ -176,7 +203,7 @@ export default function Orders() {
         ...STAGES.map((s) => (o.a[s] ? whoName(o.a[s]) : '')),
       ]),
     ])
-    toast(`${out.name} — ${out.rows.length - 1} rows`)
+    toast({ title: 'Orders exported', rec: out.name, text: `${out.rows.length - 1} rows.` })
   }
 
   const facets = (
@@ -219,8 +246,36 @@ export default function Orders() {
             value={staff === 'all' ? '' : staff}
             onChange={(v) => setStaff(v || 'all')}
           />
+          <Combobox
+            facet
+            search
+            label="Stage owner"
+            options={uniq(scope.map(ownerOf).filter((x): x is string => !!x)).map((id) => [id, whoName(id)] as const)}
+            value={owner === 'all' ? '' : owner}
+            onChange={(v) => setView({ own: v || 'all' })}
+          />
         </>
       ) : null}
+      <Combobox
+        facet
+        search
+        label="County"
+        options={uniq(scope.filter((o) => o.co).map(countyKey))
+          .sort((a, b) => a.slice(a.lastIndexOf(',') + 2).localeCompare(b.slice(b.lastIndexOf(',') + 2)) || a.localeCompare(b))
+          .map((v) => {
+            const st = v.slice(v.lastIndexOf(',') + 2)
+            return { v, label: v, group: `${st} · ${US_STATES[st] ?? st}`, meta: countOf('co', v) }
+          })}
+        value={county === 'all' ? '' : county}
+        onChange={(v) => setView({ co: v || 'all' })}
+      />
+      <Combobox
+        facet
+        label="Due"
+        options={DUE_WINDOWS.map(([k, name]) => [k, name] as const)}
+        value={window === 'all' ? '' : window}
+        onChange={(v) => setView({ dw: v || 'all' })}
+      />
       <DatePicker
         bar
         label="Due date"
@@ -245,7 +300,7 @@ export default function Orders() {
         }
         actions={
           <>
-            <Btn variant="outline" onClick={exportOrders}>
+            <Btn variant="outline" {...blockedBy(!can('export') && 'Exporting needs the “export” capability. Ask a company admin to grant it.')} onClick={exportOrders}>
               Export
             </Btn>
             {mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn> : null}
@@ -313,6 +368,8 @@ export default function Orders() {
         numbered
         emptyText="No orders match this filter."
       />
+
+      <OrderPeek order={peeked} onClose={() => setView({ peek: '' })} onOpen={open} />
 
       <Note top={12}>
         A red ring on an avatar means the same person is set to both type and QC that order —{' '}

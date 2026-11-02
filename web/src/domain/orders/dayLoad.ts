@@ -92,11 +92,11 @@ export const useQueue = (person: Pick<Person, 'id'>): DayItem[] => {
 export const inArrivalOrder = (items: readonly DayItem[]): DayItem[] =>
   [...items].sort((a, b) => iso(a.o.recv).localeCompare(iso(b.o.recv)) || a.hr - b.hr)
 
-export function nextInQueue(person: Loaded, orderId: string, orders: readonly EditedOrder[] = allOrders()): EditedOrder | null {
-  const day = inArrivalOrder(dayLoadOf(person, orders).items)
+export function nextInQueue(queue: readonly DayItem[], orderId: string): EditedOrder | null {
+  const line = inArrivalOrder(queue)
   const waiting = (i: DayItem) => !i.fin && i.o.id !== orderId
-  const after = day.slice(day.findLastIndex((i) => i.o.id === orderId) + 1)
-  return (after.find(waiting) ?? day.find(waiting))?.o ?? null
+  const after = line.slice(line.findLastIndex((i) => i.o.id === orderId) + 1)
+  return (after.find(waiting) ?? line.find(waiting))?.o ?? null
 }
 
 const dayLoadsOf = (people: readonly Loaded[], orders: readonly EditedOrder[] = allOrders()): Record<string, DayLoad> =>

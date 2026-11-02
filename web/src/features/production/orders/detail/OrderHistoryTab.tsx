@@ -1,7 +1,8 @@
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { fmtDT, TZ } from '@/shared/lib/format'
+import { Zone } from '@/shared/ui/Zone'
 import type { HistoryRow } from './orderDetail'
 import { Note } from '@/shared/ui/Layout'
 
@@ -11,23 +12,24 @@ export function OrderHistoryTab({ rows, server = false, problem = null }: { rows
       <Card>
         <CardHead title="Activity log" actions={<Chip kind="v">Append-only</Chip>} />
         {problem ? <Note margin="12px">{problem}</Note> : null}
-        <Rows bare>
+        <List>
           {rows.map(([at, what, by, detail], i) => (
-            <div className="rw" key={i}>
-              <span className="gr">·</span>
-              <span>
-                <b>{what}</b>
-                <div className="sd">{detail}</div>
-              </span>
-              <span className="text-right">
-                <div className="mono gr text-label">
-                  {fmtDT(at)} {TZ}
-                </div>
-                <div className="sd">{by}</div>
-              </span>
-            </div>
+            <ListItem
+              key={i}
+              icon="·"
+              title={what}
+              detail={detail}
+              right={
+                <span className="text-right">
+                  <span className="block font-mono tabular-nums text-label">
+                    {fmtDT(at)} <Zone z={TZ} />
+                  </span>
+                  <small>{by}</small>
+                </span>
+              }
+            />
           ))}
-        </Rows>
+        </List>
       </Card>
       <Note top={12}>
         {server

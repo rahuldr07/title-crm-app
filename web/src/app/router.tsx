@@ -49,7 +49,7 @@ const routeTree = rootRoute.addChildren([
     path: '/orders',
     validateSearch: (s: Record<string, unknown>): OrdersView =>
       Object.fromEntries(
-        (['pill', 'pr', 'cl', 'dept', 'staff', 'due', 'stage', 'q'] as const)
+        (['pill', 'pr', 'cl', 'dept', 'staff', 'due', 'stage', 'q', 'co', 'dw', 'own', 'peek'] as const)
           .filter((k) => typeof s[k] === 'string' && s[k] !== 'all')
           .map((k) => [k, s[k]]),
       ) as OrdersView,
@@ -66,6 +66,8 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/orders/$orderId',
     remountDeps: ({ params }) => params.orderId,
+    validateSearch: (s: Record<string, unknown>): { tab?: string } =>
+      typeof s.tab === 'string' ? { tab: s.tab } : {},
     component: page(() => import('@/features/production/orders/detail/OrderDetailPage')),
   }),
   screen('/mywork', () => import('@/features/production/my-work/MyWorkPage')),
@@ -82,8 +84,10 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/commitment',
-    validateSearch: (s: Record<string, unknown>): { order?: string } =>
-      typeof s.order === 'string' ? { order: s.order } : {},
+    validateSearch: (s: Record<string, unknown>): { order?: string; tab?: string } => ({
+      ...(typeof s.order === 'string' ? { order: s.order } : {}),
+      ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
+    }),
     component: page(() => import('@/features/production/commitment/CommitmentReportPage')),
   }),
 

@@ -94,12 +94,15 @@ const staff = async () => {
   const tabs = page.getByRole('main').getByRole('tab')
   await tabs.first().waitFor({ timeout: 10_000 })
   await page.keyboard.press('f')
-  const refused = page.getByRole('dialog').filter({ hasText: 'is not finished yet' })
+  const finishing = page.getByRole('dialog', { name: /^Finish .+ on / })
+  await finishing.waitFor({ timeout: 5_000 })
+  report(true, 'f asks before it finishes the stage')
+  await finishing.getByRole('button', { name: /^Finish [^?]+$/ }).click()
   await expect(
-    'f finishes the stage, or says why it cannot',
-    async () => (await page.getByText(/ finished — /).count()) > 0 || (await refused.count()) > 0,
+    'confirming finishes the stage, or says why it cannot',
+    async () => (await page.getByText(/ finished$/).count()) > 0 || (await finishing.getByRole('alert').count()) > 0,
   )
-  if (await refused.count()) await refused.getByRole('button', { name: 'OK' }).click()
+  if (await finishing.count()) await finishing.getByRole('button', { name: 'Not yet' }).click()
   const n = await tabs.count()
   report(n > 1, `the order shows its tabs (${n})`)
   for (let i = 0; i < n; i++) {
@@ -111,6 +114,7 @@ const staff = async () => {
         (await tabs.nth(i).getAttribute('aria-selected')) === 'true' &&
         (await page.getByRole('tabpanel').innerText()).trim().length > 0,
     )
+    if (i > 0) await expect(`and the ${name} tab is in the address`, async () => new URL(page.url()).searchParams.get('tab') === name)
     await noDollar(page, `the order's ${name} tab`)
   }
   await page.context().close()
@@ -336,6 +340,12 @@ const admin = async () => {
         await page.getByRole('main').getByRole('row', { name: `Open order ${number}`, exact: true }).innerText({ timeout: 500 }),
       ),
   )
+
+  await page.getByRole('main').getByRole('button', { name: `Peek at order ${number}` }).click()
+  const peek = page.getByRole('dialog')
+  await expect('the order number opens a peek with the address', async () => (await peek.innerText()).includes('12 Journey St'))
+  await peek.getByRole('button', { name: 'Open the order' }).click()
+  await expect('and Open the order lands on the page', async () => new URL(page.url()).pathname === `/orders/${number}`)
 
   console.log('\nmissing records')
   for (const [path, what] of [

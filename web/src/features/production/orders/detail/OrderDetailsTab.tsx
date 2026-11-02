@@ -5,7 +5,7 @@ import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { LinkButton } from '@/shared/ui/Button'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import type { Go } from '@/shared/hooks/useGo'
 import { useBook, useProducts } from '@/domain/clients/clientBook'
 import type { EditedOrder, OrderEdits, OrderParties } from '@/domain/orders/orders'
@@ -39,7 +39,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
   const products = useProducts()
   const book = useBook()
   const serverProduct = srv ? book.products.find((p) => p.id === srv.productId) : undefined
-  const absent = <span className="gr">not on the server yet</span>
+  const absent = <span className="tf-muted">not on the server yet</span>
   const statuses = useStatuses()
   const stageName = useStageName()
   return (
@@ -54,7 +54,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
         <Fields>
           <Field label="Order no" as="text">
             <ReadOnly>
-              <span className="mono">{o.id}</span>
+              <span className="font-mono tabular-nums">{o.id}</span>
             </ReadOnly>
           </Field>
           {srv ? (
@@ -94,7 +94,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           {pricing && srv ? (
             <Field label="Fee" as="text">
               <ReadOnly>
-                <span className="mono">{srv.feeText === null ? 'not priced' : usd(srv.feeText)}</span>
+                <span className="font-mono tabular-nums">{srv.feeText === null ? 'not priced' : usd(srv.feeText)}</span>
               </ReadOnly>
             </Field>
           ) : null}
@@ -198,7 +198,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
         <Fields>
           <Field label="Received" as="text">
             <ReadOnly>
-              <span className="mono">
+              <span className="font-mono tabular-nums">
                 {fmtDT(o.recv)} {TZ}
               </span>
             </ReadOnly>
@@ -212,14 +212,14 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           </Field>
           <Field label="Due" as="text">
             <ReadOnly>
-              <span className="mono" style={{ color: o.due < now() ? 'var(--bad)' : 'var(--foreground)' }}>
+              <span className={cx('font-mono tabular-nums', o.due < now() && 'text-bad')}>
                 {fmtDT(o.due)} {TZ}
               </span>
             </ReadOnly>
           </Field>
           <Field label="Local time" as="text">
             <ReadOnly>
-              <span className="mono">
+              <span className="font-mono tabular-nums">
                 {srv ? `${istText(srv.dueIso)} ${TZ2}` : `${fmtDT(toIst(o.due))} ${TZ2}`}
               </span>
             </ReadOnly>
@@ -239,24 +239,17 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           <Note margin="6px 0 14px">
             The latest each stage can finish and still leave the rest of the pipeline its time, worked out by the server from the company’s stage budgets and calendar.
           </Note>
-          <Rows bare>
+          <List>
             {srv.stages.map((r) => (
-              <div className="rw" key={r.stage}>
-                <span className={cx(r.status === 'finished' ? 'ok' : 'gr', 'text-lead')}>{r.status === 'finished' ? '✓' : '·'}</span>
-                <span>
-                  <b>{stageName(r.name)}</b>
-                  <div className="sd">
-                    {r.status === 'finished'
-                      ? 'done'
-                      : r.checkpoint
-                        ? `by ${fmtDT(r.checkpoint)} ${TZ}`
-                        : 'no checkpoint'}
-                  </div>
-                </span>
-                <span className="mono gr text-label">{r.status.replace('_', ' ')}</span>
-              </div>
+              <ListItem
+                key={r.stage}
+                icon={<span className={cx(r.status === 'finished' && 'text-ok', 'text-lead')}>{r.status === 'finished' ? '✓' : '·'}</span>}
+                title={stageName(r.name)}
+                detail={r.status === 'finished' ? 'done' : r.checkpoint ? `by ${fmtDT(r.checkpoint)} ${TZ}` : 'no checkpoint'}
+                right={<span className="font-mono tabular-nums text-label">{r.status.replace('_', ' ')}</span>}
+              />
             ))}
-          </Rows>
+          </List>
         </Card>
       ) : (
       <Card padded top={16}>
@@ -293,45 +286,39 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           </Banner>
         ) : null}
 
-        <Rows bare>
+        <List>
           {plan.rows.map((r) => (
-            <div className="rw" key={r.stage}>
-              <span
-                className={cx(r.done ? 'ok' : r.behind ? 'bad' : r.current ? 'warn' : 'gr', 'text-lead')}
-              >
-                {r.done ? '✓' : r.behind ? '⚑' : r.current ? '◷' : '·'}
-              </span>
-              <span>
-                <b>{stageName(r.stage)}</b>
-                <div className="sd">
-                  {r.done
-                    ? 'done'
-                    : r.behind
-                      ? `overdue — should have finished by ${fmtDT(r.at)} ${TZ}`
-                      : r.current
-                        ? `in progress — due by ${fmtDT(r.at)} ${TZ}`
-                        : `by ${fmtDT(r.at)} ${TZ}`}
-                </div>
-              </span>
-              <span className="mono gr text-label">
-                {r.pct}% · {hh(r.hours)}
-              </span>
-            </div>
+            <ListItem
+              key={r.stage}
+              icon={
+                <span className={cx(r.done ? 'text-ok' : r.behind ? 'text-bad' : r.current ? 'text-warn' : '', 'text-lead')}>
+                  {r.done ? '✓' : r.behind ? '⚑' : r.current ? '◷' : '·'}
+                </span>
+              }
+              title={stageName(r.stage)}
+              detail={
+                r.done
+                  ? 'done'
+                  : r.behind
+                    ? `overdue — should have finished by ${fmtDT(r.at)} ${TZ}`
+                    : r.current
+                      ? `in progress — due by ${fmtDT(r.at)} ${TZ}`
+                      : `by ${fmtDT(r.at)} ${TZ}`
+              }
+              right={
+                <span className="font-mono tabular-nums text-label">
+                  {r.pct}% · {hh(r.hours)}
+                </span>
+              }
+            />
           ))}
-          <div className="rw">
-            <span className="gr">·</span>
-            <span>
-              <b className="gr">Buffer</b>
-              <div className="sd">
-                {hh((plan.slaH * plan.buffer) / 100)} of slack before the client deadline at{' '}
-                {fmtDT(o.due)} {TZ}
-              </div>
-            </span>
-            <span className="mono gr text-label">
-              {plan.buffer}%
-            </span>
-          </div>
-        </Rows>
+          <ListItem
+            icon="·"
+            title="Buffer"
+            detail={`${hh((plan.slaH * plan.buffer) / 100)} of slack before the client deadline at ${fmtDT(o.due)} ${TZ}`}
+            right={<span className="font-mono tabular-nums text-label">{plan.buffer}%</span>}
+          />
+        </List>
 
         <Note top={12}>
           Set under{' '}

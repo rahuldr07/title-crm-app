@@ -30,21 +30,16 @@ export function useServerMoves(held: EditedOrder | undefined) {
   const needsReason = (key: string): boolean => wireStatuses.some((x) => statusKey(x.code) === key && x.needs_reason)
   const choices = (keys: readonly string[]) => keys.map((k) => ({ key: k, name: name(k), needsReason: needsReason(k) }))
 
-  const settle = (failure: Failure | null): string | null => {
-    if (!failure) return null
-    if (failure.stale) {
+  const run = async (order: string, work: () => Promise<{ failure: Failure | null }>, done: string): Promise<string | null> => {
+    const out = await work()
+    if (out.failure?.stale) {
       closeModal()
-      toast(failure.message)
+      toast({ title: 'Someone else changed this order', rec: order, text: out.failure.message, tone: 'warn' })
       return null
     }
-    return failure.message
-  }
-
-  const run = async (work: () => Promise<{ failure: Failure | null }>, done: string): Promise<string | null> => {
-    const out = await work()
-    if (out.failure) return settle(out.failure)
+    if (out.failure) return out.failure.message
     closeModal()
-    toast(done)
+    toast({ title: done, rec: order })
     return null
   }
 
@@ -63,7 +58,7 @@ export function useServerMoves(held: EditedOrder | undefined) {
           order: o.id,
           choices: choices(serverMoves),
           onCancel: closeModal,
-          onSubmit: (to, reason, why) => run(() => writes.move(o, to, reason, why), `${o.id} moved to ${name(to)}`),
+          onSubmit: (to, reason, why) => run(o.id, () => writes.move(o, to, reason, why), `Moved to ${name(to)}`),
         }),
       })
     },
@@ -76,7 +71,7 @@ export function useServerMoves(held: EditedOrder | undefined) {
           verb: 'Cancel order',
           hint: 'A cancelled order is closed. The reason is kept in its history.',
           onCancel: closeModal,
-          onSubmit: (_to, reason, why) => run(() => writes.cancel(o, reason, why), `${o.id} cancelled`),
+          onSubmit: (_to, reason, why) => run(o.id, () => writes.cancel(o, reason, why), 'Order cancelled'),
         }),
       })
     },
@@ -90,7 +85,7 @@ export function useServerMoves(held: EditedOrder | undefined) {
           hint: 'A sent order goes back into the pipeline. The reason is kept in its history.',
           choices: choices(reopenTargets(wireStatuses).map((x) => statusKey(x.code))),
           onCancel: closeModal,
-          onSubmit: (to, reason, why) => run(() => writes.reopen(o, reason, to, why), `${o.id} reopened`),
+          onSubmit: (to, reason, why) => run(o.id, () => writes.reopen(o, reason, to, why), 'Order reopened'),
         }),
       })
     },

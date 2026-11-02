@@ -31,7 +31,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
         View
       </Btn>
     ) : (
-      <span className="gr text-small">
+      <span className="tf-muted text-small">
         no image
       </span>
     ),
@@ -44,7 +44,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
         ? { v: 'Needs review', chip: 'r' as const }
         : {
             raw: (
-              <span className="gr text-small">
+              <span className="tf-muted text-small">
                 —
               </span>
             ),

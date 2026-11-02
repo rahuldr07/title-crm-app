@@ -140,7 +140,7 @@ function NewOrder() {
               .then(async (out) => {
                 if (out.failure) return alert.fail(out.failure.message)
                 const number = out.number ?? ''
-                toast(`${number || 'The order'} taken — the server set the due date to ${out.due ? fmtDT(etWall(out.due)) : ''} ${TZ}`)
+                toast({ title: 'Order taken', ...(number ? { rec: number } : {}), text: `The server set the due date to ${out.due ? fmtDT(etWall(out.due)) : ''} ${TZ}.` })
                 if (number) await waitForOrder(number)
                 navigate({ to: '/orders/$orderId', params: { orderId: number } })
               })
@@ -149,7 +149,7 @@ function NewOrder() {
           const id = nextOrderId()
           const refused = addOrder(me, orderFromDraft(d, { id, due: due.at, fee, recv: now() }))
           if (refused) return alert.fail(refused)
-          toast(`${id} taken — due ${fmtDT(due.at)} ${TZ}`)
+          toast({ title: 'Order taken', rec: id, text: `Due ${fmtDT(due.at)} ${TZ}.` })
           navigate({ to: '/orders/$orderId', params: { orderId: id } })
         }}
       >
@@ -166,7 +166,7 @@ function NewOrder() {
               duplicate.</Banner>
         ) : null}
 
-        <div className="two">
+        <div className="grid items-start gap-5 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
           <NewOrderForm clients={clients} pricing={pricing} server={server} />
           <NewOrderAside
             f={f}

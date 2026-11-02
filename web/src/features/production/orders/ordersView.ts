@@ -7,11 +7,15 @@ export type OrdersView = {
   due?: string
   stage?: string
   q?: string
+  co?: string
+  dw?: string
+  own?: string
+  peek?: string
 }
 
 let last: OrdersView = {}
 
-export const rememberOrdersView = (view: OrdersView): void => {
+export const rememberOrdersView = ({ peek: _open, ...view }: OrdersView): void => {
   last = view
 }
 

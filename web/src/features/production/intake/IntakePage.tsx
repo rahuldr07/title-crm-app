@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
@@ -9,6 +9,7 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
+import { blockedBy } from '@/shared/lib/buttonProps'
 import { MAILBOX, MAIL_STATE } from '@/data/intake'
 import { now } from '@/shared/lib/clock'
 import { TZ, fmtDT } from '@/shared/lib/format'
@@ -18,13 +19,13 @@ import { Inline } from '@/shared/ui/Layout'
 const mailboxAddress = (tenantName: string) =>
   `orders@${tenantName.toLowerCase().replace(/[^a-z]/g, '')}.titlecrm.com`
 
-function MailCard({ m }: { m: MailItem }) {
-  const navigate = useGo()
-  const { toast } = useUi()
-  const [label, kind] = MAIL_STATE[m.st]
+type Handled = 'kept' | 'dismissed'
 
-  const keep = () => toast('Kept as a duplicate — no order created')
-  const dismiss = () => toast('Dismissed — it stays in the mailbox, not in the queue')
+const orderNoOf = (m: MailItem): string => m.x.find(([k]) => k === 'Order no')?.[1] ?? m.s
+
+function MailCard({ m, kept, onHandle }: { m: MailItem; kept: boolean; onHandle: (how: Handled) => void }) {
+  const navigate = useGo()
+  const [label, kind] = kept ? (['Kept as a duplicate', 'n'] as const) : MAIL_STATE[m.st]
 
   return (
     <Card bottom={13}>
@@ -32,7 +33,7 @@ function MailCard({ m }: { m: MailItem }) {
         title={
           <div>
             <h2 className="text-lead m-0">{m.s}</h2>
-            <div className="gr text-small mt-0.5">
+            <div className="tf-muted text-small mt-0.5">
               {m.f} · {fmtDT(m.t)} {TZ}
             </div>
           </div>
@@ -77,14 +78,14 @@ function MailCard({ m }: { m: MailItem }) {
               variant="outline"
               onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: m.match! } })}
             >
-              Attach to {m.match}
+              Open {m.match}
             </Btn>
-          ) : (
-            <Btn variant="outline" onClick={keep}>
+          ) : kept ? null : (
+            <Btn variant="outline" onClick={() => onHandle('kept')}>
               Keep as duplicate
             </Btn>
           )}
-          <Btn variant="outline" onClick={dismiss}>
+          <Btn variant="outline" onClick={() => onHandle('dismissed')}>
             Dismiss
           </Btn>
         </Inline>
@@ -94,9 +95,30 @@ function MailCard({ m }: { m: MailItem }) {
 }
 
 function Intake() {
-  const { tenant } = useSession()
+  const { tenant, can } = useSession()
   const navigate = useGo()
-  const mails = useMemo(() => MAILBOX(now()), [])
+  const { toast } = useUi()
+  const inbox = useMemo(() => MAILBOX(now()), [])
+  const [handled, setHandled] = useState<Record<string, Handled>>({})
+  const mails = inbox.filter((m) => handled[m.s] !== 'dismissed')
+
+  const handle = (m: MailItem, how: Handled) => {
+    setHandled((h) => ({ ...h, [m.s]: how }))
+    toast({
+      title: how === 'kept' ? 'Kept as a duplicate' : 'Dismissed',
+      rec: orderNoOf(m),
+      text: how === 'kept' ? 'No order was created.' : 'It stays in the mailbox, not in the queue.',
+      action: {
+        label: 'Undo',
+        undo: true,
+        on: () =>
+          setHandled((h) => {
+            const { [m.s]: _undone, ...rest } = h
+            return rest
+          }),
+      },
+    })
+  }
 
   return (
     <>
@@ -105,7 +127,11 @@ function Intake() {
         sub={`Mail arriving at ${mailboxAddress(tenant.name)}`}
         actions={
           <>
-            <Btn variant="outline" onClick={() => navigate({ to: '/integ' })}>
+            <Btn
+              variant="outline"
+              {...blockedBy(!can('config') && 'Mailbox settings need the “config” capability. Ask a company admin to grant it.')}
+              onClick={() => navigate({ to: '/integ' })}
+            >
               Mailbox settings
             </Btn>
             <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ Manual order</Btn>
@@ -120,7 +146,7 @@ function Intake() {
           </div></Banner>
 
       {mails.length ? (
-        mails.map((m) => <MailCard key={m.s} m={m} />)
+        mails.map((m) => <MailCard key={m.s} m={m} kept={handled[m.s] === 'kept'} onHandle={(how) => handle(m, how)} />)
       ) : (
         <Card>
           <Empty icon="✓" action={<Btn size="sm" onClick={() => navigate({ to: '/orders/new' })}>Manual order</Btn>}>

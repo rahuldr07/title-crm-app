@@ -2,8 +2,9 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { Btn } from '@/shared/ui/Button'
 import { Textarea } from '@/shared/ui/Controls'
 import { Card, CardHead } from '@/shared/ui/Card'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { fmtDT, TZ } from '@/shared/lib/format'
+import { Zone } from '@/shared/ui/Zone'
 import type { OrderNote } from './orderDetail'
 import { Note } from '@/shared/ui/Layout'
 import { blockedBy } from '@/shared/lib/buttonProps'
@@ -20,7 +21,7 @@ export function OrderNotesTab({ note, notes, onNote, onPost, locked }: Props) {
   return (
     <Card>
       <CardHead title="Internal notes" />
-      <div className="cb">
+      <div className="p-4">
         <Textarea
           label="Add a note"
           rows={3}
@@ -36,28 +37,22 @@ export function OrderNotesTab({ note, notes, onNote, onPost, locked }: Props) {
           </Btn>
         </div>
       </div>
-      <Rows bare>
-        {!notes.length ? (
-          <div className="rw">
-            <span className="gr">·</span>
-            <span className="gr">No notes on this order yet.</span>
-          </div>
-        ) : null}
+      <List>
+        {!notes.length ? <ListItem icon="·" title="No notes on this order yet." /> : null}
         {notes.map((n) => (
-          <div className="rw" key={n.id}>
-            <span>
-              <Avatar name={n.by} />
-            </span>
-            <span>
-              <b>{n.by}</b>
-              <div className={`sd${n.defect ? ' bad' : ''}`}>{n.text}</div>
-            </span>
-            <span className="gr mono text-label">
-              {fmtDT(n.at)} {TZ}
-            </span>
-          </div>
+          <ListItem
+            key={n.id}
+            icon={<Avatar name={n.by} />}
+            title={n.by}
+            detail={<span className={n.defect ? 'text-bad' : undefined}>{n.text}</span>}
+            right={
+              <span className="font-mono tabular-nums text-label">
+                {fmtDT(n.at)} <Zone z={TZ} />
+              </span>
+            }
+          />
         ))}
-      </Rows>
+      </List>
     </Card>
   )
 }

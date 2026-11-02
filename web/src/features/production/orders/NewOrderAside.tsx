@@ -1,6 +1,8 @@
 import { Fragment } from 'react'
 import { useStageName } from '@/domain/company/naming'
-import { Btn, LinkButton, Press } from '@/shared/ui/Button'
+import { Avatar } from '@/shared/ui/Avatar'
+import { Btn, LinkButton } from '@/shared/ui/Button'
+import { Zone } from '@/shared/ui/Zone'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import type { Go } from '@/shared/hooks/useGo'
@@ -11,7 +13,7 @@ import { divisorFor, isDefaultRule, minimumFor, type Due, type SlaRule, type Tie
 import { whoName } from '@/domain/people/roster'
 import { LSTATE } from '@/domain/counties/links'
 import { useCoverage } from '@/domain/counties/counties'
-import { fmtDT, initials, money, toIst, TZ, TZ2 } from '@/shared/lib/format'
+import { fmtDT, money, toIst } from '@/shared/lib/format'
 import { usd } from '@/domain/clients/clients.map'
 import type { PreviewView } from '@/domain/orders/orderPreview.map'
 import type { Draft } from './fromMail'
@@ -20,11 +22,11 @@ import { cx } from '@/shared/ui/style'
 
 const NO_LINK: CountyLink = { u: '', s: 'none' }
 
+const toneOf = (state: string): string => (state === 'none' || state === 'unchecked' ? 'text-warn' : 'text-bad')
+
 function AsideLabel({ children }: { children: string }) {
   return (
-    <div className="lb mt-5">
-      {children}
-    </div>
+    <div className="tf-eyebrow mb-2 mt-5">{children}</div>
   )
 }
 
@@ -76,14 +78,11 @@ export function NewOrderAside({
     <aside>
       <Card padded className="sticky top-19">
         <Label>Due</Label>
-        <div className="mono text-h3 font-semibold">
-          {fmtDT(shownDue)}{' '}
-          <span className="gr text-label">
-            {TZ}
-          </span>
+        <div className="font-mono tabular-nums text-h3 font-semibold">
+          {fmtDT(shownDue)} <Zone z="ET" />
         </div>
-        <div className="gr mono text-label mt-1">
-          {live ? live.dueIst : fmtDT(toIst(due.at))} {TZ2}
+        <div className="tf-muted font-mono tabular-nums text-label mt-1">
+          {live ? live.dueIst : fmtDT(toIst(due.at))} <Zone z="IST" />
         </div>
         {live ? (
           <Note size="label" top={8}>
@@ -106,7 +105,7 @@ export function NewOrderAside({
           </Note>
         ) : null}
         {server && liveState === 'failed' ? (
-          <p className="bad text-label mt-1.5" role="status">
+          <p className="text-bad text-label mt-1.5" role="status">
             {liveError ?? 'The server could not preview this order.'}
           </p>
         ) : null}
@@ -120,17 +119,17 @@ export function NewOrderAside({
               </Chip>
             </Inline>
             {live.county.links.length === 0 ? (
-              <p className="warn text-label mt-1.5">No links on file for this county.</p>
+              <p className="text-warn text-label mt-1.5">No links on file for this county.</p>
             ) : null}
             {live.county.links.map((l) =>
               l.status === 'ok' ? null : (
-                <p key={l.kind} className={cx(l.status === 'none' || l.status === 'unchecked' ? 'warn' : 'bad', 'text-label mt-1.5')}>
+                <p key={l.kind} className={cx(toneOf(l.status), 'text-label mt-1.5')}>
                   {l.kind}: {LSTATE[l.status][0].toLowerCase()}
                 </p>
               ),
             )}
             {live.county.healthy ? (
-              <p className="ok text-label mt-1.5">All {live.county.links.length} links working.</p>
+              <p className="text-ok text-label mt-1.5">All {live.county.links.length} links working.</p>
             ) : (
               <Btn variant="outline" size="sm" className="mt-2" onClick={() => navigate({ to: '/linkcheck' })}>
                 Link monitor
@@ -154,7 +153,7 @@ export function NewOrderAside({
               return (
                 <p
                   key={t.k}
-                  className={cx(l.s === 'none' ? 'warn' : 'bad', 'text-label mt-1.5')}
+                  className={cx(toneOf(l.s), 'text-label mt-1.5')}
                 >
                   {t.n}: {LSTATE[l.s][0].toLowerCase()}
                   {l.err ? ` — ${l.err}` : ''}
@@ -162,7 +161,7 @@ export function NewOrderAside({
               )
             })}
             {linkTypes.every((t) => (county.links[t.k] ?? NO_LINK).s === 'ok') ? (
-              <p className="ok text-label mt-1.5">
+              <p className="text-ok text-label mt-1.5">
                 All four links working.
               </p>
             ) : (
@@ -202,12 +201,12 @@ export function NewOrderAside({
             <>
               {live.who.map((w) => (
                 <Inline key={w.stage} gap={8} className="py-1 px-0 text-small">
-                  <span className="gr w-20.5 flex-none">{w.stage}</span>
-                  {w.name ? <span>{w.name}</span> : <span className="bad">— {w.why ?? 'nobody can take it'}</span>}
+                  <span className="tf-muted w-20.5 flex-none">{w.stage}</span>
+                  {w.name ? <span>{w.name}</span> : <span className="text-bad">— {w.why ?? 'nobody can take it'}</span>}
                 </Inline>
               ))}
               {live.unplaced ? (
-                <p className="warn text-label mt-2">
+                <p className="text-warn text-label mt-2">
                   {live.unplaced} stage{live.unplaced === 1 ? '' : 's'} would land in the exception queue.
                 </p>
               ) : (
@@ -228,28 +227,22 @@ export function NewOrderAside({
               const who = a?.who
               return (
                 <Inline key={s} gap={8} className="py-1 px-0 text-small">
-                  <span className="gr w-20.5 flex-none">
+                  <span className="tf-muted w-20.5 flex-none">
                     {stageName(s)}
                   </span>
                   {who ? (
                     <>
-                      <Press
-                        className="ava size-5.5 text-mini"
-                        title="Open profile"
-                        onClick={() => openPerson(who)}
-                      >
-                        {initials(whoName(who))}
-                      </Press>
+                      <Avatar small name={whoName(who)} title="Open profile" onClick={() => openPerson(who)} />
                       <LinkButton onClick={() => openPerson(who)}>{whoName(who)}</LinkButton>
                     </>
                   ) : (
-                    <span className="bad">— {a?.err}</span>
+                    <span className="text-bad">— {a?.err}</span>
                   )}
                 </Inline>
               )
             })}
             {unplaced ? (
-              <p className="warn text-label mt-2">
+              <p className="text-warn text-label mt-2">
                 {unplaced} stage{unplaced === 1 ? '' : 's'} would land in the exception queue.
               </p>
             ) : (
@@ -268,7 +261,7 @@ export function NewOrderAside({
                 {live.lines.map((l) => (
                   <Fragment key={l.label}>
                     <dt className={l.label === 'Total' ? 'font-semibold' : undefined}>{l.label}</dt>
-                    <dd className={cx('mono', l.label === 'Total' && 'font-semibold')}>
+                    <dd className={cx('font-mono tabular-nums', l.label === 'Total' && 'font-semibold')}>
                       {l.label === 'Surcharge' || l.label.endsWith('surcharge') ? '+' : ''}
                       {usd(l.amount)}
                     </dd>
@@ -287,15 +280,15 @@ export function NewOrderAside({
             <AsideLabel>Price</AsideLabel>
             <dl className="tf-kv text-small">
               <dt>{productId}</dt>
-              <dd className="mono">{money(productFee)}</dd>
+              <dd className="font-mono tabular-nums">{money(productFee)}</dd>
               {tier.up ? (
                 <>
                   <dt>{tier.n}</dt>
-                  <dd className="mono">+{money(tier.up)}</dd>
+                  <dd className="font-mono tabular-nums">+{money(tier.up)}</dd>
                 </>
               ) : null}
               <dt className="font-semibold">Total</dt>
-              <dd className="mono font-semibold">
+              <dd className="font-mono tabular-nums font-semibold">
                 {money(fee)}
               </dd>
             </dl>
