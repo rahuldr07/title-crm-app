@@ -84,15 +84,15 @@ function House({ x, w, h, roof }: { x: number; w: number; h: number; roof: numbe
   const gap = (w - cols * ww) / (cols + 1)
   return (
     <g>
-      <rect x={x} y={top} width={w} height={h} fill="var(--si-wall)" />
-      <rect x={x} y={top} width={w} height={h * 0.08} fill="var(--si-shade)" />
+      <rect x={x} y={top} width={w} height={h} fill="var(--muted)" />
+      <rect x={x} y={top} width={w} height={h * 0.08} fill="var(--border)" />
       <polygon
         points={`${x - eave},${top + 2} ${x + w / 2},${top - roof} ${x + w + eave},${top + 2}`}
-        fill="var(--si-roof)"
+        fill="var(--sidebar-accent)"
       />
       <polygon
         points={`${x + w / 2},${top - roof} ${x + w + eave},${top + 2} ${x + w / 2 + 6},${top + 2}`}
-        fill="var(--si-roof2)"
+        fill="var(--sidebar)"
       />
       {Array.from({ length: cols }, (_, i) =>
         [0.22, 0.55].map((r) => (
@@ -103,18 +103,18 @@ function House({ x, w, h, roof }: { x: number; w: number; h: number; roof: numbe
             width={ww}
             height={h * 0.2}
             rx={1.5}
-            fill="var(--si-glass)"
+            fill="var(--sidebar-primary)"
           />
         )),
       )}
-      <rect x={x + w / 2 - w * 0.06} y={GROUND - h * 0.3} width={w * 0.12} height={h * 0.3} fill="var(--si-door)" />
+      <rect x={x + w / 2 - w * 0.06} y={GROUND - h * 0.3} width={w * 0.12} height={h * 0.3} fill="var(--primary)" />
     </g>
   )
 }
 
 function Tree({ x, r }: { x: number; r: number }) {
   return (
-    <g fill="var(--si-tree)">
+    <g fill="var(--chart-2)">
       <circle cx={x} cy={GROUND - r * 1.6} r={r} />
       <circle cx={x - r * 0.7} cy={GROUND - r * 1.1} r={r * 0.8} />
       <circle cx={x + r * 0.7} cy={GROUND - r * 1.1} r={r * 0.8} />
@@ -134,8 +134,8 @@ export function Street() {
       <House x={490} w={118} h={80} roof={44} />
       <House x={632} w={92} h={62} roof={34} />
       <House x={742} w={70} h={48} roof={26} />
-      <rect x="0" y={GROUND} width="800" height={360 - GROUND} fill="var(--si-lawn)" />
-      <rect x="0" y={GROUND} width="800" height="5" fill="var(--si-kerb)" />
+      <rect x="0" y={GROUND} width="800" height={360 - GROUND} fill="var(--tone-success-fill)" />
+      <rect x="0" y={GROUND} width="800" height="5" fill="var(--border)" />
     </svg>
   )
 }

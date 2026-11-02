@@ -8,7 +8,10 @@ import { ROUTE_LABEL } from '@/shared/lib/navMenu'
 import { useNotifications } from './useNotifications'
 import { bellLabel } from '@/domain/notifications/notifications.map'
 import { SIDENAV_ID, type Drawer } from './drawer'
-import { Btn, IconButton } from '@/shared/ui/Button'
+import { Btn, IconButton, Press } from '@/shared/ui/Button'
+import { Peek } from '@/shared/ui/Peek'
+import { Zone } from '@/shared/ui/Zone'
+import { Icon } from './navIcons'
 
 export function TopBar({
   current,
@@ -16,18 +19,21 @@ export function TopBar({
   burger,
   onToggle,
   onSearch,
+  notices,
+  onNotices,
 }: {
   current: string
   drawer: Drawer
   burger: RefObject<HTMLButtonElement | null>
   onToggle: () => void
   onSearch: () => void
+  notices: boolean
+  onNotices: (open: boolean) => void
 }) {
   const { me, tenant, theme, toggleTheme, roleLabel, can } = useSession()
   const navigate = useGo()
-  const { list, unread, open: openAlerts } = useNotifications()
+  const { list, unread, body } = useNotifications(() => onNotices(false))
 
-  const worst = list.some((a) => a.sev === 'bad') ? 'var(--bad)' : 'var(--warn)'
   const label = ROUTE_LABEL[current]
   const crumb = label ? `${tenant.name} · ${label}` : tenant.name
 
@@ -37,96 +43,92 @@ export function TopBar({
   const atTarget = target === `/${current}`
 
   return (
-    <header className="top">
-      <IconButton
-        size="icon"
-        className="ic burger"
-        ref={burger}
-        label={drawer.burgerLabel}
-        aria-expanded={drawer.open}
-        aria-controls={SIDENAV_ID}
-        onClick={onToggle}
-      >
-        ☰
-      </IconButton>
+    <header className="tf-topbar">
+      {drawer.offCanvas ? (
+        <IconButton
+          size="icon"
+          ref={burger}
+          label={drawer.burgerLabel}
+          aria-expanded={drawer.open}
+          aria-controls={SIDENAV_ID}
+          onClick={onToggle}
+        >
+          <Icon name="menu" />
+        </IconButton>
+      ) : null}
 
       {atTarget ? null : (
         <Btn
           variant="outline"
           size="sm"
-          className="backbtn"
           aria-label={`Back to ${targetLabel}`}
           title={`Back to ${targetLabel}`}
           onClick={() => navigate({ to: target })}
         >
-          ←<span className="lbl">{hasDash ? 'Dashboard' : 'My work'}</span>
+          ←<span className="max-[820px]:hidden">{hasDash ? 'Dashboard' : 'My work'}</span>
         </Btn>
       )}
 
-      <span className="gr crumb text-small" title={crumb}>
-        {crumb}
+      <span className="tf-crumb" title={crumb}>
+        {label ? (
+          <>
+            {tenant.name} · <b>{label}</b>
+          </>
+        ) : (
+          tenant.name
+        )}
       </span>
 
-      <div className="clock whitespace-nowrap">
+      <span className="tf-clock max-[820px]:hidden">
         <b>
-          {fmtTime(now())} {TZ}
+          {fmtTime(now())} <Zone z={TZ} />
         </b>{' '}
-        <span>
-          · {fmtTime(toIst(now()))} {TZ2}
-        </span>
-      </div>
+        · {fmtTime(toIst(now()))} <Zone z={TZ2} />
+      </span>
 
       <Btn
         variant="outline"
-        size="sm"
-        className="flex-none"
+        className="tf-topbar__search"
         aria-label="Search"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={onSearch}
       >
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-          <circle cx="6" cy="6" r="4.5" />
-          <path d="m9.5 9.5 3.5 3.5" />
-        </svg>
+        <Icon name="search" />
         <span className="max-[820px]:hidden">Search</span>
-        <kbd className="rounded-sm border border-hair px-1 font-mono text-mini font-medium max-[820px]:hidden pointer-coarse:hidden" aria-hidden>
+        <kbd className="tf-kbd max-[820px]:hidden pointer-coarse:hidden" aria-hidden>
           Ctrl K
         </kbd>
       </Btn>
 
-      <IconButton
-        size="icon"
-        className="ic"
-        label={bellLabel(unread, list.length)}
-        onClick={openAlerts}
-      >
-        🔔
-        {list.length || unread ? <span className="dot" style={{ background: worst }} /> : null}
+      <IconButton size="icon" label={bellLabel(unread, list.length)} onClick={() => onNotices(true)}>
+        <Icon name="bell" />
+        {list.length || unread ? <span className="tf-dot" data-tone={list.some((a) => a.sev === 'bad') ? 'danger' : 'warning'} /> : null}
       </IconButton>
 
       <IconButton
         size="icon"
-        className="ic"
         label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         aria-pressed={theme === 'dark'}
         onClick={toggleTheme}
       >
-        ◐
+        <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
       </IconButton>
 
-      <IconButton
-        className="who h-auto"
+      <Press
+        className="tf-who"
         label={DEMO_IDENTITY ? 'Account — switch who you are signed in as' : 'Account'}
         onClick={() => navigate({ to: '/signin' })}
       >
-        <span className="ava w-6.5 h-6.5 text-mini">
-          {initials(me.n)}
-        </span>
-        <span className="who-id">
+        <span className="tf-avatar tf-avatar--brand tf-avatar--sm">{initials(me.n)}</span>
+        <span className="tf-who__id max-[820px]:hidden">
           <b>{me.n}</b>
-          <span className="gr">{roleLabel}</span>
+          <small>{roleLabel}</small>
         </span>
-      </IconButton>
+      </Press>
+
+      <Peek title="Notifications" eyebrow="Inbox" open={notices} onOpenChange={onNotices}>
+        {body}
+      </Peek>
     </header>
   )
 }

@@ -1,5 +1,4 @@
 import { useGo } from '@/shared/hooks/useGo'
-import { useUi } from '@/shared/ui/UiProvider'
 import { useCoverage } from '@/domain/counties/counties'
 import { useDepartments } from '@/domain/company/departments'
 import { useStaff } from '@/domain/people/roster'
@@ -13,8 +12,7 @@ import { Note } from '@/shared/ui/Layout'
 import { cx } from '@/shared/ui/style'
 import { NoticePanel } from './NoticePanel'
 
-export function useNotifications() {
-  const { openModal, closeModal } = useUi()
+export function useNotifications(close: () => void) {
   const navigate = useGo()
   const { check } = useCoverage()
   useStaff()
@@ -26,42 +24,31 @@ export function useNotifications() {
   const unread = notices.server ? notices.unread : 0
 
   const go = (route: string) => {
-    closeModal()
+    close()
     navigate({ to: `/${route}` })
   }
 
-  const openSeed = () =>
-    openModal({
-      title: 'Notifications',
-      body: list.length ? (
-        <>
-          <Rows>
-            {list.map((a) => (
-              <Row
-                key={a.k}
-                icon={
-                  <span className={cx(a.sev === 'bad' ? 'bad' : 'warn', 'text-lead')}>
-                    {a.sev === 'bad' ? '⚑' : '◷'}
-                  </span>
-                }
-                title={a.t}
-                detail={a.d}
-                right={<span className="gr">→</span>}
-                onClick={() => go(a.go)}
-              />
-            ))}
-          </Rows>
-          <Note size="label" top={12}>
-            Going to {check.notify === 'admins' ? 'company admins' : check.notify}. Change who under
-            Link monitor.
-          </Note>
-        </>
-      ) : (
-        <Empty icon="✓">Nothing needs your attention.</Empty>
-      ),
-    })
+  const seed = list.length ? (
+    <>
+      <Rows>
+        {list.map((a) => (
+          <Row
+            key={a.k}
+            icon={<span className={cx(a.sev === 'bad' ? 'bad' : 'warn', 'text-lead')}>{a.sev === 'bad' ? '⚑' : '◷'}</span>}
+            title={a.t}
+            detail={a.d}
+            right={<span className="gr">→</span>}
+            onClick={() => go(a.go)}
+          />
+        ))}
+      </Rows>
+      <Note size="label" top={12}>
+        Going to {check.notify === 'admins' ? 'company admins' : check.notify}. Change who under Link monitor.
+      </Note>
+    </>
+  ) : (
+    <Empty icon="✓">Nothing needs your attention.</Empty>
+  )
 
-  const openServer = () => openModal({ title: 'Notifications', body: <NoticePanel alerts={list} go={go} /> })
-
-  return { list, unread, open: notices.server ? openServer : openSeed }
+  return { list, unread, body: notices.server ? <NoticePanel alerts={list} go={go} /> : seed }
 }

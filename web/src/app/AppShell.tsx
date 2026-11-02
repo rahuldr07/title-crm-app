@@ -110,6 +110,7 @@ export function AppShell() {
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)
+  const [notices, setNotices] = useState(false)
   const more = useRef<HTMLButtonElement | null>(null)
 
   const shown = useRef(pathname)
@@ -148,6 +149,7 @@ export function AppShell() {
     if (locked && !wasLocked.current) {
       closeAll()
       setPalette(false)
+      setNotices(false)
       setOpen(false)
     }
     wasLocked.current = locked
@@ -165,11 +167,11 @@ export function AppShell() {
       <ServerSync />
       <RequireAuth>
         {signedIn ? (
-          <div className="app">
+          <div className="tf-app">
             <div className="contents" inert={locked}>
             <Anchor
               href="#main"
-              className="skip"
+              className="tf-skip"
               onClick={(e) => {
                 e.preventDefault()
                 main.current?.focus()
@@ -193,7 +195,7 @@ export function AppShell() {
             ) : (
               side
             )}
-            <div className="main" inert={drawer.open}>
+            <div className="tf-main" inert={drawer.open}>
               <ImpersonationBanner />
               <TopBar
                 current={current}
@@ -201,9 +203,11 @@ export function AppShell() {
                 burger={burger}
                 onToggle={() => setOpen(!drawer.open)}
                 onSearch={() => setPalette(true)}
+                notices={notices && !locked}
+                onNotices={setNotices}
               />
               <main
-                className={bottomNav ? 'wrap anim pb-[calc(--spacing(27)+env(safe-area-inset-bottom))]' : 'wrap anim'}
+                className={bottomNav ? 'tf-content anim pb-[calc(--spacing(27)+env(safe-area-inset-bottom))]' : 'tf-content anim'}
                 id="main"
                 ref={main}
                 tabIndex={-1}
@@ -225,8 +229,8 @@ export function AppShell() {
             {locked ? <LockScreen /> : null}
           </div>
         ) : (
-          <div className="authshell">
-            <main className="wrap" id="main" ref={main} tabIndex={-1}>
+          <div className="tf-bare">
+            <main id="main" ref={main} tabIndex={-1}>
               <Outlet />
             </main>
           </div>

@@ -10,7 +10,7 @@ import { ArrowIcon, EyeIcon, LockIcon, MailIcon } from './SignInArt'
 import { sentence } from './signInFlow'
 import { PASSWORD_MIN, newPasswordSchema, recoverySchema, strengthOf, type LinkState } from './linkFlow'
 
-const box = 'h-12.5 border-(--si-line) bg-card px-12 py-0 focus:border-(--si-teal) focus:bg-card'
+const box = 'h-12.5 border-input bg-card px-12 py-0 focus:border-primary focus:bg-card'
 
 export function Badge({ children }: { children: ReactNode }) {
   return (

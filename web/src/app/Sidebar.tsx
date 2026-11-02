@@ -10,14 +10,14 @@ import { useLeadBook } from '@/domain/leads/leadBook'
 import { useWorkspaces } from '@/domain/company/company'
 import { Chip } from '@/shared/ui/Chip'
 import { Row, Rows } from '@/shared/ui/DetailList'
-import { pressable } from '@/shared/ui/pressable'
-import { IconButton } from '@/shared/ui/Button'
+import { IconButton, Press } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { navBadge } from './badges'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { navCountsFrom } from '@/domain/reports/reports.map'
 import { Note } from '@/shared/ui/Layout'
+import { Icon, RouteIcon } from './navIcons'
 
 export function Sidebar({
   current,
@@ -65,8 +65,8 @@ export function Sidebar({
               t.id === 'new' ? (
                 <Row
                   key={t.id}
-                  icon={<span className="br">＋</span>}
-                  title={<span className="br">Add a company</span>}
+                  icon={<span className="tf-avatar tf-avatar--sm">＋</span>}
+                  title="Add a company"
                   detail="Set up a new workspace"
                   onClick={() => {
                     closeModal()
@@ -76,7 +76,7 @@ export function Sidebar({
               ) : (
                 <Row
                   key={t.id}
-                  icon={<span className="ava">{initials(t.name)}</span>}
+                  icon={<span className="tf-avatar tf-avatar--brand tf-avatar--sm">{initials(t.name)}</span>}
                   title={t.name}
                   detail={t.plan}
                   right={t.id === tenant.id ? <Chip kind="b">Current</Chip> : null}
@@ -94,39 +94,41 @@ export function Sidebar({
     })
 
   return (
-    <aside className={drawer.offCanvas ? 'side relative transform-none' : 'side'} id={SIDENAV_ID}>
-      <div className="logo">
-        <i>◧</i> Title CRM
+    <aside className={`tf-sidebar ${drawer.offCanvas ? 'tf-sidebar--drawer' : 'tf-sidebar--rail'}`} id={SIDENAV_ID}>
+      <div className="tf-sidebar__top">
+        <div className="tf-sidebar__brand">
+          <span className="tf-sidebar__logo" aria-hidden>
+            T
+          </span>
+          <span className="tf-sidebar__name">Title CRM</span>
+        </div>
         {drawer.open ? (
-          <IconButton size="icon" className="navclose" label="Close navigation" onClick={onClose}>
-            ×
+          <IconButton size="icon" label="Close navigation" onClick={onClose}>
+            <Icon name="x" />
           </IconButton>
         ) : null}
       </div>
 
-      <div
-        className="tenant"
-        {...pressable(openTenantPicker)}
-      >
-        <span className="av">{initials(tenant.name)}</span>
-        <span className="nm">
+      <Press className="tf-sidebar__ws" label={`${tenant.name}, ${tenant.plan}. Switch company`} onClick={openTenantPicker}>
+        <span className="tf-avatar tf-avatar--brand tf-avatar--sm">{initials(tenant.name)}</span>
+        <span>
           <b>{tenant.name}</b>
-          <span className="whitespace-nowrap">{tenant.plan}</span>
+          <small>{tenant.plan}</small>
         </span>
-        <span className="cx">⇅</span>
-      </div>
+        <Icon name="down" />
+      </Press>
 
-      <nav>
+      <nav className="tf-sidebar__nav" aria-label="Main navigation">
         {groups.map((g) => (
           <div key={g.l}>
-            <div className="navlbl">{g.l}</div>
-            {g.t.map(([label, route, glyph]) => {
+            <div className="tf-sidebar__group">{g.l}</div>
+            {g.t.map(([label, route]) => {
               const badge = navBadge(route, counts)
               return (
                 <Anchor
                   key={route}
                   href={`/${route}`}
-                  className={route === current ? 'on' : ''}
+                  className="tf-nav-item"
                   aria-current={route === current ? 'page' : undefined}
                   onClick={(e) => {
                     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -134,10 +136,10 @@ export function Sidebar({
                     go(route)
                   }}
                 >
-                  <i>{glyph}</i>
-                  {label}
+                  <RouteIcon route={route} />
+                  <span>{label}</span>
                   {badge ? (
-                    <span className="bdg" style={badge.warn ? { background: 'var(--warn)' } : undefined}>
+                    <span className="tf-nav-item__badge" data-tone={badge.warn ? 'warning' : 'danger'}>
                       {badge.n}
                     </span>
                   ) : null}
@@ -148,14 +150,14 @@ export function Sidebar({
         ))}
       </nav>
 
-      <div className="me">
-        <span className="av">{initials(me.n)}</span>
+      <div className="tf-sidebar__me">
+        <span className="tf-avatar tf-avatar--brand">{initials(me.n)}</span>
         <span>
           <b>{me.n}</b>
-          <span>{roleLabel}</span>
+          <small>{roleLabel}</small>
         </span>
-        <IconButton size="icon" className="lo" label="Sign out" title="Sign out" onClick={() => go('signin')}>
-          ⏻
+        <IconButton size="icon" label="Sign out" onClick={() => go('signin')}>
+          <Icon name="logout" />
         </IconButton>
       </div>
     </aside>

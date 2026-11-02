@@ -44,6 +44,7 @@ is live.
 - 2 Nov: element sheet now has live filters (stage pipeline + facets + summary line), one listbox for dropdowns (search, groups, person load, multi-select, phone sheet), native-`<dialog>` dialogs (intent icon, type-to-confirm, reason gate, phone bottom sheet) and a Sonner-model toaster in the owner-picked Ink style (navy in both themes, glowing icon tile, record chip, Undo countdown ring, progress toasts, "+N more" pill, mini pill). In `web/` these map to Radix, `cmdk` and Sonner, already installed.
   tokens, components and an element sheet (every element with its rule, decisions N1–N8) for
   approval before the prototype screens are redone in navy.
+- 2 Nov: `web/` app shell and signed-out pages rebuilt in navy on `redesign-navy` (sidebar, top bar, bottom nav, notices as a right sheet, lock screen, sign-in; the `--si-*` sub-theme is gone). Screens follow one nav group at a time.
 
 ## Next
 

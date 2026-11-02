@@ -27,7 +27,7 @@ import { blockedBy } from '@/shared/lib/buttonProps'
 
 export type Values = { email: string; password: string; remember: boolean }
 
-const box = 'h-12.5 border-(--si-line) bg-card px-12 py-0 focus:border-(--si-teal) focus:bg-card'
+const box = 'h-12.5 border-input bg-card px-12 py-0 focus:border-primary focus:bg-card'
 
 const handled =
   <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
@@ -124,7 +124,7 @@ export function PasswordStep({
         </Field>
         <div className="si-row">
           <Field layout="wrap" className="si-check" label="Keep me signed in on this device" name="remember">
-            <Checkbox field className="data-[state=checked]:bg-(--si-teal)" />
+            <Checkbox field className="data-[state=checked]:bg-primary" />
           </Field>
           <Press className="si-link" onMouseDown={(event) => event.preventDefault()} onClick={() => go({ to: '/forgot-password' })}>
             Forgot password?

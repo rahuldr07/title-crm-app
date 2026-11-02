@@ -22,7 +22,7 @@ import { BackToSignIn, Badge, Checking, ExpiredCard, Finished, NewPasswordForm, 
 import { emailSchema, linkExpired, tokenFromHash, type LinkPurpose, type LinkState } from './linkFlow'
 import { sentence } from './signInFlow'
 
-const box = 'h-12.5 border-(--si-line) bg-card px-12 py-0 focus:border-(--si-teal) focus:bg-card'
+const box = 'h-12.5 border-input bg-card px-12 py-0 focus:border-primary focus:bg-card'
 
 function useLink(purpose: LinkPurpose) {
   const hash = useRouterState({ select: (s) => s.location.hash })

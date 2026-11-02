@@ -159,7 +159,7 @@ Spacing, radius and shadow each have one scale. Radii are four: `--r-sm` 5,
 defaults are reset so no other step exists). Shadows are three: `--sh1` for a
 card at rest, `--sh2` for anything raised over the page (menu, popover,
 tooltip, toast, dialog) and `--ring` for the focus halo (`shadow-sh1/sh2/ring`;
-the sign-in page points `--ring` at its own teal). A line drawn with
+the sign-in page uses the same navy tokens, with no sub-theme of its own). A line drawn with
 `box-shadow` — a spread with no blur, such as a hairline or a selected
 outline — is a border, not a shadow: it takes a colour token through `ring` /
 `inset-ring`. Spacing is Tailwind's scale in 2 px half-steps, no quarter steps.

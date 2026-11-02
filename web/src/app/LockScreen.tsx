@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { unlock } from '@/domain/auth/auth.api'
-import { Press } from '@/shared/ui/Button'
+import { Btn } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Controls'
 import { initials } from '@/shared/lib/format'
 import { AppError } from '@/shared/lib/errors'
@@ -40,25 +40,22 @@ export function LockScreen() {
   }
 
   return (
-    <div className="lk" role="dialog" aria-modal="true" aria-labelledby="lk-title">
+    <div className="tf-lock" role="dialog" aria-modal="true" aria-labelledby="lk-title">
       <form
-        className="lk-card"
+        className="tf-lock__card"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
           void submit()
         }}
       >
-        <span className="lk-ava" aria-hidden="true">
+        <span className="tf-avatar tf-avatar--brand tf-avatar--lg" aria-hidden="true">
           {name ? initials(name) : '⚿'}
         </span>
-        <h2 className="lk-title" id="lk-title">
-          {first ? `Welcome back, ${first}` : 'Welcome back'}
-        </h2>
-        <p className="lk-sub">You were away for a while, so we locked your session. Your work is still here.</p>
+        <h2 id="lk-title">{first ? `Welcome back, ${first}` : 'Welcome back'}</h2>
+        <p>You were away for a while, so we locked your session. Your work is still here.</p>
         <Input
           label="Password"
-          className="lk-inp"
           type="password"
           autoComplete="current-password"
           autoFocus
@@ -68,15 +65,15 @@ export function LockScreen() {
           {...(fault ? { 'aria-invalid': true } : {})}
         />
         {fault ? (
-          <p className="lk-fault" role="alert">
+          <p className="text-destructive-strong" role="alert">
             {fault}
           </p>
         ) : null}
-        <Press submit className="si-submit" label={busy ? 'Unlocking…' : 'Unlock'} busy={busy} disabled={!password} why="Type your password to unlock.">
+        <Btn submit size="lg" busy={busy} disabled={!password} why="Type your password to unlock.">
           {busy ? 'Unlocking…' : 'Unlock'}
-        </Press>
-        <Press
-          className="si-back"
+        </Btn>
+        <Btn
+          variant="ghost"
           onClick={() => {
             signOut()
               .then(() => navigate({ to: '/signin', replace: true }))
@@ -84,7 +81,7 @@ export function LockScreen() {
           }}
         >
           {first ? `Not ${first}? Sign out` : 'Sign out instead'}
-        </Press>
+        </Btn>
       </form>
     </div>
   )

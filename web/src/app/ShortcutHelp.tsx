@@ -23,7 +23,7 @@ export function ShortcutHelp() {
           {SHORTCUTS.map((s) => (
             <tr key={s.key}>
               <td>
-                <kbd className="rounded-sm border border-hair px-1 font-mono text-label font-medium whitespace-nowrap">
+                <kbd className="tf-kbd whitespace-nowrap">
                   {s.key}
                 </kbd>
               </td>
