@@ -80,7 +80,7 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                     stage={s}
                     people={everyone}
                     disabled={!!locked}
-                    {...(locked ? { why: locked, 'aria-describedby': 'asg-locked' } : {})}
+                    {...(locked ? { why: locked } : {})}
                     value={a ?? ''}
                     placeholder="Choose"
                     {...(a ? { clear: 'Unassign' } : {})}
@@ -89,8 +89,8 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                       const did = wouldSelfReview(assign, s, x.id) ? `Did the ${stageName(PAIRS[s] ?? '')}` : null
                       return [off, did].filter(Boolean).join('. ') || undefined
                     }}
-                    onChange={(v) => onPick(s, v || '__clear')}
-                    onOverTarget={(x) => onPick(s, x.id)}
+                    onChange={(v) => v !== (a ?? '') && onPick(s, v || '__clear')}
+                    onOverTarget={(x) => x.id !== a && onPick(s, x.id)}
                   />
                 </span>
               </div>

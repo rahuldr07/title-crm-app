@@ -60,6 +60,17 @@ export function dayLoadOf(person: Loaded, orders: readonly EditedOrder[] = allOr
   }
 }
 
+export interface TargetState {
+  done: number
+  target: number
+  atTarget: boolean
+}
+
+export function targetState(person: Loaded, orders: readonly EditedOrder[] = allOrders()): TargetState {
+  const { load, cap } = dayLoadOf(person, orders)
+  return { done: load, target: cap, atTarget: load >= cap }
+}
+
 export const useDayLoad = (person: Loaded): DayLoad => dayLoadOf(person, useOrders())
 
 export const inArrivalOrder = (items: readonly DayItem[]): DayItem[] => [...items].sort((a, b) => a.hr - b.hr)

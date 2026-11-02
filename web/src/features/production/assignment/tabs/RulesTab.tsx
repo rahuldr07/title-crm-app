@@ -210,7 +210,27 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                       label: 'Remove',
                       danger: true,
                       refused: removeProblem(r),
-                      onSelect: () => toast(remove(r.id) ?? `${r.n} removed`),
+                      onSelect: () =>
+                        openModal({
+                          title: `Remove ${r.n}?`,
+                          body: <Note plain size="body">New orders stop being placed by this rule. Stages already placed stay where they are.</Note>,
+                          footer: (
+                            <>
+                              <Btn variant="outline" onClick={closeModal}>
+                                Keep the rule
+                              </Btn>
+                              <Btn
+                                variant="destructive"
+                                onClick={() => {
+                                  closeModal()
+                                  toast(remove(r.id) ?? `${r.n} removed`)
+                                }}
+                              >
+                                Remove the rule
+                              </Btn>
+                            </>
+                          ),
+                        }),
                     },
                   ]}
                 />

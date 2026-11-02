@@ -105,6 +105,7 @@ function Controls() {
   const [seg, setSeg] = useState<'day' | 'week' | 'month'>('week')
   const [pick, setPick] = useState<string>('shelby')
   const [county, setCounty] = useState<string>('fulton')
+  const [several, setSeveral] = useState<string[]>(['fulton'])
   const [day, setDay] = useState<Date | null>(null)
   const [tick, setTick] = useState(true)
   const [radio, setRadio] = useState('a')
@@ -137,6 +138,9 @@ function Controls() {
         </Field>
         <Field label="Combobox">
           <Combobox field value={county} onChange={setCounty} options={COUNTIES} />
+        </Field>
+        <Field label="Combobox, several">
+          <Combobox field multi search value={several} onChange={setSeveral} options={COUNTIES} />
         </Field>
         <Field label="Date">
           <DatePicker field zone={TZ} value={day} onChange={setDay} />

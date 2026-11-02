@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Person } from '@/data/types'
+import { targetState } from '@/domain/orders/dayLoad'
+import { useOrders } from '@/domain/orders/orders'
 import { Combobox, type ListOpt } from './Combobox'
 
 const NONE = '\0none'
@@ -22,18 +24,19 @@ export interface PersonPickerProps {
   'aria-describedby'?: string | undefined
 }
 
-const atTarget = (p: Person) => p.open >= p.cap
-
 export function PersonPicker({ people, value, onChange, stage, onOverTarget, clear, note, ...rest }: PersonPickerProps) {
+  const orders = useOrders()
+  const state = (p: Person) => targetState(p, orders)
   const listed = people.filter((p) => p.dep.includes(stage) && (p.active !== false || p.id === value))
   const options: ListOpt<string>[] = listed.map((p) => {
     const leave = p.avail === 'leave'
-    const desc = leave ? LEAVE : (note?.(p) ?? (atTarget(p) ? 'At target. Picking them asks why.' : undefined))
+    const { done, target, atTarget } = state(p)
+    const desc = leave ? LEAVE : [note?.(p), atTarget ? 'At target. Picking them asks you to confirm.' : undefined].filter(Boolean).join('. ') || undefined
     return {
       v: p.id,
       label: p.n,
       avatar: p.n,
-      ...(leave ? { disabled: LEAVE } : { meta: `${p.open}/${p.cap}`, load: { done: p.open, target: p.cap } }),
+      ...(leave ? { disabled: LEAVE } : { meta: `${done}/${target}`, load: { done, target } }),
       ...(desc ? { desc } : {}),
     }
   })
@@ -47,7 +50,7 @@ export function PersonPicker({ people, value, onChange, stage, onOverTarget, cle
       onChange={(id) => {
         const who = listed.find((p) => p.id === id)
         if (id === NONE) onChange('')
-        else if (who && atTarget(who) && onOverTarget) onOverTarget(who)
+        else if (who && state(who).atTarget && onOverTarget) onOverTarget(who)
         else onChange(id)
       }}
     />

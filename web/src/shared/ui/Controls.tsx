@@ -5,7 +5,7 @@ import type { ComboboxProps } from './Combobox'
 import { monoFace, useBound, useName, type Own } from './binding'
 import type { Named } from './naming'
 import { Input as InputBox } from './primitives/input'
-import { Select as SelectRoot, SelectContent, SelectItem, SelectTrigger } from './primitives/select'
+import { Chevron, Select as SelectRoot, SelectContent, SelectItem, SelectTrigger } from './primitives/select'
 import { Textarea as TextareaBox } from './primitives/textarea'
 
 type TextType = 'text' | 'email' | 'password' | 'search' | 'number' | 'tel' | 'color' | 'range' | 'date' | 'time'
@@ -85,9 +85,18 @@ const Combobox = lazy(() => import('./Combobox').then((m) => ({ default: m.Combo
 ) => ReactNode
 
 export function Select<T extends string>(props: SelectProps<T>) {
+  const bound = useBound(props.field, props)
+  const current: unknown = bound ? bound.value : props.value
   const plain = props.options.every(([, l]) => typeof l === 'string')
   if (props.options.length > SHORT && plain) return (
-      <Suspense fallback={<span className={cn('tf-trigger', props.className)} style={props.style} aria-hidden />}>
+      <Suspense
+        fallback={
+          <span className={cn('tf-trigger', props.className)} style={props.style} aria-hidden>
+            <span className="tf-trigger__value">{props.options.find(([v]) => v === current)?.[1]}</span>
+            <Chevron className="tf-trigger__chev" />
+          </span>
+        }
+      >
         <Combobox {...(props as SelectProps<T> & { options: readonly (readonly [T, string])[] })} />
       </Suspense>
     )

@@ -50,7 +50,7 @@ function Meta({ o }: { o: ListOpt<string> }) {
     <span className="tf-option__meta" data-tone={tone}>
       {o.load && !o.disabled ? (
         <>
-          <span className="tf-load" data-tone={tone} style={{ '--v': `${Math.min(100, (o.load.done / o.load.target) * 100)}%` } as React.CSSProperties}>
+          <span className="tf-load" data-tone={tone} style={{ '--v': `${Math.min(100, (o.load.target > 0 ? o.load.done / o.load.target : 1) * 100)}%` } as React.CSSProperties}>
             <i />
           </span>{' '}
         </>
@@ -85,6 +85,7 @@ export function Combobox<T extends string>({
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
+  const tabbed = useRef(false)
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [active, setActive] = useState(-1)
@@ -102,10 +103,12 @@ export function Combobox<T extends string>({
   const emit = (next: T | T[]) => ((bound?.onChange ?? onChange) as ((v: T | T[]) => void) | undefined)?.(next)
 
   useEffect(() => {
-    if (!open || active < 0) return
-    const el = document.getElementById(`${auto}-o${active}`)
-    el?.scrollIntoView?.({ block: 'nearest' })
-    ;(input.current ?? list.current)?.setAttribute('aria-activedescendant', el?.id ?? '')
+    if (!open) return
+    const host = input.current ?? list.current
+    const el = active < 0 ? null : document.getElementById(`${auto}-o${active}`)
+    if (!el) return host?.removeAttribute('aria-activedescendant')
+    el.scrollIntoView?.({ block: 'nearest' })
+    host?.setAttribute('aria-activedescendant', el.id)
   }, [open, active, auto, shown.length])
 
   const show = (on: boolean, typedKey = '') => {
@@ -142,7 +145,12 @@ export function Combobox<T extends string>({
       e.preventDefault()
       setActive(i)
     }
-    if (e.key === 'ArrowDown') go(step(shown, active, 1))
+    if (e.key === 'Tab') {
+      tabbed.current = true
+      trigger.current?.focus()
+      setOpen(false)
+    }
+    else if (e.key === 'ArrowDown') go(step(shown, active, 1))
     else if (e.key === 'ArrowUp') go(step(shown, active, -1))
     else if (e.key === 'Home' && !searchable) go(step(shown, -1, 1))
     else if (e.key === 'End' && !searchable) go(step(shown, 0, -1))
@@ -199,12 +207,16 @@ export function Combobox<T extends string>({
 
   return (
     <>
-      <Popover open={open && !disabled} onOpenChange={(on) => show(on)} modal>
+      <Popover open={open && !disabled} onOpenChange={(on) => show(on)}>
         <PopoverTrigger asChild>{button}</PopoverTrigger>
         <PopoverPanel
           onOpenAutoFocus={(e) => {
             e.preventDefault()
             ;(input.current ?? list.current)?.focus()
+          }}
+          onCloseAutoFocus={(e) => {
+            if (tabbed.current) e.preventDefault()
+            tabbed.current = false
           }}
           onKeyDown={onPanelKey}
         >
@@ -258,6 +270,7 @@ export function Combobox<T extends string>({
                       aria-disabled={o.disabled ? true : undefined}
                       data-active={i === active ? '' : undefined}
                       onPointerMove={() => !o.disabled && i !== active && setActive(i)}
+                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => pick(i)}
                     >
                       <span className="tf-option__mark">
@@ -266,7 +279,7 @@ export function Combobox<T extends string>({
                       <span className="tf-option__main">
                         {o.avatar ? <Mark>{o.avatar}</Mark> : null}
                         <span>
-                          {o.label}
+                          <span className="block overflow-hidden text-ellipsis">{o.label}</span>
                           {o.disabled || o.desc ? <span className="tf-option__desc">{o.disabled || o.desc}</span> : null}
                         </span>
                       </span>

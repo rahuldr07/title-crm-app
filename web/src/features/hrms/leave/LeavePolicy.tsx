@@ -86,9 +86,27 @@ export function LeavePolicy() {
       ),
     })
 
-  const removeType = (t: LeaveType) => {
-    toast(removeLeaveType(me, t.k) ?? `${t.n} removed`)
-  }
+  const removeType = (t: LeaveType) =>
+    openModal({
+      title: `Remove ${t.n}?`,
+      body: <Note plain size="body">People can no longer apply for it. Leave already taken stays on record.</Note>,
+      footer: (
+        <>
+          <Btn variant="outline" onClick={closeModal}>
+            Keep {t.n}
+          </Btn>
+          <Btn
+            variant="destructive"
+            onClick={() => {
+              closeModal()
+              toast(removeLeaveType(me, t.k) ?? `${t.n} removed`)
+            }}
+          >
+            Remove {t.n}
+          </Btn>
+        </>
+      ),
+    })
 
   const late = lateSummary(clock.late)
   const ot = overtimeSummary(clock.overtime)
