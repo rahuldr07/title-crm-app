@@ -3,20 +3,20 @@ import { initials } from '@/shared/lib/format'
 
 export function Avatar({
   name,
-  self,
+  conflict,
   small,
   title,
   onClick,
   style,
 }: {
   name?: string | null
-  self?: boolean
+  conflict?: boolean
   small?: boolean
   title?: string | undefined
   onClick?: ((e: React.MouseEvent) => void) | undefined
   style?: CSSProperties
 }) {
-  const cls = `tf-avatar${small ? ' tf-avatar--sm' : ''}${name ? ' tf-avatar--brand' : ' tf-avatar--empty'}${self ? ' tf-avatar--conflict' : ''}`
+  const cls = `tf-avatar${small ? ' tf-avatar--sm' : ''}${name ? ' tf-avatar--brand' : ' tf-avatar--empty'}${conflict ? ' tf-avatar--conflict' : ''}`
   const text = name ? initials(name) : '·'
   const label = title ?? name ?? 'Unassigned'
   const unnamed = name ? {} : { 'aria-label': label }
@@ -49,7 +49,7 @@ export function Owners({ stages }: { stages: Owner[] }) {
           key={s.title}
           small
           name={s.name}
-          self={!!s.conflict}
+          conflict={!!s.conflict}
           title={s.title}
           onClick={
             s.onOpen

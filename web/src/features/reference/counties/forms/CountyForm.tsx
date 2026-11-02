@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Chip } from '@/shared/ui/Chip'
 import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
 import { daysSince } from '@/shared/lib/format'
 import { countyName, removeCounty, saveCounty, useCoverage } from '@/domain/counties/counties'
@@ -158,11 +159,7 @@ export function CountyForm({
                 <>
                   {t.n}
                   {county ? (
-                    <span
-                      className={`chip ${LSTATE[l.s][1]} text-mini py-0.5 px-2 ml-1`}
-                    >
-                      {LSTATE[l.s][0]}
-                    </span>
+                    <Chip kind={LSTATE[l.s][1]}>{LSTATE[l.s][0]}</Chip>
                   ) : null}
                 </>
               }

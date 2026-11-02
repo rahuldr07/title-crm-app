@@ -46,7 +46,7 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                 <span>
                   <Avatar
                     name={a ? whoName(a) : null}
-                    self={clash}
+                    conflict={clash}
                     title={a ? `Open ${whoName(a)}` : 'Unassigned'}
                     onClick={
                       a

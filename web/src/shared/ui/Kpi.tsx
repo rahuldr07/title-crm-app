@@ -67,7 +67,7 @@ export function Kpi({
 
 export function Hero({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
   return (
-    <section className="tf-hero">
+    <section className="tf-hero mb-4">
       <span className="tf-hero__eyebrow">{eyebrow}</span>
       <h2 className="tf-hero__title">{title}</h2>
       <p className="tf-hero__text">{text}</p>

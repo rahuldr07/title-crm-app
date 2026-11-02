@@ -113,11 +113,7 @@ export function LiveTab({
                         key={`${tr.r}-${i}`}
                         className="grid grid-cols-[34px_1fr_60px] gap-2.5 items-center py-1 px-0 text-small"
                       >
-                        <span
-                          className={`chip ${rule ? RULE_KIND[rule.k][1] : 'n'} text-mini py-0.5 px-1.5`}
-                        >
-                          {tr.r}
-                        </span>
+                        <Chip kind={rule ? RULE_KIND[rule.k][1] : 'n'}>{tr.r}</Chip>
                         <span>{tr.note}</span>
                         <span
                           className="mono gr text-right text-label"

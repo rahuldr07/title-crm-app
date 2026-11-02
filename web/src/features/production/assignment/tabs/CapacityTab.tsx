@@ -111,11 +111,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                   {availOf(s) !== 'ok' ? (
                     <>
                       {' '}
-                      <span
-                        className={`chip ${labelOf(AVAIL, availOf(s))[1]} text-eyebrow py-0.5 px-2`}
-                      >
-                        {labelOf(AVAIL, availOf(s))[0]}
-                      </span>
+                      <Chip kind={labelOf(AVAIL, availOf(s))[1]}>{labelOf(AVAIL, availOf(s))[0]}</Chip>
                     </>
                   ) : null}
                 </>
