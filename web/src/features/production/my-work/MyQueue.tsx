@@ -9,7 +9,9 @@ import { StagePipeline } from '@/shared/ui/FilterBar'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { SectionHead } from '@/shared/ui/PageHead'
 import type { DayLoad } from '@/domain/orders/dayLoad'
-import { fmtDT, fmtHour, TZ } from '@/shared/lib/format'
+import { fmtDT, fmtHour12 } from '@/shared/lib/format'
+import { Zone } from '@/shared/ui/Zone'
+import { STAGE_STATUS } from '@/domain/assignment/sla'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 import { queueRows } from './myDay'
@@ -21,22 +23,19 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
   const step = (by: 1 | -1) => stepFocus(queue.current, 'tbody > [tabindex="0"]', by)
   useShortcuts({ j: () => step(1), k: () => step(-1) })
   const [chosen, setChosen] = useState<string[]>([])
-  const counts = useMemo(
-    () => stageCounts([...new Map(open.map((i) => [i.o.id, i.o])).values()], () => true),
-    [open],
-  )
-  const shown = chosen.length ? open.filter((i) => chosen.includes(i.o.stt)) : open
+  const counts = useMemo(() => stageCounts(open.map((i) => ({ ...i.o, stt: STAGE_STATUS[i.stage] ?? i.o.stt })), () => true), [open])
+  const shown = chosen.length ? open.filter((i) => chosen.includes(STAGE_STATUS[i.stage] ?? i.o.stt)) : open
   const rows: DataRow[] = queueRows(shown).map(({ id, o, stage, hr, checkpoint: cp, due, sent }) => {
     const openOrder = () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })
     return {
       id,
       onClick: openOrder,
       c: [
-        { v: o.id, mono: true, s: `arrived ${fmtHour(hr)}` },
+        { v: o.id, mono: true, s: <>arrived {fmtHour12(hr)} <Zone z="ET" /></> },
         { v: o.cl, s: o.pr },
         {
           v: stageName(stage),
-          s: cp?.behind ? 'past your checkpoint' : cp ? `by ${fmtDT(cp.at)} ${TZ}` : null,
+          s: cp?.behind ? 'past your checkpoint' : cp ? <>by {fmtDT(cp.at)} <Zone z="ET" /></> : null,
           bad: !!cp?.behind,
         },
         {

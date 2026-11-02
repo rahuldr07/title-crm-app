@@ -9,10 +9,10 @@ import { Note } from '@/shared/ui/Layout'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
-import { statusKey, usd } from '@/domain/clients/clients.map'
+import { usd } from '@/domain/clients/clients.map'
 import { useOrders } from '@/domain/orders/orders'
 import { stageCounts } from '@/domain/orders/stageCounts'
-import { onTimeView, pctText, pipelineOf, loadText } from '@/domain/reports/reports.map'
+import { onTimeView, pctText, loadText } from '@/domain/reports/reports.map'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { boardHit, type Board } from './dashboard'
 import { DashboardBoard } from './DashboardBoard'
@@ -27,14 +27,10 @@ export function ServerDashboard() {
   const [chosen, setChosen] = useState<string[]>([])
   const d = book.dashboard
 
-  const countOf = (key: string): number =>
-    Object.entries(d ? pipelineOf(d) : {}).reduce((n, [code, c]) => (statusKey(code) === key ? n + c : n), 0)
-  const counts = stageCounts(orders, (o) => boardHit(o, board)).map((c) =>
-    board === 'open' && d ? { ...c, n: countOf(c.code) } : c,
-  )
+  const counts = stageCounts(orders, (o) => boardHit(o, board))
   const ot = d ? onTimeView(d.on_time) : null
   const pick = (b: Board) => {
-    setBoard((now) => (now === b ? 'late' : b))
+    setBoard((was) => (was === b ? 'late' : b))
     setChosen([])
   }
 
@@ -129,6 +125,9 @@ export function ServerDashboard() {
         chosen={chosen}
         onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
       />
+      <Note top={8}>
+        The tiles above are counted by the server. The stages and rows here come from the orders loaded in this browser, so they can differ when more are open than were loaded.
+      </Note>
 
       {d ? (
         <>

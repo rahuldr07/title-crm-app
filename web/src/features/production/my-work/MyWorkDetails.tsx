@@ -3,7 +3,8 @@ import { Row, Rows } from '@/shared/ui/DetailList'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import type { OrderPlan } from '@/domain/assignment/sla'
 import type { Person } from '@/data/types'
-import { fmtHour } from '@/shared/lib/format'
+import { fmtHour12 } from '@/shared/lib/format'
+import { Zone } from '@/shared/ui/Zone'
 import { Note } from '@/shared/ui/Layout'
 
 type WorkItem = DayLoad['items'][number]
@@ -20,7 +21,7 @@ export function FinishedTodayDetail({ finished, pct }: { finished: WorkItem[]; p
               icon={<span className="text-ok">✓</span>}
               title={`${x.o.id} · ${stageName(x.stage)}`}
               detail={`${x.o.cl} · ${x.o.pr}`}
-              right={<span className="font-mono tabular-nums text-muted-foreground">from {fmtHour(x.hr)}</span>}
+              right={<span className="font-mono tabular-nums text-muted-foreground">from {fmtHour12(x.hr)} <Zone z="ET" /></span>}
             />
           ))}
         </Rows>

@@ -13,6 +13,7 @@ export const buttonVariants = cva('', {
       outline: 'tf-btn tf-btn--outline',
       ghost: 'tf-btn tf-btn--ghost',
       inverse: 'tf-btn tf-btn--ghost-inverse',
+      hero: 'tf-btn tf-btn--on-hero',
       destructive: 'tf-btn tf-btn--destructive',
       link: 'tf-btn tf-btn--link min-h-6 min-w-6',
       pill,

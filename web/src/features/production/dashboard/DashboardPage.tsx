@@ -19,6 +19,7 @@ import { curStageOf } from '@/domain/assignment/sla'
 import { ONTIMETARGET, lateByDay, onTime30, whereTheTimeWent, type OnTime } from '@/domain/orders/metrics'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { celebrationsWithin } from '@/domain/people/celebrations'
+import { Zone } from '@/shared/ui/Zone'
 import { SkeletonValue } from '@/shared/ui/Skeleton'
 import { Card } from '@/shared/ui/Card'
 import { TeamWishes } from '@/shared/ui/Wishes'
@@ -104,7 +105,7 @@ function Dashboard() {
 
   const counts = useMemo(() => stageCounts(orders, (o) => boardHit(o, board)), [orders, board])
   const pick = (b: Board) => {
-    setBoard((now) => (now === b ? 'late' : b))
+    setBoard((was) => (was === b ? 'late' : b))
     setChosen([])
   }
 
@@ -164,7 +165,11 @@ function Dashboard() {
       />
 
       <Hero
-        eyebrow={`Right now · ${fmtTime(now())} ET`}
+        eyebrow={
+          <>
+            Right now · {fmtTime(now())} <Zone z="ET" />
+          </>
+        }
         title={
           overdue.length
             ? `${overdue.length} ${overdue.length === 1 ? 'order is' : 'orders are'} past due, and ${atRisk} due within 4 hours.`

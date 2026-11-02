@@ -4,7 +4,8 @@ import { Card } from '@/shared/ui/Card'
 import { Row, Rows } from '@/shared/ui/DetailList'
 import { SectionHead } from '@/shared/ui/PageHead'
 import type { DayLoad } from '@/domain/orders/dayLoad'
-import { fmtHour } from '@/shared/lib/format'
+import { fmtHour12 } from '@/shared/lib/format'
+import { Zone } from '@/shared/ui/Zone'
 import { useCappedList } from '@/shared/hooks/useCappedList'
 
 export function FinishedToday({ finished, done }: { finished: DayLoad['items']; done: number }) {
@@ -21,7 +22,11 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
               icon={<span className="text-ok">✓</span>}
               title={<span className="font-mono tabular-nums text-small">{i.o.id}</span>}
               detail={`${stageName(i.stage)} · ${i.o.cl} · ${i.o.pr}`}
-              right={<span className="font-mono tabular-nums text-label">{fmtHour(i.hr)}</span>}
+              right={
+                <span className="font-mono tabular-nums text-label">
+                  {fmtHour12(i.hr)} <Zone z="ET" />
+                </span>
+              }
             />
           ))}
           {list.hidden ? (

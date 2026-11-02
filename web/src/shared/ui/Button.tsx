@@ -13,7 +13,7 @@ function useGate(disabled: boolean | undefined, why: string | undefined) {
   }
 }
 
-type BtnVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive'
+type BtnVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'hero' | 'inverse'
 
 export function Btn({
   variant = 'primary',

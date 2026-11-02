@@ -104,12 +104,23 @@ export function Kpi({
   )
 }
 
-export function Hero({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
+export function Hero({
+  eyebrow,
+  title,
+  text,
+  actions,
+}: {
+  eyebrow: ReactNode
+  title: string
+  text: ReactNode
+  actions?: ReactNode
+}) {
   return (
     <section className="tf-hero mb-4">
       <span className="tf-hero__eyebrow">{eyebrow}</span>
       <h2 className="tf-hero__title">{title}</h2>
       <p className="tf-hero__text">{text}</p>
+      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </section>
   )
 }
