@@ -6,7 +6,7 @@ import { Field, Fields } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Card } from '@/shared/ui/Card'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
 import type { useLevels } from '@/domain/assignment/levels'
 import { EVERYSTATE, stateName } from '@/domain/assignment/qualification'
@@ -33,10 +33,8 @@ function PillRow({
   return (
     <div className="mt-5">
       <Inline align="baseline" gap={10} className="mb-2">
-        <div className="lb m-0">
-          {label}
-        </div>
-        <span className="gr text-label">
+        <div className="tf-eyebrow">{label}</div>
+        <span className="tf-muted text-label">
           {count} of {total}
         </span>
         <span className="ml-auto flex gap-1.5">
@@ -119,10 +117,8 @@ export function LevelCoverage({
 
       <div className="mt-5">
         <Inline align="baseline" gap={10} wrap className="mb-2">
-          <div className="lb m-0">
-            States
-          </div>
-          <span className="gr text-label">
+          <div className="tf-eyebrow">States</div>
+          <span className="tf-muted text-label">
             {level.states === 'all' ? 'every state' : `${chosenStates.length} of ${EVERYSTATE().length}`}
           </span>
           <span className="ml-auto flex flex-wrap gap-1.5 items-center">
@@ -165,9 +161,7 @@ export function LevelCoverage({
         </Inline>
         <Inline wrap gap={6} align={false}>
           {level.states === 'all' ? (
-            <span className="gr text-body">
-              Every state in the country — including any you have not taken work in yet.
-            </span>
+            <span className="tf-muted text-body">Every state in the country — including any you have not taken work in yet.</span>
           ) : chosenStates.length ? (
             chosenStates.map((st) => (
               <Pill key={st} on title={`Remove ${stateName(st)}`} onClick={() => setCov(level.id, 'state', st)}>
@@ -175,9 +169,7 @@ export function LevelCoverage({
               </Pill>
             ))
           ) : (
-            <span className="gr text-body">
-              No states yet — add one above.
-            </span>
+            <span className="tf-muted text-body">No states yet — add one above.</span>
           )}
         </Inline>
       </div>
@@ -185,12 +177,8 @@ export function LevelCoverage({
       {shownStates.length ? (
         <div className="mt-5">
           <Inline align="baseline" gap={10} className="mb-1">
-            <div className="lb m-0">
-              Counties
-            </div>
-            <span className="gr text-label">
-              a state with none unticked means the whole state
-            </span>
+            <div className="tf-eyebrow">Counties</div>
+            <span className="tf-muted text-label">a state with none unticked means the whole state</span>
           </Inline>
           {shownStates.map((st) => {
             const named = level.counties?.[st] ?? []
@@ -198,13 +186,8 @@ export function LevelCoverage({
             return (
               <div key={st} className="covrow">
                 <span className="covrow-st">
-                  <b className="mono text-small">
-                    {st}
-                  </b>
-                  <span className="gr text-label">
-                    {' '}
-                    {stateName(st)}
-                  </span>
+                  <b className="font-mono tabular-nums text-small">{st}</b>
+                  <span className="tf-muted text-label"> {stateName(st)}</span>
                 </span>
                 <div className="covrow-cos">
                   {have.map((co) => {
@@ -216,9 +199,7 @@ export function LevelCoverage({
                     )
                   })}
                   {have.length ? null : (
-                    <span className="gr text-small">
-                      No counties on file — this level covers the whole state.
-                    </span>
+                    <span className="tf-muted text-small">No counties on file — this level covers the whole state.</span>
                   )}
                   <Btn
                     variant="outline"
@@ -232,7 +213,7 @@ export function LevelCoverage({
                             st={st}
                             onDone={(msg) => {
                               closeModal()
-                              toast(msg)
+                              toast({ title: msg })
                             }}
                           />
                         ),
@@ -242,9 +223,7 @@ export function LevelCoverage({
                     ＋ County
                   </Btn>
                 </div>
-                <span className="gr covrow-n">
-                  {countiesShown(have.length, named.length)}
-                </span>
+                <span className="tf-muted covrow-n">{countiesShown(have.length, named.length)}</span>
               </div>
             )
           })}
@@ -265,25 +244,22 @@ export function LevelCoverage({
             size="sm"
             onClick={() => {
               const r = lv.remove(level.id)
-              if (r.ok) return toast(`${level.n} removed`)
+              if (r.ok) return toast({ title: `${level.n} removed` })
               openModal({
                 title: `${level.n} is in use`,
                 body: (
                   <>
-                    <Rows>
+                    <List>
                       {r.held.map((p) => (
-                        <div className="rw" key={p.id}>
-                          <Avatar name={p.n} />
-                          <span>
-                            <b>{p.n}</b>
-                            <div className="sd">{p.dep.map(stageName).join(', ')}</div>
-                          </span>
-                          <span className="gr text-small">
-                            on this level
-                          </span>
-                        </div>
+                        <ListItem
+                          key={p.id}
+                          icon={<Avatar name={p.n} />}
+                          title={p.n}
+                          detail={p.dep.map(stageName).join(', ')}
+                          right={<span className="tf-muted text-small">on this level</span>}
+                        />
                       ))}
-                    </Rows>
+                    </List>
                     <Note top={14}>
                       Move these people to another level first. Removing a level out from under somebody would
                       silently widen what they can be given, which is the one change nobody would notice.

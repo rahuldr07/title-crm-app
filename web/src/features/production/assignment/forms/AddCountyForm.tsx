@@ -32,7 +32,7 @@ export function AddCountyForm({ st, onDone }: { st: string; onDone: (msg: string
         </Field>
         <Field label="State" as="text">
           <ReadOnly>
-            <span className="mono">
+            <span className="font-mono tabular-nums">
               {st} — {stateName(st)}
             </span>
           </ReadOnly>

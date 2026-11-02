@@ -4,8 +4,8 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { routeNeeds } from '@/domain/auth/permissions'
 import { BarRow } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
-import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
+import { Card, CardHead, Label } from '@/shared/ui/Card'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Chip } from '@/shared/ui/Chip'
 import { AVAIL } from '@/data/people'
 import { availOn } from '@/domain/leave/leave'
@@ -61,7 +61,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                 className="flex-1 flex flex-col justify-end h-full gap-1"
                 title={`${fmtHour(h.hr)} — ${pct}% of total capacity used`}
               >
-                <span className="mono gr text-eyebrow text-center">
+                <span className="font-mono tabular-nums tf-muted text-eyebrow text-center">
                   {pct}%
                 </span>
                 <span
@@ -71,7 +71,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                     height: `${Math.min(100, pct)}%`,
                   }}
                 />
-                <span className="mono gr text-mini text-center">
+                <span className="font-mono tabular-nums tf-muted text-mini text-center">
                   {h.hr}
                 </span>
               </div>
@@ -111,72 +111,65 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
               }
               value={total}
               max={s.cap}
-              tone={at ? 'bad' : added ? 'ok' : undefined}
+              tone={at ? 'bad' : undefined}
+              split={{ carried: before, added }}
               title={`${before} already open, ${added} added, target ${s.cap}`}
-              rightClass={`mono ${at ? 'bad' : 'gr'}`}
-              rightStyle={{ fontSize: 'var(--t-label)' }}
+              rightClass={`font-mono tabular-nums text-label ${at ? 'text-bad' : 'tf-muted'}`}
               right={
                 <>
                   {total} / {s.cap}
-                  {added ? <span className="ok"> +{added}</span> : null}
+                  {added ? <span className="text-ok"> +{added}</span> : null}
                 </>
               }
             />
           )
         })}
         <Note size="label" top={10}>
-          Purple is what they already had, green is what this batch added. Red means at target.
+          The first segment is what they already carried in and the second is what this batch added. Both turn red at
+          target.
         </Note>
       </Card>
 
       <Card top={18}>
-        <div className="ch">
-          <h2>Availability today</h2>
-          {mayEditStaff ? (
-            <div className="r">
-              <Btn
-                variant="outline"
-                size="sm"
-                onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}
-              >
+        <CardHead
+          title="Availability today"
+          actions={
+            mayEditStaff ? (
+              <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>
                 Edit staff
               </Btn>
-            </div>
-          ) : null}
-        </div>
-        <MatrixTable label="Availability today">
-          <thead>
-            <tr>
-              <Th className="text-left">Staff</Th>
-              <Th className="text-left">Departments</Th>
-              <Th num>Target</Th>
-              <Th num>Load</Th>
-              <Th num>Room</Th>
-              <Th className="text-left">Status</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {rostered.map((s) => {
-              const total = loadOf(loads, s.id)
-              return (
-                <tr key={s.id}>
-                  <td>
-                    <b>{s.n}</b>
-                  </td>
-                  <td className="gr">{s.dep.map(stageName).join(', ')}</td>
-                  <td className="n">{s.cap}</td>
-                  <td className="n">{total}</td>
-                  <td className={`n ${total >= s.cap ? 'bad' : ''}`}>
-                    {Math.max(0, s.cap - total)}
-                  </td>
-                  <td>
-                    <Chip kind={labelOf(AVAIL, availOf(s))[1]}>{labelOf(AVAIL, availOf(s))[0]}</Chip>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </MatrixTable>
+            ) : null
+          }
+        />
+        <DataTable
+          frame={false}
+          noun="staff"
+          min={640}
+          cols={[
+            { l: 'Staff', w: 170 },
+            { l: 'Departments' },
+            { l: 'Target', w: 80, f: 0 },
+            { l: 'Load', w: 80, f: 0 },
+            { l: 'Room', w: 80, f: 0 },
+            { l: 'Status', w: 130, f: 0 },
+          ]}
+          rows={rostered.map((s) => {
+            const total = loadOf(loads, s.id)
+            const [status, kind] = labelOf(AVAIL, availOf(s))
+            return {
+              id: s.id,
+              c: [
+                { v: <b>{s.n}</b>, sort: s.n },
+                { v: s.dep.map(stageName).join(', ') },
+                { v: s.cap, mono: true },
+                { v: total, mono: true },
+                { v: Math.max(0, s.cap - total), mono: true, ...(total >= s.cap ? { tone: 'bad' as const } : {}) },
+                { v: status, chip: kind },
+              ],
+            }
+          })}
+          emptyText="Nobody is on the assignment roster yet."
+        />
       </Card>
     </>
   )

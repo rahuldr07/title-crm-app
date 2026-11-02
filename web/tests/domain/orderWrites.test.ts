@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addOrder, orderAsEdited, orderById } from '@/domain/orders/orders'
-import { addCost, addDoc, addNote, finishStage, setAssignee, setDoc, setOrderField } from '@/domain/orders/orderWrites'
+import { addOrder, openExceptions, orderAsEdited, orderById, workingOn } from '@/domain/orders/orders'
+import { addCost, addDoc, assignRefusal, addNote, finishStage, setAssignee, setDoc, setOrderField } from '@/domain/orders/orderWrites'
 import { ORDERS } from '@/data/production'
 import { must } from './must'
 
@@ -88,5 +88,22 @@ describe('what a person on an order may change', () => {
     expect(setOrderField(JP, ID, 'vs', 'John Doe')).toBeNull()
     expect(setOrderField(JP, ID, 'ld', 'Lot 4')).toBeNull()
     expect(now()).toMatchObject({ vs: 'John Doe', ld: 'Lot 4' })
+  })
+})
+
+describe('placing an exception by hand', () => {
+  const held = must(openExceptions()[0], 'an exception')
+
+  it('records the reason on the order history, and undoing reopens the exception', () => {
+    const before = openExceptions().length
+    const who = 'us'
+    expect(assignRefusal(LEAD, held.o.id)).toBeNull()
+    expect(assignRefusal(person(who), held.o.id)).toMatch(/“assign”/)
+    expect(setAssignee(LEAD, held.o.id, held.stage, who, { overTarget: true, reason: 'Only she has worked this county' })).toBeNull()
+    expect(openExceptions().length).toBe(before - 1)
+    const last = workingOn(held.o.id).events.at(-1)
+    expect(last?.detail).toMatch(/Only she has worked this county$/)
+    expect(setAssignee(LEAD, held.o.id, held.stage, null)).toBeNull()
+    expect(openExceptions().length).toBe(before)
   })
 })

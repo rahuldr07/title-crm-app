@@ -31,7 +31,8 @@ function Assignment() {
   const { toast } = useUi()
   const { me } = useSession()
   const { coverageGaps } = useLevels(me)
-  const { board, rules, rerun } = useRules()
+  const book = useRules()
+  const { board, rules } = book
 
   useOrderState()
   const exc = openExceptions()
@@ -46,10 +47,12 @@ function Assignment() {
           <Btn
             variant="outline"
             onClick={() => {
-              rerun()
-              toast(
-                `Re-run — ${board.run.assigns.filter((a) => a.today).length} placed, ${exc.length} exceptions`,
-              )
+              book.rerun()
+              toast({
+                tone: 'info',
+                title: 'Re-run finished',
+                text: `${book.board.run.assigns.filter((a) => a.today).length} placed, ${openExceptions().length} need a person.`,
+              })
             }}
           >
             Re-run

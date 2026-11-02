@@ -8,7 +8,7 @@ import { Card } from '@/shared/ui/Card'
 import { Field } from '@/shared/ui/Form'
 import { Select } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useGo } from '@/shared/hooks/useGo'
 import type { useLevels } from '@/domain/assignment/levels'
@@ -33,7 +33,7 @@ export function LevelPeople({
   const { toast } = useUi()
   const [fault, refuse] = useRefusal()
   const place = (id: string, lid: string, done: string) => {
-    if (refuse(lv.setPersonLevel(id, lid))) toast(done)
+    if (refuse(lv.setPersonLevel(id, lid))) toast({ title: done })
   }
   const stageName = useStageName()
   const { levels, onLevel, levelSentence, personLevel } = lv
@@ -43,11 +43,9 @@ export function LevelPeople({
       <Fault text={fault} />
       <Card padded top={16}>
         <Inline gap={12} wrap>
-          <div className="lb m-0">
-            Who is on {level.n}
-          </div>
+          <div className="tf-eyebrow">Who is on {level.n}</div>
           <Inline gap={8} className="ml-auto">
-            <Field layout="bare" label="Add somebody" className="gr" style={{ fontSize: 'var(--t-label)' }}>
+            <Field layout="bare" label="Add somebody" className="tf-muted text-label">
               <Select<string>
                 field
                 id="lv-add"
@@ -72,12 +70,12 @@ export function LevelPeople({
             held.map((x) => (
               <span
                 key={x.id}
-                className="inline-flex items-center gap-2 border border-hair rounded-full py-1 pl-1 pr-1.5 bg-tint"
+                className="inline-flex items-center gap-2 border border-border rounded-full py-1 pl-1 pr-1.5 bg-muted"
               >
                 <Avatar
+                  small
                   name={x.n}
                   title={`Open ${x.n}`}
-                  style={{ width: 24, height: 24, fontSize: 'var(--t-mini)' }}
                   onClick={() => navigate({ to: '/staff/$personId', params: { personId: x.id } })}
                 />
                 <b className="text-small">{x.n}</b>
@@ -85,7 +83,7 @@ export function LevelPeople({
                   variant="outline"
                   size="sm"
                   className="py-0.5 px-2"
-                  title={`Take ${x.n} off ${level.n}`}
+                  aria-label={`Take ${x.n} off ${level.n}`}
                   onClick={() => place(x.id, '', `${x.n} has no level — takes anything`)}
                 >
                   ×
@@ -93,9 +91,7 @@ export function LevelPeople({
               </span>
             ))
           ) : (
-            <span className="gr text-body">
-              Nobody yet — add someone above.
-            </span>
+            <span className="tf-muted text-body">Nobody yet — add someone above.</span>
           )}
         </Inline>
         {ungraded.length ? (
@@ -107,21 +103,18 @@ export function LevelPeople({
       </Card>
 
       <Card padded top={16}>
-        <div className="lb">The whole ladder</div>
-        <div className="mt-2">
-          <Rows>
-            {levels.map((l) => (
-              <div className="rw" key={l.id}>
-                <span className="ava">{levelBadge(l.n)}</span>
-                <span>
-                  <b>{l.n}</b>
-                  <div className="sd gr">{levelSentence(l)}</div>
-                </span>
-                <span className="mono gr">{onLevel(l.id).length}</span>
-              </div>
-            ))}
-          </Rows>
-        </div>
+        <div className="tf-eyebrow mb-2">The whole ladder</div>
+        <List>
+          {levels.map((l) => (
+            <ListItem
+              key={l.id}
+              icon={<span className="tf-avatar tf-avatar--brand">{levelBadge(l.n)}</span>}
+              title={l.n}
+              detail={levelSentence(l)}
+              right={<span className="font-mono tabular-nums tf-muted">{onLevel(l.id).length}</span>}
+            />
+          ))}
+        </List>
         <Note top={12}>
           Levels govern <b>{COVSTAGES.map(stageName).join(' and ')}</b> only — the stages where local knowledge is what is being
           bought. Typing and {stageName('RTS')} work from what the searcher found.

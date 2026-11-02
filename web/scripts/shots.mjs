@@ -5,7 +5,34 @@ const BASE = process.env.SMOKE_URL ?? 'http://localhost:4173'
 const OUT = process.env.SHOTS_DIR ?? 'shots'
 const EMAIL = 'harry.whitfield@keystoneabstract.com'
 const STAFF = 'uma.sankar@keystoneabstract.com'
+const LEAD = 'ashok.s@keystoneabstract.com'
 const PASSWORD = 'titlecrm-dev'
+
+const picker = (page) => page.getByRole('combobox', { name: /^Assign .+ manually$/ }).first()
+
+const acts = {
+  trace: async (page) => {
+    await page.locator('tbody tr').first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  picker: async (page) => {
+    await picker(page).click()
+    await page.getByRole('listbox').waitFor()
+  },
+  override: async (page) => {
+    await picker(page).click()
+    await page.getByRole('option').and(page.locator(':not([aria-disabled="true"])')).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  rule: async (page) => {
+    await page.getByRole('button', { name: /Add rule/ }).click()
+    await page.getByRole('dialog').waitFor()
+  },
+  dryrun: async (page) => {
+    await page.getByRole('button', { name: 'Dry run against today' }).click()
+    await page.getByRole('dialog').waitFor()
+  },
+}
 
 const gallery = [
   ['gallery', '/gallery', 1440, false],
@@ -14,7 +41,7 @@ const gallery = [
   ['gallery-phone-dark', '/gallery', 420, true],
 ]
 
-const shots = process.env.SHOTS_GALLERY ? gallery : [
+const all = process.env.SHOTS_GALLERY ? gallery : [
   ['dash', '/dash', 1440, false],
   ['dash-dark', '/dash', 1440, true],
   ['orders', '/orders', 1440, false],
@@ -41,6 +68,31 @@ const shots = process.env.SHOTS_GALLERY ? gallery : [
   ['commitment-preview', '/commitment?tab=Preview', 1440, false],
   ['commitment-documents', '/commitment?tab=Documents', 1440, false],
   ['assignment', '/assign', 1440, false],
+  ['assign-exceptions', '/assign?tab=Exceptions', 1440, false],
+  ['assign-capacity', '/assign?tab=Capacity', 1440, false],
+  ['assign-rules', '/assign?tab=Rules', 1440, false],
+  ['assign-levels', '/assign?tab=Levels', 1440, false],
+  ['assign-trace', '/assign', 1440, false, EMAIL, 'trace'],
+  ['assign-picker', '/assign?tab=Exceptions', 1440, false, EMAIL, 'picker'],
+  ['assign-override', '/assign?tab=Exceptions', 1440, false, EMAIL, 'override'],
+  ['assign-rule-editor', '/assign?tab=Rules', 1440, false, EMAIL, 'rule'],
+  ['assign-dry-run', '/assign?tab=Rules', 1440, false, EMAIL, 'dryrun'],
+  ['assign-dark', '/assign', 1440, true],
+  ['assign-exceptions-dark', '/assign?tab=Exceptions', 1440, true],
+  ['assign-capacity-dark', '/assign?tab=Capacity', 1440, true],
+  ['assign-override-dark', '/assign?tab=Exceptions', 1440, true, EMAIL, 'override'],
+  ['assign-phone', '/assign', 420, false],
+  ['assign-exceptions-phone', '/assign?tab=Exceptions', 420, false],
+  ['assign-capacity-phone', '/assign?tab=Capacity', 420, false],
+  ['assign-rules-phone', '/assign?tab=Rules', 420, false],
+  ['assign-levels-phone', '/assign?tab=Levels', 420, false],
+  ['assign-picker-phone', '/assign?tab=Exceptions', 420, false, EMAIL, 'picker'],
+  ['assign-lead', '/assign', 1440, false, LEAD],
+  ['assign-lead-exceptions', '/assign?tab=Exceptions', 1440, false, LEAD],
+  ['assign-lead-capacity', '/assign?tab=Capacity', 1440, false, LEAD],
+  ['assign-lead-rules', '/assign?tab=Rules', 1440, false, LEAD],
+  ['assign-lead-levels', '/assign?tab=Levels', 1440, false, LEAD],
+  ['assign-lead-override', '/assign?tab=Exceptions', 1440, false, LEAD, 'override'],
   ['reports', '/reports', 1440, false],
   ['company', '/company', 1440, false],
   ['person', '/staff/pd', 1440, false],
@@ -67,6 +119,9 @@ const shots = process.env.SHOTS_GALLERY ? gallery : [
   ['orders-staff', '/orders', 1440, false, STAFF],
 ]
 
+const only = process.env.SHOTS_ONLY ? new RegExp(process.env.SHOTS_ONLY) : null
+const shots = only ? all.filter((s) => only.test(s[0])) : all
+
 const launchOptions = {
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--single-process'],
   timeout: 30_000,
@@ -88,7 +143,7 @@ for (const email of accounts) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await page.waitForURL((u) => !u.pathname.startsWith('/signin'), { timeout: 15_000 })
 
-  for (const [name, route, width, dark] of shots.filter((s) => (s[4] ?? EMAIL) === email)) {
+  for (const [name, route, width, dark, , act] of shots.filter((s) => (s[4] ?? EMAIL) === email)) {
     await page.setViewportSize({ width, height: width < 700 ? 900 : 1000 })
     await page.goto(BASE + route, { waitUntil: 'domcontentloaded', timeout: 15_000 })
     await page.waitForSelector('main', { timeout: 10_000 })
@@ -100,6 +155,10 @@ for (const email of accounts) {
     await page.waitForTimeout(1600)
     await page.evaluate((on) => document.body.classList.toggle('dark', on), dark)
     await page.waitForTimeout(400)
+    if (act) {
+      await acts[act](page)
+      await page.waitForTimeout(1000)
+    }
     await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true })
     console.log(`  ${name.padEnd(14)} ${route}`)
   }

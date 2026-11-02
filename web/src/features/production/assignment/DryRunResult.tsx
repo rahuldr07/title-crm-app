@@ -19,7 +19,7 @@ export function DryRunResult({
           title="Would place"
           value={r.placed}
           detail={
-            <span className={r.placed === live ? 'gr' : r.placed > live ? 'ok' : 'warn'}>
+            <span className={r.placed === live ? 'tf-muted' : r.placed > live ? 'text-ok' : 'text-warn'}>
               {r.placed === live
                 ? 'the same as now'
                 : `${r.placed > live ? '+' : ''}${r.placed - live} against now`}
@@ -31,7 +31,7 @@ export function DryRunResult({
           value={r.unplaced}
           tone={r.unplaced ? 'warn' : undefined}
           detail={
-            <span className="gr">
+            <span className="tf-muted">
               {r.unplaced === liveExc ? 'unchanged' : 'different from now'}
             </span>
           }

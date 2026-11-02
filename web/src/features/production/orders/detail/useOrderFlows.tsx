@@ -6,7 +6,8 @@ import { curIdx } from '@/domain/assignment/sla'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { Assignments, OrderStatus } from '@/data/types'
 import { statusRefusal } from '@/domain/orders/statusMoves'
-import { addCost, addNote, finishStage, setAssignee, setAssignments, setOrderField, targetBreach } from '@/domain/orders/orderWrites'
+import { assignedToast } from '@/domain/orders/assignToast'
+import { addCost, addNote, assignRefusal, finishStage, setAssignee, setAssignments, setOrderField, targetBreach } from '@/domain/orders/orderWrites'
 import { markRated, ratedForSending } from '@/domain/orders/ratings'
 import { type EditedOrder, type OrderEdits, type StageRating, type workingOn } from '@/domain/orders/orders'
 import { statusName, useStatuses } from '@/domain/company/statuses'
@@ -20,7 +21,7 @@ import { AssignAllPreview, SelfReviewNote } from './AssignAllPreview'
 import { CostForm } from './CostForm'
 import { DefectForm } from './DefectForm'
 import { costTotalOf, planAssignAll } from './orderDetail'
-import { assignedToast, movedToast } from './orderToasts'
+import { movedToast } from './orderToasts'
 
 type Working = ReturnType<typeof workingOn>
 
@@ -69,7 +70,8 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged }: Flow) {
       const before = assign[stage] ?? null
       const refused = setAssignee(me, o.id, stage, value, reason ? { overTarget, reason } : { overTarget })
       if (!refused) {
-        toast(assignedToast(`${stageName(stage)} given to ${whoName(value)}`, o.id, before && whoName(before), () => void refuse(setAssignee(me, o.id, stage, before, { overTarget: true }))))
+        const undo = assignRefusal(me, o.id) === null ? () => void refuse(setAssignee(me, o.id, stage, before, { overTarget: true })) : null
+        toast(assignedToast(`${stageName(stage)} given to ${whoName(value)}`, o.id, before ? `${whoName(before)} had it before.` : 'Nobody had it before.', undo))
       }
       return refused
     }

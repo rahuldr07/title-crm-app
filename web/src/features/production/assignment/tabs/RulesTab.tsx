@@ -5,15 +5,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createStore } from '@/shared/lib/store'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions } from '@/shared/ui/RowActions'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { placementOf } from '@/domain/orders/orders'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
-import { RULE_KIND, removeProblem, ruleEffectParts, ruleProblem, ruleThen, ruleWhen, toggleProblem, type RuleDraft } from '@/domain/assignment/ruleText'
+import { RULE_KIND, heldOnly, removeProblem, ruleEffectParts, ruleProblem, ruleThen, ruleWhen, toggleProblem, type RuleDraft } from '@/domain/assignment/ruleText'
 import type { Rule } from '@/data/types'
 import { ENGINEOPTS } from '@/data/org'
 import { useStaff } from '@/domain/people/roster'
@@ -93,7 +93,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
     if (bad) return setProblem(bad)
     const refused = save(held, editing?.id ?? null)
     if (refused) return setProblem(refused)
-    toast(editing?.id ? `${held.n.trim()} saved` : `${held.n.trim()} added`)
+    toast({ title: editing?.id ? `${held.n.trim()} saved` : `${held.n.trim()} added` })
     stopEdit()
   }, [draft, rules, editing, save, toast, stopEdit])
 
@@ -136,111 +136,126 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
   return (
     <>
       <Fault text={fault} />
-      <Banner tone="info" title={<>Applied in order, top to bottom — each one narrows what is left</>} action={<><Btn onClick={() => startEdit()}>＋ Add rule</Btn></>}>{Object.entries(RULE_KIND).map(([k, v], i) => (
-            <span key={k}>
-              {i ? ' · ' : ''}
-              <Chip kind={v[1]}>{v[0]}</Chip> {v[2]}
-            </span>
-          ))}</Banner>
+      <Banner
+        tone="info"
+        title="Applied in order, top to bottom — each one narrows what is left"
+        action={
+          <Btn size="sm" onClick={() => startEdit()}>
+            ＋ Add rule
+          </Btn>
+        }
+      >
+        {Object.entries(RULE_KIND).map(([k, v], i) => (
+          <span key={k}>
+            {i ? ' · ' : ''}
+            <Chip kind={v[1]}>{v[0]}</Chip> {v[2]}
+          </span>
+        ))}
+      </Banner>
 
       <Card top={16}>
-        <div className="ch">
-          <h2>Rules</h2>
-          <div className="r gr text-small">
-            {on} of {rules.length} on
-          </div>
-        </div>
-        <Rows bare>
+        <CardHead
+          title="Rules"
+          actions={
+            <span className="tf-muted text-small">
+              {on} of {rules.length} on
+            </span>
+          }
+        />
+        <List bare>
           {rules.map((r, i) => {
             const kind = RULE_KIND[r.k] ?? RULE_KIND.prefer
+            const [before, em, after] = ruleEffectParts(r, run.fired[r.id] ?? 0, run.narrowed[r.id])
             return (
-              <div className="rw" key={r.id} style={r.on ? undefined : { opacity: 0.55 }}>
-                <span className="mono gr w-4 text-right">
-                  {i + 1}
-                </span>
-                <span>
-                  <b>{r.n}</b> <Chip kind={kind[1]}>{kind[0]}</Chip>
-                  {r.lock ? (
-                    <>
-                      {' '}
-                      <Chip>Locked</Chip>
-                    </>
-                  ) : null}
-                  {r.on ? null : (
-                    <>
-                      {' '}
-                      <Chip>Off</Chip>
-                    </>
-                  )}
-                  <div className="sd">
-                    When <b>{ruleWhen(r)}</b> → {ruleThen(r)}
-                  </div>
-                  <div className="sd gr">
-                    {(() => {
-                      const [before, em, after] = ruleEffectParts(
-                        r,
-                        run.fired[r.id] ?? 0,
-                        run.narrowed[r.id],
-                      )
-                      return (
-                        <>
-                          {before}
-                          {em ? <b>{em}</b> : null}
-                          {after}
-                        </>
-                      )
-                    })()}
-                  </div>
-                </span>
-                <RowActions
-                  name={r.n}
-                  actions={[
-                    r.k === 'cover'
-                      ? { label: 'Edit levels', onSelect: () => onTab('Levels') }
-                      : { label: 'Edit', onSelect: () => startEdit(r) },
-                    {
-                      label: r.on ? 'Turn off' : 'Turn on',
-                      refused: toggleProblem(r),
-                      onSelect: () => {
-                        refuse(toggle(r.id))
+              <ListItem
+                key={r.id}
+                icon={<span className="font-mono tabular-nums">{i + 1}</span>}
+                title={
+                  <>
+                    {r.n} <Chip kind={kind[1]}>{kind[0]}</Chip>
+                    {r.lock ? (
+                      <>
+                        {' '}
+                        <Chip>Locked</Chip>
+                      </>
+                    ) : null}
+                    {r.on ? null : (
+                      <>
+                        {' '}
+                        <Chip>Off</Chip>
+                      </>
+                    )}
+                    {heldOnly(r) ? (
+                      <>
+                        {' '}
+                        <Chip kind="r">Saved, not applied yet</Chip>
+                      </>
+                    ) : null}
+                  </>
+                }
+                detail={
+                  <>
+                    <span className="block">
+                      When <span className="font-semibold">{ruleWhen(r)}</span> → {ruleThen(r)}
+                    </span>
+                    <span className="block">
+                      {before}
+                      {em ? <span className="font-semibold">{em}</span> : null}
+                      {after}
+                    </span>
+                  </>
+                }
+                right={
+                  <RowActions
+                    name={r.n}
+                    actions={[
+                      r.k === 'cover'
+                        ? { label: 'Edit levels', onSelect: () => onTab('Levels') }
+                        : { label: 'Edit', onSelect: () => startEdit(r) },
+                      {
+                        label: r.on ? 'Turn off' : 'Turn on',
+                        refused: toggleProblem(r),
+                        onSelect: () => {
+                          refuse(toggle(r.id))
+                        },
                       },
-                    },
-                    {
-                      label: 'Remove',
-                      danger: true,
-                      refused: removeProblem(r),
-                      onSelect: () =>
-                        ask({
-                          intent: 'loss',
-                          title: `Remove ${r.n}?`,
-                          body: 'New orders stop being placed by this rule. Stages already placed stay where they are.',
-                          confirm: 'Remove the rule',
-                          cancel: 'Keep the rule',
-                          onConfirm: () => {
-                            const refused = remove(r.id)
-                            if (refused) throw new Refusal(refused)
-                            toast(`${r.n} removed`)
-                          },
-                        }),
-                    },
-                  ]}
-                />
-              </div>
+                      {
+                        label: 'Remove',
+                        danger: true,
+                        refused: removeProblem(r),
+                        onSelect: () =>
+                          ask({
+                            intent: 'loss',
+                            title: `Remove ${r.n}?`,
+                            body: 'New orders stop being placed by this rule. Stages already placed stay where they are.',
+                            confirm: 'Remove the rule',
+                            cancel: 'Keep the rule',
+                            onConfirm: () => {
+                              const refused = remove(r.id)
+                              if (refused) throw new Refusal(refused)
+                              toast({ title: `${r.n} removed` })
+                            },
+                          }),
+                      },
+                    ]}
+                  />
+                }
+              />
             )
           })}
-        </Rows>
-        <div className="cb">
+        </List>
+        <CardBody>
           <Note margin={0}>
-            <b>Department membership</b> and <b>self-review</b> cannot be switched off — doing so would
-            let the system do something it should never do. <b>Fill the emptiest first</b> is locked for
-            a different reason: there has to be some way to choose between two equally eligible people.
+            <b>Department membership</b> and <b>self-review</b> cannot be switched off — doing so would let the system
+            do something it should never do. <b>Fill the emptiest first</b> is locked for a different reason: there has
+            to be some way to choose between two equally eligible people.
           </Note>
-        </div>
+        </CardBody>
       </Card>
 
-      <div className="two mt-4.5">
+      <div className="mt-4 grid items-start gap-4 min-[900px]:grid-cols-2">
         <EngineSettings engine={engine} onPick={(k, v) => {
-            if (refuse(setEngine(k, v))) toast(ENGINEOPTS[k].find((o) => o[0] === v)?.[1] ?? String(v))
+            if (refuse(setEngine(k, v))) toast({ title: 'Engine setting saved', text: ENGINEOPTS[k].find((o) => o[0] === v)?.[1] ?? String(v) })
           }} />
 
         <Card padded>

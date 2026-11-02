@@ -34,6 +34,9 @@ export function EngineSettings({
                 options={opts.map((o) => [o[0], o[1]] as const)}
               />
               <div className="tf-help">{cur?.[2]}</div>
+              {k === 'onChange' ? (
+                <div className="tf-help">On this board any rule change re-places today’s work, whichever is chosen.</div>
+              ) : null}
             </Field>
           )
         })}

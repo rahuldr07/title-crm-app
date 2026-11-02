@@ -376,6 +376,10 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
 .tf-meter > i.is-warn { background: var(--warning); }
 .tf-meter > i.is-bad { background: var(--destructive); }
 .tf-meter > i.is-ok { background: var(--success); }
+.tf-meter > i.is-carried { background: var(--primary); border-radius: 0; }
+.tf-meter > i.is-added { background: var(--success); border-radius: 0 var(--radius-full) var(--radius-full) 0; box-shadow: inset 2px 0 0 var(--card); }
+.tf-meter[data-over] > i.is-carried { background: var(--destructive-strong); }
+.tf-meter[data-over] > i.is-added { background: var(--destructive); }
 .tf-timeline { display: grid; }
 .tf-timeline__ev { display: grid; grid-template-columns: 9.5rem 1.125rem 1fr; gap: var(--space-3); font-size: var(--text-13); }
 .tf-timeline__t { font-family: var(--font-mono); padding-top: 2px; }

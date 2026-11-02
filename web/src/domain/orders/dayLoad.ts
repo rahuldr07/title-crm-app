@@ -4,6 +4,7 @@ import type { Person } from '@/data/types'
 import { curIdx } from '@/domain/assignment/sla'
 import { iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
+import { targetRuleOn } from '@/domain/assignment/rules'
 import { allOrders, useOrders, type EditedOrder } from './orders'
 import { useOrderBook } from './orderBook'
 import { receivedOn } from './received'
@@ -79,7 +80,7 @@ export interface TargetState {
 
 export function targetState(person: Loaded, orders: readonly EditedOrder[] = allOrders()): TargetState {
   const { load, cap } = dayLoadOf(person, orders)
-  return { done: load, target: cap, atTarget: load >= cap }
+  return { done: load, target: cap, atTarget: targetRuleOn() && load >= cap }
 }
 
 export const useDayLoad = (person: Loaded): DayLoad => dayLoadOf(person, useOrders())

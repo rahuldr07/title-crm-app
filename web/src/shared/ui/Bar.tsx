@@ -53,6 +53,7 @@ export function BarRow({
   tone,
   title,
   budget,
+  split,
   right,
   rightClass = 'mono',
   rightStyle,
@@ -67,6 +68,7 @@ export function BarRow({
   tone?: MeterTone | undefined
   title?: string
   budget?: { value: number; max: number }
+  split?: { carried: number; added: number }
   right: ReactNode
   rightClass?: string
   rightStyle?: CSSProperties
@@ -81,8 +83,19 @@ export function BarRow({
         </span>
       ) : (
         <Tip text={title}>
-          <span className="tf-meter" {...(title ? { tabIndex: 0, role: 'img', 'aria-label': title } : {})}>
-            <Fill value={value} max={max} tone={tone} />
+          <span
+            className="tf-meter"
+            {...(split && tone === 'bad' ? { 'data-over': '' } : {})}
+            {...(title ? { tabIndex: 0, role: 'img', 'aria-label': title } : {})}
+          >
+            {split ? (
+              <>
+                <i className="is-carried" style={{ width: `${fill(split.carried, max)}%` }} />
+                <i className="is-added" style={{ left: `${fill(split.carried, max)}%`, width: `${Math.min(fill(split.added, max), 100 - fill(split.carried, max))}%` }} />
+              </>
+            ) : (
+              <Fill value={value} max={max} tone={tone} />
+            )}
           </span>
         </Tip>
       )}

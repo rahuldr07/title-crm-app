@@ -129,15 +129,34 @@ const lead = async () => {
   const before = await count()
   report(before > 0, `there are exceptions to place (${before})`)
 
+  const live = async () => {
+    await page.getByRole('main').getByRole('tab', { name: 'Live' }).click()
+    return Number((await page.getByRole('main').getByRole('button', { name: /^Exceptions \d+/ }).innerText()).match(/\d+/)?.[0])
+  }
+  const liveBefore = await live()
+  report(liveBefore === before, `the Live tile agrees (${liveBefore})`)
+  await exceptions.click()
+
   const stage = page.getByRole('combobox', { name: /^Assign .+ manually$/ }).first()
   const name = await stage.getAttribute('aria-label')
   await stage.click()
-  await page.getByRole('option', { name: /^[^—]+$/ }).first().click()
+  await page.getByRole('option').and(page.locator(':not([aria-disabled="true"])')).first().click()
+  const dialog = page.getByRole('dialog', { name: /is at their target/ })
+  if (await dialog.waitFor({ timeout: 1_500 }).then(() => true, () => false)) {
+    const give = dialog.getByRole('button', { name: /^Give it to / })
+    report(await give.isDisabled(), 'going over target waits for a reason')
+    await dialog.getByRole('textbox').fill('Only they have worked this county this week')
+    await give.click()
+  }
   await expect('reassigning one stage takes one off the exception count', async () => (await count()) === before - 1)
   await expect(
     'and that stage leaves the queue',
     async () => (await page.getByRole('combobox', { name, exact: true }).count()) === 0,
   )
+  report((await live()) === before - 1, 'and the Live tile falls with it')
+  await exceptions.click()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect('undo puts the stage back', async () => (await count()) === before)
   await page.context().close()
 }
 

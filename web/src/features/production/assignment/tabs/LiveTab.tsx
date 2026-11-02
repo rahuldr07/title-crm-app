@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn, Press } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
@@ -11,7 +11,7 @@ import { focusSection } from '@/shared/ui/focus'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
 import { whoName } from '@/domain/people/roster'
-import { fmtHour, initials, TZ } from '@/shared/lib/format'
+import { fmtHour, TZ } from '@/shared/lib/format'
 import { RULE_KIND } from '@/domain/assignment/ruleText'
 import { assigneeOn, pipelineToday } from '@/domain/orders/orders'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
@@ -49,7 +49,7 @@ export function LiveTab({
     onClick: () => showTrace(o),
     c: [
       { v: o.id, mono: true, s: o.cl },
-      { v: fmtHour(o.hr), mono: true, sort: o.hr },
+      { v: `${o.hr}:00`, mono: true, sort: o.hr },
       { v: o.pr },
       { v: o.st, mono: true },
       ...stages.map(([, who]) => ({
@@ -57,14 +57,12 @@ export function LiveTab({
         raw: who ? (
           <Inline gap={6}>
             <Avatar
+              small
               name={whoName(who)}
               title={`Open ${whoName(who)}`}
-              style={{ width: 21, height: 21, fontSize: 'var(--t-mini)' }}
               onClick={() => navigate({ to: '/staff/$personId', params: { personId: who } })}
             />
-            <span className="v text-label">
-              {whoName(who).split(' ')[0]}
-            </span>
+            <span className="text-label">{whoName(who).split(' ')[0]}</span>
           </Inline>
         ) : (
           <Chip kind="d">unplaced</Chip>
@@ -91,44 +89,38 @@ export function LiveTab({
             const who = assigneeOn(o.id, s)
             return (
               <Card key={s} bottom={11}>
-                <div className="ch py-3 px-4">
-                  <h2 className="text-body m-0">{stageName(s)}</h2>
-                  <div className="r">
-                    {who ? (
-                      <>
-                        <span className="ava w-5.5 h-5.5 text-mini">
-                          {initials(whoName(who))}
-                        </span>
+                <CardHead
+                  title={<h2 className="text-body m-0">{stageName(s)}</h2>}
+                  actions={
+                    who ? (
+                      <Inline gap={8}>
+                        <Avatar small name={whoName(who)} />
                         <b className="text-small">{whoName(who)}</b>
-                      </>
+                      </Inline>
                     ) : (
                       <Chip kind="d">Not placed</Chip>
-                    )}
-                  </div>
-                </div>
-                <div className="cb py-3 px-4">
+                    )
+                  }
+                />
+                <CardBody>
                   {steps.map((tr, i) => {
                     const rule = rules.find((r) => r.id === tr.r)
                     return (
-                      <div
-                        key={`${tr.r}-${i}`}
-                        className="grid grid-cols-[34px_1fr_60px] gap-2.5 items-center py-1 px-0 text-small"
-                      >
-                        <Chip kind={rule ? RULE_KIND[rule.k][1] : 'n'}>{tr.r}</Chip>
-                        <span>{tr.note}</span>
-                        <span
-                          className="mono gr text-right text-label"
-                        >
-                          {tr.left} left
+                      <div key={`${tr.r}-${i}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-1 text-small">
+                        <span>
+                          <Chip kind={rule ? RULE_KIND[rule.k][1] : 'n'}>{rule?.n ?? 'Rule'}</Chip> {tr.note}
                         </span>
+                        <span className="font-mono tabular-nums tf-muted text-label">{tr.left} left</span>
                       </div>
                     )
                   })}
                   {e ? (
-                    <Banner tone={who ? 'success' : 'danger'} className="mt-2 mb-0 mx-0 py-2 px-3 text-small">{e.t}
-                        {who ? ` The rules held it; ${whoName(who)} was assigned by hand.` : null}</Banner>
+                    <Banner tone={who ? 'success' : 'danger'} className="mt-2 mb-0">
+                      {e.t}
+                      {who ? ` The rules held it; ${whoName(who)} was assigned by hand.` : null}
+                    </Banner>
                   ) : null}
-                </div>
+                </CardBody>
               </Card>
             )
           })}
@@ -152,23 +144,34 @@ export function LiveTab({
     })
   }
 
+  const counts = run.hourly.map((x) => x.n).filter(Boolean)
+  const pace = counts.length ? `Between ${Math.min(...counts)} and ${Math.max(...counts)} an hour. ` : ''
+
   return (
     <>
-      <Banner tone="info" title={<>Assigning as orders arrive — {orders.length} so far today</>} action={<><Chip kind="v">Running</Chip>
-          <Btn variant="outline" onClick={() => onTab('Rules')}>
-            Rules
-          </Btn></>}>Between 10 and 15 an hour. Each one is placed across all {ASSIGN_STAGES.length} stages the
-          moment it lands, so nothing waits for a person to start a batch.
-          <div className="mt-1 text-small">
-            Exceptions collect in their own queue rather than holding up the rest.
-          </div></Banner>
+      <Banner
+        tone="info"
+        title={`Assigning as orders arrive — ${orders.length} so far today`}
+        action={
+          <>
+            <Chip kind="v">Running</Chip>
+            <Btn variant="outline" size="sm" onClick={() => onTab('Rules')}>
+              Rules
+            </Btn>
+          </>
+        }
+      >
+        {pace}Each one is placed across all {ASSIGN_STAGES.length} stages the moment it lands, so nothing waits for a
+        person to start a batch.
+        <div className="mt-1 text-small">Exceptions collect in their own queue rather than holding up the rest.</div>
+      </Banner>
 
       <Kpis>
         <Kpi
           title="Arrived today"
           value={orders.length}
           detail={`across ${run.hourly.length} hours`}
-          icon="›"
+          icon="inbox"
           hint="Every arrival, hour filter cleared"
           onClick={() => {
             setHour(null)
@@ -180,7 +183,7 @@ export function LiveTab({
           value={placed}
           valueTone="ok"
           detail={`of ${total} stages`}
-          icon="›"
+          icon="check"
           hint="Where each stage went"
           onClick={focusArrivals}
         />
@@ -190,7 +193,7 @@ export function LiveTab({
           tone={open ? 'bad' : undefined}
           detail={open ? 'waiting on a person' : 'none'}
           detailTone={open ? 'bad' : 'ok'}
-          icon="›"
+          icon="alert"
           hint="What could not be placed"
           onClick={() => onTab('Exceptions')}
         />
@@ -199,7 +202,7 @@ export function LiveTab({
           value={run.avoided}
           detail="rule working silently"
           detailTone="ok"
-          icon="›"
+          icon="shield"
           hint="The rule that did this"
           onClick={() => onTab('Rules')}
         />
@@ -207,48 +210,42 @@ export function LiveTab({
 
       <SectionHead id={ARRIVALS}>Arrivals by hour, {TZ} — click to filter</SectionHead>
       <Card padded>
-        <div className="overflow-x-auto">
-        <div className="hbars">
+        <div className="flex h-44 items-stretch gap-1.5 overflow-x-auto">
           {run.hourly.map((h) => {
             const on = hour === h.hr
             return (
               <Press
-                className="hbar p-0"
+                className="flex min-w-9 flex-1 flex-col items-center justify-end gap-1 rounded-md border-0 bg-transparent p-0 cursor-pointer"
                 key={h.hr}
                 aria-pressed={on}
                 label={`${h.n} orders at ${fmtHour(h.hr)}`}
                 title={`${h.n} orders at ${fmtHour(h.hr)}`}
                 onClick={() => setHour(on ? null : h.hr)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
               >
-                <div className="hbar-n mono">{h.n}</div>
-                <div className="hbar-t">
-                  <div
-                    className={`hbar-f${on ? ' on' : ''}`}
-                    style={{
-                      height: `${(h.n / peak) * 100}%`,
-                      opacity: hour !== null && !on ? 0.35 : 1,
-                    }}
+                <span className="font-mono tabular-nums text-eyebrow">{h.n}</span>
+                <span className="flex w-full flex-1 items-end">
+                  <span
+                    className={`w-full rounded-t-md ${on ? 'bg-primary-active' : 'bg-primary'} ${hour !== null && !on ? 'opacity-35' : ''}`}
+                    style={{ height: `${(h.n / peak) * 100}%` }}
                   />
-                </div>
-                <div className="hbar-l mono">{h.hr}:00</div>
+                </span>
+                <span className="font-mono tabular-nums text-eyebrow">{h.hr}:00</span>
               </Press>
             )
           })}
         </div>
-        </div>
       </Card>
 
       <SectionHead>
-        {hour ? `Orders that arrived at ${fmtHour(hour)}` : 'Most recent orders'} — click one to see why it
-        went where it did
+        {hour ? `Orders that arrived at ${fmtHour(hour)}` : 'Most recent orders'} — click one to see why it went where it
+        did
       </SectionHead>
       <DataTable
         numbered
         min={980}
         cols={[
           { l: 'Order', w: 130, f: 0 },
-          { l: 'Arrived', w: 80, f: 0 },
+          { l: `Arrived ${TZ}`, w: 90, f: 0 },
           { l: 'Product', w: 90, f: 0 },
           { l: 'State', w: 80, f: 0 },
           ...ASSIGN_STAGES.map((s) => ({ l: stageName(s), w: 96 })),
@@ -261,8 +258,7 @@ export function LiveTab({
         }
       />
       <Note top={12}>
-        Every row is one order across all five stages. Click it for the rule-by-rule trace of how each
-        name was chosen.
+        Every row is one order across all five stages. Click it for the rule-by-rule trace of how each name was chosen.
       </Note>
     </>
   )

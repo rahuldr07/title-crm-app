@@ -3,7 +3,7 @@ import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { useLevels } from '@/domain/assignment/levels'
 import { useUi } from '@/shared/ui/UiProvider'
 import { EVERYSTATE, levelMoves, type Gap } from '@/domain/assignment/qualification'
@@ -43,22 +43,17 @@ export function LevelsTab() {
       title: `Coverage that changed — ${moves.length}`,
       body: (
         <>
-          <Rows>
+          <List>
             {moves.map((m) => (
-              <div className="rw" key={m.id}>
-                <span className="gr">·</span>
-                <span>
-                  <b>
-                    {m.n} → {m.lvl}
-                  </b>
-                  <div className="sd gr">was {m.before}</div>
-                </span>
-                <span className="gr text-small">
-                  {m.after}
-                </span>
-              </div>
+              <ListItem
+                key={m.id}
+                icon={<span className="tf-muted">·</span>}
+                title={`${m.n} → ${m.lvl}`}
+                detail={`was ${m.before}`}
+                right={<span className="tf-muted text-small">{m.after}</span>}
+              />
             ))}
-          </Rows>
+          </List>
           <Note top={14}>
             Each person was put on the level nearest their old coverage, which is rarely an exact fit.
             Anyone who now covers <b>less</b> than they did may start seeing work hold as an exception;
@@ -78,22 +73,20 @@ export function LevelsTab() {
         title: `Every ${noun} is covered`,
         body: (
           <>
-            <Rows>
+            <List>
               {COVSTAGES.map((s) => (
-                <div className="rw" key={s}>
-                  <span className="ok">✓</span>
-                  <span>
-                    <b>{stageName(s)}</b>
-                    <div className="sd">
-                      {kind === 'place'
-                        ? `all ${lv.counties.length} counties have somebody`
-                        : `all ${PRODUCTS.length} products have somebody`}
-                    </div>
-                  </span>
-                  <span />
-                </div>
+                <ListItem
+                  key={s}
+                  icon={<span className="text-ok">✓</span>}
+                  title={stageName(s)}
+                  detail={
+                    kind === 'place'
+                      ? `all ${lv.counties.length} counties have somebody`
+                      : `all ${PRODUCTS.length} products have somebody`
+                  }
+                />
               ))}
-            </Rows>
+            </List>
             <Note top={14}>
               Nothing will hold for want of somebody qualified. This is the number to watch when you narrow
               someone — it is the first thing that moves.
@@ -106,31 +99,26 @@ export function LevelsTab() {
       title: `No ${kind === 'place' ? 'counties' : 'products'} cover — ${list.length}`,
       body: (
         <>
-          <Rows>
+          <List>
             {list.map((g, i) => (
-              <div className="rw" key={i}>
-                <span className="bad">⚑</span>
-                <span>
-                  <b>
-                    {stageName(g.stage)} · {gapWhere(g)}
-                  </b>
-                  <div className="sd">
-                    {g.kind === 'place'
-                      ? g.near.length
-                        ? `${g.near.length} cover ${g.st} elsewhere — ${g.near
-                            .slice(0, 3)
-                            .map((id) => findPerson(staff, id)?.n)
-                            .join(', ')}`
-                        : `nobody covers ${g.st} at all`
-                      : 'nobody in this stage works it'}
-                  </div>
-                </span>
-                <span>
-                  <Chip kind="d">gap</Chip>
-                </span>
-              </div>
+              <ListItem
+                key={i}
+                icon={<span className="text-bad">⚑</span>}
+                title={`${stageName(g.stage)} · ${gapWhere(g)}`}
+                detail={
+                  g.kind === 'place'
+                    ? g.near.length
+                      ? `${g.near.length} cover ${g.st} elsewhere — ${g.near
+                          .slice(0, 3)
+                          .map((id) => findPerson(staff, id)?.n)
+                          .join(', ')}`
+                      : `nobody covers ${g.st} at all`
+                    : 'nobody in this stage works it'
+                }
+                right={<Chip kind="d">gap</Chip>}
+              />
             ))}
-          </Rows>
+          </List>
           <Note top={14}>
             Each of these becomes an exception the moment an order arrives for it. Closing the gap is widening
             somebody's coverage, or hiring for it.
@@ -147,7 +135,7 @@ export function LevelsTab() {
         <Empty
           icon="◈"
           action={
-            <Btn size="sm" onClick={() => { lv.addLevel(); toast('Level 1 added — it covers nothing until you say what') }}>
+            <Btn size="sm" onClick={() => { lv.addLevel(); toast({ title: 'Level 1 added', text: 'It covers nothing until you say what.' }) }}>
               ＋ Create the first level
             </Btn>
           }
@@ -172,7 +160,7 @@ export function LevelsTab() {
           </Pill>
         ))}
         <>
-          <Btn size="sm" onClick={() => { lv.addLevel(); toast('Level added — it covers nothing until you say what') }}>
+          <Btn size="sm" onClick={() => { lv.addLevel(); toast({ title: 'Level added', text: 'It covers nothing until you say what.' }) }}>
             ＋ New level
           </Btn>
         </>
@@ -181,7 +169,6 @@ export function LevelsTab() {
       {covExc.length || gaps.length || moves.length ? (
         <Banner
           tone={covExc.length ? 'warning' : 'danger'}
-         
           title={levelsNoticeTitle(covExc.length, gaps.length, moves.length)}
           action={
             <>

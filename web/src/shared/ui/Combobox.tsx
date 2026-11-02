@@ -9,7 +9,7 @@ import { Popover, PopoverPanel, PopoverTrigger } from './primitives/popover'
 import { Check, Chevron } from './primitives/select'
 import { Why } from './Why'
 
-export type ListOpt<T extends string> = Opt<T> & { avatar?: string; load?: { done: number; target: number } }
+export type ListOpt<T extends string> = Opt<T> & { avatar?: string; load?: { done: number; target: number; over: boolean } }
 
 type Entry<T extends string> = ListOpt<T> | readonly [T, string]
 
@@ -45,7 +45,7 @@ function Plus() {
 
 function Meta({ o }: { o: ListOpt<string> }) {
   if (o.meta == null && !o.load) return null
-  const tone = o.load && o.load.done >= o.load.target ? 'warn' : undefined
+  const tone = o.load?.over ? 'warn' : undefined
   return (
     <span className="tf-option__meta" data-tone={tone}>
       {o.load && !o.disabled ? (

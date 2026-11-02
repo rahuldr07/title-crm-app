@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
+import { useGo } from '@/shared/hooks/useGo'
 import { PageHead } from '@/shared/ui/PageHead'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Tabs } from '@/shared/ui/Tabs'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -13,19 +16,27 @@ import { ServerCapacity } from './ServerCapacity'
 type Tab = 'Exceptions' | 'Capacity'
 
 export function ServerAssignment() {
-  const [tab, setTab] = useState<Tab>('Exceptions')
+  const { tab: tabParam } = useSearch({ from: '/assign' })
+  const navigate = useGo()
+  const tab: Tab = tabParam === 'Capacity' ? 'Capacity' : 'Exceptions'
+  const setTab = (t: Tab) => navigate({ to: '/assign', search: t === 'Exceptions' ? {} : { tab: t }, replace: true })
   const { toast } = useUi()
   const exceptions = useServerExceptions()
   const capacity = useServerCapacity()
   const writes = useAssignmentWrites()
   const busy = useAssignmentWritesPending()
   const waiting = exceptions.data?.total ?? 0
+  const [fault, refuse] = useRefusal()
 
   const rerun = async () => {
     const out = await writes.replace()
-    if (out.error) return toast(out.error)
+    if (out.error) {
+      refuse(out.error)
+      return
+    }
+    refuse(null)
     const r = out.value
-    toast(r ? `Re-run — ${r.placed} placed, ${r.replaced} moved, ${r.kept} kept` : 'Re-run finished')
+    toast({ tone: 'info', title: 'Re-run finished', ...(r ? { text: `${r.placed} placed, ${r.replaced} moved, ${r.kept} kept.` } : {}) })
   }
 
   return (
@@ -39,6 +50,7 @@ export function ServerAssignment() {
           </Btn>
         }
       />
+      <Fault text={fault} />
       <Tabs tabs={[['Exceptions', waiting || null], 'Capacity']} value={tab} onChange={setTab}>
         {tab === 'Exceptions' ? (
           exceptions.isPending ? (

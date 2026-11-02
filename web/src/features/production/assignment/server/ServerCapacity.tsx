@@ -2,7 +2,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { BarRow } from '@/shared/ui/Bar'
 import { Note } from '@/shared/ui/Layout'
-import type { WireCapacity } from '@/domain/assignment/assignment.api'
+import { STAGE_LABEL, type WireCapacity, type WireStageCode } from '@/domain/assignment/assignment.api'
 
 export function ServerCapacity({ data }: { data: WireCapacity }) {
   return (
@@ -23,13 +23,13 @@ export function ServerCapacity({ data }: { data: WireCapacity }) {
           max={Math.max(p.target, 1)}
           tone={p.room <= 0 ? 'bad' : undefined}
           title={`${p.load} of ${p.target}, room for ${Math.max(0, p.room)}`}
-          rightClass={`mono ${p.room <= 0 ? 'bad' : 'gr'}`}
+          rightClass={`font-mono tabular-nums ${p.room <= 0 ? 'text-bad' : 'tf-muted'}`}
           right={`${p.load} / ${p.target} · room ${Math.max(0, p.room)}`}
         />
       ))}
       {data.people.length ? null : <Note>Nobody is on the assignment roster yet.</Note>}
       <Note size="label" top={10}>
-        {data.people.map((p) => `${p.name}: ${p.departments.join(', ') || 'no department'}`).join(' · ')}
+        {data.people.map((p) => `${p.name}: ${p.departments.map((d) => STAGE_LABEL[d as WireStageCode] ?? d).join(', ') || 'no department'}`).join(' · ')}
       </Note>
     </Card>
   )

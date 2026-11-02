@@ -23,7 +23,7 @@ export const countiesShown = (have: number, named: number): string =>
 
 export const onLevelSentence = (n: number): string =>
   n
-    ? `${n} ${n === 1 ? 'person is' : 'people are'} on this level, so a change here moves ${n === 1 ? 'them' : 'them all'} tonight.`
+    ? `${n} ${n === 1 ? 'person is' : 'people are'} on this level, so a change here moves ${n === 1 ? 'them' : 'them all'} straight away.`
     : 'Nobody is on this level yet, so changing it moves nobody.'
 
 export const levelBadge = (n: string): string | undefined => (n.match(/\d+/) ?? [n.slice(0, 2)])[0]

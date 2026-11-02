@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Person } from '@/data/types'
 import { targetState } from '@/domain/orders/dayLoad'
+import { useRuleBook } from '@/domain/assignment/rules'
 import { useOrders } from '@/domain/orders/orders'
 import { Combobox, type ListOpt } from './Combobox'
 
@@ -26,6 +27,7 @@ export interface PersonPickerProps {
 
 export function PersonPicker({ people, value, onChange, stage, onOverTarget, clear, note, ...rest }: PersonPickerProps) {
   const orders = useOrders()
+  useRuleBook()
   const state = (p: Person) => targetState(p, orders)
   const listed = people.filter((p) => p.dep.includes(stage) && (p.active !== false || p.id === value))
   const options: ListOpt<string>[] = listed.map((p) => {
@@ -36,7 +38,7 @@ export function PersonPicker({ people, value, onChange, stage, onOverTarget, cle
       v: p.id,
       label: p.n,
       avatar: p.n,
-      ...(leave ? { disabled: LEAVE } : { meta: `${done}/${target}`, load: { done, target } }),
+      ...(leave ? { disabled: LEAVE } : { meta: `${done}/${target}`, load: { done, target, over: atTarget } }),
       ...(desc ? { desc } : {}),
     }
   })

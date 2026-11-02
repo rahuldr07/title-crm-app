@@ -75,9 +75,7 @@ export function RuleEditor({
         </Field>
       </Fields>
 
-      <div className="lb mt-4.5">
-        When an order matches all of these
-      </div>
+      <div className="mt-4.5 text-body font-semibold">When an order matches all of these</div>
       <Note margin="0 0 10px">
         Leave one as <b>any</b> to ignore it. This is the condition the engine runs — not a
         description of one.
@@ -114,7 +112,7 @@ export function RuleEditor({
 
       {draft.k !== 'block' ? (
         <div className="mt-4.5">
-          <div className="lb">Who it routes to</div>
+          <div className="text-body font-semibold">Who it routes to</div>
           <Note margin="0 0 10px">
             Tick the people this rule allows. Narrowing it to nobody is how an order ends up with
             nowhere to go.
@@ -163,8 +161,15 @@ export function RuleEditor({
         </Banner>
       ) : null}
 
-      <Banner tone="info" className="mt-3.5 mb-0 mx-0" title="Applies to new orders only">
-        Changing a rule does not move work already in somebody’s queue. A dry run shows what it would do first.
+      {draft.k !== 'route' && !locked ? (
+        <Banner tone="warning" className="mt-3.5 mb-0 mx-0" title="Saved, but not applied yet">
+          This board only applies Routes rules. A {draft.k === 'block' ? 'Blocks' : 'Prefers'} rule is kept and listed, and a dry run
+          includes it, but it does not change who is picked.
+        </Banner>
+      ) : null}
+
+      <Banner tone="info" className="mt-3.5 mb-0 mx-0" title="A change re-places today’s work">
+        Saving a rule recomputes today’s board, so work already placed can move. A dry run shows what it would do first.
       </Banner>
     </>
   )

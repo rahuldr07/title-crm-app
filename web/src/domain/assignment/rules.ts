@@ -16,6 +16,10 @@ const RULE_EDITOR = 'assign'
 export const currentRules = (): Rule[] => store.get().rules
 export const useRuleBook = (): RuleBook => useStore(store)
 
+const TARGET_RULE = 'r3'
+
+export const targetRuleOn = (): boolean => currentRules().find((r) => r.id === TARGET_RULE)?.on === true
+
 const refusedFor = (actor: Actor) => refusal(actor, RULE_EDITOR, 'Changing the assignment rules')
 
 export const insertAt = (rules: readonly Rule[]): number => {

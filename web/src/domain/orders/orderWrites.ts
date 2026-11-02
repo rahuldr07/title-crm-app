@@ -11,7 +11,7 @@ import type { Assignments, OrderStatus } from '@/data/types'
 import { change, docsOf, mayOpenOrder, logged, orderAsEdited, orderById, type OrderActor, type OrderDoc, type OrderEdits } from './orders'
 import { sendingRefusal } from './ratings'
 import { dayLoadOf } from './dayLoad'
-import { currentRules } from '@/domain/assignment/rules'
+import { targetRuleOn } from '@/domain/assignment/rules'
 import { statusRefusal } from './statusMoves'
 
 const FIELD: Record<keyof OrderEdits, string> = {
@@ -27,8 +27,6 @@ const FIELD: Record<keyof OrderEdits, string> = {
   vs: 'Vesting',
   ld: 'Legal description',
 }
-
-const TARGET_RULE = 'r3'
 
 const HEADER: readonly (keyof OrderEdits)[] = ['pr', 'bw', 'ad', 'la']
 
@@ -146,7 +144,7 @@ export function setOrderField<K extends keyof OrderEdits>(
 }
 
 export function targetBreach(id: string, stage: string, personId: string): string | null {
-  if (!currentRules().find((r) => r.id === TARGET_RULE)?.on) return null
+  if (!targetRuleOn()) return null
   const person = personById(personId)
   const base = orderById(id)
   if (!person || (base && orderAsEdited(base).a[stage] === personId)) return null
@@ -155,6 +153,9 @@ export function targetBreach(id: string, stage: string, personId: string): strin
   return `${person.n} is at ${load} of a ${person.cap} target today, so giving them ${id} as well puts them over it. The engine stops at the target, which is why it left this stage for a person; confirm to give it to them anyway, or pick someone with room.`
 }
 
+export const assignRefusal = (actor: OrderActor, id: string): string | null =>
+  refusal(actor, 'assign', 'Assigning work') ?? serverRefusal(id, 'stage owners')
+
 export function setAssignee(
   actor: OrderActor,
   id: string,
@@ -162,7 +163,7 @@ export function setAssignee(
   personId: string | null,
   { overTarget = false, reason }: { overTarget?: boolean; reason?: string } = {},
 ): string | null {
-  const refused = refusal(actor, 'assign', 'Assigning work') ?? serverRefusal(id, 'stage owners')
+  const refused = assignRefusal(actor, id)
   if (refused) return refused
   const base = orderById(id)
   const current = base ? orderAsEdited(base).a : {}

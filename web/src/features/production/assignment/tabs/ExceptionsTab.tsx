@@ -1,13 +1,15 @@
 import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
-import { Select } from '@/shared/ui/Controls'
-import { Card } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Empty, Banner } from '@/shared/ui/Banner'
+import { PersonPicker } from '@/shared/ui/PersonPicker'
+import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -16,12 +18,12 @@ import { routeNeeds } from '@/domain/auth/permissions'
 import type { AssignmentBoard, Exception } from '@/domain/assignment/engine'
 import { EXCLUSION, wouldSelfReview, type ExclusionReason } from '@/domain/assignment/narrow'
 import { openExceptions, orderAsEdited, orderById, pipelineToday, useOrderState } from '@/domain/orders/orders'
-import { setAssignee, targetBreach } from '@/domain/orders/orderWrites'
+import { assignRefusal, setAssignee, targetBreach } from '@/domain/orders/orderWrites'
+import { assignedToast } from '@/domain/orders/assignToast'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { DataTable } from '@/shared/ui/DataTable'
-import { useDayLoads } from '@/domain/orders/dayLoad'
 import { Note } from '@/shared/ui/Layout'
-import { exceptionRows } from '@/features/production/assignment/exceptions'
+import { exceptionRows, outsideCoverage } from '@/features/production/assignment/exceptions'
 
 const REMEDY: Record<ExclusionReason, string> = {
   capacity: 'Raising a target or adding someone to the department clears all of these.',
@@ -41,23 +43,16 @@ function stagesIn(list: Exception[], name: (k: string) => string): string {
     .join(', ')
 }
 
-export function ExceptionsTab({
-  board,
-  onTab,
-}: {
-  board: AssignmentBoard
-  onTab: (t: 'Rules') => void
-}) {
+export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 'Rules') => void }) {
   const navigate = useGo()
   const { can, me } = useSession()
   const everyone = useStaff()
-  const loads = useDayLoads(everyone)
   const stageName = useStageName()
   const companyNeeds = routeNeeds('company')
   const mayOpenCompany = !companyNeeds || can(companyNeeds)
   const { toast, openModal, closeModal } = useUi()
   const ask = useConfirm()
-  const [fault, setFault] = useState<string | null>(null)
+  const [fault, refuse] = useRefusal()
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   useOrderState()
 
@@ -82,8 +77,8 @@ export function ExceptionsTab({
         title: 'That would be self-review',
         body: (
           <Note plain size="body">
-            <b>{whoName(id)}</b> did the {stageName(paired)} on this order, and nobody checks their own work.
-            Pick someone else from {stageName(e.stage)}.
+            <b>{whoName(id)}</b> did the {stageName(paired)} on this order, and nobody checks their own work. Pick
+            someone else from {stageName(e.stage)}.
           </Note>
         ),
         footer: <Btn onClick={closeModal}>Pick someone else</Btn>,
@@ -93,28 +88,37 @@ export function ExceptionsTab({
     const give = (overTarget: boolean, reason?: string): string | null => {
       const refused = setAssignee(me, e.o.id, e.stage, id, reason ? { overTarget, reason } : { overTarget })
       if (refused) return refused
-      const left = exc.length - 1
+      const left = openExceptions().length
+      const undo = assignRefusal(me, e.o.id) === null ? () => void refuse(setAssignee(me, e.o.id, e.stage, null)) : null
       toast(
-        `${e.o.id} ${stageName(e.stage)} → ${whoName(id)} · ${left ? `${left} still need a person` : 'every stage is placed'}`,
+        assignedToast(
+          `${stageName(e.stage)} given to ${whoName(id)}`,
+          e.o.id,
+          left ? `${left} still need a person.` : 'Every stage is placed.',
+          undo,
+        ),
       )
       return null
     }
     const over = targetBreach(e.o.id, e.stage, id)
     if (!over) {
-      setFault(give(false))
+      refuse(give(false))
       return
     }
     ask({
       intent: 'override',
       title: `${whoName(id)} is at their target`,
       body: over,
-      reason: { label: `Why ${whoName(id)} takes this ${stageName(e.stage)}`, placeholder: 'For example: only they have worked this county this week' },
+      reason: {
+        label: `Why ${whoName(id)} takes this ${stageName(e.stage)}`,
+        placeholder: 'For example: only they have worked this county this week',
+      },
       confirm: `Give it to ${whoName(id)}`,
       cancel: 'Pick someone else',
       onConfirm: (why) => {
         const refused = give(true, why)
         if (refused) throw new Refusal(refused)
-        setFault(null)
+        refuse(null)
       },
     })
   }
@@ -122,14 +126,22 @@ export function ExceptionsTab({
   return (
     <>
       <Fault text={fault} />
-      <Banner tone={exc.length ? 'warning' : 'success'} title={<>{exc.length} stage{exc.length === 1 ? '' : 's'} could not be placed</>} action={<><Btn variant="outline" onClick={() => onTab('Rules')}>
+      <Banner
+        tone={exc.length ? 'warning' : 'success'}
+        title={`${exc.length} stage${exc.length === 1 ? '' : 's'} could not be placed`}
+        action={
+          <Btn variant="outline" size="sm" onClick={() => onTab('Rules')}>
             Change the rules
-          </Btn></>}>Out of {total} across {orders.length} orders. Everything else went out automatically as it
-          arrived — these are the only ones waiting on a person.
-          <div className="mt-1 text-small">
-            {stageName('Doc Req')} is not assigned here — it is an exception branch, given out only when an order
-            enters it.
-          </div></Banner>
+          </Btn>
+        }
+      >
+        Out of {total} across {orders.length} orders. Everything else went out automatically as it arrived — these are
+        the only ones waiting on a person.
+        <div className="mt-1 text-small">
+          {stageName('Doc Req')} is not assigned here — it is an exception branch, given out only when an order enters
+          it.
+        </div>
+      </Banner>
 
       {deptOut.length ? (
         <Banner
@@ -147,107 +159,101 @@ export function ExceptionsTab({
             ) : undefined
           }
         >
-            {deptOut.map((d) => {
-              const members = everyone.filter((s) => s.dep.includes(d))
-              const allOnLeave = members.every((s) => s.avail === 'leave')
-              return (
-                <span key={d}>
-                  {stageName(d)} is staffed by {members.map((s) => s.n).join(', ')} —{' '}
-                  {members.length === 1 ? 'one person, and they are' : 'all of whom are'}{' '}
-                  {allOnLeave ? 'on leave' : 'unavailable'}.{' '}
-                </span>
-              )
-            })}
-            Any order that needs it today has nowhere to go.
-            <div className="mt-1 text-small">This is why a department with one member is worth watching.</div>
+          {deptOut.map((d) => {
+            const members = everyone.filter((s) => s.dep.includes(d))
+            const allOnLeave = members.every((s) => s.avail === 'leave')
+            return (
+              <span key={d}>
+                {stageName(d)} is staffed by {members.map((s) => s.n).join(', ')} —{' '}
+                {members.length === 1 ? 'one person, and they are' : 'all of whom are'}{' '}
+                {allOnLeave ? 'on leave' : 'unavailable'}.{' '}
+              </span>
+            )
+          })}
+          Any order that needs it today has nowhere to go.
+          <div className="mt-1 text-small">This is why a department with one member is worth watching.</div>
         </Banner>
       ) : null}
 
-      <h2 className="sec">Grouped by why — fixing the cause clears the whole group</h2>
+      <SectionHead>Grouped by why — fixing the cause clears the whole group</SectionHead>
 
-      {Object.entries(byWhy)
-        .map(([why, list]) => {
-          const [label, tone] = EXCLUSION[why as ExclusionReason]
-          return (
-            <Card key={why} bottom={13}>
-              <div className="ch">
-                <h2>{label}</h2>
-                <div className="r">
-                  <Chip kind={tone === 'bad' ? 'd' : 'r'}>
-                    {list.length} stage{list.length === 1 ? '' : 's'}
-                  </Chip>
-                </div>
-              </div>
-              <div className="cb pb-0">
-                <Note bottom={13}>
-                  {stagesIn(list, stageName)}. {REMEDY[why as ExclusionReason]}
-                </Note>
-              </div>
-              <DataTable
-                frame={false}
-                noun="stages"
-                numbered
-                min={700}
-                cols={[
-                  { l: 'Order', w: 150, f: 0 },
-                  { l: 'Stage', w: 120, f: 0 },
-                  { l: 'Product', w: 130, f: 0 },
-                  { l: 'What you can do' },
-                ]}
-                rows={exceptionRows(list.slice(0, expanded[why] ? list.length : SHOWN_PER_CAUSE), everyone, loads).map(
-                  ({ e, id, options }) => ({
-                    id,
-                    c: [
-                      { v: e.o.id, mono: true, s: `${e.o.cl} · ${e.o.co ? `${e.o.co}, ${e.o.st}` : e.o.st}` },
-                      { v: stageName(e.stage) },
-                      { v: e.o.pr },
-                      {
-                        raw: (
-                          <div
-                            className="flex gap-2 flex-wrap items-start"
-                          >
-                            <div className="min-w-37.5">
-                              <Select<string>
-                                style={{ width: '100%' }}
-                                label={`Assign ${e.o.id} ${stageName(e.stage)} manually`}
-                                value=""
-                                onChange={(v) => assign(e, v)}
-                                options={[['', '— assign anyway —'], ...options]}
-                              />
-                              {e.why === 'coverage' && e.near?.length ? (
-                                <div className="s gr mt-1">
-                                  Closest: {e.near.slice(0, 2).map(whoName).join(', ')} — {e.o.st} but
-                                  not {e.o.co}
-                                </div>
-                              ) : null}
-                            </div>
+      {Object.entries(byWhy).map(([why, list]) => {
+        const [label, tone] = EXCLUSION[why as ExclusionReason]
+        const shown = list.slice(0, expanded[why] ? list.length : SHOWN_PER_CAUSE)
+        return (
+          <Card key={why} bottom={13}>
+            <CardHead
+              title={label}
+              actions={
+                <Chip kind={tone === 'bad' ? 'd' : 'r'}>
+                  {list.length} stage{list.length === 1 ? '' : 's'}
+                </Chip>
+              }
+            />
+            <CardBody style={{ paddingBottom: 0 }}>
+              <Note bottom={13}>
+                {stagesIn(list, stageName)}. {REMEDY[why as ExclusionReason]}
+              </Note>
+            </CardBody>
+            <DataTable
+              frame={false}
+              noun="stages"
+              numbered
+              min={700}
+              cols={[
+                { l: 'Order', w: 150, f: 0 },
+                { l: 'Stage', w: 120, f: 0 },
+                { l: 'Product', w: 130, f: 0 },
+                { l: 'What you can do' },
+              ]}
+              rows={exceptionRows(shown, everyone).map(({ e, id, people }) => ({
+                id,
+                c: [
+                  { v: e.o.id, mono: true, s: `${e.o.cl} · ${e.o.co ? `${e.o.co}, ${e.o.st}` : e.o.st}` },
+                  { v: stageName(e.stage) },
+                  { v: e.o.pr },
+                  {
+                    raw: (
+                      <div className="min-w-48 max-w-72">
+                        <PersonPicker
+                          label={`Assign ${e.o.id} ${stageName(e.stage)} manually`}
+                          stage={e.stage}
+                          people={people}
+                          value=""
+                          placeholder="Choose someone"
+                          onChange={(who) => assign(e, who)}
+                          onOverTarget={(p) => assign(e, p.id)}
+                          note={(p) => (outsideCoverage(e, p) ? 'Outside their coverage' : undefined)}
+                        />
+                        {e.why === 'coverage' && e.near?.length ? (
+                          <div className="tf-muted mt-1 text-label">
+                            Closest: {e.near.slice(0, 2).map(whoName).join(', ')} — {e.o.st} but not {e.o.co}
                           </div>
-                        ),
-                      },
-                    ],
-                  }),
-                )}
-                emptyText="Every stage held for this reason has been placed. Nothing here needs a person."
-                below={
-                  list.length > SHOWN_PER_CAUSE ? (
-                    <div className="py-1.5 px-0">
-                      <Btn
-                        variant="outline"
-                        size="sm"
-                        aria-expanded={!!expanded[why]}
-                        onClick={() => setExpanded((x) => ({ ...x, [why]: !x[why] }))}
-                      >
-                        {expanded[why]
-                          ? 'Show fewer'
-                          : `Show ${list.length - SHOWN_PER_CAUSE} more of the same kind`}
-                      </Btn>
-                    </div>
-                  ) : null
-                }
-              />
-            </Card>
-          )
-        })}
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                ],
+              }))}
+              emptyText="Every stage held for this reason has been placed. Nothing here needs a person."
+              below={
+                list.length > SHOWN_PER_CAUSE ? (
+                  <div className="py-1.5 px-0">
+                    <Btn
+                      variant="outline"
+                      size="sm"
+                      aria-expanded={!!expanded[why]}
+                      onClick={() => setExpanded((x) => ({ ...x, [why]: !x[why] }))}
+                    >
+                      {expanded[why] ? 'Show fewer' : `Show ${list.length - SHOWN_PER_CAUSE} more of the same kind`}
+                    </Btn>
+                  </div>
+                ) : null
+              }
+            />
+          </Card>
+        )
+      })}
 
       {exc.length ? null : (
         <Card>

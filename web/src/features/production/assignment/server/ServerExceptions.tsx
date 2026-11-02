@@ -1,7 +1,8 @@
 import { Fault } from '@/shared/ui/Fault'
+import { assignedToast } from '@/domain/orders/assignToast'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
-import { Card } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Select } from '@/shared/ui/Controls'
 import { Empty } from '@/shared/ui/Banner'
@@ -30,7 +31,7 @@ function Group({ group, people }: { group: WireExceptionGroup; people: readonly 
         title: 'That placement needs a reason',
         body: out.error ?? '',
         reason: { label: 'Why this person takes the stage', placeholder: 'For example: only they have worked this county this week' },
-        confirm: 'Place anyway',
+        confirm: `Give it to ${people.find((p) => p.staff_member_id === staffId)?.name ?? 'them'} anyway`,
         cancel: 'Pick someone else',
         onConfirm: (why) => place(s, staffId, [...out.confirm], why, true),
       })
@@ -42,23 +43,28 @@ function Group({ group, people }: { group: WireExceptionGroup; people: readonly 
       return
     }
     refuse(null)
-    toast(`${s.number} ${STAGE_LABEL[s.stage]} placed`)
+    const name = people.find((p) => p.staff_member_id === staffId)?.name ?? 'them'
+    toast(
+      assignedToast(`${STAGE_LABEL[s.stage]} given to ${name}`, s.number, 'It left the exceptions.', () =>
+        void writes.unassign(s.order_id, s.stage).then((u) => refuse(u.error)),
+      ),
+    )
   }
 
   return (
     <Card bottom={13}>
       <Fault text={fault} />
-      <div className="ch">
-        <h2>{group.title}</h2>
-        <div className="r">
+      <CardHead
+        title={group.title}
+        actions={
           <Chip kind="r">
             {group.count} stage{group.count === 1 ? '' : 's'}
           </Chip>
-        </div>
-      </div>
-      <div className="cb pb-0">
+        }
+      />
+      <CardBody style={{ paddingBottom: 0 }}>
         <Note bottom={13}>{group.advice}</Note>
-      </div>
+      </CardBody>
       <DataTable
         frame={false}
         noun="stages"
