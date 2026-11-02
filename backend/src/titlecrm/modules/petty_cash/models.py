@@ -50,6 +50,13 @@ class Box(CompanyRecord):
 class Entry(CompanyRecord):
     __tablename__ = "petty_entries"
     __table_args__ = company_table_args(
+        Index(
+            "ix_petty_entries_tenant_id_box_id_occurred_on_voucher",
+            "tenant_id",
+            "box_id",
+            "occurred_on",
+            "voucher",
+        ),
         to_box(),
         to_account("recorded_by_id"),
         UniqueConstraint("tenant_id", "box_id", "voucher"),

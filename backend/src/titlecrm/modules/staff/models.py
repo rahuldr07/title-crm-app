@@ -93,6 +93,7 @@ class Department(CompanyRecord):
 class StaffMember(CompanyRecord):
     __tablename__ = "staff_members"
     __table_args__ = company_table_args(
+        Index("ix_staff_members_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
         to_account("account_id"),
         one_of("employment_status", EmploymentStatus),
         one_of("origin", Origin),

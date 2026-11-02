@@ -133,6 +133,7 @@ class CoverRule(CompanyRecord):
 class LeaveRequest(CompanyRecord):
     __tablename__ = "leave_requests"
     __table_args__ = company_table_args(
+        Index("ix_leave_requests_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
         to_member(),
         to_type(),
         to_account("decided_by_id"),
@@ -187,6 +188,7 @@ class LeaveRequest(CompanyRecord):
 class CompOff(CompanyRecord):
     __tablename__ = "leave_comp_offs"
     __table_args__ = company_table_args(
+        Index("ix_leave_comp_offs_tenant_id_work_on_id", "tenant_id", "work_on", "id"),
         to_member(),
         to_account("decided_by_id"),
         one_of("kind", ExtraKind),

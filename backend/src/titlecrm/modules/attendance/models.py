@@ -171,6 +171,7 @@ class Punch(CompanyRecord):
 class Correction(CompanyRecord):
     __tablename__ = "attendance_corrections"
     __table_args__ = company_table_args(
+        Index("ix_attendance_corrections_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
         to_member(),
         to_account("decided_by_id"),
         *decided(),
@@ -200,6 +201,9 @@ class Correction(CompanyRecord):
 class OvertimeClaim(CompanyRecord):
     __tablename__ = "attendance_overtime_claims"
     __table_args__ = company_table_args(
+        Index(
+            "ix_attendance_overtime_claims_tenant_id_created_at_id", "tenant_id", "created_at", "id"
+        ),
         to_member(),
         to_account("decided_by_id"),
         *decided(),
@@ -229,6 +233,7 @@ class OvertimeClaim(CompanyRecord):
 class ShiftSwap(CompanyRecord):
     __tablename__ = "attendance_shift_swaps"
     __table_args__ = company_table_args(
+        Index("ix_attendance_shift_swaps_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
         to_member("requester_staff_member_id"),
         to_member("cover_staff_member_id"),
         to_account("decided_by_id"),

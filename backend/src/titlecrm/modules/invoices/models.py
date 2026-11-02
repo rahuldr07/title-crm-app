@@ -17,6 +17,7 @@ def to_account(local: str) -> ForeignKeyConstraint:
 class Invoice(CompanyRecord):
     __tablename__ = "invoices"
     __table_args__ = company_table_args(
+        Index("ix_invoices_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
         UniqueConstraint("tenant_id", "number"),
         ForeignKeyConstraint(["tenant_id", "client_id"], ["clients.tenant_id", "clients.id"]),
         to_account("created_by_id"),

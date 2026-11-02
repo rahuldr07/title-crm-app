@@ -269,6 +269,7 @@ class Document(CompanyRecord):
 class Settlement(CompanyRecord):
     __tablename__ = "payroll_settlements"
     __table_args__ = company_table_args(
+        Index("ix_payroll_settlements_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
         to_member(),
         to_account("approved_by_id"),
         to_account("paid_by_id"),

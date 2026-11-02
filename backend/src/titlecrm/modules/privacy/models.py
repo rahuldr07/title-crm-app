@@ -47,6 +47,7 @@ class RetentionRun(CompanyRecord):
 class DataRequest(CompanyRecord):
     __tablename__ = "data_requests"
     __table_args__ = company_table_args(
+        Index("ix_data_requests_tenant_id_filed_at_id", "tenant_id", "filed_at", "id"),
         ForeignKeyConstraint(
             ["tenant_id", "subject_staff_member_id"],
             ["staff_members.tenant_id", "staff_members.id"],

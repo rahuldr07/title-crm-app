@@ -16,6 +16,7 @@ def to_account(local: str) -> ForeignKeyConstraint:
 class Opening(CompanyRecord):
     __tablename__ = "recruit_openings"
     __table_args__ = company_table_args(
+        Index("ix_recruit_openings_tenant_id_opened_at_id", "tenant_id", "opened_at", "id"),
         ForeignKeyConstraint(
             ["tenant_id", "department_id"], ["departments.tenant_id", "departments.id"]
         ),
@@ -46,6 +47,7 @@ class Opening(CompanyRecord):
 class Candidate(CompanyRecord):
     __tablename__ = "recruit_candidates"
     __table_args__ = company_table_args(
+        Index("ix_recruit_candidates_tenant_id_applied_at_id", "tenant_id", "applied_at", "id"),
         ForeignKeyConstraint(
             ["tenant_id", "opening_id"], ["recruit_openings.tenant_id", "recruit_openings.id"]
         ),

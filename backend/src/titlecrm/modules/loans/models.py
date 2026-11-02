@@ -47,6 +47,7 @@ class LoanSettings(CompanyRecord):
 class Loan(CompanyRecord):
     __tablename__ = "loans"
     __table_args__ = company_table_args(
+        Index("ix_loans_tenant_id_requested_at_id", "tenant_id", "requested_at", "id"),
         to_member(),
         to_account("requested_by_id"),
         to_account("decided_by_id"),

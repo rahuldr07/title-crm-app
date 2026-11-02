@@ -19,6 +19,7 @@ def to_lead() -> ForeignKeyConstraint:
 class Lead(CompanyRecord):
     __tablename__ = "leads"
     __table_args__ = company_table_args(
+        Index("ix_leads_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
         to_account("owner_id"),
         Index("ix_leads_tenant_id_status", "tenant_id", "status"),
         Index("ix_leads_open", "tenant_id", postgresql_where=text("status NOT IN ('won', 'lost')")),
