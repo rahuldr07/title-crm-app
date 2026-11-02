@@ -41,7 +41,6 @@ export function OrderPeek({ order, onClose, onOpen }: { order: Order | undefined
                   />,
                 ],
               ] as [string, ReactNode][])),
-          ...(order.srv ? [] : STAGES.map((s): [string, string] => [stageName(s), order.a[s] ? whoName(order.a[s]) : 'Unassigned']))
         ]}
       />
     </Peek>

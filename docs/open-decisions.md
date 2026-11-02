@@ -15,6 +15,8 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
    the time spent in Sent?
 6. **Exception statuses.** May an admin turn off "pauses the clock" or "needs a reason" on Hold,
    Doc Req and the others?
+18. **Orders Export.** Should Orders Export require the `export` capability? Today anyone who
+    sees Orders can export; Leads would lose it.
 
 ## Assignment
 
@@ -49,5 +51,3 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 
 17. **Provider.** Needs managed PostgreSQL 16 in the US, containers and a key service (AWS, GCP,
     Fly.io, Render). This unblocks BE-11, BE-19, BE-24 and BE-35.
-18. **Orders Export.** Should Orders Export require the `export` capability? Today anyone who
-    sees Orders can export; Leads would lose it.

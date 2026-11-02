@@ -22,11 +22,7 @@ export function OrderHistoryTab({ rows, server = false, problem = null }: { rows
                 </>
               ),
               who: what,
-              what: (
-                <span className="block">
-                  {detail} · {by}
-                </span>
-              ),
+              what: <span className="block">{detail ? `${detail} · ${by}` : by}</span>,
             }))}
           />
         </CardBody>
