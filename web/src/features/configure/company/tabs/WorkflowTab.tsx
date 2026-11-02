@@ -1,4 +1,4 @@
-import { moveStatus, useStatuses } from '@/domain/company/statuses'
+import { moveStatus, removeStatus, useStatuses } from '@/domain/company/statuses'
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -8,8 +8,9 @@ import { Rows } from '@/shared/ui/DetailList'
 import { SecHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useGo } from '@/shared/hooks/useGo'
-import { StatusForm, StatusDelete } from '@/features/configure/company/forms/StatusForm'
+import { StatusForm, StatusInUse } from '@/features/configure/company/forms/StatusForm'
 import { useOrders } from '@/domain/orders/orders'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { setNaming, useNaming } from '@/domain/company/naming'
@@ -28,7 +29,8 @@ const MAIN_LINE = 7
 export function WorkflowTab() {
   const { me } = useSession()
   const refuse = useRefusal()
-  const { openModal, closeModal, toast } = useUi()
+  const { openModal, closeModal, closeAll, toast } = useUi()
+  const ask = useConfirm()
   const navigate = useGo()
   const statuses = useStatuses()
   const orders = useOrders()
@@ -49,19 +51,24 @@ export function WorkflowTab() {
     })
 
   const deleteStatus = (k: string, name: string, used: number) =>
-    openModal({
-      title: used ? 'That status is in use' : `Delete ${name}?`,
-      body: (
-        <StatusDelete
-          statusKey={k}
-          name={name}
-          used={used}
-          onCancel={closeModal}
-          onSee={() => { closeModal(); navigate({ to: '/orders' }) }}
-          onDone={(m) => { closeModal(); toast(m) }}
-        />
-      ),
-    })
+    used
+      ? openModal({
+          title: 'That status is in use',
+          body: <StatusInUse name={name} used={used} onCancel={closeModal} onSee={() => { closeModal(); navigate({ to: '/orders' }) }} />,
+        })
+      : ask({
+          intent: 'loss',
+          title: `Delete ${name}?`,
+          body: 'Nothing is using it, so nothing breaks.',
+          confirm: 'Delete the status',
+          cancel: 'Keep it',
+          onConfirm: () => {
+            const refused = removeStatus(me, k)
+            if (refused) throw new Error(refused)
+            closeAll()
+            toast(`${name} deleted`)
+          },
+        })
 
   const exportStatuses = () =>
     downloadCSV(csvName('statuses'), [

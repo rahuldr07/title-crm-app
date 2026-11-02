@@ -22,6 +22,8 @@ import { Loading, Skeleton, SkeletonLines, SkeletonValue } from '@/shared/ui/Ske
 import { Seg, Tabs } from '@/shared/ui/Tabs'
 import { Tip } from '@/shared/ui/Tip'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { Peek } from '@/shared/ui/Peek'
 
 const COUNTIES = [
   ['shelby', 'Shelby, TN'],
@@ -280,6 +282,8 @@ function Data() {
 export default function Gallery() {
   const { theme, toggleTheme } = useSession()
   const { openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
+  const [peeking, setPeeking] = useState(false)
   return (
     <div className="wrap grid gap-4">
       <PageHead
@@ -317,6 +321,35 @@ export default function Gallery() {
             >
               Open dialog
             </Btn>
+            <Btn
+              variant="outline"
+              onClick={() =>
+                ask({
+                  intent: 'override',
+                  title: 'Damodaran M is at their target',
+                  body: 'They have done 34 of a 34 target today, so this order puts them over it.',
+                  reason: { label: 'Why Damodaran M takes this Search', placeholder: 'For example: only they have worked Cambria this week' },
+                  confirm: 'Give it to Damodaran M',
+                  cancel: 'Pick someone else',
+                  onConfirm: () => toast('Placed'),
+                })
+              }
+            >
+              Open override
+            </Btn>
+            <Btn variant="outline" onClick={() => setPeeking(true)}>
+              Open peek
+            </Btn>
+            <Peek
+              open={peeking}
+              onOpenChange={setPeeking}
+              eyebrow="Order · peek"
+              title="118 Sara Ln, Johnstown"
+              sub="4192254-2 · MGR · LIEN · Cambria, PA"
+              actions={<Btn size="sm" onClick={() => setPeeking(false)}>Open the order</Btn>}
+            >
+              <p>A right-hand sheet previews a record from a list without leaving it.</p>
+            </Peek>
           </>
         }
       />

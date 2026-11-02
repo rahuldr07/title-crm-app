@@ -11,10 +11,11 @@ import { removePerm, savePerm, usePerms, useRoles } from '@/domain/auth/roles'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { rewordRefusal } from '@/domain/auth/permissions'
 import { Note } from '@/shared/ui/Layout'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { permSchema } from './permSchema'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
-export type PermView = { at: 'list' } | { at: 'edit'; k?: string } | { at: 'confirm'; k: string }
+export type PermView = { at: 'list' } | { at: 'edit'; k?: string }
 
 export function PermsManager({
   view,
@@ -34,41 +35,6 @@ export function PermsManager({
 
   if (view.at === 'edit') {
     return <EditPerm k={view.k} onView={onView} onDone={onDone} />
-  }
-
-  if (view.at === 'confirm') {
-    const p = perms.find((x) => x.k === view.k)
-    if (!p || p.sys) return null
-    const held = usage(p.k)
-    return (
-      <>
-        <Note plain size="body">
-          {held.length ? (
-            <>
-              It is ticked on <b>{held.join(', ')}</b> and will come off{' '}
-              {held.length === 1 ? 'that role' : 'those roles'}.
-            </>
-          ) : (
-            'No role has it ticked.'
-          )}
-        </Note>
-        <FormActions>
-          <Btn variant="outline" onClick={() => onView({ at: 'list' })}>
-            Cancel
-          </Btn>
-          <Btn
-            variant="destructive"
-            onClick={() => {
-              const refused = removePerm(me, p.k)
-              onView({ at: 'list' })
-              onDone(refused ?? `“${p.n}” removed`)
-            }}
-          >
-            Remove
-          </Btn>
-        </FormActions>
-      </>
-    )
   }
 
   return (
@@ -120,6 +86,7 @@ function EditPerm({
   onDone: (message: string) => void
 }) {
   const { me } = useSession()
+  const ask = useConfirm()
   const perms = usePerms()
   const roles = useRoles()
   const p = perms.find((x) => x.k === k)
@@ -199,7 +166,24 @@ function EditPerm({
           Back
         </Btn>
         {k && !p?.sys ? (
-          <Btn variant="destructive" onClick={() => onView({ at: 'confirm', k })}>
+          <Btn
+            variant="destructive"
+            onClick={() =>
+              ask({
+                intent: 'loss',
+                title: `Remove “${p?.n ?? ''}”?`,
+                body: held.length ? `It is ticked on ${held.join(', ')} and will come off ${held.length === 1 ? 'that role' : 'those roles'}.` : 'No role has it ticked.',
+                confirm: 'Remove the permission',
+                cancel: 'Keep it',
+                onConfirm: () => {
+                  const refused = removePerm(me, k)
+                  if (refused) throw new Error(refused)
+                  onView({ at: 'list' })
+                  onDone(`“${p?.n ?? ''}” removed`)
+                },
+              })
+            }
+          >
             Remove
           </Btn>
         ) : null}

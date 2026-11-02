@@ -4,25 +4,25 @@ import { cn } from '@/shared/lib/cn'
 
 export const Dialog = DialogPrimitive.Root
 
-export function DialogTitle(props: ComponentProps<'h3'>) {
+export function DialogTitle({ className, ...props }: ComponentProps<'h3'>) {
   return (
     <DialogPrimitive.Title asChild>
-      <h3 className="text-h3 font-[650]" {...props} />
+      <h3 className={cn('tf-dialog__title', className)} {...props} />
     </DialogPrimitive.Title>
   )
 }
 
-export function DialogContent({ className, ...props }: ComponentProps<typeof DialogPrimitive.Content>) {
+const WIDTH = { sm: 'tf-dialog--sm', md: '', lg: 'tf-dialog--lg' }
+
+export function DialogContent({
+  className,
+  size = 'md',
+  ...props
+}: ComponentProps<typeof DialogPrimitive.Content> & { size?: keyof typeof WIDTH }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-60 grid place-items-center bg-[rgba(15,23,42,0.5)] p-5 backdrop-blur-[3px] duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0">
-        <DialogPrimitive.Content
-          className={cn(
-            'max-h-[88vh] w-full max-w-[520px] overflow-auto rounded-lg bg-card shadow-sh2 outline-none duration-200 data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:zoom-in-95',
-            className,
-          )}
-          {...props}
-        />
+      <DialogPrimitive.Overlay className="tf-scrim">
+        <DialogPrimitive.Content className={cn('tf-dialog outline-none', WIDTH[size], className)} {...props} />
       </DialogPrimitive.Overlay>
     </DialogPrimitive.Portal>
   )

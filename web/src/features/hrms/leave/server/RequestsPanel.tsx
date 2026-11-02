@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Pill, Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
-import { Note } from '@/shared/ui/Layout'
 import { Banner } from '@/shared/ui/Banner'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { DecideButtons, whyNot } from '@/shared/ui/DecideButtons'
 import { istDay } from '@/shared/lib/ist'
 import { wallNow } from '@/shared/lib/clock'
@@ -24,7 +24,8 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
   const book = useLeaveBook()
   const writes = useLeaveWrites()
   const busy = useLeaveWritesPending()
-  const { openModal, closeModal, toast } = useUi()
+  const { toast } = useUi()
+  const ask = useConfirm()
   const [filter, setFilter] = useState<RequestFilterKey>('waiting')
   const list = book.requests
   const shown = list.filter((r) => matches(filter, r))
@@ -32,34 +33,17 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
 
   const cancel = (r: WireRequest) => {
     const { started } = mayCancel(r, today)
-    openModal({
+    ask({
+      intent: 'loss',
       title: started ? 'That leave has already started' : 'Cancel this request?',
-      body: (
-        <>
-          <Note plain size="body">
-            {daysText(r.days)} day{Number(r.days) === 1 ? '' : 's'} of {r.type_name}, {spanText(r)}.
-          </Note>
-          <Note>{started ? 'The server decides whether a leave that has begun can still be cancelled, and says why if not.' : 'Any balance held for it goes straight back.'}</Note>
-        </>
-      ),
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Keep it
-          </Btn>
-          <Btn
-            busy={busy}
-            onClick={() =>
-              void writes.cancel(r.id).then((o) => {
-                closeModal()
-                toast(o.error ?? 'Cancelled, balance restored')
-              })
-            }
-          >
-            Cancel the request
-          </Btn>
-        </>
-      ),
+      body: `${daysText(r.days)} day${Number(r.days) === 1 ? '' : 's'} of ${r.type_name}, ${spanText(r)}. ${started ? 'The server decides whether a leave that has begun can still be cancelled, and says why if not.' : 'Any balance held for it goes straight back.'}`,
+      confirm: 'Cancel the request',
+      cancel: 'Keep it',
+      onConfirm: async () => {
+        const o = await writes.cancel(r.id)
+        if (o.error) throw new Error(o.error)
+        toast('Cancelled, balance restored')
+      },
     })
   }
 

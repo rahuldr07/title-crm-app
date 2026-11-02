@@ -1,14 +1,14 @@
 import { useUi } from '@/shared/ui/UiProvider'
 import { useStaff, findPerson } from '@/domain/people/roster'
 import { StaffForm, type StaffSave } from './StaffForm'
-import { StaffDelete } from './StaffDelete'
+import { useStaffRemoval } from './useStaffRemoval'
 import { RoleForm } from './RoleForm'
 import { ServerStaffForm } from './ServerStaffForm'
 import { currentStaffBook } from '@/domain/people/staffBook'
 import type { Person } from '@/data/types'
 
 export function useStaffEditor() {
-  const { openModal, closeModal, toast } = useUi()
+  const { openModal, closeModal, closeAll, toast } = useUi()
   const staff = useStaff()
 
   const nameOf = (id: string) => findPerson(staff, id)?.n ?? ''
@@ -46,19 +46,11 @@ export function useStaffEditor() {
       ),
     })
 
+  const removeStaffMember = useStaffRemoval()
   const confirmRemove = (id: string) =>
-    openModal({
-      title: `Remove ${nameOf(id)}?`,
-      body: (
-        <StaffDelete
-          id={id}
-          onCancel={() => editStaff(id)}
-          onDone={(m) => {
-            closeModal()
-            toast(m)
-          }}
-        />
-      ),
+    removeStaffMember(id, (m) => {
+      closeAll()
+      toast(m)
     })
 
   const newRoleFor = (id: string | undefined, typed: Partial<Person>, save: StaffSave | undefined) =>

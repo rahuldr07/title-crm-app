@@ -9,12 +9,14 @@ import {
   type RefObject,
 } from 'react'
 import { toast } from 'sonner'
-import { Btn } from './Button'
+import type { ConfirmSpec } from './Confirm'
 import { createModalSlot, type ModalSpec } from './modalSlot'
 
 export type { ModalSpec }
 
-interface Layer extends ModalSpec {
+export interface Ask {
+  spec: ConfirmSpec
+  opener: HTMLElement | null
   close: () => void
 }
 
@@ -22,11 +24,12 @@ type Guard = RefObject<(() => boolean) | null>
 
 interface UiValue {
   modal: ModalSpec | null
-  layers: Layer[]
+  asks: Ask[]
   guard: Guard
   openModal: (spec: ModalSpec) => void
   closeModal: () => void
   closeAll: () => void
+  ask: (spec: ConfirmSpec, onDismiss?: () => void) => void
   confirmLeave: () => Promise<boolean>
   toast: (message: string) => void
 }
@@ -37,42 +40,38 @@ export const ModalGuard = createContext<Guard | null>(null)
 
 export function UiProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<ModalSpec | null>(null)
-  const [layers, setLayers] = useState<Layer[]>([])
+  const [asks, setAsks] = useState<Ask[]>([])
   const guard = useRef<(() => boolean) | null>(null)
   const slot = useMemo(() => createModalSlot(setModal), [])
+
+  const ask = useCallback((spec: ConfirmSpec, onDismiss?: () => void) => {
+    const item: Ask = {
+      spec,
+      opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+      close: () => {
+        setAsks((all) => all.filter((x) => x !== item))
+        onDismiss?.()
+      },
+    }
+    setAsks((all) => [...all, item])
+  }, [])
 
   const confirmLeave = useCallback(
     () =>
       new Promise<boolean>((resolve) => {
-        const layer: Layer = {
-          title: 'Leave without saving?',
-          body: (
-            <>
-              <p>What you changed here has not been saved, and leaving drops it.</p>
-              <div className="mt-4.5 flex justify-end gap-2">
-                <Btn variant="outline" onClick={() => layer.close()}>
-                  Stay
-                </Btn>
-                <Btn
-                  variant="destructive"
-                  onClick={() => {
-                    setLayers((all) => all.filter((l) => l !== layer))
-                    resolve(true)
-                  }}
-                >
-                  Leave
-                </Btn>
-              </div>
-            </>
-          ),
-          close: () => {
-            setLayers((all) => all.filter((l) => l !== layer))
-            resolve(false)
+        ask(
+          {
+            intent: 'loss',
+            title: 'Leave without saving?',
+            body: 'What you changed here has not been saved, and leaving drops it.',
+            confirm: 'Leave without saving',
+            cancel: 'Stay',
+            onConfirm: () => resolve(true),
           },
-        }
-        setLayers((all) => [...all, layer])
+          () => resolve(false),
+        )
       }),
-    [],
+    [ask],
   )
 
   const closeModal = useCallback(() => {
@@ -85,12 +84,12 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const closeAll = useCallback(() => {
     guard.current = null
     slot.close()
-    for (const layer of layers) layer.close()
-  }, [layers, slot])
+    for (const item of asks) item.close()
+  }, [asks, slot])
 
   const value = useMemo<UiValue>(
-    () => ({ modal, layers, guard, openModal: slot.open, closeModal, closeAll, confirmLeave, toast }),
-    [modal, layers, slot, closeModal, closeAll, confirmLeave],
+    () => ({ modal, asks, guard, openModal: slot.open, closeModal, closeAll, ask, confirmLeave, toast }),
+    [modal, asks, slot, closeModal, closeAll, ask, confirmLeave],
   )
 
   return <UiContext value={value}>{children}</UiContext>

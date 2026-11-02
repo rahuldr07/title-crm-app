@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
-import { FormActions } from '@/shared/ui/Form'
 import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { defaultRule, isDefaultRule } from '@/domain/assignment/sla'
 import { removeSla, setSlaHours, useSla } from '@/domain/assignment/turnaround'
 import { AddSlaForm } from '@/features/configure/company/forms/AddSlaForm'
@@ -63,6 +63,7 @@ function ClientPromise() {
   const refuse = useRefusal()
   const sla = useSla()
   const { openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
   const { server } = useBook()
   const writes = useBookWrites()
   const products = useProducts()
@@ -91,36 +92,17 @@ function ClientPromise() {
   const confirmRemove = (i: number) => {
     const r = sla[i]
     if (!r) return
-    openModal({
+    ask({
+      intent: 'loss',
       title: 'Remove this rule?',
-      body: (
-        <>
-          <Note plain size="body">
-            <b>
-              {r.cl} · {r.pr}
-            </b>{' '}
-            is promised in {r.h}h. Without it, those orders fall back to {fb.h}h.
-          </Note>
-          <FormActions>
-            <Btn variant="outline" onClick={closeModal}>
-              Keep it
-            </Btn>
-            <Btn
-              variant="destructive"
-              onClick={() =>
-                void (async () => {
-                  const refused = server ? (mayManage() ?? (r.id ? await writes.removeRule(r.id) : null)) : removeSla(me, i)
-                  refuse(refused)
-                  closeModal()
-                  if (!refused) toast(`${r.cl} · ${r.pr} removed`)
-                })()
-              }
-            >
-              Remove
-            </Btn>
-          </FormActions>
-        </>
-      ),
+      body: `${r.cl} · ${r.pr} is promised in ${r.h}h. Without it, those orders fall back to ${fb.h}h.`,
+      confirm: 'Remove the rule',
+      cancel: 'Keep it',
+      onConfirm: async () => {
+        const refused = server ? (mayManage() ?? (r.id ? await writes.removeRule(r.id) : null)) : removeSla(me, i)
+        if (refused) throw new Error(refused)
+        toast(`${r.cl} · ${r.pr} removed`)
+      },
     })
   }
 

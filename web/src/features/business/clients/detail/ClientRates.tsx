@@ -1,10 +1,9 @@
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { DataTable } from '@/shared/ui/DataTable'
-import { FormActions } from '@/shared/ui/Form'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
-import { useRefusal } from '@/shared/hooks/useRefusal'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { bookRefusal, useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import { usd } from '@/domain/clients/clients.map'
@@ -15,8 +14,8 @@ import { RateForm } from './RateForm'
 export function ClientRates({ clientId, clientName }: { clientId: string; clientName: string }) {
   const { rates, products, caps } = useBook()
   const { openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
   const writes = useBookWrites()
-  const refuse = useRefusal()
 
   const mine = rates
     .filter((r) => r.client_id === clientId || r.client_id === null)
@@ -41,36 +40,17 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
     })
 
   const confirmRemove = (card: WireRate) =>
-    openModal({
+    ask({
+      intent: 'loss',
       title: 'Remove this rate?',
-      body: (
-        <>
-          <Note plain size="body">
-            <b>
-              {codeOf(card.product_id)} from {fmtDate(parseIso(card.effective_from))}
-            </b>{' '}
-            at {usd(card.amount)} stops applying to new orders.
-          </Note>
-          <FormActions>
-            <Btn variant="outline" onClick={closeModal}>
-              Keep it
-            </Btn>
-            <Btn
-              variant="destructive"
-              onClick={() =>
-                void (async () => {
-                  const refused = bookRefusal('manageRates', 'rates.manage', 'Changing a rate card') ?? (await writes.removeRate(card.id))
-                  refuse(refused)
-                  closeModal()
-                  if (!refused) toast('Rate removed')
-                })()
-              }
-            >
-              Remove
-            </Btn>
-          </FormActions>
-        </>
-      ),
+      body: `${codeOf(card.product_id)} from ${fmtDate(parseIso(card.effective_from))} at ${usd(card.amount)} stops applying to new orders.`,
+      confirm: 'Remove the rate',
+      cancel: 'Keep it',
+      onConfirm: async () => {
+        const refused = bookRefusal('manageRates', 'rates.manage', 'Changing a rate card') ?? (await writes.removeRate(card.id))
+        if (refused) throw new Error(refused)
+        toast('Rate removed')
+      },
     })
 
   return (

@@ -8,6 +8,7 @@ import { useStageName } from '@/domain/company/naming'
 import { isDuplicateName } from '@/shared/lib/forms'
 import { useStaffBook, staffRefusal } from '@/domain/people/staffBook'
 import { useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffServer'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useStepUp } from '@/shared/editors/StepUp'
 import { serverDeptSchema } from './serverDeptSchema'
 import { blockedBy } from '@/shared/lib/buttonProps'
@@ -106,49 +107,34 @@ export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string
   )
 }
 
-export function ServerDeptDelete({ id, onCancel, onDone }: { id: string; onCancel: () => void; onDone: (message: string) => void }) {
+export function useServerDeptRemoval() {
   const book = useStaffBook()
   const writes = useStaffWrites()
   const { confirm } = useStepUp()
   const stageName = useStageName()
-  const alert = useFormAlert()
-  const d = book.wireDepartments.find((x) => x.id === id)
-  if (!d) return null
-  const refused = staffRefusal('manageDepartments', 'Removing a department')
-  const checkedBy = book.wireDepartments.filter((x) => x.qc_of_department_id === id)
-
-  const remove = async () => {
-    let done = await writes.removeDept(id)
-    if (done.code === 'auth.step_up_required') {
-      if (!(await confirm('Removing a department takes it off everyone who belongs to it.'))) return
-      done = await writes.removeDept(id)
-    }
-    if (done.error) return alert.fail(done.error)
-    onDone(`${stageName(d.name)} removed`)
+  const ask = useConfirm()
+  return (id: string, onDone: (message: string) => void) => {
+    const d = book.wireDepartments.find((x) => x.id === id)
+    if (!d) return
+    const checkedBy = book.wireDepartments.filter((x) => x.qc_of_department_id === id)
+    ask({
+      intent: 'loss',
+      title: `Remove ${stageName(d.name)}?`,
+      body: `${d.people ? `${d.people} ${d.people === 1 ? 'person' : 'people'} would lose ${stageName(d.name)} from their departments.` : 'Nobody belongs to it.'}${
+        checkedBy.length ? ` ${checkedBy.map((x) => stageName(x.name)).join(', ')} check${checkedBy.length === 1 ? 's' : ''} ${stageName(d.name)}. That pairing goes with it.` : ''
+      }`,
+      confirm: `Remove ${stageName(d.name)}`,
+      cancel: 'Keep it',
+      blocked: staffRefusal('manageDepartments', 'Removing a department') ?? undefined,
+      onConfirm: async () => {
+        let done = await writes.removeDept(id)
+        if (done.code === 'auth.step_up_required') {
+          if (!(await confirm('Removing a department takes it off everyone who belongs to it.'))) return
+          done = await writes.removeDept(id)
+        }
+        if (done.error) throw new Error(done.error)
+        onDone(`${stageName(d.name)} removed`)
+      },
+    })
   }
-
-  return (
-    <>
-      <FormAlert alert={alert} bottom={12} />
-      <p className="m-0 text-body">
-        {d.people ? `${d.people} ${d.people === 1 ? 'person' : 'people'} would lose ${stageName(d.name)} from their departments.` : 'Nobody belongs to it.'}
-      </p>
-      {checkedBy.length ? (
-        <Banner kind="d" icon="⚑" top={14}>
-          <span className="text-small">
-            {checkedBy.map((x) => stageName(x.name)).join(', ')} check{checkedBy.length === 1 ? 's' : ''} {stageName(d.name)}. That pairing goes with it.
-          </span>
-        </Banner>
-      ) : null}
-      <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
-          Cancel
-        </Btn>
-        <Btn variant="destructive" {...blockedBy(refused)} onClick={() => void remove()}>
-          Remove {stageName(d.name)}
-        </Btn>
-      </FormActions>
-    </>
-  )
 }
-

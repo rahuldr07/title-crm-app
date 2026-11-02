@@ -5,13 +5,13 @@ import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Checkbox, Input } from '@/shared/ui/Controls'
-import { Note } from '@/shared/ui/Layout'
 import { Label } from '@/shared/ui/Card'
 import { isDuplicateName } from '@/shared/lib/forms'
 import { ADMIN_FLOOR, removeRole, saveRole, usePerms, useRoles } from '@/domain/auth/roles'
 import { useStaff } from '@/domain/people/roster'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { mayGrant } from '@/domain/auth/permissions'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { roleSchema } from './roleSchema'
 
 export function RoleForm({
@@ -177,49 +177,28 @@ export function RoleForm({
   )
 }
 
-export function RoleDelete({
-  id,
-  onCancel,
-  onDone,
-}: {
-  id: string
-  onCancel: () => void
-  onDone: (message: string) => void
-}) {
+export function useRoleRemoval() {
   const roles = useRoles()
   const staff = useStaff()
   const { me } = useSession()
-  const r = roles.find((x) => x.id === id)
-  if (!r || r.lock) return null
-  const held = staff.filter((s) => s.r === id)
-
-  return (
-    <>
-      <Note plain size="body">
-        {held.length ? (
-          <>
-            <b>
-              {held.length} {held.length === 1 ? 'person' : 'people'}
-            </b>{' '}
-            — {held.map((s) => s.n).join(', ')} — will drop back to <b>Staff</b>.
-          </>
-        ) : (
-          'Nobody holds this role.'
-        )}
-      </Note>
-      <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
-          Cancel
-        </Btn>
-        <Btn
-          variant="destructive"
-          onClick={() => {
-            onDone(removeRole(me, id) ?? `${r.n} removed`)
-          }}
-        >
-          Remove {r.n}
-        </Btn>
-      </FormActions>
-    </>
-  )
+  const ask = useConfirm()
+  return (id: string, onDone: (message: string) => void) => {
+    const r = roles.find((x) => x.id === id)
+    if (!r || r.lock) return
+    const held = staff.filter((s) => s.r === id)
+    ask({
+      intent: 'loss',
+      title: `Remove ${r.n}?`,
+      body: held.length
+        ? `${held.length} ${held.length === 1 ? 'person' : 'people'} (${held.map((s) => s.n).join(', ')}) will drop back to Staff.`
+        : 'Nobody holds this role.',
+      confirm: `Remove ${r.n}`,
+      cancel: 'Keep the role',
+      onConfirm: () => {
+        const refused = removeRole(me, id)
+        if (refused) throw new Error(refused)
+        onDone(`${r.n} removed`)
+      },
+    })
+  }
 }

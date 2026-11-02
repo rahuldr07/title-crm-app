@@ -160,7 +160,7 @@ export function setAssignee(
   id: string,
   stage: string,
   personId: string | null,
-  { overTarget = false }: { overTarget?: boolean } = {},
+  { overTarget = false, reason }: { overTarget?: boolean; reason?: string } = {},
 ): string | null {
   const refused = refusal(actor, 'assign', 'Assigning work') ?? serverRefusal(id, 'stage owners')
   if (refused) return refused
@@ -177,7 +177,7 @@ export function setAssignee(
     events: logged(w, {
       by,
       what: personId ? `Assigned · ${stageName(stage)}` : `Unassigned · ${stageName(stage)}`,
-      detail: personId ? whoName(personId) : '',
+      detail: personId ? (reason ? `${whoName(personId)} · ${reason}` : whoName(personId)) : '',
     }),
   }))
   return null

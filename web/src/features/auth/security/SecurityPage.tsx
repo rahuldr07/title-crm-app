@@ -10,6 +10,7 @@ import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Empty } from '@/shared/ui/Banner'
 import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import {
   cursorOf,
   fetchHistory,
@@ -36,7 +37,8 @@ function Devices() {
   const queryClient = useQueryClient()
   const navigate = useGo()
   const { signOut } = useSession()
-  const { toast, openModal, closeModal } = useUi()
+  const { toast } = useUi()
+  const ask = useConfirm()
   const sessions = useQuery({ queryKey: ['auth', 'sessions'], queryFn: fetchSessions })
   const [busy, setBusy] = useState<string | null>(null)
 
@@ -54,33 +56,19 @@ function Devices() {
   }
 
   const everywhere = () =>
-    openModal({
+    ask({
+      intent: 'loss',
       title: 'Sign out everywhere?',
-      body: (
-        <Note>
-          Every session ends, this one included, and other browsers are forgotten so they must verify
-          again. Use this if you think someone else has your password.
-        </Note>
-      ),
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Cancel
-          </Btn>
-          <Btn
-            variant="destructive"
-            onClick={() => {
-              closeModal()
-              signOutEverywhere()
-                .then(() => signOut())
-                .then(() => navigate({ to: '/signin', replace: true }))
-                .catch((error: unknown) => toast(ended(error)))
-            }}
-          >
-            Sign out everywhere
-          </Btn>
-        </>
-      ),
+      body: 'Every session ends, this one included, and other browsers are forgotten so they must verify again. Use this if you think someone else has your password.',
+      confirm: 'Sign out everywhere',
+      cancel: 'Cancel',
+      onConfirm: () =>
+        signOutEverywhere()
+          .then(() => signOut())
+          .then(() => navigate({ to: '/signin', replace: true }))
+          .catch((error: unknown) => {
+            throw new Error(ended(error))
+          }),
     })
 
   const rows: DataRow[] = (sessions.data ?? []).map((s: Session) => {

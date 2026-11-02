@@ -6,6 +6,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Rows } from '@/shared/ui/DetailList'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { placementOf } from '@/domain/orders/orders'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
@@ -22,6 +23,7 @@ import { Note } from '@/shared/ui/Layout'
 export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 'Levels') => void }) {
   const everyone = useStaff()
   const { modal, openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
   const { rules, engine, setEngine, toggle, save, remove, dryRun } = useRules()
   const { run } = board
 
@@ -211,25 +213,17 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                       danger: true,
                       refused: removeProblem(r),
                       onSelect: () =>
-                        openModal({
+                        ask({
+                          intent: 'loss',
                           title: `Remove ${r.n}?`,
-                          body: <Note plain size="body">New orders stop being placed by this rule. Stages already placed stay where they are.</Note>,
-                          footer: (
-                            <>
-                              <Btn variant="outline" onClick={closeModal}>
-                                Keep the rule
-                              </Btn>
-                              <Btn
-                                variant="destructive"
-                                onClick={() => {
-                                  closeModal()
-                                  toast(remove(r.id) ?? `${r.n} removed`)
-                                }}
-                              >
-                                Remove the rule
-                              </Btn>
-                            </>
-                          ),
+                          body: 'New orders stop being placed by this rule. Stages already placed stay where they are.',
+                          confirm: 'Remove the rule',
+                          cancel: 'Keep the rule',
+                          onConfirm: () => {
+                            const refused = remove(r.id)
+                            if (refused) throw new Error(refused)
+                            toast(`${r.n} removed`)
+                          },
                         }),
                     },
                   ]}

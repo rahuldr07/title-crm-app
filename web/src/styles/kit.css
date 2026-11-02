@@ -127,14 +127,21 @@
 .tf-alert--info { border-color: color-mix(in oklab, var(--info) 25%, transparent); background: var(--tone-info-soft); color: var(--info-strong); }
 .tf-alert--danger { border-color: color-mix(in oklab, var(--destructive) 25%, transparent); background: var(--tone-danger-soft); color: var(--destructive-strong); }
 .tf-alert--success .tf-alert__description, .tf-alert--warning .tf-alert__description, .tf-alert--info .tf-alert__description, .tf-alert--danger .tf-alert__description { color: inherit; opacity: 0.9; }
-.tf-overlay { position: fixed; inset: 0; z-index: var(--z-overlay); background: var(--overlay); backdrop-filter: blur(2px); animation: tf-fade-in var(--duration-base) var(--ease-out) backwards; }
+.tf-scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--space-4); background: rgb(6 14 28 / 0.5); backdrop-filter: blur(3px); animation: tf-fade-in var(--duration-base) var(--ease-out) backwards; }
+.tf-scrim--sheet { z-index: 55; padding: 0; }
 .tf-dialog { position: relative; display: grid; gap: var(--space-4); width: min(32rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: var(--space-6); border-radius: var(--radius-2xl); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-xl), var(--hairline); font-size: var(--text-sm); animation: tf-modal-in var(--duration-slow) var(--ease-out) backwards; }
 .tf-dialog__title { font: var(--weight-semibold) var(--text-lg)/var(--leading-tight) var(--font-heading); letter-spacing: var(--tracking-tight); margin: 0; }
 .tf-dialog__description { color: var(--muted-foreground); margin: 0; }
 .tf-dialog__close { position: absolute; top: var(--space-4); right: var(--space-4); }
 .tf-dialog__footer { display: flex; justify-content: flex-end; gap: var(--space-2); margin: var(--space-2) calc(var(--space-6) * -1) calc(var(--space-6) * -1); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-2xl) var(--radius-2xl); background: var(--muted); }
 .tf-sheet { position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-modal); display: flex; flex-direction: column; width: min(24rem, 75%); background: var(--popover); box-shadow: var(--shadow-xl); }
-.tf-sheet__header { padding: var(--space-5); border-bottom: 1px solid var(--border); }
+.tf-sheet { z-index: 60; animation: tf-sheet-in var(--duration-slow) var(--ease-out) backwards; }
+@keyframes tf-sheet-in { from { transform: translateX(100%); } }
+.tf-sheet__header { position: relative; display: grid; gap: var(--space-1); padding: var(--space-5) var(--space-12) var(--space-5) var(--space-5); border-bottom: 1px solid var(--border); }
+.tf-sheet__close { position: absolute; top: var(--space-4); right: var(--space-4); }
+.tf-sheet__eyebrow { font: var(--weight-bold) var(--text-xs)/1 var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--secondary-foreground); }
+.tf-sheet__title { margin: 0; font: var(--weight-semibold) var(--text-xl)/var(--leading-tight) var(--font-heading); }
+.tf-sheet__sub { font: var(--text-13) var(--font-mono); }
 .tf-sheet__body { flex: 1; overflow: auto; padding: var(--space-5); }
 .tf-sheet__footer { display: flex; gap: var(--space-2); padding: var(--space-5); border-top: 1px solid var(--border); background: color-mix(in oklab, var(--muted) 40%, transparent); }
 .tf-menu { min-width: 8rem; padding: var(--space-1-5); border-radius: var(--radius-xl); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-lg), 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent); animation: tf-pop-in var(--duration-medium) var(--ease-out) backwards; }
@@ -379,10 +386,6 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
   .tf-listbox { max-height: 55dvh; }
   .tf-option { min-height: var(--touch-target); }
 }
-dialog.tf-dialog { position: fixed; margin: auto; border: 0; padding: var(--space-6); inset: 0; }
-dialog.tf-dialog:not([open]) { display: none; }
-dialog.tf-dialog::backdrop { background: rgb(6 14 28 / 0.5); backdrop-filter: blur(3px); animation: tf-fade-in var(--duration-base) var(--ease-out); }
-dialog.tf-dialog[open] { display: grid; }
 .tf-dialog--sm { width: min(26rem, calc(100% - 2rem)); }
 .tf-dialog--lg { width: min(44rem, calc(100% - 2rem)); }
 .tf-dialog__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1-5) var(--space-4); align-items: start; padding-right: var(--space-8); }
@@ -392,7 +395,7 @@ dialog.tf-dialog[open] { display: grid; }
 .tf-dialog__icon--warning { background: var(--tone-warning-fill); color: var(--warning-strong); }
 .tf-dialog__icon--danger { background: var(--tone-danger-fill); color: var(--destructive-strong); }
 .tf-dialog__body { display: grid; gap: var(--space-4); }
-.tf-dialog__footer .tf-why { margin: 0 auto 0 0; align-self: center; }
+.tf-dialog__footer .tf-why { order: -1; margin: 0 auto 0 0; align-self: center; }
 .tf-dialog__fact { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--muted); font-size: var(--text-13); }
 .tf-dialog__fact dt { font-weight: var(--weight-bold); }
 .tf-dialog__fact dd { margin: 0; font-family: var(--font-mono); }
@@ -408,9 +411,12 @@ dialog.tf-dialog[open] { display: grid; }
 }
 @keyframes tf-sheet-up { from { transform: translateY(100%); } }
 @media (max-width: 639px) {
-  dialog.tf-dialog { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); animation: tf-sheet-up var(--duration-slow) var(--ease-out); }
-  dialog.tf-dialog::before { content: ""; justify-self: center; width: 2.5rem; height: 0.25rem; margin-top: calc(var(--space-2) * -1); border-radius: var(--radius-full); background: var(--input); }
-  dialog.tf-dialog .tf-dialog__footer { margin-bottom: calc((var(--space-5) + env(safe-area-inset-bottom, 0px)) * -1); padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); border-radius: 0; }
+  .tf-scrim:not(.tf-scrim--sheet) { align-items: end; padding: 0; }
+  .tf-dialog { width: 100%; max-width: 100%; max-height: 92dvh; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); animation-name: tf-sheet-up; }
+  .tf-dialog::before { content: ""; justify-self: center; width: 2.5rem; height: 0.25rem; margin-top: calc(var(--space-2) * -1); border-radius: var(--radius-full); background: var(--input); }
+  .tf-dialog .tf-dialog__footer { margin-bottom: calc((var(--space-5) + env(safe-area-inset-bottom, 0px)) * -1); padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); border-radius: 0; }
+  .tf-dialog__footer .tf-why { order: 1; margin: 0; }
+  .tf-sheet { width: 100%; }
 }
 .tf-toaster { position: fixed; z-index: var(--z-toast); right: max(var(--space-6), env(safe-area-inset-right, 0px)); bottom: max(var(--space-6), env(safe-area-inset-bottom, 0px)); width: 24.5rem; margin: 0; padding: 0; list-style: none; transition: height 400ms cubic-bezier(0.21, 1.02, 0.73, 1), margin 400ms; }
 .tf-toaster[data-more] { margin-bottom: 2.25rem; }

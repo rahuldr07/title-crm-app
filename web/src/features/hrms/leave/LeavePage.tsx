@@ -7,6 +7,7 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { Seg } from '@/shared/ui/Tabs'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { cancelLeave, decideLeave, useLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLeaveBalance } from '@/domain/leave/balance'
 import { approvesFor, leaveCheck, managerOf } from '@/domain/leave/leave'
@@ -31,6 +32,7 @@ function LeaveScreen() {
   const navigate = useGo()
   const { me, can } = useSession()
   const { toast, openModal, closeModal } = useUi()
+  const ask = useConfirm()
 
   const requests = useLeave()
   const types = useLeaveTypes()
@@ -58,9 +60,24 @@ function LeaveScreen() {
   const cancel = (l: Leave) => {
     const started = l.from < now()
     const type = types.find((t) => t.k === l.type)
+    if (!started) {
+      ask({
+        intent: 'loss',
+        title: 'Cancel this leave?',
+        body: `${l.days} day${l.days === 1 ? '' : 's'} of ${type?.n ?? l.type} from ${fmtDate(l.from)}. The balance goes straight back. Whoever approved it is not told automatically, so it is worth a word if it was hard to arrange cover.`,
+        confirm: 'Cancel the leave',
+        cancel: 'Keep it',
+        onConfirm: () => {
+          const refused = cancelLeave(me, l.id)
+          if (refused) throw new Error(refused)
+          toast('Cancelled, balance restored')
+        },
+      })
+      return
+    }
     openModal({
-      title: started ? 'That leave has already started' : 'Cancel this leave?',
-      body: started ? (
+      title: 'That leave has already started',
+      body: (
         <>
           <Note plain size="body">
             It began on {fmtDate(l.from)}. Cancelling it now would rewrite attendance that has already
@@ -71,18 +88,8 @@ function LeaveScreen() {
             applied.
           </Note>
         </>
-      ) : (
-        <>
-          <Note plain size="body">
-            {l.days} day{l.days === 1 ? '' : 's'} of {type?.n ?? l.type} from {fmtDate(l.from)}.
-          </Note>
-          <Note>
-            The balance goes straight back. Whoever approved it is not told automatically — worth a word
-            if it was hard to arrange cover.
-          </Note>
-        </>
       ),
-      footer: started ? (
+      footer: (
         <>
           <Btn variant="outline" onClick={closeModal}>
             Close
@@ -94,20 +101,6 @@ function LeaveScreen() {
             }}
           >
             Attendance
-          </Btn>
-        </>
-      ) : (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Keep it
-          </Btn>
-          <Btn
-            onClick={() => {
-              closeModal()
-              toast(cancelLeave(me, l.id) ?? 'Cancelled — balance restored')
-            }}
-          >
-            Cancel the leave
           </Btn>
         </>
       ),

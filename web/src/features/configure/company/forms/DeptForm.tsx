@@ -1,6 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
@@ -10,7 +11,6 @@ import { isDuplicateName } from '@/shared/lib/forms'
 import { removeDept, saveDept, useDepartments } from '@/domain/company/departments'
 import { useStaff } from '@/domain/people/roster'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { Note } from '@/shared/ui/Layout'
 import { deptSchema } from './deptSchema'
 
 export function DeptForm({
@@ -122,56 +122,32 @@ export function DeptForm({
   )
 }
 
-export function DeptDelete({
-  id,
-  onCancel,
-  onDone,
-}: {
-  id: string
-  onCancel: () => void
-  onDone: (message: string) => void
-}) {
+export function useDeptRemoval() {
   const depts = useDepartments()
   const staff = useStaff()
   const { me } = useSession()
   const { dwork } = useLiveWork()
   const stageName = useStageName()
-  const d = depts.find((x) => x.id === id)
-  if (!d) return null
-
-  const people = staff.filter((s) => s.dep.includes(d.n))
-  const work = dwork[d.n]?.tot ?? 0
-  const checkedBy = depts.filter((x) => x.pair === d.n).map((x) => x.n)
-
-  return (
-    <>
-      <Note plain size="body">
-        {people.length
-          ? `${people.length} ${people.length === 1 ? 'person' : 'people'} would lose ${stageName(d.n)} from their departments.`
-          : 'Nobody belongs to it.'}
-        {work ? ` It is carrying ${work} stage tasks today.` : ''}
-      </Note>
-      {checkedBy.length ? (
-        <Banner kind="d" icon="⚑" top={14}>
-          <span className="text-small">
-            {checkedBy.map(stageName).join(', ')} check{checkedBy.length === 1 ? 's' : ''} {stageName(d.n)}. That pairing goes
-            with it, and the self-review rule stops applying to those stages.
-          </span>
-        </Banner>
-      ) : null}
-      <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
-          Cancel
-        </Btn>
-        <Btn
-          variant="destructive"
-          onClick={() => {
-            onDone(removeDept(me, id) ?? `${stageName(d.n)} removed`)
-          }}
-        >
-          Remove {stageName(d.n)}
-        </Btn>
-      </FormActions>
-    </>
-  )
+  const ask = useConfirm()
+  return (id: string, onDone: (message: string) => void) => {
+    const d = depts.find((x) => x.id === id)
+    if (!d) return
+    const people = staff.filter((s) => s.dep.includes(d.n))
+    const work = dwork[d.n]?.tot ?? 0
+    const checkedBy = depts.filter((x) => x.pair === d.n).map((x) => x.n)
+    ask({
+      intent: 'loss',
+      title: `Remove ${stageName(d.n)}?`,
+      body: `${people.length ? `${people.length} ${people.length === 1 ? 'person' : 'people'} would lose ${stageName(d.n)} from their departments.` : 'Nobody belongs to it.'}${work ? ` It is carrying ${work} stage tasks today.` : ''}${
+        checkedBy.length ? ` ${checkedBy.map(stageName).join(', ')} check${checkedBy.length === 1 ? 's' : ''} ${stageName(d.n)}. That pairing goes with it, and the self-review rule stops applying to those stages.` : ''
+      }`,
+      confirm: `Remove ${stageName(d.n)}`,
+      cancel: 'Keep it',
+      onConfirm: () => {
+        const refused = removeDept(me, id)
+        if (refused) throw new Error(refused)
+        onDone(`${stageName(d.n)} removed`)
+      },
+    })
+  }
 }

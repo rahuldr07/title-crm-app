@@ -8,6 +8,7 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useGo } from '@/shared/hooks/useGo'
 import { useStaffEditor } from '@/shared/editors/useStaffEditor'
 import { HIRESTAGES } from '@/data/hrms'
@@ -92,6 +93,7 @@ function Recruitment() {
   const stageName = useStageName()
   const { me } = useSession()
   const { openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
   const navigate = useGo()
   const { editStaff } = useStaffEditor()
   const { candidates, openings } = useBoard()
@@ -110,30 +112,17 @@ function Recruitment() {
     const next = nextStage(c.stage)
     if (!next) return toast(`${c.n} has already joined`)
 
-    openModal({
+    ask({
+      intent: 'check',
       title: `Move ${c.n} to ${next}?`,
-      body: (
-        <Note plain size="body">
-          {c.n} · {c.exp} year{c.exp === 1 ? '' : 's'} · from {c.src}
-          {c.note ? ` · ${c.note}` : ''}
-        </Note>
-      ),
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Cancel
-          </Btn>
-          <Btn
-            onClick={() => {
-              const refused = moveCandidate(me, c.id)
-              closeModal()
-              toast(refused ?? `${c.n} → ${next}`)
-            }}
-          >
-            Move to {next}
-          </Btn>
-        </>
-      ),
+      body: `${c.n} · ${c.exp} year${c.exp === 1 ? '' : 's'} · from ${c.src}${c.note ? ` · ${c.note}` : ''}`,
+      confirm: `Move to ${next}`,
+      cancel: 'Cancel',
+      onConfirm: () => {
+        const refused = moveCandidate(me, c.id)
+        if (refused) throw new Error(refused)
+        toast(`${c.n} → ${next}`)
+      },
     })
   }
 

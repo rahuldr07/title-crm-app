@@ -7,6 +7,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import {
   removeLeaveType,
@@ -41,6 +42,7 @@ const OPTION: CSSProperties = {
 
 export function LeavePolicy() {
   const { toast, openModal, closeModal } = useUi()
+  const ask = useConfirm()
   const { me } = useSession()
   const clock = useTimeclock()
   const policy = useLeavePolicy()
@@ -87,25 +89,17 @@ export function LeavePolicy() {
     })
 
   const removeType = (t: LeaveType) =>
-    openModal({
+    ask({
+      intent: 'loss',
       title: `Remove ${t.n}?`,
-      body: <Note plain size="body">People can no longer apply for it. Leave already taken stays on record.</Note>,
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Keep {t.n}
-          </Btn>
-          <Btn
-            variant="destructive"
-            onClick={() => {
-              closeModal()
-              toast(removeLeaveType(me, t.k) ?? `${t.n} removed`)
-            }}
-          >
-            Remove {t.n}
-          </Btn>
-        </>
-      ),
+      body: 'People can no longer apply for it. Leave already taken stays on record.',
+      confirm: `Remove ${t.n}`,
+      cancel: `Keep ${t.n}`,
+      onConfirm: () => {
+        const refused = removeLeaveType(me, t.k)
+        if (refused) throw new Error(refused)
+        toast(`${t.n} removed`)
+      },
     })
 
   const late = lateSummary(clock.late)

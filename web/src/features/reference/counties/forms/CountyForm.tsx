@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Chip } from '@/shared/ui/Chip'
 import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
 import { daysSince } from '@/shared/lib/format'
@@ -13,7 +12,7 @@ import { Label } from '@/shared/ui/Card'
 import { LSTATE, isBrokenLink } from '@/domain/counties/links'
 import type { County, CountyLink } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { Note } from '@/shared/ui/Layout'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { countySchema } from './countySchema'
 
 export function CountyForm({
@@ -35,7 +34,7 @@ export function CountyForm({
   })
   const alert = useFormAlert()
   const { me } = useSession()
-  const [confirming, setConfirming] = useState(false)
+  const ask = useConfirm()
 
   const submit = ({ n, st, idx, urls }: { n: string; st: string; idx: string; urls: string[] }) => {
     const links: Record<string, CountyLink> = {}
@@ -73,48 +72,27 @@ export function CountyForm({
     onDone()
   }
 
-  if (confirming && county) {
+  const confirmRemove = (county: County) => {
     const held = linkTypes.filter((t) => county.links[t.k]?.u).length
-    return (
-      <>
-        <Note size="body" plain>
-          Removing <b>{countyName(county.n, county.st)}, {county.st}</b> takes it off the coverage record.{' '}
-          {held
-            ? `The ${held} link${held === 1 ? '' : 's'} on file ${held === 1 ? 'goes' : 'go'} with it.`
-            : 'It has no links on file, so nothing else is lost.'}
-        </Note>
-        <Banner kind="d" icon="⚑" top={14}>
-          Order intake validates against this record, so an order for {county.n} can no longer be
-          taken.
-        </Banner>
-        <FormActions>
-          <Btn variant="outline" onClick={() => setConfirming(false)}>
-            Cancel
-          </Btn>
-          <Btn
-            variant="destructive"
-            onClick={() => {
-              if (server) {
-                void writes.removeCounty(county).then((failed) => {
-                  if (!failed) return onDone()
-                  setConfirming(false)
-                  alert.fail(failed)
-                })
-                return
-              }
-              const refused = removeCounty(me, county.n, county.st)
-              if (refused) {
-                setConfirming(false)
-                return alert.fail(refused)
-              }
-              onDone()
-            }}
-          >
-            Remove {county.n}
-          </Btn>
-        </FormActions>
-      </>
-    )
+    ask({
+      intent: 'loss',
+      title: `Remove ${countyName(county.n, county.st)}, ${county.st}?`,
+      body: `It comes off the coverage record. ${
+        held ? `The ${held} link${held === 1 ? '' : 's'} on file ${held === 1 ? 'goes' : 'go'} with it.` : 'It has no links on file, so nothing else is lost.'
+      } Order intake validates against this record, so an order for ${county.n} can no longer be taken.`,
+      confirm: `Remove ${county.n}`,
+      cancel: 'Keep it',
+      onConfirm: async () => {
+        if (server) {
+          const failed = await writes.removeCounty(county)
+          if (failed) throw new Error(failed)
+          return onDone()
+        }
+        const refused = removeCounty(me, county.n, county.st)
+        if (refused) throw new Error(refused)
+        onDone()
+      },
+    })
   }
 
   return (
@@ -200,7 +178,7 @@ export function CountyForm({
           Cancel
         </Btn>
         {county ? (
-          <Btn variant="destructive" onClick={() => setConfirming(true)}>
+          <Btn variant="destructive" onClick={() => county && confirmRemove(county)}>
             Remove
           </Btn>
         ) : null}

@@ -4,6 +4,8 @@ export interface ModalSpec {
   title: string
   body: ReactNode
   footer?: ReactNode
+  intent?: 'check' | 'override' | 'loss'
+  size?: 'sm' | 'md' | 'lg'
   onClose?: () => void
 }
 

@@ -1,10 +1,10 @@
-import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { Field, Fields, Form, FormActions, FormAlert, ReadOnly } from '@/shared/ui/Form'
+import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { Rows } from '@/shared/ui/DetailList'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { setDateFormat, setProfile, useProfile } from '@/domain/company/company'
 import { useStaff } from '@/domain/people/roster'
 import { fmtDate, type DateFormat } from '@/shared/lib/format'
@@ -12,9 +12,6 @@ import { now } from '@/shared/lib/clock'
 import { exportEverything } from '@/features/configure/company/exportAll'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { useFormAlert } from '@/shared/hooks/useFormAlert'
-import { useZodForm } from '@/shared/hooks/useZodForm'
-import { closeSchema } from './closeSchema'
 
 const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 
@@ -27,7 +24,8 @@ export function CompanyTab({ plan }: { plan: string }) {
   const seats = Number(/(\d+)\s*seats?/i.exec(plan)?.[1] ?? 0)
   const active = staff.filter((p) => p.active !== false).length
   const over = seats ? active - seats : 0
-  const { openModal, closeModal, toast } = useUi()
+  const { toast } = useUi()
+  const ask = useConfirm()
   const fmt = profile.dateFormat
   const { can } = useSession()
   const pricing = can('pricing')
@@ -45,9 +43,16 @@ export function CompanyTab({ plan }: { plan: string }) {
   }
 
   const confirmClose = () =>
-    openModal({
+    ask({
+      intent: 'loss',
       title: `Close ${profile.name}?`,
-      body: <CloseWorkspace name={profile.name} onCancel={closeModal} onExport={runExport} />,
+      body: `Every user in ${profile.name} loses access immediately. Export first. Once this is done there is nothing to come back to.`,
+      confirm: 'Close the workspace',
+      cancel: 'Keep the workspace',
+      typeToConfirm: profile.name,
+      onConfirm: () => {
+        throw new Error('Closing a workspace needs the server, which is not connected yet. Access cannot be revoked from here, and this dialog will not pretend it was.')
+      },
     })
 
   return (
@@ -147,51 +152,5 @@ export function CompanyTab({ plan }: { plan: string }) {
         </Rows>
       </Card>
     </div>
-  )
-}
-
-function CloseWorkspace({
-  name,
-  onCancel,
-  onExport,
-}: {
-  name: string
-  onCancel: () => void
-  onExport: () => unknown[]
-}) {
-  const form = useZodForm(closeSchema(name), { typed: '' })
-  const alert = useFormAlert()
-
-  return (
-    <Form
-      form={form}
-      onSubmit={() =>
-        alert.fail(
-          'Closing a workspace needs the server, which is not connected yet — access cannot be revoked from here, and this dialog will not pretend it was.',
-        )
-      }
-    >
-      <Banner kind="d" icon="⚠" title={`Every user in ${name} loses access immediately`}>
-        Export first. Once this is done there is nothing to come back to.
-      </Banner>
-
-      <Field label={`Type ${name} to confirm`} style={{ marginTop: 14 }} name="typed">
-        <Input field id="cw-n" autoComplete="off" placeholder={name} />
-      </Field>
-
-      <FormAlert alert={alert} margin="12px 0 0" />
-
-      <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
-          Cancel
-        </Btn>
-        <Btn variant="outline" onClick={onExport}>
-          Export everything
-        </Btn>
-        <Btn variant="destructive" submit>
-          Close the workspace
-        </Btn>
-      </FormActions>
-    </Form>
   )
 }

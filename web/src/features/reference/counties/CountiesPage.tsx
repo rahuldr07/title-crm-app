@@ -123,14 +123,7 @@ function Counties() {
 
   const manageTypes = (view: LtView = { at: 'list' }): void => {
     const named = view.at !== 'list' && view.k ? linkTypes.find((t) => t.k === view.k)?.n : null
-    const title =
-      view.at === 'confirm'
-        ? `Remove ${named ?? 'link type'}?`
-        : view.at === 'edit'
-          ? named
-            ? `Edit ${named}`
-            : 'Add a link type'
-          : 'Link types'
+    const title = view.at === 'edit' ? (named ? `Edit ${named}` : 'Add a link type') : 'Link types'
 
     openModal({
       title,

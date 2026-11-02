@@ -10,6 +10,7 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { fmtDate } from '@/shared/lib/format'
 import { dayDate, istDay } from '@/shared/lib/ist'
 import { RUNSTEPS } from '@/data/hrms'
@@ -86,6 +87,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
   const writes = usePayrollWrites()
   const busy = usePayrollWritesPending()
   const { openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
   const detail = usePayrollRun(run.id)
   const [label, , note] = runStatus(run.status)
   const step = stepOf(run.status)
@@ -110,81 +112,53 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
 
   const act = async (work: () => Promise<{ error: string | null }>, ok: string) => {
     const out = await work()
-    closeModal()
-    toast(out.error ?? ok)
+    if (out.error) throw new Error(out.error)
+    toast(ok)
   }
 
   const approve = () => {
     const refused = payrollRefusal(book, 'Approving payroll', 'approve')
     if (refused) return toast(refused)
-    openModal({
+    ask({
+      intent: 'check',
       title: `Approve ${monthName(month)} payroll?`,
-      body: (
-        <>
-          <Banner kind="d" icon="⚑" title="After this the month is closed to edits" margin="0 0 12px">
-            {t.people} people, {rupees(t.net)} net. The figures are frozen as payslips and cannot be changed. You will be asked to confirm it is you.
-          </Banner>
-          {blockers.length ? (
-            <Note plain size="body">
-              <b>{blockers.length}</b> {blockers.length === 1 ? 'person has' : 'people have'} bank details that would bounce. Their payslips are still produced, but they are left out of the bank file.
-            </Note>
-          ) : null}
-          <Note>Someone who is paid on this run cannot approve it alone. The server refuses an approval of your own pay.</Note>
-        </>
-      ),
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Not yet
-          </Btn>
-          <Btn onClick={() => void act(() => writes.approve(run.id), `${monthName(month)} approved`)}>Approve</Btn>
-        </>
-      ),
+      body: `After this the month is closed to edits. The figures are frozen as payslips and cannot be changed. You will be asked to confirm it is you.${
+        blockers.length ? ` ${blockers.length} ${blockers.length === 1 ? 'person has' : 'people have'} bank details that would bounce: their payslips are still produced, but they are left out of the bank file.` : ''
+      } Someone who is paid on this run cannot approve it alone.`,
+      facts: [
+        ['People', String(t.people)],
+        ['Net', rupees(t.net)],
+      ],
+      confirm: 'Approve payroll',
+      cancel: 'Not yet',
+      onConfirm: () => act(() => writes.approve(run.id), `${monthName(month)} approved`),
     })
   }
 
   const publish = () => {
     const refused = payrollRefusal(book, 'Publishing payslips', 'publish')
     if (refused) return toast(refused)
-    openModal({
+    ask({
+      intent: 'check',
       title: `Publish ${run.payslip_count} payslips?`,
-      body: (
-        <>
-          <Note plain size="body">
-            Every person on the run can see their {monthName(month)} payslip from their own account, immediately.
-          </Note>
-          <Note>
-            {run.documents_ready} of {run.payslip_count} payslip documents are ready. Publishing waits for all of them.
-          </Note>
-        </>
-      ),
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Cancel
-          </Btn>
-          <Btn onClick={() => void act(() => writes.publish(run.id), `${monthName(month)} published`)}>Publish</Btn>
-        </>
-      ),
+      body: `Every person on the run can see their ${monthName(month)} payslip from their own account, immediately. Publishing waits for every payslip document to be ready.`,
+      facts: [['Documents ready', `${run.documents_ready} of ${run.payslip_count}`]],
+      confirm: 'Publish payslips',
+      cancel: 'Cancel',
+      onConfirm: () => act(() => writes.publish(run.id), `${monthName(month)} published`),
     })
   }
 
   const discard = () => {
     const refused = payrollRefusal(book, 'Deleting a draft run', 'manage')
     if (refused) return toast(refused)
-    openModal({
+    ask({
+      intent: 'loss',
       title: `Delete the ${monthName(month)} draft?`,
-      body: <Note plain size="body">Nothing has been committed. The draft and its adjustments go, and you can start the month again.</Note>,
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Keep it
-          </Btn>
-          <Btn variant="destructive" onClick={() => void act(() => writes.deleteRun(run.id), 'Draft deleted')}>
-            Delete
-          </Btn>
-        </>
-      ),
+      body: 'Nothing has been committed. The draft and its adjustments go, and you can start the month again.',
+      confirm: 'Delete the draft',
+      cancel: 'Keep it',
+      onConfirm: () => act(() => writes.deleteRun(run.id), 'Draft deleted'),
     })
   }
 

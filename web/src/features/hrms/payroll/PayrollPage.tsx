@@ -8,6 +8,7 @@ import { Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { PAYMONTHS } from '@/data/hrms'
 import { nextRunAction, paidStaff, payTotals, stepIndex } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
@@ -18,7 +19,6 @@ import { recoverForRun } from '@/domain/loans/loanStore'
 import { LATEST_PAY_MONTH, payCfgOf, runIn, runStateOf, setRunState, useRuns } from '@/domain/payroll/payruns'
 import { useStaff } from '@/domain/people/roster'
 import type { RunState } from '@/data/types'
-import { ApproveForm } from '@/features/hrms/payroll/forms/ApproveForm'
 import { Leaver } from './Leaver'
 import { CostTab } from '@/features/hrms/payroll/tabs/CostTab'
 import { RegisterTab } from '@/features/hrms/payroll/tabs/RegisterTab'
@@ -32,7 +32,8 @@ import { ServerPayroll } from './server/ServerPayroll'
 function Payroll() {
   const navigate = useGo()
   const { me } = useSession()
-  const { toast, openModal, closeModal } = useUi()
+  const { toast } = useUi()
+  const ask = useConfirm()
 
   const runs = useRuns()
   const staff = useStaff()
@@ -77,90 +78,66 @@ function Payroll() {
 
   const setState = (to: RunState) => {
     const refused = setRunState(me, month, to)
-    closeModal()
-    toast(refused ?? `${month} — ${runStateOf(to)[0]}`)
+    if (refused) throw new Error(refused)
+    toast(`${month} — ${runStateOf(to)[0]}`)
   }
 
   const lockRun = () =>
-    openModal({
+    ask({
+      intent: 'check',
       title: `Lock attendance for ${month}?`,
-      body: (
-        <>
-          <Note plain size="body">
-            Attendance is frozen at today’s figures. Payroll is then computed against a fixed set of
-            numbers rather than a moving one.
-          </Note>
-          {noCtc.length ? (
-            <div className="bnr r mt-3 mb-0 mx-0">
-              <span className="bi">⚠</span>
-              <div>
-                <b>
-                  {noCtc.length} active {noCtc.length === 1 ? 'person has' : 'people have'} no salary set
-                </b>{' '}
-                and will not be paid at all this month. Locking does not stop you fixing that, but it is
-                easier to fix now.
-              </div>
-            </div>
-          ) : null}
-          <Note top={12}>
-            {totals.list.length} people · gross {inr(totals.gross)} · net {inr(totals.net)}.
-          </Note>
-        </>
-      ),
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Not yet
-          </Btn>
-          <Btn onClick={() => setState('locked')}>Lock it</Btn>
-        </>
-      ),
+      body: `Attendance is frozen at today’s figures. Payroll is then computed against a fixed set of numbers rather than a moving one.${
+        noCtc.length
+          ? ` ${noCtc.length} active ${noCtc.length === 1 ? 'person has' : 'people have'} no salary set and will not be paid at all this month. Locking does not stop you fixing that, but it is easier to fix now.`
+          : ''
+      }`,
+      facts: [
+        ['People', String(totals.list.length)],
+        ['Gross', inr(totals.gross)],
+        ['Net', inr(totals.net)],
+      ],
+      confirm: 'Lock attendance',
+      cancel: 'Not yet',
+      onConfirm: () => setState('locked'),
     })
 
   const approveRun = () =>
-    openModal({
+    ask({
+      intent: 'check',
       title: `Approve ${month} payroll?`,
-      body: (
-        <ApproveForm
-          expected={me.n}
-          totals={totals}
-          onApprove={() => {
-            const refused = recoverForRun(
-              me,
-              month,
-              totals.list.map((x) => x.p.id),
-            )
-            if (refused) return refused
-            setState('approved')
-            return null
-          }}
-          onCancel={closeModal}
-        />
-      ),
+      body: `After this the month is closed to edits. Reopening an approved month should need a reason and leave a trace.${
+        totals.lop.length ? ` ${totals.lop.length} ${totals.lop.length === 1 ? 'person has' : 'people have'} unpaid days: confirm those are right, this is the last easy moment.` : ''
+      }`,
+      facts: [
+        ['People', String(totals.list.length)],
+        ['Net', inr(totals.net)],
+      ],
+      confirm: 'Approve payroll',
+      cancel: 'Not yet',
+      typeToConfirm: me.n,
+      onConfirm: () => {
+        const refused = recoverForRun(
+          me,
+          month,
+          totals.list.map((x) => x.p.id),
+        )
+        if (refused) throw new Error(refused)
+        setState('approved')
+      },
     })
 
   const publishRun = () =>
-    openModal({
+    ask({
+      intent: 'check',
       title: `Publish ${totals.list.length} payslips?`,
-      body: (
-        <>
-          <Note plain size="body">
-            Every person on the run can see their {month} payslip from their own account, immediately.
-          </Note>
-          <Note>
-            The bank file becomes available at the same time — {inr(totals.net)} across{' '}
-            {totals.list.length} accounts, drawn on {payCfgOf(month).bankName}.
-          </Note>
-        </>
-      ),
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Cancel
-          </Btn>
-          <Btn onClick={() => setState('paid')}>Publish</Btn>
-        </>
-      ),
+      body: `Every person on the run can see their ${month} payslip from their own account, immediately. The bank file becomes available at the same time, drawn on ${payCfgOf(month).bankName}.`,
+      facts: [
+        ['Accounts', String(totals.list.length)],
+        ['Net', inr(totals.net)],
+      ],
+      confirm: 'Publish payslips',
+      cancel: 'Cancel',
+      onConfirm: () => setState('paid'),
     })
 
   const advance = () => {

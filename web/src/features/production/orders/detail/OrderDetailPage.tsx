@@ -12,6 +12,7 @@ import { nextInQueue } from '@/domain/orders/dayLoad'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useQcRules } from '@/domain/quality/qcRules'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { CostForm } from './CostForm'
@@ -86,6 +87,7 @@ export default function OrderDetail() {
   const { me, can } = useSession()
   const mayOpenCompany = useMayOpen('company')
   const { toast, openModal, closeModal } = useUi()
+  const ask = useConfirm()
   const notBuilt = useNotBuilt()
   const qcRules = useQcRules()
   const { rules } = useRules()
@@ -178,22 +180,21 @@ export default function OrderDetail() {
       })
       return
     }
-    const give = (overTarget: boolean) => {
-      if (refuse(setAssignee(me, o.id, stage, value, { overTarget }))) toast(`${stageName(stage)} → ${whoName(value)}`)
+    const give = (overTarget: boolean, reason?: string) => {
+      const refused = setAssignee(me, o.id, stage, value, reason ? { overTarget, reason } : { overTarget })
+      if (!refused) toast(`${stageName(stage)} → ${whoName(value)}`)
+      return refused
     }
     const over = targetBreach(o.id, stage, value)
-    if (!over) return give(false)
-    openModal({
-      title: `${whoName(value)} is at their target`,
-      body: <Note plain size="body">{over}</Note>,
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Pick someone else
-          </Btn>
-          <Btn onClick={() => { closeModal(); give(true) }}>Give it to {whoName(value)} anyway</Btn>
-        </>
-      ),
+    if (!over) return void refuse(give(false))
+    ask({
+      intent: 'override',
+      title: `${whoName(value)} is at their target`, body: over, reason: { label: `Why ${whoName(value)} takes this ${stageName(stage)}`, placeholder: 'For example: only they have worked this county this week' },
+      confirm: `Give it to ${whoName(value)}`, cancel: 'Pick someone else',
+      onConfirm: (why) => {
+        const refused = give(true, why)
+        if (refused) throw new Error(refused)
+      },
     })
   }
 

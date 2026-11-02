@@ -6,8 +6,8 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
-import { DeptForm, DeptDelete } from '@/features/configure/company/forms/DeptForm'
-import { ServerDeptForm, ServerDeptDelete } from '@/features/configure/company/forms/ServerDeptForm'
+import { DeptForm, useDeptRemoval } from '@/features/configure/company/forms/DeptForm'
+import { ServerDeptForm, useServerDeptRemoval } from '@/features/configure/company/forms/ServerDeptForm'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { useStaff } from '@/domain/people/roster'
 import { moveDept, useDepartments } from '@/domain/company/departments'
@@ -21,7 +21,7 @@ import { Inline, Note } from '@/shared/ui/Layout'
 export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
   const { me } = useSession()
   const refuse = useRefusal()
-  const { openModal, closeModal, toast } = useUi()
+  const { openModal, closeModal, closeAll, toast } = useUi()
   const depts = useDepartments()
   const server = useStaffBook().server
   const stageName = useStageName()
@@ -29,7 +29,6 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
   const { dwork } = useLiveWork()
 
   const DeptFormFor = server ? ServerDeptForm : DeptForm
-  const DeptDeleteFor = server ? ServerDeptDelete : DeptDelete
 
   const editDept = (id?: string) =>
     openModal({
@@ -44,16 +43,12 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
       ),
     })
 
+  const removeServer = useServerDeptRemoval()
+  const removeLocal = useDeptRemoval()
   const confirmRemove = (id: string) =>
-    openModal({
-      title: `Remove ${stageName(depts.find((d) => d.id === id)?.n ?? '')}?`,
-      body: (
-        <DeptDeleteFor
-          id={id}
-          onCancel={() => editDept(id)}
-          onDone={(m) => { closeModal(); toast(m) }}
-        />
-      ),
+    (server ? removeServer : removeLocal)(id, (m) => {
+      closeAll()
+      toast(m)
     })
 
   const auto = depts.filter((d) => d.auto)

@@ -4,9 +4,8 @@ import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input, Select } from '@/shared/ui/Controls'
-import { Note } from '@/shared/ui/Layout'
 import { money } from '@/shared/lib/format'
-import { removeClient, saveClient, useClients } from '@/domain/company/clients'
+import { saveClient, useClients } from '@/domain/company/clients'
 import type { Client } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { clientSchema } from './clientSchema'
@@ -160,56 +159,5 @@ export function ClientForm({
         <Btn submit>{name ? 'Save changes' : 'Add client'}</Btn>
       </FormActions>
     </Form>
-  )
-}
-
-export function ClientDelete({
-  name,
-  onCancel,
-  onDone,
-}: {
-  name: string
-  onCancel: () => void
-  onDone: (message: string) => void
-}) {
-  const { me } = useSession()
-  const clients = useClients()
-  const c = clients.find((x) => x.n === name)
-  if (!c) return null
-
-  return (
-    <>
-      <Note plain size="body">
-        {c.orders ? (
-          <>
-            They have <b>{c.orders.toLocaleString()} orders</b> and <b>{money(c.total ?? 0)}</b> invoiced.
-            Removing them takes that history with them.
-          </>
-        ) : c.orders === undefined ? (
-          'The server does not hold their order history yet, so none is counted here.'
-        ) : (
-          'They have no orders or invoices.'
-        )}
-      </Note>
-      <Banner kind="r" icon="⚑" top={14}>
-        <span className="text-small">
-          Marking them inactive stops new orders without losing anything. Removing is only right
-          when the record should never have existed.
-        </span>
-      </Banner>
-      <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
-          Cancel
-        </Btn>
-        <Btn
-          variant="destructive"
-          onClick={() => {
-            onDone(removeClient(me, name) ?? `${name} removed`)
-          }}
-        >
-          Remove {name}
-        </Btn>
-      </FormActions>
-    </>
   )
 }

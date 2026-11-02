@@ -16,11 +16,12 @@ import {
 } from '@/domain/counties/counties'
 import { typeUsage } from '@/domain/counties/links'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useUi } from '@/shared/ui/UiProvider'
 import { Note } from '@/shared/ui/Layout'
 import { linkTypeSchema } from './linkTypeSchema'
 
-export type LtView = { at: 'list' } | { at: 'edit'; k?: string } | { at: 'confirm'; k: string }
+export type LtView = { at: 'list' } | { at: 'edit'; k?: string }
 
 export function LinkTypes({
   view,
@@ -40,50 +41,6 @@ export function LinkTypes({
 
   if (view.at === 'edit') {
     return <EditType k={view.k} onView={onView} />
-  }
-
-  if (view.at === 'confirm') {
-    const t = linkTypes.find((x) => x.k === view.k)
-    if (!t) return null
-    const usage = typeUsage(t.k)
-    const last = linkTypes.length <= 1
-    return (
-      <>
-        <Note size="body" plain>
-          {usage.held ? (
-            <>
-              <b>
-                {usage.held} {usage.held === 1 ? 'county has' : 'counties have'}
-              </b>{' '}
-              a {t.n} link on file. Removing the type discards{' '}
-              {usage.held === 1 ? 'that address' : 'those addresses'}.
-            </>
-          ) : (
-            'No county has one on file, so nothing is lost.'
-          )}
-        </Note>
-        {last ? (
-          <Banner kind="d" icon="⚑" top={14}>
-            This is the last link type. A county with no links is not much use.
-          </Banner>
-        ) : null}
-        <FormActions>
-          <Btn variant="outline" onClick={() => onView({ at: 'list' })}>
-            Cancel
-          </Btn>
-          <Btn
-            variant="destructive"
-            disabled={last} why="This is the last link type. A county needs at least one."
-            onClick={() => {
-              refuse(removeLinkType(me, t.k))
-              onView({ at: 'list' })
-            }}
-          >
-            Remove {t.n}
-          </Btn>
-        </FormActions>
-      </>
-    )
   }
 
   return (
@@ -131,6 +88,7 @@ export function LinkTypes({
 function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) => void }) {
   const { linkTypes, counties } = useCoverage()
   const { me } = useSession()
+  const ask = useConfirm()
   const existing = linkTypes.find((x) => x.k === k)
   const form = useZodForm(
     linkTypeSchema((n) => isDuplicateName(linkTypes, n, (x) => x.n, (x) => x.k === k)),
@@ -195,7 +153,27 @@ function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) =
           Back
         </Btn>
         {k ? (
-          <Btn variant="destructive" onClick={() => onView({ at: 'confirm', k })}>
+          <Btn
+            variant="destructive"
+            disabled={linkTypes.length <= 1}
+            why="This is the last link type. A county needs at least one."
+            onClick={() =>
+              ask({
+                intent: 'loss',
+                title: `Remove ${existing?.n ?? 'link type'}?`,
+                body: usage?.held
+                  ? `${usage.held} ${usage.held === 1 ? 'county has' : 'counties have'} a ${existing?.n} link on file. Removing the type discards ${usage.held === 1 ? 'that address' : 'those addresses'}.`
+                  : 'No county has one on file, so nothing is lost.',
+                confirm: `Remove ${existing?.n ?? 'the type'}`,
+                cancel: 'Keep it',
+                onConfirm: () => {
+                  const refused = removeLinkType(me, k)
+                  if (refused) throw new Error(refused)
+                  onView({ at: 'list' })
+                },
+              })
+            }
+          >
             Remove
           </Btn>
         ) : null}

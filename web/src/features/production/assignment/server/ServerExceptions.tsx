@@ -1,43 +1,18 @@
-import { useState } from 'react'
-import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Select, Textarea } from '@/shared/ui/Controls'
+import { Select } from '@/shared/ui/Controls'
 import { Empty } from '@/shared/ui/Banner'
 import { Note } from '@/shared/ui/Layout'
 import { DataTable } from '@/shared/ui/DataTable'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { STAGE_LABEL, type WireCapacityRow, type WireExceptionGroup, type WireExceptionStage, type WireExceptions } from '@/domain/assignment/assignment.api'
 import { useAssignmentWrites } from '@/domain/assignment/useAssignmentServer'
 import { suggestionsFor } from '@/domain/assignment/suggestions'
 
-function Override({ detail, onGo, onCancel }: { detail: string; onGo: (reason: string) => void; onCancel: () => void }) {
-  const [why, setWhy] = useState('')
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (why.trim()) onGo(why.trim())
-      }}
-    >
-      <Note plain size="body">
-        {detail}
-      </Note>
-      <Textarea label="Why this person takes the stage" value={why} onChange={(e) => setWhy(e.target.value)} />
-      <div className="flex justify-end gap-2 pt-3">
-        <Btn variant="outline" onClick={onCancel}>
-          Pick someone else
-        </Btn>
-        <Btn submit disabled={!why.trim()} why="Give a reason first.">
-          Place anyway
-        </Btn>
-      </div>
-    </form>
-  )
-}
-
 function Group({ group, people }: { group: WireExceptionGroup; people: readonly WireCapacityRow[] }) {
-  const { toast, openModal, closeModal } = useUi()
+  const { toast } = useUi()
+  const ask = useConfirm()
   const writes = useAssignmentWrites()
 
   const place = async (s: WireExceptionStage, staffId: string, confirm: string[] = [], reason?: string): Promise<void> => {
@@ -46,18 +21,14 @@ function Group({ group, people }: { group: WireExceptionGroup; people: readonly 
       ...(confirm.length ? { confirm, override_reason: reason ?? '' } : {}),
     })
     if (out.confirm.length && !confirm.length) {
-      openModal({
+      ask({
+        intent: 'override',
         title: 'That placement needs a reason',
-        body: (
-          <Override
-            detail={out.error ?? ''}
-            onCancel={closeModal}
-            onGo={(why) => {
-              closeModal()
-              void place(s, staffId, [...out.confirm], why)
-            }}
-          />
-        ),
+        body: out.error ?? '',
+        reason: { label: 'Why this person takes the stage', placeholder: 'For example: only they have worked this county this week' },
+        confirm: 'Place anyway',
+        cancel: 'Pick someone else',
+        onConfirm: (why) => place(s, staffId, [...out.confirm], why),
       })
       return
     }

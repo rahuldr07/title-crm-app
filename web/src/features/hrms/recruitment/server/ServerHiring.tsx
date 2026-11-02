@@ -9,6 +9,7 @@ import { Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Row, Rows } from '@/shared/ui/DetailList'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { hiringRefusal, useHiringBook } from '@/domain/recruitment/hiringBook'
 import { useHiringWrites, useHiringWritesPending } from '@/domain/recruitment/useHiringServer'
@@ -155,36 +156,12 @@ function JoinModal({ c, onDone }: { c: WireCandidate; onDone: (m: string) => voi
   )
 }
 
-function RejectModal({ c, onDone }: { c: WireCandidate; onDone: (m: string) => void }) {
-  const writes = useHiringWrites()
-  const [why, setWhy] = useState('')
-  const [fault, setFault] = useState<string | null>(null)
-  const send = async () => {
-    if (!why.trim()) return setFault('Say why.')
-    const out = await writes.reject(c.id, why.trim())
-    if (out.error) return setFault(out.error)
-    onDone('Candidate rejected')
-  }
-  return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
-      <Fault text={fault} />
-      <Fields>
-        <Field label="Reason" wide>
-          <Textarea label="Reason" value={why} onChange={(e) => setWhy(e.target.value)} />
-        </Field>
-      </Fields>
-      <FormActions>
-        <Btn submit>Reject</Btn>
-      </FormActions>
-    </form>
-  )
-}
-
 export function ServerHiring() {
   const book = useHiringBook()
   const writes = useHiringWrites()
   const busy = useHiringWritesPending()
   const { openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
   const done = (m: string) => {
     closeModal()
     toast(m)
@@ -251,7 +228,21 @@ export function ServerHiring() {
                             </Btn>
                           ) : null}
                           {c.stage !== 'rejected' && c.stage !== 'joined' ? (
-                            <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={busy} onClick={() => openModal({ title: `Reject ${c.full_name}?`, body: <RejectModal c={c} onDone={done} /> })}>
+                            <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={busy} onClick={() =>
+                              ask({
+                                intent: 'loss',
+                                title: `Reject ${c.full_name}?`,
+                                body: 'The candidate leaves the pipeline. The reason is kept on their record.',
+                                reason: { label: 'Why they are rejected', placeholder: 'For example: no right to work' },
+                                confirm: 'Reject the candidate',
+                                cancel: 'Keep them',
+                                onConfirm: async (why) => {
+                                  const out = await writes.reject(c.id, why ?? '')
+                                  if (out.error) throw new Error(out.error)
+                                  toast('Candidate rejected')
+                                },
+                              })
+                            }>
                               Reject
                             </Btn>
                           ) : null}

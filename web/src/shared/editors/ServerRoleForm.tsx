@@ -9,6 +9,7 @@ import { useZodForm } from '@/shared/hooks/useZodForm'
 import { freshName, isDuplicateName } from '@/shared/lib/forms'
 import { staffRefusal, useStaffBook } from '@/domain/people/staffBook'
 import { useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffServer'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useStepUp } from './StepUp'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
@@ -74,39 +75,30 @@ export function ServerRoleForm({ id, onCancel, onDone, onRemove }: { id?: string
   )
 }
 
-export function ServerRoleDelete({ id, onCancel, onDone }: { id: string; onCancel: () => void; onDone: (message: string) => void }) {
+export function useServerRoleRemoval() {
   const book = useStaffBook()
   const writes = useStaffWrites()
   const { confirm } = useStepUp()
-  const alert = useFormAlert()
-  const r = book.wireRoles.find((x) => x.id === id)
-  if (!r || r.built_in) return null
-  const refused = staffRefusal('manageRoles', 'Removing a role')
-
-  const remove = async () => {
-    let done = await writes.removeRole(id)
-    if (done.code === 'auth.step_up_required') {
-      if (!(await confirm('Removing a role moves everyone who holds it to the default role.'))) return
-      done = await writes.removeRole(id)
-    }
-    if (done.error) return alert.fail(done.error)
-    onDone(`${r.name} removed`)
+  const ask = useConfirm()
+  return (id: string, onDone: (message: string) => void) => {
+    const r = book.wireRoles.find((x) => x.id === id)
+    if (!r || r.built_in) return
+    ask({
+      intent: 'loss',
+      title: `Remove ${r.name}?`,
+      body: r.members ? `${r.members} ${r.members === 1 ? 'person holds' : 'people hold'} ${r.name}. They move to the default role.` : 'Nobody holds it.',
+      confirm: `Remove ${r.name}`,
+      cancel: 'Keep the role',
+      blocked: staffRefusal('manageRoles', 'Removing a role') ?? undefined,
+      onConfirm: async () => {
+        let done = await writes.removeRole(id)
+        if (done.code === 'auth.step_up_required') {
+          if (!(await confirm('Removing a role moves everyone who holds it to the default role.'))) return
+          done = await writes.removeRole(id)
+        }
+        if (done.error) throw new Error(done.error)
+        onDone(`${r.name} removed`)
+      },
+    })
   }
-
-  return (
-    <>
-      <FormAlert alert={alert} bottom={12} />
-      <p className="m-0 text-body">
-        {r.members ? `${r.members} ${r.members === 1 ? 'person holds' : 'people hold'} ${r.name}. They move to the default role.` : 'Nobody holds it.'}
-      </p>
-      <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
-          Cancel
-        </Btn>
-        <Btn variant="destructive" {...blockedBy(refused)} onClick={() => void remove()}>
-          Remove {r.name}
-        </Btn>
-      </FormActions>
-    </>
-  )
 }

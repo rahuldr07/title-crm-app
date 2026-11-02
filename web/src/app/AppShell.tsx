@@ -20,10 +20,12 @@ import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { setLogContext } from '@/shared/lib/log'
 import { Toaster } from '@/shared/ui/primitives/sonner'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/primitives/dialog'
+import { IntentIcon } from '@/shared/ui/IntentIcon'
 import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
 import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
 
 const ServerSync = lazy(() => import('./ServerSync'))
+const ConfirmDialog = lazy(() => import('@/shared/ui/ConfirmDialog'))
 
 const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?? 'dash'
 
@@ -41,6 +43,7 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent
+        size={spec.size ?? 'md'}
         aria-describedby={undefined}
         onOpenAutoFocus={(e) => {
           opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -53,32 +56,22 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
           opener.current?.focus()
         }}
       >
-        <div className="flex items-center border-b border-hair px-5.5 py-5">
+        <IconButton className="tf-dialog__close" size="icon" label="Close" onClick={onClose}>
+          ×
+        </IconButton>
+        <div className={spec.intent ? 'tf-dialog__head' : 'pr-8'}>
+          {spec.intent ? <IntentIcon intent={spec.intent} /> : null}
           <DialogTitle>{spec.title}</DialogTitle>
-          <IconButton
-            size="icon"
-            className="ml-auto grid size-[30px] place-items-center rounded-md text-h2 text-foreground hover:bg-bg"
-            onClick={onClose}
-            label="Close"
-          >
-            ×
-          </IconButton>
         </div>
-        <div className="px-5.5 py-5" ref={body}>
-          {spec.body}
-        </div>
-        {spec.footer ? (
-          <div className="flex justify-end gap-2 rounded-b-lg border-t border-hair bg-tint px-5.5 py-4">
-            {spec.footer}
-          </div>
-        ) : null}
+        <div ref={body}>{spec.body}</div>
+        {spec.footer ? <div className="tf-dialog__footer">{spec.footer}</div> : null}
       </DialogContent>
     </Dialog>
   )
 }
 
 function Modals() {
-  const { modal, layers, guard, closeModal } = useUi()
+  const { modal, asks, guard, closeModal } = useUi()
   const [shown, setShown] = useState(modal)
   if (modal && modal !== shown) setShown(modal)
   return (
@@ -88,8 +81,10 @@ function Modals() {
           <Modal spec={shown} open={modal !== null} onClose={closeModal} />
         </ModalGuard>
       ) : null}
-      {layers.map((layer, i) => (
-        <Modal key={i} spec={layer} open onClose={layer.close} />
+      {asks.map((item, i) => (
+        <Suspense key={i} fallback={null}>
+          <ConfirmDialog spec={item.spec} opener={item.opener} onClose={item.close} />
+        </Suspense>
       ))}
     </>
   )

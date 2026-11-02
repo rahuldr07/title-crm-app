@@ -7,8 +7,8 @@ import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useRoles, usePerms } from '@/domain/auth/roles'
 import { useStaff } from '@/domain/people/roster'
-import { RoleForm, RoleDelete } from '@/shared/editors/RoleForm'
-import { ServerRoleForm, ServerRoleDelete } from '@/shared/editors/ServerRoleForm'
+import { RoleForm, useRoleRemoval } from '@/shared/editors/RoleForm'
+import { ServerRoleForm, useServerRoleRemoval } from '@/shared/editors/ServerRoleForm'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { PermsManager, type PermView } from '@/features/configure/company/forms/PermsManager'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -25,7 +25,7 @@ export function RolesTab({
   isAdmin: boolean
   onOpenStaff: () => void
 }) {
-  const { openModal, closeModal, toast } = useUi()
+  const { openModal, closeModal, closeAll, toast } = useUi()
   const { authority } = useSession()
   const ROLELIST = useRoles()
   const PERMS = usePerms()
@@ -51,14 +51,7 @@ export function RolesTab({
   const managePerms = (view: PermView = { at: 'list' }): void => {
     const named = view.at !== 'list' && view.k ? PERMS.find((p) => p.k === view.k)?.n : null
     openModal({
-      title:
-        view.at === 'confirm'
-          ? `Remove “${named ?? ''}”?`
-          : view.at === 'edit'
-            ? named
-              ? `Edit “${named}”`
-              : 'Add a permission'
-            : 'Permissions',
+      title: view.at === 'edit' ? (named ? `Edit “${named}”` : 'Add a permission') : 'Permissions',
       body: (
         <PermsManager
           view={view}
@@ -89,21 +82,9 @@ export function RolesTab({
       ),
     })
 
-  const confirmRemove = (id: string) =>
-    openModal({
-      title: `Remove ${ROLELIST.find((r) => r.id === id)?.n ?? ''}?`,
-      body: (
-        server ? (
-          <ServerRoleDelete id={id} onCancel={() => editRole(id)} onDone={(m) => { closeModal(); toast(m) }} />
-        ) : (
-          <RoleDelete
-            id={id}
-            onCancel={() => editRole(id)}
-            onDone={(m) => { closeModal(); toast(m) }}
-          />
-        )
-      ),
-    })
+  const removeServer = useServerRoleRemoval()
+  const removeLocal = useRoleRemoval()
+  const confirmRemove = (id: string) => (server ? removeServer : removeLocal)(id, (m) => { closeAll(); toast(m) })
 
   return (
     <>

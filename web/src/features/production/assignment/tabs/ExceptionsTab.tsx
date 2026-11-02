@@ -7,6 +7,7 @@ import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Empty } from '@/shared/ui/Banner'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { ASSIGN_STAGES } from '@/data/org'
 import { routeNeeds } from '@/domain/auth/permissions'
@@ -53,6 +54,7 @@ export function ExceptionsTab({
   const companyNeeds = routeNeeds('company')
   const mayOpenCompany = !companyNeeds || can(companyNeeds)
   const { toast, openModal, closeModal } = useUi()
+  const ask = useConfirm()
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   useOrderState()
 
@@ -85,27 +87,32 @@ export function ExceptionsTab({
       })
       return
     }
-    const give = (overTarget: boolean) => {
-      const refused = setAssignee(me, e.o.id, e.stage, id, { overTarget })
-      if (refused) return toast(refused)
+    const give = (overTarget: boolean, reason?: string): string | null => {
+      const refused = setAssignee(me, e.o.id, e.stage, id, reason ? { overTarget, reason } : { overTarget })
+      if (refused) return refused
       const left = exc.length - 1
       toast(
         `${e.o.id} ${stageName(e.stage)} → ${whoName(id)} · ${left ? `${left} still need a person` : 'every stage is placed'}`,
       )
+      return null
     }
     const over = targetBreach(e.o.id, e.stage, id)
-    if (!over) return give(false)
-    openModal({
+    if (!over) {
+      const refused = give(false)
+      if (refused) toast(refused)
+      return
+    }
+    ask({
+      intent: 'override',
       title: `${whoName(id)} is at their target`,
-      body: <Note plain size="body">{over}</Note>,
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Pick someone else
-          </Btn>
-          <Btn onClick={() => { closeModal(); give(true) }}>Give it to {whoName(id)} anyway</Btn>
-        </>
-      ),
+      body: over,
+      reason: { label: `Why ${whoName(id)} takes this ${stageName(e.stage)}`, placeholder: 'For example: only they have worked this county this week' },
+      confirm: `Give it to ${whoName(id)}`,
+      cancel: 'Pick someone else',
+      onConfirm: (why) => {
+        const refused = give(true, why)
+        if (refused) throw new Error(refused)
+      },
     })
   }
 

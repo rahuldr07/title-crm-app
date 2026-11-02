@@ -6,7 +6,7 @@ import { Checkbox, Input } from '@/shared/ui/Controls'
 import { bookRefusal, useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import { isDuplicateName } from '@/shared/lib/forms'
-import { removeStatus, saveStatus, useStatuses } from '@/domain/company/statuses'
+import { saveStatus, useStatuses } from '@/domain/company/statuses'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Note } from '@/shared/ui/Layout'
 import { statusSchema } from './statusSchema'
@@ -90,60 +90,24 @@ export function StatusForm({
   )
 }
 
-export function StatusDelete({
-  statusKey,
-  name,
-  used,
-  onCancel,
-  onSee,
-  onDone,
-}: {
-  statusKey: string
-  name: string
-  used: number
-  onCancel: () => void
-  onSee: () => void
-  onDone: (message: string) => void
-}) {
-  const { me } = useSession()
-  if (used) {
-    return (
-      <>
-        <Note plain size="body">
-          <b>
-            {used} order{used === 1 ? ' is' : 's are'}
-          </b>{' '}
-          sitting in {name} right now.
-        </Note>
-        <Note>
-          Deleting it would leave {used === 1 ? 'that order' : 'those orders'} pointing at nothing.
-          Move {used === 1 ? 'it' : 'them'} first, then delete the status.
-        </Note>
-        <FormActions>
-          <Btn variant="outline" onClick={onCancel}>
-            Close
-          </Btn>
-          <Btn onClick={onSee}>See {used === 1 ? 'it' : 'them'}</Btn>
-        </FormActions>
-      </>
-    )
-  }
-
+export function StatusInUse({ name, used, onCancel, onSee }: { name: string; used: number; onCancel: () => void; onSee: () => void }) {
   return (
     <>
-      <Note plain size="body">Nothing is using it, so nothing breaks.</Note>
+      <Note plain size="body">
+        <b>
+          {used} order{used === 1 ? ' is' : 's are'}
+        </b>{' '}
+        sitting in {name} right now.
+      </Note>
+      <Note>
+        Deleting it would leave {used === 1 ? 'that order' : 'those orders'} pointing at nothing. Move {used === 1 ? 'it' : 'them'} first, then delete
+        the status.
+      </Note>
       <FormActions>
         <Btn variant="outline" onClick={onCancel}>
-          Keep it
+          Close
         </Btn>
-        <Btn
-          variant="destructive"
-          onClick={() => {
-            onDone(removeStatus(me, statusKey) ?? `${name} deleted`)
-          }}
-        >
-          Delete
-        </Btn>
+        <Btn onClick={onSee}>See {used === 1 ? 'it' : 'them'}</Btn>
       </FormActions>
     </>
   )

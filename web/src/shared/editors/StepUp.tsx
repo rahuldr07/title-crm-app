@@ -105,6 +105,8 @@ export function useStepUp(): StepUp {
     new Promise<boolean>((resolve) => {
       openModal({
         title: 'Confirm it is you',
+        intent: 'check',
+        size: 'sm',
         body: (
           <StepUpForm
             why={why}
