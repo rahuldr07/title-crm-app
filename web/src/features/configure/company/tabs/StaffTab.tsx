@@ -97,14 +97,7 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
           <>
             <Field
               layout="wrap"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                minHeight: 24,
-                fontSize: 'var(--t-small)',
-                color: 'var(--gr)',
-              }}
+              className="flex min-h-6 items-center gap-2 text-small"
               label={<>{' '}{server ? 'Show people who left' : 'Show disabled'}</>}
             >
               <Checkbox field checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />
@@ -166,7 +159,7 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
           { l: 'Email', w: 210, f: 1.2 },
           { l: 'Departments', w: 200, f: 1.2 },
           { l: 'Role', w: 100 },
-          { l: 'Target', w: 90 },
+          { l: 'Load / target', w: 110 },
           { l: 'Today', w: 120 },
           { l: '', w: 80 },
         ]}
@@ -175,7 +168,7 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
       />
 
       <Note top={12}>
-        Target is today’s load against the daily maximum. Adding or disabling someone re-runs the
+        Load / target is today’s load against the daily maximum. Adding or disabling someone re-runs the
         day, so capacity and assignment follow immediately.
       </Note>
     </>

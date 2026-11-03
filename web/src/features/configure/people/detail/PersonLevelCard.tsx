@@ -8,6 +8,7 @@ import { COVSTAGES } from '@/data/org'
 import type { useLevels } from '@/domain/assignment/levels'
 import { covWord } from '@/domain/assignment/qualification'
 import { Note } from '@/shared/ui/Layout'
+import { List, ListItem } from '@/shared/ui/List'
 
 export function PersonLevelCard({
   person,
@@ -47,25 +48,23 @@ export function PersonLevelCard({
         </Field>
       </div>
       {levelId && level ? (
-        <div className="rw py-3 px-0 mt-1.5">
-          <span className="ok text-lead">
-            ◈
-          </span>
-          <span>
-            <b>{covWord(levelsApi.covOf(person.id))}</b>
-            <div className="sd">
-              Shared with {Math.max(0, levelsApi.onLevel(levelId).length - 1)} other
-              {levelsApi.onLevel(levelId).length - 1 === 1 ? '' : 's'} on {level.n}. Widen the
-              level and they all move together.
-            </div>
-          </span>
-          {onOpenLevel ? (
-            <span>
-              <Btn variant="outline" size="sm" onClick={() => onOpenLevel(levelId)}>
-                Open the level
-              </Btn>
-            </span>
-          ) : null}
+        <div className="mt-1.5">
+          <List>
+            <ListItem
+              icon={<span className="text-ok text-lead">◈</span>}
+              title={covWord(levelsApi.covOf(person.id))}
+              detail={`Shared with ${Math.max(0, levelsApi.onLevel(levelId).length - 1)} other${
+                levelsApi.onLevel(levelId).length - 1 === 1 ? '' : 's'
+              } on ${level.n}. Widen the level and they all move together.`}
+              right={
+                onOpenLevel ? (
+                  <Btn variant="outline" size="sm" onClick={() => onOpenLevel(levelId)}>
+                    Open the level
+                  </Btn>
+                ) : null
+              }
+            />
+          </List>
         </div>
       ) : null}
       <Note top={10}>

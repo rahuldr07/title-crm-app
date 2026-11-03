@@ -9,8 +9,9 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { slaSchema } from './slaSchema'
 import { bookRefusal, useBook, useProducts } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
-export function AddSlaForm({ onCancel, onDone }: { onCancel: () => void; onDone: (m: string) => void }) {
+export function AddSlaForm({ onCancel, onDone }: { onCancel: () => void; onDone: (spec: ToastSpec) => void }) {
   const { me } = useSession()
   const clients = useClients()
   const { server } = useBook()
@@ -26,12 +27,12 @@ export function AddSlaForm({ onCancel, onDone }: { onCancel: () => void; onDone:
         if (server) {
           const denied = bookRefusal('manageWorkflow', 'settings.workflow.manage', 'Changing turnaround and SLA settings')
           if (denied) return alert.fail(denied)
-          void writes.addRule(cl, pr, h).then((failed) => (failed ? alert.fail(failed) : onDone(`${cl} · ${pr} — ${h}h`)))
+          void writes.addRule(cl, pr, h).then((failed) => (failed ? alert.fail(failed) : onDone({ title: 'Rule added', rec: `${cl} · ${pr}`, text: `${h}h` })))
           return
         }
         const refused = addSla(me, { cl, pr, h })
         if (refused) return alert.fail(refused)
-        onDone(`${cl} · ${pr} — ${h}h`)
+        onDone({ title: 'Rule added', rec: `${cl} · ${pr}`, text: `${h}h` })
       }}
     >
       <FormAlert alert={alert} bottom={14} />

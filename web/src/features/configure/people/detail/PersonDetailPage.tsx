@@ -1,6 +1,6 @@
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
-import { useParams } from '@tanstack/react-router'
+import { useParams, useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
@@ -48,7 +48,9 @@ function PersonDetail({ personId }: { personId: string }) {
   const perms = usePerms()
   const roles = useRoles()
   const levelsApi = useLevels(me)
-  const [tab, setTab] = useState<Tab>('Overview')
+  const { tab: asked } = useSearch({ from: '/staff/$personId' })
+  const tab = TABS.find((x) => x === asked) ?? TABS[0]
+  const setTab = (next: Tab) => navigate({ to: '/staff/$personId', params: { personId }, search: { tab: next } })
   const [aadhaarShown, setAadhaarShown] = useState(false)
 
   const person = findPerson(staff, personId)

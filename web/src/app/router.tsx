@@ -205,7 +205,12 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/insight/reports/ReportsPage')),
   }),
 
-  screen('/staff/$personId', () => import('@/features/configure/people/detail/PersonDetailPage')),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/staff/$personId',
+    validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
+    component: page(() => import('@/features/configure/people/detail/PersonDetailPage')),
+  }),
 
   screen('/integ', () => import('@/features/configure/integrations/IntegrationsPage')),
   createRoute({

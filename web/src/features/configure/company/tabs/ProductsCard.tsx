@@ -36,7 +36,7 @@ export function ProductsCard() {
     const refused =
       bookRefusal('manageClients', 'clients.manage', 'Changing a product') ?? (await writes.setProductActive(p.id, !p.active))
     refuse(refused)
-    if (!refused) toast(`${p.code} ${p.active ? 'switched off' : 'switched on'}`)
+    if (!refused) toast({ title: p.active ? 'Product switched off' : 'Product switched on', rec: p.code })
   }
 
   return (

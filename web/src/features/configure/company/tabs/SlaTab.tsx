@@ -1,5 +1,4 @@
 import { Refusal } from '@/shared/lib/refusal'
-import { useState } from 'react'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
@@ -24,12 +23,10 @@ import { useSlaBook } from '@/domain/sla/slaBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 
 const SUBS = ['Client promise', 'Stage budgets', 'How the clock runs'] as const
-type Sub = (typeof SUBS)[number]
 
-export function SlaTab({ initialSub }: { initialSub?: string }) {
-  const [sub, setSub] = useState<Sub>(
-    SUBS.includes(initialSub as Sub) ? (initialSub as Sub) : 'Client promise',
-  )
+export function SlaTab({ sub: given, onSub }: { sub?: string | undefined; onSub: (s: string) => void }) {
+  const sub = SUBS.find((x) => x === given) ?? SUBS[0]
+  const setSub = onSub
   const sla = useSlaBook()
 
   return (
@@ -103,7 +100,7 @@ function ClientPromise() {
       onConfirm: async () => {
         const refused = server ? (mayManage() ?? (r.id ? await writes.removeRule(r.id) : null)) : removeSla(me, i)
         if (refused) throw new Refusal(refused)
-        toast(`${r.cl} · ${r.pr} removed`)
+        toast({ title: 'Rule removed', rec: `${r.cl} · ${r.pr}` })
       },
     })
   }
@@ -156,7 +153,7 @@ function ClientPromise() {
         <CardHead
           title="Turnaround by client and product"
           actions={
-            <span className="gr text-small">
+            <span className="text-small">
               most specific rule wins
             </span>
           }
@@ -175,7 +172,7 @@ function ClientPromise() {
           rows={sla.map((s, i) => ({
             id: `${s.cl}-${s.pr}-${i}`,
             c: [
-              { v: isDefaultRule(s) ? <span className="gr">{s.cl}</span> : s.cl },
+              { v: isDefaultRule(s) ? <span>{s.cl}</span> : s.cl },
               { v: s.pr },
               {
                 raw: (
@@ -191,20 +188,20 @@ function ClientPromise() {
                       key={`h-${i}-${s.h}`}
                       onBlur={(e) => void setHours(i, e.target.value)}
                     />{' '}
-                    <span className="gr text-label">hours</span>
+                    <span className="text-label">hours</span>
                   </>
                 ),
               },
               {
                 raw: (
-                  <div className="v gr text-small">
+                  <div className="text-small">
                     {isDefaultRule(s) ? 'anything without a specific rule' : `${s.cl} orders for ${s.pr}`}
                   </div>
                 ),
               },
               {
                 raw: isDefaultRule(s) ? (
-                  <span className="gr text-label">the fallback</span>
+                  <span className="text-label">the fallback</span>
                 ) : (
                   <Btn variant="outline" size="sm" onClick={() => confirmRemove(i)}>
                     Remove

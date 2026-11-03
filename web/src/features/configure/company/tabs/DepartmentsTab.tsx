@@ -93,7 +93,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
               variant="outline"
               onClick={() => {
                 const out = exportDepts()
-                toast(`${out.name} — ${out.rows.length - 1} departments`)
+                toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} departments` })
               }}
             >
               Export
@@ -113,13 +113,13 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
                   {i + 1}. {stageName(d.n)}
                 </span>
               </Chip>
-              {i < auto.length - 1 ? <span className="gr">→</span> : null}
+              {i < auto.length - 1 ? <span>→</span> : null}
             </span>
           ))}
         </Inline>
         {exc.length ? (
           <Inline wrap gap={7} className="mt-3">
-            <span className="gr text-small">
+            <span className="text-small">
               Off to one side:
             </span>
             {exc.map((d) => (
@@ -155,15 +155,15 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
               id: d.id,
               c: [
                 { v: <b>{stageName(d.n)}</b>, s: d.pair ? `checks ${stageName(d.pair)}` : undefined },
-                { raw: <div className="v gr text-small">{d.desc || '—'}</div> },
+                { raw: <div className="text-small">{d.desc || '—'}</div> },
                 d.auto ? { v: `Step ${auto.indexOf(d) + 1}`, chip: 'b' as const } : { v: 'On demand', chip: 'n' as const },
                 {
-                  v: <span className={h.n === 0 ? 'bad' : h.n === 1 ? 'warn' : undefined}>{h.n}</span>,
+                  v: <span className={h.n === 0 ? 'text-bad' : h.n === 1 ? 'text-warn' : undefined}>{h.n}</span>,
                   mono: true,
                   s: h.n <= 1 ? (h.n ? 'single point' : 'nobody') : undefined,
                   bad: !h.n,
                 },
-                { v: <span className={h.avail === 0 ? 'bad' : undefined}>{h.avail}</span>, mono: true },
+                { v: <span className={h.avail === 0 ? 'text-bad' : undefined}>{h.avail}</span>, mono: true },
                 { v: h.load || '—', mono: true },
                 {
                   raw: (

@@ -11,6 +11,7 @@ import { freshName, isDuplicateName } from '@/shared/lib/forms'
 import { staffRefusal, useStaffBook } from '@/domain/people/staffBook'
 import { useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffServer'
 import { useConfirm } from '@/shared/ui/Confirm'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { useStepUp } from './StepUp'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
@@ -20,7 +21,7 @@ const schema = (taken: (name: string) => boolean) =>
     desc: z.string().check(z.trim(), z.maxLength(300, 'At most 300 characters.')),
   })
 
-export function ServerRoleForm({ id, onCancel, onDone, onRemove }: { id?: string | undefined; onCancel: () => void; onDone: (message: string) => void; onRemove: (id: string) => void }) {
+export function ServerRoleForm({ id, onCancel, onDone, onRemove }: { id?: string | undefined; onCancel: () => void; onDone: (spec: ToastSpec) => void; onRemove: (id: string) => void }) {
   const book = useStaffBook()
   const writes = useStaffWrites()
   const pending = useStaffWritesPending()
@@ -37,7 +38,7 @@ export function ServerRoleForm({ id, onCancel, onDone, onRemove }: { id?: string
         const body = { name: n, description: desc || null }
         void (id ? writes.changeRole(id, body) : writes.addRole(body)).then(({ error }) => {
           if (error) return alert.fail(error)
-          onDone(id ? `${n} saved` : `${n} added`)
+          onDone({ title: id ? 'Role saved' : 'Role added', rec: n })
         })
       }}
     >
@@ -81,7 +82,7 @@ export function useServerRoleRemoval() {
   const writes = useStaffWrites()
   const { confirm } = useStepUp()
   const ask = useConfirm()
-  return (id: string, onDone: (message: string) => void) => {
+  return (id: string, onDone: (spec: ToastSpec) => void) => {
     const r = book.wireRoles.find((x) => x.id === id)
     if (!r || r.built_in) return
     ask({
@@ -98,7 +99,7 @@ export function useServerRoleRemoval() {
           done = await writes.removeRole(id)
         }
         if (done.error) throw new Refusal(done.error)
-        onDone(`${r.name} removed`)
+        onDone({ title: 'Role removed', rec: r.name })
       },
     })
   }

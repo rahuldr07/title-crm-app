@@ -5,7 +5,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions, moveActions } from '@/shared/ui/RowActions'
 import { Card, CardHead, Label } from '@/shared/ui/Card'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { SecHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -68,7 +68,7 @@ export function WorkflowTab() {
             const refused = removeStatus(me, k)
             if (refused) throw new Refusal(refused)
             closeAll()
-            toast(`${name} deleted`)
+            toast({ title: 'Status deleted', rec: name })
           },
         })
 
@@ -93,7 +93,7 @@ export function WorkflowTab() {
             variant="outline"
             onClick={() => {
               const out = exportStatuses()
-              toast(`${out.name} — ${out.rows.length - 1} statuses`)
+              toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} statuses` })
             }}
           >
             Export
@@ -112,39 +112,33 @@ export function WorkflowTab() {
                   </Btn>
                 }
               />
-              <Rows bare>
+              <List bare>
                 {statuses.map(([k, v], i) => {
                   const used = orders.filter((o) => o.stt === k).length
                   return (
-                    <div className="rw" key={k}>
-                      <span
-                        className="w-3 h-3 rounded-sm"
-                        style={{ background: v[1] }}
-                        aria-hidden="true"
-                      />
-                      <span>
-                        <b>{v[0]}</b>
-                        <div className="sd">
-                          {i < MAIN_LINE ? `Main line · position ${i + 1}` : 'Exception branch'}
-                          {used ? ` · ${used} order${used === 1 ? '' : 's'} here now` : ''}
-                        </div>
-                      </span>
-                      <RowActions
-                        name={v[0]}
-                        actions={
-                          server
-                            ? [{ label: 'Edit', onSelect: () => editStatus(k) }]
-                            : [
-                                ...moveActions(v[0], i, statuses.length, (dir) => refuse(moveStatus(me, k, dir))),
-                                { label: 'Edit', onSelect: () => editStatus(k) },
-                                { label: 'Delete', danger: true, onSelect: () => deleteStatus(k, v[0], used) },
-                              ]
-                        }
-                      />
-                    </div>
+                    <ListItem
+                      key={k}
+                      icon={<span className="block h-3 w-3 rounded-sm" style={{ background: v[1] }} aria-hidden="true" />}
+                      title={v[0]}
+                      detail={`${i < MAIN_LINE ? `Main line · position ${i + 1}` : 'Exception branch'}${used ? ` · ${used} order${used === 1 ? '' : 's'} here now` : ''}`}
+                      right={
+                        <RowActions
+                          name={v[0]}
+                          actions={
+                            server
+                              ? [{ label: 'Edit', onSelect: () => editStatus(k) }]
+                              : [
+                                  ...moveActions(v[0], i, statuses.length, (dir) => refuse(moveStatus(me, k, dir))),
+                                  { label: 'Edit', onSelect: () => editStatus(k) },
+                                  { label: 'Delete', danger: true, onSelect: () => deleteStatus(k, v[0], used) },
+                                ]
+                          }
+                        />
+                      }
+                    />
                   )
                 })}
-              </Rows>
+              </List>
             </Card>
 
             {server ? (
@@ -190,8 +184,8 @@ export function WorkflowTab() {
                         onBlur={(e) => refuse(setNaming(me, r.concept, e.target.value))}
                       />
                     </td>
-                    <td className="mono">{r.short}</td>
-                    <td className="gr">{r.used}</td>
+                    <td className="font-mono tabular-nums">{r.short}</td>
+                    <td>{r.used}</td>
                   </tr>
                 ))}
               </tbody>

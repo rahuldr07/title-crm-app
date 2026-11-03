@@ -1,5 +1,6 @@
 import { Field } from "@/shared/ui/Form";
-import { Checkbox, Input } from "@/shared/ui/Controls";
+import { Checkbox, Input, Switch } from "@/shared/ui/Controls";
+import { List, ListItem } from "@/shared/ui/List";
 import { useStageName } from "@/domain/company/naming";
 import { Card, Label } from "@/shared/ui/Card";
 import { SecHead } from "@/shared/ui/PageHead";
@@ -103,7 +104,7 @@ export function ClockRuns() {
       <Fault text={fault} />
       <SecHead sub="Where due dates come from. Change a number here and every new order moves with it." />
 
-      <div className="two">
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
           <Label>How the clock runs</Label>
           <div className="grid gap-3.5">
@@ -163,7 +164,7 @@ export function ClockRuns() {
                           void save({ business_start: e.target.value })
                         }
                       />
-                      <span className="gr text-small">to</span>
+                      <span className="text-small">to</span>
                       <Input
                         field
                         type="time"
@@ -230,7 +231,7 @@ export function ClockRuns() {
                         void save({ buffer_bps: toBps(n) });
                     }}
                   />
-                  <span className="gr text-small">%</span>
+                  <span className="text-small">%</span>
                 </Inline>
               </Field>
               <Field
@@ -257,7 +258,7 @@ export function ClockRuns() {
                         void save({ at_risk_bps: toBps(n) });
                     }}
                   />
-                  <span className="gr text-small">%</span>
+                  <span className="text-small">%</span>
                 </Inline>
               </Field>
             </fieldset>
@@ -289,47 +290,22 @@ export function ClockRuns() {
             disabled={bookPending || (serverPause !== null && !book.caps.manageWorkflow) || pauseUnreadable}
             className="m-0 min-w-0 border-0 p-0"
           >
-            <div className="grid gap-2">
+            <List>
               {pauseRows.map(({ key: k, name, on: v }) => (
-                <Field
+                <ListItem
                   key={k}
-                  layout="wrap"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                    fontSize: "var(--t-body)",
-                    padding: "9px 12px",
-                    border: "1px solid var(--hair)",
-                    borderRadius: "var(--r-md)",
-                    background: v ? "var(--tint)" : "var(--card)",
-                  }}
-                  label={
-                    <>
-                      {" "}
-                      <b>{name}</b>
-                      <span className="gr ml-auto text-label">
-                        {v
-                          ? "time here is not counted"
-                          : "counts against the SLA"}
-                      </span>
-                    </>
-                  }
-                >
-                  <Checkbox
-                    field
-                    checked={v}
-                    onChange={(e) => void togglePause(k, e.target.checked)}
-                  />
-                </Field>
+                  title={name}
+                  detail={v ? "time here is not counted" : "counts against the SLA"}
+                  right={<Switch label={`Pause the clock in ${name}`} checked={v} onChange={(on) => void togglePause(k, on)} />}
+                />
               ))}
-            </div>
+            </List>
           </fieldset>
           <Note top={12}>
             A paused order still shows on the board — it just stops burning the
             promise.{" "}
             {paused === 0 && !pauseUnreadable ? (
-              <b className="warn">
+              <b className="text-warn">
                 Nothing is paused, so time spent waiting on the client counts
                 against you.
               </b>
@@ -342,35 +318,16 @@ export function ClockRuns() {
 
       <Card padded top={18}>
         <Label>What this produces</Label>
-        <div className="rows">
+        <List>
           {[
-            [
-              "A due date on every order",
-              "Computed at creation from client, product and arrival time — never typed by hand",
-            ],
-            [
-              "Past due and due-within-4h counts",
-              "On the dashboard and in the sidebar badge",
-            ],
-            [
-              "Age in stage",
-              `So an order sitting 11 hours in ${stageName("Doc Req")} is visible before it is late`,
-            ],
-            [
-              "On-time reporting that means something",
-              "Measured against a promise, not a feeling",
-            ],
+            ["A due date on every order", "Computed at creation from client, product and arrival time — never typed by hand"],
+            ["Past due and due-within-4h counts", "On the dashboard and in the sidebar badge"],
+            ["Age in stage", `So an order sitting 11 hours in ${stageName("Doc Req")} is visible before it is late`],
+            ["On-time reporting that means something", "Measured against a promise, not a feeling"],
           ].map(([t, d]) => (
-            <div className="rw" key={t}>
-              <span className="ok">✓</span>
-              <span>
-                <b>{t}</b>
-                <div className="sd">{d}</div>
-              </span>
-              <span />
-            </div>
+            <ListItem key={t} icon={<span className="text-ok">✓</span>} title={t} detail={d} />
           ))}
-        </div>
+        </List>
       </Card>
     </>
   );

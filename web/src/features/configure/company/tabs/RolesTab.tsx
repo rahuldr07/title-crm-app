@@ -2,7 +2,8 @@ import { Btn } from '@/shared/ui/Button'
 import { Banner } from '@/shared/ui/Banner'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Card, CardHead } from '@/shared/ui/Card'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
+import { Chip } from '@/shared/ui/Chip'
 import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useRoles, usePerms } from '@/domain/auth/roles'
@@ -104,7 +105,7 @@ export function RolesTab({
               variant="outline"
               onClick={() => {
                 const out = exportRoles()
-                toast(`${out.name} — ${PERMS.length} permissions, ${ROLELIST.length} roles`)
+                toast({ title: 'File saved', rec: out.name, text: `${PERMS.length} permissions, ${ROLELIST.length} roles` })
               }}
             >
               Export
@@ -139,7 +140,7 @@ export function RolesTab({
                     {r.n}
                   </CellButton>
                   <div
-                    className="sd gr font-normal normal-case tracking-[0] text-eyebrow"
+                    className="text-label font-normal normal-case tracking-[0] text-eyebrow"
                   >
                     {holders(r.id).length}
                   </div>
@@ -153,11 +154,11 @@ export function RolesTab({
                 <td>
                   {p.n}
                   {p.never ? (
-                    <div className="sd gr text-label">
+                    <div className="text-label">
                       No role can hold this. A blocking rule is not configurable away.
                     </div>
                   ) : p.sys ? null : (
-                    <div className="sd gr text-label">
+                    <div className="text-label">
                       Added here — a label, not yet wired to anything
                     </div>
                   )}
@@ -165,15 +166,16 @@ export function RolesTab({
                 {ROLELIST.map((r) => (
                   <td
                     key={r.id}
-                    className={cx(r.p.includes(p.k) ? 'ok' : 'gr', 'text-center')}
+                    className={cx(r.p.includes(p.k) ? 'text-ok' : '', 'text-center')}
                   >
-                    {r.p.includes(p.k) ? '✓' : '·'}
+                    <span aria-hidden="true">{r.p.includes(p.k) ? '✓' : '·'}</span>
+                    <span className="sr-only">{r.p.includes(p.k) ? 'holds it' : 'does not hold it'}</span>
                   </td>
                 ))}
               </tr>
             ))}
             <tr>
-              <td className="gr text-label">
+              <td className="text-label">
                 —
               </td>
               {ROLELIST.map((r) => (
@@ -182,7 +184,7 @@ export function RolesTab({
                     Edit
                   </Btn>
                   {r.lock ? (
-                    <div className="sd gr text-eyebrow mt-1">
+                    <div className="text-label text-eyebrow mt-1">
                       cannot be deleted
                     </div>
                   ) : null}
@@ -195,32 +197,30 @@ export function RolesTab({
 
       <Card top={18}>
         <CardHead title="Who holds each role" />
-        <Rows bare>
+        <List bare>
           {ROLELIST.map((r) => {
             const list = holders(r.id)
             return (
-              <div className="rw" key={r.id}>
-                <span className="br">{list.length}</span>
-                <span>
-                  <b>{r.n}</b>
-                  <div className="sd">{r.desc}</div>
-                  {list.length ? (
-                    <div className="sd mt-1">
-                      {list.map((s) => s.n).join(', ')}
-                    </div>
-                  ) : (
-                    <div className="sd gr">nobody holds this role</div>
-                  )}
-                </span>
-                <span>
+              <ListItem
+                key={r.id}
+                icon={<Chip kind={list.length ? 'b' : 'n'} plain>{list.length}</Chip>}
+                title={r.n}
+                detail={
+                  <>
+                    {r.desc}
+                    <br />
+                    {list.length ? list.map((s) => s.n).join(', ') : 'nobody holds this role'}
+                  </>
+                }
+                right={
                   <Btn variant="outline" size="sm" onClick={() => editRole(r.id)}>
                     Edit
                   </Btn>
-                </span>
-              </div>
+                }
+              />
             )
           })}
-        </Rows>
+        </List>
       </Card>
 
       <Note top={12}>

@@ -5,7 +5,9 @@ import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
-import { Checkbox, Input } from '@/shared/ui/Controls'
+import { Input, Switch } from '@/shared/ui/Controls'
+import { List, ListItem } from '@/shared/ui/List'
+import { Why } from '@/shared/ui/Why'
 import { Label } from '@/shared/ui/Card'
 import { isDuplicateName } from '@/shared/lib/forms'
 import { ADMIN_FLOOR, removeRole, saveRole, usePerms, useRoles } from '@/domain/auth/roles'
@@ -13,6 +15,7 @@ import { useStaff } from '@/domain/people/roster'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { mayGrant } from '@/domain/auth/permissions'
 import { useConfirm } from '@/shared/ui/Confirm'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { roleSchema } from './roleSchema'
 
 export function RoleForm({
@@ -25,7 +28,7 @@ export function RoleForm({
 }: {
   id?: string | undefined
   onCancel: () => void
-  onDone: (message: string, roleId: string) => void
+  onDone: (spec: ToastSpec, roleId: string) => void
   onRemove: (id: string) => void
   onManagePerms: () => void
   isAdmin: boolean
@@ -54,7 +57,7 @@ export function RoleForm({
       onSubmit={({ n, desc, p }) => {
         const saved = saveRole(me, { n, desc, p, lock: r?.lock }, id)
         if (saved.id === null) return alert.fail(saved.refused)
-        onDone(id ? `${n} saved` : `${n} added`, saved.id)
+        onDone({ title: id ? 'Role saved' : 'Role added', rec: n }, saved.id)
       }}
     >
       <FormAlert alert={alert} bottom={14} />
@@ -71,61 +74,39 @@ export function RoleForm({
       <div className="mt-4.5">
         <Label>What this role can do</Label>
       </div>
-      <div className="grid gap-2">
+      <List>
         {perms.map((p) => {
           const on = picked.value.includes(p.k)
           const block = !!p.never
           const floor = id === 'admin' && ADMIN_FLOOR.includes(p.k)
           const withheld = !block && !floor && !mayGrant(me, p.k)
+          const why = block
+            ? 'Not available to any role, by design.'
+            : floor
+              ? 'The admin role keeps this — someone has to be able to administer.'
+              : withheld
+                ? 'Your role does not hold this, so you cannot grant it or take it away. A company admin can.'
+                : null
+          const note = `perm-${p.k}-why`
           return (
-            <Field
+            <ListItem
               key={p.k}
-              layout="wrap"
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 10,
-                fontSize: 'var(--t-body)',
-                padding: '9px 12px',
-                border: `1px solid ${block ? 'var(--flagline)' : 'var(--hair)'}`,
-                borderRadius: 'var(--r-md)',
-                background: block ? 'var(--flag)' : on ? 'var(--tint)' : 'var(--card)',
-                ...(block ? { opacity: 0.75 } : {}),
-              }}
-              label={
-                <span>
-                  <b>{p.n}</b>
-                  {block ? (
-                    <div className="sd gr text-label">
-                      Not available to any role, by design.
-                    </div>
-                  ) : floor ? (
-                    <div className="sd gr text-label">
-                      The admin role keeps this — someone has to be able to administer.
-                    </div>
-                  ) : withheld ? (
-                    <div className="sd gr text-label">
-                      Your role does not hold this, so you cannot grant it or take it away. A company admin can.
-                    </div>
-                  ) : p.sys ? null : (
-                    <div className="sd gr text-label">
-                      Your own permission
-                    </div>
-                  )}
-                </span>
+              title={p.n}
+              detail={why || p.sys ? undefined : 'Your own permission'}
+              right={
+                <Switch
+                  label={p.n}
+                  checked={on && !block}
+                  disabled={!!why}
+                  describedBy={why ? note : undefined}
+                  onChange={(next) => toggle(p.k, next)}
+                />
               }
-            >
-              <Checkbox
-                field
-                checked={on && !block}
-                disabled={block || floor || withheld}
-                className="-mt-0.5"
-                onChange={(e) => toggle(p.k, e.target.checked)}
-              />
-            </Field>
+              below={why ? <Why id={note}>{why}</Why> : undefined}
+            />
           )
         })}
-      </div>
+      </List>
       {fieldState.error ? (
         <div className="tf-error" role="alert">
           {fieldState.error.message}
@@ -142,12 +123,12 @@ export function RoleForm({
         <Banner
           tone="info"
          
-          title={<span className="text-small">This role’s name is fixed</span>}
+          title={<span className="text-small">This role cannot be deleted</span>}
           margin="16px 0 0"
         >
           <span className="text-small">
             Staff is the floor and Company admin the ceiling — every workspace needs both. You can
-            still adjust what they can do, within reason.
+            rename them and adjust what they can do, within reason.
           </span>
         </Banner>
       ) : null}
@@ -183,7 +164,7 @@ export function useRoleRemoval() {
   const staff = useStaff()
   const { me } = useSession()
   const ask = useConfirm()
-  return (id: string, onDone: (message: string) => void) => {
+  return (id: string, onDone: (spec: ToastSpec) => void) => {
     const r = roles.find((x) => x.id === id)
     if (!r || r.lock) return
     const held = staff.filter((s) => s.r === id)
@@ -198,7 +179,7 @@ export function useRoleRemoval() {
       onConfirm: () => {
         const refused = removeRole(me, id)
         if (refused) throw new Refusal(refused)
-        onDone(`${r.n} removed`)
+        onDone({ title: 'Role removed', rec: r.n })
       },
     })
   }

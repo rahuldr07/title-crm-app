@@ -13,8 +13,9 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { useStepUp } from '@/shared/editors/StepUp'
 import { serverDeptSchema } from './serverDeptSchema'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
-export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string | undefined; onCancel: () => void; onDone: (message: string) => void; onRemove: (id: string) => void }) {
+export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string | undefined; onCancel: () => void; onDone: (spec: ToastSpec) => void; onRemove: (id: string) => void }) {
   const book = useStaffBook()
   const writes = useStaffWrites()
   const pending = useStaffWritesPending()
@@ -43,7 +44,7 @@ export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string
         const work = id ? writes.changeDept(id, fixed ? { name: n, description: body.description } : body) : writes.addDept(body)
         void work.then(({ error }) => {
           if (error) return alert.fail(error)
-          onDone(id ? `${n} saved` : `${n} added`)
+          onDone({ title: id ? 'Department saved' : 'Department added', rec: n })
         })
       }}
     >
@@ -114,7 +115,7 @@ export function useServerDeptRemoval() {
   const { confirm } = useStepUp()
   const stageName = useStageName()
   const ask = useConfirm()
-  return (id: string, onDone: (message: string) => void) => {
+  return (id: string, onDone: (spec: ToastSpec) => void) => {
     const d = book.wireDepartments.find((x) => x.id === id)
     if (!d) return
     const checkedBy = book.wireDepartments.filter((x) => x.qc_of_department_id === id)
@@ -134,7 +135,7 @@ export function useServerDeptRemoval() {
           done = await writes.removeDept(id)
         }
         if (done.error) throw new Refusal(done.error)
-        onDone(`${stageName(d.name)} removed`)
+        onDone({ title: 'Department removed', rec: stageName(d.name) })
       },
     })
   }

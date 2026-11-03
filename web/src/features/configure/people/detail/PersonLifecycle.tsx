@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { Select, Textarea } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
@@ -75,9 +78,10 @@ export function PersonLifecycle({ person }: { person: Person }) {
   const invite = staffRefusal('invite', 'Inviting someone to sign in') ?? manage
   const status = lifecycleOf(person)
 
-  const report = (failed: string | null, done: string) => {
-    if (failed) toast(failed)
-    else toast(done)
+  const [fault, refuse] = useRefusal()
+  const report = (failed: string | null, done: ToastSpec) => {
+    refuse(failed)
+    if (!failed) toast(done)
     return failed
   }
 
@@ -91,9 +95,10 @@ export function PersonLifecycle({ person }: { person: Person }) {
   return (
     <Card padded top={16}>
       <Label>Employment</Label>
-      <Rows bare>
-        <Row
-          icon={<span className={status === 'active' ? 'ok' : status === 'on_notice' ? 'warn' : 'bad'}>{status === 'active' ? '✓' : '⚑'}</span>}
+      <Fault text={fault} />
+      <List>
+        <ListItem
+          icon={<span className={status === 'active' ? 'text-ok' : status === 'on_notice' ? 'text-warn' : 'text-bad'}>{status === 'active' ? '✓' : '⚑'}</span>}
           title={statusText(person)}
           detail={
             status === 'left'
@@ -109,7 +114,7 @@ export function PersonLifecycle({ person }: { person: Person }) {
                 size="sm"
                 {...blockedBy(manage)}
                 busy={pending}
-                onClick={() => void writes.reactivate(person.id).then(({ error }) => report(error, `${person.n} is active again`))}
+                onClick={() => void writes.reactivate(person.id).then(({ error }) => report(error, { title: 'Back to active', rec: person.n }))}
               >
                 {status === 'left' ? 'Re-enable' : 'Back to active'}
               </Btn>
@@ -117,16 +122,16 @@ export function PersonLifecycle({ person }: { person: Person }) {
           }
         />
         {person.srv?.accountId ? (
-          <Row icon={<span className="ok">✓</span>} title="Can sign in" detail={`Account ${person.srv.accountStatus ?? 'active'}.`} right={undefined} />
+          <ListItem icon={<span className="text-ok">✓</span>} title="Can sign in" detail={`Account ${person.srv.accountStatus ?? 'active'}.`} right={undefined} />
         ) : (
-          <Row
-            icon={<span className="gr">·</span>}
+          <ListItem
+            icon={<span>·</span>}
             title="No sign-in yet"
             detail={person.e ? `An invitation goes to ${person.e}.` : 'Add a work email, then invite them.'}
             right={undefined}
           />
         )}
-      </Rows>
+      </List>
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {moves.invite || moves.role ? (
@@ -141,7 +146,7 @@ export function PersonLifecycle({ person }: { person: Person }) {
             busy={pending}
             onClick={() =>
               void runGuarded('Inviting someone into a role with more than the basic access', 'Send the invite', () => writes.invite(person.id, role || null)).then((r) =>
-                report(r.error, `Invitation sent to ${person.e}`),
+                report(r.error, { title: 'Invitation sent', rec: person.e }),
               )
             }
           >
@@ -153,7 +158,7 @@ export function PersonLifecycle({ person }: { person: Person }) {
             variant="outline"
             {...blockedBy(manage, role === person.srv?.roleId && 'This is already their role.')}
             busy={pending}
-            onClick={() => void runGuarded('Changing someone’s role', 'Change the role', () => writes.setRole(person.id, role)).then((r) => report(r.error, 'Role changed'))}
+            onClick={() => void runGuarded('Changing someone’s role', 'Change the role', () => writes.setRole(person.id, role)).then((r) => report(r.error, { title: 'Role changed', rec: person.n }))}
           >
             Change role
           </Btn>
@@ -175,7 +180,7 @@ export function PersonLifecycle({ person }: { person: Person }) {
                       const { error: failed } = await writes.notice(person.id, reason)
                       if (!failed) {
                         closeModal()
-                        toast(`${person.n} is on notice`)
+                        toast({ title: 'Put on notice', rec: person.n })
                       }
                       return failed
                     }}
@@ -206,7 +211,7 @@ export function PersonLifecycle({ person }: { person: Person }) {
                       const { error: failed } = await writes.leave(person.id, day, reason)
                       if (!failed) {
                         closeModal()
-                        toast(`${person.n} has left`)
+                        toast({ title: 'Leaving recorded', rec: person.n })
                       }
                       return failed
                     }}

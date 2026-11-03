@@ -178,8 +178,25 @@ export function Checkbox({ label, field, checked, onChange, className, id, 'aria
   )
 }
 
-export function Switch({ label, field, checked, onChange }: Named & { checked: boolean; onChange: (on: boolean) => void }) {
-  return <input type="checkbox" role="switch" className="tf-switch" checked={checked} onChange={(e) => onChange(e.target.checked)} {...useName({ label, field })} />
+export function Switch({
+  label,
+  field,
+  checked,
+  onChange,
+  disabled,
+  describedBy,
+}: Named & { checked: boolean; onChange: (on: boolean) => void; disabled?: boolean; describedBy?: string | undefined }) {
+  return (
+    <input
+      type="checkbox"
+      role="switch"
+      className="tf-switch"
+      checked={checked}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.checked)}
+      {...useName({ label, field }, undefined, describedBy)}
+    />
+  )
 }
 
 export function Radio({ label, field, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: CheckProps) {

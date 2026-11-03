@@ -49,7 +49,7 @@ export function useClientEditor() {
         const refused = removeClient(me, name)
         if (refused) throw new Refusal(refused)
         closeAll()
-        toast(`${name} removed`)
+        toast({ title: 'Client removed', rec: name })
       },
     })
   }

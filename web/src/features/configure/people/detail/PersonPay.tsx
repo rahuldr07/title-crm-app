@@ -5,7 +5,8 @@ import { Card, Label } from '@/shared/ui/Card'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { useUi } from '@/shared/ui/UiProvider'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useStepUp } from '@/shared/editors/StepUp'
 import { fetchPay, revealPay, type PayField } from '@/domain/people/staff.api'
 import { PAY_FIELDS, REVEAL_WHY, hide, maskFor, onFile, type Shown } from '@/domain/people/pay'
@@ -19,7 +20,7 @@ import { STATUTORY_WITHHELD } from './personDetail'
 export function PersonPay({ personId, maySeePersonal }: { personId: string; maySeePersonal: boolean }) {
   const { account } = useSession()
   const book = useStaffBook()
-  const { toast } = useUi()
+  const [fault, refuse] = useRefusal()
   const { guard } = useStepUp()
   const [shown, setShown] = useState<Shown>({})
   const [busy, setBusy] = useState<PayField | null>(null)
@@ -37,9 +38,10 @@ export function PersonPay({ personId, maySeePersonal }: { personId: string; mayS
     setBusy(field)
     try {
       const done = await guard(REVEAL_WHY, () => revealPay(personId, field), 'Show the detail')
+      refuse(null)
       setShown((prev) => ({ ...prev, [field]: done.value }))
     } catch (e) {
-      toast(e instanceof AppError ? e.message : 'Could not show that. Try again.')
+      refuse(e instanceof AppError ? e.message : 'Could not show that. Try again.')
     } finally {
       setBusy(null)
     }
@@ -48,6 +50,7 @@ export function PersonPay({ personId, maySeePersonal }: { personId: string; mayS
   return (
     <Card padded>
       <Label>Statutory and pay</Label>
+      <Fault text={fault} />
       {!maySeePersonal || !readable ? (
         <Note margin="10px 0 0">{refusal ?? STATUTORY_WITHHELD}</Note>
       ) : pay.isError ? (
@@ -68,7 +71,7 @@ export function PersonPay({ personId, maySeePersonal }: { personId: string; mayS
                 label={label}
                 value={
                   <span className="flex items-center gap-2">
-                    <b className="mono">{!has ? <span className="bad">not on record</span> : value ?? maskFor(field)}</b>
+                    <b className="font-mono tabular-nums">{!has ? <span className="text-bad">not on record</span> : value ?? maskFor(field)}</b>
                     {has && value === undefined ? (
                       <Btn variant="outline" size="sm" busy={busy === field} onClick={() => void reveal(field)} aria-label={`Show ${label}`}>
                         Show
@@ -84,7 +87,7 @@ export function PersonPay({ personId, maySeePersonal }: { personId: string; mayS
               />
             )
           })}
-          {pay.data.bank_ifsc ? <DetailRow gap={14} label="IFSC" value={<span className="mono">{pay.data.bank_ifsc}</span>} /> : null}
+          {pay.data.bank_ifsc ? <DetailRow gap={14} label="IFSC" value={<span className="font-mono tabular-nums">{pay.data.bank_ifsc}</span>} /> : null}
           {pay.data.bank_account_name ? <DetailRow gap={14} label="Account name" value={pay.data.bank_account_name} /> : null}
           <DetailRow gap={14} label="Tax regime" value={pay.data.tax_regime === 'old' ? 'Old regime' : 'New regime'} />
           <DetailRow
@@ -92,7 +95,7 @@ export function PersonPay({ personId, maySeePersonal }: { personId: string; mayS
             label="Annual CTC"
             last
             value={
-              <span className="mono">
+              <span className="font-mono tabular-nums">
                 {inr(Number(pay.data.annual_ctc))}
                 {pay.data.ctc_effective_on ? ` · from ${fmtUsDate(usDay(pay.data.ctc_effective_on))}` : ''}
               </span>

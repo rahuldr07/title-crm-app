@@ -12,6 +12,7 @@ import { clientSchema } from './clientSchema'
 import { useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import { PER_ORDER } from '@/domain/clients/clients.map'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
 const TERMS = ['Net 15', 'Net 30', 'Net 45', 'Per order', 'Prepaid']
 const SERVER_TERMS = ['Net 30', PER_ORDER]
@@ -31,7 +32,7 @@ export function ClientForm({
   draft?: Partial<Client> | undefined
   save?: ClientSave | undefined
   onCancel: () => void
-  onDone: (message: string) => void
+  onDone: (spec: ToastSpec) => void
   onRemove: (name: string) => void
 }) {
   const { me, can } = useSession()
@@ -59,14 +60,14 @@ export function ClientForm({
     if (onServer) {
       if (!caps.manageClients) return alert.fail(SERVER_REFUSAL)
       const perOrder = next.terms === PER_ORDER
-      const done = (failed: string | null) => (failed ? alert.fail(failed) : onDone(name ? `${next.n} saved` : `${next.n} added`))
+      const done = (failed: string | null) => (failed ? alert.fail(failed) : onDone({ title: name ? 'Client saved' : 'Client added', rec: next.n }))
       if (c?.id) void writes.saveClient(c.id, perOrder, next.active !== false, c.active !== false).then(done)
       else void writes.addClient(next.dn, next.n, perOrder, next.active !== false).then(done)
       return
     }
     const refused = save ? save(next) : saveClient(me, next, name)
     if (refused) return alert.fail(refused)
-    onDone(name ? `${next.n} saved` : `${next.n} added`)
+    onDone({ title: name ? 'Client saved' : 'Client added', rec: next.n })
   }
 
   return (

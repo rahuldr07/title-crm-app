@@ -24,7 +24,7 @@ export function ListItem({
   const inner = (
     <>
       <span>{icon}</span>
-      <span>
+      <span className={icon ? undefined : 'col-span-2'}>
         <b>{title}</b>
         {detail ? <small>{detail}</small> : null}
       </span>

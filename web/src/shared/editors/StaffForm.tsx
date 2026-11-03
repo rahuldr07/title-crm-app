@@ -10,6 +10,7 @@ import { Checkbox, Input, Select } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Label } from '@/shared/ui/Card'
+import { List, ListItem } from '@/shared/ui/List'
 import { AVAIL } from '@/data/people'
 import { STAGES } from '@/data/org'
 import { inr } from '@/domain/company/money'
@@ -22,6 +23,7 @@ import type { Saved } from '@/domain/auth/permissions'
 import type { Person } from '@/data/types'
 import { bankFor, newPerson, suggestedEmail } from '@/domain/people/people'
 import { staffSchema, type StaffValues } from './staffSchema'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
 export type StaffSave = (next: Person) => Saved
 
@@ -38,7 +40,7 @@ export function StaffForm({
   draft?: Partial<Person> | null | undefined
   save?: StaffSave | undefined
   onCancel: () => void
-  onDone: (message: string) => void
+  onDone: (spec: ToastSpec) => void
   onRemove: (id: string) => void
   onNewRole: (typed: Partial<Person>) => void
 }) {
@@ -95,7 +97,7 @@ export function StaffForm({
     }
     const saved = save ? save(next) : saveStaff(me, next, id)
     if (saved.id === null) return alert.fail(saved.refused)
-    onDone(id ? `${name} saved` : `${name} added`)
+    onDone({ title: id ? 'Staff saved' : 'Staff added', rec: name })
   }
 
   const roleDesc = roles.find((r) => r.id === role)?.desc ?? ''
@@ -146,36 +148,21 @@ export function StaffForm({
       <div className="mt-4.5">
         <Label>Departments</Label>
       </div>
-      <div className="grid gap-2">
+      <List>
         {STAGES.map((x) => (
-          <Field
+          <ListItem
             key={x}
-            layout="wrap"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 9,
-              fontSize: 'var(--t-body)',
-              padding: '8px 11px',
-              border: '1px solid var(--hair)',
-              borderRadius: 'var(--r-md)',
-              background: 'var(--tint)',
-            }}
-            label={
-              <>
-                {' '}
-                {stageName(x)}
-              </>
+            title={stageName(x)}
+            right={
+              <Checkbox
+                label={stageName(x)}
+                checked={dep.value.includes(x)}
+                onChange={(e) => dep.onChange(e.target.checked ? [...dep.value, x] : dep.value.filter((y) => y !== x))}
+              />
             }
-          >
-            <Checkbox
-              field
-              checked={dep.value.includes(x)}
-              onChange={(e) => dep.onChange(e.target.checked ? [...dep.value, x] : dep.value.filter((y) => y !== x))}
-            />
-          </Field>
+          />
         ))}
-      </div>
+      </List>
 
       <Banner
         tone="info"
@@ -230,7 +217,7 @@ export function StaffForm({
       <Fields>
         <Field label="Cost to company" id="s-ctc" name="ctc" hint="A year. Basic, HRA, PF and gratuity are all derived from it.">
           <Inline gap={8}>
-            <span className="gr">{pay.sym}</span>
+            <span>{pay.sym}</span>
             <Input field mono type="number" min={0} step={1000} placeholder="360000" />
           </Inline>
         </Field>

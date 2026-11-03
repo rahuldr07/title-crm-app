@@ -1,6 +1,6 @@
 import { useStageName } from '@/domain/company/naming'
 import type { ReactNode } from 'react'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { fmtDate, fmtHour, ratioText } from '@/shared/lib/format'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import type { StageWork } from '@/domain/quality/quality'
@@ -21,17 +21,17 @@ export function StagesModal({ items, cap }: { items: DayLoad['items']; cap: numb
   return (
     <>
       {items.length ? (
-        <Rows>
+        <List>
           {items.map((x, i) => (
-            <Row
+            <ListItem
               key={`${x.o.id}-${x.stage}-${i}`}
-              icon={<span className={x.fin ? 'ok' : 'gr'}>{x.fin ? '✓' : '·'}</span>}
+              icon={<span className={x.fin ? 'text-ok' : ''}>{x.fin ? '✓' : '·'}</span>}
               title={`${x.o.id} · ${stageName(x.stage)}`}
               detail={`${x.o.cl} · ${x.o.pr} · placed at ${fmtHour(x.hr)}`}
-              right={<span className={x.fin ? 'ok' : 'gr'}>{x.fin ? 'done' : 'open'}</span>}
+              right={<span className={x.fin ? 'text-ok' : ''}>{x.fin ? 'done' : 'open'}</span>}
             />
           ))}
-        </Rows>
+        </List>
       ) : (
         <Note size="body" margin={0}>
           Nothing has been placed with them today.
@@ -50,17 +50,17 @@ export function LateModal({ over }: { over: StageWork['items'] }) {
   return (
     <>
       {over.length ? (
-        <Rows>
+        <List>
           {over.map((x, i) => (
-            <Row
+            <ListItem
               key={`${x.d.id}-${x.st}-${i}`}
-              icon={<span className="bad">⚑</span>}
+              icon={<span className="text-bad">⚑</span>}
               title={`${x.d.id} · ${stageName(x.st)}`}
               detail={`${x.d.cl} · ${x.d.pr} · took ${x.h.toFixed(1)}h against a ${x.budget.toFixed(1)}h budget`}
-              right={<span className="mono bad">{ratioText(x.ratio)}</span>}
+              right={<span className="font-mono tabular-nums text-bad">{ratioText(x.ratio)}</span>}
             />
           ))}
-        </Rows>
+        </List>
       ) : (
         <Note size="body" margin={0}>
           None. Where an order ran late, their stage was inside its budget.
@@ -80,12 +80,12 @@ export function ChecksModal({ kind, set, rangeLabel }: { kind: CheckKind; set: Q
   return (
     <>
       {set.length ? (
-        <Rows>
+        <List>
           {set.map((x, i) => (
-            <Row
+            <ListItem
               key={`${x.order}-${x.stage}-${i}`}
               icon={
-                <span className={x.defect ? 'bad' : x.crit ? 'gr' : 'ok'}>
+                <span className={x.defect ? 'text-bad' : x.crit ? '' : 'text-ok'}>
                   {x.defect ? '⚑' : x.crit ? '·' : '✓'}
                 </span>
               }
@@ -93,10 +93,10 @@ export function ChecksModal({ kind, set, rangeLabel }: { kind: CheckKind; set: Q
               detail={`${fmtDate(x.d)} · ${
                 kind === 'gave' ? `on ${x.onName}` : `checked by ${x.byName}`
               }${x.note ? ` — ${x.note}` : ''}`}
-              right={<span className="mono">{x.avg.toFixed(2)}</span>}
+              right={<span className="font-mono tabular-nums">{x.avg.toFixed(2)}</span>}
             />
           ))}
-        </Rows>
+        </List>
       ) : (
         <Note size="body" margin={0}>
           Nothing in {rangeLabel}.

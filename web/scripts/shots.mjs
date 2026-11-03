@@ -77,6 +77,33 @@ const acts = {
     await page.getByRole('button', { name: /^Not working — / }).first().click()
     await page.getByRole('dialog').waitFor()
   },
+  addStaff: async (page) => {
+    await page.getByRole('button', { name: /Add staff/ }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  editRole: async (page) => {
+    await page.getByRole('button', { name: /Add role/ }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  addClient: async (page) => {
+    await page.getByRole('button', { name: /Add client/ }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  addDept: async (page) => {
+    await page.getByRole('button', { name: /Add department/ }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  perms: async (page) => {
+    await page.getByRole('button', { name: 'Permissions' }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  closeWorkspace: async (page) => {
+    await page.getByRole('button', { name: 'Close', exact: true }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  naming: async (page) => {
+    await page.getByRole('tab', { name: 'Naming' }).click()
+  },
   dryrun: async (page) => {
     await page.getByRole('button', { name: 'Dry run against today' }).click()
     await page.getByRole('dialog').waitFor()
@@ -169,7 +196,40 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['reports-phone', '/reports', 420, false],
   ['reports-turnaround-phone', '/reports?tab=Turnaround', 420, false],
   ['reports-turnaround-90-phone', '/reports?tab=Turnaround', 420, false, EMAIL, 'range90'],
-  ['company', '/company', 1440, false],
+  ['company-company', '/company?tab=Company', 1440, false],
+  ['company-staff', '/company?tab=Staff', 1440, false],
+  ['company-clients', '/company?tab=Clients', 1440, false],
+  ['company-departments', '/company?tab=Departments', 1440, false],
+  ['company-roles', '/company?tab=Roles', 1440, false],
+  ['company-workflow', '/company?tab=Workflow', 1440, false],
+  ['company-turnaround', '/company?tab=Turnaround+%26+SLA', 1440, false],
+  ['company-payroll', '/company?tab=Payroll', 1440, false],
+  ['company-sla-budgets', '/company?tab=Turnaround+%26+SLA&sub=Stage+budgets', 1440, false],
+  ['company-sla-clock', '/company?tab=Turnaround+%26+SLA&sub=How+the+clock+runs', 1440, false],
+  ['company-workflow-naming', '/company?tab=Workflow', 1440, false, EMAIL, 'naming'],
+  ['company-roles-phone', '/company?tab=Roles', 420, false],
+  ['company-roles-dark', '/company?tab=Roles', 1440, true],
+  ['company-role-form', '/company?tab=Roles', 1440, false, EMAIL, 'editRole'],
+  ['company-role-form-dark', '/company?tab=Roles', 1440, true, EMAIL, 'editRole'],
+  ['company-perms', '/company?tab=Roles', 1440, false, EMAIL, 'perms'],
+  ['company-staff-form', '/company?tab=Staff', 1440, false, EMAIL, 'addStaff'],
+  ['company-staff-form-phone', '/company?tab=Staff', 420, false, EMAIL, 'addStaff'],
+  ['company-client-form', '/company?tab=Clients', 1440, false, EMAIL, 'addClient'],
+  ['company-dept-form', '/company?tab=Departments', 1440, false, EMAIL, 'addDept'],
+  ['company-close', '/company?tab=Company', 1440, false, EMAIL, 'closeWorkspace'],
+  ['company-staff-phone', '/company?tab=Staff', 420, false],
+  ['company-dark', '/company?tab=Company', 1440, true],
+  ['person-work', '/staff/pd?tab=Work', 1440, false],
+  ['person-quality', '/staff/pd?tab=Quality', 1440, false],
+  ['person-access', '/staff/pd?tab=Access', 1440, false],
+  ['person-phone', '/staff/pd', 420, false],
+  ['integrations', '/integ', 1440, false],
+  ['integrations-dark', '/integ', 1440, true],
+  ['integrations-phone', '/integ', 420, false],
+  ['onboard', '/onboard', 1440, false],
+  ['onboard-dark', '/onboard', 1440, true],
+  ['platform', '/platform', 1440, false],
+  ['platform-dark', '/platform', 1440, true],
   ['person', '/staff/pd', 1440, false],
   ['person-dark', '/staff/pd', 1440, true],
   ['client', '/clients/MGR', 1440, false],

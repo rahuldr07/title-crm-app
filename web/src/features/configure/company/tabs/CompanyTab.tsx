@@ -3,7 +3,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { setDateFormat, setProfile, useProfile } from '@/domain/company/company'
@@ -36,11 +36,13 @@ export function CompanyTab({ plan }: { plan: string }) {
 
   const runExport = () => {
     const files = exportEverything(pricing)
-    toast(
-      pricing
-        ? `${files.length} files — orders, clients, staff, ${files.some((f) => f.name.startsWith('invoices-')) ? 'invoices, ' : ''}county coverage`
-        : `${files.length} files — orders, clients, staff, county coverage; fees and invoices need the “pricing” capability`,
-    )
+    toast({
+      title: 'Files saved',
+      rec: `${files.length} files`,
+      text: pricing
+        ? `Orders, clients, staff, ${files.some((f) => f.name.startsWith('invoices-')) ? 'invoices, ' : ''}county coverage`
+        : 'Orders, clients, staff, county coverage; fees and invoices need the “pricing” capability',
+    })
     return files
   }
 
@@ -58,7 +60,7 @@ export function CompanyTab({ plan }: { plan: string }) {
     })
 
   return (
-    <div className="two">
+    <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
       <Card padded>
         <Fault text={fault} />
         <Label>Company</Label>
@@ -95,7 +97,7 @@ export function CompanyTab({ plan }: { plan: string }) {
             label="Date format"
             hint={
               <>
-                Every screen and export — today reads <b className="mono">{fmtDate(now())}</b>.
+                Every screen and export — today reads <b className="font-mono tabular-nums">{fmtDate(now())}</b>.
               </>
             }
           >
@@ -123,36 +125,32 @@ export function CompanyTab({ plan }: { plan: string }) {
 
       <Card padded>
         <Label>Your data</Label>
-        <Rows bare style={{ marginTop: 4 }}>
-          <div className="rw">
-            <span className="gr">↓</span>
-            <span>
-              <b>Export everything</b>
-              <div className="sd">
-                {pricing
-                  ? 'Orders, clients, invoices, documents and quality history.'
-                  : 'Orders, clients, staff and county coverage. Fees and invoices are left out: they need the “pricing” capability.'}
-              </div>
-            </span>
-            <span>
+        <List>
+          <ListItem
+            icon="↓"
+            title="Export everything"
+            detail={
+              pricing
+                ? 'Orders, clients, staff and county coverage, with fees and invoices where they are held here. Documents and quality history are not included.'
+                : 'Orders, clients, staff and county coverage. Fees and invoices are left out: they need the “pricing” capability.'
+            }
+            right={
               <Btn variant="outline" size="sm" onClick={runExport}>
                 Export
               </Btn>
-            </span>
-          </div>
-          <div className="rw">
-            <span className="bad">⚠</span>
-            <span>
-              <b>Close this workspace</b>
-              <div className="sd">Export first — this removes access for everyone.</div>
-            </span>
-            <span>
+            }
+          />
+          <ListItem
+            icon={<span className="text-bad">⚠</span>}
+            title="Close this workspace"
+            detail="Export first — this removes access for everyone."
+            right={
               <Btn variant="destructive" size="sm" onClick={confirmClose}>
                 Close
               </Btn>
-            </span>
-          </div>
-        </Rows>
+            }
+          />
+        </List>
       </Card>
     </div>
   )

@@ -1,6 +1,6 @@
 import { Meter } from '@/shared/ui/Bar'
 import { Card } from '@/shared/ui/Card'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { RatingsTable } from '@/shared/ui/RatingsTable'
@@ -60,7 +60,7 @@ export function PersonQualityTab({
           title="Defects"
           value={
             busyValue ?? (
-              <span className={!rated.length ? 'gr' : defects.length ? 'bad' : 'ok'}>
+              <span className={!rated.length ? '' : defects.length ? 'text-bad' : 'text-ok'}>
                 {rated.length ? defects.length : '—'}
               </span>
             )
@@ -74,7 +74,7 @@ export function PersonQualityTab({
           title="Clean"
           value={
             busyValue ?? (
-              <span className={rated.length ? 'ok' : 'gr'}>{rated.length ? clean.length : '—'}</span>
+              <span className={rated.length ? 'text-ok' : ''}>{rated.length ? clean.length : '—'}</span>
             )
           }
           detail={
@@ -112,20 +112,17 @@ export function PersonQualityTab({
             <>
               <SectionHead>Why marks came off</SectionHead>
               <Card>
-                <Rows bare>
+                <List bare>
                   {reasons.map(([why, n]) => (
-                    <div className="rw" key={why}>
-                      <span className={cx(n > 1 ? 'warn' : 'gr', 'text-lead')}>
-                        {n > 1 ? '⚑' : '·'}
-                      </span>
-                      <span>
-                        <b>{why}</b>
-                        {n > 1 ? <div className="sd warn">{n} times — a habit, not a slip</div> : null}
-                      </span>
-                      <span className="mono gr">{n}</span>
-                    </div>
+                    <ListItem
+                      key={why}
+                      icon={<span className={cx(n > 1 ? 'text-warn' : '', 'text-lead')}>{n > 1 ? '⚑' : '·'}</span>}
+                      title={why}
+                      detail={n > 1 ? <span className="text-warn">{n} times — a habit, not a slip</span> : undefined}
+                      right={<span className="font-mono tabular-nums">{n}</span>}
+                    />
                   ))}
-                </Rows>
+                </List>
               </Card>
             </>
           ) : (
@@ -153,10 +150,10 @@ export function PersonQualityTab({
           <SectionHead>As a checker — {given.length} ratings given</SectionHead>
           <Card padded>
             <Inline align="baseline" gap={10} className="mb-2.5">
-              <b className="mono text-h1">
+              <b className="font-mono tabular-nums text-h1">
                 {gavg.toFixed(2)}
               </b>
-              <span className="gr">
+              <span>
                 average given, against {averageText(teamAvg)} across everyone
               </span>
             </Inline>

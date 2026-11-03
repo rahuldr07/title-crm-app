@@ -4,6 +4,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Field } from '@/shared/ui/Form'
 import { Input } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { SectionHead } from '@/shared/ui/PageHead'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -47,14 +48,14 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
     if (!refused) {
       setDay('')
       setName('')
-      toast(`${name.trim()} added`)
+      toast({ title: 'Holiday added', rec: name.trim() })
     }
   }
 
   const remove = async (id: string, what: string) => {
     const refused = mayManage() ?? (await writes.removeHoliday(id))
     refuse(refused)
-    if (!refused) toast(`${what} removed`)
+    if (!refused) toast({ title: 'Holiday removed', rec: what })
   }
 
   return (
@@ -66,7 +67,7 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
         <ul className="m-0 mb-3 grid list-none gap-1.5 p-0">
           {rows.map((h) => (
             <li key={h.id} className="flex items-center gap-2.5 rounded-md border border-hair px-3 py-2 text-body">
-              <span className="mono">{dayLabel(h.day)}</span>
+              <span className="font-mono tabular-nums">{dayLabel(h.day)}</span>
               <b>{h.name}</b>
               <Btn variant="outline" size="sm" className="ml-auto" onClick={() => void remove(h.id, h.name)}>
                 Remove
@@ -75,7 +76,7 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
           ))}
         </ul>
       ) : (
-        <Note margin="0 0 12px">No {label.toLowerCase()}s are set.</Note>
+        <Note margin="0 0 12px">No {label}s are set.</Note>
       )}
       <Inline gap={8} wrap align="end">
         <Field layout="bare" label={`${label} date`}>
@@ -97,8 +98,8 @@ export function Holidays() {
   if (!sla.server || !sla.caps.viewHolidays) return null
   return (
     <>
-      <h2 className="sec">Holidays</h2>
-      <div className="two">
+      <SectionHead>Holidays</SectionHead>
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
         {LISTS.map((l) => (
           <HolidayList key={l.calendar} {...l} />
         ))}

@@ -7,6 +7,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Checkbox, Input, Select } from '@/shared/ui/Controls'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { Field, Fields } from '@/shared/ui/Form'
+import { List, ListItem } from '@/shared/ui/List'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { istDay } from '@/shared/lib/ist'
@@ -43,7 +44,7 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
     if (first.error) return setFault(first.error)
     const second = await writes.structure(structureBody(v, istDay(wallNow())))
     if (second.error) return setFault(second.error)
-    toast('Payroll settings saved')
+    toast({ title: 'Payroll settings saved' })
   }
 
   const p = preview.data
@@ -56,7 +57,7 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
           </Banner>
         </div>
       ) : null}
-      <div className="two">
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
         <div>
           <Card padded>
             <Label>Salary structure</Label>
@@ -103,10 +104,10 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
           <Note margin={0}>The server could not work the preview out. {preview.error instanceof Error ? preview.error.message : ''}</Note>
         ) : p ? (
           <>
-            <DetailRow label="Net payable now" value={<b className="mono">{rupees(p.before.net)}</b>} />
-            <DetailRow label="Net payable with these settings" value={<b className="mono">{rupees(p.after.net)}</b>} />
-            <DetailRow label="Change in net pay" value={<b className="mono">{changeText(p.net_change)}</b>} />
-            <DetailRow label="Change in cost to the company" value={<b className="mono">{changeText(p.cost_change)}</b>} />
+            <DetailRow label="Net payable now" value={<b className="font-mono tabular-nums">{rupees(p.before.net)}</b>} />
+            <DetailRow label="Net payable with these settings" value={<b className="font-mono tabular-nums">{rupees(p.after.net)}</b>} />
+            <DetailRow label="Change in net pay" value={<b className="font-mono tabular-nums">{changeText(p.net_change)}</b>} />
+            <DetailRow label="Change in cost to the company" value={<b className="font-mono tabular-nums">{changeText(p.cost_change)}</b>} />
             <Note top={12}>
               Worked out by the server across {p.people.length} {p.people.length === 1 ? 'person' : 'people'} for {monthName(p.month)}, using the same rules as a real run. Saving does not touch a run that is already approved.
             </Note>
@@ -136,30 +137,30 @@ function Rates() {
     <Card padded top={16}>
       <Label>Statutory rates to confirm</Label>
       <Fault text={fault} />
-      {waiting.map((r) => (
-        <div className="rw py-2 px-0" key={r.id}>
-          <span className="gr">·</span>
-          <span>
-            <b>
-              {r.kind}
-              {r.state_name ? ` — ${r.state_name}` : ''}
-            </b>
-            <div className="sd gr">In force from {r.effective_on}. {r.source_note}</div>
-          </span>
-          <span>
-            <Btn
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                if (!refuse(payrollRefusal(book, 'Confirming a rate', 'manage'))) return
-                void writes.confirmRate(r.id).then((out) => toast(out.error ?? 'Rate confirmed'))
-              }}
-            >
-              Confirm
-            </Btn>
-          </span>
-        </div>
-      ))}
+      <List>
+        {waiting.map((r) => (
+          <ListItem
+            key={r.id}
+            title={`${r.kind}${r.state_name ? ` — ${r.state_name}` : ''}`}
+            detail={`In force from ${r.effective_on}. ${r.source_note}`}
+            right={
+              <Btn
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (!refuse(payrollRefusal(book, 'Confirming a rate', 'manage'))) return
+                  void writes.confirmRate(r.id).then((out) => {
+                    if (out.error) return void refuse(out.error)
+                    toast({ title: 'Rate confirmed', rec: `${r.kind}${r.state_name ? ` — ${r.state_name}` : ''}` })
+                  })
+                }}
+              >
+                Confirm
+              </Btn>
+            }
+          />
+        ))}
+      </List>
       <Note top={10}>These rates were set up as defaults. Have your accountant confirm each one before anyone is paid on it.</Note>
     </Card>
   )
@@ -180,7 +181,7 @@ export function ServerPayrollSettings() {
   const base = defaultStructure(structures.data, istDay(wallNow()))
   return (
     <>
-      <div className="gr text-small max-w-[70ch] pb-4">One set of rules, applied to every payslip. The server works out each figure, so the preview below is exactly what a run would produce.</div>
+      <div className="text-small max-w-[70ch] pb-4">One set of rules, applied to every payslip. The server works out each figure, so the preview below is exactly what a run would produce.</div>
       <Form key={`${settings.data.version}-${base?.id ?? 'none'}-${base?.effective_on ?? ''}`} settings={settings.data} base={base} />
       <Rates />
       <Assumption title="Tax slabs and statutory rates come from the rate tables">

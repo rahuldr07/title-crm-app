@@ -2,14 +2,13 @@ import { useStageName } from '@/domain/company/naming'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { AVAIL } from '@/data/people'
 import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import type { Perm, Person, Role } from '@/data/types'
 import { labelOf } from '@/shared/lib/format'
 import { roleName } from '@/domain/auth/permissions'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { cx } from '@/shared/ui/style'
 import { useDepartments } from '@/domain/company/departments'
 import { PersonLifecycle } from './PersonLifecycle'
 import { useStaffBook } from '@/domain/people/staffBook'
@@ -43,34 +42,32 @@ export function PersonAccessTab({
 
   return (
     <>
-      <div className="two mt-4">
+      <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
           <Label>Role</Label>
           <Inline gap={10} className="mt-2 mb-1 mx-0">
             <Chip kind={person.r === 'admin' ? 'b' : person.r === 'staff' ? 'n' : 'r'}>
               {roleName(person.r)}
             </Chip>
-            <span className="gr text-small">
+            <span className="text-small">
               {role ? role.desc : 'role no longer exists'}
             </span>
           </Inline>
-          <Rows bare style={{ marginTop: 10 }}>
-            {perms.map((x) => {
-              const has = held.includes(x.k)
-              return (
-                <div className="rw" key={x.k}>
-                  <span className={cx(has ? 'ok' : 'gr', 'text-body')}>
-                    {has ? '✓' : '·'}
-                  </span>
-                  <span>
-                    <b className={has ? '' : 'gr'}>{x.n}</b>
-                    {x.never ? <div className="sd gr">nobody holds this</div> : null}
-                  </span>
-                  <span />
-                </div>
-              )
-            })}
-          </Rows>
+          <div className="mt-2.5">
+            <List>
+              {perms.map((x) => {
+                const has = held.includes(x.k)
+                return (
+                  <ListItem
+                    key={x.k}
+                    icon={<span className={has ? 'text-ok' : ''}>{has ? '✓' : '·'}</span>}
+                    title={x.n}
+                    detail={x.never ? 'nobody holds this' : undefined}
+                  />
+                )
+              })}
+            </List>
+          </div>
           <Note top={12}>
             These come from the role, not from the person.{' '}
             {onRoles ? (
@@ -87,27 +84,27 @@ export function PersonAccessTab({
 
         <Card padded>
           <Label>Departments — what they can be assigned</Label>
-          {(serverStaff ? depts.map((x) => x.n) : STAGES).map((d) => {
-            const inIt = person.dep.includes(d)
-            return (
-              <div className="rw py-2 px-0" key={d}>
-                <span className={cx(inIt ? 'ok' : 'gr', 'text-body')}>
-                  {inIt ? '✓' : '·'}
-                </span>
-                <span>
-                  <b className={inIt ? '' : 'gr'}>{stageName(d)}</b>
-                  <div className="sd gr">
-                    {inIt
-                      ? ASSIGN_STAGES.includes(d)
-                        ? 'eligible for automatic assignment'
-                        : 'assigned by hand when needed'
-                      : 'not eligible'}
-                  </div>
-                </span>
-                <span />
-              </div>
-            )
-          })}
+          <div className="mt-2.5">
+            <List>
+              {(serverStaff ? depts.map((x) => x.n) : STAGES).map((d) => {
+                const inIt = person.dep.includes(d)
+                return (
+                  <ListItem
+                    key={d}
+                    icon={<span className={inIt ? 'text-ok' : ''}>{inIt ? '✓' : '·'}</span>}
+                    title={stageName(d)}
+                    detail={
+                      inIt
+                        ? ASSIGN_STAGES.includes(d)
+                          ? 'eligible for automatic assignment'
+                          : 'assigned by hand when needed'
+                        : 'not eligible'
+                    }
+                  />
+                )
+              })}
+            </List>
+          </div>
           <Note top={10}>
             Department decides what work can reach them; the role decides what they can see and do.
           </Note>
@@ -119,23 +116,23 @@ export function PersonAccessTab({
       ) : (
       <Card padded top={16}>
         <Label>Account</Label>
-        <Rows bare>
-          <Row
-            icon={<span className="gr">·</span>}
+        <List>
+          <ListItem
+            icon={<span>·</span>}
             title="Daily target"
             detail={`${person.cap} stages — the engine stops offering work at this number`}
             right={change('Change')}
           />
-          <Row
-            icon={<span className="gr">·</span>}
+          <ListItem
+            icon={<span>·</span>}
             title="Availability"
             detail={`${labelOf(AVAIL, person.avail)[0]}${
               person.avail !== 'ok' ? ' — the engine skips them entirely' : ''
             }`}
             right={change('Change')}
           />
-          <Row
-            icon={<span className={dis ? 'bad' : 'ok'}>{dis ? '⚑' : '✓'}</span>}
+          <ListItem
+            icon={<span className={dis ? 'text-bad' : 'text-ok'}>{dis ? '⚑' : '✓'}</span>}
             title={dis ? 'Disabled' : 'Active'}
             detail={
               dis
@@ -144,10 +141,10 @@ export function PersonAccessTab({
             }
             right={change(dis ? 'Re-enable' : 'Disable')}
           />
-        </Rows>
+        </List>
         <Note top={12}>
-          Disabling keeps every rating and every hour they worked. Deleting a person would silently
-          rewrite the reports they appear in, which is why it is not offered.
+          Disabling keeps every rating and every hour they worked. Removing a person from the staff
+          form takes the record away, so disable them unless the record should never have existed.
           {onEdit ? null : ' Changing this record needs the “people” capability.'}
         </Note>
       </Card>

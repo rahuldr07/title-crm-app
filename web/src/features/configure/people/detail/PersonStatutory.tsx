@@ -33,7 +33,7 @@ export function PersonStatutory({
               gap={14}
               label={r[0]}
               value={
-                r[1] ? <span className="mono">{r[1]}</span> : <span className="bad">not on record</span>
+                r[1] ? <span className="font-mono tabular-nums">{r[1]}</span> : <span className="text-bad">not on record</span>
               }
             />
           ))}
@@ -43,7 +43,7 @@ export function PersonStatutory({
             label="Aadhaar"
             value={
               <span className="flex items-center gap-2">
-                <b className="mono">
+                <b className="font-mono tabular-nums">
                   {person.aadhaar
                     ? aadhaarShown
                       ? person.aadhaar
@@ -64,11 +64,11 @@ export function PersonStatutory({
             last
             value={
               person.bank?.acct ? (
-                <span className="mono">
+                <span className="font-mono tabular-nums">
                   {person.bank.acct} · {person.bank.ifsc}
                 </span>
               ) : (
-                <span className="bad">not on record</span>
+                <span className="text-bad">not on record</span>
               )
             }
           />

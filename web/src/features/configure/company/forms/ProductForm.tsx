@@ -7,6 +7,7 @@ import { bookRefusal, useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import type { WireProduct } from '@/domain/clients/clients.api'
 import { productSchema } from './productSchema'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
 export function ProductForm({
   product,
@@ -15,7 +16,7 @@ export function ProductForm({
 }: {
   product?: WireProduct | undefined
   onCancel: () => void
-  onDone: (message: string) => void
+  onDone: (spec: ToastSpec) => void
 }) {
   const { products } = useBook()
   const writes = useBookWrites()
@@ -31,7 +32,7 @@ export function ProductForm({
       onSubmit={({ code, name }) => {
         const denied = bookRefusal('manageClients', 'clients.manage', 'Changing a product')
         if (denied) return alert.fail(denied)
-        const done = (failed: string | null) => (failed ? alert.fail(failed) : onDone(product ? `${code} saved` : `${code} added`))
+        const done = (failed: string | null) => (failed ? alert.fail(failed) : onDone({ title: product ? 'Product saved' : 'Product added', rec: code }))
         if (product) void writes.renameProduct(product.id, name).then(done)
         else void writes.addProduct(code, name).then(done)
       }}

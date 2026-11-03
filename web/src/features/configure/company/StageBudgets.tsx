@@ -4,7 +4,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { SecHead } from '@/shared/ui/PageHead'
+import { SecHead, SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
 import { budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
@@ -19,7 +19,6 @@ import { Inline, Note } from '@/shared/ui/Layout'
 import { Field } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
-import { cx } from '@/shared/ui/style'
 import { useBook, useProducts } from '@/domain/clients/clientBook'
 import { useSlaBook, slaRefusal } from '@/domain/sla/slaBook'
 import { useSlaWrites } from '@/domain/sla/useSlaServer'
@@ -70,7 +69,7 @@ export function StageBudgets() {
     refuse(refused)
     if (!refused) {
       setDraft(({ [pr]: _gone, ...rest }) => rest)
-      toast('Split saved')
+      toast({ title: 'Split saved' })
     }
   }
 
@@ -87,7 +86,7 @@ export function StageBudgets() {
     refuse(refused)
     if (!refused) {
       setPr(next)
-      toast(`${next} now has its own split`)
+      toast({ title: 'Split added', rec: next, text: 'This product now has its own split.' })
     }
   }
 
@@ -97,7 +96,7 @@ export function StageBudgets() {
     refuse(refused)
     if (!refused) {
       setPr('base')
-      toast(`${pr} falls back to the default split`)
+      toast({ title: 'Split removed', rec: pr, text: 'Falls back to the default split.' })
     }
   }
 
@@ -124,7 +123,7 @@ export function StageBudgets() {
         instead of hour 23.
       </Banner>
 
-      <div className="two mt-4.5">
+      <div className="mt-4.5 grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
           <Label>Share of the clock</Label>
           <div className="mt-2.5 mb-3.5 mx-0">
@@ -168,41 +167,27 @@ export function StageBudgets() {
                   value={sh[st] ?? 0}
                   onChange={(e) => setStage(st, e.target.value)}
                 />
-                <span className="gr text-label">
+                <span className="text-label">
                   %
                 </span>
               </div>
-              <span className="mono gr sh-h">{hh(sliceOf(st))}</span>
+              <span className="font-mono tabular-nums sh-h">{hh(sliceOf(st))}</span>
             </div>
           ))}
 
-          <div
-            className="rw mt-3 rounded-md p-3"
-            style={{ background: ok ? 'var(--oktint)' : 'var(--warntint)' }}
+          <Banner
+            tone={ok ? 'success' : 'warning'}
+            top={12}
+            title={`${
+              ok ? 'The split accounts for the whole clock' : diff > 0 ? `${diff}% unallocated` : `${Math.abs(diff)}% over`
+            } · ${r2(tot)}%`}
           >
-            <span className={cx(ok ? 'ok' : 'warn', 'text-lead')}>
-              {ok ? '✓' : '⚠'}
-            </span>
-            <span>
-              <b>
-                {ok
-                  ? 'The split accounts for the whole clock'
-                  : diff > 0
-                    ? `${diff}% unallocated`
-                    : `${Math.abs(diff)}% over`}
-              </b>
-              <div className="sd">
-                {ok
-                  ? 'Every hour of the working window belongs to a department.'
-                  : diff > 0
-                    ? 'Unallocated time is time nobody owns — the checkpoints will be looser than they look.'
-                    : 'The stages promise more time than the clock has. Checkpoints past the deadline are meaningless.'}
-              </div>
-            </span>
-            <span className={`mono ${ok ? 'ok' : 'warn'} font-bold`}>
-              {r2(tot)}%
-            </span>
-          </div>
+            {ok
+              ? 'Every hour of the working window belongs to a department.'
+              : diff > 0
+                ? 'Unallocated time is time nobody owns — the checkpoints will be looser than they look.'
+                : 'The stages promise more time than the clock has. Checkpoints past the deadline are meaningless.'}
+          </Banner>
 
           {live && draft[pr] ? (
             <Inline align={false} gap={8} className="mt-3">
@@ -212,7 +197,7 @@ export function StageBudgets() {
               <Btn variant="outline" size="sm" onClick={() => setDraft(({ [pr]: _gone, ...rest }) => rest)}>
                 Discard
               </Btn>
-              <span className="gr text-label self-center">
+              <span className="text-label self-center">
                 {ok ? 'Unsaved change' : 'The server only saves a split that adds up to 100%'}
               </span>
             </Inline>
@@ -241,7 +226,7 @@ export function StageBudgets() {
                 key={`buf-${budget.buffer}`}
                 onBlur={(e) => (live ? void saveBuffer(e.target.value) : refuse(setBuffer(me, e.target.value)))}
               />
-              <span className="gr text-small">
+              <span className="text-small">
                 % · on a 24h order that is {hh((24 * budget.buffer) / 100)} of slack before the
                 client is let down
               </span>
@@ -260,7 +245,7 @@ export function StageBudgets() {
                 if (live) return void giveOwn(next)
                 refuse(addOverride(me, next))
                 setPr(next)
-                toast(`${next} now has its own split`)
+                toast({ title: 'Split added', rec: next, text: 'This product now has its own split.' })
               }}
             >
               ＋ Give a product its own split
@@ -274,12 +259,12 @@ export function StageBudgets() {
                   if (live) return void dropOwn()
                   refuse(removeOverride(me, pr))
                   setPr('base')
-                  toast(`${pr} falls back to the default split`)
+                  toast({ title: 'Split removed', rec: pr, text: 'Falls back to the default split.' })
                 }}
               >
                 Remove this override
               </Btn>
-              <span className="gr text-label self-center">
+              <span className="text-label self-center">
                 {pr} orders would fall back to the default split
               </span>
             </Inline>
@@ -306,14 +291,14 @@ export function StageBudgets() {
                   <td>
                     <b>{stageName(c.stage)}</b>
                   </td>
-                  <td className="n mono">{hh(c.hours)}</td>
-                  <td className="tot">{hh(c.by)}</td>
+                  <td className="text-right font-mono tabular-nums">{hh(c.hours)}</td>
+                  <td className="text-right font-semibold">{hh(c.by)}</td>
                 </tr>
               ))}
               <tr>
-                <td className="gr">Buffer</td>
-                <td className="n mono gr">{hh((24 * budget.buffer) / 100)}</td>
-                <td className="tot corner">24h</td>
+                <td>Buffer</td>
+                <td className="text-right font-mono tabular-nums">{hh((24 * budget.buffer) / 100)}</td>
+                <td className="bg-brandsoft text-right font-semibold text-brand">24h</td>
               </tr>
             </tbody>
           </MatrixTable>
@@ -340,14 +325,14 @@ export function StageBudgets() {
                     <td>
                       <b>{H}h</b>
                       {H === 4 ? (
-                        <span className="gr text-eyebrow">
+                        <span className="text-eyebrow">
                           {' '}
                           rush
                         </span>
                       ) : null}
                     </td>
                     {run.map((c) => (
-                      <td key={c.stage} className="n mono">
+                      <td key={c.stage} className="text-right font-mono tabular-nums">
                         {hh(c.by)}
                       </td>
                     ))}
@@ -365,7 +350,7 @@ export function StageBudgets() {
         </Card>
       </div>
 
-      <h2 className="sec">What this catches right now</h2>
+      <SectionHead>What this catches right now</SectionHead>
       <DataTable
         noun="orders"
         numbered
@@ -386,7 +371,7 @@ export function StageBudgets() {
             { v: stageName(stage ?? '—') },
             {
               raw: (
-                <div className={`v ${p.doomed ? 'bad' : 'warn'} text-small`}>
+                <div className={`${p.doomed ? 'text-bad' : 'text-warn'} text-small`}>
                   {p.doomed
                     ? `The stages still to run need ${hh(p.needs)} and only ${
                         p.remaining > 0 ? hh(p.remaining) : '0h'

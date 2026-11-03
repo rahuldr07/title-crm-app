@@ -52,6 +52,12 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
     240 days, the EPS ceiling.
 13. **Confirm** P8, P10, P12, P19 and M7 (`backend/decisions/`).
 
+## Company
+
+22. **Company export.** Should Company › Your data › Export everything require the `export`
+    capability? Today anyone who can open Company (`people`) can download it, with fees and
+    invoices only when they also hold `pricing`.
+
 ## Accounts and security
 
 14. **Suspended companies** still get breach and follow-up emails. Stop them?

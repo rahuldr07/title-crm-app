@@ -10,6 +10,7 @@ import { saveStatus, useStatuses } from '@/domain/company/statuses'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Note } from '@/shared/ui/Layout'
 import { statusSchema } from './statusSchema'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
 export function StatusForm({
   statusKey,
@@ -18,7 +19,7 @@ export function StatusForm({
 }: {
   statusKey?: string | undefined
   onCancel: () => void
-  onDone: (message: string) => void
+  onDone: (spec: ToastSpec) => void
 }) {
   const { me } = useSession()
   const statuses = useStatuses()
@@ -46,12 +47,12 @@ export function StatusForm({
           if (denied) return alert.fail(denied)
           void writes
             .saveStatus(held.id, { name, pauses_clock: pauses, needs_reason: reason })
-            .then((failed) => (failed ? alert.fail(failed) : onDone(`${name} saved`)))
+            .then((failed) => (failed ? alert.fail(failed) : onDone({ title: 'Status saved', rec: name })))
           return
         }
         const refused = saveStatus(me, name, colour, statusKey)
         if (refused) return alert.fail(refused)
-        onDone(statusKey ? `${name} saved` : `${name} added`)
+        onDone({ title: statusKey ? 'Status saved' : 'Status added', rec: name })
       }}
     >
       <FormAlert alert={alert} bottom={14} />

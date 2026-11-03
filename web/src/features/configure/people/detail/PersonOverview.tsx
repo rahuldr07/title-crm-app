@@ -20,13 +20,7 @@ import { PersonLevelCard } from './PersonLevelCard'
 import { CONTACT_WITHHELD, contactRows, emergencyView } from './personDetail'
 import { Inline, Note } from '@/shared/ui/Layout'
 
-const TINT: Record<string, string> = {
-  v: 'var(--oksoft)',
-  d: 'var(--badtint)',
-  r: 'var(--warntint)',
-  b: 'var(--brandsoft)',
-  n: 'var(--tint)',
-}
+const STANDING_TONE = { v: 'success', d: 'danger', r: 'warning', b: 'info', n: 'info' } as const
 
 export function PersonOverview({
   person,
@@ -82,14 +76,14 @@ export function PersonOverview({
         />
         <Kpi
           title="Completed"
-          value={<span className="ok">{work.done}</span>}
+          value={<span className="text-ok">{work.done}</span>}
           detail={`${work.pct}% of their day`}
           hint="Their day, stage by stage"
           onClick={() => onTab('Work')}
         />
         <Kpi
           title="On their desk"
-          value={<span className={work.onDesk ? 'warn' : 'ok'}>{work.onDesk}</span>}
+          value={<span className={work.onDesk ? 'text-warn' : 'text-ok'}>{work.onDesk}</span>}
           tone={work.onDesk ? 'warn' : undefined}
           detail="still to finish"
           hint="What is still open"
@@ -119,31 +113,28 @@ export function PersonOverview({
           </Loading>
         </Card>
       ) : sd && qavg !== null && t ? (
-        <Card padded top={16}>
-          <div
-            className="rw tagged rounded-md py-3 px-4"
-            style={{ background: TINT[sd[1]] ?? 'var(--tint)' }}
-          >
-            <span>
-              <Chip kind={sd[1]}>{sd[0]}</Chip>
-            </span>
-            <span>
-              <b>{sd[2]}</b>
-              <div className="sd">
-                Quality {qavg.toFixed(2)} against a team {averageText(teamAvg)}; inside budget on{' '}
-                {t.onBudget}% of {t.c} stages where peers on the same stages manage {t.expected}%.
-              </div>
-            </span>
-            <span>
+        <>
+          <Banner
+            tone={STANDING_TONE[sd[1]]}
+            title={
+              <>
+                <Chip kind={sd[1]}>{sd[0]}</Chip> {sd[2]}
+              </>
+            }
+            action={
               <Btn variant="outline" size="sm" onClick={() => onTab('Quality')}>
                 The detail
               </Btn>
-            </span>
-          </div>
-        </Card>
+            }
+            top={16}
+          >
+            Quality {qavg.toFixed(2)} against a team {averageText(teamAvg)}; inside budget on {t.onBudget}% of {t.c}{' '}
+            stages where peers on the same stages manage {t.expected}%.
+          </Banner>
+        </>
       ) : null}
 
-      <div className="two mt-4">
+      <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
           <Label>Contact and emergency</Label>
           <DetailList
@@ -154,22 +145,11 @@ export function PersonOverview({
             ])}
           />
           {emergency.kind === 'known' ? (
-            <div
-              className="rw rounded-md py-3 px-3.5 mt-3"
-              style={{ background: 'var(--badtint)' }}
-            >
-              <span className="bad text-lead">
-                ☎
-              </span>
-              <span>
-                <b>
-                  {emergency.emg.n} — {emergency.emg.rel}
-                </b>
-                <div className="sd mono">{emergency.emg.mob}</div>
-                <div className="sd gr">Called first if something happens here.</div>
-              </span>
-              <span />
-            </div>
+            <Banner tone="danger" top={12} title={`${emergency.emg.n} — ${emergency.emg.rel}`}>
+              <span className="font-mono tabular-nums">{emergency.emg.mob}</span>
+              <br />
+              Called first if something happens here.
+            </Banner>
           ) : emergency.kind === 'none' ? (
             <Banner tone="warning" top={12}>
               <b>No emergency contact on record.</b> This is the field nobody misses until the day it
@@ -194,7 +174,7 @@ export function PersonOverview({
         )}
       </div>
 
-      <div className="two mt-4">
+      <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
           <Label>Where they work</Label>
           {person.dep.length ? (
@@ -207,7 +187,7 @@ export function PersonOverview({
                     <b>{stageName(d)}</b>
                   </span>
                   <Meter value={st.done + st.pend} max={Math.max(1, work.given)} />
-                  <span className="mono gr text-right">
+                  <span className="font-mono tabular-nums text-right">
                     {st.done + st.pend} today
                     {dept?.staff ? ` · 1 of ${dept.staff.length}` : ''}
                   </span>
@@ -236,10 +216,10 @@ export function PersonOverview({
         <Card padded>
           <Label>Capacity</Label>
           <Inline align="baseline" gap={8} className="mt-2 mb-2.5 mx-0">
-            <b className="mono text-display">
+            <b className="font-mono tabular-nums text-display">
               {work.load}
             </b>
-            <span className="gr">of {work.cap} today</span>
+            <span>of {work.cap} today</span>
           </Inline>
           <Meter
             value={work.load}

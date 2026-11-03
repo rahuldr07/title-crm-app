@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
+import { useGo } from '@/shared/hooks/useGo'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -23,9 +23,9 @@ function Company() {
 
   const search = useSearch({ from: '/company' })
 
-  const [tab, setTab] = useState<string>(() =>
-    search.tab && COTABS.includes(search.tab) ? search.tab : COTABS[0],
-  )
+  const go = useGo()
+  const tab = search.tab && COTABS.includes(search.tab) ? search.tab : COTABS[0]
+  const setTab = (next: string) => go({ to: '/company', search: { tab: next } })
 
   return (
     <>
@@ -51,7 +51,7 @@ function Company() {
 
         {tab === 'Workflow' ? <WorkflowTab /> : null}
 
-        {tab === 'Turnaround & SLA' ? <SlaTab initialSub={search.sub} /> : null}
+        {tab === 'Turnaround & SLA' ? <SlaTab sub={search.sub} onSub={(s) => go({ to: '/company', search: { tab, sub: s } })} /> : null}
 
         {tab === 'Payroll' ? <PayrollTab /> : null}
       </Tabs>

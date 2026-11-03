@@ -9,8 +9,9 @@ import { staffRefusal } from '@/domain/people/staffBook'
 import { IMPORT_COLUMNS, importProblems, importSummary, mayCommit } from '@/domain/people/importReport'
 import type { WireImportReport } from '@/domain/people/staff.api'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
-export function StaffImport({ onCancel, onDone }: { onCancel: () => void; onDone: (message: string) => void }) {
+export function StaffImport({ onCancel, onDone }: { onCancel: () => void; onDone: (spec: ToastSpec) => void }) {
   const writes = useStaffWrites()
   const pending = useStaffWritesPending()
   const [csv, setCsv] = useState('')
@@ -30,7 +31,7 @@ export function StaffImport({ onCancel, onDone }: { onCancel: () => void; onDone
     const { error, value } = await writes.importCsv(csv, false)
     if (error || !value) return setFault(error ?? 'The server could not add them.')
     setReport(value)
-    if (value.errors === 0) onDone(importSummary(value))
+    if (value.errors === 0) onDone({ title: 'Staff imported', text: importSummary(value) })
   }
 
   return (

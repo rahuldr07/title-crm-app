@@ -3,13 +3,14 @@ import { useStageName } from '@/domain/company/naming'
 import { removeStaff, useStaff, findPerson } from '@/domain/people/roster'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
 export function useStaffRemoval() {
   const staff = useStaff()
   const { me } = useSession()
   const stageName = useStageName()
   const ask = useConfirm()
-  return (id: string, onDone: (message: string) => void) => {
+  return (id: string, onDone: (spec: ToastSpec) => void) => {
     const s = findPerson(staff, id)
     if (!s) return
     ask({
@@ -26,7 +27,7 @@ export function useStaffRemoval() {
       onConfirm: () => {
         const refused = removeStaff(me, id)
         if (refused) throw new Refusal(refused)
-        onDone(`${s.n} removed`)
+        onDone({ title: 'Staff removed', rec: s.n })
       },
     })
   }

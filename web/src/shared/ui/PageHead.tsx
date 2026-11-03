@@ -43,11 +43,9 @@ export function SectionHead({ children, id }: { children: ReactNode; id?: string
 
 export function SecHead({ sub, actions }: { sub: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="ch" style={{ border: 'none', padding: '2px 0 15px', alignItems: 'flex-start' }}>
-      <div className="gr" style={{ fontSize: 'var(--t-small)', maxWidth: '70ch' }}>
-        {sub}
-      </div>
-      {actions ? <div className="r">{actions}</div> : null}
+    <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
+      <div className="max-w-[70ch] text-small">{sub}</div>
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   )
 }
@@ -62,16 +60,12 @@ export function EmbedHead({
   actions?: ReactNode
 }) {
   return (
-    <div className="ch" style={{ border: 'none', padding: '2px 0 14px' }}>
+    <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5">
       <div>
-        <h2 style={{ margin: 0, fontSize: 'var(--t-h3)' }}>{title}</h2>
-        {sub ? (
-          <div className="gr" style={{ fontSize: 'var(--t-small)', marginTop: 3 }}>
-            {sub}
-          </div>
-        ) : null}
+        <h2 className="m-0 text-h3">{title}</h2>
+        {sub ? <div className="mt-1 text-small">{sub}</div> : null}
       </div>
-      {actions ? <div className="r">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   )
 }

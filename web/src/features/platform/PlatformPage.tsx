@@ -4,7 +4,8 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Controls'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
-import { Banner } from '@/shared/ui/Banner'
+import { Fault } from '@/shared/ui/Fault'
+import { Field, Fields } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
 import { AppError } from '@/shared/lib/errors'
@@ -13,16 +14,6 @@ import { istInstant } from '@/domain/auth/security'
 import { provisionProblem } from '@/domain/platform/provision'
 
 const sentence = (e: unknown, fallback: string) => (e instanceof AppError ? e.message : fallback)
-
-function Alert({ text }: { text: string | null }) {
-  return text ? (
-    <div role="alert">
-      <Banner tone="danger" margin="0 0 12px">
-        {text}
-      </Banner>
-    </div>
-  ) : null
-}
 
 function SignIn({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState('')
@@ -45,7 +36,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
     <>
       <PageHead title="Platform console" sub="Platform staff only, with a passkey" />
       <Card padded>
-        <Alert text={fault} />
+        <Fault text={fault} />
         {passkeyUnavailable() ? <Note>This browser cannot use passkeys, so it cannot sign in here.</Note> : null}
         <form
           noValidate
@@ -54,7 +45,11 @@ function SignIn({ onDone }: { onDone: () => void }) {
             void go()
           }}
         >
-          <Input label="Platform email" type="email" autoComplete="username webauthn" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Fields>
+            <Field label="Platform email">
+              <Input field type="email" autoComplete="username webauthn" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </Field>
+          </Fields>
           <div className="pt-3">
             <Btn submit busy={busy} disabled={passkeyUnavailable()} why="This browser cannot use passkeys.">
               {busy ? 'Waiting for your passkey…' : 'Sign in with a passkey'}
@@ -91,7 +86,7 @@ function Provision({ onDone }: { onDone: () => void }) {
   return (
     <Card top={16} padded>
       <CardHead title="Provision a company" />
-      <Alert text={fault} />
+      <Fault text={fault} />
       <form
         noValidate
         onSubmit={(e) => {
@@ -99,12 +94,20 @@ function Provision({ onDone }: { onDone: () => void }) {
           void submit()
         }}
       >
-        <div className="flex gap-3 flex-wrap">
-          <Input label="Company name" value={form.name} onChange={set('name')} />
-          <Input label="Company address name (slug)" mono value={form.slug} onChange={set('slug')} />
-          <Input label="First admin's name" value={form.admin_name} onChange={set('admin_name')} />
-          <Input label="First admin's email" type="email" value={form.admin_email} onChange={set('admin_email')} />
-        </div>
+        <Fields>
+          <Field label="Company name">
+            <Input field value={form.name} onChange={set('name')} />
+          </Field>
+          <Field label="Company address name (slug)">
+            <Input field mono value={form.slug} onChange={set('slug')} />
+          </Field>
+          <Field label="First admin's name">
+            <Input field value={form.admin_name} onChange={set('admin_name')} />
+          </Field>
+          <Field label="First admin's email">
+            <Input field type="email" value={form.admin_email} onChange={set('admin_email')} />
+          </Field>
+        </Fields>
         <div className="pt-3">
           <Btn submit busy={busy}>
             {busy ? 'Provisioning…' : 'Provision company'}

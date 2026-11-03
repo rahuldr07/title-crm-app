@@ -75,14 +75,7 @@ export function ClientsTab() {
           <>
             <Field
               layout="wrap"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                minHeight: 24,
-                fontSize: 'var(--t-small)',
-                color: 'var(--gr)',
-              }}
+              className="flex min-h-6 items-center gap-2 text-small"
               label={<>{' '}Show inactive</>}
             >
               <Checkbox field checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />
@@ -91,7 +84,7 @@ export function ClientsTab() {
               variant="outline"
               onClick={() => {
                 const out = exportClients()
-                toast(`${out.name} — ${out.rows.length - 1} clients`)
+                toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} clients` })
               }}
             >
               Export

@@ -13,7 +13,8 @@ import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Field, Fields } from '@/shared/ui/Form'
-import { Checkbox, Input } from '@/shared/ui/Controls'
+import { Input, Switch } from '@/shared/ui/Controls'
+import { List, ListItem } from '@/shared/ui/List'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { ServerPayrollSettings } from './ServerPayrollSettings'
@@ -58,7 +59,7 @@ function Num({
           onBlur={(e) => refuse(setPayCfg(me, k, e.target.value))}
         />
         {suffix ? (
-          <span className="gr text-small">
+          <span className="text-small">
             {suffix}
           </span>
         ) : null}
@@ -109,14 +110,12 @@ function PayrollSettings() {
   return (
     <>
       <Fault text={fault} />
-      <div className="ch border-none pt-0.5 pb-4 px-0 items-start">
-        <div className="gr text-small max-w-[70ch]">
-          One set of rules, applied to every payslip. Change a number here and the whole register
-          moves — nothing is stored per person except the CTC.
-        </div>
-      </div>
+      <Note bottom={16}>
+        One set of rules, applied to every payslip. Change a number here and the whole register
+        moves — nothing is stored per person except the CTC.
+      </Note>
 
-      <div className="two">
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
         <div>
           <Card padded>
             <Label>Salary structure</Label>
@@ -204,38 +203,25 @@ function PayrollSettings() {
             </Fields>
           </Card>
 
-          <Field
-            layout="wrap"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              fontSize: 'var(--t-body)',
-              padding: '11px 13px',
-              border: '1px solid var(--hair)',
-              borderRadius: 'var(--r-md)',
-              marginTop: 12,
-            }}
-            label={
-              <span>
-                <b>Contribute PF on the full basic</b>
-                <div className="sd gr">
-                  Rather than capping at the {inr(pay.pfWageCeiling)} wage. More generous, and more
-                  expensive — {inr(t.erpf)} becomes roughly {inr(pfOnFull)} a month.
-                </div>
-              </span>
-            }
-          >
-            <Checkbox
-              field
-              checked={pay.pfOnFullBasic}
-              onChange={(e) => refuse(setPayCfg(me, 'pfOnFullBasic', e.target.checked))}
-            />
-          </Field>
+          <div className="mt-3">
+            <List>
+              <ListItem
+                title="Contribute PF on the full basic"
+                detail={`Rather than capping at the ${inr(pay.pfWageCeiling)} wage. More generous, and more expensive — ${inr(t.erpf)} becomes roughly ${inr(pfOnFull)} a month.`}
+                right={
+                  <Switch
+                    label="Contribute PF on the full basic"
+                    checked={pay.pfOnFullBasic}
+                    onChange={(on) => refuse(setPayCfg(me, 'pfOnFullBasic', on))}
+                  />
+                }
+              />
+            </List>
+          </div>
         </div>
       </div>
 
-      <div className="two mt-4">
+      <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
           <Label>Where the state levy applies</Label>
           <Fields>
@@ -263,7 +249,7 @@ function PayrollSettings() {
         <Card padded>
           <Label>What the current settings produce</Label>
           {produced.map(([label, value]) => (
-            <DetailRow key={label} label={label} value={<b className="mono">{inr(value)}</b>} />
+            <DetailRow key={label} label={label} value={<b className="font-mono tabular-nums">{inr(value)}</b>} />
           ))}
           <Note top={12}>
             Recomputed as you change the settings above, across all {t.list.length} people. If a

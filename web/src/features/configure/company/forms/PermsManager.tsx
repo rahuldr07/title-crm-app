@@ -6,7 +6,8 @@ import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input } from '@/shared/ui/Controls'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { isDuplicateName } from '@/shared/lib/forms'
 import { removePerm, savePerm, usePerms, useRoles } from '@/domain/auth/roles'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -27,7 +28,7 @@ export function PermsManager({
   view: PermView
   onView: (v: PermView) => void
   onClose: () => void
-  onDone: (message: string) => void
+  onDone: (spec: ToastSpec) => void
 }) {
   const { me } = useSession()
   const perms = usePerms()
@@ -45,28 +46,31 @@ export function PermsManager({
         happening. You can reword a built-in one you hold yourself, and any of your own, and add
         your own on top. Your own are descriptive: nothing in the product checks them.
       </Note>
-      <Rows>
+      <List>
         {perms.map((p) => {
           const held = usage(p.k)
           const locked = rewordRefusal(me, p.k)
           return (
-            <div className="rw grid-cols-[1fr_auto]" key={p.k}>
-              <span>
-                <b>{p.n}</b>
-                {p.sys ? <Chip kind="n">Built in</Chip> : <Chip kind="b">Yours</Chip>}
-                {p.never ? <Chip kind="d">Never granted</Chip> : null}
-                <div className="sd">{held.length ? `Held by ${held.join(', ')}` : 'Held by nobody'}</div>
-                {locked ? <div className="sd">{locked}</div> : null}
-              </span>
-              <span>
-                <Btn variant="outline" size="sm" {...blockedBy(locked)} onClick={() => onView({ at: 'edit', k: p.k })}>
-                  Edit
-                </Btn>
-              </span>
-            </div>
+            <ListItem
+              key={p.k}
+              title={
+                <>
+                  {p.n} {p.sys ? <Chip kind="n">Built in</Chip> : <Chip kind="b">Yours</Chip>}{' '}
+                  {p.never ? <Chip kind="d">Never granted</Chip> : null}
+                </>
+              }
+              detail={held.length ? `Held by ${held.join(', ')}` : 'Held by nobody'}
+              right={
+                <div className="grid max-w-56 justify-items-end gap-1">
+                  <Btn variant="outline" size="sm" {...blockedBy(locked)} onClick={() => onView({ at: 'edit', k: p.k })}>
+                    Edit
+                  </Btn>
+                </div>
+              }
+            />
           )
         })}
-      </Rows>
+      </List>
       <FormActions>
         <Btn variant="outline" onClick={onClose}>
           Close
@@ -84,7 +88,7 @@ function EditPerm({
 }: {
   k?: string | undefined
   onView: (v: PermView) => void
-  onDone: (message: string) => void
+  onDone: (spec: ToastSpec) => void
 }) {
   const { me } = useSession()
   const ask = useConfirm()
@@ -105,7 +109,7 @@ function EditPerm({
         const refused = savePerm(me, n, k)
         if (refused) return alert.fail(refused)
         onView({ at: 'list' })
-        onDone(k ? `“${n}” saved` : `“${n}” added`)
+        onDone({ title: k ? 'Permission saved' : 'Permission added', rec: n })
       }}
     >
       <FormAlert alert={alert} bottom={14} />
@@ -180,7 +184,7 @@ function EditPerm({
                   const refused = removePerm(me, k)
                   if (refused) throw new Refusal(refused)
                   onView({ at: 'list' })
-                  onDone(`“${p?.n ?? ''}” removed`)
+                  onDone({ title: 'Permission removed', rec: p?.n ?? '' })
                 },
               })
             }

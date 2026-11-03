@@ -13,6 +13,7 @@ import { removeDept, saveDept, useDepartments } from '@/domain/company/departmen
 import { useStaff } from '@/domain/people/roster'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { deptSchema } from './deptSchema'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
 export function DeptForm({
   id,
@@ -22,7 +23,7 @@ export function DeptForm({
 }: {
   id?: string | undefined
   onCancel: () => void
-  onDone: (message: string) => void
+  onDone: (spec: ToastSpec) => void
   onRemove: (id: string) => void
 }) {
   const depts = useDepartments()
@@ -49,7 +50,7 @@ export function DeptForm({
       onSubmit={({ n, desc, auto, pair }) => {
         const refused = saveDept(me, { n, desc, auto, pair: pair || null, qc: !!pair }, id)
         if (refused) return alert.fail(refused)
-        onDone(id ? `${n} saved` : `${n} added`)
+        onDone({ title: id ? 'Department saved' : 'Department added', rec: n })
       }}
     >
       <FormAlert alert={alert} bottom={14} />
@@ -130,7 +131,7 @@ export function useDeptRemoval() {
   const { dwork } = useLiveWork()
   const stageName = useStageName()
   const ask = useConfirm()
-  return (id: string, onDone: (message: string) => void) => {
+  return (id: string, onDone: (spec: ToastSpec) => void) => {
     const d = depts.find((x) => x.id === id)
     if (!d) return
     const people = staff.filter((s) => s.dep.includes(d.n))
@@ -147,7 +148,7 @@ export function useDeptRemoval() {
       onConfirm: () => {
         const refused = removeDept(me, id)
         if (refused) throw new Refusal(refused)
-        onDone(`${stageName(d.n)} removed`)
+        onDone({ title: 'Department removed', rec: stageName(d.n) })
       },
     })
   }

@@ -1,12 +1,13 @@
 import { useStageName } from '@/domain/company/naming'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
+import { Avatar } from '@/shared/ui/Avatar'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { AVAIL } from '@/data/people'
 import type { Person } from '@/data/types'
 import type { standing } from '@/domain/quality/quality'
-import { initials, labelOf } from '@/shared/lib/format'
+import { labelOf } from '@/shared/lib/format'
 import { roleName } from '@/domain/auth/permissions'
 import { Inline } from '@/shared/ui/Layout'
 
@@ -30,11 +31,9 @@ export function PersonHead({
   const stageName = useStageName()
   return (
     <Card padded>
-      <div className="ch border-none p-0">
+      <div className="flex flex-wrap items-center gap-3">
         <Inline gap={14} className="min-w-0">
-          <span className="ava w-13 h-13 text-h3">
-            {initials(person.n)}
-          </span>
+          <Avatar name={person.n} style={{ width: 52, height: 52, fontSize: 'var(--t-h3)' }} />
           <div className="min-w-0">
             <Inline wrap gap={9}>
               <h2 className="m-0 text-h2">{person.n}</h2>
@@ -49,16 +48,16 @@ export function PersonHead({
               {sd ? <Chip kind={sd[1]}>{sd[0]}</Chip> : null}
               {isMe ? <Chip kind="b">You</Chip> : null}
             </Inline>
-            <div className="gr text-small mt-1">
+            <div className="text-small mt-1">
               {person.dep.length ? (
                 person.dep.map(stageName).join(' · ')
               ) : (
-                <span className="warn">in no department — cannot be assigned anything</span>
+                <span className="text-warn">in no department — cannot be assigned anything</span>
               )}
               {person.e ? (
                 <>
                   {' · '}
-                  <span className="mono wrap-anywhere">
+                  <span className="font-mono tabular-nums wrap-anywhere">
                     {person.e}
                   </span>
                 </>
@@ -66,13 +65,13 @@ export function PersonHead({
               {person.mob ? (
                 <>
                   {' · '}
-                  <span className="mono">{person.mob}</span>
+                  <span className="font-mono tabular-nums">{person.mob}</span>
                 </>
               ) : null}
             </div>
           </div>
         </Inline>
-        <div className="r">
+        <div className="ml-auto flex items-center gap-2">
           {onEdit ? (
             <Btn variant="outline" onClick={onEdit}>
               Edit details

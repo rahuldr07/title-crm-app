@@ -39,21 +39,21 @@ function Integrations() {
     <>
       <PageHead title="Integrations" sub="Connect what you already run. Everything is optional." />
 
-      <div className="kpis grid-cols-[repeat(auto-fit,minmax(250px,1fr))]">
+      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(250px,1fr))]">
         {CONNECTORS.map((c) => (
-          <Card padded key={c.k}>
+          <Card padded key={c.k} className="flex flex-col">
             <Inline gap={10} className="mb-2">
               <ConnectorIcon>{c.icon}</ConnectorIcon>
               <b className="text-lead">{c.n}</b>
               {c.connected ? <Chip kind="v">Connected</Chip> : null}
             </Inline>
-            <p className="gr text-small min-h-9.5 leading-[1.55]">
+            <p className="flex-1 text-small leading-[1.55]">
               {c.d}
             </p>
             <Btn
               size="sm"
               variant={c.connected ? 'outline' : 'primary'}
-              className="mt-2.5"
+              className="mt-2.5 self-start"
               onClick={() => notBuilt(`${VERB[c.cta] ?? 'Connecting'} ${c.n}`, c.needs, exportConnectors)}
             >
               {c.cta}
@@ -64,7 +64,6 @@ function Integrations() {
 
       <Banner
         tone="info"
-       
         title="The Titleflow connection is optional, both ways"
         top={18}
       >

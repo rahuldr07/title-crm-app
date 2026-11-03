@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { US_STATES } from '@/data/catalog'
 
@@ -36,8 +37,9 @@ function Onboarding() {
         sub="A separate workspace. Staff, orders, clients, counties and quality data are private to it."
       />
 
-      <Card padded>
+      <Card>
         <CardHead title="The company" />
+        <CardBody>
         <Fields>
           <Field label="Company name">
             <Input
@@ -66,24 +68,22 @@ function Onboarding() {
         <div className="mt-4">
           <Btn disabled why="A workspace is created on the server, which is not connected yet.">Create the workspace</Btn>
         </div>
+        </CardBody>
       </Card>
 
       <Card top={16}>
         <CardHead title="What happens next" />
-        <Rows>
+        <List bare>
           {STEPS.map(([title, detail], i) => (
-            <div className="rw" key={title}>
-              <span className="stepn">
-                <span className={`sn${i === 0 ? ' now' : ''}`}>{i + 1}</span>
-              </span>
-              <span>
-                <b>{title}</b>
-                <div className="sd">{detail}</div>
-              </span>
-              <span />
-            </div>
+            <ListItem
+              key={title}
+              icon={<Chip kind={i === 0 ? 'b' : 'n'} plain>{i + 1}</Chip>}
+              title={title}
+              detail={detail}
+              right={i === 0 ? <Chip kind="b">Now</Chip> : null}
+            />
           ))}
-        </Rows>
+        </List>
       </Card>
     </>
   )

@@ -15,8 +15,9 @@ import { departmentIds, useStaffWrites, useStaffWritesPending } from '@/domain/p
 import { staffRefusal, useStaffBook } from '@/domain/people/staffBook'
 import { departmentsToSend, serverStaffSchema, staffBodyFrom } from './serverStaffSchema'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
-export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefined; onCancel: () => void; onDone: (message: string) => void }) {
+export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefined; onCancel: () => void; onDone: (spec: ToastSpec) => void }) {
   const staff = useStaff()
   const book = useStaffBook()
   const writes = useStaffWrites()
@@ -53,7 +54,7 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
         const body = staffBodyFrom(v, departmentsToSend(readable, rec?.dep ?? [], v.dep, departmentIds))
         void (id ? writes.change(id, body) : writes.add(body)).then(({ error }) => {
           if (error) return alert.fail(error)
-          onDone(id ? `${v.name} saved` : `${v.name} added`)
+          onDone({ title: id ? 'Staff saved' : 'Staff added', rec: v.name })
         })
       }}
     >
