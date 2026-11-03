@@ -1,0 +1,661 @@
+<meta charset="utf-8">
+<title>Orders Grid Preview</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one working surface — page head, a single framed grid (toolbar · table · footer), a floating ink bar for bulk actions */
+:root {
+  --bg: #f4f7fb; --fg: #142236; --soft: #3d4b61; --card: #ffffff; --muted: #f1f4f9; --sunk: #e9eef5; --line: #e3e8f0; --line-strong: #cbd5e3;
+  --primary: #1f4e8c; --primary-fg: #ffffff; --accent: #e7eef8; --accent-fg: #173c6a; --ring: #2f6bc4;
+  --ok: #0f6b45; --ok-fill: #ddf1e5; --warn: #8f3f07; --warn-fill: #fdebd8; --bad: #a3221a; --bad-fill: #f9e1dd;
+  --info: #075985; --info-fill: #dcf0fa; --brand-fill: #e1e9f6; --violet: #4b3a99; --violet-fill: #e9e5f8;
+  --row-hover: #f6f9fd; --row-sel: #edf3fc; --sel-edge: #1f4e8c;
+  --ink: #0e1a2d; --ink-fg: #f2f6fc; --ink-meta: #b4c1d6; --ink-line: rgb(255 255 255 / .14);
+  --shadow-xs: 0 1px 2px rgb(20 34 54 / .05); --shadow: 0 1px 3px rgb(20 34 54 / .06), 0 8px 24px -12px rgb(20 34 54 / .12);
+  --shadow-lg: 0 16px 40px -8px rgb(20 34 54 / .24), 0 2px 6px rgb(20 34 54 / .08);
+  --sans: "Manrope", "Segoe UI", Arial, sans-serif; --mono: "IBM Plex Mono", "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #080e19; --fg: #e3e9f3; --soft: #b9c4d6; --card: #0f1828; --muted: #131e31; --sunk: #17233a; --line: #1f2c44; --line-strong: #2e3d5a;
+  --primary: #86aceb; --primary-fg: #0a1a33; --accent: #172a4a; --accent-fg: #d5e2f8; --ring: #86aceb;
+  --ok: #7fd3a5; --ok-fill: #12301f; --warn: #f7bd78; --warn-fill: #35240f; --bad: #ff9a8b; --bad-fill: #3a1b17;
+  --info: #8ccdf5; --info-fill: #0d2a3f; --brand-fill: #172947; --violet: #c3b6f7; --violet-fill: #241d47;
+  --row-hover: #121d30; --row-sel: #15253f; --sel-edge: #86aceb;
+  --ink: #e9eff8; --ink-fg: #0e1a2d; --ink-meta: #3d4b61; --ink-line: rgb(14 26 45 / .14);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / .4); --shadow: 0 1px 3px rgb(0 0 0 / .4); --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / .7); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #080e19; --fg: #e3e9f3; --soft: #b9c4d6; --card: #0f1828; --muted: #131e31; --sunk: #17233a; --line: #1f2c44; --line-strong: #2e3d5a;
+  --primary: #86aceb; --primary-fg: #0a1a33; --accent: #172a4a; --accent-fg: #d5e2f8; --ring: #86aceb;
+  --ok: #7fd3a5; --ok-fill: #12301f; --warn: #f7bd78; --warn-fill: #35240f; --bad: #ff9a8b; --bad-fill: #3a1b17;
+  --info: #8ccdf5; --info-fill: #0d2a3f; --brand-fill: #172947; --violet: #c3b6f7; --violet-fill: #241d47;
+  --row-hover: #121d30; --row-sel: #15253f; --sel-edge: #86aceb;
+  --ink: #e9eff8; --ink-fg: #0e1a2d; --ink-meta: #3d4b61; --ink-line: rgb(14 26 45 / .14);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / .4); --shadow: 0 1px 3px rgb(0 0 0 / .4); --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / .7); color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased }
+.wrap { max-width: 1510px; margin: 0 auto; padding-block: 28px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums }
+button, input, select { font: inherit; color: inherit }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }
+svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px }
+.crumb { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--soft) }
+h1 { font-size: 26px; line-height: 1.15; margin: 4px 0 0; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap }
+h1 .count { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--soft) }
+.kpis { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px }
+.kpi { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 600; box-shadow: var(--shadow-xs); cursor: pointer }
+.kpi b { font-family: var(--mono); font-size: 13px }
+.kpi .dot { width: 8px; height: 8px; border-radius: 50% }
+.actions { display: flex; gap: 8px; flex-wrap: wrap }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); cursor: pointer; font-weight: 700; font-size: 13px; white-space: nowrap; box-shadow: var(--shadow-xs); transition: background .12s, border-color .12s }
+.btn:hover { background: var(--muted) }
+.btn:disabled { opacity: .45; cursor: default }
+.btn.primary { background: var(--primary); color: var(--primary-fg); border-color: transparent }
+.btn.primary:hover { filter: brightness(1.08) }
+.btn.icon { width: 36px; padding: 0 }
+.btn.sm { height: 30px; padding: 0 10px; border-radius: 8px; font-size: 12px }
+.btn.sm.icon { width: 30px; padding: 0 }
+.btn[aria-pressed="true"], .btn[aria-expanded="true"] { background: var(--accent); color: var(--accent-fg); border-color: transparent }
+
+.frame { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); min-width: 0; overflow: hidden; display: flex; flex-direction: column }
+.tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none }
+.tab { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border: 0; background: none; cursor: pointer; font-weight: 700; font-size: 13px; color: var(--soft); white-space: nowrap }
+.tab .n { font-family: var(--mono); font-size: 11px; font-weight: 600; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--muted); display: inline-grid; place-items: center; color: var(--fg) }
+.tab[aria-selected="true"] { color: var(--fg) }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--primary) }
+.tab[aria-selected="true"] .n { background: var(--primary); color: var(--primary-fg) }
+.tab.alert .n { background: var(--bad-fill); color: var(--bad) }
+.tab.alert[aria-selected="true"] .n { background: var(--bad); color: var(--card) }
+
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px }
+.search { position: relative; flex: 1 1 260px; min-width: 0 }
+.search svg { position: absolute; left: 11px; top: 10px; color: var(--soft) }
+.search input { width: 100%; height: 36px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); padding: 0 40px 0 34px }
+.search input:focus { border-color: var(--ring); outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent) }
+.search .k { position: absolute; right: 9px; top: 8px }
+.kbd { font-family: var(--mono); font-size: 11px; line-height: 18px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; background: var(--card); color: var(--soft) }
+.facet { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 12px; border-radius: 10px; border: 1px dashed var(--line-strong); background: var(--card); cursor: pointer; font-weight: 700; font-size: 13px; white-space: nowrap }
+.facet.on { border-style: solid; border-color: transparent; background: var(--accent); color: var(--accent-fg) }
+.facet .v { font-weight: 600 }
+.sep { width: 1px; height: 22px; background: var(--line); margin: 0 2px }
+.grow { flex: 1 }
+.clearf { border: 0; background: none; color: var(--primary); font-weight: 700; cursor: pointer; font-size: 13px; padding: 0 4px }
+
+.pop { position: fixed; z-index: 60; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 6px; min-width: 220px; max-height: 360px; overflow: auto }
+.pop .ttl { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); padding: 8px 10px 4px }
+.opt { display: flex; gap: 10px; align-items: center; width: 100%; padding: 7px 10px; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600; border: 0; background: none; text-align: left }
+.opt:hover, .opt:focus-visible { background: var(--muted); outline: none }
+.opt .r { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--soft) }
+.opt[aria-checked="true"] .r { color: var(--fg) }
+.pop hr { border: 0; border-top: 1px solid var(--line); margin: 5px 0 }
+
+.box { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--line-strong); background: var(--card); display: inline-grid; place-items: center; flex: none; cursor: pointer; transition: background .1s, border-color .1s }
+.box svg { width: 12px; height: 12px; stroke: var(--primary-fg); stroke-width: 3; opacity: 0 }
+.box.on, .box.mix { background: var(--primary); border-color: var(--primary) }
+.box.on svg { opacity: 1 }
+.box.mix::after { content: ""; width: 8px; height: 2px; border-radius: 1px; background: var(--primary-fg) }
+
+.selall { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px 12px; font-size: 13px; background: var(--brand-fill); border-top: 1px solid var(--line) }
+.linkbtn { border: 0; background: none; color: var(--primary); font-weight: 800; cursor: pointer; padding: 0 }
+
+.scroll { overflow: auto; max-height: 600px; position: relative; overscroll-behavior: contain; border-top: 1px solid var(--line) }
+table { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13px }
+th, td { padding: 0 12px; height: var(--rowh, 44px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--card); text-align: left; border-bottom: 1px solid var(--line) }
+thead th { position: sticky; top: 0; z-index: 3; background: var(--muted); height: 38px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--soft); user-select: none; border-bottom: 1px solid var(--line-strong) }
+thead th .th { display: flex; align-items: center; gap: 4px; min-width: 0; height: 100% }
+thead th .lab { overflow: hidden; text-overflow: ellipsis; cursor: pointer }
+thead th .lab:hover { color: var(--fg) }
+thead th[aria-sort="ascending"], thead th[aria-sort="descending"] { color: var(--fg) }
+.sorti { display: inline-flex; align-items: center; gap: 1px; color: var(--primary); font-family: var(--mono); font-size: 10px }
+.sorti svg { width: 12px; height: 12px; stroke-width: 2.4 }
+.hmenu { margin-left: auto; width: 22px; height: 22px; border-radius: 6px; border: 0; background: none; display: inline-grid; place-items: center; cursor: pointer; opacity: 0; color: var(--soft) }
+th:hover .hmenu, .hmenu:focus-visible, .hmenu[aria-expanded="true"] { opacity: 1 }
+.hmenu:hover { background: var(--sunk) }
+.num .th { justify-content: flex-end }
+.num .hmenu { margin-left: 0; order: -1 }
+.grip { position: absolute; top: 0; right: 0; width: 10px; height: 100%; cursor: col-resize; z-index: 4; touch-action: none }
+.grip::after { content: ""; position: absolute; right: 0; top: 9px; bottom: 9px; width: 1px; background: var(--line-strong) }
+th:hover .grip::after { background: var(--soft) }
+.grip:hover::after, .grip.on::after { top: 0; bottom: 0; width: 2px; background: var(--primary) }
+body.resizing, body.resizing * { cursor: col-resize !important; user-select: none }
+.pin { position: sticky; z-index: 2 }
+thead .pin { z-index: 5 }
+.scrolled .pin-edge { box-shadow: 10px 0 12px -10px rgb(10 22 44 / .28) }
+.num { text-align: right }
+tbody tr { cursor: default }
+tbody tr:hover td { background: var(--row-hover) }
+tbody tr.on td { background: var(--row-sel) }
+tbody tr td:first-child { box-shadow: inset 3px 0 0 transparent }
+tbody tr.on td:first-child { box-shadow: inset 3px 0 0 var(--sel-edge) }
+tbody tr.focus td { box-shadow: inset 0 1px 0 var(--ring), inset 0 -1px 0 var(--ring) }
+tbody tr.focus td:first-child { box-shadow: inset 3px 0 0 var(--sel-edge), inset 0 1px 0 var(--ring), inset 0 -1px 0 var(--ring) }
+tbody tr.focus td:last-child { box-shadow: inset -1px 0 0 var(--ring), inset 0 1px 0 var(--ring), inset 0 -1px 0 var(--ring) }
+td.cbx, th.cbx { padding: 0 0 0 16px; text-align: left }
+tr.group td { background: var(--bg); height: 40px; cursor: pointer; border-bottom: 1px solid var(--line-strong) }
+tr.group .gl { display: inline-flex; align-items: center; gap: 10px; font-weight: 800 }
+tr.group .gl svg { transition: transform .15s }
+tr.group.shut .gl svg { transform: rotate(-90deg) }
+tr.group .gs { display: inline-flex; gap: 14px; margin-left: 16px; font-size: 12px; font-weight: 600; color: var(--soft) }
+tr.group .gs b { font-family: var(--mono); color: var(--fg); font-weight: 600 }
+
+.oid { color: var(--primary); font-weight: 700; text-decoration: none; cursor: pointer; border: 0; background: none; padding: 0; font-family: var(--mono); font-size: 13px }
+.oid:hover { text-decoration: underline; text-underline-offset: 3px }
+.code { font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: var(--muted); border: 1px solid var(--line); margin-right: 8px }
+.cl { display: inline-flex; align-items: center; min-width: 0 }
+.cl span:last-child { overflow: hidden; text-overflow: ellipsis }
+.stg { display: inline-flex; flex-direction: column; gap: 5px; vertical-align: middle; min-width: 0 }
+.stg .name { font-weight: 700; font-size: 13px; line-height: 1; display: inline-flex; align-items: center; gap: 6px }
+.stg .track { display: flex; gap: 3px }
+.stg .track i { width: 16px; height: 4px; border-radius: 2px; background: var(--sunk) }
+.stg .track i.done { background: color-mix(in oklab, var(--primary) 55%, var(--sunk)) }
+.stg .track i.now { background: var(--primary) }
+.stg.hold .track i.now { background: var(--warn) }
+.hold-tag { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--warn); background: var(--warn-fill); padding: 1px 5px; border-radius: 4px }
+.compact .stg .track { display: none }
+.who { display: inline-flex; align-items: center; gap: 8px; min-width: 0 }
+.who span:last-child { overflow: hidden; text-overflow: ellipsis }
+.av { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 10px; font-weight: 800; flex: none }
+.av.t0 { background: var(--brand-fill); color: var(--accent-fg) } .av.t1 { background: var(--ok-fill); color: var(--ok) } .av.t2 { background: var(--info-fill); color: var(--info) } .av.t3 { background: var(--violet-fill); color: var(--violet) } .av.t4 { background: var(--warn-fill); color: var(--warn) }
+.assign { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--bad); font-weight: 700; font-size: 13px }
+.assign .av { background: transparent; border: 1.5px dashed var(--bad); color: var(--bad) }
+.assign:hover span:last-child { text-decoration: underline; text-underline-offset: 3px }
+.dt { font-family: var(--mono); font-size: 12.5px }
+.z { font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--soft); margin-left: 4px; letter-spacing: .04em }
+.rel { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 800; margin-left: 8px }
+.rel.bad { background: var(--bad-fill); color: var(--bad) } .rel.warn { background: var(--warn-fill); color: var(--warn) }
+.age { display: inline-flex; align-items: center; gap: 8px }
+.age .bar { width: 40px; height: 4px; border-radius: 2px; background: var(--sunk); overflow: hidden }
+.age .bar i { display: block; height: 100%; background: var(--soft); border-radius: 2px }
+.age .bar i.old { background: var(--warn) }
+.rowact { display: inline-flex; gap: 2px; opacity: 0; transition: opacity .1s }
+tr:hover .rowact, tr.focus .rowact, .rowact:focus-within { opacity: 1 }
+.rowact button { width: 28px; height: 28px; border-radius: 8px; border: 0; background: none; display: inline-grid; place-items: center; cursor: pointer; color: var(--soft) }
+.rowact button:hover { background: var(--sunk); color: var(--fg) }
+
+tfoot td { position: sticky; bottom: 0; z-index: 3; background: var(--muted); border-top: 1px solid var(--line-strong); border-bottom: 0; height: 52px; vertical-align: middle }
+tfoot .pin { z-index: 5 }
+.agg { display: inline-flex; flex-direction: column; gap: 1px; line-height: 1.15; vertical-align: middle }
+.agg b { font-family: var(--mono); font-size: 13px; font-weight: 600 }
+.agg span { font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--soft) }
+.agg b.bad { color: var(--bad) }
+.scope { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--line) }
+.scope.sel { background: var(--primary); color: var(--primary-fg); border-color: transparent }
+
+.status { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft) }
+.status b { color: var(--fg); font-family: var(--mono); font-weight: 600 }
+.pager { display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
+.pager .pg { width: 30px; height: 30px; border-radius: 8px; border: 0; background: none; cursor: pointer; font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--fg) }
+.pager .pg:hover { background: var(--muted) }
+.pager .pg[aria-current="page"] { background: var(--primary); color: var(--primary-fg) }
+.pager .gap { width: 18px; text-align: center }
+.mini { height: 30px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); padding: 0 6px; font-weight: 700; font-size: 12px }
+
+.ink { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 16px; border-radius: 16px; background: var(--ink); color: var(--ink-fg); box-shadow: var(--shadow-lg); max-width: calc(100% - 32px); flex-wrap: wrap }
+.ink .ct { font-weight: 800; font-size: 13px; display: inline-flex; align-items: baseline; gap: 8px; margin-right: 8px }
+.ink .ct .mono { color: var(--ink-meta); font-size: 12px; font-weight: 500 }
+.ink button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: var(--ink-fg); font-weight: 700; font-size: 13px; cursor: pointer }
+.ink button:hover { background: var(--ink-line) }
+.ink .div { width: 1px; height: 20px; background: var(--ink-line); margin: 0 4px }
+@media (prefers-reduced-motion: no-preference) { .ink { animation: rise .18s ease-out } @keyframes rise { from { transform: translate(-50%, 8px); opacity: 0 } } }
+
+.peek { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--card); border-left: 1px solid var(--line); box-shadow: var(--shadow-lg); z-index: 50; display: flex; flex-direction: column; overflow: auto }
+.peek header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 20px 16px; padding-right: max(20px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line) }
+.peek .body { padding: 20px; padding-right: max(20px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px }
+.peek h2 { margin: 2px 0 0; font: 700 20px var(--mono) }
+.peek dl { display: grid; grid-template-columns: 110px 1fr; gap: 10px 12px; margin: 0; font-size: 13px }
+.peek dt { font-weight: 700; color: var(--soft) }
+.peek dd { margin: 0; min-width: 0 }
+.steps { display: grid; gap: 0; margin: 0; padding: 0; list-style: none }
+.steps li { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: center; min-height: 34px; font-size: 13px; position: relative }
+.steps li::before { content: ""; position: absolute; left: 9px; top: 22px; bottom: -12px; width: 2px; background: var(--line) }
+.steps li:last-child::before { display: none }
+.steps .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--card); z-index: 1; display: grid; place-items: center }
+.steps .done .dot { background: var(--primary); border-color: var(--primary) }
+.steps .done .dot svg { width: 11px; height: 11px; stroke: var(--primary-fg); stroke-width: 3 }
+.steps .now .dot { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 20%, transparent) }
+.steps .now { font-weight: 800 }
+.steps small { font-family: var(--mono); font-size: 11px; color: var(--soft) }
+.empty { padding: 56px 16px; text-align: center; color: var(--soft) }
+.empty b { display: block; color: var(--fg); font-size: 15px; margin-bottom: 4px }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--soft) }
+@media (max-width: 720px) { .hide-sm { display: none !important } h1 { font-size: 22px } }
+
+/* Soft pass: pill controls, a rounded table well, rows that light up as rounded strips */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); --r-pill: 999px; --r-card: 24px; --r-well: 18px; --r-row: 12px }
+.btn, .facet, .search input, .mini, .kpi { border-radius: var(--r-pill); transition: background .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease), transform .12s var(--ease) }
+.btn { height: 38px; padding: 0 16px }
+.btn.icon { width: 38px }
+.btn:active:not(:disabled), .facet:active, .kpi:active, .pg:active, .tab:active { transform: scale(.97) }
+.btn:hover { box-shadow: var(--shadow) }
+.btn.primary { box-shadow: 0 6px 16px -8px color-mix(in oklab, var(--primary) 70%, transparent) }
+.kpi { height: 34px; padding: 0 14px 0 12px }
+.kpi:hover { border-color: var(--line-strong); box-shadow: var(--shadow) }
+.search input { height: 40px; padding-left: 38px; background: var(--muted); border-color: transparent }
+.search input:hover { background: var(--sunk) }
+.search input:focus { background: var(--card) }
+.search svg { left: 14px; top: 12px }
+.search .k { right: 12px; top: 10px }
+.facet { height: 38px; padding: 0 12px 0 14px }
+.facet:hover { background: var(--muted) }
+.kbd { border-radius: 7px }
+
+.frame { border-radius: var(--r-card); border-color: transparent; box-shadow: 0 1px 2px rgb(20 34 54 / .04), 0 18px 48px -24px rgb(20 34 54 / .22) }
+.tabs { margin: 14px 14px 0; padding: 4px; gap: 4px; border: 0; border-radius: var(--r-pill); background: var(--muted); width: max-content; max-width: calc(100% - 28px) }
+.tab { height: 36px; padding: 0 14px; border-radius: var(--r-pill); transition: background .18s var(--ease), color .18s var(--ease), box-shadow .18s var(--ease) }
+.tab:hover { color: var(--fg); background: color-mix(in oklab, var(--card) 55%, transparent) }
+.tab[aria-selected="true"] { background: var(--card); box-shadow: var(--shadow-xs), 0 2px 8px -4px rgb(20 34 54 / .18) }
+.tab[aria-selected="true"]::after { display: none }
+.tab .n { background: var(--card) }
+.tools { padding: 14px; gap: 10px }
+
+.scroll { margin: 0 14px; border: 1px solid var(--line); border-radius: var(--r-well); background: var(--card) }
+table { border-spacing: 0 2px }
+th, td { border-bottom: 0 }
+thead th { background: var(--card); border-bottom: 1px solid var(--line); font-size: 10.5px }
+tbody td { transition: background .12s var(--ease) }
+tbody tr td:first-child, tr.group td:first-child { border-radius: var(--r-row) 0 0 var(--r-row) }
+tbody tr td:last-child, tr.group td:last-child { border-radius: 0 var(--r-row) var(--r-row) 0 }
+tbody tr td:first-child, tbody tr.on td:first-child { box-shadow: none }
+tbody tr.on td { background: var(--row-sel) }
+tbody tr.on:hover td { background: color-mix(in oklab, var(--row-sel) 70%, var(--accent)) }
+tbody tr.focus td { box-shadow: inset 0 1.5px 0 var(--ring), inset 0 -1.5px 0 var(--ring) }
+tbody tr.focus td:first-child { box-shadow: inset 1.5px 0 0 var(--ring), inset 0 1.5px 0 var(--ring), inset 0 -1.5px 0 var(--ring) }
+tbody tr.focus td:last-child { box-shadow: inset -1.5px 0 0 var(--ring), inset 0 1.5px 0 var(--ring), inset 0 -1.5px 0 var(--ring) }
+td.cbx, th.cbx { padding-left: 14px }
+tr.group td { background: var(--muted); border-bottom: 0; height: 42px }
+tr.group:hover td { background: var(--sunk) }
+.box { width: 18px; height: 18px; border-radius: 6px; border-width: 1.5px }
+.box:hover { border-color: var(--primary) }
+.hmenu { opacity: .35; border-radius: 50% }
+.rowact button { border-radius: 50% }
+.oid { font-weight: 600 }
+.code, .hold-tag, .scope { border-radius: var(--r-pill) }
+.code { padding: 2px 8px }
+.hold-tag { padding: 1px 7px }
+.stg .track i, .age .bar, .age .bar i { border-radius: var(--r-pill) }
+.stg .track i { width: 18px; height: 5px }
+.av { width: 26px; height: 26px }
+
+tfoot td { background: var(--card); border-top: 1px solid var(--line) }
+tfoot td:first-child { border-radius: 0 0 0 var(--r-well) }
+tfoot td:last-child { border-radius: 0 0 var(--r-well) 0 }
+.selall { margin: 0 14px 10px; border: 0; border-radius: var(--r-pill); padding: 10px 16px }
+.status { border-top: 0; padding: 14px 18px 16px }
+.pager .pg { border-radius: 50%; width: 32px; height: 32px; transition: background .15s var(--ease) }
+.pager .pg[aria-current="page"] { box-shadow: 0 6px 14px -8px color-mix(in oklab, var(--primary) 80%, transparent) }
+.mini { height: 32px; padding: 0 10px }
+
+.pop { border-radius: 18px; padding: 8px; border-color: transparent }
+.opt { border-radius: 12px; padding: 9px 12px }
+@media (prefers-reduced-motion: no-preference) {
+  .pop:not([hidden]) { animation: pop .16s var(--ease) } @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98) } }
+  .peek:not([hidden]) { animation: slide .22s var(--ease) } @keyframes slide { from { opacity: 0; transform: translateX(24px) } }
+}
+.ink { border-radius: var(--r-pill); padding: 6px 6px 6px 20px; gap: 6px }
+.ink button { border-radius: var(--r-pill); height: 36px; padding: 0 14px }
+.peek { top: 12px; right: max(12px, env(safe-area-inset-right, 0px)); bottom: 12px; width: min(440px, calc(100% - 24px)); border: 0; border-radius: var(--r-card) }
+.peek header { padding-right: 20px }
+.peek .body { padding-right: 20px }
+.peek dl { background: var(--muted); border-radius: 16px; padding: 14px 16px }
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <div>
+      <div class="crumb">Production · Example data</div>
+      <h1>Orders <span class="count" id="hcount"></span></h1>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="actions">
+      <button class="btn icon" id="theme" type="button" aria-label="Switch theme"><svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="btn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>Export</button>
+      <button class="btn primary" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New order</button>
+    </div>
+  </div>
+
+  <section class="frame" aria-label="Orders">
+    <div class="tabs" role="tablist" aria-label="Saved views" id="tabs"></div>
+    <div class="tools">
+      <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search orders, clients, counties, people" aria-label="Search orders"><span class="kbd k hide-sm">/</span></div>
+      <div id="facets" style="display:contents"></div>
+      <span class="grow"></span>
+      <button class="btn" id="groupBtn" type="button" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></svg><span id="groupLab">Group</span></button>
+      <button class="btn icon" id="densBtn" type="button" aria-label="Row height" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/></svg></button>
+      <button class="btn icon" id="colsBtn" type="button" aria-label="Columns" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg></button>
+    </div>
+    <div class="selall" id="selall" hidden></div>
+    <div class="scroll" id="scroll" tabindex="0" aria-label="Orders table. Arrow keys move, Space selects, Enter opens.">
+      <table id="grid" role="grid" aria-multiselectable="true"></table>
+    </div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <div class="legend">
+    <span>Drag a column edge to resize · double-click it to fit</span>
+    <span>Shift-click a header to sort by a second column</span>
+    <span><span class="kbd">↑</span> <span class="kbd">↓</span> move · <span class="kbd">Space</span> select · <span class="kbd">Shift</span>+<span class="kbd">↓</span> extend · <span class="kbd">Enter</span> open · <span class="kbd">Esc</span> clear</span>
+  </div>
+</div>
+
+<div class="ink" id="ink" role="region" aria-label="Selected orders" hidden></div>
+<aside class="peek" id="peek" hidden aria-label="Order details"></aside>
+<div class="pop" id="pop" hidden role="menu"></div>
+
+<script>
+(() => {
+  const I = {
+    check: '<svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
+    up: '<svg class="i" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>',
+    down: '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14m6-6-6 6-6-6"/></svg>',
+    dots: '<svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
+    chev: '<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+    open: '<svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+    user: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    move: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>',
+    dl: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>',
+    x: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    eye: '<svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    grp: '<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></svg>',
+  }
+  let seed = 11
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const pick = (a) => a[Math.floor(rnd() * a.length)]
+  const CLIENTS = [['MGR', 'Meridian Group Realty'], ['CSS', 'Coastal Settlement Services'], ['FTA', 'First Trust Abstract'], ['NTC', 'National Title Co.'], ['ALT', 'Allied Lender Title']]
+  const PRODUCTS = ['COS', 'FS+', 'LIEN', 'O&E', '2OWN']
+  const COUNTIES = ['Cook, IL', 'Maricopa, AZ', 'Harris, TX', 'Fulton, GA', 'King, WA', 'Wayne, MI', 'Dallas, TX', 'Orange, FL', 'Franklin, OH', 'Clark, NV']
+  const STAGES = ['Search', 'Search QC', 'Typing', 'Typing QC', 'RTS']
+  const PEOPLE = ['Uma Sankar', 'Sathya Moorthy', 'Devendra N', 'Asha P', 'Rajesh M', 'Kavitha V', 'Suresh R', 'Prasad M D', 'JP Ramesh', 'Lalitha N', 'Pavan Kumar', 'Harika S', null]
+  const FEES = { COS: 145, 'FS+': 325, LIEN: 85, 'O&E': 110, '2OWN': 195 }
+  const NOW = Date.UTC(2026, 7, 3, 12, 0)
+  const rows = Array.from({ length: 284 }, (_, i) => {
+    const pr = pick(PRODUCTS), c = pick(CLIENTS), si = Math.floor(rnd() * 5), hold = rnd() < .08
+    const ageH = Math.round(rnd() * 96 + 1), dueH = Math.round(rnd() * 70 - 12)
+    return { id: `41${String(80000 + i * 7).padStart(5, '0')}-1`, cl: c[0], clName: c[1], pr, co: pick(COUNTIES), si, stage: STAGES[si], hold, owner: pick(PEOPLE), recv: NOW - ageH * 3600e3, due: NOW + dueH * 3600e3, ageH, fee: FEES[pr] + (rnd() < .2 ? 40 : 0), file: `LN-${Math.floor(rnd() * 900000 + 100000)}` }
+  })
+  const fmtDT = (t) => { const d = new Date(t - 4 * 3600e3); return d.toLocaleString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' · ' + d.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }) }
+  const usd = (n) => '$' + n.toLocaleString('en-US')
+  const initials = (n) => n.split(' ').map((w) => w[0]).slice(0, 2).join('')
+  const tint = (n) => 't' + ([...n].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 5)
+  const rel = (t) => { const h = Math.round((t - NOW) / 3600e3); return h < 0 ? ['bad', `${-h}h late`] : h < 6 ? ['warn', `in ${h}h`] : null }
+  const isLate = (r) => r.due < NOW, isSoon = (r) => r.due >= NOW && r.due - NOW < 6 * 3600e3
+
+  const COLS = [
+    { k: 'sel', label: '', w: 48, fixed: true },
+    { k: 'id', label: 'Order', w: 128, sort: (r) => r.id },
+    { k: 'cl', label: 'Client', w: 240, sort: (r) => r.clName },
+    { k: 'pr', label: 'Product', w: 96, sort: (r) => r.pr },
+    { k: 'stage', label: 'Stage', w: 150, sort: (r) => r.si },
+    { k: 'owner', label: 'On it', w: 180, sort: (r) => r.owner ?? '~' },
+    { k: 'co', label: 'County', w: 140, sort: (r) => r.co },
+    { k: 'due', label: 'Due', w: 210, sort: (r) => r.due, zone: true },
+    { k: 'recv', label: 'Received', w: 160, sort: (r) => r.recv, zone: true },
+    { k: 'age', label: 'Age', w: 110, num: true, sort: (r) => r.ageH },
+    { k: 'fee', label: 'Fee', w: 100, num: true, sort: (r) => r.fee },
+    { k: 'file', label: 'Lender file', w: 130, sort: (r) => r.file },
+    { k: 'act', label: '', w: 92, fixed: true },
+  ]
+  const PINNED = 2
+  const VIEWS = [['all', 'All open', () => true], ['late', 'Late', isLate, true], ['soon', 'Due in 6h', isSoon], ['nobody', 'Nobody on it', (r) => !r.owner, true], ['hold', 'On hold', (r) => r.hold], ['mine', 'Mine', (r) => r.owner === 'Uma Sankar']]
+  const FACETS = [
+    { k: 'cl', label: 'Client', opts: () => CLIENTS.map(([c, n]) => [c, n]), val: (r) => r.cl },
+    { k: 'stage', label: 'Stage', opts: () => STAGES.map((s) => [s, s]), val: (r) => r.stage },
+    { k: 'pr', label: 'Product', opts: () => PRODUCTS.map((p) => [p, p]), val: (r) => r.pr },
+  ]
+  const store = { get(k, d) { try { const v = localStorage.getItem('grid2.' + k); return v ? JSON.parse(v) : d } catch { return d } }, set(k, v) { try { localStorage.setItem('grid2.' + k, JSON.stringify(v)) } catch {} } }
+  const S = { q: '', view: 'all', f: { cl: new Set(), stage: new Set(), pr: new Set() }, sorts: [{ k: 'due', dir: 1 }], group: '', page: 0, size: 50, rowh: store.get('rowh', 44),
+    widths: store.get('widths', {}), hidden: new Set(store.get('hidden', ['file', 'recv'])), sel: new Set(), allMatching: false, anchor: null, focus: 0, collapsed: new Set(), peek: null }
+  const W = (c) => S.widths[c.k] ?? c.w
+  const visible = () => COLS.filter((c) => !S.hidden.has(c.k))
+  const $ = (id) => document.getElementById(id)
+  const col = (k) => COLS.find((c) => c.k === k)
+
+  const base = () => { const q = S.q.trim().toLowerCase(); return rows.filter((r) => FACETS.every((f) => !S.f[f.k].size || S.f[f.k].has(f.val(r))) && (!q || [r.id, r.clName, r.cl, r.co, r.owner ?? 'nobody', r.stage, r.pr, r.file].join(' ').toLowerCase().includes(q))) }
+  const matching = () => {
+    const v = VIEWS.find((x) => x[0] === S.view)[2]
+    const out = base().filter(v)
+    const sorts = S.group ? [{ k: S.group, dir: 1 }, ...S.sorts] : S.sorts
+    out.sort((a, b) => { for (const s of sorts) { const f = col(s.k).sort, x = f(a), y = f(b); if (x < y) return -s.dir; if (x > y) return s.dir } return 0 })
+    return out
+  }
+  const gkey = (r) => S.group === 'cl' ? r.clName : S.group === 'stage' ? r.stage : S.group === 'owner' ? (r.owner ?? 'Nobody on it') : r.pr
+  const agg = (l) => ({ n: l.length, late: l.filter(isLate).length, soon: l.filter(isSoon).length, fee: l.reduce((s, r) => s + r.fee, 0), age: l.length ? l.reduce((s, r) => s + r.ageH, 0) / l.length : 0,
+    clients: new Set(l.map((r) => r.cl)).size, people: new Set(l.filter((r) => r.owner).map((r) => r.owner)).size, nobody: l.filter((r) => !r.owner).length, counties: new Set(l.map((r) => r.co)).size, hold: l.filter((r) => r.hold).length })
+  const ageText = (h) => h < 24 ? Math.round(h) + 'h' : (h / 24).toFixed(1) + 'd'
+
+  const cell = (c, r) => {
+    switch (c.k) {
+      case 'sel': { const on = S.allMatching || S.sel.has(r.id); return `<span class="box${on ? ' on' : ''}" role="checkbox" aria-checked="${on}" aria-label="Select ${r.id}" data-sel>${I.check}</span>` }
+      case 'id': return `<button class="oid" type="button" data-open="${r.id}">${r.id}</button>`
+      case 'cl': return `<span class="cl"><span class="code">${r.cl}</span><span>${r.clName}</span></span>`
+      case 'pr': return `<span class="mono" style="font-weight:600">${r.pr}</span>`
+      case 'stage': return `<span class="stg${r.hold ? ' hold' : ''}"><span class="name">${r.stage}${r.hold ? '<span class="hold-tag">Doc req</span>' : ''}</span><span class="track" aria-hidden="true">${STAGES.map((_, i) => `<i class="${i < r.si ? 'done' : i === r.si ? 'now' : ''}"></i>`).join('')}</span></span>`
+      case 'owner': return r.owner ? `<span class="who"><span class="av ${tint(r.owner)}">${initials(r.owner)}</span><span>${r.owner}</span></span>` : `<button class="assign" type="button"><span class="av">+</span><span>Assign</span></button>`
+      case 'co': return r.co
+      case 'due': { const x = rel(r.due); return `<span class="dt">${fmtDT(r.due)}</span><span class="z">ET</span>${x ? `<span class="rel ${x[0]}">${x[1]}</span>` : ''}` }
+      case 'recv': return `<span class="dt">${fmtDT(r.recv)}</span><span class="z">ET</span>`
+      case 'age': return `<span class="age"><span class="bar"><i class="${r.ageH > 72 ? 'old' : ''}" style="width:${Math.min(100, r.ageH / 96 * 100)}%"></i></span><span class="mono">${ageText(r.ageH)}</span></span>`
+      case 'fee': return `<span class="mono">${usd(r.fee)}</span>`
+      case 'file': return `<span class="mono">${r.file}</span>`
+      case 'act': return `<span class="rowact"><button type="button" aria-label="Open ${r.id}" data-open="${r.id}">${I.eye}</button><button type="button" aria-label="Open ${r.id} in full">${I.open}</button><button type="button" aria-label="More for ${r.id}">${I.dots}</button></span>`
+    }
+  }
+  const foot = (c, a, sel) => {
+    const f = (b, s, cls = '') => `<span class="agg"><b class="${cls}">${b}</b><span>${s}</span></span>`
+    switch (c.k) {
+      case 'sel': return ''
+      case 'id': return `<span class="agg"><b>${a.n.toLocaleString('en-US')}</b><span class="scope${sel ? ' sel' : ''}">${sel ? 'Selected' : 'Matching'}</span></span>`
+      case 'cl': return f(a.clients, a.clients === 1 ? 'client' : 'clients')
+      case 'stage': return f(a.hold, 'on hold')
+      case 'owner': return f(a.nobody, 'nobody on it', a.nobody ? 'bad' : '')
+      case 'co': return f(a.counties, 'counties')
+      case 'due': return f(`${a.late} late · ${a.soon} soon`, 'against promise', a.late ? 'bad' : '')
+      case 'age': return f(ageText(a.age), 'average')
+      case 'fee': return f(usd(a.fee), 'total')
+      default: return ''
+    }
+  }
+
+  let list = [], pageRows = []
+  const offs = () => { let x = 0; return visible().slice(0, PINNED).map((c) => { const o = x; x += W(c); return o }) }
+  const pinTd = (i, off, extra = '') => i < PINNED ? ` class="pin${i === PINNED - 1 ? ' pin-edge' : ''}${extra}" style="left:${off[i]}px"` : extra ? ` class="${extra.trim()}"` : ''
+
+  function render() {
+    list = matching()
+    const pages = Math.max(1, Math.ceil(list.length / S.size))
+    S.page = Math.min(S.page, pages - 1)
+    pageRows = list.slice(S.page * S.size, S.page * S.size + S.size)
+    S.focus = Math.min(S.focus, Math.max(0, pageRows.length - 1))
+    const cols = visible(), off = offs(), total = cols.reduce((s, c) => s + W(c), 0)
+    const ids = pageRows.map((r) => r.id), onPage = ids.filter((id) => S.sel.has(id)).length
+    const all = S.allMatching || (ids.length > 0 && onPage === ids.length), mix = !all && onPage > 0
+    let h = `<colgroup>${cols.map((c) => `<col style="width:${W(c)}px">`).join('')}</colgroup><thead><tr>`
+    cols.forEach((c, i) => {
+      if (c.k === 'sel') { h += `<th scope="col"${pinTd(i, off, ' cbx')}><span class="box${all ? ' on' : mix ? ' mix' : ''}" role="checkbox" aria-checked="${all ? 'true' : mix ? 'mixed' : 'false'}" aria-label="Select this page" id="selPage" tabindex="0">${I.check}</span></th>`; return }
+      if (c.k === 'act') { h += `<th scope="col"><span class="hide-sm" style="visibility:hidden">Actions</span></th>`; return }
+      const si = S.sorts.findIndex((s) => s.k === c.k), s = S.sorts[si]
+      h += `<th scope="col"${pinTd(i, off, c.num ? ' num' : '')} aria-sort="${s ? (s.dir === 1 ? 'ascending' : 'descending') : 'none'}"><div class="th"><span class="lab" data-sort="${c.k}">${c.label}${c.zone ? ' · ET' : ''}</span>${s ? `<span class="sorti">${s.dir === 1 ? I.up : I.down}${S.sorts.length > 1 ? si + 1 : ''}</span>` : ''}<button class="hmenu" type="button" data-hmenu="${c.k}" aria-label="${c.label} column options" aria-haspopup="menu" aria-expanded="false">${I.dots}</button></div><span class="grip" data-grip="${c.k}" aria-hidden="true"></span></th>`
+    })
+    h += `</tr></thead><tbody>`
+    if (!pageRows.length) h += `<tr><td colspan="${cols.length}"><div class="empty"><b>No orders match</b>Nothing in ${VIEWS.find((v) => v[0] === S.view)[1]} fits these filters. <button class="linkbtn" type="button" id="clearAll">Clear filters</button></div></td></tr>`
+    let lastG = null
+    pageRows.forEach((r, idx) => {
+      if (S.group) {
+        const g = gkey(r)
+        if (g !== lastG) { lastG = g; const gl = list.filter((x) => gkey(x) === g), a = agg(gl), shut = S.collapsed.has(g)
+          h += `<tr class="group${shut ? ' shut' : ''}" data-group="${g}"><td colspan="${cols.length}"><span class="gl">${I.chev}${g}</span><span class="gs"><span><b>${a.n}</b> orders</span><span><b>${a.late}</b> late</span><span class="hide-sm"><b>${ageText(a.age)}</b> avg age</span><span><b>${usd(a.fee)}</b></span></span></td></tr>` }
+        if (S.collapsed.has(g)) return
+      }
+      const on = S.allMatching || S.sel.has(r.id)
+      h += `<tr data-row="${idx}" class="${on ? 'on' : ''}${idx === S.focus ? ' focus' : ''}" aria-selected="${on}">${cols.map((c, i) => `<td${pinTd(i, off, (c.k === 'sel' ? ' cbx' : '') + (c.num ? ' num' : ''))}>${cell(c, r)}</td>`).join('')}</tr>`
+    })
+    const selList = S.allMatching ? list : list.filter((r) => S.sel.has(r.id)), a = agg(selList.length ? selList : list)
+    h += `</tbody><tfoot><tr>${cols.map((c, i) => `<td${pinTd(i, off, c.num ? ' num' : '')}>${foot(c, a, selList.length > 0)}</td>`).join('')}</tr></tfoot>`
+    const t = $('grid'); t.innerHTML = h; t.style.width = total + 'px'
+    t.classList.toggle('compact', S.rowh < 40)
+    document.documentElement.style.setProperty('--rowh', S.rowh + 'px')
+
+    const b = base()
+    $('tabs').innerHTML = VIEWS.map(([k, label, f, alert]) => { const n = b.filter(f).length; return `<button type="button" role="tab" class="tab${alert && n ? ' alert' : ''}" data-view="${k}" aria-selected="${S.view === k}">${label}<span class="n">${n}</span></button>` }).join('')
+    const all0 = agg(rows)
+    $('hcount').textContent = `${rows.length} open`
+    $('kpis').innerHTML = [['late', 'var(--bad)', all0.late, 'late'], ['soon', 'var(--warn)', all0.soon, 'due in 6h'], ['nobody', 'var(--bad)', all0.nobody, 'with nobody on it'], ['hold', 'var(--warn)', all0.hold, 'on hold']].map(([v, c, n, l]) => `<button type="button" class="kpi" data-view="${v}"><span class="dot" style="background:${c}"></span><b>${n}</b>${l}</button>`).join('')
+    $('facets').innerHTML = FACETS.map((f) => { const s = S.f[f.k]; const v = s.size === 0 ? '' : s.size === 1 ? [...s][0] : `${s.size} picked`; return `<button type="button" class="facet${s.size ? ' on' : ''}" data-facet="${f.k}" aria-haspopup="menu" aria-expanded="false">${f.label}${v ? `<span class="v">: ${v}</span>` : ''}${I.chev}</button>` }).join('') + (FACETS.some((f) => S.f[f.k].size) || S.q ? `<button class="clearf" type="button" id="clearAll">Clear</button>` : '')
+    $('groupLab').textContent = S.group ? 'Group: ' + { cl: 'Client', stage: 'Stage', owner: 'On it', pr: 'Product' }[S.group] : 'Group'
+    $('groupBtn').setAttribute('aria-pressed', !!S.group)
+
+    const n = selList.length
+    $('ink').hidden = !n
+    $('ink').innerHTML = `<span class="ct">${n.toLocaleString('en-US')} selected <span class="mono">${usd(agg(selList).fee)}</span></span><span class="div"></span><button type="button">${I.user}Assign</button><button type="button">${I.move}Move stage</button><button type="button">${I.dl}Export</button><span class="div"></span><button type="button" id="clearSel" aria-label="Clear selection">${I.x}</button>`
+    const offer = !S.allMatching && all && list.length > pageRows.length
+    $('selall').hidden = !(offer || S.allMatching)
+    $('selall').innerHTML = S.allMatching ? `All <b class="mono">${list.length}</b> matching orders are selected. <button class="linkbtn" type="button" id="selNone">Keep only this page</button>` : `All <b class="mono">${pageRows.length}</b> on this page are selected. <button class="linkbtn" type="button" id="selAll">Select all ${list.length} matching</button>`
+
+    const from = list.length ? S.page * S.size + 1 : 0, to = S.page * S.size + pageRows.length
+    const nums = []; for (let p = 0; p < pages; p++) if (p < 1 || p >= pages - 1 || Math.abs(p - S.page) <= 1) nums.push(p); else if (nums[nums.length - 1] !== -1) nums.push(-1)
+    $('status').innerHTML = `<span><b>${from}–${to}</b> of <b>${list.length}</b> orders${S.sorts.length ? ` <span class="hide-sm">· sorted by ${S.sorts.map((s) => col(s.k).label.toLowerCase() + (s.dir === 1 ? ' ↑' : ' ↓')).join(', then ')}</span>` : ''}</span>
+      <div class="pager"><label for="size" class="hide-sm">Rows per page</label><select class="mini" id="size">${[25, 50, 100, 250].map((x) => `<option ${x === S.size ? 'selected' : ''}>${x}</option>`).join('')}</select><span class="sep"></span>
+      <button class="btn sm icon" type="button" id="prev" ${S.page === 0 ? 'disabled' : ''} aria-label="Previous page"><svg class="i" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      ${nums.map((p) => p === -1 ? '<span class="gap">…</span>' : `<button class="pg" type="button" data-page="${p}" ${p === S.page ? 'aria-current="page"' : ''}>${p + 1}</button>`).join('')}
+      <button class="btn sm icon" type="button" id="next" ${S.page >= pages - 1 ? 'disabled' : ''} aria-label="Next page"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>`
+    onScroll()
+    if (S.peek) peek()
+  }
+
+  function peek() {
+    const r = rows.find((x) => x.id === S.peek), p = $('peek')
+    if (!r) { p.hidden = true; return }
+    p.hidden = false
+    const x = rel(r.due)
+    p.innerHTML = `<header><div><div class="crumb">Order · ${r.pr}</div><h2>${r.id}</h2></div><button class="btn sm icon" type="button" id="peekClose" aria-label="Close">${I.x}</button></header>
+      <div class="body"><dl><dt>Client</dt><dd><span class="code">${r.cl}</span>${r.clName}</dd><dt>County</dt><dd>${r.co}</dd><dt>On it</dt><dd>${r.owner ? `<span class="who"><span class="av ${tint(r.owner)}">${initials(r.owner)}</span>${r.owner}</span>` : '<span style="color:var(--bad);font-weight:700">Nobody on it</span>'}</dd>
+      <dt>Due</dt><dd><span class="dt">${fmtDT(r.due)}</span><span class="z">ET</span>${x ? `<span class="rel ${x[0]}">${x[1]}</span>` : ''}</dd><dt>Received</dt><dd><span class="dt">${fmtDT(r.recv)}</span><span class="z">ET</span></dd><dt>Fee</dt><dd class="mono">${usd(r.fee)}</dd><dt>Lender file</dt><dd class="mono">${r.file}</dd></dl>
+      <ol class="steps">${STAGES.map((s, i) => `<li class="${i < r.si ? 'done' : i === r.si ? 'now' : ''}"><span class="dot">${i < r.si ? I.check : ''}</span><span>${s}${i === r.si && r.hold ? ' <span class="hold-tag">Doc req</span>' : ''}</span><small>${i < r.si ? 'done' : i === r.si ? 'now' : ''}</small></li>`).join('')}</ol>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button">Open order</button><button class="btn" type="button">Reassign</button></div>
+      <p style="font-size:12px;color:var(--soft);margin:0"><span class="kbd">↑</span> <span class="kbd">↓</span> keep moving through the list while this is open.</p></div>`
+  }
+
+  const pop = $('pop')
+  let popFor = null
+  function openPop(btn, html) {
+    if (popFor === btn) return closePop()
+    closePop(); popFor = btn; btn.setAttribute('aria-expanded', 'true')
+    pop.innerHTML = html; pop.hidden = false
+    const r = btn.getBoundingClientRect(), w = pop.offsetWidth
+    pop.style.top = Math.min(r.bottom + 6, innerHeight - pop.offsetHeight - 8) + 'px'
+    pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'
+    pop.querySelector('.opt')?.focus()
+  }
+  function closePop() { if (popFor) popFor.setAttribute('aria-expanded', 'false'); popFor = null; pop.hidden = true }
+  const opt = (attrs, label, right = '', checked = null) => `<button type="button" class="opt" role="${checked === null ? 'menuitem' : 'menuitemcheckbox'}" ${checked === null ? '' : `aria-checked="${checked}"`} ${attrs}>${checked === null ? '' : `<span class="box${checked ? ' on' : ''}">${I.check}</span>`}<span>${label}</span>${right ? `<span class="r">${right}</span>` : ''}</button>`
+
+  const facetPop = (k) => { const f = FACETS.find((x) => x.k === k), b = base(); return `<div class="ttl">${f.label}</div>` + f.opts().map(([v, l]) => opt(`data-fv="${k}|${v}"`, l, b.filter((r) => f.val(r) === v).length, S.f[k].has(v))).join('') + (S.f[k].size ? `<hr>${opt(`data-fclear="${k}"`, 'Clear ' + f.label.toLowerCase())}` : '') }
+  const colsPop = () => `<div class="ttl">Show columns</div>` + COLS.filter((c) => !c.fixed && c.k !== 'id').map((c) => opt(`data-col="${c.k}"`, c.label, '', !S.hidden.has(c.k))).join('') + `<hr>${opt('id="resetW"', 'Reset column widths')}`
+  const densPop = () => `<div class="ttl">Row height</div>` + [[34, 'Compact', 'more rows'], [44, 'Regular', ''], [56, 'Roomy', 'easier to read']].map(([v, l, r]) => opt(`data-d="${v}"`, l, r, S.rowh === v)).join('')
+  const groupPop = () => `<div class="ttl">Group by</div>` + [['', 'Nothing'], ['cl', 'Client'], ['stage', 'Stage'], ['owner', 'On it'], ['pr', 'Product']].map(([v, l]) => opt(`data-g="${v}"`, l, '', S.group === v)).join('')
+  const headPop = (k) => `<div class="ttl">${col(k).label}</div>${opt(`data-hs="${k}|1"`, 'Sort ascending')}${opt(`data-hs="${k}|-1"`, 'Sort descending')}${opt(`data-hs="${k}|add"`, 'Add as second sort')}${['cl', 'stage', 'owner', 'pr'].includes(k) ? opt(`data-g="${k}"`, 'Group by this') : ''}${opt(`data-fit="${k}"`, 'Fit width to content')}${opt(`data-col="${k}" data-hide`, 'Hide column')}`
+
+  const toggleRow = (idx, range) => {
+    const r = pageRows[idx]; if (!r) return
+    if (S.allMatching) { S.allMatching = false; list.forEach((x) => S.sel.add(x.id)) }
+    if (range && S.anchor !== null) { const [a, b] = [Math.min(S.anchor, idx), Math.max(S.anchor, idx)]; for (let i = a; i <= b; i++) S.sel.add(pageRows[i].id) }
+    else { S.sel.has(r.id) ? S.sel.delete(r.id) : S.sel.add(r.id); S.anchor = idx }
+    S.focus = idx; render()
+  }
+  const sortBy = (k, shift) => { const cur = S.sorts.find((s) => s.k === k); if (shift) { if (cur) cur.dir = -cur.dir; else S.sorts.push({ k, dir: 1 }) } else S.sorts = [{ k, dir: cur && S.sorts.length === 1 ? -cur.dir : 1 }]; render() }
+  const fit = (k) => {
+    const i = visible().findIndex((c) => c.k === k), grid = $('grid'), probe = document.createElement('div')
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:13px var(--sans);display:inline-block'; document.body.appendChild(probe)
+    let max = 70; grid.querySelectorAll(`tbody tr[data-row] td:nth-child(${i + 1}), thead th:nth-child(${i + 1}) .th`).forEach((el) => { probe.innerHTML = el.innerHTML; max = Math.max(max, probe.offsetWidth + 32) }); probe.remove()
+    S.widths[k] = Math.min(460, max); store.set('widths', S.widths); render()
+  }
+
+  const grid = $('grid'), scroll = $('scroll')
+  const onScroll = () => scroll.classList.toggle('scrolled', scroll.scrollLeft > 2)
+  scroll.addEventListener('scroll', onScroll, { passive: true })
+
+  grid.addEventListener('click', (e) => {
+    const t = e.target
+    if (t.closest('#selPage')) { if (S.allMatching || pageRows.every((r) => S.sel.has(r.id))) { pageRows.forEach((r) => S.sel.delete(r.id)); S.allMatching = false } else pageRows.forEach((r) => S.sel.add(r.id)); render(); return }
+    if (t.closest('[data-sel]')) { toggleRow(+t.closest('tr').dataset.row, e.shiftKey); return }
+    const o = t.closest('[data-open]'); if (o) { S.peek = o.dataset.open; S.focus = +t.closest('tr').dataset.row; render(); return }
+    const g = t.closest('tr.group'); if (g) { const k = g.dataset.group; S.collapsed.has(k) ? S.collapsed.delete(k) : S.collapsed.add(k); render(); return }
+    const hm = t.closest('[data-hmenu]'); if (hm) { openPop(hm, headPop(hm.dataset.hmenu)); return }
+    const sl = t.closest('[data-sort]'); if (sl) { sortBy(sl.dataset.sort, e.shiftKey); return }
+    if (t.closest('#clearAll')) { clearAll(); return }
+    const tr = t.closest('tr[data-row]'); if (tr && !t.closest('button')) { const idx = +tr.dataset.row; if (e.shiftKey) toggleRow(idx, true); else if (e.metaKey || e.ctrlKey) toggleRow(idx, false); else { S.focus = idx; S.anchor = idx; render() } scroll.focus({ preventScroll: true }) }
+  })
+  grid.addEventListener('keydown', (e) => { if (e.target.id === 'selPage' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); e.stopPropagation(); e.target.click() } })
+
+  let drag = null
+  grid.addEventListener('pointerdown', (e) => {
+    const k = e.target.dataset?.grip; if (!k) return
+    e.preventDefault(); e.target.classList.add('on'); document.body.classList.add('resizing')
+    drag = { k, x: e.clientX, w: W(col(k)), el: e.target }; e.target.setPointerCapture(e.pointerId)
+  })
+  grid.addEventListener('pointermove', (e) => {
+    if (!drag) return
+    S.widths[drag.k] = Math.max(64, Math.round(drag.w + e.clientX - drag.x))
+    const cols = visible(), off = offs()
+    grid.querySelectorAll('col').forEach((c, i) => { c.style.width = W(cols[i]) + 'px' })
+    grid.style.width = cols.reduce((s, c) => s + W(c), 0) + 'px'
+    grid.querySelectorAll('.pin').forEach((el) => { const i = [...el.parentNode.children].indexOf(el); if (i < PINNED) el.style.left = off[i] + 'px' })
+  })
+  const endDrag = () => { if (!drag) return; drag.el.classList.remove('on'); document.body.classList.remove('resizing'); drag = null; store.set('widths', S.widths); render() }
+  grid.addEventListener('pointerup', endDrag); grid.addEventListener('pointercancel', endDrag)
+  grid.addEventListener('dblclick', (e) => { const k = e.target.dataset?.grip; if (k) fit(k) })
+
+  scroll.addEventListener('keydown', (e) => {
+    if (e.target.closest('input,select,.hmenu')) return
+    const n = pageRows.length
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+      e.preventDefault()
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : Math.max(0, Math.min(n - 1, S.focus + (e.key === 'ArrowDown' ? 1 : -1)))
+      if (e.shiftKey) { if (S.anchor === null) S.anchor = S.focus; const [a, b] = [Math.min(S.anchor, next), Math.max(S.anchor, next)]; for (let i = a; i <= b; i++) S.sel.add(pageRows[i].id) }
+      S.focus = next; if (S.peek) S.peek = pageRows[next].id; render()
+      grid.querySelector('tr.focus')?.scrollIntoView({ block: 'nearest' })
+    } else if (e.key === ' ') { e.preventDefault(); toggleRow(S.focus, false) }
+    else if (e.key === 'Enter') { S.peek = pageRows[S.focus]?.id ?? null; render() }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); pageRows.forEach((r) => S.sel.add(r.id)); render() }
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !e.target.closest('input,select,textarea')) { e.preventDefault(); $('q').focus() }
+    if (e.key === 'Escape') { if (!pop.hidden) { const f = popFor; closePop(); f?.focus() } else if (S.peek) { S.peek = null; $('peek').hidden = true; scroll.focus() } else if (S.sel.size || S.allMatching) { S.sel.clear(); S.allMatching = false; render() } }
+  })
+
+  const clearAll = () => { S.q = ''; $('q').value = ''; FACETS.forEach((f) => S.f[f.k].clear()); S.page = 0; render() }
+  document.addEventListener('click', (e) => {
+    const t = e.target, q = (s) => t.closest(s)
+    if (!q('#pop') && !q('[data-facet],[data-hmenu],#colsBtn,#densBtn,#groupBtn')) closePop()
+    if (q('[data-view]')) { S.view = q('[data-view]').dataset.view; S.page = 0; S.allMatching = false; render() }
+    if (q('[data-facet]')) { const b = q('[data-facet]'); openPop(b, facetPop(b.dataset.facet)); return }
+    if (q('#colsBtn')) { openPop(q('#colsBtn'), colsPop()); return }
+    if (q('#densBtn')) { openPop(q('#densBtn'), densPop()); return }
+    if (q('#groupBtn')) { openPop(q('#groupBtn'), groupPop()); return }
+    if (q('[data-fv]')) { const [k, v] = q('[data-fv]').dataset.fv.split('|'); S.f[k].has(v) ? S.f[k].delete(v) : S.f[k].add(v); S.page = 0; const b = popFor; render(); popFor = null; openPop(document.querySelector(`[data-facet="${k}"]`), facetPop(k)); return }
+    if (q('[data-fclear]')) { S.f[q('[data-fclear]').dataset.fclear].clear(); closePop(); render() }
+    if (q('[data-col]')) { const el = q('[data-col]'), k = el.dataset.col; if (el.hasAttribute('data-hide')) S.hidden.add(k); else S.hidden.has(k) ? S.hidden.delete(k) : S.hidden.add(k); store.set('hidden', [...S.hidden]); render(); if (el.hasAttribute('data-hide')) closePop(); else { popFor = null; openPop($('colsBtn'), colsPop()) } return }
+    if (q('#resetW')) { S.widths = {}; store.set('widths', {}); closePop(); render() }
+    if (q('[data-d]')) { S.rowh = +q('[data-d]').dataset.d; store.set('rowh', S.rowh); closePop(); render() }
+    if (q('[data-g]')) { S.group = q('[data-g]').dataset.g; S.collapsed.clear(); closePop(); render() }
+    if (q('[data-hs]')) { const [k, d] = q('[data-hs]').dataset.hs.split('|'); if (d === 'add') { if (!S.sorts.find((s) => s.k === k)) S.sorts.push({ k, dir: 1 }) } else S.sorts = [{ k, dir: +d }]; closePop(); render() }
+    if (q('[data-fit]')) { const k = q('[data-fit]').dataset.fit; closePop(); fit(k) }
+    if (q('#clearAll')) clearAll()
+    if (q('#clearSel')) { S.sel.clear(); S.allMatching = false; render() }
+    if (q('#selAll')) { S.allMatching = true; render() }
+    if (q('#selNone')) { S.allMatching = false; S.sel.clear(); pageRows.forEach((r) => S.sel.add(r.id)); render() }
+    if (q('#peekClose')) { S.peek = null; $('peek').hidden = true; scroll.focus() }
+    if (q('[data-page]')) { S.page = +q('[data-page]').dataset.page; render() }
+    if (q('#prev')) { S.page--; render() } if (q('#next')) { S.page++; render() }
+    if (q('#theme')) { const r = document.documentElement, darkNow = r.dataset.theme === 'dark' || (r.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); r.dataset.theme = darkNow ? 'light' : 'dark' }
+  })
+  pop.addEventListener('keydown', (e) => { const items = [...pop.querySelectorAll('.opt')], i = items.indexOf(document.activeElement); if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length]?.focus() } if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus() } })
+  document.addEventListener('change', (e) => { if (e.target.id === 'size') { S.size = +e.target.value; S.page = 0; render() } })
+  $('q').addEventListener('input', (e) => { S.q = e.target.value; S.page = 0; S.allMatching = false; render(); $('q').focus() })
+  ;[3, 4, 6].forEach((i) => S.sel.add(rows[i].id))
+  render()
+})()
+</script>
