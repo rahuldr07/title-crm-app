@@ -61,7 +61,6 @@ body {
   --sidebar-wash: rgb(255 255 255 / 0.04);
 
   --hero-gradient: linear-gradient(125deg, #142f57, #1f4e8c);
-  --hero-gradient-calm: linear-gradient(125deg, #24406a, #35598f);
   --hero-foreground: #ffffff;
   --alert-surface: #fff7ea;
   --alert-surface-border: #f0c58a;
@@ -247,7 +246,6 @@ body.dark {
   --sidebar-border: #18263d;
   --sidebar-ring: #9cbcf2;
   --hero-gradient: linear-gradient(125deg, #132a4d, #1d4479);
-  --hero-gradient-calm: linear-gradient(125deg, #1a2f52, #284873);
   --alert-surface: #2a1f10;
   --alert-surface-border: #6b4a1c;
   --chart-1: #86aceb;

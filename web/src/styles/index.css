@@ -1052,8 +1052,6 @@ body {
   min-width: 0;
 }
 
-}
-
 .si-meter {
   margin-top: -8px;
 }
@@ -1080,4 +1078,5 @@ body {
   margin: 8px 0 0;
   text-align: left;
   font-size: var(--text-13);
+}
 }
