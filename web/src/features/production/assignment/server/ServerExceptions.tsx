@@ -4,7 +4,7 @@ import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Select } from '@/shared/ui/Controls'
+import { PersonPicker } from '@/shared/ui/PersonPicker'
 import { Empty } from '@/shared/ui/Banner'
 import { Note } from '@/shared/ui/Layout'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -12,7 +12,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { STAGE_LABEL, type WireCapacityRow, type WireExceptionGroup, type WireExceptionStage, type WireExceptions } from '@/domain/assignment/assignment.api'
 import { useAssignmentWrites } from '@/domain/assignment/useAssignmentServer'
-import { suggestionsFor } from '@/domain/assignment/suggestions'
+import { capacityOptions } from '@/shared/ui/personOptions'
 
 function Group({ group, people, refuse }: { group: WireExceptionGroup; people: readonly WireCapacityRow[]; refuse: (refused: string | null) => boolean }) {
   const { toast } = useUi()
@@ -70,7 +70,6 @@ function Group({ group, people, refuse }: { group: WireExceptionGroup; people: r
         min={700}
         cols={[{ l: 'Order', w: 150, f: 0 }, { l: 'Stage', w: 130, f: 0 }, { l: 'Why' }, { l: 'Assign to' }]}
         rows={group.stages.map((s) => {
-          const options = suggestionsFor(s.stage, people)
           return {
             id: `${s.order_id}-${s.stage}`,
             c: [
@@ -79,12 +78,16 @@ function Group({ group, people, refuse }: { group: WireExceptionGroup; people: r
               { v: s.detail, small: true },
               {
                 raw: (
-                  <Select<string>
-                    label={`Assign ${s.number} ${STAGE_LABEL[s.stage]}`}
-                    value=""
-                    onChange={(v) => v && void place(s, v)}
-                    options={[['', options.length ? '— choose —' : '— nobody has room —'], ...options.map((p) => [p.staff_member_id, `${p.name} · room ${Math.max(0, p.room)}`] as const)]}
-                  />
+                  <div className="min-w-48 max-w-72">
+                    <PersonPicker
+                      label={`Assign ${s.number} ${STAGE_LABEL[s.stage]}`}
+                      stage={s.stage}
+                      options={capacityOptions(people, s.stage)}
+                      value=""
+                      placeholder="Choose someone"
+                      onChange={(v) => v && void place(s, v)}
+                    />
+                  </div>
                 ),
               },
             ],

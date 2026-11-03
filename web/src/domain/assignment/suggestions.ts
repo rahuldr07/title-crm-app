@@ -13,6 +13,6 @@ const worksIn = (p: WireCapacityRow, stage: WireStageCode): boolean =>
 
 export function suggestionsFor(stage: WireStageCode, people: readonly WireCapacityRow[]): WireCapacityRow[] {
   return people
-    .filter((p) => p.available && worksIn(p, stage))
-    .sort((a, b) => b.room - a.room || a.name.localeCompare(b.name))
+    .filter((p) => worksIn(p, stage))
+    .sort((a, b) => Number(b.available) - Number(a.available) || b.room - a.room || a.name.localeCompare(b.name))
 }
