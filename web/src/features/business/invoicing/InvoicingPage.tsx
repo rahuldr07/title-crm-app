@@ -54,6 +54,8 @@ function Invoicing() {
   const { toast, openModal, closeModal } = useUi()
   const [client, setClient] = useState('all')
   const [range, setRange] = useState<DateRange>(EMPTY_RANGE)
+  const [dates, setDates] = useState(false)
+  const custom = dates || !RANGE_PRESETS.some(([, preset]) => sameRange(preset, range))
   const [status, setStatus] = useState('all')
   const clients = useClients()
   useInvoiceStore()
@@ -220,6 +222,15 @@ function Invoicing() {
           ) : undefined
         }
         facets={<>
+        {RANGE_PRESETS.map(([label, preset]) => (
+          <Pill key={label} on={!dates && sameRange(preset, range)} onClick={() => { setDates(false); setRange(preset) }}>
+            {label}
+          </Pill>
+        ))}
+        <Pill on={custom} onClick={() => setDates(true)}>
+          Custom
+        </Pill>
+        {custom ? <>
         <Field
           layout="bare"
           className="text-13 font-semibold"
@@ -252,16 +263,7 @@ function Invoicing() {
             if (!d || isDate(d)) setRange((r) => normalise({ ...r, to: d && iso(d) }))
           }}
         />
-        <>
-          {RANGE_PRESETS.map(([label, preset]) => {
-            const on = sameRange(preset, range)
-            return (
-              <Pill key={label} on={on} onClick={() => setRange(preset)}>
-                {label}
-              </Pill>
-            )
-          })}
-        </>
+        </> : null}
       </>} />
 
       <FilterBar facets={<>

@@ -19,8 +19,9 @@ import { toneText } from './style'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
 import { Chip, cellChips } from './Chip'
 import { Empty } from './Banner'
-import { Btn, Pill } from './Button'
+import { Btn } from './Button'
 import { Pager } from './Pager'
+import { QuickViews } from './QuickViews'
 import { pressable } from './pressable'
 import { SkeletonText } from './Skeleton'
 import { FilterBar, ViewMenu } from './FilterBar'
@@ -396,11 +397,7 @@ export function DataTable({
           search={search ? { label: search, value: query, onChange: setQuery } : undefined}
           facets={
             <>
-              {(pills ?? []).map((p) => (
-                <Pill key={p.key} urgent={!!p.urgent} on={p.key === active} count={p.count ?? null} onClick={() => setActive(p.key)}>
-                  {p.label}
-                </Pill>
-              ))}
+              {pills ? <QuickViews views={pills} active={active} onPick={setActive} /> : null}
               {facets}
             </>
           }

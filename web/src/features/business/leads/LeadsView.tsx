@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { ChipKind } from '@/data/types'
-import { LinkButton, Pill } from '@/shared/ui/Button'
+import { LinkButton } from '@/shared/ui/Button'
+import { QuickViews } from '@/shared/ui/QuickViews'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { FilterBar } from '@/shared/ui/FilterBar'
@@ -149,11 +150,7 @@ export function LeadsView({
     <>
       <FilterBar
         search={{ label: 'Search company or contact', value: query, onChange: setQuery }}
-        facets={pills.map((p) => (
-          <Pill key={p.key} urgent={!!p.urgent} on={p.key === pill} count={p.count} onClick={() => onPill(p.key)}>
-            {p.label}
-          </Pill>
-        ))}
+        facets={<QuickViews views={pills} active={pill} onPick={onPill} />}
         summary={filterSummary(shown.length, rows.length, 'leads', pill === 'all' ? [] : [(pills.find((p) => p.key === pill)?.label ?? pill).toLowerCase()])}
         onClear={filtered ? clear : undefined}
       />

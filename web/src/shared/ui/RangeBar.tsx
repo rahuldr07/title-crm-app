@@ -53,7 +53,7 @@ export function RangeBar({
             <Pill on={r.preset === 'custom'} onClick={() => onChange(setPreset(value, 'custom'))}>
               Custom
             </Pill>
-            <>
+            {r.preset === 'custom' ? <>
               <Field layout="bare" label="From" id={`${id}f`} className="text-13">
                 <DatePicker
                   bar
@@ -78,7 +78,7 @@ export function RangeBar({
                   onChange={(d) => isDate(d) && onChange(setRangeEnd(value, 'to', iso(d)))}
                 />
               </Field>
-            </>
+            </> : null}
           </>
         ) : null}
       </>} />

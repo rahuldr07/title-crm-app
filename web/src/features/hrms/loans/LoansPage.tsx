@@ -2,7 +2,8 @@ import { useStageName } from '@/domain/company/naming'
 import { useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Avatar } from '@/shared/ui/Avatar'
-import { Btn, Pill } from '@/shared/ui/Button'
+import { Btn } from '@/shared/ui/Button'
+import { QuickViews } from '@/shared/ui/QuickViews'
 import { Card, Label } from '@/shared/ui/Card'
 import { Fault } from '@/shared/ui/Fault'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -138,18 +139,13 @@ function Loans() {
 
       <div className="mt-4">
         <Fault text={fault} />
-          <FilterBar search={{ label: 'Search by person', value: q, onChange: setQ }} facets={<>
-            {TABS.map(([key, label]) => (
-              <Pill
-                key={key}
-                on={tab === key}
-                count={key === 'all' ? scope.length : scope.filter((l) => l.st === key).length}
-                onClick={() => setTab(key)}
-              >
-                {label}
-              </Pill>
-            ))}
-          </>} />
+          <FilterBar search={{ label: 'Search by person', value: q, onChange: setQ }} facets={
+            <QuickViews
+              views={TABS.map(([key, label]) => ({ key, label, count: key === 'all' ? scope.length : scope.filter((l) => l.st === key).length }))}
+              active={tab}
+              onPick={(k) => setTab(k as typeof tab)}
+            />
+          } />
 
           <Card top={12}>
             <DataTable
