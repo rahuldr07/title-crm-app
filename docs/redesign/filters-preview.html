@@ -1,0 +1,292 @@
+<meta charset="utf-8">
+<title>Order Filters Preview</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: an option switcher, then one working Orders surface — stage tiles, the filter bar under test, a short rounded table */
+:root {
+  --bg: #f4f7fb; --fg: #142236; --soft: #4a586e; --card: #ffffff; --muted: #f1f4f9; --sunk: #e6ecf4; --line: #e3e8f0; --line-strong: #cbd5e3;
+  --primary: #1f4e8c; --primary-fg: #ffffff; --accent: #e7eef8; --accent-fg: #173c6a; --ring: #2f6bc4;
+  --ok: #0f6b45; --ok-fill: #ddf1e5; --warn: #8f3f07; --warn-fill: #fdebd8; --bad: #a3221a; --bad-fill: #f9e1dd;
+  --shadow: 0 1px 2px rgb(20 34 54 / .04), 0 18px 48px -24px rgb(20 34 54 / .22); --shadow-lg: 0 16px 40px -8px rgb(20 34 54 / .24);
+  --sans: "Manrope", "Segoe UI", Arial, sans-serif; --mono: "IBM Plex Mono", "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #080e19; --fg: #e3e9f3; --soft: #a9b5c9; --card: #0f1828; --muted: #131e31; --sunk: #1a2740; --line: #1f2c44; --line-strong: #2e3d5a;
+  --primary: #86aceb; --primary-fg: #0a1a33; --accent: #172a4a; --accent-fg: #d5e2f8; --ring: #86aceb;
+  --ok: #7fd3a5; --ok-fill: #12301f; --warn: #f7bd78; --warn-fill: #35240f; --bad: #ff9a8b; --bad-fill: #3a1b17;
+  --shadow: 0 1px 3px rgb(0 0 0 / .4); --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / .7); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #080e19; --fg: #e3e9f3; --soft: #a9b5c9; --card: #0f1828; --muted: #131e31; --sunk: #1a2740; --line: #1f2c44; --line-strong: #2e3d5a;
+  --primary: #86aceb; --primary-fg: #0a1a33; --accent: #172a4a; --accent-fg: #d5e2f8; --ring: #86aceb;
+  --ok: #7fd3a5; --ok-fill: #12301f; --warn: #f7bd78; --warn-fill: #35240f; --bad: #ff9a8b; --bad-fill: #3a1b17;
+  --shadow: 0 1px 3px rgb(0 0 0 / .4); --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / .7); color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased }
+button, input { font: inherit; color: inherit }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums }
+svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+
+.pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px }
+.opt { text-align: left; border: 1.5px solid var(--line); background: var(--card); border-radius: 18px; padding: 14px 16px; cursor: pointer; display: grid; gap: 4px; transition: border-color .15s, box-shadow .15s }
+.opt:hover { border-color: var(--line-strong) }
+.opt[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent) }
+.opt b { font-size: 15px; display: flex; gap: 8px; align-items: center }
+.opt small { color: var(--soft); font-size: 13px }
+.rec { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--ok-fill); color: var(--ok); padding: 2px 8px; border-radius: 999px }
+.count { font-family: var(--mono); font-size: 12px; color: var(--soft) }
+
+h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.01em }
+.sub { color: var(--soft); margin: 2px 0 0 }
+
+.frame { background: var(--card); border-radius: 24px; box-shadow: var(--shadow); padding: 16px; display: grid; gap: 14px; min-width: 0 }
+
+.pipe { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin }
+.tile { flex: none; min-width: 108px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); padding: 8px 12px; cursor: pointer; text-align: left; display: grid; gap: 2px }
+.tile:hover { border-color: var(--line-strong) }
+.tile[aria-pressed="true"] { border-color: var(--primary); background: var(--accent); color: var(--accent-fg) }
+.tile .n { font: 600 20px var(--mono) }
+.tile .l { font-size: 12px; font-weight: 700 }
+.tile .late { font-size: 11px; font-weight: 700; color: var(--bad) }
+.tile.wait { border-style: dashed }
+.tile.more { border-style: dashed; color: var(--soft); align-content: center; font-weight: 700; font-size: 12px; min-width: 92px }
+
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.search { position: relative; flex: 1 1 280px; min-width: 0 }
+.search svg { position: absolute; left: 14px; top: 12px; color: var(--soft) }
+.search input { width: 100%; height: 40px; border: 1.5px solid transparent; border-radius: 999px; background: var(--muted); padding: 0 16px 0 40px }
+.search input:hover { background: var(--sunk) }
+.search input:focus { outline: none; background: var(--card); border-color: var(--ring) }
+.btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border: 1.5px solid var(--line-strong); border-radius: 999px; background: var(--card); cursor: pointer; font-weight: 700; font-size: 13px; white-space: nowrap }
+.btn:hover { background: var(--muted) }
+.btn[aria-expanded="true"] { background: var(--accent); color: var(--accent-fg); border-color: transparent }
+.btn .v { font-weight: 600; color: var(--primary) }
+.btn.set { border-color: transparent; background: var(--accent); color: var(--accent-fg) }
+
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--muted); flex-wrap: wrap }
+.seg button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-weight: 700; font-size: 13px; color: var(--soft); display: inline-flex; gap: 7px; align-items: center }
+.seg button:hover { color: var(--fg) }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgb(20 34 54 / .08), 0 2px 8px -4px rgb(20 34 54 / .2) }
+.seg .c { font: 600 11px var(--mono); padding: 1px 7px; border-radius: 999px; background: var(--card) }
+.seg button[aria-pressed="true"] .c { background: var(--primary); color: var(--primary-fg) }
+.seg .c.alert { background: var(--bad-fill); color: var(--bad) }
+.seg button[aria-pressed="true"] .c.alert { background: var(--bad); color: var(--card) }
+.seg button.zero { opacity: .5 }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 0 }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 12px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-size: 13px; font-weight: 600 }
+.chip b { font-weight: 800 }
+.chip button { width: 22px; height: 22px; border: 0; border-radius: 50%; background: none; cursor: pointer; color: inherit; display: grid; place-items: center }
+.chip button:hover { background: color-mix(in oklab, var(--primary) 18%, transparent) }
+.link { border: 0; background: none; color: var(--primary); font-weight: 800; cursor: pointer; padding: 0 4px }
+.summary { font-size: 13px; color: var(--soft) }
+.summary b { color: var(--fg); font-family: var(--mono); font-weight: 600 }
+
+.pop { position: fixed; z-index: 60; background: var(--card); border-radius: 18px; box-shadow: var(--shadow-lg); padding: 8px; width: 260px; max-height: 380px; overflow: auto; border: 1px solid var(--line) }
+.pop .ttl { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); padding: 8px 10px 4px; display: flex; justify-content: space-between; align-items: center }
+.pop input[type="search"] { width: 100%; height: 34px; border: 1.5px solid var(--line); border-radius: 999px; padding: 0 12px; background: var(--muted); margin: 4px 0 6px }
+.row { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 600; border: 0; background: none; text-align: left }
+.row:hover, .row:focus-visible { background: var(--muted); outline: none }
+.row .r { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--soft) }
+.row svg.go { width: 14px; height: 14px; color: var(--soft) }
+.box { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--line-strong); display: inline-grid; place-items: center; flex: none }
+.box.on { background: var(--primary); border-color: var(--primary) }
+.box.on::after { content: ""; width: 8px; height: 4px; border: 2px solid var(--primary-fg); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg) }
+.pop hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0 }
+
+.well { border: 1px solid var(--line); border-radius: 18px; overflow: auto; max-height: 420px }
+table { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-size: 13px; min-width: 760px }
+th { position: sticky; top: 0; background: var(--card); text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); border-bottom: 1px solid var(--line); z-index: 1 }
+td { padding: 9px 12px; white-space: nowrap }
+tbody tr:hover td { background: var(--muted) }
+tbody td:first-child { border-radius: 12px 0 0 12px }
+tbody td:last-child { border-radius: 0 12px 12px 0 }
+.oid { color: var(--primary); font: 600 13px var(--mono) }
+.code { font: 600 11px var(--mono); padding: 2px 8px; border-radius: 999px; background: var(--muted); border: 1px solid var(--line); margin-right: 6px }
+.due { font: 12.5px var(--mono) }
+.tag { display: inline-flex; height: 20px; align-items: center; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 800; margin-left: 6px }
+.tag.bad { background: var(--bad-fill); color: var(--bad) } .tag.warn { background: var(--warn-fill); color: var(--warn) } .tag.ok { background: var(--ok-fill); color: var(--ok) }
+.empty { padding: 40px 16px; text-align: center; color: var(--soft) }
+
+.notes { display: grid; gap: 6px; font-size: 13px; color: var(--soft); background: var(--card); border-radius: 18px; padding: 14px 16px; border: 1px dashed var(--line-strong) }
+.notes b { color: var(--fg) }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 4px }
+.theme { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)) }
+@media (max-width: 640px) { h1 { font-size: 20px } .frame { padding: 12px; border-radius: 20px } }
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Filters for Orders — pick one</h1>
+    <p class="sub">Three ways to cut 14 filter controls down. Click an option, then try it: every filter below works on 60 example orders.</p>
+  </div>
+  <div class="pick" id="pick"></div>
+
+  <section class="frame" aria-label="Orders">
+    <div class="pipe" id="pipe" role="group" aria-label="Filter by stage"></div>
+    <div class="bar" id="bar"></div>
+    <div class="chips" id="chips"></div>
+    <div class="well"><table><thead><tr><th>Order</th><th>Client</th><th>Product</th><th>Stage</th><th>Assigned to</th><th>County</th><th>Due · ET</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+
+  <div class="notes" id="notes"></div>
+</div>
+<button class="btn theme" id="theme" type="button" aria-label="Switch theme"><svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+<div class="pop" id="pop" hidden role="dialog"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const X = '<svg class="i" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+  const PLUS = '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'
+  const CHEV = '<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m6 9 6 6 6-6"/></svg>'
+  const GO = '<svg class="i go" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>'
+
+  const STAGES = ['Search', 'WIP', 'Search QC', 'Typing', 'Typing QC', 'RTS', 'Upload']
+  const WAITS = ['Doc Req', 'Hold', 'Fee Approval', 'Eff Date', 'Clarification']
+  const CLIENTS = [['MGR', 'Meridian Group Realty'], ['NTC', 'National Title Co.'], ['ALT', 'Allied Lender Title'], ['CSS', 'Coastal Settlement'], ['NJ', 'NJ Abstract']]
+  const PEOPLE = ['Uma Sankar', 'Suresh R', 'Rajesh M', 'JP Ramesh', 'Pavan Kumar', 'Harika S']
+  const COUNTIES = ['Cambria, PA', 'Wayne, MI', 'King, WA', 'Maricopa, AZ', 'Cook, IL', 'Franklin, OH', 'Harris, TX']
+  const PRODUCTS = ['COS', 'LIEN', 'PRLP', 'TOS', 'Update']
+  let seed = 11
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const pickOf = (a) => a[Math.floor(rnd() * a.length)]
+  const NOW = Date.UTC(2026, 7, 3, 21, 30)
+  const orders = Array.from({ length: 60 }, (_, i) => {
+    const delivered = rnd() < .28
+    const wait = !delivered && rnd() < .06 ? 'Doc Req' : null
+    const stage = delivered ? 'Sent' : wait || pickOf(STAGES.slice(0, 6))
+    const due = NOW + Math.round((rnd() * 60 - 8) * 3600e3 / 1800e3) * 1800e3
+    const hrs = (due - NOW) / 3600e3
+    const st = delivered ? 'delivered' : hrs < 0 ? 'late' : hrs < 4 ? 'soon' : 'ontrack'
+    return { id: `41${92200 + i * 7}-${1 + (i % 3 === 0)}`, cl: pickOf(CLIENTS), pr: pickOf(PRODUCTS), stage, who: rnd() < .12 && !delivered ? null : pickOf(PEOPLE), county: pickOf(COUNTIES), due, hrs, st }
+  })
+
+  const OPTIONS = {
+    balanced: { name: 'Balanced', rec: true, blurb: 'Search, 4 status buttons, one “+ Filter” button.', status: ['all', 'late', 'soon', 'delivered'], out: [], more: ['client', 'who', 'county', 'product', 'due'], moreLabel: 'Filter',
+      notes: ['<b>What is always on screen:</b> the stage tiles, search, and 4 status buttons.', '<b>+ Filter</b> holds Client, Assigned to, County, Product and Due. Each one you set shows as a chip you can remove.', 'Department is gone (the stage already says it). Staff and Stage owner become one “Assigned to”. The date box is now inside Due.'] },
+    minimal: { name: 'Minimal', blurb: 'Search and 3 status buttons only.', status: ['all', 'late', 'delivered'], out: [], more: [], search: 'Search order #, property, client, county or person',
+      notes: ['<b>Only search, 3 status buttons and the stage tiles.</b>', 'To narrow by client or person, type it: try “MGR” or “Uma”.', 'Cleanest look, but you cannot pick two clients at once or a date range.'] },
+    two: { name: 'Two always out', blurb: 'Client and Assigned to visible, the rest under More.', status: ['all', 'late', 'soon', 'delivered'], out: ['client', 'who'], more: ['county', 'product', 'due'], moreLabel: 'More',
+      notes: ['<b>Client and Assigned to sit on the bar</b>, because they are used most.', '<b>More</b> holds County, Product and Due.', 'One click for the common filters, a little more on screen than Balanced.'] },
+  }
+  const STATUS = { all: ['All', () => true], late: ['Late', (o) => o.st === 'late', true], soon: ['Due soon', (o) => o.st === 'soon'], delivered: ['Delivered', (o) => o.st === 'delivered'] }
+  const FIELDS = {
+    client: { label: 'Client', of: (o) => o.cl[0], show: (v) => v, name: (v) => CLIENTS.find((c) => c[0] === v)[1] },
+    who: { label: 'Assigned to', of: (o) => o.who || 'Nobody', show: (v) => v.split(' ')[0], name: (v) => v },
+    county: { label: 'County', of: (o) => o.county, show: (v) => v.split(',')[0], name: (v) => v },
+    product: { label: 'Product', of: (o) => o.pr, show: (v) => v, name: (v) => v },
+  }
+  const DUES = [['overdue', 'Overdue', (o) => o.st === 'late'], ['today', 'Due today', (o) => o.st !== 'delivered' && o.hrs >= 0 && o.hrs < 12], ['4h', 'Next 4 hours', (o) => o.st === 'soon'], ['week', 'This week', (o) => o.st !== 'delivered' && o.hrs >= 0]]
+
+  const S = { opt: 'balanced', q: '', status: 'all', stage: null, f: { client: new Set(), who: new Set(), county: new Set(), product: new Set() }, due: null, showEmpty: false }
+  try { const o = localStorage.getItem('filters.opt'); if (o && OPTIONS[o]) S.opt = o } catch {}
+
+  const base = () => orders.filter((o) => {
+    const q = S.q.trim().toLowerCase()
+    if (q && ![o.id, o.cl[0], o.cl[1], o.county, o.who || '', o.pr, o.stage].join(' ').toLowerCase().includes(q)) return false
+    if (S.stage && o.stage !== S.stage) return false
+    for (const k in S.f) if (S.f[k].size && !S.f[k].has(FIELDS[k].of(o))) return false
+    if (S.due && !DUES.find((d) => d[0] === S.due)[2](o)) return false
+    return true
+  })
+  const shown = () => base().filter(STATUS[S.status][1])
+
+  const fmt = (t) => { const d = new Date(t - 4 * 3600e3); const h = d.getUTCHours(); return `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')} ${((h + 11) % 12) + 1}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
+  const rel = (o) => o.st === 'delivered' ? '<span class="tag ok">delivered</span>' : o.st === 'late' ? `<span class="tag bad">${Math.ceil(-o.hrs)}h late</span>` : o.st === 'soon' ? `<span class="tag warn">in ${Math.max(1, Math.round(o.hrs))}h</span>` : ''
+
+  function renderPick() {
+    $('pick').innerHTML = Object.entries(OPTIONS).map(([k, o]) => {
+      const n = 1 + o.status.length + o.out.length + (o.more.length ? 1 : 0)
+      return `<button class="opt" type="button" data-opt="${k}" aria-pressed="${S.opt === k}"><b>${o.name}${o.rec ? ' <span class="rec">Recommended</span>' : ''}</b><small>${o.blurb}</small><span class="count">${n} controls on screen · was 14</span></button>`
+    }).join('')
+  }
+  function renderPipe() {
+    const pool = orders.filter((o) => o.st !== 'delivered')
+    const tile = (s, wait) => { const n = pool.filter((o) => o.stage === s).length; const late = pool.filter((o) => o.stage === s && o.st === 'late').length; return `<button type="button" class="tile${wait ? ' wait' : ''}" data-stage="${s}" aria-pressed="${S.stage === s}"><span class="n">${n}</span><span class="l">${s}</span>${late ? `<span class="late">${late} late</span>` : ''}</button>` }
+    const waits = WAITS.filter((w) => pool.some((o) => o.stage === w))
+    const empty = WAITS.filter((w) => !waits.includes(w))
+    $('pipe').innerHTML = STAGES.map((s) => tile(s)).join('') + waits.map((w) => tile(w, true)).join('') + (S.showEmpty ? empty.map((w) => tile(w, true)).join('') + `<button type="button" class="tile more" data-empty="0">Hide empty</button>` : empty.length ? `<button type="button" class="tile more" data-empty="1">+${empty.length} empty</button>` : '')
+  }
+  function renderBar() {
+    const o = OPTIONS[S.opt]
+    const b = base()
+    const seg = `<div class="seg" role="group" aria-label="Status">${o.status.map((k) => { const n = b.filter(STATUS[k][1]).length; return `<button type="button" data-status="${k}" aria-pressed="${S.status === k}" class="${n ? '' : 'zero'}">${STATUS[k][0]} <span class="c${STATUS[k][2] && n ? ' alert' : ''}">${n}</span></button>` }).join('')}</div>`
+    const outBtn = (k) => { const set = S.f[k]; const v = set.size ? [...set].map(FIELDS[k].show).join(', ') : ''; return `<button type="button" class="btn${set.size ? ' set' : ''}" data-field="${k}" aria-expanded="false">${FIELDS[k].label}${v ? `: <span class="v">${esc(v)}</span>` : ''} ${CHEV}</button>` }
+    $('bar').innerHTML = `<div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" aria-label="Search orders" placeholder="${o.search || 'Search order #, property or client'}" value="${esc(S.q)}"></div>` +
+      o.out.map(outBtn).join('') + (o.more.length ? `<button type="button" class="btn" id="moreBtn" aria-expanded="false">${o.moreLabel === 'Filter' ? PLUS : ''}${o.moreLabel}${o.moreLabel === 'More' ? ' ' + CHEV : ''}</button>` : '') + seg
+  }
+  function renderChips() {
+    const o = OPTIONS[S.opt]
+    const chips = []
+    for (const k of o.more) {
+      if (k === 'due') { if (S.due) chips.push(`<span class="chip">Due: <b>${DUES.find((d) => d[0] === S.due)[1]}</b><button type="button" aria-label="Remove Due" data-drop="due">${X}</button></span>`) }
+      else if (S.f[k].size) chips.push(`<span class="chip">${FIELDS[k].label}: <b>${esc([...S.f[k]].map(FIELDS[k].show).join(', '))}</b><button type="button" aria-label="Remove ${FIELDS[k].label}" data-drop="${k}">${X}</button></span>`)
+    }
+    if (S.stage) chips.push(`<span class="chip">Stage: <b>${S.stage}</b><button type="button" aria-label="Remove Stage" data-drop="stage">${X}</button></span>`)
+    const any = chips.length || S.q.trim() || S.status !== 'all' || o.out.some((k) => S.f[k].size)
+    const n = shown().length
+    $('chips').innerHTML = chips.join('') + `<span class="summary">Showing <b>${n}</b> of <b>${orders.length}</b> orders</span>` + (any ? `<button type="button" class="link" id="clear">Clear all</button>` : '')
+  }
+  function renderRows() {
+    const list = shown().sort((a, b) => a.due - b.due)
+    $('rows').innerHTML = list.length ? list.map((o) => `<tr><td class="oid">${o.id}</td><td><span class="code">${o.cl[0]}</span>${esc(o.cl[1])}</td><td>${o.pr}</td><td>${o.stage}</td><td>${o.who ? esc(o.who) : '<span style="color:var(--bad);font-weight:700">Nobody</span>'}</td><td>${o.county}</td><td><span class="due">${fmt(o.due)}</span>${rel(o)}</td></tr>`).join('') : `<tr><td colspan="7" class="empty"><b>No orders match.</b> <button type="button" class="link" id="clear2">Clear all filters</button></td></tr>`
+  }
+  function renderNotes() { $('notes').innerHTML = `<b>${OPTIONS[S.opt].name}</b><ul>${OPTIONS[S.opt].notes.map((n) => `<li>${n}</li>`).join('')}</ul>` }
+  function render(keepFocus) {
+    const at = keepFocus && document.activeElement?.id === 'q' ? document.activeElement.selectionStart : null
+    renderPick(); renderPipe(); renderBar(); renderChips(); renderRows(); renderNotes()
+    if (at !== null) { const q = $('q'); q.focus(); q.setSelectionRange(at, at) }
+  }
+
+  const pop = $('pop')
+  let popFor = null
+  const place = (btn) => { const r = btn.getBoundingClientRect(); pop.hidden = false; const w = pop.offsetWidth; pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'; pop.style.top = Math.min(r.bottom + 6, innerHeight - pop.offsetHeight - 8) + 'px'; btn.setAttribute('aria-expanded', 'true') }
+  const closePop = () => { pop.hidden = true; popFor = null; document.querySelectorAll('[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false')) }
+  const listFor = (k, find = '') => {
+    const f = FIELDS[k]
+    const values = [...new Set(orders.map(f.of))].sort()
+    return `<div class="ttl">${f.label}${S.f[k].size ? `<button type="button" class="link" data-reset="${k}">Clear</button>` : ''}</div><input type="search" id="find" placeholder="Find ${f.label.toLowerCase()}" aria-label="Find ${f.label.toLowerCase()}" value="${esc(find)}">` +
+      values.filter((v) => f.name(v).toLowerCase().includes(find.toLowerCase()) || v.toLowerCase().includes(find.toLowerCase())).map((v) => `<button type="button" class="row" data-k="${k}" data-v="${esc(v)}"><span class="box${S.f[k].has(v) ? ' on' : ''}"></span>${esc(f.name(v))}<span class="r">${orders.filter((o) => f.of(o) === v).length}</span></button>`).join('')
+  }
+  const dueList = () => `<div class="ttl">Due${S.due ? `<button type="button" class="link" data-reset="due">Clear</button>` : ''}</div>` + DUES.map(([k, l, t]) => `<button type="button" class="row" data-due="${k}"><span class="box${S.due === k ? ' on' : ''}" style="border-radius:50%"></span>${l}<span class="r">${orders.filter(t).length}</span></button>`).join('') + `<hr><div class="row" style="cursor:default;color:var(--soft)">Pick dates… <span class="r">range</span></div>`
+  const menu = () => `<div class="ttl">Filter by</div>` + OPTIONS[S.opt].more.map((k) => `<button type="button" class="row" data-open="${k}">${k === 'due' ? 'Due' : FIELDS[k].label}<span class="r">${k === 'due' ? (S.due ? '1' : '') : S.f[k].size || ''}</span>${GO}</button>`).join('')
+  const openPop = (btn, html, key) => { popFor = { btn, key }; pop.innerHTML = html; place(btn); pop.querySelector('#find')?.focus() }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button, .tile')
+    if (pop.contains(e.target)) {
+      if (!t) return
+      if (t.dataset.open) { const k = t.dataset.open; pop.innerHTML = k === 'due' ? dueList() : listFor(k); popFor.key = k; pop.querySelector('#find')?.focus(); return }
+      if (t.dataset.k) { const s = S.f[t.dataset.k]; s.has(t.dataset.v) ? s.delete(t.dataset.v) : s.add(t.dataset.v); pop.innerHTML = listFor(t.dataset.k, pop.querySelector('#find')?.value || ''); renderBar(); renderChips(); renderRows(); place(popFor.btn); return }
+      if (t.dataset.due) { S.due = S.due === t.dataset.due ? null : t.dataset.due; closePop(); render(); return }
+      if (t.dataset.reset) { if (t.dataset.reset === 'due') S.due = null; else S.f[t.dataset.reset].clear(); closePop(); render(); return }
+      return
+    }
+    if (!t) { if (!pop.hidden) closePop(); return }
+    if (t.dataset.opt) { S.opt = t.dataset.opt; try { localStorage.setItem('filters.opt', S.opt) } catch {} ; reset(); closePop(); render(); return }
+    if (t.dataset.stage) { S.stage = S.stage === t.dataset.stage ? null : t.dataset.stage; render(); return }
+    if (t.dataset.empty) { S.showEmpty = t.dataset.empty === '1'; renderPipe(); return }
+    if (t.dataset.status) { S.status = t.dataset.status; render(); return }
+    if (t.dataset.drop) { const k = t.dataset.drop; if (k === 'due') S.due = null; else if (k === 'stage') S.stage = null; else S.f[k].clear(); render(); return }
+    if (t.id === 'clear' || t.id === 'clear2') { reset(); render(); return }
+    if (t.id === 'moreBtn') { if (popFor?.btn === t) return closePop(); closePop(); openPop(t, menu(), 'menu'); return }
+    if (t.dataset.field) { if (popFor?.key === t.dataset.field && !pop.hidden) return closePop(); closePop(); openPop(t, listFor(t.dataset.field), t.dataset.field); return }
+    if (t.id === 'theme') { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; return }
+    if (!pop.hidden) closePop()
+  })
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'q') { S.q = e.target.value; render(true) }
+    if (e.target.id === 'find' && popFor) { const at = e.target.selectionStart; pop.innerHTML = listFor(popFor.key, e.target.value); const f = pop.querySelector('#find'); f.focus(); f.setSelectionRange(at, at) }
+  })
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { const b = popFor?.btn; closePop(); b?.focus() } })
+  addEventListener('resize', closePop)
+  function reset() { S.q = ''; S.status = 'all'; S.stage = null; S.due = null; for (const k in S.f) S.f[k].clear() }
+  render()
+})()
+</script>
