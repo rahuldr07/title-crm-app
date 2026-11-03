@@ -1,4 +1,4 @@
-import { Fragment, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import { statusGlyph } from '@/domain/orders/statusGlyph'
 import type { StageCount } from '@/domain/orders/stageCounts'
@@ -112,6 +112,7 @@ export function StagePipeline({
   const waiting = counts.filter((c) => c.wait)
   const waitOn = waiting.filter((c) => c.n || chosen.includes(c.code))
   const waitOff = waiting.filter((c) => !waitOn.includes(c))
+  const [empty, setEmpty] = useState(false)
   return (
     <>
       <div className="tf-pipe" role="group" aria-label="Filter by stage">
@@ -136,8 +137,17 @@ export function StagePipeline({
           <span className="tf-pipe__label">Waiting</span>
           <div className="tf-pipe__row">
             {waitOn.map(tile)}
+            {empty ? waitOff.map(tile) : null}
             {waitOff.length ? (
-              <span className="tf-pipe__rest">{waitOff.map((c) => statusName(c.code, statuses)).join(', ')}: none</span>
+              <button
+                type="button"
+                className="tf-stage tf-stage--more"
+                aria-expanded={empty}
+                title={empty ? undefined : `Nothing in ${waitOff.map((c) => statusName(c.code, statuses)).join(', ')}`}
+                onClick={() => setEmpty(!empty)}
+              >
+                {empty ? 'Hide empty' : `+${waitOff.length} empty`}
+              </button>
             ) : null}
           </div>
         </div>
@@ -156,6 +166,8 @@ export function StagePipeline({
     </>
   )
 }
+
+const TUCKED = '.tf-facet, [data-facet]'
 
 export function FilterBar({
   label,
@@ -178,11 +190,20 @@ export function FilterBar({
   onSave?: () => void
   view?: ReactNode
 }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [tuck, setTuck] = useState({ count: 0, set: 0 })
+  useLayoutEffect(() => {
+    const all = [...(box.current?.querySelectorAll(TUCKED) ?? [])]
+    const next = { count: all.length, set: all.filter((el) => el.hasAttribute('data-on')).length }
+    if (next.count !== tuck.count || next.set !== tuck.set) setTuck(next)
+  }, [facets, tuck.count, tuck.set])
+  const tucked = tuck.count >= 3
   return (
     <div className={cn('mb-3 grid gap-3', className)}>
       {pipeline}
       {search || facets ? (
-      <div className="tf-filterbar" {...(label ? { role: 'group', 'aria-label': label } : {})}>
+      <div ref={box} className="tf-filterbar" {...(label ? { role: 'group', 'aria-label': label } : {})}>
         {search ? (
           <Input
             type="search"
@@ -198,13 +219,29 @@ export function FilterBar({
             onChange={(e) => search.onChange(e.target.value)}
           />
         ) : null}
-        {facets}
+        {tucked ? (
+          <Btn variant="outline" className="tf-filterbar__more" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? 'Hide filters' : `+ Filter${tuck.set ? ` · ${tuck.set}` : ''}`}
+          </Btn>
+        ) : null}
+        <div className="tf-filterbar__facets" data-tucked={tucked && !open ? '' : undefined}>
+          {facets}
+        </div>
       </div>
       ) : null}
       {summary || onClear ? (
         <div className="tf-filterbar__summary" aria-live="polite">
           <span>{summary}</span>
-          {onClear ? <LinkButton onClick={onClear}>Clear all</LinkButton> : null}
+          {onClear ? (
+            <LinkButton
+              onClick={() => {
+                setOpen(false)
+                onClear()
+              }}
+            >
+              Clear all
+            </LinkButton>
+          ) : null}
           {onSave ? (
             <Btn variant="ghost" size="sm" onClick={onSave}>
               Save as view

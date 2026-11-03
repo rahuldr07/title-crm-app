@@ -534,7 +534,6 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
   .tf-toast__ring circle:last-child { animation: none; }
 }
 .tf-stage__flag[data-tone="warn"] { color: var(--warning-strong); }
-.tf-pipe__rest { align-self: center; max-width: 9.5rem; padding: var(--space-2) var(--space-2-5); border: 1px dashed var(--input); border-radius: var(--radius-lg); font-size: var(--text-xs); line-height: 1.4; }
 .tf-menu[hidden] { display: none; }
 @media (max-width: 639px) {
   .tf-pipe__group + .tf-pipe__group { padding-left: var(--space-4); border-left: 1px dashed var(--input); }
@@ -602,3 +601,8 @@ th:hover .tf-table__hmenu, .tf-table__hmenu:focus-visible, .tf-table__hmenu[aria
 .tf-table--lead2 th:nth-child(2), .tf-table--lead2 td:nth-child(2) { position: sticky; left: 2.75rem; z-index: 1; width: 2.75rem; min-width: 2.75rem; padding-inline: var(--space-2); background: var(--card); }
 .tf-table--lead2 th:nth-child(3), .tf-table--lead2 td:nth-child(3) { position: sticky; left: 5.5rem; z-index: 1; background: var(--card); box-shadow: 1px 0 0 var(--border); }
 .tf-table--lead2 th:nth-child(2), .tf-table--lead2 th:nth-child(3) { z-index: 2; }
+.tf-filterbar__facets { display: contents; }
+.tf-filterbar__facets[data-tucked] :is(.tf-facet, [data-facet]):not([data-on]) { display: none; }
+.tf-filterbar__more { border-radius: var(--radius-full); }
+.tf-stage--more { align-self: stretch; display: grid; place-items: center; min-width: 5.5rem; border-style: dashed; color: var(--muted-foreground); font-size: var(--text-xs); font-weight: var(--weight-bold); }
+[data-facet] { display: contents; }
