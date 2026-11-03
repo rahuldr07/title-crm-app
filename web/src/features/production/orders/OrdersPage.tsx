@@ -15,7 +15,7 @@ import { DatePicker } from '@/shared/ui/DatePicker'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { StagePipeline } from '@/shared/ui/FilterBar'
 import { stageCounts } from '@/domain/orders/stageCounts'
-import { DUE_WINDOWS, countyKey, facetOk, matchesQuery, ownerOf, searchText, stateOf, viewOk, type OrdersFilter, type Skip } from '@/domain/orders/ordersFilter'
+import { DUE_WINDOWS, countyKey, facetOk, matchesQuery, searchText, stateOf, viewOk, type OrdersFilter, type Skip } from '@/domain/orders/ordersFilter'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { rememberOrdersView, type OrdersView } from './ordersView'
@@ -23,7 +23,6 @@ import { ordersFor, useOrders } from '@/domain/orders/orders'
 import { STAGES } from '@/data/org'
 import { US_STATES } from '@/data/catalog'
 import { TZ, fmtDT, fmtDate, isDate, iso, parseIso } from '@/shared/lib/format'
-import { SOON_HOURS } from '@/shared/lib/due'
 import { type OrderState, deliveryOf } from '@/domain/orders/orderState'
 import { routeNeeds } from '@/domain/auth/permissions'
 import { hh, orderAtRisk, orderPlan } from '@/domain/assignment/sla'
@@ -224,36 +223,14 @@ export default function Orders() {
         onChange={(v) => setView({ pr: joined(v) })}
       />
       {can('all') ? (
-        <>
-          <Combobox
-            facet
-            label="Department"
-            options={STAGES.map((v) => [v, stageName(v)] as const)}
-            value={dept === 'all' ? '' : dept}
-            onChange={(v) =>
-              setView({
-                dept: v || 'all',
-                ...(v && staff !== 'all' && !findPerson(roster, staff)?.dep.includes(v) ? { staff: 'all' } : {}),
-              })
-            }
-          />
-          <Combobox
-            facet
-            search
-            label="Staff"
-            options={roster.filter((s) => s.dep.length && (dept === 'all' || s.dep.includes(dept))).map((s) => [s.id, s.n] as const)}
-            value={staff === 'all' ? '' : staff}
-            onChange={(v) => setStaff(v || 'all')}
-          />
-          <Combobox
-            facet
-            search
-            label="Stage owner"
-            options={uniq(scope.map(ownerOf).filter((x): x is string => !!x)).map((id) => [id, whoName(id)] as const)}
-            value={owner === 'all' ? '' : owner}
-            onChange={(v) => setView({ own: v || 'all' })}
-          />
-        </>
+        <Combobox
+          facet
+          search
+          label="Assigned to"
+          options={roster.filter((s) => s.dep.length && (dept === 'all' || s.dep.includes(dept))).map((s) => [s.id, s.n] as const)}
+          value={staff === 'all' ? '' : staff}
+          onChange={(v) => setStaff(v || 'all')}
+        />
       ) : null}
       <Combobox
         facet
@@ -275,16 +252,18 @@ export default function Orders() {
         value={dueWindow === 'all' ? '' : dueWindow}
         onChange={(v) => setView({ dw: v || 'all' })}
       />
-      <DatePicker
-        bar
-        label="Due date"
-        zone={TZ}
-        className="w-[170px]"
-        value={dueDate === 'all' ? null : parseIso(dueDate)}
-        onChange={(d) => {
-          if (!d || isDate(d)) setDueDate(d ? iso(d) : 'all')
-        }}
-      />
+      <span data-facet="" data-on={dueDate === 'all' ? undefined : ''}>
+        <DatePicker
+          bar
+          label="Due date"
+          zone={TZ}
+          className="w-[170px]"
+          value={dueDate === 'all' ? null : parseIso(dueDate)}
+          onChange={(d) => {
+            if (!d || isDate(d)) setDueDate(d ? iso(d) : 'all')
+          }}
+        />
+      </span>
     </>
   )
 
@@ -350,10 +329,8 @@ export default function Orders() {
         onClear={parts.length ? clearFilters : undefined}
         pills={[
           { key: 'all', label: 'All', count: base.length },
-          { key: 'late', label: 'Past due', count: inState('late'), urgent: true },
-          { key: 'soon', label: `Due < ${SOON_HOURS}h`, count: inState('soon'), urgent: true },
-          { key: 'risk', label: 'At risk', count: inState('risk'), urgent: true },
-          { key: 'open', label: 'On track', count: inState('open') },
+          { key: 'late', label: 'Late', count: inState('late'), urgent: true },
+          { key: 'soon', label: 'Due soon', count: inState('soon'), urgent: true },
           { key: 'done', label: 'Delivered', count: inState('done') },
         ]}
         cols={[
