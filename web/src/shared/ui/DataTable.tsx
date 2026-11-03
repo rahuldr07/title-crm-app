@@ -25,8 +25,9 @@ import { pressable } from './pressable'
 import { SkeletonText } from './Skeleton'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { filterSummary } from '@/shared/lib/filterSummary'
-import { setShown, useTablePrefs, type Density } from './tablePrefs'
-import { featuresOf, type TableFeatures } from '@/shared/lib/tableGrid'
+import { resetWidths, setShown, setWidth, useTablePrefs, type Density } from './tablePrefs'
+import { featuresOf, fitWidth, type TableFeatures } from '@/shared/lib/tableGrid'
+import { HeadCell } from './TableHead'
 
 interface Col {
   l: string
@@ -121,8 +122,6 @@ const textOf = (r: DataRow): string => {
 const resolve = <T,>(u: Updater<T>, prev: T): T => (typeof u === 'function' ? (u as (p: T) => T)(prev) : u)
 
 const colId = (c: Col, i: number) => c.l || `#${i}`
-
-const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
 
 const cellBody = (x: Cell) => (
   <>
@@ -229,6 +228,32 @@ export function DataTable({
   }, [pageIndex])
 
   const shownCols = table.getVisibleLeafColumns().map((c) => ({ c, i: columns.findIndex((x) => x.id === c.id) }))
+  const widths = (on.resize && prefs.widths[prefsKey]) || {}
+  const lead = numbered ? 1 : 0
+  const heads = () => [...(box.current?.querySelectorAll<HTMLElement>('thead th') ?? [])].slice(lead)
+  const widen = (id: string, px: number | undefined) => {
+    if (px !== undefined && !Object.keys(widths).length)
+      heads().forEach((th, n) => {
+        const other = shownCols[n]?.c.id
+        if (other && other !== id) setWidth(prefsKey, other, Math.round(th.getBoundingClientRect().width))
+      })
+    setWidth(prefsKey, id, px)
+  }
+  const fit = (n: number) => {
+    const cells = [...(box.current?.querySelectorAll<HTMLElement>(`tr > :nth-child(${n + 1 + lead}) > *`) ?? [])]
+    return fitWidth(
+      cells.map((el) => {
+        const was = el.style.width
+        el.style.width = 'max-content'
+        const w = el.getBoundingClientRect().width
+        el.style.width = was
+        return w
+      }),
+    )
+  }
+  const fixed = Object.keys(widths).length > 0
+  const tableWidth = fixed ? shownCols.reduce((sum, { c, i }) => sum + (widths[c.id] ?? cols[i]?.w ?? 160), lead * 44) : 0
+
   const pageRows = table.getRowModel().rows
   const matched = table.getFilteredRowModel().rows.length
   const compact = (prefs.density ?? density) === 'compact'
@@ -250,31 +275,34 @@ export function DataTable({
   const grid = (
     <div ref={box} role="region" aria-label={`${noun}, scrolls sideways`} tabIndex={0} className={cn('tf-table-wrap max-h-[70vh] overflow-auto', !frame && 'tf-table-wrap--bare')}>
       <table
-        className={cn('tf-table tf-table--sticky tf-table--pin', numbered && 'tf-table--num', compact && 'tf-table--compact')}
+        className={cn('tf-table tf-table--sticky tf-table--pin', numbered && 'tf-table--num', compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
         aria-label={noun}
         aria-busy={loading || undefined}
-        style={{ minWidth: min }}
+        style={fixed ? { tableLayout: 'fixed', width: tableWidth, minWidth: '100%' } : { minWidth: min }}
       >
         <thead>
           <tr>
             {numbered ? <th scope="col" className="tf-cell-num">#</th> : null}
-            {shownCols.map(({ c, i }) => {
+            {shownCols.map(({ c, i }, n) => {
               const label = cols[i]?.l ?? ''
               const dir = c.getIsSorted()
-              const width = cols[i]?.w
-              return c.getCanSort() ? (
-                <th key={c.id} scope="col" aria-sort={dir ? ARIA_SORT[dir] : 'none'} style={{ minWidth: width }}>
-                  <button type="button" className="tf-sort" onClick={() => c.toggleSorting(undefined, false)}>
-                    {label}
-                    <span aria-hidden className={cn(!dir && 'opacity-50')}>
-                      {dir === 'asc' ? '↑' : dir === 'desc' ? '↓' : '↕'}
-                    </span>
-                  </button>
-                </th>
-              ) : (
-                <th key={c.id} scope="col" style={{ minWidth: width }}>
-                  {label}
-                </th>
+              return (
+                <HeadCell
+                  key={c.id}
+                  label={label}
+                  name={label || `Column ${n + 1}`}
+                  width={widths[c.id]}
+                  minWidth={cols[i]?.w}
+                  sort={c.getCanSort() ? dir || 'none' : false}
+                  canHide={c.getCanHide()}
+                  resize={on.resize}
+                  menu={on.menu}
+                  onSort={(to) => (to === 'toggle' ? c.toggleSorting(undefined, false) : c.toggleSorting(to === 'desc', false))}
+                  onHide={() => c.toggleVisibility(false)}
+                  onWidth={(px) => widen(c.id, px)}
+                  onFit={() => widen(c.id, fit(n))}
+                  onReset={() => resetWidths(prefsKey)}
+                />
               )
             })}
           </tr>

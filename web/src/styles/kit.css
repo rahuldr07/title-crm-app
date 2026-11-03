@@ -596,3 +596,4 @@ th:hover .tf-table__hmenu, .tf-table__hmenu:focus-visible, .tf-table__hmenu[aria
 .tf-bulk button { display: inline-flex; align-items: center; gap: var(--space-1-5); height: 2.25rem; padding: 0 var(--space-3-5); border: 0; border-radius: var(--radius-full); background: none; color: inherit; font: inherit; font-weight: var(--weight-bold); cursor: pointer; }
 .tf-bulk button:hover { background: var(--ink-line); }
 @media (prefers-reduced-motion: no-preference) { .tf-bulk { animation: tf-rise-in var(--duration-medium) var(--ease-out); } }
+.tf-table--fixed td, .tf-table--fixed th { overflow: hidden; text-overflow: ellipsis; }
