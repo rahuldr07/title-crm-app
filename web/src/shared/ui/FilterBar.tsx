@@ -192,12 +192,15 @@ export function FilterBar({
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const clearing = useRef(false)
   const [tuck, setTuck] = useState({ count: 0, set: 0 })
   useLayoutEffect(() => {
     const all = [...(box.current?.querySelectorAll(TUCKED) ?? [])]
     const next = { count: all.length, set: all.filter((el) => el.hasAttribute('data-on')).length }
     if (next.count !== tuck.count || next.set !== tuck.set) setTuck(next)
-  }, [facets, tuck.count, tuck.set])
+    if (next.set < tuck.set && next.count >= 3 && !open && !clearing.current) setOpen(true)
+    if (next.set !== tuck.set) clearing.current = false
+  }, [facets, tuck.count, tuck.set, open])
   const tucked = tuck.count >= 3
   return (
     <div className={cn('mb-3 grid gap-3', className)}>
@@ -235,6 +238,7 @@ export function FilterBar({
           {onClear ? (
             <LinkButton
               onClick={() => {
+                clearing.current = true
                 setOpen(false)
                 onClear()
               }}

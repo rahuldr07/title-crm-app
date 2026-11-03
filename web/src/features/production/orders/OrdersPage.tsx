@@ -227,7 +227,7 @@ export default function Orders() {
           facet
           search
           label="Assigned to"
-          options={roster.filter((s) => s.dep.length && (dept === 'all' || s.dep.includes(dept))).map((s) => [s.id, s.n] as const)}
+          options={roster.filter((s) => s.dep.length).map((s) => [s.id, s.n] as const)}
           value={staff === 'all' ? '' : staff}
           onChange={(v) => setStaff(v || 'all')}
         />

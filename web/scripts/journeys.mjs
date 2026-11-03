@@ -212,6 +212,15 @@ const admin = async () => {
   await page.keyboard.press('Escape')
   await main.getByRole('button', { name: 'Hide filters' }).click()
   await expect('a chosen filter stays out as a chip', async () => (await client.isVisible()) && !(await county.isVisible()))
+  await client.click()
+  await page.getByRole('option').first().click()
+  await page.keyboard.press('Escape')
+  await expect('clearing a chip from itself keeps it in reach', async () =>
+    (await client.isVisible()) && (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Client',
+  )
+  await client.click()
+  await page.getByRole('option').first().click()
+  await page.keyboard.press('Escape')
   await main.getByRole('button', { name: 'Clear all' }).click()
   await expect('Clear all tucks it away again', async () => !(await client.isVisible()))
 

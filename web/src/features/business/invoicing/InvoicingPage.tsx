@@ -131,10 +131,14 @@ function Invoicing() {
   const clear = () => {
     setClient('all')
     setRange(EMPTY_RANGE)
+    setDates(false)
     setStatus('all')
   }
 
-  const setMonth = (m: string) => setRange(rangeForMonth(m))
+  const setMonth = (m: string) => {
+    setDates(false)
+    setRange(rangeForMonth(m))
+  }
 
   const exportInvoices = () => {
     const out = downloadCSV(csvName('invoices'), [
