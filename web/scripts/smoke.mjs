@@ -133,11 +133,20 @@ for (const route of routes) {
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     if (sideways > 0) problems.push(`${route} 420px scrolls sideways by ${sideways}px`)
     if (route === '/orders') {
-      const pipe = page.getByRole('group', { name: 'Filter by stage' })
-      const tiles = await pipe.getByRole('button').count()
-      if (tiles < 7) problems.push(`${route} 420px shows ${tiles} stage tiles, not the pipeline`)
-      const own = await pipe.evaluate((el) => el.scrollWidth > el.clientWidth && el.getBoundingClientRect().right <= innerWidth)
-      if (!own) problems.push(`${route} 420px pipeline does not scroll in its own box`)
+      const stage = page.getByRole('main').getByRole('button', { name: /^Stage( ·|:)/ })
+      if (!(await stage.count())) problems.push(`${route} 420px has no Stage button`)
+      else {
+        await stage.click()
+        const list = page.getByRole('dialog', { name: 'Stages' })
+        await list.waitFor({ timeout: 5_000 })
+        const rows = await list.locator('button[aria-pressed]').count()
+        if (rows < 7) problems.push(`${route} 420px Stage list shows ${rows} stages`)
+        const fits = await list.evaluate((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth })
+        if (!fits) problems.push(`${route} 420px Stage list does not fit the screen`)
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        if (wide > 0) problems.push(`${route} 420px scrolls sideways by ${wide}px with the Stage list open`)
+        await page.keyboard.press('Escape')
+      }
     }
     if (route === '/reports') {
       await page.goto(`${BASE}/reports?tab=Turnaround`, { waitUntil: 'domcontentloaded' })

@@ -1,11 +1,9 @@
-import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
-import { statusGlyph } from '@/domain/orders/statusGlyph'
 import type { StageCount } from '@/domain/orders/stageCounts'
 import { cn } from '@/shared/lib/cn'
 import { Btn, LinkButton } from './Button'
 import { setDensity, useTablePrefs, type Density } from './tablePrefs'
-import { StatusMark } from './Chip'
 import { Input } from './Controls'
 import {
   DropdownMenu,
@@ -17,6 +15,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './primitives/dropdown-menu'
+import { Popover, PopoverPanel, PopoverTrigger } from './primitives/popover'
+import { Chevron } from './primitives/select'
 
 export interface Search {
   label: string
@@ -80,8 +80,24 @@ export function StagePipeline({
   onToggle: (code: string) => void
 }) {
   const statuses = useStatuses()
-  const map = Object.fromEntries(statuses)
-  const tile = ({ code, n, late }: StageCount) => {
+  const [open, setOpen] = useState(false)
+  const [empty, setEmpty] = useState(false)
+  const [clearing, setClearing] = useState(false)
+  if (clearing && !chosen.length) setClearing(false)
+  const head = clearing ? chosen[0] : undefined
+  const sent = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (head === undefined || sent.current === head) return
+    sent.current = head
+    onToggle(head)
+  }, [head, onToggle])
+  const max = Math.max(1, ...counts.map((c) => c.n))
+  const flow = counts.filter((c) => !c.wait)
+  const waiting = counts.filter((c) => c.wait)
+  const waitOn = waiting.filter((c) => c.n || chosen.includes(c.code))
+  const hidden = waiting.length - waitOn.length
+  const late = counts.reduce((sum, c) => sum + c.late, 0)
+  const row = ({ code, n, late }: StageCount) => {
     const on = chosen.includes(code)
     const off = n === 0 && !on
     const name = statusName(code, statuses)
@@ -89,81 +105,78 @@ export function StagePipeline({
       <button
         key={code}
         type="button"
-        className="tf-stage"
+        className="tf-srow"
         style={{ '--c': statusColour(code, statuses) } as CSSProperties}
         aria-pressed={on}
+        aria-label={`${name}, ${n} ${n === 1 ? 'order' : 'orders'}${late ? `, ${late} late` : ''}`}
+        data-zero={n ? undefined : ''}
         {...(off ? { 'aria-disabled': true, title: `Nothing in ${name} right now` } : {})}
         onClick={() => {
           if (!off) onToggle(code)
         }}
       >
-        <span className="tf-stage__glyph" aria-hidden="true">
-          <StatusMark g={statusGlyph(code, map)} />
+        <span className="tf-check" aria-hidden="true" />
+        <span className="tf-srow__dot" aria-hidden="true" />
+        <span className="truncate">{name}</span>
+        <span className="tf-srow__trk" aria-hidden="true">
+          <i style={{ width: `${(n / max) * 100}%` }} />
         </span>
-        <span className="tf-stage__count">{n}</span>
-        <span className="tf-stage__name">
-          {name}
-          {late ? <span className="tf-stage__flag">{late} late</span> : null}
-        </span>
+        <span className="tf-srow__n">{n}</span>
+        <span>{late ? <span className="tf-badge tf-badge--danger">{late} late</span> : null}</span>
       </button>
     )
   }
-  const flow = counts.filter((c) => !c.wait)
-  const waiting = counts.filter((c) => c.wait)
-  const waitOn = waiting.filter((c) => c.n || chosen.includes(c.code))
-  const waitOff = waiting.filter((c) => !waitOn.includes(c))
-  const [empty, setEmpty] = useState(false)
   return (
-    <>
-      <div className="tf-pipe" role="group" aria-label="Filter by stage">
-        <div className="tf-pipe__group">
-          <span className="tf-pipe__label">In production</span>
-          <div className="tf-pipe__row">
-            {flow.map((c, i) => (
-              <Fragment key={c.code}>
-                {i ? (
-                  <span className="tf-pipe__arrow" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="m6 3 5 5-5 5" />
-                    </svg>
-                  </span>
-                ) : null}
-                {tile(c)}
-              </Fragment>
-            ))}
-          </div>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" className="tf-stagebtn" data-on={chosen.length ? '' : undefined}>
+          <span className="truncate">
+            {chosen.length ? (
+              `Stage: ${chosen.map((c) => statusName(c, statuses)).join(', ')}`
+            ) : (
+              <>
+                Stage · {flow.reduce((sum, c) => sum + c.n, 0)} in production
+                {late ? <span className="font-bold text-destructive-strong"> · {late} late</span> : null}
+              </>
+            )}
+          </span>
+          <Chevron className="tf-trigger__chev" />
+        </button>
+      </PopoverTrigger>
+      <PopoverPanel className="tf-stagepop" aria-label="Stages">
+        <div className="tf-listbox__group">In production</div>
+        {flow.map(row)}
+        <div className="flex items-center justify-between gap-2 pr-2">
+          <span className="tf-listbox__group">Waiting</span>
+          {hidden ? (
+            <LinkButton className="text-xs" onClick={() => setEmpty(!empty)}>
+              {empty ? 'Hide empty' : `Show empty (${hidden})`}
+            </LinkButton>
+          ) : null}
         </div>
-        <div className="tf-pipe__group">
-          <span className="tf-pipe__label">Waiting</span>
-          <div className="tf-pipe__row">
-            {waitOn.map(tile)}
-            {empty ? waitOff.map(tile) : null}
-            {waitOff.length ? (
-              <button
-                type="button"
-                className="tf-stage tf-stage--more"
-                aria-expanded={empty}
-                title={empty ? undefined : `Nothing in ${waitOff.map((c) => statusName(c.code, statuses)).join(', ')}`}
-                onClick={() => setEmpty(!empty)}
-              >
-                {empty ? 'Hide empty' : `+${waitOff.length} empty`}
-              </button>
-            ) : null}
-          </div>
+        {(empty ? waiting : waitOn).map(row)}
+        {empty || waitOn.length ? null : <p className="px-2 pb-2 text-13">Nothing waiting.</p>}
+        <div className="tf-pop__foot">
+          {chosen.length ? (
+            <Btn
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                sent.current = undefined
+                setClearing(true)
+              }}
+            >
+              Clear
+            </Btn>
+          ) : (
+            <span />
+          )}
+          <Btn size="sm" onClick={() => setOpen(false)}>
+            Done
+          </Btn>
         </div>
-      </div>
-      <div className="tf-pipe-share" aria-hidden="true">
-        {counts
-          .filter((c) => c.n)
-          .map((c) => (
-            <i
-              key={c.code}
-              style={{ '--c': statusColour(c.code, statuses), flex: c.n } as CSSProperties}
-              title={`${statusName(c.code, statuses)} ${c.n}`}
-            />
-          ))}
-      </div>
-    </>
+      </PopoverPanel>
+    </Popover>
   )
 }
 
@@ -204,8 +217,7 @@ export function FilterBar({
   const tucked = tuck.count >= 3
   return (
     <div className={cn('mb-3 grid gap-3', className)}>
-      {pipeline}
-      {search || facets ? (
+      {search || facets || pipeline ? (
       <div ref={box} className="tf-filterbar" {...(label ? { role: 'group', 'aria-label': label } : {})}>
         {search ? (
           <Input
@@ -222,6 +234,7 @@ export function FilterBar({
             onChange={(e) => search.onChange(e.target.value)}
           />
         ) : null}
+        {pipeline}
         {tucked ? (
           <Btn variant="outline" className="tf-filterbar__more" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? 'Hide filters' : `+ Filter${tuck.set ? ` · ${tuck.set}` : ''}`}

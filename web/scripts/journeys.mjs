@@ -224,6 +224,22 @@ const admin = async () => {
   await main.getByRole('button', { name: 'Clear all' }).click()
   await expect('Clear all tucks it away again', async () => !(await client.isVisible()))
 
+  console.log('\nthe Stage button picks stages from a list')
+  const stage = main.getByRole('button', { name: /^Stage( ·|:)/ })
+  const stages = page.getByRole('dialog', { name: 'Stages' })
+  await stage.click()
+  await stages.locator('button[aria-pressed]:not([aria-disabled])').first().click()
+  await expect('ticking a stage names it on the button', async () => /^Stage:/.test((await stage.innerText()).trim()))
+  await page.keyboard.press('Escape')
+  await expect('Esc closes the list and returns to the button', async () =>
+    (await stages.count()) === 0 && /^Stage/.test((await page.evaluate(() => document.activeElement?.textContent ?? '')).trim()),
+  )
+  await stage.click()
+  await stages.getByRole('button', { name: 'Clear', exact: true }).click()
+  await expect('Clear unticks every stage', async () => /^Stage ·/.test((await stage.innerText()).trim()))
+  await stages.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect('Done closes the list', async () => (await stages.count()) === 0)
+
   console.log('\nregister rows reach their detail screen')
   await open(page, '/company')
   await tab(page, 'Staff')
