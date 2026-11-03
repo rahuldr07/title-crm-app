@@ -56,7 +56,7 @@ export function ServerInvoicing() {
   const [fault, refuse] = useRefusal()
   const done = (spec: ToastSpec) => {
     closeModal()
-    toast(book.caps.priced ? spec : { title: spec.title, ...(spec.rec ? { rec: spec.rec } : {}) })
+    toast(book.caps.priced ? spec : { ...spec, text: '' })
   }
   const open = (i: WireInvoice) =>
     openModal({

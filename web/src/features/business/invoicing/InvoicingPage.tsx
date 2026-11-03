@@ -98,7 +98,7 @@ function Invoicing() {
           invoice={i}
           onCancel={closeModal}
           onDone={(spec) =>
-            done({ ...spec, action: { label: 'View', quiet: true, on: () => { setClient(i.cl); setTab('Invoices') } } })
+            done({ ...spec, action: { label: 'View', quiet: true, on: () => { setClient(i.cl); setStatus('all'); setTab('Invoices') } } })
           }
         />
       ),

@@ -65,7 +65,7 @@ export function InvoiceTable({
             {
               raw:
                 bal > 0 ? (
-                  <Due at={due} zone="ET" />
+                  <Due at={due} zone="ET" days />
                 ) : (
                   <span className="font-mono tabular-nums">
                     {fmtDate(due)} <Zone z="ET" />

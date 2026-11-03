@@ -49,13 +49,15 @@ export function Due({
   sent,
   standing,
   zone,
+  days,
 }: {
   at: Date
   sent?: Date | null | undefined
   standing?: Standing | undefined
   zone: 'ET' | 'IST'
+  days?: boolean
 }) {
-  const { tone, rel } = dueMeta(at, sent, standing, now())
+  const { tone, rel } = dueMeta(at, sent, standing, now(), days)
   const shown = zone === 'IST' ? toIst(at) : at
   return (
     <span className={`tf-due tf-due--${tone}`}>

@@ -26,7 +26,7 @@ function Leads() {
   const navigate = useGo()
   const notBuilt = useNotBuilt()
   const { view: wanted } = useSearch({ from: '/leads' })
-  const view = wanted === 'list' ? 'list' : 'board'
+  const view = wanted === 'board' ? 'board' : 'list'
   const [pill, setPill] = useState('all')
   const leads = useLeads()
 
@@ -92,8 +92,8 @@ function Leads() {
             <Seg
               label="View"
               value={view}
-              onChange={(v) => navigate({ to: '/leads', search: v === 'list' ? { view: 'list' } : {}, replace: true })}
-              options={[['board', 'Board'], ['list', 'List']]}
+              onChange={(v) => navigate({ to: '/leads', search: v === 'board' ? { view: 'board' } : {}, replace: true })}
+              options={[['list', 'List'], ['board', 'Board']]}
             />
             <Btn
               variant="outline"

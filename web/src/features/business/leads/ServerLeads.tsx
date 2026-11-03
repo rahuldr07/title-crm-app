@@ -25,7 +25,7 @@ export function ServerLeads() {
   const staff = useStaff()
   const { openModal, closeModal, toast } = useUi()
   const { view: wanted } = useSearch({ from: '/leads' })
-  const view = wanted === 'list' ? 'list' : 'board'
+  const view = wanted === 'board' ? 'board' : 'list'
   const [pill, setPill] = useState('all')
   const leads = book.leads
   const c = countsOf(leads)
@@ -48,7 +48,7 @@ export function ServerLeads() {
       contact: main ? contactName(main) : '—',
       email: main?.email ?? undefined,
       sub: `owned by ${ownerName(l.owner_id, staff, me)}`,
-      last: idleText(l.days_idle),
+      last: '',
       idle: idleText(l.days_idle),
       lastSort: l.days_idle,
       tone: l.staleness === 'bad' ? 'bad' : l.staleness === 'warn' ? 'warn' : undefined,
@@ -71,8 +71,8 @@ export function ServerLeads() {
             <Seg
               label="View"
               value={view}
-              onChange={(v) => navigate({ to: '/leads', search: v === 'list' ? { view: 'list' } : {}, replace: true })}
-              options={[['board', 'Board'], ['list', 'List']]}
+              onChange={(v) => navigate({ to: '/leads', search: v === 'board' ? { view: 'board' } : {}, replace: true })}
+              options={[['list', 'List'], ['board', 'Board']]}
             />
             <Btn
               variant="outline"

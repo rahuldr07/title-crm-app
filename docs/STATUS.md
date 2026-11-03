@@ -49,7 +49,7 @@ is live.
 
 - 2 Nov: Production B rebuilt on the navy kit (`web/`): Orders (County, Due and Stage owner facets, row peek), order detail (URL tabs, side summary, confirm-first finish and rate), New order (county grouped by state), Intake and Commitment (tab and order in the URL).
 - 2 Nov: Production C rebuilt on the navy kit (`web/`): Assignment's five tabs. Hand placement uses the person picker with load meters (an at-target pick asks for a reason, saved on the order history, and the picker follows the target rule's switch), Capacity splits carried from added work in each meter, Rules and Levels use list rows, and a server account's tab is now in the URL. A placement toast carries Undo.
-- 2 Nov: Business rebuilt on the navy kit (`web/`): Leads (board and list, `?view=list`), Add a lead, lead detail, Invoicing (Invoices and Client x month tabs in the URL, Due column in ET), and Client detail (tab in the URL). Toasts carry a record, a removed order prefix can be undone, and a failed flag change shows inline. Whether the leads and invoice exports should need `export` is open (decisions 19 and 20).
+- 2 Nov: Business rebuilt on the navy kit (`web/`): Leads (list, with a board at `?view=board`), Add a lead, lead detail, Invoicing (Invoices and Client x month tabs in the URL, Due column in ET), and Client detail (tab in the URL). Toasts carry a record, a removed order prefix can be undone, and a failed flag change shows inline. Whether the leads and invoice exports should need `export` is open (decisions 19 and 20).
 ## Next
 
 1. Owner answers `docs/open-decisions.md`, then build to the answers.

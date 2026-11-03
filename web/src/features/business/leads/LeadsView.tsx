@@ -108,7 +108,9 @@ export function LeadsView({
         { v: r.contact, s: r.email },
         { v: r.location, small: true },
         { v: r.label, chip: r.kind },
-        { v: r.last, sort: r.lastSort, mono: true, s: <span className={r.tone ? TONE[r.tone] : undefined}>{r.idle}</span> },
+        r.last
+          ? { v: r.last, sort: r.lastSort, mono: true, s: <span className={r.tone ? TONE[r.tone] : undefined}>{r.idle}</span> }
+          : { v: <span className={r.tone ? TONE[r.tone] : undefined}>{r.idle}</span>, sort: r.lastSort, mono: true },
         ...(priced ? [{ v: r.deal ?? '—', mono: true }] : []),
         { raw: r.flag ? <Chip kind="r">{r.flag}</Chip> : '—' },
       ],

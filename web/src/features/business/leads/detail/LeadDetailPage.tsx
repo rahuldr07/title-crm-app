@@ -239,9 +239,15 @@ function LeadDetail() {
               <Timeline
                 entries={notes.map((n, i) => ({
                   id: `${n.at.getTime()}-${i}`,
-                  when: fmtDate(n.at),
-                  who: `${whoName(n.w ?? n.who ?? '')} · `,
-                  what: `${n.t} (${daysSince(n.at)} day${daysSince(n.at) === 1 ? '' : 's'} ago)`,
+                  when: (
+                    <>
+                      {fmtDate(n.at)}
+                      <br />
+                      {daysSince(n.at)} day{daysSince(n.at) === 1 ? '' : 's'} ago
+                    </>
+                  ),
+                  who: whoName(n.w ?? n.who ?? ''),
+                  what: ` ${n.t}`,
                 }))}
               />
             </CardBody>

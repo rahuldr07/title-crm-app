@@ -305,8 +305,8 @@ export function ServerLeadDetail() {
                       {fmtDT(etWall(a.occurred_at))} <Zone z={TZ} />
                     </>
                   ),
-                  who: `${a.kind} · ${a.created_by_id ? ownerName(a.created_by_id, staff, me) : 'system'} · `,
-                  what: a.summary,
+                  who: `${a.kind} · ${a.created_by_id ? ownerName(a.created_by_id, staff, me) : 'system'}`,
+                  what: ` ${a.summary}`,
                 }))}
               />
             </CardBody>
