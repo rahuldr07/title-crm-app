@@ -29,7 +29,7 @@ export function MonthCalendar({ cells, onPick }: { cells: CalCell[]; onPick: (ke
           key={c.key}
           className={cn('tf-cal__d', c.out && 'is-out', c.off && 'is-off', c.today && 'is-today')}
           aria-pressed={c.selected}
-          label={c.label}
+          label={c.today ? `${c.label}, today` : c.label}
           onClick={() => onPick(c.key)}
         >
           <span className="tf-cal__n">{c.n}</span>

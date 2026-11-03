@@ -52,7 +52,7 @@ export function DecideButtons({
   busy,
   noun,
   rec,
-  onRefused,
+  onSettled,
   onDecide,
 }: {
   can: boolean
@@ -60,14 +60,14 @@ export function DecideButtons({
   busy: boolean
   noun: string
   rec: string
-  onRefused: (message: string | null) => void
+  onSettled: (fault: string | null) => void
   onDecide: (decision: Outcome, note?: string) => Promise<string | null>
 }) {
   const { openModal, closeModal, toast } = useUi()
   if (!can) return <span className="tf-muted text-label">{why}</span>
   const run = async (decision: Outcome, note?: string) => {
     const e = await onDecide(decision, note || undefined)
-    if (decision === 'approved') onRefused(e)
+    if (decision === 'approved' || !e) onSettled(e)
     if (e) return e
     toast({ title: `${noun[0]?.toUpperCase()}${noun.slice(1)} ${decision === 'approved' ? 'approved' : 'declined'}`, rec })
     return null

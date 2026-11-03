@@ -609,7 +609,7 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
   .tf-cal__d { min-height: 3.5rem; padding: var(--space-1) 3px; }
   .tf-cal__ev { display: none; }
   .tf-cal__dots { display: flex; }
-}
-@media (max-width: 560px) {
+  .tf-list > [data-wrap] { grid-template-columns: auto minmax(0, 1fr); }
+  .tf-list > [data-wrap] > :last-child { grid-column: 1 / -1; }
   .tf-board--stack { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); overflow-x: visible; }
 }

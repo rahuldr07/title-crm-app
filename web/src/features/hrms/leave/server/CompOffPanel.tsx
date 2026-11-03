@@ -97,7 +97,7 @@ export function CompOffPanel({ mineId }: { mineId: string | undefined }) {
                         busy={busy}
                         noun="claim"
                         rec={c.full_name}
-                        onRefused={refuse}
+                        onSettled={refuse}
                         onDecide={async (d, n) => (await writes.decideComp(c.id, d === 'refused' ? 'declined' : 'approved', n)).error}
                       />
                     ) : (

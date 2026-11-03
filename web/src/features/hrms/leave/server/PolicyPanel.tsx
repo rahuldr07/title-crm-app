@@ -35,13 +35,12 @@ export function PolicyPanel() {
     ask({
       intent: 'loss',
       title: `Retire ${name}?`,
-      body: 'People can no longer apply for it. Leave already taken stays on record.',
+      body: 'People can no longer apply for it.',
       confirm: `Retire ${name}`,
       cancel: `Keep ${name}`,
       onConfirm: async () => {
         const o = await writes.retireType(id)
         if (o.error) throw new Refusal(o.error)
-        refuse(null)
         toast({ title: `${name} retired`, rec: name })
       },
     })

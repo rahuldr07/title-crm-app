@@ -84,7 +84,7 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
                   busy={busy}
                   noun="request"
                   rec={r.full_name}
-                  onRefused={refuse}
+                  onSettled={refuse}
                   onDecide={async (d, n) => (await writes.decide(r.id, d === 'refused' ? 'declined' : 'approved', n)).error}
                 />
                 {r.can_cancel ? (

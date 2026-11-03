@@ -11,6 +11,7 @@ export function ListItem({
   right,
   below,
   onClick,
+  wrap,
 }: {
   icon?: ReactNode
   title: ReactNode
@@ -18,6 +19,7 @@ export function ListItem({
   right?: ReactNode
   below?: ReactNode
   onClick?: () => void
+  wrap?: boolean
 }) {
   const inner = (
     <>
@@ -31,10 +33,10 @@ export function ListItem({
     </>
   )
   return onClick ? (
-    <button type="button" onClick={onClick}>
+    <button type="button" data-wrap={wrap || undefined} onClick={onClick}>
       {inner}
     </button>
   ) : (
-    <div>{inner}</div>
+    <div data-wrap={wrap || undefined}>{inner}</div>
   )
 }

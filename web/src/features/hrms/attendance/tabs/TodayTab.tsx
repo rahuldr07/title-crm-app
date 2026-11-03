@@ -129,6 +129,7 @@ export function TodayTab({
           <List>
             {pendingCorrections.map((r) => (
               <ListItem
+                wrap
                 key={r.id}
                 icon={<span className="text-warn text-lead">◷</span>}
                 title={`${whoName(r.who)} — ${fmtDate(r.d)}`}
@@ -156,6 +157,7 @@ export function TodayTab({
           <List>
             {pendingOt.map((o) => (
               <ListItem
+                wrap
                 key={o.id}
                 icon={<span className="text-warn text-lead">◷</span>}
                 title={`${whoName(o.who)} — ${Math.floor(o.mins / 60)}h ${pad(o.mins % 60)}m on ${fmtUsDate(o.d)}`}
@@ -178,6 +180,7 @@ export function TodayTab({
           <List>
             {pendingSwaps.map((x) => (
               <ListItem
+                wrap
                 key={x.id}
                 icon={<span className="text-warn text-lead">⇄</span>}
                 title={`${whoName(x.from)} wants ${whoName(x.to)} to take ${fmtUsDate(x.d)}`}

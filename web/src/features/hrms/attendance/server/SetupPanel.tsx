@@ -1,8 +1,7 @@
 import { zoneLabel } from '@/shared/lib/ist'
-import { useState } from 'react'
 import { Fault } from '@/shared/ui/Fault'
+import { useState } from 'react'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
-import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
@@ -152,7 +151,6 @@ export function SetupPanel() {
   const busy = useAttendanceWritesPending()
   const { openModal, closeModal, toast } = useUi()
   const ask = useConfirm()
-  const [fault, refuse] = useRefusal()
   const refused = attendanceRefusal(book, 'Changing sites, shifts or rules', 'manage')
   const done = (m: ToastSpec) => {
     closeModal()
@@ -171,14 +169,12 @@ export function SetupPanel() {
       onConfirm: async () => {
         const o = await work()
         if (o.error) throw new Refusal(o.error)
-        refuse(null)
         toast({ title, rec: name })
       },
     })
 
   return (
     <>
-      <Fault text={fault} />
       <Card>
         <CardHead title="Office sites" actions={<Btn size="sm" {...blockedBy(refused)} onClick={() => edit('Add a site', <SiteForm site={null} onDone={done} onCancel={closeModal} />)}>＋ Add site</Btn>} />
         {book.sites.length ? (
@@ -193,7 +189,7 @@ export function SetupPanel() {
                     <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit('Edit site', <SiteForm site={s} onDone={done} onCancel={closeModal} />)}>
                       Edit
                     </Btn>
-                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => confirmAway('Remove', s.name, 'Punches near it are flagged as away from site from now on. Punches already recorded keep their place.', () => writes.removeSite(s.id), `${s.name} removed`)}>
+                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => confirmAway('Remove', s.name, 'It is removed from the list of sites.', () => writes.removeSite(s.id), `${s.name} removed`)}>
                       Remove
                     </Btn>
                   </span>
@@ -222,7 +218,7 @@ export function SetupPanel() {
                     <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit('Edit shift', <ShiftForm shift={s} onDone={done} onCancel={closeModal} />)}>
                       Edit
                     </Btn>
-                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => confirmAway('Retire', s.name, 'Nobody can be rostered on it after this. Days already rostered keep it.', () => writes.retireShift(s.id), `${s.name} retired`)}>
+                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => confirmAway('Retire', s.name, 'A shift still on someone’s roster cannot be retired.', () => writes.retireShift(s.id), `${s.name} retired`)}>
                       Retire
                     </Btn>
                   </span>

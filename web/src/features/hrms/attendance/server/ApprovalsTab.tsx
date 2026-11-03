@@ -38,6 +38,7 @@ export function ApprovalsTab() {
             const [label, kind] = DECISION_STATE(r.decision)
             return (
               <ListItem
+                wrap
                 key={r.id}
                 icon={<span className="text-warn text-lead">◷</span>}
                 title={`${r.full_name} — ${dayLabel(r.work_on)}`}
@@ -60,7 +61,7 @@ export function ApprovalsTab() {
                       busy={busy}
                       noun="correction"
                       rec={r.full_name}
-                      onRefused={refuse}
+                      onSettled={refuse}
                       onDecide={async (d, n) => (await writes.decideCorrection(r.id, d, n)).error}
                     />
                   ) : (
@@ -82,6 +83,7 @@ export function ApprovalsTab() {
             const [label, kind] = DECISION_STATE(o.decision)
             return (
               <ListItem
+                wrap
                 key={o.id}
                 icon={<span className="text-warn text-lead">◷</span>}
                 title={`${o.full_name} — ${minutesText(o.minutes)} on ${dayLabel(o.work_on)}`}
@@ -99,7 +101,7 @@ export function ApprovalsTab() {
                       busy={busy}
                       noun="overtime"
                       rec={o.full_name}
-                      onRefused={refuse}
+                      onSettled={refuse}
                       onDecide={async (d, n) => (await writes.decideOvertime(o.id, d, n)).error}
                     />
                   ) : (
@@ -122,6 +124,7 @@ export function ApprovalsTab() {
             const iAmCover = s.cover_staff_member_id === mineId && s.cover_response === null && s.decision === null
             return (
               <ListItem
+                wrap
                 key={s.id}
                 icon={<span className="text-warn text-lead">⇄</span>}
                 title={`${s.requester_name} wants ${s.cover_name} to take ${dayLabel(s.work_on)}`}
@@ -143,7 +146,7 @@ export function ApprovalsTab() {
                       busy={busy}
                       noun="swap"
                       rec={s.requester_name}
-                      onRefused={refuse}
+                      onSettled={refuse}
                       onDecide={async (d, n) => (await writes.decideSwap(s.id, d, n)).error}
                     />
                   ) : (
