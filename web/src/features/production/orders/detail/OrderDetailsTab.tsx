@@ -73,6 +73,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
                 field
                 value={o.pr}
                 disabled={!!locks.header}
+                why={locks.header ?? undefined}
                 onChange={(v) => field('pr', v)}
                 options={products.map((p) => [p.id, `${p.id} — ${p.n}`] as const)}
               />

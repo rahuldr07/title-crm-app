@@ -77,13 +77,14 @@ export function RateForm({
             field
             id="rt-pr"
             disabled={!!card}
+            why={card ? 'Fixed once the card exists. Add a new card to change it.' : undefined}
             options={[
               [ANY, 'Any product'] as const,
               ...products.filter((p) => p.active || p.id === card?.product_id).map((p) => [p.id, `${p.code} — ${p.name}`] as const),
             ]}
           />
         </Field>
-        <Field label="Effective from" name="from" hint="The first day this price is charged. A later card takes over from its own day.">
+        <Field label="Effective from" name="from" hint={card ? 'Fixed once the card exists. Add a new card to change it.' : 'The first day this price is charged. A later card takes over from its own day.'}>
           <Input field mono id="rt-from" placeholder="MM/DD/YYYY" autoComplete="off" disabled={!!card} />
         </Field>
         <Field label="Price per order (USD)" name="amount">

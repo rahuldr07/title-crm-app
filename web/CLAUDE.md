@@ -888,7 +888,7 @@ is for.
 `src/shared/lib/buttonProps.ts` requires it when `disabled` is a boolean, the
 controls throw at render without it, and the reason is a `Why` note the control
 points at with `aria-describedby`. `Select` and `Combobox` take `why` too but do
-not yet require it: eleven call sites still disable one without a reason, and
+not yet require it: nine call sites still disable one without a reason, and
 each needs its sentence before the check can be turned on. `blockedBy(…)` picks the first reason that
 applies. The reason is the sentence the person needs (“Enter all six digits of
 the code.”), not a restatement of the label.

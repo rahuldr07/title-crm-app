@@ -21,7 +21,7 @@ export type ComboboxProps<T extends string> = Own<Omit<ComponentProps<'button'>,
     options: readonly Entry<T>[]
     placeholder?: string
     search?: boolean
-    why?: string
+    why?: string | undefined
     facet?: boolean
     mono?: boolean
     className?: string

@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentProps, type ReactNode } from 'react'
+import { lazy, Suspense, useId, type ComponentProps, type ReactNode } from 'react'
 import type { ControllerRenderProps } from 'react-hook-form'
 import { cn } from '@/shared/lib/cn'
 import type { ComboboxProps } from './Combobox'
@@ -7,6 +7,7 @@ import type { Named } from './naming'
 import { Input as InputBox } from './primitives/input'
 import { Chevron, Select as SelectRoot, SelectContent, SelectItem, SelectTrigger } from './primitives/select'
 import { Textarea as TextareaBox } from './primitives/textarea'
+import { Why } from './Why'
 
 type TextType = 'text' | 'email' | 'password' | 'search' | 'number' | 'tel' | 'color' | 'range' | 'date' | 'time'
 
@@ -75,6 +76,7 @@ export type SelectProps<T extends string> = Own<Omit<ComponentProps<'button'>, '
     onChange?: (value: T) => void
     options: readonly Option<T>[]
     mono?: boolean
+    why?: string | undefined
     className?: string
   }
 
@@ -110,6 +112,7 @@ function ShortSelect<T extends string>({
   onChange,
   options,
   mono,
+  why,
   className,
   id,
   'aria-describedby': describedBy,
@@ -118,38 +121,44 @@ function ShortSelect<T extends string>({
 }: SelectProps<T>) {
   const name = useName({ label, field }, id, describedBy, invalid)
   const bound = useBound(field, { value, onChange })
+  const auto = useId()
+  const said = rest.disabled && why ? `${auto}-why` : undefined
   const current: unknown = bound ? bound.value : value
   const at = Math.max(0, options.findIndex(([v]) => v === current))
   return (
-    <SelectRoot
-      value={String(at)}
-      onValueChange={(i) => {
-        const picked = options[Number(i)]
-        if (picked) (bound?.onChange ?? onChange)?.(picked[0])
-      }}
-    >
-      <SelectTrigger
-        className={cn(mono && monoFace, className)}
-        {...rest}
-        {...(bound ? { onBlur: bound.onBlur, ref: bound.ref } : {})}
-        {...name}
+    <>
+      <SelectRoot
+        value={String(at)}
+        onValueChange={(i) => {
+          const picked = options[Number(i)]
+          if (picked) (bound?.onChange ?? onChange)?.(picked[0])
+        }}
       >
-        <span className="tf-trigger__value grid">
+        <SelectTrigger
+          className={cn(mono && monoFace, className)}
+          {...rest}
+          {...(bound ? { onBlur: bound.onBlur, ref: bound.ref } : {})}
+          {...name}
+          {...(said ? { 'aria-describedby': said } : {})}
+        >
+          <span className="tf-trigger__value grid">
+            {options.map(([v, l], i) => (
+              <span key={v} className={cn('col-start-1 row-start-1 overflow-hidden text-ellipsis', i !== at && 'invisible')}>
+                {l}
+              </span>
+            ))}
+          </span>
+        </SelectTrigger>
+        <SelectContent>
           {options.map(([v, l], i) => (
-            <span key={v} className={cn('col-start-1 row-start-1 overflow-hidden text-ellipsis', i !== at && 'invisible')}>
+            <SelectItem key={v} value={String(i)}>
               {l}
-            </span>
+            </SelectItem>
           ))}
-        </span>
-      </SelectTrigger>
-      <SelectContent>
-        {options.map(([v, l], i) => (
-          <SelectItem key={v} value={String(i)}>
-            {l}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </SelectRoot>
+        </SelectContent>
+      </SelectRoot>
+      {said ? <Why id={said}>{why}</Why> : null}
+    </>
   )
 }
 

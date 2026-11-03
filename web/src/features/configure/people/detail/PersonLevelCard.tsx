@@ -29,16 +29,18 @@ export function PersonLevelCard({
         <Field
           label="Level"
           hint={
-            levelsApi.readOnly ??
-            (levelId
-              ? 'Coverage comes from the level, so changing it here moves them, not the level.'
-              : 'Not restricted — a candidate for anything in their department.')
+            levelsApi.readOnly
+              ? undefined
+              : levelId
+                ? 'Coverage comes from the level, so changing it here moves them, not the level.'
+                : 'Not restricted — a candidate for anything in their department.'
           }
         >
           <Select
             field
             value={levelId ?? ''}
             disabled={!!levelsApi.readOnly}
+            why={levelsApi.readOnly ?? undefined}
             onChange={(v) => levelsApi.setPersonLevel(person.id, v)}
             options={[
               ['', 'No level — takes anything'] as const,
