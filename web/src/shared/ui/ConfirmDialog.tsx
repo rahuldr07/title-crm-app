@@ -112,7 +112,7 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
             </label>
           ) : null}
           <div className="tf-dialog__footer">
-            <Btn variant="outline" data-safe onClick={onClose}>
+            <Btn variant="outline" data-safe onClick={() => !busy && onClose()}>
               {spec.cancel}
             </Btn>
             <Btn submit variant={spec.intent === 'loss' ? 'destructive' : 'primary'} busy={busy} {...blockedBy(spec.blocked, gated && !ready && waiting)}>
