@@ -43,7 +43,7 @@ export default function Orders() {
   const statuses = useStatuses()
   const stageName = useStageName()
   const st = (k: string) => statusName(k, statuses)
-  const { me, tenant, can } = useSession()
+  const { me, can } = useSession()
   const { toast } = useUi()
   const navigate = useGo()
 
@@ -271,11 +271,7 @@ export default function Orders() {
     <>
       <PageHead
         title="Orders"
-        sub={
-          can('all')
-            ? `Every order in ${tenant.name}. One owner per stage — the dashed circles are nobody.`
-            : `The ${scope.length} order${scope.length === 1 ? '' : 's'} you are on. Your account cannot see the rest, which is the point of the permission — not a limitation of the screen.`
-        }
+        sub={can('all') ? undefined : `Only the ${scope.length} order${scope.length === 1 ? '' : 's'} you're on`}
         actions={
           <>
             <Btn variant="outline" onClick={exportOrders}>
@@ -321,6 +317,7 @@ export default function Orders() {
               counts={counts}
               chosen={stages}
               onToggle={(c) => setView({ stage: joined(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c]) })}
+              onClear={() => setView({ stage: '' })}
             />
           )
         }

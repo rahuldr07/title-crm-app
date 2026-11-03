@@ -1,6 +1,6 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { clampWidth, fitWidth, frozenWidths } from '@/shared/lib/tableGrid'
+import { MAX_WIDTH, MIN_WIDTH, clampWidth, fitWidth, frozenWidths } from '@/shared/lib/tableGrid'
 import { setWidth } from './tablePrefs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './primitives/dropdown-menu'
 
@@ -38,6 +38,11 @@ export function HeadCell({
   onReset: () => void
 }) {
   const cell = useRef<HTMLTableCellElement>(null)
+  const [seen, setSeen] = useState(0)
+  useLayoutEffect(() => {
+    const w = Math.round(cell.current?.getBoundingClientRect().width ?? 0)
+    if (w !== seen) setSeen(w)
+  }, [seen, width])
   const drag = useRef<{ x: number; w: number }>(undefined)
   const [dragging, setDragging] = useState(false)
   const now = () => width ?? cell.current?.getBoundingClientRect().width ?? 0
@@ -110,7 +115,9 @@ export function HeadCell({
           role="separator"
           aria-orientation="vertical"
           aria-label={`Resize ${name}`}
-          aria-valuenow={Math.round(width ?? 0) || undefined}
+          aria-valuenow={Math.round(width ?? seen)}
+          aria-valuemin={MIN_WIDTH}
+          aria-valuemax={MAX_WIDTH}
           tabIndex={0}
           className={cn('tf-table__grip', dragging && 'is-on')}
           onPointerDown={down}

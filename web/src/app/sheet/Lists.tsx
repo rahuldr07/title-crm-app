@@ -91,7 +91,7 @@ export function Filters() {
     <Section id="filters" n="10" title="Filters" intro="One bar above every list. The pipeline picks stages in the order work flows, facets narrow the rest, and one sentence says what is on screen. Try it: the counts move with every filter.">
       <FilterBar
         label="Filters"
-        pipeline={<StagePipeline counts={counts} chosen={stages} onToggle={(c) => setStages(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c])} />}
+        pipeline={<StagePipeline counts={counts} chosen={stages} onToggle={(c) => setStages(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c])} onClear={() => setStages([])} />}
         search={{ label: 'Order, address, county or client', value: q, onChange: setQ }}
         facets={
           <>

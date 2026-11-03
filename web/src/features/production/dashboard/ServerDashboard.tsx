@@ -7,7 +7,6 @@ import { List, ListItem } from '@/shared/ui/List'
 import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
-import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
 import { usd } from '@/domain/clients/clients.map'
 import { useOrders } from '@/domain/orders/orders'
@@ -19,7 +18,6 @@ import { DashboardBoard } from './DashboardBoard'
 
 export function ServerDashboard() {
   const navigate = useGo()
-  const { tenant } = useSession()
   const book = useReportsBook()
   const orders = useOrders()
   const stageName = useStageName()
@@ -40,7 +38,6 @@ export function ServerDashboard() {
     <>
       <PageHead
         title="Dashboard"
-        sub={`Everything live in ${tenant.name} right now.`}
         actions={
           <>
             <Btn variant="outline" onClick={() => navigate({ to: '/reports' })}>
@@ -124,6 +121,7 @@ export function ServerDashboard() {
         counts={counts}
         chosen={chosen}
         onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
+        onClear={() => setChosen([])}
       />
       <Note top={8}>
         The tiles above are counted by the server. The stages and rows here come from the orders loaded in this browser, so they can differ when more are open than were loaded.

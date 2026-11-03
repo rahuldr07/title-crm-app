@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import type { StageCount } from '@/domain/orders/stageCounts'
 import { cn } from '@/shared/lib/cn'
@@ -74,23 +74,16 @@ export function StagePipeline({
   counts,
   chosen,
   onToggle,
+  onClear,
 }: {
   counts: StageCount[]
   chosen: string[]
   onToggle: (code: string) => void
+  onClear: () => void
 }) {
   const statuses = useStatuses()
   const [open, setOpen] = useState(false)
   const [empty, setEmpty] = useState(false)
-  const [clearing, setClearing] = useState(false)
-  if (clearing && !chosen.length) setClearing(false)
-  const head = clearing ? chosen[0] : undefined
-  const sent = useRef<string | undefined>(undefined)
-  useEffect(() => {
-    if (head === undefined || sent.current === head) return
-    sent.current = head
-    onToggle(head)
-  }, [head, onToggle])
   const max = Math.max(1, ...counts.map((c) => c.n))
   const flow = counts.filter((c) => !c.wait)
   const waiting = counts.filter((c) => c.wait)
@@ -149,7 +142,7 @@ export function StagePipeline({
         <div className="flex items-center justify-between gap-2 pr-2">
           <span className="tf-listbox__group">Waiting</span>
           {hidden ? (
-            <LinkButton className="text-xs" onClick={() => setEmpty(!empty)}>
+            <LinkButton className="text-xs" aria-expanded={empty} onClick={() => setEmpty(!empty)}>
               {empty ? 'Hide empty' : `Show empty (${hidden})`}
             </LinkButton>
           ) : null}
@@ -157,20 +150,17 @@ export function StagePipeline({
         {(empty ? waiting : waitOn).map(row)}
         {empty || waitOn.length ? null : <p className="px-2 pb-2 text-13">Nothing waiting.</p>}
         <div className="tf-pop__foot">
-          {chosen.length ? (
-            <Btn
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                sent.current = undefined
-                setClearing(true)
-              }}
-            >
-              Clear
-            </Btn>
-          ) : (
-            <span />
-          )}
+          <Btn
+            variant="ghost"
+            size="sm"
+            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-45"
+            aria-disabled={!chosen.length}
+            onClick={() => {
+              if (chosen.length) onClear()
+            }}
+          >
+            Clear
+          </Btn>
           <Btn size="sm" onClick={() => setOpen(false)}>
             Done
           </Btn>

@@ -235,8 +235,14 @@ const admin = async () => {
     (await stages.count()) === 0 && /^Stage/.test((await page.evaluate(() => document.activeElement?.textContent ?? '')).trim()),
   )
   await stage.click()
+  await stages.locator('button[aria-pressed="true"]').first().waitFor()
+  await stages.locator('button[aria-pressed]:not([aria-disabled])').nth(1).click()
+  await expect('two ticked stages are both named', async () => (await stages.locator('button[aria-pressed="true"]').count()) === 2)
   await stages.getByRole('button', { name: 'Clear', exact: true }).click()
   await expect('Clear unticks every stage', async () => /^Stage ·/.test((await stage.innerText()).trim()))
+  await expect('Clear keeps focus inside the open list', async () =>
+    (await stages.count()) === 1 && (await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))),
+  )
   await stages.getByRole('button', { name: 'Done', exact: true }).click()
   await expect('Done closes the list', async () => (await stages.count()) === 0)
 

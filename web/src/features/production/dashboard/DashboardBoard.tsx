@@ -21,12 +21,14 @@ export function DashboardBoard({
   counts,
   chosen,
   onToggle,
+  onClear,
 }: {
   orders: readonly Order[]
   board: Board
   counts: StageCount[]
   chosen: string[]
   onToggle: (code: string) => void
+  onClear: () => void
 }) {
   const navigate = useGo()
   const stageName = useStageName()
@@ -60,7 +62,7 @@ export function DashboardBoard({
         numbered
         min={975}
         noun="orders"
-        pipeline={<StagePipeline counts={counts} chosen={chosen} onToggle={onToggle} />}
+        pipeline={<StagePipeline counts={counts} chosen={chosen} onToggle={onToggle} onClear={onClear} />}
         cols={[
           { l: 'Order', w: 130, f: 0 },
           { l: 'Product', w: 110, f: 0 },

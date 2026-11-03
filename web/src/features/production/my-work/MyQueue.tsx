@@ -72,6 +72,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
               counts={counts}
               chosen={chosen}
               onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
+              onClear={() => setChosen([])}
             />
           ) : undefined
         }

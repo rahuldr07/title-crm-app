@@ -6,7 +6,6 @@ import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { List, ListItem } from '@/shared/ui/List'
 import { RequireCap } from '@/shared/ui/RequireCap'
-import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { openExceptions, useOrders } from '@/domain/orders/orders'
 import { STAGES } from '@/data/org'
@@ -92,7 +91,6 @@ function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
 
 function Dashboard() {
   const staff = useStaff()
-  const { tenant } = useSession()
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
   const [board, setBoard] = useState<Board>('late')
@@ -153,7 +151,6 @@ function Dashboard() {
     <>
       <PageHead
         title="Dashboard"
-        sub={`Everything live in ${tenant.name} right now.`}
         actions={
           <>
             <Btn variant="outline" onClick={() => navigate({ to: '/reports' })}>
@@ -240,6 +237,7 @@ function Dashboard() {
         counts={counts}
         chosen={chosen}
         onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
+        onClear={() => setChosen([])}
       />
 
       <SectionHead>Late by day</SectionHead>
