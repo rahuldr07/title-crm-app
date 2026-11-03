@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { AppError } from '@/shared/lib/errors'
+import { AppError, refusalOf } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
 import { wallNow } from '@/shared/lib/clock'
 import { addDays, istDay } from '@/shared/lib/ist'
@@ -153,12 +153,12 @@ const reason = (e: unknown): string => (e instanceof AppError ? e.message : 'The
 
 export function useAttendanceWrites() {
   const queryClient = useQueryClient()
-  const attempt = <T,>(work: () => Promise<T>): Promise<{ error: string | null; value?: T }> =>
+  const attempt = <T,>(work: () => Promise<T>): Promise<{ error: string | null; refused?: string | null; value?: T }> =>
     queue.run(async () => {
       try {
         return { error: null, value: await work() }
       } catch (e) {
-        return { error: reason(e) }
+        return { error: reason(e), refused: refusalOf(e) }
       } finally {
         await queryClient.invalidateQueries({ queryKey: ATTENDANCE_KEY })
       }

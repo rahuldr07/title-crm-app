@@ -1,9 +1,11 @@
 import { useGo } from '@/shared/hooks/useGo'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { DataTable } from '@/shared/ui/DataTable'
+import { Fault } from '@/shared/ui/Fault'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
@@ -19,6 +21,7 @@ export function ServerMyPayslips() {
   const book = usePayrollBook()
   const { me, tenant } = useSession()
   const { toast } = useUi()
+  const [fault, refuse] = useRefusal()
   const list = book.mine
   const newest = list[0]
   const latest = useMyPayslip(newest?.payslip_id)
@@ -67,6 +70,7 @@ export function ServerMyPayslips() {
       <LoanCard personId={me.id} />
 
       <SectionHead id="mpList">Every payslip</SectionHead>
+      <Fault text={fault} />
       <DataTable
         noun="payslips"
         min={760}
@@ -86,7 +90,7 @@ export function ServerMyPayslips() {
                   variant="outline"
                   size="sm"
                   aria-label={`Download the ${monthName(s.month)} payslip`}
-                  onClick={() => savePayslip(toast, () => loadMyPayslip(s.payslip_id), tenant.name, monthName(s.month))}
+                  onClick={() => void savePayslip(toast, refuse, () => loadMyPayslip(s.payslip_id), tenant.name, monthName(s.month))}
                 >
                   Download
                 </Btn>

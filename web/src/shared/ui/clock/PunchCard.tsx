@@ -3,6 +3,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
+import { Fault } from '@/shared/ui/Fault'
 import { Inline } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { withLocation } from '@/domain/attendance/workingDay'
@@ -11,6 +12,7 @@ import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attend
 import { DAY_STATUS, dayLine, flagText, minutesText, nextPunch, punchAt } from '@/domain/attendance/attendance.map'
 import { dayLabel, zoneLabel } from '@/shared/lib/ist'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 
 export function PunchCard({ extra }: { extra?: ReactNode }) {
   const book = useAttendanceBook()
@@ -18,6 +20,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
   const busy = useAttendanceWritesPending()
   const { toast } = useUi()
   const [waiting, setWaiting] = useState(false)
+  const [fault, refuse] = useRefusal()
   const refused = attendanceRefusal(book, 'The time clock', 'punch', 'today')
   const t = book.today
   const next = nextPunch(t?.on_the_clock ?? false)
@@ -33,6 +36,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
         })
         .then((out) => {
           setWaiting(false)
+          if (!refuse(out.refused ?? null)) return
           if (out.error) return toast(out.error)
           const when = out.value ? punchAt(out.value) : ''
           toast(`${next === 'in' ? 'Checked in' : 'Checked out'} at ${when} ${zoneLabel()}${fix ? '' : ` · ${error ?? 'no location'}`}`)
@@ -41,6 +45,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
 
   return (
     <Card padded bottom={16}>
+      <Fault text={fault} />
       <Inline wrap gap={16}>
         <div className="flex-1 min-w-55">
           <Label>Today{t ? ` — ${dayLabel(t.day.work_on)}` : ''}</Label>

@@ -6,6 +6,7 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { Select } from '@/shared/ui/Controls'
 import { Seg, Tabs } from '@/shared/ui/Tabs'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { Fault } from '@/shared/ui/Fault'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { istToday } from '@/domain/attendance/useAttendanceServer'
 import { REPORT_DAYS, reportWindow, type ReportDays } from '@/domain/reports/reportWindow'
@@ -48,6 +49,7 @@ export function ServerReports() {
           </>
         }
       />
+      <Fault text={exp.fault} />
       {windowed(current.kind) ? (
         <FilterBar
           label="Date range"

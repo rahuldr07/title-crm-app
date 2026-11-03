@@ -55,3 +55,5 @@ export class AppError extends Error {
 
 export const errorFor = (status: number, detail?: string | null, facts?: ErrorFacts): AppError =>
   new AppError(BY_STATUS[status] ?? (status >= 500 ? 'server' : 'validation'), detail ?? undefined, status, facts)
+
+export const refusalOf = (e: unknown): string | null => (e instanceof AppError && e.kind === 'forbidden' ? e.message : null)

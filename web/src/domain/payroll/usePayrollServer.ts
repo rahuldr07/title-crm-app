@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { AppError } from '@/shared/lib/errors'
+import { AppError, refusalOf } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
 import {
   fetchCost,
@@ -124,18 +124,18 @@ export function useRunDetails(ids: readonly string[]) {
   })
 }
 
-export async function loadPayslip(runId: string, staffId: string): Promise<{ error: string | null; value?: Awaited<ReturnType<typeof fetchPayslip>> }> {
+export async function loadPayslip(runId: string, staffId: string): Promise<{ error: string | null; refused?: string | null; value?: Awaited<ReturnType<typeof fetchPayslip>> }> {
   try {
     return { error: null, value: await fetchPayslip(runId, staffId) }
   } catch (e) {
-    return { error: reason(e) }
+    return { error: reason(e), refused: refusalOf(e) }
   }
 }
 
-export async function loadMyPayslip(id: string): Promise<{ error: string | null; value?: Awaited<ReturnType<typeof fetchMyPayslip>> }> {
+export async function loadMyPayslip(id: string): Promise<{ error: string | null; refused?: string | null; value?: Awaited<ReturnType<typeof fetchMyPayslip>> }> {
   try {
     return { error: null, value: await fetchMyPayslip(id) }
   } catch (e) {
-    return { error: reason(e) }
+    return { error: reason(e), refused: refusalOf(e) }
   }
 }

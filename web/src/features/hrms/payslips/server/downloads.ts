@@ -18,24 +18,15 @@ export function downloadPayslip(p: WirePayslip, company: string): string {
   return name
 }
 
-export function savePayslip(
+export async function savePayslip(
   toast: Toast,
-  load: () => Promise<{ error: string | null; value?: WirePayslip | undefined }>,
+  refuse: (refused: string | null) => boolean,
+  load: () => Promise<{ error: string | null; refused?: string | null; value?: WirePayslip | undefined }>,
   company: string,
   rec: string,
-): void {
-  toast
-    .promise(
-      async () => {
-        const out = await load()
-        if (out.error || !out.value) throw new Error(out.error ?? 'The payslip could not be read.')
-        return downloadPayslip(out.value, company)
-      },
-      {
-        loading: { title: 'Preparing the payslip', rec },
-        success: (name) => ({ title: 'Payslip saved', rec, text: name }),
-        error: (e) => ({ title: 'The payslip could not be saved', rec, text: e instanceof Error ? e.message : 'Try again.' }),
-      },
-    )
-    .catch(() => undefined)
+): Promise<void> {
+  const out = await load()
+  if (!refuse(out.refused ?? null)) return
+  if (out.error || !out.value) return toast({ tone: 'err', title: 'The payslip could not be saved', rec, text: out.error ?? 'The payslip could not be read.' })
+  toast({ title: 'Payslip saved', rec, text: downloadPayslip(out.value, company) })
 }

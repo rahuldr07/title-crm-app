@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
@@ -9,6 +10,7 @@ import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Combobox } from '@/shared/ui/Combobox'
 import { DataTable } from '@/shared/ui/DataTable'
+import { Fault } from '@/shared/ui/Fault'
 import { Field } from '@/shared/ui/Form'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -27,7 +29,7 @@ import { FilterBar } from '@/shared/ui/FilterBar'
 const TABS = ['This month', 'One person'] as const
 type Tab = (typeof TABS)[number]
 
-function Download({ run, who, name }: { run: WireRun; who: WireSlipSummary; name: string }) {
+function Download({ run, who, name, refuse }: { run: WireRun; who: WireSlipSummary; name: string; refuse: (refused: string | null) => boolean }) {
   const { tenant } = useSession()
   const { toast } = useUi()
   return (
@@ -35,7 +37,7 @@ function Download({ run, who, name }: { run: WireRun; who: WireSlipSummary; name
       variant="outline"
       size="sm"
       aria-label={`Download ${who.name}’s ${name} payslip`}
-      onClick={() => savePayslip(toast, () => loadPayslip(run.id, who.staff_member_id), tenant.name, `${who.name}, ${name}`)}
+      onClick={() => void savePayslip(toast, refuse, () => loadPayslip(run.id, who.staff_member_id), tenant.name, `${who.name}, ${name}`)}
     >
       Download
     </Btn>
@@ -47,6 +49,7 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
   const { openModal, closeModal } = useUi()
   const [only, setOnly] = useState<'all' | 'lop'>('all')
   const [query, setQuery] = useState('')
+  const [fault, refuse] = useRefusal()
   const run = published.find((r) => r.month === month)
   const [detail] = useRunDetails(run ? [run.id] : [])
   const d = detail?.data
@@ -116,6 +119,7 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
               With a deduction — {withLop.length}
             </Pill>
           </>} />
+          <Fault text={fault} />
           <DataTable
             noun="payslips"
             min={860}
@@ -138,7 +142,7 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
                 { v: rupees(x.gross), mono: true, sort: num(x.gross), s: num(x.lop_days) ? `${num(x.lop_days)} unpaid` : null },
                 { v: rupees(x.deductions), mono: true, tone: 'warn', sort: num(x.deductions) },
                 { v: rupees(x.net), mono: true, tone: 'ok', sort: num(x.net) },
-                { raw: <Download run={run} who={x} name={monthName(month)} /> },
+                { raw: <Download run={run} who={x} name={monthName(month)} refuse={refuse} /> },
               ],
             }))}
             emptyText={only === 'lop' && !query.trim() ? `Nobody lost pay for unpaid days in ${monthName(month)}. Choose Everyone to see every payslip.` : 'Nobody matches that. Check the spelling, or choose Everyone and clear the search.'}
@@ -152,6 +156,7 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
 
 function OnePerson({ published, people, who, onPick }: { published: WireRun[]; people: { id: string; name: string }[]; who: string; onPick: (id: string) => void }) {
   const go = useGo()
+  const [fault, refuse] = useRefusal()
   const details = useRunDetails(published.map((r) => r.id))
   const rows = published.flatMap((r, i) => {
     const mine = details[i]?.data?.people.find((p) => p.staff_member_id === who)
@@ -177,6 +182,7 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
             <Kpi title="Taken home" value={rupees(String(sum.net))} valueTone="ok" valueSize="var(--text-page)" detail="as credited" icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
             <Kpi title="Unpaid days" value={sum.lop} valueTone={sum.lop ? 'warn' : 'ok'} tone={sum.lop ? 'warn' : undefined} detail="the reason a month looks light" />
           </Kpis>
+          <Fault text={fault} />
           <DataTable
             noun="payslips"
             min={760}
@@ -191,7 +197,7 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
                 { v: rupees(r.slip.deductions), mono: true, tone: 'warn', sort: num(r.slip.deductions) },
                 { v: rupees(r.slip.net), mono: true, tone: 'ok', sort: num(r.slip.net) },
                 { v: num(r.slip.lop_days) || '—', mono: true, tone: num(r.slip.lop_days) ? 'warn' : 'gr', sort: num(r.slip.lop_days) },
-                { raw: <Download run={r.run} who={r.slip} name={monthName(r.run.month)} /> },
+                { raw: <Download run={r.run} who={r.slip} name={monthName(r.run.month)} refuse={refuse} /> },
               ],
             }))}
             footer={['Total of these months', rupees(String(sum.gross)), rupees(String(sum.ded)), <span className="text-success-strong">{rupees(String(sum.net))}</span>]}
