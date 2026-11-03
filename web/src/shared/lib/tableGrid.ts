@@ -13,12 +13,14 @@ export const featuresOf = (given: Partial<TableFeatures> | undefined, paged: boo
 
 const run = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
-export const pageList = (index: number, count: number): (number | 'gap')[] => {
+export const pageList = (index: number, count: number, slots = 7): (number | 'gap')[] => {
   const last = count - 1
-  if (count <= 7) return run(0, last)
-  if (index <= 3) return [...run(0, 4), 'gap', last]
-  if (index >= last - 3) return [0, 'gap', ...run(last - 4, last)]
-  return [0, 'gap', index - 1, index, index + 1, 'gap', last]
+  const side = slots - 2
+  const near = (slots - 5) / 2
+  if (count <= slots) return run(0, last)
+  if (index < side - 1) return [...run(0, side - 1), 'gap', last]
+  if (index > last - side + 1) return [0, 'gap', ...run(last - side + 1, last)]
+  return [0, 'gap', ...run(index - near, index + near), 'gap', last]
 }
 
 export const MIN_WIDTH = 64

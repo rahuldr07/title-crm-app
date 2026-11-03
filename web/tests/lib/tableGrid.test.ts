@@ -8,6 +8,12 @@ describe('pageList', () => {
   it('gaps one side near the start', () => expect(pageList(1, 20)).toEqual([0, 1, 2, 3, 4, 'gap', 19]))
   it('gaps one side near the end', () => expect(pageList(18, 20)).toEqual([0, 'gap', 15, 16, 17, 18, 19]))
   it('is one page for a single page', () => expect(pageList(0, 1)).toEqual([0]))
+  it('keeps five cells on a phone', () => {
+    expect(pageList(0, 18, 5)).toEqual([0, 1, 2, 'gap', 17])
+    expect(pageList(8, 18, 5)).toEqual([0, 'gap', 8, 'gap', 17])
+    expect(pageList(17, 18, 5)).toEqual([0, 'gap', 15, 16, 17])
+    expect(pageList(2, 5, 5)).toEqual([0, 1, 2, 3, 4])
+  })
 })
 
 describe('widths', () => {

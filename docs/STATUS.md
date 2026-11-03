@@ -76,6 +76,7 @@ is live.
   and per-screen bulk actions (Assign, Move stage, Export), which wait on the owner.
 - 3 Nov: the navy rebuild is done on `redesign-navy` (not merged, not pushed). The old `design.css`, its compatibility aliases (`--brand`, `--gr`, `--t-small` and the rest) and the legacy class test are gone; every screen draws with `tokens.css`, the `tf-*` kit in `kit.css` and Tailwind utilities on the tokens. A new repo test fails on a kit or state class with no rule and on a `var()` naming an undefined property. CSS is back under the 22 KB budget (21.9 KB) and initial JS is 252 KB of 260. `web/CLAUDE.md` invariants 2 and 5 describe the navy kit and type scale, and it now has rules for toasts, dialogs, listboxes and disabled controls.
 - 3 Nov: whole-branch review fixed on `redesign-navy`. A refused report export, payslip download or punch shows inline instead of in a toast; the server Exceptions tab places with the person picker (anyone, with away and at-target described); the confirm dialog's Cancel waits while it is busy; the class test also reads `*Class=` props, `bg-(--x)`, nested `cn({…})`, every legacy class name and the gallery sheet; locked rate, product and level fields say why. Decision 23 asks whether approving a settlement should confirm.
+- 3 Nov: the table footer is rebuilt for phones. Page buttons are even squares with chevron Prev/Next, and below 561 px of table width the count and rows-per-page sit on one row with the pager under them, showing five page slots with 44 px targets.
 
 ## Next
 
