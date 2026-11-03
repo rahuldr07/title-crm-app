@@ -1,7 +1,13 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
+
+const api: ProxyOptions = {
+  target: process.env.VITE_API_URL ?? 'http://localhost:8787',
+  changeOrigin: true,
+  configure: (proxy) => proxy.on('error', (_error, _req, res) => res.destroy()),
+}
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -29,20 +35,10 @@ export default defineConfig({
   },
   server: {
     port: Number(process.env.PORT ?? 5173),
-    proxy: {
-      '/api': {
-        target: process.env.VITE_API_URL ?? 'http://localhost:8787',
-        changeOrigin: true,
-      },
-    },
+    proxy: { '/api': api },
   },
 
   preview: {
-    proxy: {
-      '/api': {
-        target: process.env.VITE_API_URL ?? 'http://localhost:8787',
-        changeOrigin: true,
-      },
-    },
+    proxy: { '/api': api },
   },
 })
