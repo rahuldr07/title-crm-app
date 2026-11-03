@@ -23,12 +23,6 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 19. **Leads CSV.** Should the leads export (the seed Import fallback) require the `export`
     capability? Today anyone with `pricing` can download it.
 
-## Reports
-
-21. **Reports export.** Should Reports Export require the `export` capability? Today anyone who can
-    open Reports (`all`) can download any tab as CSV. The server export already needs
-    `reports.export`.
-
 ## Assignment
 
 7. **Prefer versus load.** Does a "prefer" rule rank before workload, or only break the final tie?
@@ -43,6 +37,12 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
     the `export` capability? Today the seed export needs `pricing`, and the server one needs
     `pricing` and `invoices.view`.
 
+## Reports
+
+21. **Reports export.** Should Reports Export require the `export` capability? Today anyone who can
+    open Reports (`all`) can download any tab as CSV. The server export already needs
+    `reports.export`.
+
 ## HR and payroll
 
 10. **Rest-day work** can be paid as both a comp-off and 2× overtime. Which one wins?
@@ -51,6 +51,9 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 12. **Payroll slabs** (with the CA): the five slab questions, each seeded rate, gratuity at 4 years
     240 days, the EPS ceiling.
 13. **Confirm** P8, P10, P12, P19 and M7 (`backend/decisions/`).
+23. **Approving a settlement.** Approve settlement
+    (`web/src/features/hrms/payroll/server/LeaversPanel.tsx:249`) approves with one click. Should
+    it ask to confirm first? Today it does not.
 
 ## Company
 
