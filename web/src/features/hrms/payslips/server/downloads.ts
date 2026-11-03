@@ -28,5 +28,9 @@ export async function savePayslip(
   const out = await load()
   if (!refuse(out.refused ?? null)) return
   if (out.error || !out.value) return toast({ tone: 'err', title: 'The payslip could not be saved', rec, text: out.error ?? 'The payslip could not be read.' })
-  toast({ title: 'Payslip saved', rec, text: downloadPayslip(out.value, company) })
+  try {
+    toast({ title: 'Payslip saved', rec, text: downloadPayslip(out.value, company) })
+  } catch {
+    toast({ tone: 'err', title: 'The payslip could not be saved', rec, text: 'The file could not be written. Try again.' })
+  }
 }

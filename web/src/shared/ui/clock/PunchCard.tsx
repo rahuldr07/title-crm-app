@@ -37,7 +37,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
         .then((out) => {
           setWaiting(false)
           if (!refuse(out.refused ?? null)) return
-          if (out.error) return toast(out.error)
+          if (out.error) return toast({ tone: 'err', title: out.error })
           const when = out.value ? punchAt(out.value) : ''
           toast(`${next === 'in' ? 'Checked in' : 'Checked out'} at ${when} ${zoneLabel()}${fix ? '' : ` · ${error ?? 'no location'}`}`)
         })
