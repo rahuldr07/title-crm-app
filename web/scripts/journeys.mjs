@@ -179,6 +179,27 @@ const admin = async () => {
   await page.keyboard.press('Enter')
   await expect('an order number and Enter land on that order', async () => new URL(page.url()).pathname === '/orders/4192254-2')
 
+  console.log('\nthe orders table resizes, selects and pages')
+  await open(page, '/orders')
+  const grip = page.getByRole('separator', { name: 'Resize Property' })
+  await grip.focus()
+  await page.keyboard.press('ArrowRight')
+  const wide = Number(await grip.getAttribute('aria-valuenow'))
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect('arrow keys on a column edge widen it', async () => Number(await grip.getAttribute('aria-valuenow')) === wide + 32)
+  const ticks = page.getByRole('checkbox', { name: /^Select (?!all)/ })
+  await ticks.nth(0).click()
+  await ticks.nth(1).click()
+  const picked = page.getByRole('region', { name: 'Selected orders' })
+  await expect('two ticked rows show two selected', async () => /2 selected/.test(await picked.innerText()))
+  await page.getByRole('combobox', { name: 'Rows per page' }).click()
+  await page.getByRole('option', { name: '50' }).click()
+  await expect('fifty rows a page', async () => /1–50/.test(await page.getByRole('navigation', { name: 'Pages of orders' }).innerText()))
+  await page.getByRole('region', { name: /Arrow keys move/ }).focus()
+  await page.keyboard.press('Escape')
+  await expect('Esc clears the selection', async () => (await picked.count()) === 0)
+
   console.log('\nregister rows reach their detail screen')
   await open(page, '/company')
   await tab(page, 'Staff')
@@ -355,7 +376,7 @@ const admin = async () => {
   await expect(
     'and it heads the order register',
     async () =>
-      new RegExp(`^1\\s+${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
+      new RegExp(`^\\s*1\\s+${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
         await page.getByRole('main').getByRole('row', { name: `Open order ${number}`, exact: true }).innerText({ timeout: 500 }),
       ),
   )

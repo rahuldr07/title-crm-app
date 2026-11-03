@@ -19,8 +19,8 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Initial JS is at 252 of 260 KB and CSS at 21.9 of 22 KB; a new stylesheet rule has to pay for
-  itself by removing one.
+- Initial JS is at 252 of 260 KB and CSS at 22.3 of 24 KB (the budget rose from 22 KB for the
+  shared table); a new stylesheet rule should still pay for itself by removing one.
 
 ## Recent work (local commits, not pushed)
 
@@ -54,6 +54,13 @@ is live.
 - 3 Nov: Payroll, Payslips, My payslips, Petty cash and Loans rebuilt on the navy kit (`web/`): the pay run steps are a `Track`, payroll month and tab are in the URL (`/payroll?tab&m`), publishing a run and marking a settlement paid now ask for the step-up the server requires (the buttons name the month), payslip warnings and loan activity read as sentences with IST times, the seed pay day no longer reads "2th", and refused writes show inline. There is still no PDF endpoint, so the payslip document keeps "Print or save as PDF".
 - 3 Nov: County coverage, Link monitor and Reports rebuilt on the navy kit (`web/`): the county facet is a searchable list grouped by state, link states are glyph pills (working, not working, never checked) so colour is never the only cue, Reports tabs are in the URL (`/reports?tab`), and a delivered-by-day column chart on Turnaround and the server Received report follows the chosen window. A server account can now pick 7, 30 or 90 days (it was always 90), the server export shows an indeterminate preparing toast (the server reports no progress), and age buckets, stage codes and dates read as words. Whether Reports export should need `export` is open (decision 21).
 - 3 Nov: Configure, Platform and the editors rebuilt on the navy kit (`web/`): Company's tabs and the SLA sub-tab are in the URL (`/company?tab&sub`), so are the person page's (`/staff/$id?tab`). The role form's permissions are switches that say why one is locked, and a staff, role, client, department or status save returns a toast with its record. A refused pay reveal, role change or invite shows inline. "Export everything" no longer promises documents or quality history, the locked-role banner no longer says the name is fixed, and the staff table's second column reads Load / target. Legacy `design.css` classes are gone from every feature folder (five tokens remain in the shell and sign-in).
+- 3 Nov: one shared table for every screen (`plans/R2-data-table.md`, from the approved preview
+  `docs/redesign/data-table-preview.html`). Rounded rows, resizable columns kept per person, a ⋯
+  menu per header, numbered pages with 25/50/100 rows, keyboard rows, and, where a screen turns it
+  on (Orders, My work), ticked rows with a bar that copies them for Excel. Rulings: CSS budget
+  22 → 24 KB; Copy and Clear are the only bulk actions; 25 rows stays the default. Not built yet,
+  candidates next: group-by, a side peek panel, saved-view tabs, totals that follow the selection,
+  and per-screen bulk actions (Assign, Move stage, Export), which wait on the owner.
 - 3 Nov: the navy rebuild is done on `redesign-navy` (not merged, not pushed). The old `design.css`, its compatibility aliases (`--brand`, `--gr`, `--t-small` and the rest) and the legacy class test are gone; every screen draws with `tokens.css`, the `tf-*` kit in `kit.css` and Tailwind utilities on the tokens. A new repo test fails on a kit or state class with no rule and on a `var()` naming an undefined property. CSS is back under the 22 KB budget (21.9 KB) and initial JS is 252 KB of 260. `web/CLAUDE.md` invariants 2 and 5 describe the navy kit and type scale, and it now has rules for toasts, dialogs, listboxes and disabled controls.
 - 3 Nov: whole-branch review fixed on `redesign-navy`. A refused report export, payslip download or punch shows inline instead of in a toast; the server Exceptions tab places with the person picker (anyone, with away and at-target described); the confirm dialog's Cancel waits while it is busy; the class test also reads `*Class=` props, `bg-(--x)`, nested `cn({…})`, every legacy class name and the gallery sheet; locked rate, product and level fields say why. Decision 23 asks whether approving a settlement should confirm.
 

@@ -224,8 +224,8 @@ the like appear as identifiers and props, not as classes). If one of those is
 ever wanted as a class, take it off that list. The preflight is not imported;
 the reset in `index.css` keeps the parts the app relies on (box sizing, margins,
 borders, headings, lists, replaced elements, form controls, `[hidden]`). The CSS
-budget in `scripts/budget.mjs` is 22 KB gzip and is close to full; a new rule
-pays for itself by removing one.
+budget in `scripts/budget.mjs` is 24 KB gzip (raised from 22 for the shared
+table); a new rule still pays for itself by removing one where it can.
 
 A state class is `is-*` (`is-now`, `is-done`, `is-lit` for the focus flash,
 `is-entering` for the page's staggered entrance, `is-flagged` for a table row on
@@ -750,7 +750,9 @@ A module imports only from its own layer or the ones below it.
 - A table is a `DataTable` (`src/shared/ui/DataTable.tsx`, on TanStack Table);
   FlexTable is gone, and a hand-made `.trow`/`.cell` is a lint error (two lint
   messages in `eslint.config.js` still name FlexTable: read DataTable). It pages
-  at 25 rows with a pager, so a table neither caps its rows nor offers "Show
+  at 25 rows by default, and each person can choose 25, 50 or 100 under the
+  table (`tablePrefs.ts` keeps it); the line under it gives the count, the
+  selection and numbered pages, so a table neither caps its rows nor offers "Show
   all", and its header is always sticky in the table's own scroll box (the
   design sheet's N7 replaced the older "only past 15 rows" rule). A column sorts when its cells carry text or a number (`sort: false` on
   the column turns it off; `Cell.sort` gives a date or a rank its value).
@@ -764,7 +766,18 @@ A module imports only from its own layer or the ones below it.
   (a clickable row's accessible name) and `className`, `footer` (one node per
   column, a totals row on every page), `below` (a last row, such as "Show N
   more"), `frame={false}`
-  inside a card that already frames it, and `loading` (skeleton rows). The
+  inside a card that already frames it, and `loading` (skeleton rows).
+  It is one component for every table: a screen switches parts on or off with
+  `features` (`TableFeatures` in `src/shared/lib/tableGrid.ts`): `resize` (drag
+  or ←/→ on a column edge, double-click to fit; widths per person and table in
+  `tablePrefs.ts`), `menu` (the header's ⋯: sort, fit, hide, reset widths),
+  `keys` (↑/↓, Home/End, Shift to extend, Space to tick, Enter to open, Esc to
+  clear, acting only when the table's scroll box itself has focus) and `sizes`
+  are on by default; `select` (a tick column, Shift-click ranges, a header box
+  that takes every matching row, and the bulk bar) is off unless a screen asks,
+  as Orders and My work do. The bar's only actions are Copy (the shown columns
+  as tab-separated text for Excel) and Clear; per-screen actions wait on the
+  owner. The decisions sit in `tableGrid.ts` and are tested there. The
   pivot grids stay on `MatrixTable`. Two card lists that are not tables keep a
   cap, My work's Finished today and the Quality report's defects:
   `useCappedList()` (over `src/shared/lib/cap.ts`) with `ShowAll`, which folds
