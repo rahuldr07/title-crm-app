@@ -1,10 +1,11 @@
 import { Refusal } from '@/shared/lib/refusal'
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { Btn, Pill, Press } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -17,13 +18,11 @@ import { fmtDate } from '@/shared/lib/format'
 import { OpeningForm } from '@/features/hrms/recruitment/forms/OpeningForm'
 import { addOpening, joinCandidate, joinDraft, moveCandidate, nextStage, useBoard } from './hiring'
 import type { Candidate, HireStage, Opening } from '@/data/types'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useHiringBook } from '@/domain/recruitment/hiringBook'
 import { ServerHiring } from './server/ServerHiring'
 import { FilterBar } from '@/shared/ui/FilterBar'
-
-const COLUMN_MIN = 168
 
 const SHOWN_PER_STAGE = 5
 
@@ -37,19 +36,14 @@ function CandidateCard({ c, onOpen }: { c: Candidate; onOpen: (c: Candidate) => 
       onClick={() => onOpen(c)}
       label={cue ? `${details} · ${cue}` : details}
       title={cue ? `${cue} — ${c.n}` : `Move ${c.n} on`}
-      className="text-left rounded-md py-2 px-3 w-full"
-      style={{ background: 'var(--tint)', border: '1px solid var(--hair)' }}
+      className="tf-board__card text-left w-full"
     >
-      <div className="text-small font-[650]">{c.n}</div>
-      <div className="gr text-label">
+      <b className="text-small">{c.n}</b>
+      <span className="tf-muted text-label">
         {c.exp} yr{c.exp === 1 ? '' : 's'} · {c.src}
-      </div>
-      {c.note ? (
-        <div className="gr text-label mt-1">
-          {c.note}
-        </div>
-      ) : null}
-      {cue ? <div className="br text-label font-[650] mt-1">{cue}</div> : null}
+      </span>
+      {c.note ? <span className="tf-muted text-label">{c.note}</span> : null}
+      {cue ? <span className="text-brand text-label font-semibold">{cue}</span> : null}
     </Press>
   )
 }
@@ -63,31 +57,21 @@ function StageColumn({
   list: Candidate[]
   onOpen: (c: Candidate) => void
 }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? list : list.slice(0, SHOWN_PER_STAGE)
   return (
-    <div className="flex-1" style={{ minWidth: COLUMN_MIN }}>
-      <Inline justify="space-between" className="mb-2">
-        <b className="text-small">{stage}</b>
-        <span className="mono gr text-label">
-          {list.length}
-        </span>
-      </Inline>
-      <Inline align={false} gap={7} className="flex-col">
-        {list.length ? (
-          list
-            .slice(0, SHOWN_PER_STAGE)
-            .map((c) => <CandidateCard key={c.id} c={c} onOpen={onOpen} />)
-        ) : (
-          <div className="gr text-label py-2 px-0">
-            nobody
-          </div>
-        )}
-        {list.length > SHOWN_PER_STAGE ? (
-          <div className="gr text-label">
-            and {list.length - SHOWN_PER_STAGE} more
-          </div>
-        ) : null}
-      </Inline>
-    </div>
+    <section className="tf-board__col" aria-label={`${stage}, ${list.length}`}>
+      <h3 className="tf-board__head text-small">
+        {stage}
+        <span className="font-mono tabular-nums tf-muted text-label">{list.length}</span>
+      </h3>
+      {shown.length ? shown.map((c) => <CandidateCard key={c.id} c={c} onOpen={onOpen} />) : <span className="tf-muted text-label">nobody</span>}
+      {list.length > shown.length ? (
+        <Btn variant="outline" size="sm" onClick={() => setAll(true)}>
+          Show all {list.length}
+        </Btn>
+      ) : null}
+    </section>
   )
 }
 
@@ -99,7 +83,8 @@ function Recruitment() {
   const navigate = useGo()
   const { editStaff } = useStaffEditor()
   const { candidates, openings } = useBoard()
-  const [job, setJob] = useState('all')
+  const { job = 'all' } = useSearch({ from: '/hiring' })
+  const setJob = (j: string) => navigate({ to: '/hiring', search: j === 'all' ? {} : { job: j }, replace: true })
 
   const active = job === 'all' || openings.some((o) => o.id === job) ? job : 'all'
   const shown = candidates.filter((c) => active === 'all' || c.job === active)
@@ -112,7 +97,7 @@ function Recruitment() {
     if (c.staff) return navigate({ to: '/staff/$personId', params: { personId: c.staff } })
     if (c.stage === 'Verification') return editStaff(undefined, joinDraft(c, openings), (person) => joinCandidate(me, c.id, person))
     const next = nextStage(c.stage)
-    if (!next) return toast(`${c.n} has already joined`)
+    if (!next) return toast({ tone: 'info', title: 'Already joined', rec: c.n })
 
     ask({
       intent: 'check',
@@ -123,7 +108,7 @@ function Recruitment() {
       onConfirm: () => {
         const refused = moveCandidate(me, c.id)
         if (refused) throw new Refusal(refused)
-        toast(`${c.n} → ${next}`)
+        toast({ title: 'Moved on', rec: c.n, text: `To ${next}.` })
       },
     })
   }
@@ -139,7 +124,7 @@ function Recruitment() {
             const { refused } = addOpening(me, draft)
             if (refused) return refused
             closeModal()
-            toast(`${draft.title.trim()} — ${draft.n} seat${draft.n === 1 ? '' : 's'} open`)
+            toast({ title: 'Opening raised', rec: draft.title.trim(), text: `${draft.n} seat${draft.n === 1 ? '' : 's'} open.` })
             return null
           }}
         />
@@ -174,60 +159,53 @@ function Recruitment() {
       </>} />
 
       <SectionHead>The pipeline</SectionHead>
-      <Card padded>
-        {shown.length ? (
-          <Inline className="xscroll max-[561px]:flex-col" gap={10} align={false}>
-            {HIRESTAGES.map((st) => (
-              <StageColumn
-                key={st}
-                stage={st}
-                list={shown.filter((c) => c.stage === st)}
-                onOpen={openCandidate}
-              />
-            ))}
-          </Inline>
-        ) : (
+      {shown.length ? (
+        <div className="tf-board tf-board--stack" role="region" aria-label="Candidates by stage" tabIndex={0}>
+          {HIRESTAGES.map((st) => (
+            <StageColumn key={st} stage={st} list={shown.filter((c) => c.stage === st)} onOpen={openCandidate} />
+          ))}
+        </div>
+      ) : (
+        <Card padded>
           <Note size="body" margin={0}>
-            Nobody has applied to this role yet. The pipeline fills as candidates come in against
-            it.
+            Nobody has applied to this role yet. The pipeline fills as candidates come in against it.
           </Note>
-        )}
-        <Note top={12}>
-          Click anyone to move them a stage on. Marking someone joined creates their staff record,
-          and their card then opens it.
-        </Note>
-      </Card>
+        </Card>
+      )}
+      <Note top={12}>
+        Click anyone to move them a stage on. Marking someone joined creates their staff record,
+        and their card then opens it.
+      </Note>
 
       <SectionHead>Open positions</SectionHead>
-      <Card>
-        <Rows bare>
-          {openings.map((o) => {
-            const mine = candidates.filter((c) => c.job === o.id)
-            const atOffer = mine.filter(
-              (c) => c.stage === 'Offer' || c.stage === 'Verification',
-            ).length
-            return (
-              <div className="rw" key={o.id}>
-                <span className="br">{o.n}</span>
-                <span>
-                  <b>{o.title}</b>
-                  <div className="sd">
+      <List>
+        {openings.map((o) => {
+          const mine = candidates.filter((c) => c.job === o.id)
+          const atOffer = mine.filter((c) => c.stage === 'Offer' || c.stage === 'Verification').length
+          return (
+            <ListItem
+              key={o.id}
+              icon={<span className="font-mono tabular-nums font-bold text-brand">{o.n}</span>}
+              title={o.title}
+              detail={
+                <>
+                  <span className="block">
                     {stageName(o.dep)} · {o.type} · opened {fmtDate(o.open)} by {o.by}
-                  </div>
-                  <div className="sd gr mt-1">
-                    {o.why}
-                  </div>
-                </span>
-                <span className="mono gr text-label">
+                  </span>
+                  <span className="block">{o.why}</span>
+                </>
+              }
+              right={
+                <span className="font-mono tabular-nums text-label">
                   {mine.length} in pipeline
                   <br />
                   {atOffer} at offer
                 </span>
-              </div>
-            )
-          })}
-        </Rows>
-      </Card>
+              }
+            />
+          )
+        })}
+      </List>
       <Note top={10}>
         Every opening carries why it exists. A req without a reason is how headcount grows without
         anyone deciding to grow it.

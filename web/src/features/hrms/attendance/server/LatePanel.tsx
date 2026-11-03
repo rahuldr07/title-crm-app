@@ -3,6 +3,8 @@ import { Chip } from '@/shared/ui/Chip'
 import { Btn } from '@/shared/ui/Button'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useUi } from '@/shared/ui/UiProvider'
 import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { lastThirty, useAttendanceWrites, useAttendanceWritesPending, useLate } from '@/domain/attendance/useAttendanceServer'
@@ -20,6 +22,16 @@ export function LatePanel() {
   const late = useLate(span.first, span.last, true)
   const mineId = book.today?.day.staff_member_id
   const waive = attendanceRefusal(book, 'Waiving a late mark', 'corrections')
+  const [fault, refuse] = useRefusal()
+  const setWaived = (x: { staff_member_id: string; work_on: string; full_name: string }, on: boolean) =>
+    void writes.waive(x.staff_member_id, x.work_on, on).then((o) => {
+      if (refuse(o.error))
+        toast({
+          title: on ? 'Waived' : 'Waiver removed',
+          rec: x.full_name,
+          action: { label: 'Undo', undo: true, on: () => setWaived(x, !on) },
+        })
+    })
 
   if (late.isPending) return <Note>Loading late logins.</Note>
   if (late.isError) {
@@ -55,7 +67,7 @@ export function LatePanel() {
             Give a reason
           </Btn>
         ) : (
-          <span className="gr">No reason given</span>
+          <span className="tf-muted">No reason given</span>
         ),
       },
       {
@@ -63,15 +75,15 @@ export function LatePanel() {
           <span className="flex items-center gap-2">
             <Chip kind="v">Waived</Chip>
             {waive ? null : (
-              <Btn size="sm" variant="outline" busy={busy} onClick={() => void writes.waive(x.staff_member_id, x.work_on, false).then((o) => toast(o.error ?? 'Waiver removed'))}>
+              <Btn size="sm" variant="outline" busy={busy} onClick={() => setWaived(x, false)}>
                 Undo
               </Btn>
             )}
           </span>
         ) : waive || x.staff_member_id === mineId ? (
-          <span className="gr text-label">{x.staff_member_id === mineId ? 'Yours' : '—'}</span>
+          <span className="tf-muted text-label">{x.staff_member_id === mineId ? 'Yours' : '—'}</span>
         ) : (
-          <Btn size="sm" variant="outline" busy={busy} onClick={() => void writes.waive(x.staff_member_id, x.work_on, true).then((o) => toast(o.error ?? 'Waived'))}>
+          <Btn size="sm" variant="outline" busy={busy} onClick={() => setWaived(x, true)}>
             Waive
           </Btn>
         ),
@@ -84,11 +96,12 @@ export function LatePanel() {
       ['Date', 'Who', 'Shift', 'Due in', `Punched (${zoneLabel()})`, 'Late by (min)', 'Reason', 'Waived'],
       ...late.data.map((x) => [dayLabel(x.work_on), x.full_name, x.shift_name ?? '', x.due ?? '', istClock(x.arrived), x.late_minutes, x.reason ?? '', x.waived ? 'yes' : '']),
     ])
-    toast(`${out.name} — ${out.rows.length - 1} marks`)
+    toast({ title: 'Export ready', rec: out.name, text: `${out.rows.length - 1} marks` })
   }
 
   return (
     <>
+      <Fault text={fault} />
       <FilterBar facets={<>
         <Btn variant="outline" size="sm" onClick={exportLate}>
           Export

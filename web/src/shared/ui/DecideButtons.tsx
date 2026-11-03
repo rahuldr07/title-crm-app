@@ -51,25 +51,30 @@ export function DecideButtons({
   why,
   busy,
   noun,
+  rec,
+  onRefused,
   onDecide,
 }: {
   can: boolean
   why: string
   busy: boolean
   noun: string
+  rec: string
+  onRefused: (message: string | null) => void
   onDecide: (decision: Outcome, note?: string) => Promise<string | null>
 }) {
   const { openModal, closeModal, toast } = useUi()
-  if (!can) return <span className="gr text-label">{why}</span>
+  if (!can) return <span className="tf-muted text-label">{why}</span>
   const run = async (decision: Outcome, note?: string) => {
     const e = await onDecide(decision, note || undefined)
+    if (decision === 'approved') onRefused(e)
     if (e) return e
-    toast(`${noun} ${decision}`)
+    toast({ title: `${noun[0]?.toUpperCase()}${noun.slice(1)} ${decision === 'approved' ? 'approved' : 'declined'}`, rec })
     return null
   }
   return (
     <span className="flex gap-2">
-      <Btn size="sm" busy={busy} onClick={() => void run('approved').then((e) => e && toast(e))}>
+      <Btn size="sm" busy={busy} onClick={() => void run('approved')}>
         Approve
       </Btn>
       <Btn
@@ -78,7 +83,7 @@ export function DecideButtons({
         busy={busy}
         onClick={() =>
           openModal({
-            title: `Refuse this ${noun}?`,
+            title: `Decline this ${noun}?`,
             body: (
               <Why
                 title="Reason"
@@ -94,7 +99,7 @@ export function DecideButtons({
           })
         }
       >
-        Refuse
+        Decline
       </Btn>
     </span>
   )

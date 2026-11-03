@@ -4,12 +4,14 @@ import { Banner } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Note } from '@/shared/ui/Layout'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Select } from '@/shared/ui/Controls'
 import { useUi } from '@/shared/ui/UiProvider'
 import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { istToday, useAttendanceWrites, useAttendanceWritesPending, useRoster } from '@/domain/attendance/useAttendanceServer'
 import { weekFrom, weekdayShort } from '@/domain/attendance/attendance.map'
-import { dayLabel } from '@/shared/lib/ist'
+import { dayLabel, zoneLabel } from '@/shared/lib/ist'
 
 const NONE = 'none'
 
@@ -18,6 +20,7 @@ export function RosterPanel() {
   const writes = useAttendanceWrites()
   const busy = useAttendanceWritesPending()
   const { toast } = useUi()
+  const [fault, refuse] = useRefusal()
   const [first] = useState(istToday)
   const days = weekFrom(first, 7)
   const last = days[6] ?? first
@@ -38,6 +41,7 @@ export function RosterPanel() {
 
   return (
     <>
+      <Fault text={fault} />
       <Card>
         <MatrixTable label="Who works which shift over the next seven days" min={220 + 7 * 124}>
           <thead>
@@ -46,7 +50,7 @@ export function RosterPanel() {
               {days.map((d) => (
                 <Th key={d} className="text-center min-w-28">
                   {weekdayShort(d)}
-                  <div className="gr font-normal text-label">{dayLabel(d)}</div>
+                  <div className="tf-muted font-normal text-label">{dayLabel(d)}</div>
                 </Th>
               ))}
             </tr>
@@ -69,13 +73,17 @@ export function RosterPanel() {
                           options={options}
                           disabled={busy}
                           onChange={(v) =>
-                            void writes.entry(row.staff_member_id, cell.work_on, v === NONE ? null : v).then((o) => toast(o.error ?? 'Roster updated'))
+                            void writes.entry(row.staff_member_id, cell.work_on, v === NONE ? null : v).then((o) => {
+                              if (refuse(o.error)) toast({ title: 'Roster updated', rec: `${row.full_name}, ${dayLabel(cell.work_on)}` })
+                            })
                           }
                         />
                       ) : cell.shift_id ? (
-                        <span className="mono gr text-label">{shifts.get(cell.shift_id)?.starts_at ?? 'Shift'}</span>
+                        <span className="font-mono tabular-nums text-label">
+                          {shifts.get(cell.shift_id)?.starts_at ?? 'Shift'} {zoneLabel()}
+                        </span>
                       ) : (
-                        <span className="gr text-label">{cell.holiday ? '' : 'off'}</span>
+                        <span className="tf-muted text-label">{cell.holiday ? '' : 'off'}</span>
                       )}
                       {cell.source === 'swap' ? <Chip kind="b">Swap</Chip> : null}
                     </td>

@@ -36,6 +36,14 @@ const acts = {
     await page.getByRole('button', { name: 'Record payment' }).first().click()
     await page.getByRole('dialog').waitFor()
   },
+  leave: async (page) => {
+    await page.getByRole('button', { name: 'Apply for leave' }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  opening: async (page) => {
+    await page.getByRole('button', { name: /New opening/ }).click()
+    await page.getByRole('dialog').waitFor()
+  },
   dryrun: async (page) => {
     await page.getByRole('button', { name: 'Dry run against today' }).click()
     await page.getByRole('dialog').waitFor()
@@ -122,6 +130,37 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['billing-phone', '/billing', 420, false],
   ['billing-invoice', '/billing', 1440, false, EMAIL, 'invoice'],
   ['billing-payment', '/billing', 1440, false, EMAIL, 'payment'],
+  ['attend', '/attend', 1440, false],
+  ['attend-roster', '/attend?tab=Roster', 1440, false],
+  ['attend-month', '/attend?tab=This+month', 1440, false],
+  ['attend-late', '/attend?tab=Late+logins', 1440, false],
+  ['attend-patterns', '/attend?tab=Patterns', 1440, false],
+  ['attend-how', '/attend?tab=How+it+works', 1440, false],
+  ['attend-dark', '/attend', 1440, true],
+  ['attend-late-dark', '/attend?tab=Late+logins', 1440, true],
+  ['attend-phone', '/attend', 420, false],
+  ['attend-roster-phone', '/attend?tab=Roster', 420, false],
+  ['leave', '/leave', 1440, false],
+  ['leave-all', '/leave?pill=all', 1440, false],
+  ['leave-policy', '/leave?tab=Policy', 1440, false],
+  ['leave-form', '/leave', 1440, false, EMAIL, 'leave'],
+  ['leave-dark', '/leave', 1440, true],
+  ['leave-form-dark', '/leave', 1440, true, EMAIL, 'leave'],
+  ['leave-phone', '/leave', 420, false],
+  ['leave-calendar', '/leave/calendar', 1440, false],
+  ['leave-calendar-dark', '/leave/calendar', 1440, true],
+  ['leave-calendar-phone', '/leave/calendar', 420, false],
+  ['leave-staff', '/leave', 1440, false, STAFF],
+  ['leave-staff-form', '/leave', 1440, false, STAFF, 'leave'],
+  ['leave-staff-calendar', '/leave/calendar', 1440, false, STAFF],
+  ['leave-staff-phone', '/leave', 420, false, STAFF],
+  ['hiring', '/hiring', 1440, false],
+  ['hiring-role', '/hiring?job=J1', 1440, false],
+  ['hiring-opening', '/hiring', 1440, false, EMAIL, 'opening'],
+  ['hiring-dark', '/hiring', 1440, true],
+  ['hiring-phone', '/hiring', 420, false],
+  ['hiring-560', '/hiring', 560, false],
+  ['hiring-561', '/hiring', 561, false],
   ['lead', '/leads/l1', 1440, false],
   ['lead-dark', '/leads/l1', 1440, true],
   ['lead-new', '/leads/new', 1440, false],

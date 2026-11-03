@@ -1,7 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import { useWatch } from 'react-hook-form'
 import { Btn } from '@/shared/ui/Button'
-import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
+import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input, Select } from '@/shared/ui/Controls'
@@ -16,13 +16,14 @@ import { fmtDate, midnight, parseIso, toIst, TZ2 } from '@/shared/lib/format'
 import { leaveSchema, leaveSpan } from './leaveSchema'
 import { NOTE_TONE } from '@/features/hrms/leave/noteTone'
 import { Banner } from '@/shared/ui/Banner'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 
 const LENGTHS = Array.from({ length: 30 }, (_, i) => i + 1)
 
 function NoteBanner({ note }: { note: Note }) {
   if (note.kind === 'plain') {
     return (
-      <div className="gr text-small mb-2.5">
+      <div className="tf-muted text-small mb-2.5">
         {note.body}
       </div>
     )
@@ -42,7 +43,7 @@ export function LeaveForm({
 }: {
   personId: string
   startOn?: string
-  onSent: (message: string) => void
+  onSent: (spec: ToastSpec) => void
   onCancel: () => void
 }) {
   const { me } = useSession()
@@ -89,11 +90,11 @@ export function LeaveForm({
       overBalance: check.overBalance || null,
     })
     if (refused) return alert.fail(refused)
-    onSent(
-      check.short > 0
-        ? 'Sent — the approver is told it leaves the department short'
-        : 'Sent for approval',
-    )
+    onSent({
+      title: 'Sent for approval',
+      rec: `${types.find((t) => t.k === type)?.n ?? type}, ${fmtDate(start)}`,
+      ...(check.short > 0 ? { text: 'The approver is told it leaves the department short.' } : {}),
+    })
   }
 
   return (
@@ -124,13 +125,14 @@ export function LeaveForm({
         </Field>
       </Fields>
 
-      <Field label="Starting" name="from">
-        <DatePicker field id="lvFrom" zone={TZ2} min={midnight(toIst(today))} />
-      </Field>
-
-      <Field label="Reason" name="reason">
-        <Input field id="lvR" placeholder="Enough that whoever approves it does not have to ask" />
-      </Field>
+      <Fields>
+        <Field label="Starting" name="from">
+          <DatePicker field id="lvFrom" zone={TZ2} min={midnight(toIst(today))} />
+        </Field>
+        <Field label="Reason" name="reason" wide>
+          <Input field id="lvR" placeholder="Enough that whoever approves it does not have to ask" />
+        </Field>
+      </Fields>
 
       {check.notes.map((n, i) => (
         <NoteBanner key={`${n.kind}-${i}`} note={n} />
@@ -148,14 +150,14 @@ export function LeaveForm({
 
       <FormAlert alert={alert} margin="10px 0 0" />
 
-      <div className="mf mt-4" onMouseDown={(e) => e.preventDefault()}>
+      <FormActions>
         <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn submit disabled={check.blocked} why="Department cover rules block these dates. Pick other days.">
           Send for approval
         </Btn>
-      </div>
+      </FormActions>
     </Form>
   )
 }

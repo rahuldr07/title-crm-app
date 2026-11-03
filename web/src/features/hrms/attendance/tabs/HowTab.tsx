@@ -6,7 +6,7 @@ import { Note } from '@/shared/ui/Layout'
 
 export function HowTab() {
   return (
-    <div className="two">
+    <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
       <Card padded>
         <Label>Sites and the geofence</Label>
         {SITES.map((x) => (
@@ -17,12 +17,12 @@ export function HowTab() {
             label={
               <>
                 <b>{x.n}</b>
-                <div className="gr text-label">
+                <div className="tf-muted text-label">
                   {x.lat}, {x.lng}
                 </div>
               </>
             }
-            value={<b className="mono">{x.radius} m</b>}
+            value={<b className="font-mono tabular-nums">{x.radius} m</b>}
           />
         ))}
         <Note top={10}>

@@ -9,7 +9,8 @@ import type { Person } from '@/data/types'
 import { DataTable } from '@/shared/ui/DataTable'
 import { monthRows, punchRows } from '@/features/hrms/attendance/attendance'
 import { fmtUsDate } from '@/shared/lib/format'
-import { ist } from '@/domain/attendance/workingDay'
+import { Zone } from '@/shared/ui/Zone'
+import { Meter } from '@/shared/ui/Bar'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Pill } from '@/shared/ui/Button'
 import { FilterBar } from '@/shared/ui/FilterBar'
@@ -57,7 +58,8 @@ export function MonthTab({
         <Kpi title="On leave" value={tot.leave} detail="paid, against balance" />
         <Kpi
           title="Unpaid days"
-          value={<span className={tot.lop ? 'warn' : 'ok'}>{tot.lop}</span>}
+          value={tot.lop}
+          valueTone={tot.lop ? 'warn' : 'ok'}
           tone={tot.lop ? 'warn' : undefined}
           detail="these become payslip deductions"
         />
@@ -84,7 +86,7 @@ export function MonthTab({
               raw: (
                 <Inline gap={8}>
                   <Avatar name={p.n} />
-                  <div className="v">{p.n}</div>
+                  <span className="font-semibold">{p.n}</span>
                 </Inline>
               ),
               sort: p.n,
@@ -95,10 +97,7 @@ export function MonthTab({
             { v: x.lop || '—', mono: true, tone: x.lop ? 'warn' : 'gr', sort: x.lop },
             {
               raw: (
-                <span className="split">
-                  <span className="bg-ok" style={{ width: `${pct}%` }} />
-                  <span className="bg-warn" style={{ width: `${100 - pct}%` }} />
-                </span>
+                <Meter value={x.present} max={x.working} tone={pct < 80 ? 'warn' : 'ok'} />
               ),
               s: `${pct}% of ${x.working}`,
               sort: pct,
@@ -130,7 +129,14 @@ export function MonthTab({
               c: [
                 { v: fmtUsDate(l.d), mono: true, small: true, sort: day },
                 { v: whoName(l.who), small: true },
-                { v: ist(l.t), mono: true, sort: l.t },
+                {
+                  raw: (
+                    <span className="font-mono tabular-nums">
+                      {l.t} <Zone z="IST" />
+                    </span>
+                  ),
+                  sort: l.t,
+                },
                 { v: l.kind === 'in' ? 'In' : 'Out', chip: l.kind === 'in' ? 'v' : 'n' },
                 {
                   v: `${l.inside ? '✓ ' : '◷ '}${l.where}${l.acc ? ` · ±${l.acc} m` : ''}`,

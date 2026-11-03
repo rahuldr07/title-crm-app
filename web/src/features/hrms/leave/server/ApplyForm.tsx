@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
+import { Fault } from '@/shared/ui/Fault'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { NOTE_TONE } from '@/features/hrms/leave/noteTone'
 import { Btn } from '@/shared/ui/Button'
 import { DatePicker } from '@/shared/ui/DatePicker'
@@ -7,7 +9,7 @@ import { Input, Select, Textarea } from '@/shared/ui/Controls'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
 import { iso, parseIso, TZ2 } from '@/shared/lib/format'
-import { addDays, istDay } from '@/shared/lib/ist'
+import { addDays, dayLabel, istDay } from '@/shared/lib/ist'
 import { wallNow } from '@/shared/lib/clock'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { useLeavePreview, useLeaveWrites, useLeaveWritesPending } from '@/domain/leave/useLeaveServer'
@@ -16,7 +18,7 @@ import { blockedBy } from '@/shared/lib/buttonProps'
 
 const asDay = (d: Date | null): string => (d ? iso(d) : '')
 
-export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone: (m: string) => void; onCancel: () => void }) {
+export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone: (m: ToastSpec) => void; onCancel: () => void }) {
   const book = useLeaveBook()
   const writes = useLeaveWrites()
   const busy = useLeaveWritesPending()
@@ -40,20 +42,14 @@ export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone:
     if (p?.needs_document && !v.document.trim()) return setFault('This kind of leave needs a document reference.')
     const out = await writes.file(requestBody(v))
     if (out.error) return setFault(out.error)
-    onDone('Sent for approval')
+    onDone({ title: 'Sent for approval', rec: `${type?.name ?? 'Leave'}, ${dayLabel(v.from)}`, ...(p ? { text: `${plural(p.days, 'day')} counted.` } : {}) })
   }
 
   if (!book.types.length) return <Note>No kinds of leave are set up yet. A company admin can add them under Leave, Policy.</Note>
 
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
-      {fault ? (
-        <div role="alert">
-          <Banner tone="danger" margin="0 0 12px">
-            {fault}
-          </Banner>
-        </div>
-      ) : null}
+      <Fault text={fault} />
       <Fields>
         <Field label="Kind of leave">
           <Select label="Kind of leave" value={v.typeId} onChange={(x) => set('typeId', x)} options={usable.map((t) => [t.id, t.name] as const)} />

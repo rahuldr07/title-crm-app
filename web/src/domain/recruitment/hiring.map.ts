@@ -41,3 +41,7 @@ export const years = (v: string): string => {
   const n = Number(v)
   return Number.isInteger(n) ? String(n) : v
 }
+
+const SLICE_NAME: Record<string, string> = { openings: 'openings', candidates: 'candidates' }
+
+export const unreadNames = (slices: readonly string[]): string => slices.map((k) => SLICE_NAME[k] ?? k).join(', ')

@@ -851,7 +851,7 @@ export const LVSTATUS: LabelMap = {
   pending: ["Awaiting approval", "r"],
   approved: ["Approved", "v"],
   rejected: ["Declined", "d"],
-  cancelled: ["Cancelled", "n"],
+  cancelled: ["Canceled", "n"],
 }
 
 export const ATT: Attendance = {

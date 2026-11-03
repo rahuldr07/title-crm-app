@@ -1,13 +1,13 @@
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
-import { useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Seg } from '@/shared/ui/Tabs'
+import { Tabs } from '@/shared/ui/Tabs'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -30,6 +30,15 @@ import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { ServerLeave } from './ServerLeave'
 import { FilterBar } from '@/shared/ui/FilterBar'
 
+type View = 'Requests' | 'Policy'
+
+const FILTERS: [string, string][] = [
+  ['pending', 'Waiting'],
+  ['approved', 'Approved'],
+  ['rejected', 'Declined'],
+  ['all', 'All'],
+]
+
 function LeaveScreen() {
   const staff = useStaff()
   const stageName = useStageName()
@@ -41,8 +50,13 @@ function LeaveScreen() {
   const requests = useLeave()
   const types = useLeaveTypes()
   const policy = useLeavePolicy()
-  const [filter, setFilter] = useState('pending')
-  const [sub, setSub] = useState<'Requests' | 'Policy'>('Requests')
+  const { tab: tabParam, pill } = useSearch({ from: '/leave' })
+  const sub: View = can('people') && tabParam === 'Policy' ? 'Policy' : 'Requests'
+  const filter = FILTERS.some(([k]) => k === pill) ? (pill ?? 'pending') : 'pending'
+  const go = (view: View, f: string) =>
+    navigate({ to: '/leave', search: { ...(view === 'Requests' ? {} : { tab: view }), ...(f === 'pending' ? {} : { pill: f }) }, replace: true })
+  const setSub = (v: View) => go(v, filter)
+  const setFilter = (f: string) => go(sub, f)
 
   const mine = !can('all')
   const scope = mine ? requests.filter((l) => l.who === me.id) : requests
@@ -59,7 +73,7 @@ function LeaveScreen() {
   const decide = (id: string, st: 'approved' | 'rejected') => {
     const l = requests.find((x) => x.id === id)
     if (!l) return
-    if (refuse(decideLeave(me, id, st))) toast(`${whoName(l.who)} — ${st === 'approved' ? 'approved' : 'declined'}`)
+    if (refuse(decideLeave(me, id, st))) toast({ title: st === 'approved' ? 'Leave approved' : 'Leave declined', rec: whoName(l.who) })
   }
 
   const cancel = (l: Leave) => {
@@ -75,7 +89,7 @@ function LeaveScreen() {
         onConfirm: () => {
           const refused = cancelLeave(me, l.id)
           if (refused) throw new Refusal(refused)
-          toast('Cancelled, balance restored')
+          toast({ title: 'Leave canceled', rec: `${type?.n ?? l.type}, ${fmtDate(l.from)}`, text: 'The balance is back.' })
         },
       })
       return
@@ -85,7 +99,7 @@ function LeaveScreen() {
       body: (
         <>
           <Note plain size="body">
-            It began on {fmtDate(l.from)}. Cancelling it now would rewrite attendance that has already
+            It began on {fmtDate(l.from)}. Canceling it now would rewrite attendance that has already
             been counted, and possibly a payslip that has already gone out.
           </Note>
           <Note>
@@ -118,75 +132,22 @@ function LeaveScreen() {
       body: (
         <LeaveForm
           personId={me.id}
-          onSent={(msg) => {
+          onSent={(spec) => {
             closeModal()
-            toast(msg)
+            toast(spec)
           }}
           onCancel={closeModal}
         />
       ),
     })
 
-  const subSwitch = can('people') ? (
-    <Seg
-      label="Leave view"
-      options={[
-        ['Requests', 'Requests'],
-        ['Policy', 'Policy'],
-      ]}
-      value={sub}
-      onChange={setSub}
-    />
-  ) : null
-
-  if (sub === 'Policy') {
-    return (
-      <>
-        <PageHead
-          title="Leave"
-          sub={`The rules every request is judged against · ${types.length} types`}
-          actions={subSwitch}
-        />
-        <LeavePolicy />
-      </>
-    )
-  }
-
   const risky = requests.filter((l) => l.st === 'pending' && l.clash)
   const approvedSoon = requests.filter((l) => l.st === 'approved' && l.from > now())
     .map((l) => ({ l, c: leaveCheck(l.who, l.type, l.days, l.from, l.to).cover }))
     .filter((x) => x.c && x.c.left < policy.minCover)
 
-  const filters: [string, string][] = [
-    ['pending', 'Waiting'],
-    ['approved', 'Approved'],
-    ['rejected', 'Declined'],
-    ['all', 'All'],
-  ]
-
-  return (
+  const requestsView = (
     <>
-      <PageHead
-        title="Leave"
-        sub={
-          mine
-            ? manager
-              ? `Your requests and balances · approved by ${manager.n}`
-              : 'Your requests and balances'
-            : `${waitingOnMe.length} waiting on you · ${pendingAll.length} across the company`
-        }
-        actions={
-          <>
-            {subSwitch}
-            <Btn variant="outline" onClick={() => navigate({ to: '/leave/calendar' })}>
-              Leave calendar
-            </Btn>
-            <Btn onClick={apply}>Apply for leave</Btn>
-          </>
-        }
-      />
-      <Fault text={fault} />
-
       <Kpis>
         {types.filter((t) => t.annual > 0 || t.k === 'co').map((t) => {
           const b = balance[t.k]
@@ -195,7 +156,8 @@ function LeaveScreen() {
             <Kpi
               key={t.k}
               title={t.n}
-              value={<span className={b.left ? '' : 'warn'}>{b.left}</span>}
+              value={b.left}
+              valueTone={b.left ? undefined : 'warn'}
               detail={`${b.taken} taken${b.pending ? ` · ${b.pending} pending` : ''}${t.annual ? ` of ${b.earned} earned` : ''}`}
             />
           )
@@ -216,7 +178,7 @@ function LeaveScreen() {
       />
 
       <FilterBar className="mt-4" facets={<>
-        {filters.map(([key, label]) => (
+        {FILTERS.map(([key, label]) => (
           <Pill
             key={key}
             on={filter === key}
@@ -254,11 +216,44 @@ function LeaveScreen() {
         emptyText={
           filter === 'all'
             ? 'No leave has been asked for yet. Apply for leave starts a request, and it appears here.'
-            : `No request is ${filters.find(([k]) => k === filter)?.[1].toLowerCase() ?? 'in this state'} right now. Choose All to see every request.`
+            : `No request is ${FILTERS.find(([k]) => k === filter)?.[1].toLowerCase() ?? 'in this state'} right now. Choose All to see every request.`
         }
       />
 
       <LeaveTypesCard />
+    </>
+  )
+
+  return (
+    <>
+      <PageHead
+        title="Leave"
+        sub={
+          sub === 'Policy'
+            ? `The rules every request is judged against · ${types.length} types`
+            : mine
+              ? manager
+                ? `Your requests and balances · approved by ${manager.n}`
+                : 'Your requests and balances'
+              : `${waitingOnMe.length} waiting on you · ${pendingAll.length} across the company`
+        }
+        actions={
+          <>
+            <Btn variant="outline" onClick={() => navigate({ to: '/leave/calendar' })}>
+              Leave calendar
+            </Btn>
+            <Btn onClick={apply}>Apply for leave</Btn>
+          </>
+        }
+      />
+      <Fault text={fault} />
+      {can('people') ? (
+        <Tabs tabs={['Requests', 'Policy'] as View[]} value={sub} onChange={setSub}>
+          {sub === 'Policy' ? <LeavePolicy /> : requestsView}
+        </Tabs>
+      ) : (
+        requestsView
+      )}
     </>
   )
 }

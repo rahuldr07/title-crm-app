@@ -37,14 +37,12 @@ export function NumberField({
           }}
         />
         {suffix ? (
-          <span className="gr text-small">
-            {suffix}
-          </span>
+          <span className="tf-muted text-small">{suffix}</span>
         ) : null}
       </Inline>
     </Field>
   )
 }
 export function Outcome({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {
-  return <DetailRow label={label} value={<b className={`mono ${warn ? 'warn' : ''}`}>{value}</b>} />
+  return <DetailRow label={label} value={<b className={`font-mono tabular-nums ${warn ? 'text-warn' : ''}`}>{value}</b>} />
 }

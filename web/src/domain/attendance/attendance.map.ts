@@ -107,14 +107,14 @@ export const toDecide = (c: readonly WireCorrection[], o: readonly WireOvertime[
 
 export const SWAP_STATE = (s: Pick<WireSwap, 'decision' | 'cover_response'>): [string, ChipKind] => {
   if (s.decision === 'approved') return ['Approved', 'v']
-  if (s.decision === 'refused') return ['Refused', 'd']
+  if (s.decision === 'refused') return ['Declined', 'd']
   if (s.cover_response === 'declined') return ['Cover declined', 'd']
   if (s.cover_response === 'agreed') return ['Waiting on manager', 'r']
   return ['Waiting on cover', 'n']
 }
 
 export const DECISION_STATE = (d: 'approved' | 'refused' | null): [string, ChipKind] =>
-  d === 'approved' ? ['Approved', 'v'] : d === 'refused' ? ['Refused', 'd'] : ['Waiting', 'r']
+  d === 'approved' ? ['Approved', 'v'] : d === 'refused' ? ['Declined', 'd'] : ['Waiting', 'r']
 
 export function weekFrom(day: string, n = 7): string[] {
   return [...Array(n)].map((_, i) => addDays(day, i))
@@ -144,3 +144,15 @@ export function monthTotals(days: readonly WireDay[]) {
   }
   return by
 }
+
+const SLICE_NAME: Record<string, string> = {
+  today: 'your day',
+  sites: 'sites',
+  shifts: 'shifts',
+  settings: 'rules',
+  corrections: 'corrections',
+  overtime: 'overtime',
+  swaps: 'shift swaps',
+}
+
+export const unreadNames = (slices: readonly string[]): string => slices.map((k) => SLICE_NAME[k] ?? k).join(', ')

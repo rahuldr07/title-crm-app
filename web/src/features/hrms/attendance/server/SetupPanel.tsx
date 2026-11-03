@@ -1,11 +1,15 @@
 import { zoneLabel } from '@/shared/lib/ist'
 import { useState } from 'react'
-import { Banner } from '@/shared/ui/Banner'
+import { Fault } from '@/shared/ui/Fault'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Checkbox, Input } from '@/shared/ui/Controls'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
-import { Rows, Row } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
@@ -19,13 +23,7 @@ function Form({ fault, children, onCancel, onSend, label }: { fault: string | nu
   const busy = useAttendanceWritesPending()
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); onSend() }}>
-      {fault ? (
-        <div role="alert">
-          <Banner tone="danger" margin="0 0 12px">
-            {fault}
-          </Banner>
-        </div>
-      ) : null}
+      <Fault text={fault} />
       {children}
       <FormActions>
         <Btn variant="outline" onClick={onCancel}>
@@ -39,7 +37,7 @@ function Form({ fault, children, onCancel, onSend, label }: { fault: string | nu
   )
 }
 
-function SiteForm({ site, onDone, onCancel }: { site: WireSite | null; onDone: (m: string) => void; onCancel: () => void }) {
+function SiteForm({ site, onDone, onCancel }: { site: WireSite | null; onDone: (m: ToastSpec) => void; onCancel: () => void }) {
   const writes = useAttendanceWrites()
   const [v, setV] = useState<SiteInput>({ name: site?.name ?? '', latitude: String(site?.latitude ?? ''), longitude: String(site?.longitude ?? ''), radius: String(site?.radius_metres ?? 250) })
   const [fault, setFault] = useState<string | null>(null)
@@ -50,7 +48,7 @@ function SiteForm({ site, onDone, onCancel }: { site: WireSite | null; onDone: (
     const body = siteBody(v)
     const out = site ? await writes.changeSite(site.id, body) : await writes.addSite(body)
     if (out.error) return setFault(out.error)
-    onDone(site ? 'Site updated' : 'Site added')
+    onDone({ title: site ? 'Site updated' : 'Site added', rec: v.name.trim() })
   }
   return (
     <Form fault={fault} onCancel={onCancel} onSend={() => void send()} label="Save">
@@ -72,7 +70,7 @@ function SiteForm({ site, onDone, onCancel }: { site: WireSite | null; onDone: (
   )
 }
 
-function ShiftForm({ shift, onDone, onCancel }: { shift: WireShift | null; onDone: (m: string) => void; onCancel: () => void }) {
+function ShiftForm({ shift, onDone, onCancel }: { shift: WireShift | null; onDone: (m: ToastSpec) => void; onCancel: () => void }) {
   const writes = useAttendanceWrites()
   const [v, setV] = useState<ShiftInput>({ code: shift?.code ?? '', name: shift?.name ?? '', starts: shift?.starts_at ?? '09:30', minutes: String(shift?.duration_minutes ?? 540) })
   const [fault, setFault] = useState<string | null>(null)
@@ -83,7 +81,7 @@ function ShiftForm({ shift, onDone, onCancel }: { shift: WireShift | null; onDon
     const body = shiftBody(v)
     const out = shift ? await writes.changeShift(shift.id, { name: body.name, starts_at: body.starts_at, duration_minutes: body.duration_minutes }) : await writes.addShift(body)
     if (out.error) return setFault(out.error)
-    onDone(shift ? 'Shift updated' : 'Shift added')
+    onDone({ title: shift ? 'Shift updated' : 'Shift added', rec: v.name.trim() })
   }
   return (
     <Form fault={fault} onCancel={onCancel} onSend={() => void send()} label="Save">
@@ -108,7 +106,7 @@ function ShiftForm({ shift, onDone, onCancel }: { shift: WireShift | null; onDon
   )
 }
 
-function SettingsForm({ now, onDone, onCancel }: { now: WireSettings; onDone: (m: string) => void; onCancel: () => void }) {
+function SettingsForm({ now, onDone, onCancel }: { now: WireSettings; onDone: (m: ToastSpec) => void; onCancel: () => void }) {
   const writes = useAttendanceWrites()
   const [v, setV] = useState<SettingsInput>({
     grace: String(now.late_grace_minutes),
@@ -123,7 +121,7 @@ function SettingsForm({ now, onDone, onCancel }: { now: WireSettings; onDone: (m
     if (problem) return setFault(problem)
     const out = await writes.settings(settingsBody(v))
     if (out.error) return setFault(out.error)
-    onDone('Attendance rules saved')
+    onDone({ title: 'Attendance rules saved', rec: 'Attendance rules' })
   }
   return (
     <Form fault={fault} onCancel={onCancel} onSend={() => void send()} label="Save">
@@ -153,21 +151,40 @@ export function SetupPanel() {
   const writes = useAttendanceWrites()
   const busy = useAttendanceWritesPending()
   const { openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
+  const [fault, refuse] = useRefusal()
   const refused = attendanceRefusal(book, 'Changing sites, shifts or rules', 'manage')
-  const done = (m: string) => {
+  const done = (m: ToastSpec) => {
     closeModal()
     toast(m)
   }
   const edit = (title: string, body: React.ReactNode) => openModal({ title, body })
+  const mono = (v: React.ReactNode) => <span className="font-mono tabular-nums">{v}</span>
+
+  const confirmAway = (what: string, name: string, body: string, work: () => Promise<{ error: string | null }>, title: string) =>
+    ask({
+      intent: 'loss',
+      title: `${what} ${name}?`,
+      body,
+      confirm: `${what} ${name}`,
+      cancel: `Keep ${name}`,
+      onConfirm: async () => {
+        const o = await work()
+        if (o.error) throw new Refusal(o.error)
+        refuse(null)
+        toast({ title, rec: name })
+      },
+    })
 
   return (
     <>
+      <Fault text={fault} />
       <Card>
         <CardHead title="Office sites" actions={<Btn size="sm" {...blockedBy(refused)} onClick={() => edit('Add a site', <SiteForm site={null} onDone={done} onCancel={closeModal} />)}>＋ Add site</Btn>} />
         {book.sites.length ? (
-          <Rows bare>
+          <List bare>
             {book.sites.map((s) => (
-              <Row
+              <ListItem
                 key={s.id}
                 title={s.name}
                 detail={`${s.latitude}, ${s.longitude} · ${s.radius_metres} m`}
@@ -176,25 +193,27 @@ export function SetupPanel() {
                     <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit('Edit site', <SiteForm site={s} onDone={done} onCancel={closeModal} />)}>
                       Edit
                     </Btn>
-                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => void writes.removeSite(s.id).then((o) => toast(o.error ?? `${s.name} removed`))}>
+                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => confirmAway('Remove', s.name, 'Punches near it are flagged as away from site from now on. Punches already recorded keep their place.', () => writes.removeSite(s.id), `${s.name} removed`)}>
                       Remove
                     </Btn>
                   </span>
                 }
               />
             ))}
-          </Rows>
+          </List>
         ) : (
-          <Note>No site is set, so every punch is flagged “no site” until you add one.</Note>
+          <CardBody>
+            <Note>No site is set, so every punch is flagged “no site” until you add one.</Note>
+          </CardBody>
         )}
       </Card>
 
       <Card top={16}>
         <CardHead title="Shifts" actions={<Btn size="sm" {...blockedBy(refused)} onClick={() => edit('Add a shift', <ShiftForm shift={null} onDone={done} onCancel={closeModal} />)}>＋ Add shift</Btn>} />
         {book.shifts.length ? (
-          <Rows bare>
+          <List bare>
             {book.shifts.map((s) => (
-              <Row
+              <ListItem
                 key={s.id}
                 title={s.name}
                 detail={`${s.starts_at} to ${s.ends_at} ${zoneLabel()} · ${minutesText(s.duration_minutes)}${s.crosses_midnight ? ' · crosses midnight' : ''}`}
@@ -203,16 +222,18 @@ export function SetupPanel() {
                     <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit('Edit shift', <ShiftForm shift={s} onDone={done} onCancel={closeModal} />)}>
                       Edit
                     </Btn>
-                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => void writes.retireShift(s.id).then((o) => toast(o.error ?? `${s.name} retired`))}>
+                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => confirmAway('Retire', s.name, 'Nobody can be rostered on it after this. Days already rostered keep it.', () => writes.retireShift(s.id), `${s.name} retired`)}>
                       Retire
                     </Btn>
                   </span>
                 }
               />
             ))}
-          </Rows>
+          </List>
         ) : (
-          <Note>No shift is defined, so nobody can be rostered yet.</Note>
+          <CardBody>
+            <Note>No shift is defined, so nobody can be rostered yet.</Note>
+          </CardBody>
         )}
       </Card>
 
@@ -226,15 +247,17 @@ export function SetupPanel() {
           }
         />
         {book.settings ? (
-          <Rows bare>
-            <Row title="Grace before a punch counts as late" right={<span className="mono">{book.settings.late_grace_minutes} min</span>} />
-            <Row title="Shortest overtime claim" right={<span className="mono">{book.settings.overtime_min_minutes} min</span>} />
-            <Row title="Overtime cap per month" right={<span className="mono">{minutesText(book.settings.overtime_monthly_cap_minutes)}</span>} />
-            <Row title="Overtime needs approval" right={<span className="mono">{book.settings.overtime_needs_approval ? 'yes' : 'no'}</span>} />
-            <Row title="Overtime pays" right={<span className="mono">{book.settings.overtime_rate_bps / 100}% of the ordinary rate</span>} />
-          </Rows>
+          <List bare>
+            <ListItem title="Grace before a punch counts as late" right={mono(`${book.settings.late_grace_minutes} min`)} />
+            <ListItem title="Shortest overtime claim" right={mono(`${book.settings.overtime_min_minutes} min`)} />
+            <ListItem title="Overtime cap per month" right={mono(minutesText(book.settings.overtime_monthly_cap_minutes))} />
+            <ListItem title="Overtime needs approval" right={mono(book.settings.overtime_needs_approval ? 'yes' : 'no')} />
+            <ListItem title="Overtime pays" right={mono(`${book.settings.overtime_rate_bps / 100}% of the ordinary rate`)} />
+          </List>
         ) : (
-          <Note>The rules could not be read from the server.</Note>
+          <CardBody>
+            <Note>The rules could not be read from the server.</Note>
+          </CardBody>
         )}
       </Card>
     </>

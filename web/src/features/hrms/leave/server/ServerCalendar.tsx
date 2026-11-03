@@ -1,12 +1,14 @@
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn, Press } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Btn } from '@/shared/ui/Button'
+import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
+import { List, ListItem } from '@/shared/ui/List'
+import { Zone } from '@/shared/ui/Zone'
+import { MonthCalendar, type CalCell } from '@/features/hrms/leave/MonthCalendar'
 import { Chip } from '@/shared/ui/Chip'
 import { Avatar } from '@/shared/ui/Avatar'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Rows } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { wallNow } from '@/shared/lib/clock'
@@ -16,7 +18,6 @@ import { useLeaveCalendar } from '@/domain/leave/useLeaveServer'
 import { dayMap, daysText, monthGrid, spanText, stepMonth } from '@/domain/leave/leave.map'
 import { ApplyForm } from './ApplyForm'
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const WEEKDAY_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })
 
@@ -83,6 +84,24 @@ export function ServerCalendar() {
   const mineThatDay = there.some((e) => e.staff_member_id === mine)
   const picked = dayDate(selected)
 
+  const cells: CalCell[] = grid.map((day) => {
+    const off = by.get(day) ?? []
+    const wd = dayDate(day).getDay()
+    const names = [...new Set(off.map((e) => shortName(e.full_name)))]
+    return {
+      key: day,
+      n: Number(day.slice(8)),
+      out: day.slice(0, 7) !== first.slice(0, 7),
+      off: wd === 0 || wd === 6,
+      today: day === today,
+      selected: day === selected,
+      label: `${dayLabel(day)} — ${off.length ? `${off.length} on leave` : 'nobody on leave'}${holidays.has(day) ? ', holiday' : ''}`,
+      holiday: holidays.has(day) ? 'Holiday' : undefined,
+      text: names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} +1` : `${names.length} people`,
+      dots: off.slice(0, 5).map((e) => ({ key: e.request_id, colour: 'var(--brand)' })),
+    }
+  })
+
   return (
     <>
       <PageHead
@@ -91,91 +110,44 @@ export function ServerCalendar() {
         sub={book.caps.view ? `Who is off, across the company · ${approved.length} approved this view` : `Your approved leave · ${approved.length}`}
         actions={<Btn onClick={() => apply()}>Apply for leave</Btn>}
       />
-      <div className="lcal">
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_380px]">
         <Card padded>
-          <div className="lcal-head">
-            <div className="lcal-nav">
-              <Btn variant="outline" size="sm" aria-label="Previous month" onClick={() => select(stepMonth(first, -1))}>
-                ‹
+          <div className="mb-3.5 flex items-center gap-2">
+            <Btn variant="outline" size="sm" aria-label="Previous month" onClick={() => select(stepMonth(first, -1))}>
+              ‹
+            </Btn>
+            <b className="text-lead">{MONTH.format(dayDate(first))}</b>
+            <Btn variant="outline" size="sm" aria-label="Next month" onClick={() => select(stepMonth(first, 1))}>
+              ›
+            </Btn>
+            {first === `${today.slice(0, 8)}01` ? null : (
+              <Btn variant="outline" size="sm" onClick={() => select(today)}>
+                Today
               </Btn>
-              <b className="text-lead">{MONTH.format(dayDate(first))}</b>
-              <Btn variant="outline" size="sm" aria-label="Next month" onClick={() => select(stepMonth(first, 1))}>
-                ›
-              </Btn>
-              {first === `${today.slice(0, 8)}01` ? null : (
-                <Btn variant="outline" size="sm" onClick={() => select(today)}>
-                  Today
-                </Btn>
-              )}
-            </div>
+            )}
           </div>
-          <div className="lcal-grid">
-            {WEEKDAYS.map((w) => (
-              <div key={w} className="lcal-wd">
-                {w}
-              </div>
-            ))}
-            {grid.map((day) => {
-              const off = by.get(day) ?? []
-              const out = day.slice(0, 7) !== first.slice(0, 7)
-              const wd = dayDate(day).getDay()
-              const names = [...new Set(off.map((e) => shortName(e.full_name)))]
-              const label = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} +1` : `${names.length} people`
-              return (
-                <Press
-                  key={day}
-                  className={`lcal-day${out ? ' out' : ''}${day === selected ? ' on' : ''}${wd === 0 || wd === 6 ? ' wk' : ''}`}
-                  aria-pressed={day === selected}
-                  label={`${dayLabel(day)} — ${off.length ? `${off.length} on leave` : 'nobody on leave'}${holidays.has(day) ? ', holiday' : ''}`}
-                  onClick={() => select(day)}
-                >
-                  <span className="lcal-n">
-                    {Number(day.slice(8))}
-                    {day === today ? <i className="lcal-today" /> : null}
-                  </span>
-                  {holidays.has(day) ? <span className="lcal-hol">Holiday</span> : null}
-                  {off.length ? (
-                    <>
-                      <span className="lcal-dots">
-                        {off.slice(0, 5).map((e) => (
-                          <i key={e.request_id} style={{ background: 'var(--brand)' }} />
-                        ))}
-                      </span>
-                      <span className="lcal-chip">{label}</span>
-                    </>
-                  ) : null}
-                </Press>
-              )
-            })}
-          </div>
-          <Note top={12}>Approved leave only. A request still waiting on a decision is not leave yet. Dates are India dates.</Note>
+          <MonthCalendar cells={cells} onPick={select} />
+          <Note top={12}>
+            Approved leave only. A request still waiting on a decision is not leave yet. Dates are India dates <Zone z="IST" />.
+          </Note>
         </Card>
-        <div className="lcal-side">
+        <div className="grid gap-5">
           <Card padded>
             <Label>
-              {WEEKDAY_FULL[picked.getDay()]} {dayLabel(selected)}
+              {WEEKDAY_FULL[picked.getDay()]} {dayLabel(selected)} <Zone z="IST" />
             </Label>
             {holidays.has(selected) ? <Chip kind="n">Holiday</Chip> : null}
             {there.length ? (
-              <Rows bare>
+              <List bare>
                 {there.map((e) => (
-                  <div className="rw" key={e.request_id}>
-                    <span>
-                      <Avatar name={e.full_name} />
-                    </span>
-                    <span>
-                      <b className="text-body">
-                        {e.full_name}
-                        {e.staff_member_id === mine ? ' · you' : ''}
-                      </b>
-                      <div className="sd">
-                        {e.type_name} · {daysText(e.days)} day{Number(e.days) === 1 ? '' : 's'}
-                      </div>
-                    </span>
-                    <span />
-                  </div>
+                  <ListItem
+                    key={e.request_id}
+                    icon={<Avatar name={e.full_name} />}
+                    title={`${e.full_name}${e.staff_member_id === mine ? ' · you' : ''}`}
+                    detail={`${e.type_name} · ${daysText(e.days)} day${Number(e.days) === 1 ? '' : 's'}`}
+                  />
                 ))}
-              </Rows>
+              </List>
             ) : (
               <Note>Nobody is off.</Note>
             )}
@@ -187,34 +159,32 @@ export function ServerCalendar() {
               </div>
             )}
           </Card>
-          <Card padded>
-            <div className="ch border-none pt-0 pb-2.5 px-0">
-              <Label>Upcoming leave</Label>
-              <div className="r">
+          <Card>
+            <CardHead
+              title="Upcoming leave"
+              actions={
                 <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/leave' })}>
                   All requests →
                 </Btn>
-              </div>
-            </div>
+              }
+            />
             {upcoming.length ? (
-              <Rows bare>
+              <List bare>
                 {upcoming.map((e) => (
-                  <Press key={e.request_id} className="rw tagged w-full text-left" label={`${e.full_name}, ${e.type_name}, ${spanText(e)} — show ${dayLabel(e.starts_on)}`} onClick={() => select(e.starts_on)}>
-                    <span>
-                      <Avatar name={e.full_name} />
-                    </span>
-                    <span>
-                      <b className="text-body">{e.full_name}</b>
-                      <div className="sd">{spanText(e)}</div>
-                    </span>
-                    <span>
-                      <Chip kind="b">{e.type_name}</Chip>
-                    </span>
-                  </Press>
+                  <ListItem
+                    key={e.request_id}
+                    icon={<Avatar name={e.full_name} />}
+                    title={e.full_name}
+                    detail={spanText(e)}
+                    right={<Chip kind="b">{e.type_name}</Chip>}
+                    onClick={() => select(e.starts_on)}
+                  />
                 ))}
-              </Rows>
+              </List>
             ) : (
-              <Note>Nothing approved ahead of today.</Note>
+              <CardBody>
+                <Note>Nothing approved ahead of today.</Note>
+              </CardBody>
             )}
           </Card>
         </div>

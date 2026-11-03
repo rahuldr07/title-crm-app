@@ -47,7 +47,7 @@ export function MonthPanel() {
       ['Employee', 'Days present', 'Days late', 'Days absent', 'Missing punches', 'Worked', 'Overtime'],
       ...[...totals].map(([id, x]) => [names.get(id) ?? '', x.present, x.late, x.absent, x.missing, minutesText(x.worked), minutesText(x.overtime)]),
     ])
-    toast(`${out.name} — ${out.rows.length - 1} people`)
+    toast({ title: 'Export ready', rec: out.name, text: `${out.rows.length - 1} people` })
   }
 
   return (

@@ -1,5 +1,6 @@
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -30,7 +31,8 @@ import { HowTab } from './tabs/HowTab'
 
 type Tab = 'Today' | 'Roster' | 'This month' | 'Late logins' | 'Patterns' | 'How it works'
 
-
+const TABS: Tab[] = ['Today', 'Roster', 'This month', 'Late logins', 'Patterns', 'How it works']
+const isTab = (t?: string): t is Tab => !!t && (TABS as string[]).includes(t)
 function Attendance() {
   const everyone = useStaff()
   const stageName = useStageName()
@@ -38,7 +40,9 @@ function Attendance() {
   const { toast } = useUi()
   const clock = useTimeclock()
 
-  const [tab, setTab] = useState<Tab>('Today')
+  const { tab: tabParam } = useSearch({ from: '/attend' })
+  const tab: Tab = isTab(tabParam) ? tabParam : 'Today'
+  const setTab = (t: Tab) => navigate({ to: '/attend', search: t === 'Today' ? {} : { tab: t }, replace: true })
   const [month, setMonth] = useState(LATEST_PAY_MONTH)
   const [lateFilter, setLateFilter] = useState('all')
 
@@ -57,7 +61,7 @@ function Attendance() {
   }).length
   const awayToday = list.filter((p) => onLeaveOn(p.id, today)).length
 
-  const TABS: [Tab, number | null][] = [
+  const tabs: [Tab, number | null][] = [
     ['Today', clock.waiting || null],
     ['Roster', null],
     ['This month', null],
@@ -77,7 +81,7 @@ function Attendance() {
             ? `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late`
             : tab === 'Patterns'
               ? 'Absence worth a conversation, rather than absence in total'
-              : 'Sites, shifts, and the rules a day is judged against'
+              : 'Where a punch counts as on site, and what a face check can and cannot do'
 
   const exportMonth = () => {
     const out = downloadCSV(csvName(`attendance-${month.replace(' ', '-')}`), [
@@ -87,7 +91,7 @@ function Attendance() {
         return [p.n, stageName(p.dep[0] ?? ''), x?.days, x?.working, x?.present, x?.paidLeave, x?.lop]
       }),
     ])
-    toast(`${out.name} — ${out.rows.length - 1} people`)
+    toast({ title: 'Export ready', rec: out.name, text: `${out.rows.length - 1} people` })
   }
 
   const exportLate = () => {
@@ -104,7 +108,7 @@ function Attendance() {
         x.waived ? 'yes' : '',
       ]),
     ])
-    toast(`${out.name} — ${out.rows.length - 1} marks`)
+    toast({ title: 'Export ready', rec: out.name, text: `${out.rows.length - 1} marks` })
   }
 
   const stateOf = (p: Person): [string, 'v' | 'b' | 'r' | 'n'] => {
@@ -134,7 +138,7 @@ function Attendance() {
         }
       />
 
-      <Tabs tabs={TABS} value={tab} onChange={setTab}>
+      <Tabs tabs={tabs} value={tab} onChange={setTab}>
         {tab === 'Today' ? (
           <TodayTab
             list={list}

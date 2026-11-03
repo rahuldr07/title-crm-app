@@ -1,8 +1,7 @@
 import { Banner } from '@/shared/ui/Banner'
-import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { Rows, Row } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { Note } from '@/shared/ui/Layout'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useStaff } from '@/domain/people/roster'
@@ -32,26 +31,24 @@ export function TeamToday() {
   return (
     <>
       <Kpis>
-        <Kpi title="Working now" value={<span className="ok">{inNow}</span>} detail={`of ${days.data.length} on the team`} />
-        <Kpi title="Waiting on you" value={<span className={waiting ? 'bad' : 'ok'}>{waiting}</span>} tone={waiting ? 'bad' : undefined} detail="corrections, overtime and swaps you can decide" />
+        <Kpi title="Working now" value={inNow} valueTone="ok" detail={`of ${days.data.length} on the team`} />
+        <Kpi title="Waiting on you" value={waiting} valueTone={waiting ? 'bad' : 'ok'} tone={waiting ? 'bad' : undefined} detail="corrections, overtime and swaps you can decide" />
         <Kpi title="Flagged punches" value={flagged} detail="outside a site or no location" />
       </Kpis>
       <SectionHead>Today — who is in</SectionHead>
-      <Card>
-        <Rows bare>
-          {days.data.map((d) => {
-            const [label, kind] = DAY_STATUS[d.status]
-            return (
-              <Row
-                key={d.staff_member_id}
-                title={names.get(d.staff_member_id) ?? 'A teammate'}
-                detail={`${d.shift_name ?? 'No shift today'} · ${dayLine(d)}${d.holiday ? ' · holiday' : ''}`}
-                right={<Chip kind={kind}>{label}</Chip>}
-              />
-            )
-          })}
-        </Rows>
-      </Card>
+      <List>
+        {days.data.map((d) => {
+          const [label, kind] = DAY_STATUS[d.status]
+          return (
+            <ListItem
+              key={d.staff_member_id}
+              title={names.get(d.staff_member_id) ?? 'A teammate'}
+              detail={`${d.shift_name ?? 'No shift today'} · ${dayLine(d)}${d.holiday ? ' · holiday' : ''}`}
+              right={<Chip kind={kind}>{label}</Chip>}
+            />
+          )
+        })}
+      </List>
     </>
   )
 }

@@ -1,16 +1,16 @@
-import { useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Seg } from '@/shared/ui/Tabs'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Tabs } from '@/shared/ui/Tabs'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
-import { balanceDetail, daysText } from '@/domain/leave/leave.map'
+import { balanceDetail, daysText, unreadNames } from '@/domain/leave/leave.map'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { ApplyForm } from './server/ApplyForm'
 import { CompOffPanel } from './server/CompOffPanel'
@@ -33,18 +33,20 @@ function Patterns() {
     <Card>
       <CardHead title="Absence worth a conversation, rather than absence in total" />
       {book.patterns.length ? (
-        <Rows bare>
+        <List bare>
           {book.patterns.map((p) => (
-            <Row
+            <ListItem
               key={p.staff_member_id}
               title={p.full_name}
               detail={`${p.total} absences · ${p.mondays} on a Monday · ${p.fridays} on a Friday · ${p.holiday_bridges} next to a holiday`}
-              right={p.flagged ? <Chip kind="r">Worth a word</Chip> : <span className="gr">—</span>}
+              right={p.flagged ? <Chip kind="r">Worth a word</Chip> : <span className="tf-muted">—</span>}
             />
           ))}
-        </Rows>
+        </List>
       ) : (
-        <Note>No pattern stands out.</Note>
+        <CardBody>
+          <Note>No pattern stands out.</Note>
+        </CardBody>
       )}
     </Card>
   )
@@ -54,7 +56,7 @@ export function ServerLeave() {
   const navigate = useGo()
   const book = useLeaveBook()
   const { openModal, closeModal, toast } = useUi()
-  const [view, setView] = useState<View>('Requests')
+  const { tab: tabParam, pill } = useSearch({ from: '/leave' })
   const mineId = book.balances?.staff_member_id
   const waiting = book.requests.filter((r) => r.status === 'waiting')
   const onMe = waiting.filter((r) => r.can_decide)
@@ -65,21 +67,18 @@ export function ServerLeave() {
       title: 'Apply for leave',
       body: (
         <ApplyForm
-          onDone={(m) => {
+          onDone={(spec) => {
             closeModal()
-            toast(m)
+            toast(spec)
           }}
           onCancel={closeModal}
         />
       ),
     })
 
-  const views: [View, string][] = [
-    ['Requests', 'Requests'],
-    ['Comp-offs', 'Comp-offs'],
-    ...(showTeam ? ([['Patterns', 'Patterns']] as [View, string][]) : []),
-    ['Policy', 'Policy'],
-  ]
+  const views: View[] = ['Requests', 'Comp-offs', ...(showTeam ? (['Patterns'] as View[]) : []), 'Policy']
+  const view: View = views.find((v) => v === tabParam) ?? 'Requests'
+  const setView = (v: View) => navigate({ to: '/leave', search: v === 'Requests' ? (pill ? { pill } : {}) : { tab: v }, replace: true })
 
   return (
     <>
@@ -88,7 +87,6 @@ export function ServerLeave() {
         sub={showTeam ? `${onMe.length} waiting on you · ${waiting.length} across the company` : 'Your requests and balances'}
         actions={
           <>
-            <Seg label="Leave view" options={views} value={view} onChange={setView} />
             <Btn variant="outline" onClick={() => navigate({ to: '/leave/calendar' })}>
               Leave calendar
             </Btn>
@@ -105,33 +103,35 @@ export function ServerLeave() {
       ) : null}
       {book.unread.length ? (
         <Banner tone="danger" title="Part of leave could not be read from the server">
-          {book.unread.join(', ')}. Reload to try again. Changes to those parts are off until they load.
+          Could not read: {unreadNames(book.unread)}. Reload to try again. Changes to those parts are off until they load.
         </Banner>
       ) : null}
 
-      {view === 'Policy' ? (
-        <PolicyPanel />
-      ) : view === 'Comp-offs' ? (
-        <CompOffPanel mineId={mineId} />
-      ) : view === 'Patterns' ? (
-        <Patterns />
-      ) : (
-        <>
-          {book.balances?.balances.length ? (
-            <>
-              <Kpis>
-                {book.balances.balances.map((b) => (
-                  <Kpi key={b.leave_type_id} title={b.name} value={<span className={Number(b.left) > 0 ? '' : 'warn'}>{daysText(b.left)}</span>} detail={balanceDetail(b)} />
-                ))}
-              </Kpis>
-              <Note top={10}>Balances are worked out by the server from what was earned and the requests below, not a number anyone typed in.</Note>
-            </>
-          ) : book.noRecord ? null : (
-            <Note top={10}>No kind of leave with a yearly quota is set up, so there are no balances yet.</Note>
-          )}
-          <RequestsPanel mineId={mineId} />
-        </>
-      )}
+      <Tabs tabs={views} value={view} onChange={setView}>
+        {view === 'Policy' ? (
+          <PolicyPanel />
+        ) : view === 'Comp-offs' ? (
+          <CompOffPanel mineId={mineId} />
+        ) : view === 'Patterns' ? (
+          <Patterns />
+        ) : (
+          <>
+            {book.balances?.balances.length ? (
+              <>
+                <Kpis>
+                  {book.balances.balances.map((b) => (
+                    <Kpi key={b.leave_type_id} title={b.name} value={daysText(b.left)} valueTone={Number(b.left) > 0 ? undefined : 'warn'} detail={balanceDetail(b)} />
+                  ))}
+                </Kpis>
+                <Note top={10}>Balances are worked out by the server from what was earned and the requests below, not a number anyone typed in.</Note>
+              </>
+            ) : book.noRecord ? null : (
+              <Note top={10}>No kind of leave with a yearly quota is set up, so there are no balances yet.</Note>
+            )}
+            <RequestsPanel mineId={mineId} />
+          </>
+        )}
+      </Tabs>
     </>
   )
 }

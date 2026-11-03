@@ -1,5 +1,8 @@
 import { Refusal } from '@/shared/lib/refusal'
-import { useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
+import { useGo } from '@/shared/hooks/useGo'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Pill, Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
@@ -28,7 +31,11 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
   const busy = useLeaveWritesPending()
   const { toast } = useUi()
   const ask = useConfirm()
-  const [filter, setFilter] = useState<RequestFilterKey>('waiting')
+  const navigate = useGo()
+  const { pill, tab } = useSearch({ from: '/leave' })
+  const filter: RequestFilterKey = FILTERS.some(([k]) => k === pill) ? (pill as RequestFilterKey) : 'waiting'
+  const setFilter = (k: RequestFilterKey) => navigate({ to: '/leave', search: { ...(tab ? { tab } : {}), ...(k === 'waiting' ? {} : { pill: k }) }, replace: true })
+  const [fault, refuse] = useRefusal()
   const list = book.requests
   const shown = list.filter((r) => matches(filter, r))
   const today = istDay(wallNow())
@@ -44,7 +51,7 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
       onConfirm: async () => {
         const o = await writes.cancel(r.id)
         if (o.error) throw new Refusal(o.error)
-        toast('Cancelled, balance restored')
+        toast({ title: 'Request canceled', rec: r.full_name, text: 'Any balance held for it is back.' })
       },
     })
   }
@@ -62,8 +69,8 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
           raw: (
             <div>
               {r.reason}
-              {r.cover_reason ? <div className="sd gr">Cover: {r.cover_reason}</div> : null}
-              {r.decision_note ? <div className="sd gr">Note: {r.decision_note}</div> : null}
+              {r.cover_reason ? <div className="tf-cell-sub">Cover: {r.cover_reason}</div> : null}
+              {r.decision_note ? <div className="tf-cell-sub">Note: {r.decision_note}</div> : null}
             </div>
           ),
         },
@@ -76,6 +83,8 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
                   why={whyNot(r.staff_member_id === mineId)}
                   busy={busy}
                   noun="request"
+                  rec={r.full_name}
+                  onRefused={refuse}
                   onDecide={async (d, n) => (await writes.decide(r.id, d === 'refused' ? 'declined' : 'approved', n)).error}
                 />
                 {r.can_cancel ? (
@@ -106,6 +115,7 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
           Reload to try again.
         </Banner>
       ) : null}
+      <Fault text={fault} />
       <FilterBar className="mt-4" facets={<>
         {FILTERS.map(([key, label]) => (
           <Pill key={key} on={filter === key} count={key === 'all' ? list.length : countBy(list, key === 'waiting' ? 'waiting' : key)} onClick={() => setFilter(key)}>

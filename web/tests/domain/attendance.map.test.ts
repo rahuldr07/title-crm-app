@@ -6,6 +6,7 @@ import {
   DECISION_STATE,
   istInstant,
   minutesText,
+  unreadNames,
   monthRange,
   monthTotals,
   nextPunch,
@@ -113,7 +114,7 @@ describe('status text', () => {
     expect(SWAP_STATE({ decision: null, cover_response: 'agreed' })[0]).toBe('Waiting on manager')
     expect(SWAP_STATE({ decision: null, cover_response: 'declined' })[0]).toBe('Cover declined')
     expect(SWAP_STATE({ decision: 'approved', cover_response: 'agreed' })[0]).toBe('Approved')
-    expect(DECISION_STATE('refused')[0]).toBe('Refused')
+    expect(DECISION_STATE('refused')[0]).toBe('Declined')
     expect(DECISION_STATE(null)[0]).toBe('Waiting')
   })
 
@@ -191,5 +192,11 @@ describe('refusals', () => {
 
   it('turns a write off when its slice could not be read', () => {
     expect(attendanceRefusal({ ...book, caps: { ...book.caps, manage: true }, unread: ['shifts'] }, 'Changing the roster', 'manage', 'shifts')).toMatch(/could not be read/)
+  })
+})
+
+describe('unreadNames', () => {
+  it('names the parts that could not be read instead of printing their keys', () => {
+    expect(unreadNames(['today', 'sites'])).toBe('your day, sites')
   })
 })

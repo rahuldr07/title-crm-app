@@ -1,11 +1,14 @@
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
-import { Btn, Press } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Btn } from '@/shared/ui/Button'
+import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
+import { Banner } from '@/shared/ui/Banner'
+import { List, ListItem } from '@/shared/ui/List'
+import { Zone } from '@/shared/ui/Zone'
+import { MonthCalendar, type CalCell } from './MonthCalendar'
 import { Chip } from '@/shared/ui/Chip'
 import { Avatar } from '@/shared/ui/Avatar'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Rows } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -20,7 +23,6 @@ import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { ServerCalendar } from './server/ServerCalendar'
 import type { ChipKind, Leave, LeaveType, Person } from '@/data/types'
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const WEEKDAY_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const DOTS_SHOWN = 5
 const UPCOMING_SHOWN = 6
@@ -107,9 +109,9 @@ function SeedCalendar() {
         <LeaveForm
           personId={me.id}
           {...(start ? { startOn: iso(start) } : {})}
-          onSent={(message) => {
+          onSent={(spec) => {
             closeModal()
-            toast(message)
+            toast(spec)
           }}
           onCancel={closeModal}
         />
@@ -119,36 +121,40 @@ function SeedCalendar() {
   const span = (l: Leave) =>
     sameDay(l.from, l.to) ? fmtDate(l.from) : `${fmtDate(l.from)} – ${fmtDate(l.to)}`
 
-  const personRow = (l: Leave) => {
+  const personItem = (l: Leave) => {
     const t = typeOf(l.type)
     const who = staff.find((p) => p.id === l.who)
     const name = whoName(l.who)
     return (
-      <Press
+      <ListItem
         key={l.id}
-        className="rw tagged w-full text-left"
-        label={`${name}, ${t?.n ?? l.type}, ${span(l)} — show ${fmtDate(l.from)}`}
+        icon={<Avatar name={name} />}
+        title={`${name}${l.who === me.id ? ' · you' : ''}`}
+        detail={`${span(l)}${who?.dep.length ? ` · ${who.dep.join(', ')}` : ''}`}
+        right={<Chip kind={t?.c ?? 'n'}>{t?.n ?? l.type}</Chip>}
         onClick={() => select(l.from)}
-      >
-        <span>
-          <Avatar name={name} />
-        </span>
-        <span>
-          <b className="text-body">
-            {name}
-            {l.who === me.id ? ' · you' : ''}
-          </b>
-          <div className="sd">
-            {span(l)}
-            {who?.dep.length ? ` · ${who.dep.join(', ')}` : ''}
-          </div>
-        </span>
-        <span>
-          <Chip kind={t?.c ?? 'n'}>{t?.n ?? l.type}</Chip>
-        </span>
-      </Press>
+      />
     )
   }
+
+  const cells: CalCell[] = monthGrid(month).map((date) => {
+    const off = onDay(date)
+    const hol = holidayOn(date)
+    const names = [...new Set(off.map((l) => shortName(whoName(l.who))))]
+    const weekend = date.getDay() === 0 || date.getDay() === 6
+    return {
+      key: iso(date),
+      n: date.getDate(),
+      out: date.getMonth() !== month.getMonth(),
+      off: weekend,
+      today: sameDay(date, today),
+      selected: sameDay(date, selected),
+      label: `${fmtDate(date)} — ${off.length ? `${off.length} on leave` : 'nobody on leave'}${hol ? `, ${hol.n}` : ''}`,
+      holiday: hol?.n,
+      text: names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} +1` : `${names.length} people`,
+      dots: off.slice(0, DOTS_SHOWN).map((l) => ({ key: l.id, colour: colourOf(l.type) })),
+    }
+  })
 
   return (
     <>
@@ -163,10 +169,10 @@ function SeedCalendar() {
         actions={<Btn onClick={() => apply()}>Apply for leave</Btn>}
       />
 
-      <div className="lcal">
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_380px]">
         <Card padded>
-          <div className="lcal-head">
-            <div className="lcal-nav">
+          <div className="mb-3.5 flex flex-wrap items-center gap-3.5">
+            <div className="flex items-center gap-2">
               <Btn variant="outline" size="sm" aria-label="Previous month" onClick={() => select(stepMonth(selected, -1))}>
                 ‹
               </Btn>
@@ -180,132 +186,69 @@ function SeedCalendar() {
                 </Btn>
               )}
             </div>
-            <div className="lcal-key">
+            <div className="ml-auto flex flex-wrap items-center gap-3.5 text-label">
               {types.map((t) => (
-                <span key={t.k}>
-                  <i style={{ background: TINT[t.c] }} />
+                <span key={t.k} className="inline-flex items-center gap-1.5">
+                  <i className="size-2 rounded-full" style={{ background: TINT[t.c] }} />
                   {t.n}
                 </span>
               ))}
             </div>
           </div>
 
-          <div className="lcal-grid">
-            {WEEKDAYS.map((w) => (
-              <div key={w} className="lcal-wd">
-                {w}
-              </div>
-            ))}
-            {monthGrid(month).map((date) => {
-              const off = onDay(date)
-              const hol = holidayOn(date)
-              const out = date.getMonth() !== month.getMonth()
-              const weekend = date.getDay() === 0 || date.getDay() === 6
-              const names = [...new Set(off.map((l) => shortName(whoName(l.who))))]
-              const label =
-                names.length === 1
-                  ? names[0]
-                  : names.length === 2
-                    ? `${names[0]} +1`
-                    : `${names.length} people`
-              return (
-                <Press
-                  key={iso(date)}
-                  className={`lcal-day${out ? ' out' : ''}${sameDay(date, selected) ? ' on' : ''}${weekend ? ' wk' : ''}`}
-                  aria-pressed={sameDay(date, selected)}
-                  label={`${fmtDate(date)} — ${off.length ? `${off.length} on leave` : 'nobody on leave'}${hol ? `, ${hol.n}` : ''}`}
-                  onClick={() => select(date)}
-                >
-                  <span className="lcal-n">
-                    {date.getDate()}
-                    {sameDay(date, today) ? <i className="lcal-today" /> : null}
-                  </span>
-                  {hol ? (
-                    <span className="lcal-hol" title={hol.n}>
-                      {hol.n}
-                    </span>
-                  ) : null}
-                  {off.length ? (
-                    <>
-                      <span className="lcal-dots">
-                        {off.slice(0, DOTS_SHOWN).map((l) => (
-                          <i key={l.id} style={{ background: colourOf(l.type) }} />
-                        ))}
-                      </span>
-                      <span className="lcal-chip" style={{ color: colourOf(off[0]?.type ?? '') }}>
-                        {label}
-                      </span>
-                    </>
-                  ) : null}
-                </Press>
-              )
-            })}
-          </div>
+          <MonthCalendar cells={cells} onPick={(key) => select(parseIso(key))} />
 
           <Note top={12}>
             Approved leave only. A request still waiting on a decision is not leave yet, and showing
-            it as though it were is how two people end up away on the same day.
+            it as though it were is how two people end up away on the same day. Dates are India dates{' '}
+            <Zone z="IST" />.
           </Note>
         </Card>
 
-        <div className="lcal-side">
+        <div className="grid gap-5">
           <Card padded>
             <Label>
-              {WEEKDAY_FULL[selected.getDay()]} · {fmtDate(selected)}
+              {WEEKDAY_FULL[selected.getDay()]} · {fmtDate(selected)} <Zone z="IST" />
             </Label>
             {holiday ? (
-              <div className="rw lcal-holiday">
-                <span>★</span>
-                <span>
-                  <b>{holiday.n}</b>
-                  <div className="sd">{holiday.opt ? 'An optional holiday' : 'A company holiday'}</div>
-                </span>
-                <span />
-              </div>
+              <Banner tone="warning" title={holiday.n}>
+                {holiday.opt ? 'An optional holiday' : 'A company holiday'}
+              </Banner>
             ) : null}
-            <p className="text-body mt-0 mb-2.5 mx-0">
+            <p className="mt-0 mb-2.5 mx-0 text-body">
               {selectedLeave.length
                 ? `${selectedLeave.length} ${selectedLeave.length === 1 ? 'person is' : 'people are'} on leave`
                 : 'Nobody is on leave'}
             </p>
-            {selectedLeave.length ? <Rows bare>{selectedLeave.map(personRow)}</Rows> : null}
-            <div className="rw lcal-hint">
-              <span className="brand">ⓘ</span>
-              <span>
-                <b>{mineThatDay ? 'You are already off that day' : 'Planning to apply for this date?'}</b>
-                <div className="sd">
-                  {mineThatDay
-                    ? 'It is in the list above. Cancelling is on the Leave page.'
-                    : selectedLeave.length
-                      ? `${selectedLeave.length} ${selectedLeave.length === 1 ? 'colleague is' : 'colleagues are'} already away, which is what your manager weighs against cover.`
-                      : 'Nobody from your department is away, so cover is not the thing in the way.'}
-                </div>
-              </span>
-              <span />
-            </div>
+            {selectedLeave.length ? <List bare>{selectedLeave.map(personItem)}</List> : null}
+            <Banner
+              tone="info"
+              top={12}
+              title={mineThatDay ? 'You are already off that day' : 'Planning to apply for this date?'}
+            >
+              {mineThatDay
+                ? 'It is in the list above. Canceling is on the Leave page.'
+                : selectedLeave.length
+                  ? `${selectedLeave.length} ${selectedLeave.length === 1 ? 'colleague is' : 'colleagues are'} already away, which is what your manager weighs against cover.`
+                  : 'Nobody from your department is away, so cover is not the thing in the way.'}
+            </Banner>
             {mineThatDay ? null : (
-              <div className="mt-3">
-                <Btn size="sm" onClick={() => apply(selected)}>
-                  Apply for this date
-                </Btn>
-              </div>
+              <Btn size="sm" onClick={() => apply(selected)}>
+                Apply for this date
+              </Btn>
             )}
           </Card>
 
-          <Card padded>
-            <div className="ch border-none pt-0 pb-2.5 px-0">
-              <Label>Upcoming leave</Label>
-              <div className="r">
+          <Card>
+            <CardHead
+              title="Upcoming leave"
+              actions={
                 <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/leave' })}>
                   All requests →
                 </Btn>
-              </div>
-            </div>
-            {upcoming.length ? (
-              <Rows bare>{upcoming.map(personRow)}</Rows>
-            ) : (
-              <Note>Nothing approved ahead of today.</Note>
-            )}
+              }
+            />
+            {upcoming.length ? <List bare>{upcoming.map(personItem)}</List> : <CardBody><Note>Nothing approved ahead of today.</Note></CardBody>}
           </Card>
         </div>
       </div>

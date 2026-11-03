@@ -4,25 +4,27 @@ import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { Chip } from '@/shared/ui/Chip'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { hiringRefusal, useHiringBook } from '@/domain/recruitment/hiringBook'
 import { useHiringWrites, useHiringWritesPending } from '@/domain/recruitment/useHiringServer'
-import { actionFor, EMPLOYMENT_LABEL, openingProblems, PIPELINE, STAGE_LABEL, years } from '@/domain/recruitment/hiring.map'
+import { actionFor, EMPLOYMENT_LABEL, openingProblems, PIPELINE, STAGE_LABEL, unreadNames, years } from '@/domain/recruitment/hiring.map'
 import type { EmploymentCode, WireCandidate } from '@/domain/recruitment/hiring.api'
-import { iso } from '@/shared/lib/format'
+import { iso, parseIso, TZ2 } from '@/shared/lib/format'
+import { DatePicker } from '@/shared/ui/DatePicker'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { wallNow } from '@/shared/lib/clock'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
-function OpeningModal({ onDone }: { onDone: (m: string) => void }) {
+function OpeningModal({ onDone }: { onDone: (m: ToastSpec) => void }) {
   const writes = useHiringWrites()
   const busy = useHiringWritesPending()
   const depts = useStaffBook().wireDepartments
@@ -37,7 +39,7 @@ function OpeningModal({ onDone }: { onDone: (m: string) => void }) {
     if (found) return setFault(found.message)
     const out = await writes.opening({ title: title.trim(), ...(dept ? { department_id: dept } : {}), seats: Number(seats), employment_type: type, reason: reason.trim() })
     if (out.error) return setFault(out.error)
-    onDone('Role opened')
+    onDone({ title: 'Role opened', rec: title.trim() })
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
@@ -68,7 +70,7 @@ function OpeningModal({ onDone }: { onDone: (m: string) => void }) {
   )
 }
 
-function CandidateModal({ onDone }: { onDone: (m: string) => void }) {
+function CandidateModal({ onDone }: { onDone: (m: ToastSpec) => void }) {
   const writes = useHiringWrites()
   const busy = useHiringWritesPending()
   const book = useHiringBook()
@@ -86,7 +88,7 @@ function CandidateModal({ onDone }: { onDone: (m: string) => void }) {
     if (!Number.isFinite(n) || n < 0) return setFault('Experience is a number of years.')
     const out = await writes.candidate({ opening_id: openingId, full_name: name.trim(), experience_years: n.toFixed(1), source: source.trim(), note: note.trim() })
     if (out.error) return setFault(out.error)
-    onDone('Candidate added')
+    onDone({ title: 'Candidate added', rec: name.trim() })
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
@@ -117,7 +119,7 @@ function CandidateModal({ onDone }: { onDone: (m: string) => void }) {
   )
 }
 
-function JoinModal({ c, onDone }: { c: WireCandidate; onDone: (m: string) => void }) {
+function JoinModal({ c, onDone }: { c: WireCandidate; onDone: (m: ToastSpec) => void }) {
   const writes = useHiringWrites()
   const busy = useHiringWritesPending()
   const [on, setOn] = useState(iso(wallNow()))
@@ -127,14 +129,14 @@ function JoinModal({ c, onDone }: { c: WireCandidate; onDone: (m: string) => voi
     if (!on) return setFault('Pick the joining date.')
     const out = await writes.join(c.id, { joined_on: on, ...(email.trim() ? { work_email: email.trim() } : {}) })
     if (out.error) return setFault(out.error)
-    onDone(`${c.full_name} joined`)
+    onDone({ title: 'Marked joined', rec: c.full_name, text: 'Their staff record is created.' })
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
       <Fault text={fault} />
       <Fields>
         <Field label="Joining date">
-          <Input label="Joining date" type="date" value={on} onChange={(e) => setOn(e.target.value)} />
+          <DatePicker label="Joining date" zone={TZ2} value={on ? parseIso(on) : null} onChange={(d) => setOn(d ? iso(d) : '')} />
         </Field>
         <Field label="Work email">
           <Input label="Work email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -155,15 +157,17 @@ export function ServerHiring() {
   const busy = useHiringWritesPending()
   const { openModal, closeModal, toast } = useUi()
   const ask = useConfirm()
-  const done = (m: string) => {
+  const done = (m: ToastSpec) => {
     closeModal()
     toast(m)
   }
   const manage = hiringRefusal(book, 'Changing hiring', 'manage', 'candidates')
   const joinRefusal = hiringRefusal(book, 'Marking someone joined', 'people')
-  const run = (work: Promise<{ error: string | null }>, ok: string) => void work.then((o) => toast(o.error ?? ok))
-
   const [fault, refuse] = useRefusal()
+  const run = (work: Promise<{ error: string | null }>, ok: ToastSpec) =>
+    void work.then((o) => {
+      if (refuse(o.error)) toast(ok)
+    })
 
   const act = (c: WireCandidate) => {
     const a = actionFor(c)
@@ -171,9 +175,40 @@ export function ServerHiring() {
       if (!refuse(joinRefusal)) return
       return openModal({ title: `Mark ${c.full_name} joined`, body: <JoinModal c={c} onDone={done} /> })
     }
-    if (a === 'advance') return run(writes.advance(c.id), 'Moved on')
-    if (a === 'reopen') return run(writes.reopen(c.id), 'Reopened')
+    if (a === 'advance') return run(writes.advance(c.id), { title: 'Moved on', rec: c.full_name })
+    if (a === 'reopen') return run(writes.reopen(c.id), { title: 'Reopened', rec: c.full_name })
   }
+
+  const reject = (c: WireCandidate) =>
+    ask({
+      intent: 'loss',
+      title: `Reject ${c.full_name}?`,
+      body: 'The candidate leaves the pipeline. The reason is kept on their record.',
+      reason: { label: 'Why they are rejected', placeholder: 'For example: no right to work' },
+      confirm: 'Reject the candidate',
+      cancel: 'Keep them',
+      onConfirm: async (why) => {
+        const out = await writes.reject(c.id, why ?? '')
+        if (out.error) throw new Refusal(out.error)
+        refuse(null)
+        toast({ title: 'Candidate rejected', rec: c.full_name })
+      },
+    })
+
+  const close = (o: { id: string; title: string }) =>
+    ask({
+      intent: 'loss',
+      title: `Close ${o.title}?`,
+      body: 'Nobody new can be added to it and candidates cannot move on. Candidates already on it stay on record.',
+      confirm: 'Close the opening',
+      cancel: 'Keep it open',
+      onConfirm: async () => {
+        const out = await writes.close(o.id)
+        if (out.error) throw new Refusal(out.error)
+        refuse(null)
+        toast({ title: 'Opening closed', rec: o.title })
+      },
+    })
 
   const actionLabel = (c: WireCandidate): string | null => {
     const a = actionFor(c)
@@ -199,74 +234,68 @@ export function ServerHiring() {
       <Fault text={fault} />
       {book.unread.length ? (
         <Banner tone="danger" title="Part of recruitment could not be read from the server">
-          {book.unread.join(', ')}. Reload to try again.
+          Could not read: {unreadNames(book.unread)}. Reload to try again.
         </Banner>
       ) : null}
-      {[...PIPELINE, 'rejected' as const].map((stage) => {
-        const list = book.candidates.filter((c) => c.stage === stage)
-        return (
-          <Card key={stage} top={14}>
-            <CardHead title={`${STAGE_LABEL[stage]} (${list.length})`} />
-            {list.length ? (
-              <Rows bare>
-                {list.map((c) => {
+      <div className="tf-board tf-board--stack" role="region" aria-label="Candidates by stage" tabIndex={0}>
+        {[...PIPELINE, 'rejected' as const].map((stage) => {
+          const list = book.candidates.filter((c) => c.stage === stage)
+          return (
+            <section className="tf-board__col" key={stage} aria-label={`${STAGE_LABEL[stage]}, ${list.length}`}>
+              <h3 className="tf-board__head text-small">
+                {STAGE_LABEL[stage]}
+                <span className="font-mono tabular-nums tf-muted text-label">{list.length}</span>
+              </h3>
+              {list.length ? (
+                list.map((c) => {
                   const label = actionLabel(c)
                   return (
-                    <Row
-                      key={c.id}
-                      title={c.full_name}
-                      detail={`${c.opening_title} · ${years(c.experience_years)} yrs · ${c.source}${c.note ? ` · ${c.note}` : ''}${c.rejected_reason ? ` · ${c.rejected_reason}` : ''}`}
-                      right={
-                        <span className="flex gap-2">
-                          {label ? (
-                            <Btn size="sm" {...blockedBy(manage)} busy={busy} onClick={() => act(c)}>
-                              {label}
-                            </Btn>
-                          ) : null}
-                          {c.stage !== 'rejected' && c.stage !== 'joined' ? (
-                            <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={busy} onClick={() =>
-                              ask({
-                                intent: 'loss',
-                                title: `Reject ${c.full_name}?`,
-                                body: 'The candidate leaves the pipeline. The reason is kept on their record.',
-                                reason: { label: 'Why they are rejected', placeholder: 'For example: no right to work' },
-                                confirm: 'Reject the candidate',
-                                cancel: 'Keep them',
-                                onConfirm: async (why) => {
-                                  const out = await writes.reject(c.id, why ?? '')
-                                  if (out.error) throw new Refusal(out.error)
-                                  toast('Candidate rejected')
-                                },
-                              })
-                            }>
-                              Reject
-                            </Btn>
-                          ) : null}
-                          {c.staff_member_id ? <Chip kind="v">On the roster</Chip> : null}
+                    <article className="tf-board__card" key={c.id}>
+                      <b className="text-small">{c.full_name}</b>
+                      <span className="tf-muted text-label">
+                        {c.opening_title} · {years(c.experience_years)} yrs · {c.source}
+                      </span>
+                      {c.note ? <span className="tf-muted text-label">{c.note}</span> : null}
+                      {c.rejected_reason ? <span className="tf-muted text-label">{c.rejected_reason}</span> : null}
+                      {c.staff_member_id ? (
+                        <span>
+                          <Chip kind="v">On the roster</Chip>
                         </span>
-                      }
-                    />
+                      ) : null}
+                      <span className="flex flex-wrap gap-2">
+                        {label ? (
+                          <Btn size="sm" {...blockedBy(manage)} busy={busy} onClick={() => act(c)}>
+                            {label}
+                          </Btn>
+                        ) : null}
+                        {c.stage !== 'rejected' && c.stage !== 'joined' ? (
+                          <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={busy} onClick={() => reject(c)}>
+                            Reject
+                          </Btn>
+                        ) : null}
+                      </span>
+                    </article>
                   )
-                })}
-              </Rows>
-            ) : (
-              <Note>Nobody here.</Note>
-            )}
-          </Card>
-        )
-      })}
+                })
+              ) : (
+                <span className="tf-muted text-label">Nobody here.</span>
+              )}
+            </section>
+          )
+        })}
+      </div>
       <Card top={14}>
         <CardHead title="Openings" />
         {book.openings.length ? (
-          <Rows bare>
+          <List bare>
             {book.openings.map((o) => (
-              <Row
+              <ListItem
                 key={o.id}
                 title={o.title}
                 detail={`${EMPLOYMENT_LABEL[o.employment_type]} · ${o.filled} of ${o.seats} filled · ${o.reason}`}
                 right={
                   o.status === 'open' ? (
-                    <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={busy} onClick={() => run(writes.close(o.id), 'Opening closed')}>
+                    <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={busy} onClick={() => close(o)}>
                       Close
                     </Btn>
                   ) : (
@@ -275,9 +304,11 @@ export function ServerHiring() {
                 }
               />
             ))}
-          </Rows>
+          </List>
         ) : (
-          <Note>No role is open. Open a role to start a pipeline.</Note>
+          <CardBody>
+            <Note>No role is open. Open a role to start a pipeline.</Note>
+          </CardBody>
         )}
       </Card>
     </>

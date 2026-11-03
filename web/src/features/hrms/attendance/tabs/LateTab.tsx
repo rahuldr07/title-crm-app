@@ -8,7 +8,7 @@ import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { useTimeRules } from '@/domain/attendance/timeRules'
-import { hm, ist, shiftOf } from '@/domain/attendance/workingDay'
+import { hm, shiftOf } from '@/domain/attendance/workingDay'
 import { whoName } from '@/domain/people/roster'
 import type { Person } from '@/data/types'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -16,6 +16,7 @@ import { lateByPerson } from '@/features/hrms/attendance/attendance'
 import { fmtDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { Zone } from '@/shared/ui/Zone'
 
 const REPEAT_AT = 3
 
@@ -66,7 +67,8 @@ export function LateTab({
       <Kpis>
         <Kpi
           title="Late this month"
-          value={<span className={thisMonth.length ? 'warn' : 'ok'}>{thisMonth.length}</span>}
+          value={thisMonth.length}
+          valueTone={thisMonth.length ? 'warn' : 'ok'}
           tone={thisMonth.length ? 'warn' : undefined}
           detail={`${open.length} across the last 30 days`}
           onClick={() => onFilter('all')}
@@ -74,7 +76,8 @@ export function LateTab({
         <Kpi title="People affected" value={byPerson.length} detail={`of ${list.length} on the team`} />
         <Kpi
           title="Repeatedly late"
-          value={<span className={repeat.length ? 'bad' : 'ok'}>{repeat.length}</span>}
+          value={repeat.length}
+          valueTone={repeat.length ? 'bad' : 'ok'}
           tone={repeat.length ? 'bad' : undefined}
           detail={`${REPEAT_AT} or more times in the range`}
           onClick={() => onFilter('repeat')}
@@ -120,7 +123,7 @@ export function LateTab({
                 raw: (
                   <Inline gap={8}>
                     <Avatar name={x.p.n} />
-                    <div className="v">{x.p.n}</div>
+                    <span className="font-semibold">{x.p.n}</span>
                   </Inline>
                 ),
                 sort: x.p.n,
@@ -129,7 +132,9 @@ export function LateTab({
                 v: (
                   <>
                     {sh.n}
-                    <div className="mono text-label">from {ist(sh.from)}</div>
+                    <div className="font-mono tabular-nums text-label">
+                      from {sh.from} <Zone z="IST" />
+                    </div>
                   </>
                 ),
                 tone: 'gr', small: true,
@@ -141,8 +146,14 @@ export function LateTab({
               {
                 v: (
                   <>
-                    {x.last ? `${fmtDate(x.last.d)} · in at ${ist(x.last.at)}` : '—'}
-                    <div className="s">{x.last?.why ?? <span className="gr">no reason given</span>}</div>
+                    {x.last ? (
+                      <>
+                        {fmtDate(x.last.d)} · in at {x.last.at} <Zone z="IST" />
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                    <div className="tf-cell-sub">{x.last?.why ?? <span className="tf-muted">no reason given</span>}</div>
                   </>
                 ),
                 small: true,
@@ -157,8 +168,8 @@ export function LateTab({
       <SectionHead>Every late punch</SectionHead>
       <FilterBar label="Filter late logins" facets={<>
         {filters.map(([k, label, n]) => (
-          <Pill key={k} on={filter === k} onClick={() => onFilter(k)}>
-            {label} <span className="mono">{n}</span>
+          <Pill key={k} on={filter === k} count={n} onClick={() => onFilter(k)}>
+            {label}
           </Pill>
         ))}
       </>} />
@@ -183,7 +194,7 @@ export function LateTab({
               raw: (
                 <Inline gap={8}>
                   <Avatar name={whoName(x.who)} />
-                  <div className="v">{whoName(x.who)}</div>
+                  <span className="font-semibold">{whoName(x.who)}</span>
                 </Inline>
               ),
               sort: whoName(x.who),
@@ -191,7 +202,7 @@ export function LateTab({
             {
               v: (
                 <>
-                  {ist(x.due)}
+                  {x.due} <Zone z="IST" />
                   <span className="text-label"> · {x.shift}</span>
                 </>
               ),
@@ -199,9 +210,16 @@ export function LateTab({
               tone: 'gr',
               sort: x.due,
             },
-            { v: ist(x.at), mono: true, sort: x.at },
+            {
+              raw: (
+                <span className="font-mono tabular-nums">
+                  {x.at} <Zone z="IST" />
+                </span>
+              ),
+              sort: x.at,
+            },
             { v: `${x.mins}m`, mono: true, tone: x.mins >= 45 ? 'bad' : 'warn', sort: x.mins },
-            { v: x.why ?? <span className="gr">none</span>, small: true, sort: x.why ?? undefined },
+            { v: x.why ?? <span className="tf-muted">none</span>, small: true, sort: x.why ?? undefined },
             {
               raw: (
                 <Btn
@@ -209,7 +227,13 @@ export function LateTab({
                   size="sm"
                   onClick={() => {
                     const next = !x.waived
-                    if (refuse(clock.setWaived(x.id, next))) toast(next ? 'Waived — it stays in the log' : 'Waiver removed')
+                    if (refuse(clock.setWaived(x.id, next)))
+                      toast({
+                        title: next ? 'Waived' : 'Waiver removed',
+                        rec: whoName(x.who),
+                        ...(next ? { text: 'It stays in the log.' } : {}),
+                        action: { label: 'Undo', undo: true, on: () => void refuse(clock.setWaived(x.id, !next)) },
+                      })
                   }}
                 >
                   {x.waived ? 'Undo' : 'Waive'}
@@ -230,7 +254,7 @@ export function LateTab({
         trusting</b>, so nothing here is deleted, only annotated.
       </Assumption>
       <Note top={12}>
-        The grace period is {lateGraceMins} minutes, set under <b>How it works</b>. A punch
+        The grace period is {lateGraceMins} minutes, set under <b>Leave → Policy</b>. A punch
         inside it is not recorded as late at all.
       </Note>
     </>

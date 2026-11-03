@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
+import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
-import { Note } from '@/shared/ui/Layout'
+import { Fault } from '@/shared/ui/Fault'
 import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
-import { toDecide } from '@/domain/attendance/attendance.map'
+import { toDecide, unreadNames } from '@/domain/attendance/attendance.map'
 import { ApprovalsTab } from './server/ApprovalsTab'
 import { LatePanel } from './server/LatePanel'
 import { MonthPanel } from './server/MonthPanel'
@@ -15,9 +16,15 @@ import { TeamToday } from './server/TeamToday'
 
 type Tab = 'Today' | 'Approvals' | 'Roster' | 'This month' | 'Late logins' | 'Setup'
 
+const TAB_NAMES: Tab[] = ['Today', 'Approvals', 'Roster', 'This month', 'Late logins', 'Setup']
+const isTab = (t?: string): t is Tab => !!t && (TAB_NAMES as string[]).includes(t)
+
 export function ServerAttendance() {
   const book = useAttendanceBook()
-  const [tab, setTab] = useState<Tab>('Today')
+  const navigate = useGo()
+  const { tab: tabParam } = useSearch({ from: '/attend' })
+  const tab: Tab = isTab(tabParam) ? tabParam : 'Today'
+  const setTab = (t: Tab) => navigate({ to: '/attend', search: t === 'Today' ? {} : { tab: t }, replace: true })
   const waiting = toDecide(book.corrections, book.overtime, book.swaps)
   const unreadAny = book.unread.length > 0
   const refusedClock = attendanceRefusal(book, 'The time clock', 'punch')
@@ -34,10 +41,10 @@ export function ServerAttendance() {
       <PageHead title="Attendance and time" sub="Punches, rosters and approvals, counted in India time." />
       {unreadAny ? (
         <Banner tone="danger" title="Part of attendance could not be read from the server">
-          {book.unread.join(', ')}. Reload to try again. Changes to those parts are off until they load.
+          Could not read: {unreadNames(book.unread)}. Reload to try again. Changes to those parts are off until they load.
         </Banner>
       ) : null}
-      {refusedClock && !book.noRecord ? <Note>{refusedClock}</Note> : null}
+      <Fault text={refusedClock && !book.noRecord ? refusedClock : null} />
       <Tabs tabs={tabs} value={tab} onChange={setTab}>
         {tab === 'Today' ? (
           <>

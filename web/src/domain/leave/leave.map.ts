@@ -14,7 +14,7 @@ export const STATUS: Record<RequestStatus, [label: string, kind: ChipKind]> = {
   waiting: ['Waiting', 'r'],
   approved: ['Approved', 'v'],
   declined: ['Declined', 'd'],
-  cancelled: ['Cancelled', 'n'],
+  cancelled: ['Canceled', 'n'],
 }
 
 export const COVER_MODE: Record<CoverModeCode, [label: string, detail: string]> = {
@@ -278,3 +278,15 @@ export function adjustmentProblem(v: { who: string; typeId: string; day: string;
 }
 
 export const compKindText = (k: 'rest_day' | 'holiday' | 'overtime'): string => (k === 'rest_day' ? 'Worked a rest day' : k === 'holiday' ? 'Worked a holiday' : 'Worked overtime')
+
+const SLICE_NAME: Record<string, string> = {
+  types: 'kinds of leave',
+  policy: 'the policy',
+  balances: 'balances',
+  requests: 'requests',
+  compOffs: 'comp-offs',
+  coverRules: 'department cover rules',
+  patterns: 'absence patterns',
+}
+
+export const unreadNames = (slices: readonly string[]): string => slices.map((k) => SLICE_NAME[k] ?? k).join(', ')

@@ -6,7 +6,7 @@ import { Btn } from '@/shared/ui/Button'
 import { RowActions } from '@/shared/ui/RowActions'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Checkbox, Radio } from '@/shared/ui/Controls'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardHead, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -31,6 +31,8 @@ import { TypeForm } from './forms/TypeForm'
 import { lateSummary, overtimeSummary } from './lateAndOvertime'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
+
+const TWO = 'grid items-start gap-5 min-[1081px]:grid-cols-2'
 
 const OPTION: CSSProperties = {
   display: 'flex',
@@ -74,7 +76,7 @@ export function LeavePolicy() {
             const refused = saveLeaveType(me, held, existing?.k)
             if (refused) return refused
             closeModal()
-            toast(existing ? `${held.n} saved` : `${held.n} added`)
+            toast({ title: existing ? 'Leave type saved' : 'Leave type added', rec: held.n })
             return null
           }}
         />
@@ -101,7 +103,7 @@ export function LeavePolicy() {
       onConfirm: () => {
         const refused = removeLeaveType(me, t.k)
         if (refused) throw new Refusal(refused)
-        toast(`${t.n} removed`)
+        toast({ title: 'Leave type removed', rec: t.n })
       },
     })
 
@@ -112,14 +114,14 @@ export function LeavePolicy() {
     <>
       <Fault text={fault} />
       <Card>
-        <div className="ch">
-          <h2>Leave types</h2>
-          <div className="r">
+        <CardHead
+          title="Leave types"
+          actions={
             <Btn size="sm" onClick={() => editType()}>
               ＋ Add a type
             </Btn>
-          </div>
-        </div>
+          }
+        />
         <DataTable
           frame={false}
           noun="leave types"
@@ -138,7 +140,7 @@ export function LeavePolicy() {
               { v: t.n, chip: t.c },
               { v: t.annual || '—', mono: true, s: t.annual ? `${r2(t.annual / 12)} a month` : 'earned', sort: t.annual },
               { v: t.carry || 'none', mono: true, tone: t.carry ? undefined : 'gr', sort: t.carry },
-              { raw: t.enc ? <Chip kind="v">Yes</Chip> : <span className="gr">No</span>, sort: t.enc ? 1 : 0 },
+              { raw: t.enc ? <Chip kind="v">Yes</Chip> : <span className="tf-muted">No</span>, sort: t.enc ? 1 : 0 },
               { v: t.d, tone: 'gr', small: true },
               {
                 raw: (
@@ -162,7 +164,7 @@ export function LeavePolicy() {
         would stop making sense.
       </Note>
 
-      <div className="two mt-4.5">
+      <div className={`${TWO} mt-4.5`}>
         <Card padded>
           <Label>When somebody applies</Label>
           <Fields>
@@ -189,7 +191,7 @@ export function LeavePolicy() {
             label={
               <span>
                 <b>Allow half days</b>
-                <div className="sd gr">Without them people take a whole day they did not need.</div>
+                <div className="tf-muted text-small">Without them people take a whole day they did not need.</div>
               </span>
             }
           >
@@ -217,7 +219,7 @@ export function LeavePolicy() {
                   label={
                     <span>
                       <b>{v[0]}</b>
-                      <div className="sd gr">{v[1]}</div>
+                      <div className="tf-muted text-small">{v[1]}</div>
                     </span>
                   }
                   style={{
@@ -251,7 +253,7 @@ export function LeavePolicy() {
       </div>
 
       <SectionHead>Late logins</SectionHead>
-      <div className="two">
+      <div className={TWO}>
         <Card padded>
           <Label>When a punch counts as late</Label>
           <Fields>
@@ -280,7 +282,7 @@ export function LeavePolicy() {
       </div>
 
       <SectionHead>Overtime</SectionHead>
-      <div className="two">
+      <div className={TWO}>
         <Card padded>
           <Label>How it is paid</Label>
           <Fields>
@@ -318,11 +320,11 @@ export function LeavePolicy() {
             label={
               <span>
                 <b>Overtime must be approved before it is paid</b>
-                <div className="sd gr">
+                <div className="tf-muted text-small">
                   {time.otNeedsApproval ? (
                     'A claim waits for a decision and reaches the payslip only once approved.'
                   ) : (
-                    <span className="warn">
+                    <span className="text-warn">
                       Off — every claim is paid as submitted. That is a lot of trust to put in a form.
                     </span>
                   )}

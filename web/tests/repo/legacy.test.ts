@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
-const CEILING = 826
+const CEILING = 666
 const LEGACY = [
   'dark',
   'mono',

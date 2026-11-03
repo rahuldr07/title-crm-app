@@ -27,19 +27,19 @@ function Notes({ l, stageName }: { l: Leave; stageName: (k: string) => string })
     <>
       {l.clash ? (
         <>
-          <div className="s bad">
+          <div className="tf-cell-sub text-bad">
             {stageName(l.clash.dep)} down to {l.clash.left} of {l.clash.team}
             {l.clash.who.length ? ` · with ${l.clash.who.join(', ')}` : ''}
           </div>
-          {l.clash.cover ? <div className="s">They say: {l.clash.cover}</div> : null}
+          {l.clash.cover ? <div className="tf-cell-sub">They say: {l.clash.cover}</div> : null}
         </>
       ) : null}
       {l.shortNotice !== null && l.shortNotice !== undefined ? (
-        <div className="s warn">
+        <div className="tf-cell-sub text-warn">
           {l.shortNotice === 0 ? 'starting today' : `${l.shortNotice} days notice`}
         </div>
       ) : null}
-      {l.overBalance ? <div className="s warn">{r2(l.overBalance)} beyond balance — unpaid</div> : null}
+      {l.overBalance ? <div className="tf-cell-sub text-warn">{r2(l.overBalance)} beyond balance — unpaid</div> : null}
     </>
   )
 }
@@ -49,7 +49,7 @@ function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
     const approver = managerOf(findPerson(x.staff, l.who))
     return x.canAssign && !decidesOwn([l.who], x.meId) ? (
       <span className="flex flex-wrap gap-1.5 items-center">
-        {approver?.id === x.meId ? null : <span className="gr text-label">{approver?.n ?? '—'}</span>}
+        {approver?.id === x.meId ? null : <span className="tf-muted text-label">{approver?.n ?? '—'}</span>}
         <Btn variant="outline" size="sm" onClick={() => x.onDecide(l.id, 'rejected')}>
           Decline
         </Btn>
@@ -78,10 +78,10 @@ function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
   }
   return (
     <>
-      <div className="v text-small">
+      <div className="text-small">
         <Chip kind={labelOf(LVSTATUS, l.st)[1]}>{labelOf(LVSTATUS, l.st)[0]}</Chip>
       </div>
-      {l.by ? <div className="s">{l.by}</div> : null}
+      {l.by ? <div className="tf-cell-sub">{l.by}</div> : null}
     </>
   )
 }
@@ -116,7 +116,7 @@ export function leaveRow(l: Leave, x: LeaveRowContext): DataRow {
             raw: (
               <Inline gap={8}>
                 <Avatar name={whoName(l.who)} />
-                <div className="v">{whoName(l.who)}</div>
+                <span className="font-semibold">{whoName(l.who)}</span>
               </Inline>
             ),
             sort: whoName(l.who),
@@ -127,7 +127,7 @@ export function leaveRow(l: Leave, x: LeaveRowContext): DataRow {
           {
             raw: (
               <>
-                <div className="v text-small">{l.reason}</div>
+                <div className="text-small">{l.reason}</div>
                 {notes}
               </>
             ),

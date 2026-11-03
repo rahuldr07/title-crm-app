@@ -6,6 +6,7 @@ import {
   daysText,
   maskFrom,
   matches,
+  unreadNames,
   mayCancel,
   monthGrid,
   offDays,
@@ -239,5 +240,11 @@ describe('adjustments and refusals', () => {
     expect(leaveRefusal({ ...book, noRecord: true }, 'Applying', 'request')).toMatch(/no staff record/)
     expect(leaveRefusal({ ...book, unread: ['policy'] }, 'Changing the policy', 'manage', 'policy')).toMatch(/could not be read/)
     expect(leaveRefusal(book, 'Changing the policy', 'manage', 'policy')).toBeNull()
+  })
+})
+
+describe('unreadNames', () => {
+  it('names the parts that could not be read instead of printing their keys', () => {
+    expect(unreadNames(['compOffs', 'coverRules'])).toBe('comp-offs, department cover rules')
   })
 })

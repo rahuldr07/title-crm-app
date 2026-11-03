@@ -112,8 +112,21 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/business/clients/detail/ClientDetailPage')),
   }),
 
-  screen('/attend', () => import('@/features/hrms/attendance/AttendancePage')),
-  screen('/leave', () => import('@/features/hrms/leave/LeavePage')),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/attend',
+    validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
+    component: page(() => import('@/features/hrms/attendance/AttendancePage')),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/leave',
+    validateSearch: (s: Record<string, unknown>): { tab?: string; pill?: string } => ({
+      ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
+      ...(typeof s.pill === 'string' ? { pill: s.pill } : {}),
+    }),
+    component: page(() => import('@/features/hrms/leave/LeavePage')),
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/leave/calendar',
@@ -139,7 +152,12 @@ const routeTree = rootRoute.addChildren([
       typeof s.m === 'string' ? { m: s.m } : {},
     component: page(() => import('@/features/hrms/payslips/detail/PayslipDetailPage')),
   }),
-  screen('/hiring', () => import('@/features/hrms/recruitment/RecruitmentPage')),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/hiring',
+    validateSearch: (s: Record<string, unknown>): { job?: string } => (typeof s.job === 'string' ? { job: s.job } : {}),
+    component: page(() => import('@/features/hrms/recruitment/RecruitmentPage')),
+  }),
   screen('/petty', () => import('@/features/hrms/petty-cash/PettyCashPage')),
   screen('/loans', () => import('@/features/hrms/loans/LoansPage')),
   screen('/loans/new', () => import('@/features/hrms/loans/NewLoanPage')),

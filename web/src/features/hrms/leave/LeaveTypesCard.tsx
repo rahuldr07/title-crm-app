@@ -1,30 +1,30 @@
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
+import { List, ListItem } from '@/shared/ui/List'
 import { useLeaveTypes } from '@/domain/leave/leaveStore'
 import { Note } from '@/shared/ui/Layout'
 
 export function LeaveTypesCard() {
   const types = useLeaveTypes()
   return (
-    <Card padded top={18}>
-      <Label>How each type behaves</Label>
-      {types.map((t) => (
-        <div className="rw tagged py-2 px-0" key={t.k}>
-          <span>
-            <Chip kind={t.c}>{t.n}</Chip>
-          </span>
-          <span>
-            <div className="sd">{t.d}</div>
-          </span>
-          <span className="mono gr text-label">
-            {t.annual ? `${t.annual} a year` : 'earned'}
-          </span>
-        </div>
-      ))}
-      <Note top={12}>
-        Anything taken beyond the balance becomes unpaid leave, and shows on the payslip as a
-        deduction rather than disappearing.
-      </Note>
+    <Card top={18}>
+      <CardHead title="How each type behaves" />
+      <List bare>
+        {types.map((t) => (
+          <ListItem
+            key={t.k}
+            icon={<Chip kind={t.c}>{t.n}</Chip>}
+            title={<span className="font-normal">{t.d}</span>}
+            right={<span className="font-mono tabular-nums text-label">{t.annual ? `${t.annual} a year` : 'earned'}</span>}
+          />
+        ))}
+      </List>
+      <CardBody>
+        <Note>
+          Anything taken beyond the balance becomes unpaid leave, and shows on the payslip as a
+          deduction rather than disappearing.
+        </Note>
+      </CardBody>
     </Card>
   )
 }

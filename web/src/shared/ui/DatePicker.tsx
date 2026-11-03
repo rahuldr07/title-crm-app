@@ -5,6 +5,7 @@ import { currentDateFormat, fmtDate, iso, isDate, midnight, parseDate, toIst, TZ
 import { monoFace, useBound, useName } from './binding'
 import type { Named } from './naming'
 import { Calendar } from './primitives/calendar'
+import { Zone as ZoneMark } from './Zone'
 import { Input as InputBox } from './primitives/input'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from './primitives/popover'
 
@@ -75,7 +76,7 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
           <span className={cn('relative min-w-0 flex-1', className)}>
             <InputBox
               ref={bound?.ref}
-              className={cn(monoFace, 'pr-9.5')}
+              className={cn(monoFace, 'pr-[5rem]')}
               autoComplete="off"
               placeholder={placeholder ?? currentDateFormat()}
               disabled={disabled}
@@ -100,9 +101,9 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
                 <CalendarIcon />
               </button>
             </PopoverTrigger>
-          </span>
-          <span id={zoneId} className="shrink-0 text-label font-semibold">
-            {zone}
+            <span id={zoneId} className="pointer-events-none absolute inset-y-0 right-10 flex items-center text-label font-semibold">
+              <ZoneMark z={zone} />
+            </span>
           </span>
         </span>
       </PopoverAnchor>
