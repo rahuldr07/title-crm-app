@@ -26,6 +26,7 @@ import { SkeletonText } from './Skeleton'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { setShown, useTablePrefs, type Density } from './tablePrefs'
+import { featuresOf, type TableFeatures } from '@/shared/lib/tableGrid'
 
 interface Col {
   l: string
@@ -89,11 +90,10 @@ export interface DataTableProps {
   below?: ReactNode
   footer?: ReactNode[]
   paged?: boolean
+  features?: Partial<TableFeatures>
 }
 
-const PAGE = 25
-
-const features = tableFeatures({
+const stock = tableFeatures({
   columnFilteringFeature,
   globalFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
@@ -156,6 +156,7 @@ export function DataTable({
   below,
   footer,
   paged = true,
+  features,
 }: DataTableProps) {
   const [innerPill, setInnerPill] = useState('all')
   const [innerQuery, setInnerQuery] = useState('')
@@ -164,6 +165,8 @@ export function DataTable({
   const [sorting, setSorting] = useState<SortingState>([])
   const box = useRef<HTMLDivElement>(null)
   const prefs = useTablePrefs()
+  const on = featuresOf(features, paged)
+  const size = paged ? (prefs.size ?? 25) : Math.max(rows.length, 1)
 
   const active = activePill ?? innerPill
   const setActive = onPill ?? setInnerPill
@@ -201,15 +204,14 @@ export function DataTable({
     [cols, prefs.columns, prefsKey],
   )
 
-  const pageKey = `${query}\n${JSON.stringify(sorting)}\n${byPill.map((r) => r.id).join(' ')}`
+  const pageKey = `${size}\n${query}\n${JSON.stringify(sorting)}\n${byPill.map((r) => r.id).join(' ')}`
   const [page, setPage] = useState({ key: pageKey, index: 0 })
   if (page.key !== pageKey) setPage({ key: pageKey, index: 0 })
   const pageIndex = page.key === pageKey ? page.index : 0
-  const size = paged ? PAGE : Math.max(rows.length, 1)
   const pagination = { pageIndex, pageSize: size }
 
   const table = useTable({
-    features,
+    features: stock,
     columns,
     data: byPill,
     getRowId: (r) => r.id,
@@ -388,7 +390,7 @@ export function DataTable({
 
       {grid}
 
-      <Pager index={pageIndex} size={size} count={table.getPageCount()} total={matched} noun={noun} onPage={(i) => table.setPageIndex(i)} />
+      <Pager index={pageIndex} size={size} count={table.getPageCount()} total={matched} noun={noun} selected={0} sizes={on.sizes} onPage={(i) => table.setPageIndex(i)} />
     </>
   )
 }
