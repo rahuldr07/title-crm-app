@@ -358,105 +358,74 @@ Mappings that feed chips (all to the five kinds):
 
 ### 1.12 Old → new token mapping
 
-The new set is the Titleflow design system (the client/vendor portal look), committed beside this pack in
-`titleflow-design-system/`: `tokens.css` (light default, dark under `.dark` / `[data-theme="dark"]`),
-`tokens.json` (W3C tokens), `components.css` (`tf-*` classes), `tailwind-shadcn-theme.css` (Tailwind v4
-`@theme inline` map) and `index.html` (visual reference, open it in a browser). Its names follow shadcn/ui
-(`--primary`, `--muted-foreground`, `--popover`…), which the app's primitives already use.
+The app now runs on the navy design system (`design-system/`: `tokens.css`, `components.css`, `index.html`),
+which replaced the teal Titleflow set before it was built. In `web/` the tokens are
+`web/src/styles/tokens.css` (light on `:root, body`, dark under `body.dark`), the components are the `tf-*`
+classes in `web/src/styles/kit.css`, and `web/src/styles/index.css` maps the tokens to Tailwind. The old
+`design.css` and every compatibility alias below were deleted in the navy rebuild (Task 20 on
+`redesign-navy`); `web/tests/repo/classes.test.ts` fails if a `var()` names one again. The names follow
+shadcn/ui (`--primary`, `--muted-foreground`, `--popover`…), which the app's primitives already use.
 
-Contrast figures were computed from the hex values (WCAG 2.x ratios; `color-mix` tones resolved in OKLab). All
-the text pairs below pass AA in both themes. "≈" marks a value that the new set computes with `color-mix`.
+Contrast figures are WCAG 2.x ratios from the hex values; `web/tests/repo/contrast.test.ts` holds the text
+pairs to AA in both themes. The soft tones are `color-mix(in oklab, var(--card), tone N %)`, so they follow the theme.
 
 #### Colour
 
-| Old token | Old light | Old dark | Role | New token | New light | New dark | Notes |
+| Old token | Old light | Old dark | Role | Navy token | Light | Dark | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `--bg` | `#f6f7f9` | `#0b1120` | Page; text on brand in dark | `--background` | `#fafcfb` | `#0b1419` | Text on a brand fill becomes `--primary-foreground` (`#fff` / `#032220`, 5.2:1 / 6.5:1). That retires the `dark:text-bg` workaround in §5 |
-| `--card` | `#fff` | `#131c2e` | Surfaces | `--card` | `#ffffff` | `#101c22` | Menus, popovers, select panels and dialogs move to `--popover` (`#fff` / `#14232a`), one step lighter in dark |
-| `--ink` | `#0f172a` | `#e8edf6` | All text | `--foreground` | `#173240` | `#e2edf2` | 13.0:1 on background in light, 15.6:1 in dark. Same for `--card-foreground` and `--popover-foreground` |
-| `--tint` | `#f8f9fc` | `#18223a` | Input fill, header row, hover | `--muted` | `#f2f7f6` | `#17262d` | Inputs lose the resting fill: they sit on `--card` with an `--input` border and `--shadow-xs`. Table header = muted at 60 %, row hover = muted at 40 %, dialog footer = muted (`tf-table`, `tf-dialog__footer`) |
-| `--tint2` | `#f1f3f7` | `#1b2540` | Neutral chip, read-only, track | `--muted` | `#f2f7f6` | `#17262d` | Merges with `--tint`. Where two levels show together (a weekend cell in a muted grid, the current pay-run step), use `--secondary` (`#e5f3f0` / `#16302f`). The `Seg` track is muted + 6 % primary (`tf-segmented`), the skeleton is foreground at 7 % (`tf-skeleton`). The neutral chip becomes `tf-badge--outline` |
-| `--hair` | `#e6e9ef` | `#25314a` | Borders | `--border` | `#e0eae8` | `#1f3039` | Cards draw their edge with `--hairline` (a 1 px ring, foreground at 8 % / 10 %), not a border |
-| `--hair2` | `#d6dbe5` | `#34435f` | Hover border | `--input` | `#d6e3e0` | `#2a3d46` | Border of inputs, selects, checkboxes, outline toggles |
-| `--rail` | `#e6e9ef` | `#243050` | Bar tracks | `--muted` | `#f2f7f6` | `#17262d` | Track of `tf-progress` and `tf-stack-bar`. Fainter than the old rail in light; bars always carry a label and figure |
-| `--nav` | `#131a2b` | `#080d18` | Sidebar, toast, tooltip | `--sidebar` | `#103a38` | `#0a2627` | Sidebar only. Toast becomes a light `--popover` card with a tone icon (`tf-toast`, DM Sans). Tooltip becomes `--foreground` fill with `--background` text (`tf-tooltip`). That fixes observation 21 |
-| `--nav2` | `#1b2438` | `#131c2e` | Sidebar tile | `--sidebar-accent` | `#205b58` | `#164a4a` | Tenant switcher tile. Hover is `rgb(255 255 255 / .08)` as on `tf-nav-item` |
-| `--navon` | `#fff` | `#fff` | Sidebar text | `--sidebar-accent-foreground` | `#ffffff` | `#ffffff` | Active item text, 7.8:1 / 9.9:1 on the active fill |
-| `--navtx` | alias | alias | Sidebar text (alias) | `--sidebar-foreground` | `#d2e8e4` | `#d7ebe9` | 9.7:1 / 12.9:1. A tinted near-white, not grey. Group labels use it at 70 % (5.4:1 / 6.5:1), see D2 |
-| `--gr` / `--gr2` | alias | alias | Former grey text | alias of `--foreground` | | | Keep the alias. The new set also has `--muted-foreground` (`#546e71` / `#9aacb4`, 5.5:1 / 7.4:1 on card). Whether screens may use it is D2 |
-| `--brand` | `#4f46e5` | `#818cf8` | Primary, focus, selection | `--primary` | `#117a76` | `#2fb3ac` | Hover `--primary-hover` (`#0f6e6a` / `#2aa29c`), pressed `--primary-active` (`#0e6763` / `#26938d`). Focus outline → `--ring` (`#1f8f87` / `#3cc0b9`, 3.9:1 / 7.8:1 on card). Links → `--secondary-foreground` (`#0f6a65` / `#93dcd6`, `tf-link`). Selected tab underline, checked box and switch → `--primary` |
-| `--brand2` | `#6366f1` | `#a5b4fc` | Gradient stop, bars, chart | split | | | The primary button gradient goes (buttons are flat). Sidebar active marker → `--sidebar-primary` (`#5ccbc1` / `#6de0da`). `Bar` fill → `--primary`. `LineChart` stroke → `--chart-1` (`#2aa7a1` / `#3cc0b9`). Row-hover left rule → `--primary` |
-| `--brandsoft` | `#eef0fe` | `#1e2544` | Brand fill, halo | `--accent` | `#e5f3f0` | `#16302f` | Highlighted menu, select and command item, and pressed pill (`--accent-foreground` text). Brand chip fill → `--tone-brand-soft` (≈`#edf4f3` / ≈`#14262c`). Avatar fill → `--tone-brand-fill` (`#d3ecea` / `#143c3a`). Focus halo → `--focus-ring-input`. Chat "me" bubble → `--secondary` |
-| `--brandline` | `#d5d8fb` | `#3a4280` | Info banner border | `--tone-info-line` (new) | ≈`#2563eb` 25 % | ≈`#7aa2ff` 25 % | The info banner becomes `tf-alert--info` (blue). See "Line tokens" below |
-| `--ok` | `#0f7b4f` | `#4ade80` | Success | `--success` | `#128052` | `#5cc78f` | Text on a soft fill → `--success-strong` (`#0f6b45` / `#7fd3a5`, 5.8:1 / 8.5:1). White on a solid fill 5.0:1 |
-| `--oksoft` | `#e7f5ee` | `#12301f` | Success fill | `--tone-success-soft` | ≈`#ebf3ee` | ≈`#16292b` | Stronger fill: `--tone-success-fill` (`#d2ecdd` / `#163a29`) |
-| `--oktint` | `#e7f5ee` | `#12301f` | Duplicate of oksoft | `--tone-success-soft` | | | Retire |
-| `--okline` | `#bfe3d0` | `#1f5a3a` | Success border | `--tone-success-line` (new) | ≈`#128052` 20 % | ≈`#5cc78f` 20 % | |
-| `--warn` | `#b45309` | `#fbbf24` | Warning | `--warning` | `#b45309` | `#f0a04b` | Light is unchanged. Text on a soft fill → `--warning-strong` (`#8f3f07` / `#f7bd78`, 6.4:1 / 8.9:1) |
-| `--warnsoft` | `#fef3e2` | `#3a2a10` | Warning fill | `--tone-warning-soft` | ≈`#f9eee8` | ≈`#242828` | Stronger: `--tone-warning-fill` (`#fde6cf` / `#3d2a14`), which the `tf-count` badge uses |
-| `--warntint` | `#fef3e2` | `#3a2a10` | Duplicate of warnsoft | `--tone-warning-soft` | | | Retire |
-| `--bad` | `#be2a2a` | `#f87171` | Error / late | `--destructive` | `#c0271b` | `#ff7a68` | 5.9:1 / 6.8:1 on card. Text on a soft fill → `--destructive-strong` (`#a3221a` / `#ff9a8b`). Count badges (sidebar, unread, bell dot) → `tf-badge--danger tf-badge--solid` |
-| `--badsoft` | `#fdecec` | `#3a1717` | Error fill | `--tone-danger-soft` | ≈`#fdefed` | ≈`#222428` | Stronger: `--tone-danger-fill` (`#f6d9d5` / `#41201c`) |
-| `--badtint` | `#fdecec` | `#3a1717` | Duplicate of badsoft | `--tone-danger-soft` | | | Retire |
-| `--badline` | `#f3cfcf` | `#6b2b2b` | Error border | `--tone-danger-line` (new) | ≈`#c0271b` 20 % | ≈`#ff7a68` 20 % | |
-| `--flag` | `#fef9ee` | `#332711` | Assumption / holiday fill | `--alert-surface` | `#fff7ea` | `#2a1f10` | Assumption, holiday chip and panel, warn KPI (`tf-metric--alert`) |
-| `--flagline` | `#f0d9ae` | `#7a5b23` | Assumption / warn border | `--alert-surface-border` | `#f0c58a` | `#6b4a1c` | |
-| `--sh1` | see 1.5 | see 1.5 | Rest elevation | `--hairline` + `--shadow-xs` | see `tokens.css` | | Cards: hairline only (`tf-card`). Panels, KPI tiles, inputs, buttons: `--shadow-xs`. Selected tab or `Seg` item: `--shadow-sm` |
-| `--sh2` | see 1.5 | see 1.5 | Raised elevation | `--shadow-lg` / `--shadow-xl` | see `tokens.css` | | Menus, popovers, select panels: `--shadow-lg` + 1 px ring. Dialogs, toasts, sheets: `--shadow-xl` |
-| `--ring` | `0 0 0 3px brandsoft` | same | Focus halo | `--focus-ring-input` | ring at 20 % | ring at 20 % | Buttons and choice cards: `--focus-ring` (40 %). Invalid fields: `--focus-ring-danger`. Global `:focus-visible` = `--focus-outline` (3 px `--ring`, offset 2) |
-| `--r-sm` | 5 px | — | Items, checkbox, skeleton | `--radius-md` | 9.6 px | — | Menu, select and command items, `Seg` items, skeleton. Checkbox → `--radius-xs` (4 px). Kbd → `--radius-sm` (7.2 px). Bar fills → `--radius-full` |
-| `--r-md` | 9 px | — | Buttons, inputs, menus | `--radius-lg` | 12 px | — | Buttons, inputs, select trigger, pills, toggles, filter bar. Menus, popovers, toasts → `--radius-xl`. Tooltip → `--radius-md`. Extra-small button → `--radius-md` |
-| `--r-lg` | 13 px | — | Card, table, KPI, banner, dialog | `--radius-xl` | 16.8 px | — | Cards, table frame, KPI, banner, accordion, empty state. Dialog → `--radius-2xl` (21.6 px) |
-| `--r-full` | 99 px | — | Chips, avatars | `--radius-full` | 9999 px | — | Badges, avatars, switch, progress. The `tf-count` and nav badges are `--radius-md` squares, not pills |
-| `--sans` | Geist | — | Everything | `--font-sans` / `--font-heading` | Manrope 500–800 | — | Toasts use `--font-secondary` (DM Sans 400–700). Vendor the files (D6) |
-| `--mono` | Geist Mono | — | Compared figures | `--font-mono` | IBM Plex Mono 400/500 | — | `tabular-nums` stays on every compared figure (`tf-num`) |
-| `--t-mini` | 11 | — | Initials, ticks, badges, kbd | `--text-xs` | 12 px | — | Sidebar group label → `--text-2xs` (10 px, 800, 0.17em caps). See D3 |
-| `--t-eyebrow` | 12 | — | Eyebrows, table header | `--text-xs` | 12 px | — | Eyebrows 800 at 0.16em (`tf-eyebrow`). Table headers become sentence case 500 (`tf-table th`) |
-| `--t-label` | 13 | — | Labels, hints, chips | `--text-13` | 13 px | — | Help and error text (`tf-help`, `tf-error`), breadcrumbs, small buttons. Field labels → `--text-sm` 500 (`tf-label`). Chips → `--text-xs` 500 (`tf-badge`) |
-| `--t-small` | 13.5 | — | Pills, counts, secondary | `--text-13` | 13 px | — | Menu items and pager → `--text-sm` |
-| `--t-body` | 14.5 | — | Body, inputs, buttons | `--text-sm` | 14 px | — | Inputs on phones → `--text-base` (16 px, stops iOS zoom) |
-| `--t-lead` | 16 | — | Card title, palette input | `--text-base` | 16 px | — | Card title 600 (`tf-card__title`) |
-| `--t-h3` | 18.5 | — | Dialog title | `--text-lg` | 18 px | — | Dialog and section titles 600–700 (`tf-dialog__title`, `tf-h2`) |
-| `--t-h2` | 20.5 | — | Close ×, code boxes, lock title | `--text-xl` | 20 px | — | Also the page title on phones |
-| `--t-h1` | 25 | — | Page title | `--text-page` | 22 px | — | 800 at −0.01em (`tf-page-title`). Hero title → `--text-2xl` (24 px) |
-| `--t-display` | 28 | — | KPI value, welcome | `--text-3xl` | 30 px | — | KPI value 800 tabular (`tf-metric__value`). Sign-in welcome → `--text-display` (33 px, −0.04em) |
-| `--si-*` (21) | see 1.1 | see 1.1 | Sign-in sub-theme | folded into core | | | `--si-teal` → `--primary`, `--si-on-teal` → `--primary-foreground`, `--si-navy` → `--foreground`, `--si-ring` → `--focus-ring`, `--si-line` → `--border`, `--si-tile` → `--tone-brand-fill`, `--si-sky1/2` → `--muted` / `--background`, `--si-slant-a/b` → `--hero-gradient`. The nine street-scene colours become illustration-only `--art-*` tokens or go with the illustration (D4) |
-| Status colours (14) | see 1.10 | same | Data, company-editable | unchanged data + dark-safe text tones | see 1.15 | see 1.15 | Dots keep the company's hex. Text or fills use the derived tones in 1.15 |
+| `--bg` | `#f6f7f9` | `#0b1120` | Page; text on brand in dark | `--background` | `#f7f9fc` | `#0a111d` | Text on a brand fill is `--primary-foreground` (`#fff` / `#0a1a33`) |
+| `--card` | `#fff` | `#131c2e` | Surfaces | `--card` | `#ffffff` | `#111a2b` | Menus, popovers and select panels use `--popover` (`#fff` / `#152036`) |
+| `--ink` | `#0f172a` | `#e8edf6` | All text | `--foreground` | `#142236` | `#e3e9f3` | Same for `--card-foreground` and `--popover-foreground`. `--ink` is now the Ink toaster's surface, not text |
+| `--tint` | `#f8f9fc` | `#18223a` | Input fill, header row, hover | `--muted` | `#eff3f8` | `#172235` | Table header, row hover, dialog footer, read-only fields |
+| `--tint2` | `#f1f3f7` | `#1b2540` | Neutral chip, track | `--muted` | `#eff3f8` | `#172235` | Merged with `--tint`. Two levels side by side use `--secondary` (`#e7eef8` / `#172a4a`) |
+| `--hair` | `#e6e9ef` | `#25314a` | Borders | `--border` | `#e0e6ef` | `#22304a` | Cards may draw a 1 px `--hairline` ring instead |
+| `--hair2` | `#d6dbe5` | `#34435f` | Hover border | `--border` or `--input` | `#e0e6ef` / `#8392a8` | `#22304a` / `#5a6b88` | `--input` is the control border, 3:1 on card |
+| `--rail` | `#e6e9ef` | `#243050` | Bar tracks | `--border` / `--muted` | | | Meter and load tracks (`tf-meter`, `tf-load`) |
+| `--nav` | `#131a2b` | `#080d18` | Sidebar, toast, tooltip | `--sidebar` | `#0f2240` | `#08111f` | Sidebar and tooltip. Toasts are the Ink surface (`--ink`, `--ink-surface`) in both themes |
+| `--nav2` | `#1b2438` | `#131c2e` | Sidebar tile | `--sidebar-accent` | `#1d3a66` | `#172c4f` | Hover is `--sidebar-hover` |
+| `--navon` / `--navtx` | `#fff` | `#fff` | Sidebar text | `--sidebar-accent-foreground` / `--sidebar-foreground` | `#ffffff` / `#d3dcea` | same | A tinted near-white, not grey |
+| `--gr` / `--gr2` | alias | alias | Former grey text | `--foreground` | | | No grey text (D2): `--muted-foreground` equals `--foreground` in both themes |
+| `--brand` | `#4f46e5` | `#818cf8` | Primary, focus, selection | `--primary` | `#1f4e8c` | `#86aceb` | Hover `--primary-hover`, pressed `--primary-active`. Focus → `--ring` (`#2f6bc4` / `#8fb4ef`) |
+| `--brand2` | `#6366f1` | `#a5b4fc` | Gradient stop, bars | `--primary-hover` / `--chart-1` | `#1b4579` / `#2f6bc4` | `#9bbaf0` / `#86aceb` | Buttons are flat; chart series take `--chart-1…5` |
+| `--brandsoft` | `#eef0fe` | `#1e2544` | Brand fill, halo | `--tone-brand-soft` | card + 8 % primary | same mix | Stronger fill `--tone-brand-fill` (`#dce6f5` / `#1a2d4f`); focus halo `--focus-ring-input` |
+| `--brandline` | `#d5d8fb` | `#3a4280` | Info banner border | mixed inline | | | `tf-alert--info` mixes `--info` into its border |
+| `--ok` | `#0f7b4f` | `#4ade80` | Success | `--success-strong` (text) / `--success` (fill) | `#0f6b45` / `#128052` | `#7fd3a5` / `#5cc78f` | `text-success-strong` in screens |
+| `--oksoft` / `--oktint` | `#e7f5ee` | `#12301f` | Success fill | `--tone-success-soft` | card + 9 % success | same mix | Stronger `--tone-success-fill` |
+| `--okline` | `#bfe3d0` | `#1f5a3a` | Success border | mixed inline | | | |
+| `--warn` | `#b45309` | `#fbbf24` | Warning | `--warning-strong` (text) / `--warning` (fill) | `#8f3f07` / `#b45309` | `#f7bd78` / `#f0a04b` | `text-warning-strong` in screens |
+| `--warnsoft` / `--warntint` | `#fef3e2` | `#3a2a10` | Warning fill | `--tone-warning-soft` | card + 10 % warning | same mix | Stronger `--tone-warning-fill` |
+| `--bad` | `#be2a2a` | `#f87171` | Error, late | `--destructive-strong` (text) / `--destructive` (fill) | `#a3221a` / `#c0271b` | `#ff9a8b` / `#ff7a68` | `text-destructive-strong` in screens; count badges on `--destructive` |
+| `--badsoft` / `--badtint` | `#fdecec` | `#3a1717` | Error fill | `--tone-danger-soft` | card + 8 % destructive | same mix | Stronger `--tone-danger-fill` |
+| `--badline` | `#f3cfcf` | `#6b2b2b` | Error border | mixed inline | | | |
+| `--flag` | `#fef9ee` | `#332711` | Assumption, holiday, flagged row | `--alert-surface` | `#fff7ea` | `#2a1f10` | A flagged table row is `tr.is-flagged` |
+| `--flagline` | `#f0d9ae` | `#7a5b23` | Assumption border | `--alert-surface-border` | `#f0c58a` | `#6b4a1c` | |
+| `--sh1` | see 1.5 | | Rest elevation | `--shadow-xs` / `--shadow-sm` | see `tokens.css` | | Panels, metric tiles and buttons `--shadow-xs`; `--shadow-sm` for a raised control |
+| `--sh2` | see 1.5 | | Raised elevation | `--shadow-lg` / `--shadow-xl` | see `tokens.css` | | Menus, popovers, tooltips `--shadow-lg`; dialogs and sheets `--shadow-xl`; toasts `--ink-shadow` |
+| `--ring` | `0 0 0 3px brandsoft` | | Focus halo | `--focus-ring-input` / `--focus-ring` | ring at 20 % / 40 % | | Global `:focus-visible` is `--focus-outline` (3 px `--ring`, offset 2) |
+| `--r-sm` | 5 px | | Items, checkbox | `--radius-sm` / `--radius-xs` | 7.2 / 4 px | | Seven steps: `xs` 4, `sm` 7.2, `md` 9.6, `lg` 12, `xl` 16.8, `2xl` 21.6, `full` |
+| `--r-md` | 9 px | | Buttons, inputs | `--radius-lg` | 12 px | | Menus, popovers → `--radius-xl` |
+| `--r-lg` | 13 px | | Card, table, dialog | `--radius-xl` | 16.8 px | | Dialog → `--radius-2xl` |
+| `--r-full` | 99 px | | Chips, avatars | `--radius-full` | 9999 px | | |
+| `--sans` | Geist | | Everything | `--font-sans` | Manrope (variable 200–800) | | Vendored with a `₹` subset and a metric-matched fallback |
+| `--mono` | Geist Mono | | Figures, ids, times | `--font-mono` | IBM Plex Mono 400/500/600 | | Vendored with a `₹` subset; `tabular-nums` on compared figures |
+| `--t-mini` | 11 | | Initials, ticks | `--text-2xs` | 12 px | | Nothing is under 12 px (D3) |
+| `--t-eyebrow` | 12 | | Eyebrows | `--text-xs` | 12 px | | `tf-eyebrow`, 800 at `--tracking-eyebrow` |
+| `--t-label` / `--t-small` | 13 / 13.5 | | Labels, hints, secondary | `--text-13` | 13 px | | `text-13` |
+| `--t-body` | 14.5 | | Body, inputs | `--text-sm` | 14 px | | Body size |
+| `--t-lead` | 16 | | Card title | `--text-base` | 16 px | | |
+| `--t-h3` | 18.5 | | Dialog title | `--text-lg` | 18 px | | |
+| `--t-h2` | 20.5 | | Code boxes, lock title | `--text-xl` | 20 px | | |
+| `--t-h1` | 25 | | Page title | `--text-page` | 24 px | | `tf-page-title`, 800 |
+| `--t-display` | 28 | | KPI value, welcome | `--text-display` | 33 px | | Sign-in welcome; KPI values use the kit's metric size |
+| `--si-*` (21) | see 1.1 | | Sign-in sub-theme | folded into core | | | Retired in Task 11: the sign-in draws with `--primary`, `--hero-*`, `--sidebar-*` and the Ink line token |
+| Status colours (14) | see 1.10 | same | Data, company-editable | unchanged data | see 1.15 | | The glyph pill draws the company's colour as a ring with ink text (`tf-status__glyph`) |
 
-Weights: 550 (toast) → 400 body + 600 title in DM Sans; 650 (dialog title, wordmark, code boxes) → 600;
-page title 600 → 800; eyebrows 700 → 800. Letter-spacing: `--tracking-display` −0.04em,
-`--tracking-tight` −0.01em (every `h1–h3`), `--tracking-eyebrow` 0.16em, `--tracking-label` 0.17em.
-
-Disabled: `opacity .45` → `--disabled-opacity` (0.5).
-
-#### Line tokens to add (the new set inlines them)
-
-`components.css` writes tone borders inline as `color-mix(in oklab, var(--x) 20–25 %, transparent)`.
-Invariant 2 wants them as tokens, so add these to `tokens.css` once:
-
-| New token | Value | Replaces |
-| --- | --- | --- |
-| `--tone-brand-line` | `color-mix(in oklab, var(--primary) 30%, transparent)` | selected KPI/pchip border, checked choice card |
-| `--tone-success-line` | `color-mix(in oklab, var(--success) 20%, transparent)` | `--okline` |
-| `--tone-warning-line` | `color-mix(in oklab, var(--warning) 25%, transparent)` | warn banner border (today `--flagline`) |
-| `--tone-info-line` | `color-mix(in oklab, var(--info) 20%, transparent)` | `--brandline` |
-| `--tone-danger-line` | `color-mix(in oklab, var(--destructive) 20%, transparent)` | `--badline` |
-
-#### New tokens with no old counterpart
-
-| Family | Tokens | Use in Title CRM |
-| --- | --- | --- |
-| Secondary | `--secondary` `#e5f3f0` / `#16302f`, `--secondary-foreground` `#0f6a65` / `#93dcd6` | Secondary button, brand chip (`b`), links, chat "me" bubble |
-| Info | `--info` `#2563eb` / `#7aa2ff`, `-strong`, `-foreground`, `--tone-info-soft/-fill` | The old `b` banner ("how this works") becomes blue info, so brand teal stays for actions |
-| Hero | `--hero-gradient`, `--hero-gradient-calm`, `--hero-foreground` | A banner card for the one thing that needs you now ("A new order needs an answer in 1h 11m." / "Nothing needs you right now."). Fits My work's "Needs you" and the dashboard head |
-| Charts | `--chart-1…5` (teal, blue, amber, violet, rose; brighter in dark) | `LineChart` series and the CSS bars that take colours inline today (observation 19) |
-| Overlay | `--overlay` `rgb(15 39 51 / .32)` / `rgb(0 0 0 / .62)` | Dialog and drawer scrims, replacing the literals in observation 12 |
-| Selection, scrollbar | `--selection`, `--scrollbar-thumb(-hover)` | `::selection` (today a literal indigo) |
-| Spacing | `--space-0 … --space-16` (4 px grid, half steps to 3.5) | Same 4 px base as Tailwind `--spacing`. The legacy odd paddings in §1.3 snap to it |
-| Control sizes | `--control-h-xs/sm/-/lg` 24/32/36/40, `--touch-target` 44, `--icon-xs…lg` 12–19, `--control-w-xs…2xl` 112–320 | Buttons and inputs get fixed heights. 44 px on `pointer: coarse` covers the queue-action rule |
-| Layout | `--sidebar-width` 256, `--topbar-height` 79 (65 narrow), `--content-max-width` 1510, `--page-gutter` 46 (16 narrow) | Replaces 232 / 56 / 1360 / 26 (see D7) |
-| Motion | `--ease-out` `cubic-bezier(.2,.7,.2,1)`, durations 100/160/200/240/260 ms, `--stagger-step` 40 ms; keyframes fade, rise, pop, modal, toast, slide-down | Same easing family and 40 ms stagger as the page entrance today |
-| Layers | `--z-sticky` 10, `--z-sidebar` 30, `--z-overlay/modal/popover` 50, `--z-toast` 100 | Keep today's order from §1.8 (drawer 60, tooltip 70, skip link 80, menus 100). The new set puts dialog and popover on the same layer, and the BottomNav (50) would tie with them |
+New in the navy set with no old counterpart: the Ink toaster tokens (`--ink`, `--ink-surface`,
+`--ink-foreground`, `--ink-text`, `--ink-meta`, `--ink-line`, `--ink-shadow`, `--ink-ok/warn/err/info/brand`),
+`--hero-gradient(-calm)` and `--hero-foreground`, `--chart-1…5`, `--overlay` (scrims), `--selection`,
+`--scrollbar-thumb(-hover)`, the `--space-*`, `--control-*`, `--icon-*`, layout (`--sidebar-width` 256,
+`--topbar-height` 64, `--content-max-width` 1510, `--page-gutter`), motion (`--ease-out`, `--duration-*`,
+`--stagger-step`) and z-index (`--z-*`) families.
 
 ### 1.13 Component mapping (old wrapper → `tf-*` class)
 

@@ -129,8 +129,11 @@ them (invariant 7), and the server keeps only its own dynamic-import selectors:
 `clock.ts` also exports `wallNow()`, the real wall clock, and it is the second allowed point. Use it
 only for what the server decides against its own clock while connected: the quality period windows
 (`windowOf()` in `src/domain/quality/qualityView.ts`, so "Last 30 days" counts back from today and not
-from 3 Aug 2026, which would hide every rating after the pinned day), the new order's due preview, and the
-names of exported files. Everything the seed draws stays on `now()`, because the design's figures are
+from 3 Aug 2026, which would hide every rating after the pinned day — My performance and Reports › Quality
+read it), the Reports server tabs' date window (`reportWindow(days, istToday())` in
+`src/features/insight/reports/server/ServerReports.tsx`), the India-date windows of Attendance, Leave,
+Payroll and Recruitment on the server (`istToday()` in `src/domain/attendance/useAttendanceServer.ts`,
+invariant 3), the new order's due preview, and the names of exported files. Everything the seed draws stays on `now()`, because the design's figures are
 pinned to it. Reaching for `wallNow()` anywhere else breaks the reproducible numbers, so a new use needs the
 same reason: the figure is computed by the server, not the seed.
 
@@ -138,85 +141,98 @@ The company's SLA-clock
 setting is `setSlaClock()` in `src/domain/assignment/turnaround.ts` and has nothing to
 do with this one.
 
-## 2. The tokens are the visual contract, not `design.css`
+## 2. The tokens are the visual contract, and the kit draws with them
 
-[`src/styles/design.css`](src/styles/design.css) began as the design export's
-stylesheet, ported verbatim. B9 retired every rule nothing selected, measured
-across every role, route, tab, dialog, width and theme, and the file is now
-ordinary source: edit a rule in place when it is wrong. What must not drift is
-the tokens — the `:root` and `body.dark` custom properties at the top of
-`design.css` (colour, radius, shadow, the mono face) and the `@theme inline` map in
-`index.css` that names them for the utilities. A colour, radius or shadow
-changes by changing its token, never by a new literal in a rule or a component.
-The building blocks are the shadcn primitives in `src/shared/ui/primitives/`
-(Radix + Tailwind utilities on those tokens), each reproducing the design's
-pixels. There are two stylesheets and they stay two: `design.css` for the
-design's rules, `index.css` for Tailwind, the token map, the type scale and the
-corrections below.
+There are three stylesheets, and they stay three:
 
-Spacing, radius and shadow each have one scale. Radii are four: `--r-sm` 5,
-`--r-md` 9, `--r-lg` 13 and `--r-full` (`rounded-sm/md/lg/full`; Tailwind's
-defaults are reset so no other step exists). Shadows are three: `--sh1` for a
-card at rest, `--sh2` for anything raised over the page (menu, popover,
-tooltip, toast, dialog) and `--ring` for the focus halo (`shadow-sh1/sh2/ring`;
-the sign-in page uses the same navy tokens, with no sub-theme of its own). A line drawn with
-`box-shadow` — a spread with no blur, such as a hairline or a selected
-outline — is a border, not a shadow: it takes a colour token through `ring` /
+- [`src/styles/tokens.css`](src/styles/tokens.css) is the contract: every
+  colour, radius, shadow, space, size, face, duration and z-index as a custom
+  property on `:root, body`, with the dark values under `body.dark`. It sits in
+  the `base` cascade layer.
+- [`src/styles/kit.css`](src/styles/kit.css) is the component kit, the `tf-*`
+  classes ported from `docs/redesign/design-system` (`components.css`) and
+  extended where a screen needed a piece the design system lacks (the stage
+  pipeline, the toaster, the calendar). It sits in the `design` layer and draws
+  only with tokens.
+- [`src/styles/index.css`](src/styles/index.css) holds Tailwind, the `@theme`
+  map that names the tokens for the utilities, a compact element reset, the
+  fonts, and the few rules that are the app's own and not a kit component: the
+  signed-in and signed-out cards (`.si-*`, `.so-*`), the stage-budget slider
+  rows (`.sharerow`), `BarRow` (`.barrow`), the two-card `.pair`, the boot
+  screen and the print sheet.
+
+A colour, radius or shadow changes by changing its token, never by a new
+literal in a rule or a component. The old `design.css` and its compatibility
+aliases (`--brand`, `--gr`, `--hair`, `--flag`, `--sh1`, `--r-md`, `--t-small`
+and the rest) are gone; `tests/repo/classes.test.ts` fails when a `var()`
+names a custom property that no stylesheet or inline style defines, and when a
+`className` names a kit, sign-in or state class (`tf-*`, `si-*`, `so-*`,
+`is-*`, or an old `design.css` name) that has no rule. Tailwind utilities are
+not checked there; a utility on a token is the way to style a one-off.
+
+**Radii are seven**: `--radius-xs` 4 px, `--radius-sm`, `--radius-md`,
+`--radius-lg` (12 px, the `--radius` base), `--radius-xl`, `--radius-2xl` and
+`--radius-full` (`rounded-xs` … `rounded-full`). **Shadows are five**:
+`--shadow-xs` (at rest: the kit's panels, metric tiles and buttons),
+`--shadow-sm`, `--shadow-md`, `--shadow-lg` (raised over the page: menu,
+popover, tooltip) and `--shadow-xl` (dialog and sheet) — `shadow-xs` …
+`shadow-xl` — plus the focus
+halo `shadow-ring` (`--focus-ring-input`). Tailwind's own radius and shadow
+steps are reset in `index.css` (`@theme inline reference`, `--radius-*:
+initial`, `--shadow-*: initial`), so no other step exists. A line drawn with
+`box-shadow` — a spread with no blur, such as a hairline or a selected outline
+— is a border, not a shadow: it takes a colour token through `ring` /
 `inset-ring`. Spacing is Tailwind's scale in 2 px half-steps, no quarter steps.
 In CSS, and in an inline style, a radius or shadow is a `var()` of its token.
-`tests/repo/hygiene.test.ts` fails on `rounded-[…]`, `shadow-[…]`, an
-arbitrary px spacing utility, a `-px` spacing step (`gap-px`), any fractional
-step but a half (`w-5.25`, `mt-1.75`) and an inline `borderRadius` written as a
-number or in px, anywhere in `src/`. It names four exceptions. One is a
-hairline: a tab's `-mb-px` (`src/shared/ui/primitives/tabs.tsx`), which lays
-the selected tab's 2 px underline over the list's 1 px border so the two read
-as one line. The other three are shadows the scale cannot carry without a
-visible change:
 
-- the primary button's brand glow at rest and on hover
-  (`src/shared/ui/primitives/button.tsx`): it is tinted with the brand
-  colour, and `--sh1` would turn it grey. The sidebar logo and the hover on
-  `.who` and a clickable `.kpi` keep the same tint as literals in `design.css`
-  for the same reason;
-- the pinned first column's edge in `MatrixTable`: a hairline plus a one-sided
-  fade that says the table scrolls under it. A sticky cell in a collapsed table
-  cannot keep a border, and no elevation is one-sided.
+The **Ink** tokens are the toaster's dark surface, the same in both themes:
+`--ink` and `--ink-surface` (the toast's background), `--ink-foreground` and
+`--ink-text` (title and body), `--ink-meta` (the record and the time),
+`--ink-line` (dividers and the quiet action), `--ink-shadow`, and the tone marks
+`--ink-ok`, `--ink-warn`, `--ink-err`, `--ink-info` and `--ink-brand`.
+`tests/repo/contrast.test.ts` holds `--ink-text` and `--ink-meta` to 4.5:1 on
+`--ink`, and the foreground, strong-tone, input, ring and sidebar pairs to AA
+in both themes; the print sheet must stay dark text on white.
 
-The wrapper props that take a number (`Inline gap`; `top`, `bottom` and
-`margin` on `Note`, `Card` and `Banner`) and the inline styles computed from
-data are not utilities and are not checked.
+`tests/repo/hygiene.test.ts` fails on `rounded-[…]`, `shadow-[…]`, a radius
+or shadow step that is not on the scale, an arbitrary px spacing utility, a
+`-px` spacing step (`gap-px`), any fractional step but a half (`w-5.25`,
+`mt-1.75`) and an inline `borderRadius` written as a number or in px, anywhere
+in `src/`. It names no exceptions now: the tab underline, the brand glow and
+the pinned column's fade went with the old stylesheet, and the kit draws the
+pinned column (`tf-table--pin`) and the selected tab itself. The wrapper props
+that take a number (`Inline gap`; `top`, `bottom` and `margin` on `Note`,
+`Card` and `Banner`) and the inline styles computed from data are not
+utilities and are not checked.
 
-The corrections made while `design.css` was frozen live in
-[`src/styles/index.css`](src/styles/index.css), after the
-`@import './design.css'`. CSS may not carry a comment (the hygiene test reads
-both files), so what broke and why goes here when the selector does not say
-it. The pattern: the crumb that had to truncate (`.top .crumb`), the
-signed-out shell (`.authshell`, `.si`, `.so`), the filter bar that took a phone
-into horizontal scroll until it wrapped (`.fbar`), and three that fixed what
-the port got wrong:
+The cascade is `@layer theme, base, design, components, utilities`. The
+tokens and the reset are `base`; the kit and every rule in `index.css` are
+`design`, so a Tailwind utility beats a kit rule without `!important`. The
+theme map is `@theme inline`: a utility inlines `var(--token)` and never reads a
+Tailwind copy of it. The steps whose names match their tokens (`--radius-md`,
+`--shadow-lg`, `--text-sm`, `--font-mono` …) are in an `@theme inline
+reference` block, so Tailwind makes the utility without emitting a
+`--radius-md: var(--radius-md)` that would only resolve because a later layer
+wins. A new text step goes in `tokens.css`, the reference block and `cn()`'s
+`text` list (`src/shared/lib/cn.ts`), or tailwind-merge takes `text-13` for a
+colour and drops the `text-white` beside it.
 
-- `.asm b` is `display: block` in the port, so an inline bold phrase inside an
-  assumption note broke its sentence onto its own line. The note's heading is
-  `<b className="at">` (`Assumption` in `src/shared/ui/Banner.tsx`); `index.css`
-  keeps `.asm b.at` a block and returns every other `.asm b` to inline. The
-  port's heading colour `#92610a` is 2.6:1 on the dark theme's stripes, so
-  `body.dark .asm b.at` takes `--warn`.
-- The pay-run steps (`button.step .sn`) coloured their numbers inline, white on
-  the dark theme's `--brand`/`--ok` at under 3:1. The state is on the button's
-  class (`.step.now`, `.step.done`) and the colours are in `index.css`, dark
-  ones on `--bg`.
-- `.chip` never wraps, so a long role name ran past its table cell and under the
-  next column. `DataTable`'s cells carry `cellChips` (`src/shared/ui/Chip.tsx`),
-  which lets a chip wrap inside its cell.
+Tailwind scans `src/` only (`source('..')` on the import) and is told to skip
+a few words it would otherwise turn into utilities from ordinary code
+(`@source not inline(...)`: `filter`, `transform`, `ring`, `table`, `grow` and
+the like appear as identifiers and props, not as classes). If one of those is
+ever wanted as a class, take it off that list. The preflight is not imported;
+the reset in `index.css` keeps the parts the app relies on (box sizing, margins,
+borders, headings, lists, replaced elements, form controls, `[hidden]`). The CSS
+budget in `scripts/budget.mjs` is 22 KB gzip and is close to full; a new rule
+pays for itself by removing one.
 
-`design.css` and every rule in `index.css` sit in the `design` cascade layer,
-declared between Tailwind's `base` and `utilities`: the design's rules still beat
-Tailwind's preflight, and a utility on a shadcn primitive
-(`src/shared/ui/primitives/`) beats their resets (`* { padding: 0 }`,
-`button { background: none }`) without `!important`. The `@theme inline` map in
-`index.css` names the tokens the utilities use; a `--t-*` step added to it
-also goes in `cn()`'s `text` list (`src/shared/lib/cn.ts`), or tailwind-merge
-takes `text-small` for a colour and drops the button's `text-white`.
+A state class is `is-*` (`is-now`, `is-done`, `is-lit` for the focus flash,
+`is-entering` for the page's staggered entrance, `is-flagged` for a table row on
+`--alert-surface`); a tone in a screen is a utility on its strong token
+(`text-success-strong`, `text-warning-strong`, `text-destructive-strong`),
+mapped from the domain's `ok`/`warn`/`bad` words by `toneText` and `toneColor`
+in `src/shared/ui/style.ts`.
 
 ## 3. Two data paths, and the screens are on the seed one
 
@@ -428,53 +444,47 @@ the bottom layer and imports nothing but `./types` and its own JSON: a value tha
 depends on the clock takes the instant from its caller, as `MAILBOX(now())` in
 `src/data/intake.ts` does.
 
-## 5. Type sizes come from the scale, and there are two greys
+## 5. Type sizes come from the scale, and there is no grey text
 
-Typography is set in [`src/styles/index.css`](src/styles/index.css), not in
-`design.css` — the design's own sizes are still in its rules, and every one of
-them is restated in `index.css`.
-
-**Never write a raw px font size.** Use a step:
+The sizes are tokens in `tokens.css`, each a utility through the reference
+block in `index.css`:
 
 ```
---t-mini    11     --t-small 13.5   --t-h3      18.5
---t-eyebrow 12     --t-body  14.5   --t-h2      20.5
---t-label   13     --t-lead  16     --t-h1      25
-                                    --t-display 28
+--text-2xs  12   --text-sm    14   --text-xl      20   --text-3xl     30
+--text-xs   12   --text-base  16   --text-page    24   --text-display 33
+--text-13   13   --text-lg    18   --text-2xl     24
 ```
 
-Ten steps replace the design's thirteen unrelated sizes, and every step is
-larger than the value it replaced — the lift is biggest at the bottom, where
-this app spends most of its time. The `@theme inline` map in `index.css` makes
-each step a utility, so a size is a class — `text-small`, `text-h3` — some 350
-of them across more than 120 files. An inline `fontSize: 'var(--t-small)'` is
-the older form, left only inside a style object that is there anyway; the
-inline styles that remain (about 120 in `src/features`, `src/app` and
-`src/shared/{editors,hooks}`) are mostly computed from data, such as a bar's
-width or a status's colour. A literal `'12.5px'` appearing again is a
-regression, not a local choice. A new step goes in the scale, the `@theme
-inline` map and `cn()`'s `text` list (`src/shared/lib/cn.ts`); without the
-last, tailwind-merge takes `text-small` for a colour and drops the `text-white`
-beside it.
+**No text is under 12 px**, and the page title (`PageHead`, `.tf-page-title`)
+is `--text-page`, 24 px. Body copy is `--text-sm` (14 px, set on `body`);
+secondary lines, table sub-lines and hints are `text-13` or `text-xs`; an
+eyebrow is `.tf-eyebrow` (12 px, uppercase, tracked). A size is a class —
+`text-13`, `text-lg` — and an inline size is `var(--text-…)`; `Note`'s `size`
+prop maps its names (`small`, `label`, `body` …) onto these steps
+(`textStyle()` in `src/shared/ui/style.ts`). **Never write a raw px font
+size**: a literal `'12.5px'` appearing again is a regression, not a local
+choice. The old `--t-*` scale (`text-small`, `text-label`, `text-h1` …) is
+gone; a new step goes in `tokens.css`, the reference block and `cn()`'s `text`
+list.
 
-**There is no grey text.** `--gr`, `--gr2` and the sidebar's `--navtx` all
-alias to `--ink` / `--navon` in `index.css` — every rule in `design.css` and
-every component call site that names one of them (the `.gr` utility alone is
-some 300 of them) prints in full ink now, not a lighter tone. The tokens are kept
-rather than deleted only because rules in `design.css` still name them. Do not
-reintroduce a grey text colour, hardcoded or through a new token — restate the
-alias in `index.css` if a new selector needs one. This does not touch
-opacity-based dimming used as a state (a disabled row, a zero-count chip) —
-that is a different signal from a text colour and is out of scope for this
-rule.
+**There is no grey text.** `--muted-foreground` is the same colour as
+`--foreground` in both themes, so `.tf-muted`, `text-muted-foreground` and every
+kit rule that names it print in full ink. Do not reintroduce a grey text
+colour, hardcoded or through a new token. This does not touch opacity used as a
+state (a disabled control at `--disabled-opacity`, a zero-count chip) — that
+is a different signal from a text colour.
 
-The faces are Geist and Geist Mono, vendored under
-[`src/styles/fonts/`](src/styles/fonts) (OFL) rather than fetched, so there is
-no third-party request at first paint and no `<link>` in `index.html` to keep in
-step. The `@font-face` fallbacks carry `ascent-override`/`size-adjust` computed
-from Geist's own head/hhea/OS-2 tables — that, not a preload, is what stops the
-swap from shifting layout. If the fonts are ever replaced, those four numbers
-have to be recomputed from the new files or the overrides become wrong.
+The faces are **Manrope** (variable, 200–800) for everything and **IBM Plex
+Mono** (400, 500, 600) for figures, ids, times and codes, vendored under
+[`src/styles/fonts/`](src/styles/fonts) (OFL, `LICENSE.txt`) rather than
+fetched, so there is no third-party request at first paint and no `<link>` in
+`index.html` to keep in step. Neither face carries the rupee sign, so each has
+a `-Rupee` subset that `@font-face` loads only for `U+20B9`. The fallbacks,
+`Manrope Fallback` (Arial or Helvetica) and `IBM Plex Mono Fallback` (Courier
+New or Courier), carry `ascent-override`, `descent-override`,
+`line-gap-override` and `size-adjust` measured from the vendored files — that,
+not a preload, is what stops the swap from shifting layout. If the fonts are
+ever replaced, those numbers have to be measured again from the new files.
 
 ## 6. One source per fact, and the seed is read-only
 
@@ -716,7 +726,8 @@ A module imports only from its own layer or the ones below it.
   `useBudgetHelp`); `shared/{hooks,ui,editors}` are one layer and may import
   each other.
 - Tests live in three folders: `tests/repo` holds the repository rules (comments
-  and documents, seed writes, path collisions, date formatting, console calls),
+  and documents, seed writes, path collisions, date formatting, console calls,
+  stylesheet classes and custom properties, contrast, toasts),
   `tests/domain` the domain rules (permissions, roles, status moves, ratings,
   order writes, leads, hiring, money, invoices and their writes, payroll, pay
   runs, loans, the single-key switch) and `tests/lib` the pure helpers in
@@ -772,7 +783,7 @@ A module imports only from its own layer or the ones below it.
 `<table>`, `<label>` or `<a>`; each comes from `src/shared/ui` (`Btn`, `Press`,
 `IconButton`, `Pill`, `LinkButton`, `Seg`, `Input`, `Select`, `Textarea`,
 `Checkbox`, `Radio`, `MatrixTable`/`Th`, `Anchor`, `MailLink`), which carries the
-design's classes and an accessible name. `Field` is the one thing that writes a
+kit's classes and an accessible name. `Field` is the one thing that writes a
 `<label>`: a control inside it takes `field`, a control with no visible label
 takes `label` (its accessible name), and one with neither does not type-check.
 The `RAW` entries of `no-restricted-syntax` in `eslint.config.js` fail the lint
@@ -831,10 +842,56 @@ A primitive is added the first time a wrapper needs it, and exports only what
 is used (knip). A primitive knows nothing of the screen it sits in: no
 `in-[.class]` variant. The wrapper or caller that renders the context passes
 the look instead — `inBar` (`src/shared/ui/style.ts`) and `DatePicker`'s `bar`
-for a control in a `.fbar`, `cellChips` on `DataTable`'s cells, `Card` and
-`PageHead` for the `r` chip in their headers (it shares the `.r` class the
-design gives a header's right-hand group), the sign-in page's own classes for
-its inputs and checkbox.
+for a control in a filter bar, `cellChips` on `DataTable`'s cells, the sign-in
+page's own classes for its inputs and checkbox.
+
+## Toasts, dialogs, listboxes and disabled controls
+
+**A toast reports what happened, and nothing else.** `toast()` from `useUi()`
+takes a `ToastSpec` (`src/shared/lib/toastSpec.ts`): a `title` that says what
+happened (“Split added”), `rec` for the record it happened to (an order number,
+a person, a client, printed in mono), `text` for one line more, and optionally
+an `action`, a `link` or a `progress`. The `tone` defaults to `ok`; `ok`, `info`,
+`warn` and `mini` time out, `err` and `loading` stay until dismissed. An Undo is
+an `action` with `undo: true` (it holds the toast for 10 s), offered only when
+the write can really be undone. A refusal is never a toast: it is an inline
+`Refusal` or the form's `FormAlert` (`tests/repo/toastRules.test.ts` fails on a
+`toast()` whose argument names a refusal). Money never appears in a toast for
+someone without `pricing`; the same test fails on a toast with money in a file
+that never checks `pricing`, and `check:pricing` is the real net.
+
+**A dialog asks before a consequential write, and says only what is true.**
+`useConfirm()` (`src/shared/ui/Confirm.tsx`) takes an `intent`: `check` for an
+ordinary confirmation, `override` for going past a rule (a warning icon and the
+rule named in the body), `loss` for something that cannot be undone (a
+destructive button, and `typeToConfirm` when the loss is large). `facts` lists
+what will change, `reason` makes the person write why, and `blocked` disables
+the confirm with its reason. The body and the button claim only what the write
+does: if the action cannot happen here (no server, no capability), `onConfirm`
+throws a `Refusal` (`src/shared/lib/refusal.ts`) and the dialog shows its
+sentence in place and stays open, rather than closing as though it worked.
+The inline `Refusal` panel (`src/shared/ui/Banner.tsx`) names what was refused,
+the capability it needs and who can grant it.
+
+**A listbox finds; it does not hide.** Choosing a client, county or person is a
+`Combobox` (`src/shared/ui/Combobox.tsx`, `tf-trigger` and `tf-listbox`, typed
+search, groups); choosing who does a stage is a `PersonPicker` on top of it,
+which lists everyone in the stage's department with their load and
+availability as the option's description. Anyone can be selected: someone on
+leave, off shift or at their target is described, never hidden or disabled,
+and picking someone at their target goes to `onOverTarget`, where the screen
+says so before it assigns. A lead overriding availability is what the picker
+is for.
+
+**A disabled control says why.** `Btn`, `Press`, `IconButton`, `Pill` and
+`LinkButton` take `why` beside `disabled`; the `Gate` type in
+`src/shared/lib/buttonProps.ts` requires it when `disabled` is a boolean, the
+controls throw at render without it, and the reason is a `Why` note the control
+points at with `aria-describedby`. `Select` and `Combobox` take `why` too but do
+not yet require it: eleven call sites still disable one without a reason, and
+each needs its sentence before the check can be turned on. `blockedBy(…)` picks the first reason that
+applies. The reason is the sentence the person needs (“Enter all six digits of
+the code.”), not a restatement of the label.
 
 ## Keyboard, theme and phones
 
@@ -845,18 +902,24 @@ in it (`nextInQueue()` in `src/domain/orders`, the same order My work lists),
 lists them (`ShortcutHelp`) and Ctrl K or ⌘K searches. Single keys are a
 per-person setting, off in the help dialog's switch
 (`titlecrm.singleKeys.<personId>`), because WCAG 2.1.4 requires a way to turn
-them off. They do nothing while a field or another dialog has focus.
+them off. They do nothing while focus is in a field or inside a combobox,
+listbox, menu, sheet or dialog, or while another dialog is open:
+`useShortcuts` asks `shortcutAllowed(document.activeElement)` and
+`otherDialogOpen()` (`src/shared/lib/shortcuts.ts`) before it runs a single
+key, and `tests/domain/shortcuts.test.ts` holds `shortcutAllowed()` to that
+list. A new popup that takes focus carries one of those roles, or `j`, `k`,
+`n`, `f` and `r` fire inside it.
 
 **Theme** is `body.dark`, kept per person (`titlecrm.theme.<personId>`) and
 falling back to the system's `prefers-color-scheme` until they choose
 (`SessionProvider`). A colour a component or a new rule needs is a token with
-a `body.dark` value, not a literal. Nothing checks that by itself: `design.css`
-still carries literal colours in some of its rules (the brand-tinted glows,
-the dashed empty avatar), and a few primitives keep one (the dialog and sheet
-scrims, the primary button's glow). What is enforced is the result:
-`npm run smoke` runs axe on every route in light and dark and fails below AA.
-Dark text on the brand colour uses `--bg`, as the pay-run steps do, because
-white on it is under 3:1.
+a `body.dark` value, not a literal. Nothing checks that by itself: the kit
+keeps a few literal translucent whites on the Ink toaster (the quiet action and
+the progress track) and the print sheet in `index.css` pins its colours, and every
+other colour is a token (the scrims are `--overlay`). What is enforced is the
+result: `npm run smoke` runs axe on every route in light and dark and fails
+below AA. Text on `--primary` is `--primary-foreground`, which is dark navy in
+the dark theme because white on the lighter dark-theme primary is under 3:1.
 
 **Phones.** Below 820 px anyone without `all` gets `BottomNav` — My work,
 Orders, Leave, My payslips and More, which opens the drawer — and the page and
