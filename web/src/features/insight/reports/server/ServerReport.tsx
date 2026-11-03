@@ -7,9 +7,11 @@ import { DeliveryColumns } from '@/shared/ui/DeliveryColumns'
 import { fetchReport, type ReportKind, type ReportWindow } from '@/domain/reports/reports.api'
 import { fmtDate, parseIso } from '@/shared/lib/format'
 import { serverColumns } from '@/features/insight/reports/reportSeries'
-import { cellText, groupText } from './reportTabs'
+import { useStageName } from '@/domain/company/naming'
+import { cellText, groupText, windowed } from './reportTabs'
 
 export function ServerReport({ kind, title, window }: { kind: ReportKind; title: string; window: ReportWindow }) {
+  const stageName = useStageName()
   const q = useQuery({
     queryKey: ['reports', 'run', kind, window.since ?? '', window.until ?? ''],
     queryFn: () => fetchReport(kind, window),
@@ -27,7 +29,9 @@ export function ServerReport({ kind, title, window }: { kind: ReportKind; title:
   return (
     <>
       <Banner tone="info" margin={12}>
-        {from} to {to}, grouped by {groupText(r.group)}. Every figure follows this range.
+        {windowed(kind)
+          ? `${from} to ${to}, grouped by ${groupText(r.group)}. Every figure follows this range.`
+          : `Counts the orders open now, grouped by ${groupText(r.group)}. The date range does not apply.`}
       </Banner>
       {kind === 'received_delivered' ? (
         <div className="mb-4">
@@ -49,7 +53,7 @@ export function ServerReport({ kind, title, window }: { kind: ReportKind; title:
             <tr key={i}>
               {r.columns.map((c, j) => (
                 <td key={c.key} className={c.kind === 'text' ? undefined : 'tf-cell-num'}>
-                  {c.kind === 'text' && j === 0 ? <b>{cellText(c.kind, row[j] ?? null, c.key)}</b> : cellText(c.kind, row[j] ?? null, c.key)}
+                  {c.kind === 'text' && j === 0 ? <b>{cellText(c.kind, row[j] ?? null, c.key, stageName)}</b> : cellText(c.kind, row[j] ?? null, c.key, stageName)}
                 </td>
               ))}
             </tr>
@@ -60,7 +64,7 @@ export function ServerReport({ kind, title, window }: { kind: ReportKind; title:
             <tr>
               {r.columns.map((c, j) => (
                 <td key={c.key} className={c.kind === 'text' ? undefined : 'tf-cell-num'}>
-                  <b>{cellText(c.kind, r.totals?.[j] ?? null, c.key)}</b>
+                  <b>{cellText(c.kind, r.totals?.[j] ?? null, c.key, stageName)}</b>
                 </td>
               ))}
             </tr>

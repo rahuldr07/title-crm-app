@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cellText, groupText, tabsFor } from '@/features/insight/reports/server/reportTabs'
+import { cellText, groupText, tabsFor, windowed } from '@/features/insight/reports/server/reportTabs'
 
 describe('server report tabs', () => {
   it('shows revenue only with pricing and quality only with quality.view', () => {
@@ -26,7 +26,7 @@ describe('server report words', () => {
     expect(cellText('text', 'under_1_day', 'bucket')).toBe('Under 1 day')
     expect(cellText('text', 'over_7_days', 'bucket')).toBe('Over 7 days')
     expect(cellText('text', 'search_qc', 'stage')).toBe('Search QC')
-    expect(cellText('text', 'typing', 'name')).toBe('Typing')
+    expect(cellText('text', 'typing', 'stage')).toBe('Typing')
     expect(cellText('text', 'Uma Sankar', 'name')).toBe('Uma Sankar')
     expect(cellText('text', '2026-08-03', 'day')).toBe('08/03/2026')
   })
@@ -35,5 +35,20 @@ describe('server report words', () => {
     expect(groupText('bucket')).toBe('age')
     expect(groupText('staff')).toBe('person')
     expect(groupText('day')).toBe('day')
+  })
+})
+
+describe('which server reports follow the window', () => {
+  it('leaves Aging out, since it counts the orders open now', () => {
+    expect(windowed('aging')).toBe(false)
+    expect(windowed('turnaround')).toBe(true)
+    expect(windowed('sla_breaches')).toBe(true)
+  })
+
+  it('uses the company stage names, and leaves person names alone', () => {
+    const names = (k: string) => (k === 'search' ? 'Abstracting' : k)
+    expect(cellText('text', 'search', 'name', names)).toBe('Abstracting')
+    expect(cellText('text', 'search', 'stage', names)).toBe('Abstracting')
+    expect(cellText('text', 'pavan', 'name', names)).toBe('pavan')
   })
 })

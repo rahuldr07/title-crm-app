@@ -7,30 +7,25 @@ import { Select } from '@/shared/ui/Controls'
 import { Seg, Tabs } from '@/shared/ui/Tabs'
 import { FilterBar } from '@/shared/ui/FilterBar'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { windowOf, type Span } from '@/domain/quality/qualityView'
+import { istToday } from '@/domain/attendance/useAttendanceServer'
+import { REPORT_DAYS, reportWindow, type ReportDays } from '@/domain/reports/reportWindow'
 import { chosenTab, reportSearch } from '@/features/insight/reports/reportView'
 import { ServerReport } from './ServerReport'
-import { tabsFor } from './reportTabs'
+import { tabsFor, windowed } from './reportTabs'
 import { useServerExport } from './useServerExport'
-
-const WINDOWS: readonly (readonly [Span, string])[] = [
-  ['7', 'Last 7 days'],
-  ['30', 'Last 30 days'],
-  ['90', 'Last 90 days'],
-]
 
 export function ServerReports() {
   const { can } = useSession()
   const navigate = useGo()
   const search = useSearch({ from: '/reports' })
   const tabs = tabsFor(can)
-  const [days, setDays] = useState<Span>('90')
+  const [days, setDays] = useState<ReportDays>('90')
   const [format, setFormat] = useState<'csv' | 'xlsx'>('csv')
   const exp = useServerExport()
   const title = chosenTab(search.tab, tabs.map((t) => t.title))
   const current = tabs.find((t) => t.title === title)
   if (!current) return null
-  const window = windowOf(days)
+  const window = windowed(current.kind) ? reportWindow(days, istToday()) : {}
   return (
     <>
       <PageHead
@@ -53,10 +48,12 @@ export function ServerReports() {
           </>
         }
       />
-      <FilterBar
-        label="Date range"
-        facets={<Seg label="Date range" options={WINDOWS} value={days} onChange={setDays} />}
-      />
+      {windowed(current.kind) ? (
+        <FilterBar
+          label="Date range"
+          facets={<Seg label="Date range" options={REPORT_DAYS} value={days} onChange={setDays} />}
+        />
+      ) : null}
       <Tabs
         tabs={tabs.map((t) => t.title)}
         value={current.title}

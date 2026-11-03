@@ -55,6 +55,9 @@ const acts = {
     await page.getByRole('button', { name: /Entry/ }).click()
     await page.getByRole('dialog').waitFor()
   },
+  range90: async (page) => {
+    await page.getByRole('radio', { name: 'Last 90 days' }).or(page.getByRole('button', { name: 'Last 90 days' })).first().click()
+  },
   range7: async (page) => {
     await page.getByRole('radio', { name: 'Last 7 days' }).or(page.getByRole('button', { name: 'Last 7 days' })).first().click()
   },
@@ -165,6 +168,7 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['reports-quality-dark', '/reports?tab=Quality', 1440, true],
   ['reports-phone', '/reports', 420, false],
   ['reports-turnaround-phone', '/reports?tab=Turnaround', 420, false],
+  ['reports-turnaround-90-phone', '/reports?tab=Turnaround', 420, false, EMAIL, 'range90'],
   ['company', '/company', 1440, false],
   ['person', '/staff/pd', 1440, false],
   ['person-dark', '/staff/pd', 1440, true],

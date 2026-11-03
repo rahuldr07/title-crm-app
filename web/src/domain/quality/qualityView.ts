@@ -2,7 +2,7 @@ import { wallNow } from '@/shared/lib/clock'
 import type { Window } from './quality.api'
 import { iso } from '@/shared/lib/format'
 
-export type Span = 'all' | '7' | '30' | '90'
+export type Span = 'all' | '30' | '90'
 
 export const SPANS: readonly (readonly [Span, string])[] = [
   ['all', 'All time'],

@@ -139,6 +139,17 @@ for (const route of routes) {
       const own = await pipe.evaluate((el) => el.scrollWidth > el.clientWidth && el.getBoundingClientRect().right <= innerWidth)
       if (!own) problems.push(`${route} 420px pipeline does not scroll in its own box`)
     }
+    if (route === '/reports') {
+      await page.goto(`${BASE}/reports?tab=Turnaround`, { waitUntil: 'domcontentloaded' })
+      await page.getByRole('button', { name: 'Last 90 days' }).first().click()
+      const chart = page.getByRole('img', { name: /Orders delivered each day/ })
+      await chart.waitFor()
+      const wide = await chart.evaluate((el) => el.scrollWidth - el.clientWidth)
+      const bars = await chart.evaluate((el) => Math.min(...[...el.querySelectorAll('i')].map((i) => i.getBoundingClientRect().width)))
+      const page90 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      if (wide > 0 || page90 > 0) problems.push(`${route} 420px 90-day chart scrolls sideways`)
+      if (bars < 2) problems.push(`${route} 420px 90-day chart bars are ${bars}px wide`)
+    }
   } catch (e) {
     problems.push(`${route} failed :: ${e.message.split('\n')[0]}`)
     console.log(route.padEnd(14) + 'FAILED')

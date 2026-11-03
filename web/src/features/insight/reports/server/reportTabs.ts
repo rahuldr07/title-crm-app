@@ -37,10 +37,14 @@ const codeText = (v: string): string =>
 
 const isoDay = /^\d{4}-\d{2}-\d{2}$/
 
-export function cellText(kind: Column['kind'], v: Cell, key = ''): string {
+export function cellText(kind: Column['kind'], v: Cell, key = '', stageName: (key: string) => string = (k) => k): string {
   if (v === null || v === undefined || v === '') return '—'
   if (kind === 'text' && key === 'bucket' && typeof v === 'string') return BUCKETS[v] ?? v
-  if (kind === 'text' && typeof v === 'string' && (key === 'stage' || (key === 'name' && /^[a-z]+(_[a-z]+)*$/.test(v)))) return codeText(v)
+  if (kind === 'text' && typeof v === 'string' && (key === 'stage' || key === 'name')) {
+    const named = stageName(v)
+    if (named !== v) return named
+    if (key === 'stage') return codeText(v)
+  }
   if (kind === 'text' && typeof v === 'string' && isoDay.test(v)) return fmtDate(parseIso(v))
   if (kind === 'bps') return `${(Number(v) / 100).toFixed(1)}%`
   if (kind === 'money') return `$${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -48,3 +52,5 @@ export function cellText(kind: Column['kind'], v: Cell, key = ''): string {
   if (kind === 'count') return Number(v).toLocaleString('en-US')
   return String(v)
 }
+
+export const windowed = (kind: ReportKind): boolean => kind !== 'aging'

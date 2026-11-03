@@ -128,11 +128,14 @@ export function QcStaffDetail({
         <Banner
           tone={Math.abs(gap) < 0.05 ? 'info' : gap < 0 ? 'warning' : 'success'}
           title={
-            Math.abs(gap) < 0.05
-              ? 'Indistinguishable from everyone else'
-              : gap < 0
-                ? `${Math.abs(gap).toFixed(2)} below the team average`
-                : `${gap.toFixed(2)} above the team average`
+            <>
+              {Math.abs(gap) < 0.05 ? '= ' : gap < 0 ? '▾ ' : '▴ '}
+              {Math.abs(gap) < 0.05
+                ? 'Indistinguishable from everyone else'
+                : gap < 0
+                  ? `${Math.abs(gap).toFixed(2)} below the team average`
+                  : `${gap.toFixed(2)} above the team average`}
+            </>
           }
           bottom={0}
         >

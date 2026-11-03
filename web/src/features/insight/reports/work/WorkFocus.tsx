@@ -188,7 +188,9 @@ export function WorkFocus({
                 {
                   raw: (
                     <>
-                      <Split pct={wk.pct} />
+                      <div className="mt-1">
+                        <Split pct={wk.pct} />
+                      </div>
                       <div className="tf-cell-sub">
                         {wk.pct}% of {wk.tot} complete
                       </div>
