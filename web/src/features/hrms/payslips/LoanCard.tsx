@@ -27,15 +27,15 @@ export function LoanCard({ personId }: { personId: string }) {
             <div key={loan.id}>
               <Inline align={false} justify="space-between" className="text-body">
                 <b>{labelOf(LNKIND, loan.kind)[0]}</b>
-                <span className="mono">{inr(loan.amt)}</span>
+                <span className="font-mono tabular-nums">{inr(loan.amt)}</span>
               </Inline>
               <Meter value={loan.paid} max={loan.amt} />
-              <Inline className="gr text-small mt-1.5" align={false} justify="space-between">
+              <Inline className="tf-muted text-small mt-1.5" align={false} justify="space-between">
                 <span>Recovered {inr(loan.paid)}</span>
                 <span>Balance {inr(bal)}</span>
               </Inline>
               <Inline justify="space-between" className="mt-2.5">
-                <span className="s">
+                <span className="tf-muted text-small">
                   {loan.st === 'paused'
                     ? 'Paused'
                     : next

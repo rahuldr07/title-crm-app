@@ -69,7 +69,7 @@ function Payslips() {
   const sub =
     tab === 'One person'
       ? who
-        ? `${who.n} · ${publishedCount} published payslip${publishedCount === 1 ? '' : 's'} this year`
+        ? `${who.n} · ${publishedCount} published payslip${publishedCount === 1 ? '' : 's'}`
         : 'Nobody on the payroll yet'
       : `${month} · ${
           run?.published

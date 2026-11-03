@@ -21,7 +21,7 @@ import { loadPayslip, useRunDetails } from '@/domain/payroll/usePayrollServer'
 import type { WireRun, WireSlipSummary } from '@/domain/payroll/payroll.api'
 import { fmtDate } from '@/shared/lib/format'
 import { dayDate, istDay } from '@/shared/lib/ist'
-import { downloadPayslip } from './downloads'
+import { savePayslip } from './downloads'
 import { FilterBar } from '@/shared/ui/FilterBar'
 
 const TABS = ['This month', 'One person'] as const
@@ -35,11 +35,7 @@ function Download({ run, who, name }: { run: WireRun; who: WireSlipSummary; name
       variant="outline"
       size="sm"
       aria-label={`Download ${who.name}’s ${name} payslip`}
-      onClick={() =>
-        void loadPayslip(run.id, who.staff_member_id).then((out) => {
-          toast(out.error ?? (out.value ? downloadPayslip(out.value, tenant.name) : 'The payslip could not be read.'))
-        })
-      }
+      onClick={() => savePayslip(toast, () => loadPayslip(run.id, who.staff_member_id), tenant.name, `${who.name}, ${name}`)}
     >
       Download
     </Btn>
@@ -70,15 +66,15 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
         <>
           <Inline align={false} justify="space-between" className="py-2 px-0.5">
             <span>Gross earnings</span>
-            <span className="mono">{rupees(d.totals.gross)}</span>
+            <span className="font-mono tabular-nums">{rupees(d.totals.gross)}</span>
           </Inline>
           <Inline align={false} justify="space-between" className="py-2 px-0.5">
             <span>Less deductions</span>
-            <span className="mono bad">−{rupees(d.totals.deductions)}</span>
+            <span className="font-mono tabular-nums text-bad">−{rupees(d.totals.deductions)}</span>
           </Inline>
           <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
             <b>Credited to {d.totals.people} accounts</b>
-            <b className="mono ok">{rupees(d.totals.net)}</b>
+            <b className="font-mono tabular-nums text-ok">{rupees(d.totals.net)}</b>
           </Inline>
           <Note margin="14px 0 0">The figures the run was approved on. A payslip is not recomputed when it is opened.</Note>
         </>
@@ -108,9 +104,9 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
         <>
           <Kpis>
             <Kpi title="Payslips out" value={d.totals.people} detail="visible to each person" />
-            <Kpi title="Total net" value={<span className="ok text-h1">{rupees(d.totals.net)}</span>} detail="as credited" icon="›" hint="Gross less deductions" onClick={credited} />
-            <Kpi title="With a deduction for unpaid days" value={<span className={withLop.length ? 'warn' : 'ok'}>{withLop.length}</span>} tone={withLop.length ? 'warn' : undefined} detail="the ones people query" icon="›" hint="Filter the list to just these" onClick={() => setOnly('lop')} />
-            <Kpi title="Published" value={<span className="text-h3">{run.published_at ? fmtDate(dayDate(istDay(new Date(run.published_at)))) : '—'}</span>} detail="open the run" icon="›" onClick={() => go({ to: '/payroll' })} />
+            <Kpi title="Total net" value={rupees(d.totals.net)} valueTone="ok" valueSize="var(--t-h1)" detail="as credited" icon="›" hint="Gross less deductions" onClick={credited} />
+            <Kpi title="With a deduction for unpaid days" value={withLop.length} valueTone={withLop.length ? 'warn' : 'ok'} tone={withLop.length ? 'warn' : undefined} detail="the ones people query" icon="›" hint="Filter the list to just these" onClick={() => setOnly('lop')} />
+            <Kpi title="Published" value={run.published_at ? fmtDate(dayDate(istDay(new Date(run.published_at)))) : '—'} valueSize="var(--t-h3)" detail="open the run" icon="›" onClick={() => go({ to: '/payroll' })} />
           </Kpis>
           <FilterBar label="Which payslips" search={{ label: 'Find a person or department', value: query, onChange: setQuery }} facets={<>
             <Pill on={only === 'all'} onClick={() => setOnly('all')}>
@@ -133,7 +129,7 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
                   raw: (
                     <Inline gap={8}>
                       <Avatar name={x.name} />
-                      <div className="v">{x.name}</div>
+                      <b>{x.name}</b>
                     </Inline>
                   ),
                   sort: x.name,
@@ -141,7 +137,7 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
                 { v: x.departments[0] ?? '—', tone: 'gr', small: true },
                 { v: rupees(x.gross), mono: true, sort: num(x.gross), s: num(x.lop_days) ? `${num(x.lop_days)} unpaid` : null },
                 { v: rupees(x.deductions), mono: true, tone: 'warn', sort: num(x.deductions) },
-                { raw: <div className="v mono ok font-[650]">{rupees(x.net)}</div>, sort: num(x.net) },
+                { v: rupees(x.net), mono: true, tone: 'ok', sort: num(x.net) },
                 { raw: <Download run={run} who={x} name={monthName(month)} /> },
               ],
             }))}
@@ -176,10 +172,10 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
       ) : (
         <>
           <Kpis>
-            <Kpi title="Gross so far" value={<span className="text-h1">{rupees(String(sum.gross))}</span>} detail={`across ${rows.length} months`} icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
-            <Kpi title="Deducted" value={<span className="warn text-h1">{rupees(String(sum.ded))}</span>} detail={`including ${rupees(String(sum.tds))} tax`} icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
-            <Kpi title="Taken home" value={<span className="ok text-h1">{rupees(String(sum.net))}</span>} detail="as credited" icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
-            <Kpi title="Unpaid days" value={<span className={sum.lop ? 'warn' : 'ok'}>{sum.lop}</span>} tone={sum.lop ? 'warn' : undefined} detail="the reason a month looks light" />
+            <Kpi title="Gross so far" value={rupees(String(sum.gross))} valueSize="var(--t-h1)" detail={`across ${rows.length} months`} icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
+            <Kpi title="Deducted" value={rupees(String(sum.ded))} valueTone="warn" valueSize="var(--t-h1)" detail={`including ${rupees(String(sum.tds))} tax`} icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
+            <Kpi title="Taken home" value={rupees(String(sum.net))} valueTone="ok" valueSize="var(--t-h1)" detail="as credited" icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
+            <Kpi title="Unpaid days" value={sum.lop} valueTone={sum.lop ? 'warn' : 'ok'} tone={sum.lop ? 'warn' : undefined} detail="the reason a month looks light" />
           </Kpis>
           <DataTable
             noun="payslips"
@@ -193,12 +189,12 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
                 { v: monthName(r.run.month), sort: r.run.month },
                 { v: rupees(r.slip.gross), mono: true, sort: num(r.slip.gross) },
                 { v: rupees(r.slip.deductions), mono: true, tone: 'warn', sort: num(r.slip.deductions) },
-                { raw: <div className="v mono ok font-[650]">{rupees(r.slip.net)}</div>, sort: num(r.slip.net) },
+                { v: rupees(r.slip.net), mono: true, tone: 'ok', sort: num(r.slip.net) },
                 { v: num(r.slip.lop_days) || '—', mono: true, tone: num(r.slip.lop_days) ? 'warn' : 'gr', sort: num(r.slip.lop_days) },
                 { raw: <Download run={r.run} who={r.slip} name={monthName(r.run.month)} /> },
               ],
             }))}
-            footer={['Total of these months', rupees(String(sum.gross)), rupees(String(sum.ded)), <span className="ok">{rupees(String(sum.net))}</span>]}
+            footer={['Total of these months', rupees(String(sum.gross)), rupees(String(sum.ded)), <span className="text-ok">{rupees(String(sum.net))}</span>]}
             emptyText="No month has been published yet, so there is nothing to send."
           />
         </>

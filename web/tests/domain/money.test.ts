@@ -17,3 +17,11 @@ describe('a positive rupee amount', () => {
     expect(inr(876006)).toBe('₹8,76,006')
   })
 })
+
+describe('rupee grouping', () => {
+  it('groups in lakhs and crores', () => {
+    expect(inr(1842600)).toBe('₹18,42,600')
+    expect(inr(123456789)).toBe('₹12,34,56,789')
+    expect(inr2(1842600.5)).toBe('₹18,42,600.50')
+  })
+})

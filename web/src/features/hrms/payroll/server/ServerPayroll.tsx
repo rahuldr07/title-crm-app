@@ -1,6 +1,7 @@
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, Pill } from '@/shared/ui/Button'
@@ -20,10 +21,8 @@ import { LeaversPanel } from './LeaversPanel'
 import { RegisterPanel } from './RegisterPanel'
 import { RunPanel } from './RunPanel'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { PAYROLL_TABS, payrollSearch, payrollTab, type PayrollTab as Tab } from '@/features/hrms/payroll/payrollView'
 
-type Tab = 'The run' | 'Register' | 'Cost and statutory' | 'Leavers'
-
-const TABS: Tab[] = ['The run', 'Register', 'Cost and statutory', 'Leavers']
 
 export function ServerPayroll() {
   const go = useGo()
@@ -38,25 +37,28 @@ export function ServerPayroll() {
     const all = new Set([...recent, ...known.map((r) => r.month)])
     return [...all].sort((a, b) => b.localeCompare(a))
   }, [today, known])
-  const [picked, setPicked] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('The run')
+  const search = useSearch({ from: '/payroll' })
+  const tab = payrollTab(search.tab)
   const [fault, refuse] = useRefusal()
-  const month = picked ?? known[0]?.month ?? monthKeyOf(today)
+  const month = search.m && months.includes(search.m) ? search.m : (known[0]?.month ?? monthKeyOf(today))
+  const view = (next: Tab, m: string) => go({ to: '/payroll', search: payrollSearch(next, m === (known[0]?.month ?? monthKeyOf(today)) ? undefined : m), replace: true })
+  const setTab = (next: Tab) => view(next, month)
+  const setPicked = (m: string) => view(tab, m)
   const run = runFor(book.runs, month)
 
   const start = async () => {
     if (!refuse(payrollRefusal(book, 'Starting a pay run', 'manage'))) return
     const out = await writes.createRun(month)
-    toast(out.error ?? `${monthName(month)} run started`)
+    if (refuse(out.error)) toast({ title: 'Run started', rec: monthName(month) })
   }
 
   const exportRegister = async () => {
     if (!run) return
     const out = await writes.registerCsv(run.id)
-    if (out.error || out.value === undefined) return toast(out.error ?? 'The export could not be read.')
+    if (out.error || out.value === undefined) return void refuse(out.error ?? 'The export could not be read.')
     const name = `payroll-register-${month}.csv`
     downloadText(name, out.value)
-    toast(`${name} — ${Math.max(0, out.value.trim().split('\n').length - 1)} people`)
+    toast({ title: 'File saved', rec: name, text: `${Math.max(0, out.value.trim().split('\n').length - 1)} people` })
   }
 
   const [label] = run ? runStatus(run.status) : ['Not started', 'n' as const, '']
@@ -107,7 +109,7 @@ export function ServerPayroll() {
       </>} />
 
       <Fault text={fault} />
-      <Tabs tabs={TABS} value={tab} onChange={setTab}>
+      <Tabs tabs={[...PAYROLL_TABS]} value={tab} onChange={setTab}>
         {tab === 'Leavers' ? (
           <LeaversPanel />
         ) : !run ? (

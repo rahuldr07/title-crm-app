@@ -35,7 +35,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
                 raw: (
                   <Inline gap={8}>
                     <Avatar name={x.p.n} />
-                    <div className="v">{x.p.n}</div>
+                    <b>{x.p.n}</b>
                   </Inline>
                 ),
                 sort: x.p.n,
@@ -54,7 +54,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
               dash(x.tds, inr(x.tds)),
               dash(loans, inr(loans)),
               dash(x.claims, `+${inr(x.claims)}`),
-              { raw: <div className="v mono ok font-[650]">{inr(x.net)}</div>, sort: x.net },
+              { v: inr(x.net), mono: true, tone: 'ok', sort: x.net },
             ],
           }
         })}
@@ -69,7 +69,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
           inr(totals.tds),
           inr(totals.loans),
           `+${inr(totals.claims)}`,
-          <span className="ok">{inr(totals.net)}</span>,
+          <span className="text-ok">{inr(totals.net)}</span>,
         ]}
         emptyText="Nobody has a salary on record, so there is no one to pay this month. Set a CTC on someone’s staff record and they appear in the register from the next run."
       />

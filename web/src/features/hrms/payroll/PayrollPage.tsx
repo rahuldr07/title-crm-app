@@ -1,6 +1,7 @@
 import { Fault } from '@/shared/ui/Fault'
 import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -24,7 +25,8 @@ import type { RunState } from '@/data/types'
 import { Leaver } from './Leaver'
 import { CostTab } from '@/features/hrms/payroll/tabs/CostTab'
 import { RegisterTab } from '@/features/hrms/payroll/tabs/RegisterTab'
-import { RunTab, type PayrollTab as Tab } from '@/features/hrms/payroll/tabs/RunTab'
+import { RunTab } from '@/features/hrms/payroll/tabs/RunTab'
+import { PAYROLL_TABS, payrollSearch, payrollTab, type PayrollTab as Tab } from './payrollView'
 import { bankFile } from './payrollFiles'
 import { Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
@@ -40,8 +42,13 @@ function Payroll() {
 
   const runs = useRuns()
   const staff = useStaff()
-  const [month, setMonth] = useState(LATEST_PAY_MONTH)
-  const [tab, setTab] = useState<Tab>('The run')
+  const search = useSearch({ from: '/payroll' })
+  const month = search.m && PAYMONTHS.includes(search.m) ? search.m : LATEST_PAY_MONTH
+  const tab = payrollTab(search.tab)
+  const view = (next: Tab, m: string) =>
+    navigate({ to: '/payroll', search: payrollSearch(next, m === LATEST_PAY_MONTH ? undefined : m), replace: true })
+  const setTab = (next: Tab) => view(next, month)
+  const setMonth = (m: string) => view(tab, m)
 
   const run = runIn(runs, month)
   const [stateLabel, , stateNote] = runStateOf(run.state)
@@ -58,12 +65,7 @@ function Payroll() {
   const step = stepIndex(run.state)
   const action = nextRunAction(run.state)
 
-  const TABS: [Tab, number | null][] = [
-    ['The run', checks || null],
-    ['Register', null],
-    ['Cost and statutory', null],
-    ['Leavers', leavers.length || null],
-  ]
+  const TABS = PAYROLL_TABS.map((t): [Tab, number | null] => [t, t === 'The run' ? checks || null : t === 'Leavers' ? leavers.length || null : null])
 
   const sub =
     tab === 'The run'
@@ -82,7 +84,7 @@ function Payroll() {
   const setState = (to: RunState) => {
     const refused = setRunState(me, month, to)
     if (refused) throw new Refusal(refused)
-    toast(`${month} — ${runStateOf(to)[0]}`)
+    toast({ title: `Payroll ${runStateOf(to)[0].toLowerCase()}`, rec: month })
   }
 
   const lockRun = () =>
@@ -115,7 +117,7 @@ function Payroll() {
         ['People', String(totals.list.length)],
         ['Net', inr(totals.net)],
       ],
-      confirm: 'Approve payroll',
+      confirm: `Approve ${month} payroll`,
       cancel: 'Not yet',
       typeToConfirm: me.n,
       onConfirm: () => {
@@ -138,7 +140,7 @@ function Payroll() {
         ['Accounts', String(totals.list.length)],
         ['Net', inr(totals.net)],
       ],
-      confirm: 'Publish payslips',
+      confirm: `Publish ${month} payslips`,
       cancel: 'Cancel',
       onConfirm: () => setState('paid'),
     })
@@ -151,7 +153,7 @@ function Payroll() {
 
   const exportCsv = (name: string, rows: CsvRow[], noun: string) => {
     const out = downloadCSV(csvName(`${name}-${month.replace(' ', '-')}`), rows)
-    toast(`${out.name} — ${out.rows.length - 1} ${noun}`)
+    toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} ${noun}` })
   }
 
   const exportRegister = () => exportCsv('payroll-register', registerRows(totals.list), 'people')
@@ -163,10 +165,11 @@ function Payroll() {
     if (!file.rows) return setFault(file.refused)
     setFault(null)
     const out = downloadCSV(csvName(`bank-file-${month.replace(' ', '-')}`), file.rows)
-    toast(
-      `${out.name} — ${file.payable} credit${file.payable === 1 ? '' : 's'}` +
-        (file.left ? `; ${file.left} left out for bank details that would bounce` : ''),
-    )
+    toast({
+      title: 'Bank file saved',
+      rec: out.name,
+      text: `${file.payable} credit${file.payable === 1 ? '' : 's'}${file.left ? `; ${file.left} left out for bank details that would bounce` : ''}`,
+    })
   }
 
   return (

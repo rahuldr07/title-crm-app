@@ -4,7 +4,6 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Assumption } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { DetailRow, Rows } from '@/shared/ui/DetailList'
 import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -17,37 +16,20 @@ import { fyOfPayMonth } from '@/domain/payroll/fiscalYear'
 import { inr, inr2 } from '@/domain/company/money'
 import { roleName } from '@/domain/auth/permissions'
 import { usePayslipDownloads } from '@/features/hrms/payslips/usePayslipDownloads'
-import { fmtUsDate } from '@/shared/lib/format'
+import { fmtUsDate, ordinal } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { Money, NetPay, Reasons, SPLIT, Total } from './PayslipParts'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { ServerPayslipDetail } from '@/features/hrms/payslips/server/ServerPayslipDetail'
 
-function Row({ label, value, tone }: { label: string; value: number; tone?: 'warn' | 'ok' }) {
-  return <DetailRow label={label} value={<b className={`mono ${tone ?? ''}`}>{inr2(value)}</b>} />
-}
+const Row = ({ label, value, tone }: { label: string; value: number; tone?: 'warn' | 'ok' }) => (
+  <Money label={label} value={inr2(value)} tone={tone} />
+)
 
-function Total({ label, value, tone }: { label: string; value: number; tone?: 'warn' | 'ok' }) {
-  return (
-    <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
-      <b>{label}</b>
-      <b className={`mono ${tone ?? ''}`}>{inr2(value)}</b>
-    </Inline>
-  )
-}
-
-function Why({ head, detail }: { head: string; detail: string }) {
-  return (
-    <div className="rw">
-      <span className="gr">·</span>
-      <span>
-        <b>{head}</b>
-        <div className="sd gr">{detail}</div>
-      </span>
-      <span />
-    </div>
-  )
-}
+const Sum = ({ label, value, tone }: { label: string; value: number; tone?: 'warn' | 'ok' }) => (
+  <Total label={label} value={inr2(value)} tone={tone} />
+)
 
 function SeedPayslipDetail() {
   const { personId } = useParams({ from: '/payslips/$personId' })
@@ -130,6 +112,31 @@ function SeedPayslipDetail() {
   const cfg = payCfgOf(month)
   const y = ytd(person, month)
 
+  const left = (loan: (typeof s.loanDeds)[number]['loan']) => Math.max(0, Math.ceil((loan.amt - loan.paid) / loan.emi))
+  const reasons = [
+    {
+      head: `Basic is ${cfg.basicPct}% of your monthly cost to company`,
+      detail: 'Set by the labour codes, which require basic to be at least half. Everything statutory is calculated from it.',
+    },
+    {
+      head: `Provident fund is ${cfg.pfPct}% of ${cfg.pfOnFullBasic ? 'basic' : `basic, capped at a ${inr(cfg.pfWageCeiling)} wage`}`,
+      detail: `Deducted from you, and matched by the company at ${inr(s.st.epfEr)}.`,
+    },
+    {
+      head: s.esi ? `ESI at ${cfg.esiPct}% applies because gross is under ${inr(cfg.esiGrossLimit)}` : `ESI does not apply — gross is above ${inr(cfg.esiGrossLimit)}`,
+      detail: 'The threshold is statutory, not a company choice.',
+    },
+    ...s.loanDeds.map((d) => ({
+      head: `${inr(d.amount)} recovered against your ${d.loan.kind === 'loan' ? 'loan' : 'advance'}`,
+      detail: `${inr(d.loan.paid)} of ${inr(d.loan.amt)} repaid so far. ${left(d.loan)} instalment${left(d.loan) === 1 ? '' : 's'} left.`,
+    })),
+    ...(s.arr ? [{ head: `Arrears of ${inr(s.arr)} for an earlier month`, detail: 'Taxed in the month it is paid, which is this one.' }] : []),
+    {
+      head: 'Tax is this year’s estimate, spread evenly',
+      detail: 'Computed on the new regime with the standard deduction, then divided by twelve. It moves if your declarations change.',
+    },
+  ]
+
   const facts: [string, string | number][] = [
     ['Name', person.n],
     ['Employee ID', person.id.toUpperCase()],
@@ -161,18 +168,14 @@ function SeedPayslipDetail() {
         <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
           <div>
             <div className="text-h3 font-bold">{tenant.name}</div>
-            <div className="gr text-small">
+            <div className="tf-muted text-small">
               Payslip for {month}
               {run.at ? ` · approved ${fmtUsDate(run.at)}` : ''}
             </div>
           </div>
           <div className="text-right">
-            <div className="gr text-small">
-              Net pay
-            </div>
-            <div className="mono text-display font-bold">
-              {inr(s.net)}
-            </div>
+            <div className="tf-muted text-small">Net pay</div>
+            <div className="font-mono tabular-nums whitespace-nowrap text-display font-bold">{inr(s.net)}</div>
           </div>
         </Inline>
 
@@ -184,7 +187,7 @@ function SeedPayslipDetail() {
           ))}
         </Fields>
 
-        <div className="two mt-4.5">
+        <div className={`${SPLIT} mt-4.5`}>
           <div>
             <Label>Earnings</Label>
             {s.earn.map(([label, v]) => (
@@ -195,17 +198,17 @@ function SeedPayslipDetail() {
                 <span>
                   Reduced for {s.a.lop} unpaid day{s.a.lop === 1 ? '' : 's'} at {inr2(s.perDay)} a day
                 </span>
-                <b className="mono">−{inr2(s.lopAmt)}</b>
+                <b className="font-mono tabular-nums whitespace-nowrap">−{inr2(s.lopAmt)}</b>
               </Inline>
             ) : null}
-            <Total label="Gross earnings" value={s.gross} />
+            <Sum label="Gross earnings" value={s.gross} />
           </div>
           <div>
             <Label>Deductions</Label>
             {s.ded.map(([label, v]) => (
               <Row key={label} label={label} value={v} tone="warn" />
             ))}
-            <Total label="Total deductions" value={s.totalDed} tone="warn" />
+            <Sum label="Total deductions" value={s.totalDed} tone="warn" />
           </div>
         </div>
 
@@ -222,24 +225,12 @@ function SeedPayslipDetail() {
           </Card>
         ) : null}
 
-        <div
-          className="rw rounded-md py-3.5 px-4 mt-4.5"
-          style={{ background: 'var(--oktint)' }}
-        >
-          <span className="ok text-lead">
-            ✓
-          </span>
-          <span>
-            <b className="text-lead">Net pay {inr2(s.net)}</b>
-            <div className="sd">
-              Rupees {words(s.net)} · credited to the account on file on the {cfg.payDay}
-              {cfg.payDay === 1 ? 'st' : 'th'}
-            </div>
-          </span>
-          <span />
-        </div>
+        <NetPay
+          title={`Net pay ${inr2(s.net)}`}
+          words={`Rupees ${words(s.net)} · credited to the account on file on the ${ordinal(cfg.payDay)}`}
+        />
 
-        <div className="two mt-4.5">
+        <div className={`${SPLIT} mt-4.5`}>
           <Card padded className="bg-tint">
             <Label>Paid by the company on top of your salary</Label>
             {s.employer.map(([label, v]) => (
@@ -255,48 +246,13 @@ function SeedPayslipDetail() {
             <Row label="Gross earnings" value={y.gross} />
             <Row label="Deductions" value={y.ded} tone="warn" />
             <Row label="Tax deducted" value={y.tds} tone="warn" />
-            <Total label="Net received" value={y.net} tone="ok" />
+            <Sum label="Net received" value={y.net} tone="ok" />
           </Card>
         </div>
 
-        <div className="lb mt-5">
-          How these figures were arrived at
+        <div className="mt-5">
+          <Reasons rows={reasons} />
         </div>
-        <Rows bare>
-          <Why
-            head={`Basic is ${cfg.basicPct}% of your monthly cost to company`}
-            detail="Set by the labour codes, which require basic to be at least half. Everything statutory is calculated from it."
-          />
-          <Why
-            head={`Provident fund is ${cfg.pfPct}% of ${cfg.pfOnFullBasic ? 'basic' : `basic, capped at a ${inr(cfg.pfWageCeiling)} wage`}`}
-            detail={`Deducted from you, and matched by the company at ${inr(s.st.epfEr)}.`}
-          />
-          <Why
-            head={
-              s.esi
-                ? `ESI at ${cfg.esiPct}% applies because gross is under ${inr(cfg.esiGrossLimit)}`
-                : `ESI does not apply — gross is above ${inr(cfg.esiGrossLimit)}`
-            }
-            detail="The threshold is statutory, not a company choice."
-          />
-          {s.loanDeds.map((d) => (
-            <Why
-              key={d.loan.id}
-              head={`${inr(d.amount)} recovered against your ${d.loan.kind === 'loan' ? 'loan' : 'advance'}`}
-              detail={`${inr(d.loan.paid)} of ${inr(d.loan.amt)} repaid so far. ${Math.max(0, Math.ceil((d.loan.amt - d.loan.paid) / d.loan.emi))} instalment${Math.ceil((d.loan.amt - d.loan.paid) / d.loan.emi) === 1 ? '' : 's'} left.`}
-            />
-          ))}
-          {s.arr ? (
-            <Why
-              head={`Arrears of ${inr(s.arr)} for an earlier month`}
-              detail="Taxed in the month it is paid, which is this one."
-            />
-          ) : null}
-          <Why
-            head="Tax is this year’s estimate, spread evenly"
-            detail="Computed on the new regime with the standard deduction, then divided by twelve. It moves if your declarations change."
-          />
-        </Rows>
 
         <Assumption title="Tax here is illustrative">
           The slabs are the new-regime rates and the arithmetic is right, but a real payroll takes

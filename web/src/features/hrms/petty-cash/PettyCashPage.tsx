@@ -4,7 +4,7 @@ import { Btn } from '@/shared/ui/Button'
 import { focusElement } from '@/shared/ui/focus'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -29,7 +29,6 @@ import { PettyCounts } from './PettyCounts'
 import { PettyLedger } from './PettyLedger'
 import { PettySettings } from './PettySettings'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { cx } from '@/shared/ui/style'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePettyBook } from '@/domain/pettyCash/pettyBook'
 import { ServerPetty } from './server/ServerPetty'
@@ -64,11 +63,11 @@ function PettyCash() {
             const saved = recordEntry(me, entry)
             if (typeof saved === 'string') return saved
             closeModal()
-            toast(
-              `Recorded — balance ${inr(
-                saved.kind === 'credit' ? balance + saved.amt : balance - saved.amt,
-              )}`,
-            )
+            toast({
+              title: 'Entry recorded',
+              rec: saved.what,
+              text: `Balance ${inr(saved.kind === 'credit' ? balance + saved.amt : balance - saved.amt)}`,
+            })
             return null
           }}
         />
@@ -87,9 +86,10 @@ function PettyCash() {
             const refused = recordCount(me, count)
             if (refused) return refused
             closeModal()
-            toast(
-              count.counted === balance ? 'Counted — matches' : 'Counted — difference recorded',
-            )
+            toast({
+              title: count.counted === balance ? 'Count matches the ledger' : 'Count recorded with a difference',
+              rec: fmtDate(count.d),
+            })
             return null
           }}
         />
@@ -101,31 +101,31 @@ function PettyCash() {
       title: 'What the box should hold',
       body: (
         <>
-          <Rows>
-            <Row
-              icon={<span className="ok text-lead">✓</span>}
+          <List>
+            <ListItem
+              icon={<span className="text-ok text-lead">✓</span>}
               title="Put in"
               detail={`${entries.filter((e) => e.kind === 'credit').length} top-ups including the opening float`}
               right={
-                <span className="mono ok">
+                <span className="font-mono tabular-nums text-ok">
                   {inr(total(entries.filter((e) => e.kind === 'credit')))}
                 </span>
               }
             />
-            <Row
-              icon={<span className="bad text-lead">⚑</span>}
+            <ListItem
+              icon={<span className="text-bad text-lead">⚑</span>}
               title="Paid out"
               detail={`${entries.filter((e) => e.kind === 'debit').length} payments`}
               right={
-                <span className="mono bad">
+                <span className="font-mono tabular-nums text-bad">
                   −{inr(total(entries.filter((e) => e.kind === 'debit')))}
                 </span>
               }
             />
-          </Rows>
+          </List>
           <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
             <b>Should be in the box</b>
-            <b className="mono">{inr(balance)}</b>
+            <b className="font-mono tabular-nums">{inr(balance)}</b>
           </Inline>
           <Note margin="14px 0 0">
             <b>Previous + credit − debit = new balance</b>, checked on every single row.{' '}
@@ -158,28 +158,24 @@ function PettyCash() {
       body: (
         <>
           {recent.length ? (
-            <Rows>
+            <List>
               {[...recent]
                 .sort((a, b) => b.d.getTime() - a.d.getTime())
                 .map((e) => {
                   const bad = !e.receipt || e.amt > cfg.limit
                   return (
-                    <Row
+                    <ListItem
                       key={e.id}
-                      icon={
-                        <span className={cx(bad ? 'bad' : 'ok', 'text-lead')}>
-                          {bad ? '⚑' : '✓'}
-                        </span>
-                      }
+                      icon={<span className={`${bad ? 'text-bad' : 'text-ok'} text-lead`}>{bad ? '⚑' : '✓'}</span>}
                       title={e.what}
                       detail={`${fmtDate(e.d)} · ${e.by}${
                         e.receipt ? ` · voucher ${e.ref}` : ' · no voucher'
                       }`}
-                      right={<span className="mono">{inr(e.amt)}</span>}
+                      right={<span className="font-mono tabular-nums">{inr(e.amt)}</span>}
                     />
                   )
                 })}
-            </Rows>
+            </List>
           ) : (
             <Note size="body" margin={0}>
               Nothing has been paid out of the box in the last 30 days.
@@ -199,17 +195,17 @@ function PettyCash() {
       body: (
         <>
           {noReceipt.length ? (
-            <Rows>
+            <List>
               {noReceipt.map((e) => (
-                <Row
+                <ListItem
                   key={e.id}
-                  icon={<span className="bad text-lead">⚑</span>}
+                  icon={<span className="text-bad text-lead">⚑</span>}
                   title={e.what}
                   detail={`${fmtDate(e.d)} · ${e.by}`}
-                  right={<span className="mono bad">{inr(e.amt)}</span>}
+                  right={<span className="font-mono tabular-nums text-bad">{inr(e.amt)}</span>}
                 />
               ))}
-            </Rows>
+            </List>
           ) : (
             <Note size="body" margin={0}>
               Every payment has a voucher against it.
@@ -225,7 +221,7 @@ function PettyCash() {
 
   const exportLedger = () => {
     const out = downloadCSV(csvName('petty-cash'), ledgerCsvRows(ledger))
-    toast(`${out.name} — ${out.rows.length - 1} rows`)
+    toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} rows` })
   }
 
   const rows = [...ledger].reverse()
@@ -251,11 +247,9 @@ function PettyCash() {
       <Kpis>
         <Kpi
           title="In the box, on paper"
-          value={
-            <span className={cx(balance < cfg.float * LOW ? 'warn' : '', 'text-h1')}>
-              {inr(balance)}
-            </span>
-          }
+          value={inr(balance)}
+          valueSize="var(--t-h1)"
+          valueTone={balance < cfg.float * LOW ? 'warn' : undefined}
           tone={balance < cfg.float * LOW ? 'warn' : undefined}
           detail={`float ${inr(cfg.float)}`}
           icon="›"
@@ -264,7 +258,8 @@ function PettyCash() {
         />
         <Kpi
           title="Spent in 30 days"
-          value={<span className="text-h1">{inr(total(recent))}</span>}
+          value={inr(total(recent))}
+          valueSize="var(--t-h1)"
           detail={`${recent.length} payment${recent.length === 1 ? '' : 's'}`}
           icon="›"
           hint="Every payment in the window"
@@ -272,7 +267,8 @@ function PettyCash() {
         />
         <Kpi
           title="Without a receipt"
-          value={<span className={noReceipt.length ? 'bad' : 'ok'}>{noReceipt.length}</span>}
+          value={noReceipt.length}
+          valueTone={noReceipt.length ? 'bad' : 'ok'}
           tone={noReceipt.length ? 'bad' : undefined}
           detail={`${inr(total(noReceipt))} unvouched`}
           icon="›"
@@ -281,11 +277,11 @@ function PettyCash() {
         />
         <Kpi
           title="Last counted"
-          value={<span className="text-h3">{last ? fmtDate(last.d) : 'never'}</span>}
+          value={last ? fmtDate(last.d) : 'never'}
+          valueSize="var(--t-h3)"
           tone={due ? 'warn' : undefined}
-          detail={
-            due ? <span className="warn">a count is due</span> : last ? `by ${last.by}` : undefined
-          }
+          detail={due ? 'a count is due' : last ? `by ${last.by}` : undefined}
+          detailTone={due ? 'warn' : undefined}
           icon="›"
           hint="Every count of the box"
           onClick={focusCounts}
@@ -295,7 +291,6 @@ function PettyCash() {
       {due ? (
         <Banner
           tone="warning"
-         
           title={`Nobody has counted the box for ${last ? daysSince(last.d) : '—'} days`}
           top={16}
           action={<Btn onClick={openCount}>Count it</Btn>}
@@ -308,7 +303,6 @@ function PettyCash() {
       {noReceipt.length ? (
         <Banner
           tone="danger"
-         
           title={`${noReceipt.length} payment${noReceipt.length === 1 ? '' : 's'} with no receipt — ${inr(total(noReceipt))}`}
           top={14}
         >
@@ -320,7 +314,6 @@ function PettyCash() {
       {overLimit.length ? (
         <Banner
           tone="warning"
-         
           title={`${overLimit.length} payment${overLimit.length === 1 ? '' : 's'} above the ${inr(cfg.limit)} cash ceiling`}
           top={14}
         >
@@ -331,7 +324,7 @@ function PettyCash() {
 
       <PettyLedger rows={rows} cfg={cfg} onAdd={addEntry} />
 
-      <div className="two mt-4.5">
+      <div className="mt-4.5 grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
         <PettyCounts counts={counts} entries={entries} panelRef={countsPanel} />
         <PettySettings cfg={cfg} />
       </div>

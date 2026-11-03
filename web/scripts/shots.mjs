@@ -44,6 +44,17 @@ const acts = {
     await page.getByRole('button', { name: /New opening/ }).click()
     await page.getByRole('dialog').waitFor()
   },
+  approve: async (page) => {
+    await page.getByRole('button', { name: 'Lock attendance' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Lock attendance' }).click()
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await page.getByRole('button', { name: 'Approve payroll' }).click()
+    await page.getByRole('dialog').waitFor()
+  },
+  entry: async (page) => {
+    await page.getByRole('button', { name: /Entry/ }).click()
+    await page.getByRole('dialog').waitFor()
+  },
   dryrun: async (page) => {
     await page.getByRole('button', { name: 'Dry run against today' }).click()
     await page.getByRole('dialog').waitFor()
@@ -161,6 +172,41 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['hiring-phone', '/hiring', 420, false],
   ['hiring-560', '/hiring', 560, false],
   ['hiring-561', '/hiring', 561, false],
+  ['payroll', '/payroll', 1440, false],
+  ['payroll-approve', '/payroll', 1440, false, EMAIL, 'approve'],
+  ['payroll-approve-dark', '/payroll', 1440, true, EMAIL, 'approve'],
+  ['payroll-register', '/payroll?tab=Register', 1440, false],
+  ['payroll-cost', '/payroll?tab=Cost+and+statutory', 1440, false],
+  ['payroll-leavers', '/payroll?tab=Leavers', 1440, false],
+  ['payroll-june', '/payroll?m=Jun+2026', 1440, false],
+  ['payroll-dark', '/payroll', 1440, true],
+  ['payroll-phone', '/payroll', 420, false],
+  ['payroll-register-phone', '/payroll?tab=Register', 420, false],
+  ['payslips', '/payslips', 1440, false],
+  ['payslips-one', '/payslips?tab=One+person', 1440, false],
+  ['payslips-dark', '/payslips', 1440, true],
+  ['payslips-phone', '/payslips', 420, false],
+  ['payslip-doc', '/payslips/pd?m=Jul+2026', 1440, false],
+  ['payslip-doc-dark', '/payslips/pd?m=Jul+2026', 1440, true],
+  ['payslip-doc-phone', '/payslips/pd?m=Jul+2026', 420, false],
+  ['mypay', '/mypay', 1440, false, STAFF],
+  ['mypay-dark', '/mypay', 1440, true, STAFF],
+  ['mypay-phone', '/mypay', 420, false, STAFF],
+  ['mypay-doc', '/payslips/us?m=Jun+2026', 1440, false, STAFF],
+  ['petty', '/petty', 1440, false],
+  ['petty-entry', '/petty', 1440, false, EMAIL, 'entry'],
+  ['petty-dark', '/petty', 1440, true],
+  ['petty-phone', '/petty', 420, false],
+  ['loans', '/loans', 1440, false],
+  ['loans-requested', '/loans?pill=requested', 1440, false],
+  ['loans-dark', '/loans', 1440, true],
+  ['loans-phone', '/loans', 420, false],
+  ['loan', '/loans/L1', 1440, false],
+  ['loan-schedule', '/loans/L1?tab=Schedule', 1440, false],
+  ['loan-activity', '/loans/L1?tab=Activity', 1440, false],
+  ['loan-phone', '/loans/L1', 420, false],
+  ['loan-new', '/loans/new', 1440, false],
+  ['loans-staff', '/loans', 1440, false, STAFF],
   ['lead', '/leads/l1', 1440, false],
   ['lead-dark', '/leads/l1', 1440, true],
   ['lead-new', '/leads/new', 1440, false],

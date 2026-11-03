@@ -27,11 +27,11 @@ export function usePayslipDownloads(): PayslipDownloads {
           csvName(payslipFileStem(person, month)),
           payslipRows(person, month, tenant.name),
         )
-        toast(out.name)
+        toast({ title: 'Payslip saved', rec: `${person.n}, ${month}`, text: out.name })
       },
       register: (month: string, list: Payslip[]) => {
         const out = downloadCSV(csvName(registerFileStem(month)), registerRows(list))
-        toast(`${out.name} — ${out.rows.length - 1} people`)
+        toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} people` })
       },
     }),
     [toast, tenant.name],

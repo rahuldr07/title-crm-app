@@ -1,4 +1,6 @@
 import { Refusal } from '@/shared/lib/refusal'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { DECIDED } from '@/domain/loans/loans.map'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -21,13 +23,11 @@ export function useLoanConfirm() {
   const { me } = useSession()
   const { toast } = useUi()
   const ask = useConfirm()
+  const [fault, refuse] = useRefusal()
 
-  return (action: LoanAction, loan: LoanRecord) => {
+  const confirm = (action: LoanAction, loan: LoanRecord) => {
     const result = statusAfter(loan, action, me.id)
-    if (!result.ok) {
-      toast(result.reason)
-      return
-    }
+    if (!refuse(result.ok ? null : result.reason)) return
     const who = whoName(loan.who)
     ask({
       intent: action === 'reject' ? 'loss' : 'check',
@@ -38,13 +38,14 @@ export function useLoanConfirm() {
         ['EMI', inr(loan.emi)],
         ['Outstanding', inr(outstanding(loan))],
       ],
-      confirm: `${VERB[action]} the loan`,
+      confirm: `${VERB[action]} ${who}’s loan`,
       cancel: 'Cancel',
       onConfirm: () => {
         const outcome = decideLoan(me, loan.id, action)
         if (!outcome.ok) throw new Refusal(outcome.reason)
-        toast(`${who} — ${VERB[action].toLowerCase()}d`)
+        toast({ title: `Loan ${DECIDED[action]}`, rec: who })
       },
     })
   }
+  return [confirm, fault] as const
 }

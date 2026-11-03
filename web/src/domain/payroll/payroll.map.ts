@@ -24,6 +24,17 @@ export function monthName(key: string): string {
   return label && y ? `${label} ${y}` : key
 }
 
+const WARNING_TEXT: Record<string, string> = {
+  basic_lifted_to_wage_floor: 'Basic was raised to half the pay for the Labour Code floor.',
+  missing_punches: 'Some days have an unpaired punch and were counted as worked.',
+  no_salary_set: 'No salary is set.',
+  negative_net: 'Deductions are more than the pay, so net pay is below zero.',
+}
+
+const warningText = (code: string): string => WARNING_TEXT[code] ?? 'The server flagged something on this payslip that this screen has no wording for yet.'
+
+export const warningsText = (codes: readonly string[]): string => codes.map(warningText).join(' ')
+
 export const monthKeyOf = (day: string): string => day.slice(0, 7)
 
 export function monthsBack(today: string, count: number): string[] {

@@ -41,7 +41,7 @@ export function RegisterPanel({ run }: { run: WireRun }) {
               raw: (
                 <Inline gap={8}>
                   <Avatar name={x.name} />
-                  <div className="v">{x.name}</div>
+                  <b>{x.name}</b>
                 </Inline>
               ),
               sort: x.name,
@@ -54,7 +54,7 @@ export function RegisterPanel({ run }: { run: WireRun }) {
             dash(x.esi),
             dash(x.tds),
             dash(x.other),
-            { raw: <div className="v mono ok font-[650]">{rupees(x.net)}</div>, sort: num(x.net) },
+            { v: rupees(x.net), mono: true, tone: 'ok', sort: num(x.net) },
           ],
         }))}
         footer={[
@@ -67,7 +67,7 @@ export function RegisterPanel({ run }: { run: WireRun }) {
           rupees(t.esi_employee),
           rupees(t.tds),
           rupees(t.other_deductions),
-          <span className="ok">{rupees(t.net)}</span>,
+          <span className="text-ok">{rupees(t.net)}</span>,
         ]}
         emptyText="Nobody has a salary on record, so there is no one to pay this month. Set a CTC on someone’s staff record and they appear in the register from the next run."
       />

@@ -1,6 +1,7 @@
 import { Assumption } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
+import { List, ListItem } from '@/shared/ui/List'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { companyCost, type PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
@@ -23,7 +24,7 @@ export function CostTab({
   const { me } = useSession()
   const withheld = STATUTORY_FILES.flatMap(([label, , header]) => (exportRefusal(me, header) ? [label] : []))
   return (
-    <div className="two">
+    <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
       <Card padded>
         <Label>What this costs the company</Label>
         {(
@@ -38,7 +39,7 @@ export function CostTab({
         ))}
         <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
           <b>Total cost</b>
-          <b className="mono">{inr(companyCost(totals))}</b>
+          <b className="font-mono tabular-nums">{inr(companyCost(totals))}</b>
         </Inline>
         <Note top={12}>
           Net pay is what lands in accounts; this is what the month actually costs. The difference is
@@ -48,23 +49,18 @@ export function CostTab({
 
       <Card padded>
         <Label>Statutory to remit</Label>
-        {(
-          [
-            ['Provident fund — employee + employer', totals.pf + totals.erpf, 'EPFO, by the 15th'],
-            ['ESI — employee + employer', totals.esi + totals.esiEr, 'ESIC, by the 15th'],
-            ['Professional tax', totals.pt, `${payCfgOf(month).ptState}, monthly`],
-            ['TDS on salary', totals.tds, 'by the 7th of next month'],
-          ] as [string, number, string][]
-        ).map(([label, v, when]) => (
-          <div className="rw py-2 px-0" key={label}>
-            <span className="gr">·</span>
-            <span>
-              <b>{label}</b>
-              <div className="sd gr">{when}</div>
-            </span>
-            <span className="mono">{inr(v)}</span>
-          </div>
-        ))}
+        <List>
+          {(
+            [
+              ['Provident fund — employee + employer', totals.pf + totals.erpf, 'EPFO, by the 15th'],
+              ['ESI — employee + employer', totals.esi + totals.esiEr, 'ESIC, by the 15th'],
+              ['Professional tax', totals.pt, `${payCfgOf(month).ptState}, monthly`],
+              ['TDS on salary', totals.tds, 'by the 7th of next month'],
+            ] as [string, number, string][]
+          ).map(([label, v, when]) => (
+            <ListItem key={label} title={label} detail={when} right={<span className="font-mono tabular-nums">{inr(v)}</span>} />
+          ))}
+        </List>
         <Inline align={false} gap={8} wrap className="mt-3.5">
           {STATUTORY_FILES.map((f) => (
             <Btn
@@ -98,5 +94,5 @@ export function CostTab({
 }
 
 function Line({ label, value }: { label: string; value: string }) {
-  return <DetailRow label={label} value={<b className="mono">{value}</b>} />
+  return <DetailRow label={label} value={<b className="font-mono tabular-nums">{value}</b>} />
 }

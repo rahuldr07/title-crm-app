@@ -2,7 +2,7 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useLoansBook } from '@/domain/loans/loansBook'
 import { ServerLoanDetail } from '@/features/hrms/loans/server/ServerLoanDetail'
 import { useStageName } from '@/domain/company/naming'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -15,9 +15,16 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { LNKIND, LNSTATUS } from '@/data/loans'
 import { whoName, useStaff, findPerson } from '@/domain/people/roster'
 import { inr } from '@/domain/company/money'
-import { fmtDT, labelOf, TZ } from '@/shared/lib/format'
+import { fmtDT, labelOf } from '@/shared/lib/format'
+import { Zone } from '@/shared/ui/Zone'
+import { Fault } from '@/shared/ui/Fault'
+import { eventLabel } from '@/domain/loans/loans.map'
 
-const at = (d: Date) => `${fmtDT(d)} ${TZ}`
+const at = (d: Date) => (
+  <>
+    {fmtDT(d)} <Zone z="IST" />
+  </>
+)
 import { useGo } from '@/shared/hooks/useGo'
 import { activityFor, outstanding, scheduleFor } from '@/domain/loans/loans'
 import { useLoanConfirm } from '@/features/hrms/loans/useLoanConfirm'
@@ -38,7 +45,7 @@ function LoanDetail() {
   const { me, can } = useSession()
   const { loans, payments, events } = useLoans()
   const everyone = useStaff()
-  const confirm = useLoanConfirm()
+  const [confirm, fault] = useLoanConfirm()
 
   const [tab, setTab] = useState<Tab>(isTab(tabParam) ? tabParam : 'Overview')
 
@@ -54,22 +61,13 @@ function LoanDetail() {
   const schedule = scheduleFor(loan, payments)
   const activity = activityFor(loan.id, events, payments)
 
-  const ACTION_LABEL: Record<string, string> = {
-    requested: 'Requested',
-    approved: 'Approved',
-    rejected: 'Rejected',
-    paused: 'Paused',
-    resumed: 'Resumed',
-    closed: 'Closed',
-  }
-
   const timeline: TimelineEntry[] = activity.map((a, i) => ({
     id: `${a.kind}-${i}`,
     when: at(a.at),
     who: a.kind === 'event' ? whoName(a.event!.by) : `Payroll — ${a.payment!.mn}`,
     what:
       a.kind === 'event'
-        ? `${ACTION_LABEL[a.event!.action]}${a.event!.note ? ` — ${a.event!.note}` : ''}`
+        ? `${eventLabel(a.event!.action)}${a.event!.note ? ` — ${a.event!.note}` : ''}`
         : `${inr(a.payment!.amt)} recovered`,
   }))
 
@@ -98,6 +96,7 @@ function LoanDetail() {
         actions={actions}
       />
 
+      <Fault text={fault} />
       <Tabs
         tabs={[...TABS]}
         value={tab}
@@ -119,12 +118,9 @@ function LoanDetail() {
                 ['Balance', inr(outstanding(loan))],
                 ['Requested', at(loan.reqAt)],
                 ...(loan.decidedBy
-                  ? ([['Decided by', `${whoName(loan.decidedBy)} · ${loan.decidedAt ? at(loan.decidedAt) : '—'}`]] as [
-                      string,
-                      string,
-                    ][])
+                  ? ([['Decided by', <>{whoName(loan.decidedBy)} · {loan.decidedAt ? at(loan.decidedAt) : '—'}</>]] as [string, ReactNode][])
                   : []),
-                ...(loan.takenOn ? ([['Disbursed', at(loan.takenOn)]] as [string, string][]) : []),
+                ...(loan.takenOn ? ([['Disbursed', at(loan.takenOn)]] as [string, ReactNode][]) : []),
                 ['Purpose', loan.note],
               ]}
             />

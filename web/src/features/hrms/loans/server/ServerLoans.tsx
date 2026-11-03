@@ -10,10 +10,12 @@ import { Textarea } from '@/shared/ui/Controls'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { useGo } from '@/shared/hooks/useGo'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { inr2 } from '@/domain/company/money'
 import { loanRefusal, useLoansBook } from '@/domain/loans/loansBook'
 import { useLoanWrites, useLoanWritesPending } from '@/domain/loans/useLoansServer'
-import { KIND_LABEL, MOVE_LABEL, money, movesFor, STATUS_LABEL, totalOutstanding } from '@/domain/loans/loans.map'
+import { DECIDED, KIND_LABEL, MOVE_LABEL, money, movesFor, STATUS_LABEL, totalOutstanding } from '@/domain/loans/loans.map'
 import type { LoanMove, WireLoan } from '@/domain/loans/loans.api'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
@@ -47,12 +49,14 @@ function Why({ title, onSend, onCancel }: { title: string; onSend: (note: string
 export function useLoanMover() {
   const writes = useLoanWrites()
   const { openModal, closeModal, toast } = useUi()
+  const [fault, refuse] = useRefusal()
   const run = async (loan: WireLoan, move: LoanMove, note?: string): Promise<string | null> => {
     const out = await writes.move(loan.id, move, note)
-    if (!out.error) toast(`${MOVE_LABEL[move]} done`)
+    if (!out.error) toast({ title: `${KIND_LABEL[loan.kind]} ${DECIDED[move]}`, rec: loan.staff_name })
     return out.error
   }
-  return (loan: WireLoan, move: LoanMove) => {
+  const start = (loan: WireLoan, move: LoanMove) => {
+    refuse(null)
     if (move === 'reject' || move === 'cancel') {
       openModal({
         title: `${MOVE_LABEL[move]} this ${KIND_LABEL[loan.kind].toLowerCase()}?`,
@@ -70,15 +74,16 @@ export function useLoanMover() {
       })
       return
     }
-    void run(loan, move).then((e) => e && toast(e))
+    void run(loan, move).then((e) => void refuse(e))
   }
+  return [start, fault] as const
 }
 
 export function ServerLoans() {
   const go = useGo()
   const book = useLoansBook()
   const busy = useLoanWritesPending()
-  const move = useLoanMover()
+  const [move, fault] = useLoanMover()
   const openAmount = totalOutstanding(book.loans)
   const waiting = book.loans.filter((l) => l.status === 'requested')
   const refusal = loanRefusal(book, 'Asking for a loan', 'request')
@@ -136,6 +141,7 @@ export function ServerLoans() {
           {book.unread.join(', ')}. Reload to try again.
         </Banner>
       ) : null}
+      <Fault text={fault} />
       <Kpis>
         <Kpi title="Outstanding" value={inr2(openAmount)} detail={`${book.loans.filter((l) => l.status === 'active' || l.status === 'paused').length} open`} />
         <Kpi title="Waiting" value={waiting.length} detail={book.caps.approve ? 'for a decision' : 'for a decision by an approver'} />

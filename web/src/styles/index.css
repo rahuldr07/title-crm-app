@@ -278,8 +278,7 @@ h2.sec,
 
 .cell .s,
 .pill .n,
-.rw .sd,
-.step .sn {
+.rw .sd {
   font-size: var(--t-label);
 }
 
@@ -287,7 +286,6 @@ h2.sec,
 .pchip .n,
 .cell .v.mono,
 .pill,
-.step .sd2,
 .stepn {
   font-size: var(--t-small);
 }
@@ -1396,20 +1394,6 @@ body.dark .chat-unread {
   to { opacity: 1; }
 }
 
-.step .sn {
-  background: var(--rail);
-  color: var(--foreground);
-}
-.step.done .sn {
-  background: var(--ok);
-  color: #fff;
-}
-.step.now .sn {
-  background: var(--brand);
-  color: #fff;
-}
-body.dark .step.done .sn,
-body.dark .step.now .sn,
 body.dark .stepn .sn.now {
   color: var(--bg);
 }

@@ -4,10 +4,10 @@ import { Chip } from '@/shared/ui/Chip'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { settlement } from '@/domain/payroll/settlement'
 import { inr } from '@/domain/company/money'
-import { fmtDate, fmtUsDate, initials } from '@/shared/lib/format'
+import { fmtDate, fmtUsDate } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { Press } from '@/shared/ui/Button'
+import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
 
 export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
@@ -15,32 +15,25 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
   const f = settlement(p, p.leaving)
   return (
     <Card padded bottom={14}>
-      <div className="ch border-none pt-0 pb-3 px-0">
+      <Inline align={false} justify="space-between" gap={12} wrap className="pb-3">
         <Inline gap={12}>
-          <Press
-            className="ava w-8.5 h-8.5 text-body"
-            onClick={onOpen}
-          >
-            {initials(p.n)}
-          </Press>
+          <Avatar name={p.n} title={`Open ${p.n}`} onClick={onOpen} />
           <div>
             <b className="text-lead">{p.n}</b>
-            <div className="gr text-small">
+            <div className="tf-muted text-small">
               {p.dep.map(stageName).join(', ')} · joined {p.doj ? fmtUsDate(p.doj) : '—'} · last day{' '}
               {p.leaving ? fmtDate(p.leaving) : '—'}
             </div>
           </div>
         </Inline>
-        <div className="r">
-          <Chip kind="r">Full and final</Chip>
-        </div>
-      </div>
+        <Chip kind="r">Full and final</Chip>
+      </Inline>
       {f.lines.map(([label, v]) => (
         <DetailRow
           key={label}
           label={label}
           value={
-            <b className={`mono ${v < 0 ? 'warn' : ''}`}>
+            <b className={`font-mono tabular-nums ${v < 0 ? 'text-warn' : ''}`}>
               {v < 0 ? '−' : ''}
               {inr(Math.abs(v))}
             </b>
@@ -49,7 +42,7 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
       ))}
       <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
         <b>Payable</b>
-        <b className="mono ok">{inr(f.total)}</b>
+        <b className="font-mono tabular-nums text-ok">{inr(f.total)}</b>
       </Inline>
       {f.yrs === null ? (
         <Banner tone="danger" className="mt-3"><b>No joining date, so gratuity cannot be worked out.</b> It is not zero — it is unknown,

@@ -6,7 +6,7 @@ import { Btn, Pill } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { focusElement } from '@/shared/ui/focus'
 import { useUi } from '@/shared/ui/UiProvider'
 import { PAYMONTHS } from '@/data/hrms'
@@ -52,23 +52,21 @@ export function ThisMonthTab({
       title: `What was credited — ${month}`,
       body: (
         <>
-          <Rows>
-            <Row
-              icon={<span className="gr text-lead">·</span>}
+          <List>
+            <ListItem
               title="Gross earnings"
               detail="before anything is taken off"
-              right={<span className="mono">{inr(totals.gross)}</span>}
+              right={<span className="font-mono tabular-nums">{inr(totals.gross)}</span>}
             />
-            <Row
-              icon={<span className="bad text-lead">⚑</span>}
+            <ListItem
               title="Less deductions"
               detail="PF, PT, ESI and tax"
-              right={<span className="mono bad">−{inr(totals.ded)}</span>}
+              right={<span className="font-mono tabular-nums text-bad">−{inr(totals.ded)}</span>}
             />
-          </Rows>
+          </List>
           <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
             <b>Credited to {totals.list.length} accounts</b>
-            <b className="mono ok">{inr(totals.net)}</b>
+            <b className="font-mono tabular-nums text-ok">{inr(totals.net)}</b>
           </Inline>
           <Note margin="14px 0 0">
             The same figures the payroll register was approved on. A payslip is not recomputed when
@@ -133,11 +131,9 @@ export function ThisMonthTab({
             />
             <Kpi
               title="Total net"
-              value={
-                <span className="ok text-h1">
-                  {inr(totals.net)}
-                </span>
-              }
+              value={inr(totals.net)}
+              valueTone="ok"
+              valueSize="var(--t-h1)"
               detail="as credited"
               icon="›"
               hint="Gross less deductions"
@@ -145,7 +141,8 @@ export function ThisMonthTab({
             />
             <Kpi
               title="With a deduction for unpaid days"
-              value={<span className={totals.lop.length ? 'warn' : 'ok'}>{totals.lop.length}</span>}
+              value={totals.lop.length}
+              valueTone={totals.lop.length ? 'warn' : 'ok'}
               tone={totals.lop.length ? 'warn' : undefined}
               detail="the ones people query"
               icon="›"
@@ -157,7 +154,8 @@ export function ThisMonthTab({
             />
             <Kpi
               title="Approved by"
-              value={<span className="text-h3">{(run.by ?? '—').split(' ')[0]}</span>}
+              value={(run.by ?? '—').split(' ')[0]}
+              valueSize="var(--t-h3)"
               detail={run.at ? fmtUsDate(run.at) : ''}
               icon="›"
               hint="Open the run it was approved on"
@@ -195,7 +193,7 @@ export function ThisMonthTab({
                     raw: (
                       <Inline gap={8}>
                         <Avatar name={x.p.n} />
-                        <div className="v">{x.p.n}</div>
+                        <b>{x.p.n}</b>
                       </Inline>
                     ),
                     sort: x.p.n,
@@ -208,7 +206,7 @@ export function ThisMonthTab({
                     s: x.unpaid ? `${x.unpaid} unpaid` : null,
                   },
                   { v: inr(x.totalDed), mono: true, tone: 'warn', sort: x.totalDed },
-                  { raw: <div className="v mono ok font-[650]">{inr(x.net)}</div>, sort: x.net },
+                  { v: inr(x.net), mono: true, tone: 'ok', sort: x.net },
                   {
                     raw: (
                       <Btn

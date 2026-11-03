@@ -1,19 +1,18 @@
-import { Btn, Press } from '@/shared/ui/Button'
+import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
+import { Track } from '@/shared/ui/Track'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { RUNSTEPS } from '@/data/hrms'
 import { deductionParts, nextRunAction, type PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
 import type { RunRecord } from '@/domain/payroll/payruns'
+import { runSteps } from '@/features/hrms/payroll/runSteps'
+import type { PayrollTab } from '@/features/hrms/payroll/payrollView'
 import { bankProblem } from '@/shared/lib/forms'
 import type { Person } from '@/data/types'
-import { Inline, Note } from '@/shared/ui/Layout'
-import { cx } from '@/shared/ui/style'
+import { Note } from '@/shared/ui/Layout'
 import { Banner } from '@/shared/ui/Banner'
-
-export type PayrollTab = 'The run' | 'Register' | 'Cost and statutory' | 'Leavers'
 
 export function RunTab({
   month,
@@ -63,40 +62,7 @@ export function RunTab({
 
       <Card padded top={16}>
         <Label>The month, step by step</Label>
-        <Inline align={false} gap={0} wrap className="mt-3">
-          {RUNSTEPS.map((s, i) => {
-            const done = i < step
-            const nowAt = i === step
-            return (
-              <Press
-                key={s[0]}
-                className={`step ${done ? 'done' : nowAt ? 'now' : ''}`}
-                label={`${s[0]}, ${done ? 'done' : nowAt ? 'the current step' : 'not yet'} — ${s[1]}`}
-                title={
-                  done
-                    ? `Open what ${s[0].toLowerCase()} produced`
-                    : nowAt
-                      ? `What ${s[0].toLowerCase()} needs`
-                      : 'Not yet — what has to happen first'
-                }
-                onClick={() => {
-                  if (i <= 1) setTab('Register')
-                  else if (i === 2) setTab('The run')
-                  else if (action) advance()
-                  else setTab('Register')
-                }}
-              >
-                <span className="sh">
-                  <span className="sn">{done ? '✓' : i + 1}</span>
-                  <b className="text-body" style={{ color: done || nowAt ? 'var(--foreground)' : 'var(--gr)' }}>
-                    {s[0]}
-                  </b>
-                </span>
-                <span className="gr sd2">{s[1]}</span>
-              </Press>
-            )
-          })}
-        </Inline>
+        <Track label="Steps of the pay run" steps={runSteps(step)} />
       </Card>
 
       <Kpis style={{ marginTop: 16 }}>
@@ -104,13 +70,8 @@ export function RunTab({
           title="On the payroll"
           value={totals.list.length}
           tone={blockers ? 'bad' : undefined}
-          detail={
-            blockers ? (
-              <span className="bad">{blockers} cannot be paid yet</span>
-            ) : (
-              'all payable'
-            )
-          }
+          detail={blockers ? `${blockers} cannot be paid yet` : 'all payable'}
+          detailTone={blockers ? 'bad' : undefined}
           onClick={() => setTab('Register')}
         />
         <Kpi
@@ -121,7 +82,8 @@ export function RunTab({
         />
         <Kpi
           title="Deductions"
-          value={<span className="warn">{inr(totals.ded)}</span>}
+          value={inr(totals.ded)}
+          valueTone="warn"
           detail={deductionParts(totals)
             .map(([k, v]) => `${k} ${inr(v)}`)
             .join(' · ')}
@@ -129,7 +91,8 @@ export function RunTab({
         />
         <Kpi
           title="Net payable"
-          value={<span className="ok">{inr(totals.net)}</span>}
+          value={inr(totals.net)}
+          valueTone="ok"
           detail={`to ${totals.list.length} bank accounts`}
           onClick={() => setTab('Register')}
         />
@@ -139,7 +102,7 @@ export function RunTab({
         <>
           <SectionHead>Check these before approving — {checks}</SectionHead>
           <Card>
-            <Rows bare>
+            <List bare>
               {noBank.map((p) => (
                 <Check
                   key={`bank-${p.id}`}
@@ -178,7 +141,7 @@ export function RunTab({
                   onAction={() => openPayslip(x.p.id)}
                 />
               ))}
-            </Rows>
+            </List>
           </Card>
         </>
       ) : (
@@ -207,19 +170,16 @@ function Check({
   onAction: () => void
 }) {
   return (
-    <div className="rw">
-      <span className={cx(bad ? 'bad' : 'warn', 'text-lead')}>
-        {bad ? '⚑' : '◷'}
-      </span>
-      <span>
-        <b>{title}</b>
-        <div className="sd">{detail}</div>
-      </span>
-      <span>
+    <ListItem
+      wrap
+      icon={<span className={`${bad ? 'text-bad' : 'text-warn'} text-lead`}>{bad ? '⚑' : '◷'}</span>}
+      title={title}
+      detail={detail}
+      right={
         <Btn variant="outline" size="sm" onClick={onAction}>
           {action}
         </Btn>
-      </span>
-    </div>
+      }
+    />
   )
 }

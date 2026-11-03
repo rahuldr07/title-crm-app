@@ -4,34 +4,25 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { DetailRow, Rows } from '@/shared/ui/DetailList'
 import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
-import { dayFacts, monthName, rupees, whyFigures } from '@/domain/payroll/payroll.map'
+import { dayFacts, monthName, rupees, warningsText, whyFigures } from '@/domain/payroll/payroll.map'
 import { useMyPayslip, useRunPayslip } from '@/domain/payroll/usePayrollServer'
 import type { WireLine } from '@/domain/payroll/payroll.api'
 import { downloadPayslip } from './downloads'
+import { Money, NetPay, Reasons, SPLIT, Total } from '@/features/hrms/payslips/detail/PayslipParts'
 
-function Money({ label, value, tone }: { label: string; value: string; tone?: 'warn' | 'ok' }) {
-  return <DetailRow label={label} value={<b className={`mono ${tone ?? ''}`}>{rupees(value)}</b>} />
-}
+const Pay = ({ label, value, tone }: { label: string; value: string; tone?: 'warn' | 'ok' }) => <Money label={label} value={rupees(value)} tone={tone} />
 
-function Total({ label, value, tone }: { label: string; value: string; tone?: 'warn' | 'ok' }) {
-  return (
-    <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
-      <b>{label}</b>
-      <b className={`mono ${tone ?? ''}`}>{rupees(value)}</b>
-    </Inline>
-  )
-}
+const Sum = ({ label, value, tone }: { label: string; value: string; tone?: 'warn' | 'ok' }) => <Total label={label} value={rupees(value)} tone={tone} />
 
 const Lines = ({ list, tone }: { list: readonly WireLine[]; tone?: 'warn' | 'ok' }) => (
   <>
     {list.map((l, i) => (
-      <Money key={`${l.code}-${i}`} label={l.label} value={l.amount} {...(tone ? { tone } : {})} />
+      <Pay key={`${l.code}-${i}`} label={l.label} value={l.amount} {...(tone ? { tone } : {})} />
     ))}
   </>
 )
@@ -86,7 +77,7 @@ export function ServerPayslipDetail() {
         actions={
           <>
             <Btn onClick={() => window.print()}>Print or save as PDF</Btn>
-            <Btn variant="outline" onClick={() => toast(downloadPayslip(p, tenant.name))}>
+            <Btn variant="outline" onClick={() => toast({ title: 'Payslip saved', rec: `${p.name}, ${monthName(p.month)}`, text: downloadPayslip(p, tenant.name) })}>
               Download CSV
             </Btn>
           </>
@@ -99,7 +90,7 @@ export function ServerPayslipDetail() {
       ) : null}
       {p.warnings.length ? (
         <Banner tone="danger" title="Worth a look">
-          {p.warnings.join(' ')}
+          {warningsText(p.warnings)}
         </Banner>
       ) : null}
 
@@ -107,11 +98,11 @@ export function ServerPayslipDetail() {
         <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
           <div>
             <div className="text-h3 font-bold">{tenant.name}</div>
-            <div className="gr text-small">Payslip for {monthName(p.month)}</div>
+            <div className="tf-muted text-small">Payslip for {monthName(p.month)}</div>
           </div>
           <div className="text-right">
-            <div className="gr text-small">Net pay</div>
-            <div className="mono text-display font-bold">{rupees(p.net)}</div>
+            <div className="tf-muted text-small">Net pay</div>
+            <div className="font-mono tabular-nums whitespace-nowrap text-display font-bold">{rupees(p.net)}</div>
           </div>
         </Inline>
 
@@ -123,17 +114,17 @@ export function ServerPayslipDetail() {
           ))}
         </Fields>
 
-        <div className="two mt-4.5">
+        <div className={`${SPLIT} mt-4.5`}>
           <div>
             <Label>Earnings</Label>
             <Lines list={p.earnings} />
             {lop > 0 ? <Note top={6}>Reduced for {lop} unpaid day{lop === 1 ? '' : 's'}.</Note> : null}
-            <Total label="Gross earnings" value={p.gross} />
+            <Sum label="Gross earnings" value={p.gross} />
           </div>
           <div>
             <Label>Deductions</Label>
             <Lines list={p.deductions} tone="warn" />
-            <Total label="Total deductions" value={p.total_deductions} tone="warn" />
+            <Sum label="Total deductions" value={p.total_deductions} tone="warn" />
           </div>
         </div>
 
@@ -145,16 +136,9 @@ export function ServerPayslipDetail() {
           </Card>
         ) : null}
 
-        <div className="rw rounded-md py-3.5 px-4 mt-4.5" style={{ background: 'var(--oktint)' }}>
-          <span className="ok text-lead">✓</span>
-          <span>
-            <b className="text-lead">Net pay {rupees(p.net)}</b>
-            <div className="sd">{p.net_in_words}</div>
-          </span>
-          <span />
-        </div>
+        <NetPay title={`Net pay ${rupees(p.net)}`} words={p.net_in_words} />
 
-        <div className="two mt-4.5">
+        <div className={`${SPLIT} mt-4.5`}>
           <Card padded className="bg-tint">
             <Label>Paid by the company on top of your salary</Label>
             <Lines list={p.employer} />
@@ -162,26 +146,16 @@ export function ServerPayslipDetail() {
           </Card>
           <Card padded className="bg-tint">
             <Label>Year to date — {p.year_to_date.months} month{p.year_to_date.months === 1 ? '' : 's'}</Label>
-            <Money label="Gross earnings" value={p.year_to_date.gross} />
-            <Money label="Deductions" value={p.year_to_date.deductions} tone="warn" />
-            <Money label="Tax deducted" value={p.year_to_date.tds} tone="warn" />
-            <Total label="Net received" value={p.year_to_date.net} tone="ok" />
+            <Pay label="Gross earnings" value={p.year_to_date.gross} />
+            <Pay label="Deductions" value={p.year_to_date.deductions} tone="warn" />
+            <Pay label="Tax deducted" value={p.year_to_date.tds} tone="warn" />
+            <Sum label="Net received" value={p.year_to_date.net} tone="ok" />
           </Card>
         </div>
 
-        <div className="lb mt-5">How these figures were arrived at</div>
-        <Rows bare>
-          {why.map((w) => (
-            <div className="rw" key={w.head}>
-              <span className="gr">·</span>
-              <span>
-                <b>{w.head}</b>
-                <div className="sd gr">{w.detail}</div>
-              </span>
-              <span />
-            </div>
-          ))}
-        </Rows>
+        <div className="mt-5">
+          <Reasons rows={why} />
+        </div>
 
         <Assumption title="Tax here follows the rates on file">
           The server works tax out from the rate tables your company has confirmed. <b>Confirm the numbers with whoever files your returns before anyone is paid on them.</b>

@@ -37,7 +37,7 @@ export function ServerNewLoan() {
     if (p && !p.allowed) return setFault(p.problems[0]?.detail || 'The server will not take this request as it stands.')
     const out = await writes.request({ ...termsBody(kind, amount, emi), note: note.trim() })
     if (out.error || !out.value) return setFault(out.error ?? 'The server did not confirm the request.')
-    toast(`${KIND_LABEL[kind]} request sent`)
+    toast({ title: 'Request sent', rec: KIND_LABEL[kind], text: 'It goes to whoever decides it.' })
     go({ to: '/loans/$loanId', params: { loanId: out.value.id } })
   }
 
@@ -58,7 +58,7 @@ export function ServerNewLoan() {
           void send()
         }}
       >
-        <div className="two">
+        <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
           <div>
             <Card padded>
               <Label>What you need</Label>
@@ -81,11 +81,11 @@ export function ServerNewLoan() {
           </div>
           <aside>
             <Card padded>
-              <div className="lb">Your limit</div>
+              <Label>Your limit</Label>
               {p ? (
                 <div className="grid gap-2 mt-2.5 text-small">
-                  <div>Monthly pay: <b className="mono">{inr2(money(p.limit.monthly_pay))}</b></div>
-                  <div>Most the server allows: <b className="mono">{inr2(money(p.limit.limit))}</b></div>
+                  <div>Monthly pay: <b className="font-mono tabular-nums">{inr2(money(p.limit.monthly_pay))}</b></div>
+                  <div>Most the server allows: <b className="font-mono tabular-nums">{inr2(money(p.limit.limit))}</b></div>
                   <div>{p.months} instalment{p.months === 1 ? '' : 's'}, perquisite {inr2(money(p.perquisite_total))}</div>
                   {!p.limit.annual_ctc_known ? <div>No salary is on record yet, so the limit cannot be worked out.</div> : null}
                 </div>

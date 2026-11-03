@@ -1,8 +1,10 @@
 import { useStageName } from '@/domain/company/naming'
 import { useMemo, useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn, Pill } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
+import { Card, Label } from '@/shared/ui/Card'
+import { Fault } from '@/shared/ui/Fault'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
@@ -46,7 +48,9 @@ function Loans() {
   const { toast } = useUi()
   const { loans, payments } = useLoans()
 
-  const [tab, setTab] = useState<LoanStatus | 'all'>('all')
+  const { pill } = useSearch({ from: '/loans' })
+  const tab: LoanStatus | 'all' = TABS.find(([key]) => key === pill)?.[0] ?? 'all'
+  const setTab = (key: LoanStatus | 'all') => go({ to: '/loans', search: key === 'all' ? {} : { pill: key }, replace: true })
   const [q, setQ] = useState('')
 
   const canAll = can('pricing')
@@ -98,10 +102,10 @@ function Loans() {
         fmtDate(l.reqAt),
       ]),
     ])
-    toast(`${out.name} — ${out.rows.length - 1} rows`)
+    toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} rows` })
   }
 
-  const confirm = useLoanConfirm()
+  const [confirm, fault] = useLoanConfirm()
 
   return (
     <>
@@ -132,8 +136,8 @@ function Loans() {
         />
       </Kpis>
 
-      <div className="brkout mt-4">
-        <div>
+      <div className="mt-4">
+        <Fault text={fault} />
           <FilterBar search={{ label: 'Search by person', value: q, onChange: setQ }} facets={<>
             {TABS.map(([key, label]) => (
               <Pill
@@ -172,8 +176,8 @@ function Loans() {
                       <Inline gap={8}>
                         <Avatar name={person?.n ?? whoName(l.who)} />
                         <div>
-                          <div className="v">{person?.n ?? whoName(l.who)}</div>
-                          {person?.dep.length ? <div className="s">{stageName(person.dep[0] ?? '')}</div> : null}
+                          <b>{person?.n ?? whoName(l.who)}</b>
+                          {person?.dep.length ? <div className="tf-cell-sub">{stageName(person.dep[0] ?? '')}</div> : null}
                         </div>
                       </Inline>
                     ),
@@ -220,13 +224,12 @@ function Loans() {
               }
             />
           </Card>
-        </div>
       </div>
 
       {canAll ? (
-        <Inline className="brkout mt-4" align="start" wrap gap={16}>
+        <Inline className="mt-4" align="start" wrap gap={16}>
           <Card padded className="flex-[1_1_280px]">
-            <div className="lb">Payroll — {previewMonth} preview</div>
+            <Label>Payroll — {previewMonth} preview</Label>
             <Note top={4}>
               Deduction line-items this module will inject
             </Note>
@@ -237,7 +240,7 @@ function Loans() {
                     <span>
                       {whoName(d.loan.who)} · {d.loan.kind === 'loan' ? 'EMI' : 'advance recovery'}
                     </span>
-                    <span className="mono">{inr(d.amount)}</span>
+                    <span className="font-mono tabular-nums">{inr(d.amount)}</span>
                   </Inline>
                 ))}
               </div>
@@ -251,7 +254,7 @@ function Loans() {
           </Card>
 
           <Card padded className="flex-[1_1_280px]">
-            <div className="lb">Policy limits</div>
+            <Label>Policy limits</Label>
             <div className="grid gap-2 mt-2.5 text-small">
               <Inline align={false} justify="space-between">
                 <span>Advance</span>

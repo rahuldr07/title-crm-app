@@ -13,6 +13,7 @@ describe('filterSummary', () => {
     expect(filterSummary(1, 1, 'open orders', ['in Search'])).toBe('Showing 1 of 1 open order in Search.')
     expect(filterSummary(1, 1, 'people', [])).toBe('Showing 1 of 1 person.')
     expect(filterSummary(1, 1, 'counties', [])).toBe('Showing 1 of 1 county.')
+    expect(filterSummary(1, 1, 'counts', [])).toBe('Showing 1 of 1 count.')
     expect(filterSummary(1, 1, 'things', [])).toBe('Showing 1 of 1 things.')
     expect(filterSummary(1, 4, 'stages', [])).toBe('Showing 1 of 4 stages.')
   })

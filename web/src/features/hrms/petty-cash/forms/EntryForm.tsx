@@ -77,19 +77,13 @@ export function EntryForm({
         </Field>
       </Fields>
 
-      <div
-        className="rw bg-tint rounded-md py-3 px-3.5 mt-1.5"
-      >
-        <span className="gr">=</span>
-        <span>
-          <b>
-            {inr(balance)} {kind === 'credit' ? '+' : '−'} {inr(amt)} = {inr(after)}
-          </b>
-          <div className="sd gr">
-            The balance after this entry. Worked out here so it is never carried in anyone’s head.
-          </div>
-        </span>
-        <span />
+      <div className="mt-1.5 rounded-md bg-tint px-3.5 py-3">
+        <b className="font-mono tabular-nums">
+          {inr(balance)} {kind === 'credit' ? '+' : '−'} {inr(amt)} = {inr(after)}
+        </b>
+        <div className="tf-muted text-small">
+          The balance after this entry. Worked out here so it is never carried in anyone’s head.
+        </div>
       </div>
 
       {after < 0 ? (

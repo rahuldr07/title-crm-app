@@ -14,6 +14,7 @@ import {
   settlementBody,
   settlementProblem,
   signedRupees,
+  warningsText,
   whyFigures,
 } from '@/domain/payroll/payroll.map'
 import { NO_PAYROLL_CAPS, payrollRefusal } from '@/domain/payroll/payrollBook'
@@ -124,5 +125,14 @@ describe('payroll refusals', () => {
     expect(payrollRefusal({ caps, unread: [] }, 'Approving', 'approve')).toContain('payroll.approve')
     expect(payrollRefusal({ caps: { ...caps, approve: true }, unread: [] }, 'Approving', 'approve')).toBeNull()
     expect(payrollRefusal({ caps: { ...caps, manage: true }, unread: ['runs'] }, 'Editing', 'manage', 'runs')).toMatch(/could not be read/)
+  })
+})
+
+describe('payslip warnings', () => {
+  it('say what the server meant and never print a code', () => {
+    expect(warningsText(['missing_punches', 'negative_net'])).toBe(
+      'Some days have an unpaired punch and were counted as worked. Deductions are more than the pay, so net pay is below zero.',
+    )
+    expect(warningsText(['something_new'])).not.toContain('something_new')
   })
 })

@@ -66,7 +66,7 @@ export function Kpi({
   valueTone?: 'ok' | 'warn' | 'bad' | undefined
   valueSize?: number | string
   detail?: ReactNode
-  detailTone?: 'ok' | 'warn' | 'bad'
+  detailTone?: 'ok' | 'warn' | 'bad' | undefined
   tone?: 'warn' | 'bad' | 'ok' | undefined
   icon?: KpiIcon | (string & {})
   hint?: string

@@ -10,6 +10,7 @@ import { DetailRow } from '@/shared/ui/DetailList'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { useStaff } from '@/domain/people/roster'
 import { payrollRefusal, usePayrollBook } from '@/domain/payroll/payrollBook'
 import { gratuityNote, num, settlementBody, settlementProblem, settlementStatus, signedRupees, type EntryInput } from '@/domain/payroll/payroll.map'
@@ -45,11 +46,11 @@ function Lines({ s }: { s: WireSettlement }) {
   return (
     <>
       {s.lines.map((l, i) => (
-        <DetailRow key={`${l.code}-${i}`} label={l.label} value={<b className={`mono ${num(l.amount) < 0 ? 'warn' : ''}`}>{signedRupees(l.amount)}</b>} />
+        <DetailRow key={`${l.code}-${i}`} label={l.label} value={<b className={`font-mono tabular-nums ${num(l.amount) < 0 ? 'text-warn' : ''}`}>{signedRupees(l.amount)}</b>} />
       ))}
       <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
         <b>Payable</b>
-        <b className="mono ok">{signedRupees(s.net)}</b>
+        <b className="font-mono tabular-nums text-ok">{signedRupees(s.net)}</b>
       </Inline>
       <Note top={10}>{gratuityNote(s.gratuity)}</Note>
       {s.salary_in_run ? <Note top={6}>This month’s salary is already in a pay run, so it is not counted again here.</Note> : null}
@@ -57,7 +58,7 @@ function Lines({ s }: { s: WireSettlement }) {
   )
 }
 
-function NewSettlement({ onDone, onCancel }: { onDone: (m: string) => void; onCancel: () => void }) {
+function NewSettlement({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const staff = useStaff()
   const writes = usePayrollWrites()
   const leaving = staff.filter((p) => p.srv && p.srv.status !== 'active')
@@ -74,7 +75,7 @@ function NewSettlement({ onDone, onCancel }: { onDone: (m: string) => void; onCa
     if (bad) return setFault(bad)
     const out = await writes.settle(settlementBody(input))
     if (out.error) return setFault(out.error)
-    onDone('Settlement saved as a draft')
+    onDone()
   }
   return (
     <form
@@ -137,15 +138,12 @@ function NewSettlement({ onDone, onCancel }: { onDone: (m: string) => void; onCa
   )
 }
 
-function PayForm({ id, onDone, onCancel }: { id: string; onDone: (m: string) => void; onCancel: () => void }) {
-  const writes = usePayrollWrites()
-  const [day, setDay] = useState(istDay(wallNow()))
-  const [fault, setFault] = useState<string | null>(null)
+function PayForm({ day0, fault0, onPay, onCancel }: { day0: string; fault0: string | null; onPay: (day: string) => Promise<void>; onCancel: () => void }) {
+  const [day, setDay] = useState(day0)
+  const [fault, setFault] = useState<string | null>(fault0)
   const send = async () => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return setFault('Choose the day it was paid.')
-    const out = await writes.paySettlement(id, day)
-    if (out.error) return setFault(out.error)
-    onDone('Settlement marked paid')
+    await onPay(day)
   }
   return (
     <form
@@ -155,13 +153,7 @@ function PayForm({ id, onDone, onCancel }: { id: string; onDone: (m: string) => 
         void send()
       }}
     >
-      {fault ? (
-        <div role="alert">
-          <Banner tone="danger" margin="0 0 12px">
-            {fault}
-          </Banner>
-        </div>
-      ) : null}
+      <Fault text={fault} />
       <Fields>
         <Field label="Paid on">
           <Input field label="Paid on" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
@@ -185,21 +177,38 @@ export function LeaversPanel() {
   const q = usePayrollSettlements(book.caps.view)
   const [fault, refuse] = useRefusal()
 
-  const done = (m: string) => {
+  const saved = () => {
     closeModal()
-    toast(m)
+    toast({ title: 'Settlement saved as a draft', text: 'Approve it when the figures look right.' })
   }
   const start = () => {
     if (!refuse(payrollRefusal(book, 'Settling a leaver', 'manage'))) return
-    openModal({ title: 'Full and final settlement', body: <NewSettlement onDone={done} onCancel={closeModal} /> })
+    openModal({ title: 'Full and final settlement', body: <NewSettlement onDone={saved} onCancel={closeModal} /> })
   }
-  const run = async (work: () => Promise<{ error: string | null }>, ok: string) => {
+  const run = async (work: () => Promise<{ error: string | null }>, ok: ToastSpec) => {
     const out = await work()
-    toast(out.error ?? ok)
+    if (refuse(out.error)) toast(ok)
   }
-  const pay = (id: string) => {
+  const openPay = (s: WireSettlement, day: string, fault: string | null) =>
+    openModal({
+      title: 'Mark the settlement paid',
+      body: (
+        <PayForm
+          day0={day}
+          fault0={fault}
+          onCancel={closeModal}
+          onPay={async (chosen) => {
+            const out = await writes.paySettlement(s.id as string, chosen, `Mark ${s.name}’s settlement paid`)
+            if (out.error) return openPay(s, chosen, out.error)
+            closeModal()
+            toast({ title: 'Settlement marked paid', rec: s.name })
+          }}
+        />
+      ),
+    })
+  const pay = (s: WireSettlement) => {
     if (!refuse(payrollRefusal(book, 'Paying a settlement', 'manage'))) return
-    openModal({ title: 'Mark the settlement paid', body: <PayForm id={id} onDone={done} onCancel={closeModal} /> })
+    openPay(s, istDay(wallNow()), null)
   }
 
   if (q.isError) {
@@ -228,7 +237,7 @@ export function LeaversPanel() {
               <Inline align={false} justify="space-between" className="pb-3">
                 <div>
                   <b className="text-lead">{s.name}</b>
-                  <div className="gr text-small">Last day {fmtDate(dayDate(s.last_working_on))}{s.paid_on ? ` · paid ${fmtDate(dayDate(s.paid_on))}` : ''}</div>
+                  <div className="tf-muted text-small">Last day {fmtDate(dayDate(s.last_working_on))}{s.paid_on ? ` · paid ${fmtDate(dayDate(s.paid_on))}` : ''}</div>
                 </div>
                 <Chip kind={kind}>{label}</Chip>
               </Inline>
@@ -237,16 +246,16 @@ export function LeaversPanel() {
                 <Inline gap={8} className="mt-3.5">
                   {s.status === 'draft' ? (
                     <>
-                      <Btn size="sm" busy={busy} onClick={() => void run(() => writes.approveSettlement(s.id as string), 'Settlement approved')}>
+                      <Btn size="sm" busy={busy} onClick={() => void run(() => writes.approveSettlement(s.id as string, `Approve ${s.name}’s settlement`), { title: 'Settlement approved', rec: s.name })}>
                         Approve
                       </Btn>
-                      <Btn variant="outline" size="sm" busy={busy} onClick={() => void run(() => writes.discard(s.id as string), 'Draft discarded')}>
+                      <Btn variant="outline" size="sm" busy={busy} onClick={() => void run(() => writes.discard(s.id as string), { title: 'Draft discarded', rec: s.name })}>
                         Discard
                       </Btn>
                     </>
                   ) : null}
                   {s.status === 'approved' ? (
-                    <Btn size="sm" busy={busy} onClick={() => pay(s.id as string)}>
+                    <Btn size="sm" busy={busy} onClick={() => pay(s)}>
                       Mark paid
                     </Btn>
                   ) : null}

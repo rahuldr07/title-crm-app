@@ -12,7 +12,7 @@ import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { monthName, num, rupees } from '@/domain/payroll/payroll.map'
 import { loadMyPayslip, useMyPayslip } from '@/domain/payroll/usePayrollServer'
 import { LoanCard } from '@/features/hrms/payslips/LoanCard'
-import { downloadPayslip } from './downloads'
+import { savePayslip } from './downloads'
 
 export function ServerMyPayslips() {
   const go = useGo()
@@ -79,18 +79,14 @@ export function ServerMyPayslips() {
             { v: monthName(s.month), sort: s.month },
             { v: rupees(s.gross), mono: true, sort: num(s.gross) },
             { v: rupees(s.deductions), mono: true, tone: 'warn', sort: num(s.deductions) },
-            { raw: <div className="v mono ok font-[650]">{rupees(s.net)}</div>, sort: num(s.net) },
+            { v: rupees(s.net), mono: true, tone: 'ok', sort: num(s.net) },
             {
               raw: (
                 <Btn
                   variant="outline"
                   size="sm"
                   aria-label={`Download the ${monthName(s.month)} payslip`}
-                  onClick={() =>
-                    void loadMyPayslip(s.payslip_id).then((out) => {
-                      toast(out.error ?? (out.value ? downloadPayslip(out.value, tenant.name) : 'The payslip could not be read.'))
-                    })
-                  }
+                  onClick={() => savePayslip(toast, () => loadMyPayslip(s.payslip_id), tenant.name, monthName(s.month))}
                 >
                   Download
                 </Btn>

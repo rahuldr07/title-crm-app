@@ -47,7 +47,7 @@ function NewLoan() {
   const submit = ({ kind, amt, emi, note }: { kind: LoanKind; amt: number; emi: number; note: string }) => {
     const asked = requestLoan(me, { who: me.id, kind, amt, emi, note })
     if (!asked.ok) return alert.fail(asked.why)
-    toast(`${kind === 'loan' ? 'Staff loan' : 'Salary advance'} request sent`)
+    toast({ title: 'Request sent', rec: kind === 'loan' ? 'Staff loan' : 'Salary advance', text: 'It goes to whoever decides it.' })
     go({ to: '/loans/$loanId', params: { loanId: asked.loan.id } })
   }
 
@@ -62,7 +62,7 @@ function NewLoan() {
       />
 
       <Form form={form} onSubmit={submit}>
-        <div className="two">
+        <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
           <div>
             <Card padded>
               <Label>What you need</Label>
@@ -93,7 +93,7 @@ function NewLoan() {
             </Card>
 
             <Card padded top={16}>
-              <Field layout="bare" className="lb" style={{ display: 'block' }} label="What it's for" name="note">
+              <Field label="What it's for" name="note">
                 <Textarea field id="ln-note" placeholder="e.g. Medical expenses, a family event, home repairs" />
               </Field>
             </Card>
@@ -101,20 +101,20 @@ function NewLoan() {
 
           <aside>
             <Card padded className="sticky top-19">
-              <div className="lb">Your numbers</div>
+              <Label>Your numbers</Label>
               <div className="grid gap-2 mt-2.5 text-small">
                 <Inline align={false} justify="space-between">
                   <span>Monthly gross</span>
-                  <b className="mono">{inr(monthlyGross)}</b>
+                  <b className="font-mono tabular-nums">{inr(monthlyGross)}</b>
                 </Inline>
                 <Inline align={false} justify="space-between">
                   <span>Monthly net</span>
-                  <b className="mono">{inr(monthlyNet)}</b>
+                  <b className="font-mono tabular-nums">{inr(monthlyNet)}</b>
                 </Inline>
               </div>
 
-              <div className="lb mt-5">
-                Policy
+              <div className="mt-5">
+                <Label>Policy</Label>
               </div>
               <div className="grid gap-1.5 mt-2 text-small">
                 <div>Advance ≤ {LOAN_POLICY.advancePctOfNet}% of monthly net</div>

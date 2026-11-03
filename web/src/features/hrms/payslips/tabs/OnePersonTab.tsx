@@ -6,7 +6,7 @@ import { Card } from '@/shared/ui/Card'
 import { Field } from '@/shared/ui/Form'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
 import { PAYMONTHS } from '@/data/hrms'
 import { useRuns } from '@/domain/payroll/payruns'
@@ -53,17 +53,17 @@ export function OnePersonTab({
       body: (
         <>
           {withUnpaid.length ? (
-            <Rows>
+            <List>
               {withUnpaid.map((r) => (
-                <Row
+                <ListItem
                   key={r.m}
-                  icon={<span className="bad text-lead">⚑</span>}
+                  icon={<span className="text-bad text-lead">⚑</span>}
                   title={r.m}
                   detail={`${r.s.unpaid} unpaid of ${r.s.a.working} working days`}
-                  right={<span className="mono bad">−{inr(r.s.lopAmt)}</span>}
+                  right={<span className="font-mono tabular-nums text-bad">−{inr(r.s.lopAmt)}</span>}
                 />
               ))}
-            </Rows>
+            </List>
           ) : (
             <Note size="body" margin={0}>
               No month has an unpaid day — every payslip is a full month.
@@ -101,7 +101,8 @@ export function OnePersonTab({
           <Kpis>
             <Kpi
               title="Gross so far"
-              value={<span className="text-h1">{inr(sum.gross)}</span>}
+              value={inr(sum.gross)}
+              valueSize="var(--t-h1)"
               detail={`across ${rows.length} months`}
               icon="›"
               hint="The latest payslip"
@@ -109,11 +110,9 @@ export function OnePersonTab({
             />
             <Kpi
               title="Deducted"
-              value={
-                <span className="warn text-h1">
-                  {inr(sum.ded)}
-                </span>
-              }
+              value={inr(sum.ded)}
+              valueTone="warn"
+              valueSize="var(--t-h1)"
               detail={`including ${inr(sum.tds)} tax`}
               icon="›"
               hint="The latest payslip"
@@ -121,11 +120,9 @@ export function OnePersonTab({
             />
             <Kpi
               title="Taken home"
-              value={
-                <span className="ok text-h1">
-                  {inr(sum.net)}
-                </span>
-              }
+              value={inr(sum.net)}
+              valueTone="ok"
+              valueSize="var(--t-h1)"
               detail="as credited"
               icon="›"
               hint="The latest payslip"
@@ -133,7 +130,8 @@ export function OnePersonTab({
             />
             <Kpi
               title="Unpaid days"
-              value={<span className={sum.unpaid ? 'warn' : 'ok'}>{sum.unpaid}</span>}
+              value={sum.unpaid}
+              valueTone={sum.unpaid ? 'warn' : 'ok'}
               tone={sum.unpaid ? 'warn' : undefined}
               detail="the reason a month looks light"
               icon="›"
@@ -161,7 +159,7 @@ export function OnePersonTab({
                 { v: r.m, sort: i },
                 { v: inr(r.s.gross), mono: true, sort: r.s.gross },
                 { v: inr(r.s.totalDed), mono: true, tone: 'warn', sort: r.s.totalDed },
-                { raw: <div className="v mono ok font-[650]">{inr(r.s.net)}</div>, sort: r.s.net },
+                { v: inr(r.s.net), mono: true, tone: 'ok', sort: r.s.net },
                 { v: r.s.unpaid || '—', mono: true, tone: r.s.unpaid ? 'warn' : 'gr', sort: r.s.unpaid },
                 {
                   raw: (
@@ -179,7 +177,7 @@ export function OnePersonTab({
                 },
               ],
             }))}
-            footer={['Total of these months', inr(sum.gross), inr(sum.ded), <span className="ok">{inr(sum.net)}</span>]}
+            footer={['Total of these months', inr(sum.gross), inr(sum.ded), <span className="text-ok">{inr(sum.net)}</span>]}
             emptyText="No month has been published yet, so there is nothing to send. Payslips appear here once a payroll run is published."
           />
 

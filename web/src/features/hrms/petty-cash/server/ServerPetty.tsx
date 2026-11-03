@@ -10,14 +10,17 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { inr2 } from '@/domain/company/money'
 import { pettyRefusal, usePettyBook } from '@/domain/pettyCash/pettyBook'
 import { usePettyWrites, usePettyWritesPending } from '@/domain/pettyCash/usePettyServer'
 import { amountProblem, num, overCeiling, unvouched } from '@/domain/pettyCash/petty.map'
 import type { EntryKindCode } from '@/domain/pettyCash/petty.api'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import { fmtDate } from '@/shared/lib/format'
+import { dayDate, istStamp } from '@/shared/lib/ist'
 
-function EntryModal({ boxId, onDone }: { boxId: string; onDone: (m: string) => void }) {
+function EntryModal({ boxId, onDone }: { boxId: string; onDone: (spec: ToastSpec) => void }) {
   const writes = usePettyWrites()
   const busy = usePettyWritesPending()
   const [kind, setKind] = useState<EntryKindCode>('debit')
@@ -31,7 +34,7 @@ function EntryModal({ boxId, onDone }: { boxId: string; onDone: (m: string) => v
     if (problem) return setFault(problem)
     const out = await writes.entry(boxId, { kind, what: what.trim(), ...(party.trim() ? { party: party.trim() } : {}), amount: Number(amount).toFixed(2), receipt: receipt === 'yes' })
     if (out.error) return setFault(out.error)
-    onDone('Entry recorded')
+    onDone({ title: 'Entry recorded', rec: what.trim() })
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
@@ -62,7 +65,7 @@ function EntryModal({ boxId, onDone }: { boxId: string; onDone: (m: string) => v
   )
 }
 
-function CountModal({ boxId, onDone }: { boxId: string; onDone: (m: string) => void }) {
+function CountModal({ boxId, onDone }: { boxId: string; onDone: (spec: ToastSpec) => void }) {
   const writes = usePettyWrites()
   const busy = usePettyWritesPending()
   const [counted, setCounted] = useState('')
@@ -73,7 +76,7 @@ function CountModal({ boxId, onDone }: { boxId: string; onDone: (m: string) => v
     if (!counted.trim() || !Number.isFinite(n) || n < 0) return setFault('Enter what you counted.')
     const out = await writes.count(boxId, { counted: n.toFixed(2), ...(note.trim() ? { note: note.trim() } : {}) })
     if (out.error) return setFault(out.error)
-    onDone('Count recorded')
+    onDone({ title: 'Count recorded' })
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
@@ -99,9 +102,9 @@ export function ServerPetty() {
   const book = usePettyBook()
   const { openModal, closeModal, toast } = useUi()
   const box = book.boxes.find((b) => !b.retired) ?? book.boxes[0]
-  const done = (m: string) => {
+  const done = (spec: ToastSpec) => {
     closeModal()
-    toast(m)
+    toast(spec)
   }
   const recordRefusal = pettyRefusal(book, 'Recording an entry', 'record', 'ledger')
   const countRefusal = pettyRefusal(book, 'Counting the box', 'count', 'counts')
@@ -147,7 +150,7 @@ export function ServerPetty() {
       ) : null}
       <Kpis>
         <Kpi title="Balance" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
-        <Kpi title="Last counted" value={box.last_counted_on ?? 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
+        <Kpi title="Last counted" value={box.last_counted_on ? fmtDate(dayDate(box.last_counted_on)) : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
         <Kpi title="No receipt" value={box.unvouched} detail="payments without a voucher" />
       </Kpis>
       {box.count_due ? (
@@ -175,7 +178,7 @@ export function ServerPetty() {
             id: r.id,
             c: [
               { v: r.voucher, mono: true },
-              { v: r.occurred_on, mono: true },
+              { v: fmtDate(dayDate(r.occurred_on)), mono: true },
               { v: r.what },
               { v: r.party ?? '—' },
               { v: `${r.kind === 'credit' ? '+' : '−'}${inr2(num(r.amount))}`, mono: true },
@@ -195,7 +198,7 @@ export function ServerPetty() {
           rows={book.counts.map((c) => ({
             id: c.id,
             c: [
-              { v: c.counted_at, mono: true },
+              { v: istStamp(c.counted_at), mono: true },
               { v: inr2(num(c.counted)), mono: true },
               { v: c.expected ? inr2(num(c.expected)) : '—', mono: true },
               { v: c.variance ? inr2(num(c.variance)) : '—', mono: true, bad: num(c.variance ?? '0') !== 0 },

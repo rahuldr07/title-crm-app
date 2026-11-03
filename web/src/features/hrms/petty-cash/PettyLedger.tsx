@@ -37,12 +37,12 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
               { v: e.by, small: true },
               { v: credit ? inr(e.amt) : '—', mono: true, tone: credit ? 'ok' : 'gr', sort: credit ? e.amt : undefined },
               { v: credit ? '—' : inr(e.amt), mono: true, tone: credit ? 'gr' : 'warn', sort: credit ? undefined : e.amt },
-              { raw: <div className="v mono font-[650]">{inr(e.after)}</div>, s: `was ${inr(e.before)}`, sort: e.after },
+              { v: inr(e.after), mono: true, s: `was ${inr(e.before)}`, sort: e.after },
               {
                 raw: e.receipt ? (
-                  <span className="ok text-small">✓ {e.ref}</span>
+                  <span className="text-ok text-small">✓ {e.ref}</span>
                 ) : (
-                  <span className="bad text-small">none</span>
+                  <span className="text-bad text-small">none</span>
                 ),
                 sort: e.receipt ? e.ref : undefined,
               },

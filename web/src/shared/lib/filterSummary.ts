@@ -2,6 +2,7 @@ const SINGULAR: Record<string, string> = {
   checks: 'check',
   clients: 'client',
   costs: 'cost',
+  counts: 'count',
   counties: 'county',
   defects: 'defect',
   deliveries: 'delivery',

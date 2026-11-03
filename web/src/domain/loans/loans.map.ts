@@ -53,3 +53,17 @@ export const termsProblem = (t: { amount: string; emi: string }): string | null 
 }
 
 export const termsBody = (kind: LoanKindCode, amount: string, emi: string): LoanTerms => ({ kind, amount: Number(amount).toFixed(2), emi: Number(emi).toFixed(2) })
+
+const EVENT_LABEL: Record<string, string> = {
+  requested: 'Requested',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  paused: 'Paused',
+  resumed: 'Resumed',
+  cancelled: 'Withdrawn',
+  closed: 'Closed',
+}
+
+export const eventLabel = (action: string): string => EVENT_LABEL[action] ?? 'Updated'
+
+export const DECIDED: Record<LoanMove, string> = { approve: 'approved', reject: 'rejected', pause: 'paused', resume: 'resumed', cancel: 'withdrawn' }

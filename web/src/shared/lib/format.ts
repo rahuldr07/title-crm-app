@@ -9,6 +9,12 @@ const LOCAL_OFFSET_H = 9.5
 
 export const toIst = (d: Date): Date => new Date(d.getTime() + LOCAL_OFFSET_H * 3600000)
 
+export const ordinal = (n: number): string => {
+  const tail = n % 100
+  const suffix = tail >= 11 && tail <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
+  return `${n}${suffix}`
+}
+
 export const pad = (n: number | string) => String(n).padStart(2, '0')
 
 export const r2 = (n: number) => Math.round(n * 100) / 100

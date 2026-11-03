@@ -7,17 +7,19 @@ import { Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Btn } from '@/shared/ui/Button'
 import { Banner } from '@/shared/ui/Banner'
+import { Fault } from '@/shared/ui/Fault'
+import { istStamp } from '@/shared/lib/ist'
 import { inr2 } from '@/domain/company/money'
 import { useLoansBook } from '@/domain/loans/loansBook'
 import { useLoanDetail, useLoanWritesPending } from '@/domain/loans/useLoansServer'
-import { KIND_LABEL, MOVE_LABEL, money, movesFor, STATUS_LABEL } from '@/domain/loans/loans.map'
+import { eventLabel, KIND_LABEL, MOVE_LABEL, money, movesFor, STATUS_LABEL } from '@/domain/loans/loans.map'
 import { useLoanMover } from './ServerLoans'
 
 export function ServerLoanDetail() {
   const { loanId } = useParams({ from: '/loans/$loanId' })
   const book = useLoansBook()
   const busy = useLoanWritesPending()
-  const move = useLoanMover()
+  const [move, fault] = useLoanMover()
   const q = useLoanDetail(loanId, true)
   const d = q.data
 
@@ -59,6 +61,7 @@ export function ServerLoanDetail() {
           </>
         }
       />
+      <Fault text={fault} />
       <Card padded>
         <KeyValues
           rows={[
@@ -91,7 +94,7 @@ export function ServerLoanDetail() {
           noun="events"
           min={480}
           cols={[{ l: 'When', w: 200, f: 0 }, { l: 'What', w: 120, f: 0 }, { l: 'Note' }]}
-          rows={d.events.map((e, i) => ({ id: String(i), c: [{ v: e.at, mono: true }, { v: e.action }, { v: e.note ?? '—' }] }))}
+          rows={d.events.map((e, i) => ({ id: String(i), c: [{ v: istStamp(e.at), mono: true }, { v: eventLabel(e.action) }, { v: e.note ?? '—' }] }))}
           emptyText="Nothing has happened yet."
         />
       </Card>

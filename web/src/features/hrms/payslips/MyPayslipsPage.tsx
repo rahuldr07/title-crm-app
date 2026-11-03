@@ -122,7 +122,7 @@ function SeedMyPayslips() {
               },
               { v: inr(s.gross), mono: true, sort: s.gross },
               { v: inr(s.totalDed), mono: true, tone: 'warn', sort: s.totalDed },
-              { raw: <div className="v mono ok font-[650]">{inr(s.net)}</div>, sort: s.net },
+              { v: inr(s.net), mono: true, tone: 'ok', sort: s.net },
               {
                 raw: (
                   <Btn

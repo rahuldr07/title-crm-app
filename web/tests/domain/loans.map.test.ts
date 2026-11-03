@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { movesFor, termsBody, termsProblem, totalOutstanding } from '@/domain/loans/loans.map'
+import { DECIDED, eventLabel, movesFor, termsBody, termsProblem, totalOutstanding } from '@/domain/loans/loans.map'
 import type { WireLoan } from '@/domain/loans/loans.api'
 
 const loan = (over: Partial<WireLoan>): WireLoan => ({
@@ -41,5 +41,15 @@ describe('loan moves', () => {
   })
   it('sums only open loans', () => {
     expect(totalOutstanding([loan({ status: 'active', outstanding: '100.10' }), loan({ status: 'paused', outstanding: '0.20' }), loan({ status: 'closed', outstanding: '50' })])).toBe(100.3)
+  })
+})
+
+describe('loan wording', () => {
+  it('spells every decision and event in words', () => {
+    expect(DECIDED.reject).toBe('rejected')
+    expect(DECIDED.cancel).toBe('withdrawn')
+    expect(eventLabel('cancelled')).toBe('Withdrawn')
+    expect(eventLabel('requested')).toBe('Requested')
+    expect(eventLabel('made_up')).toBe('Updated')
   })
 })
