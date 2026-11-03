@@ -1,8 +1,7 @@
-import { useState } from 'react'
+import { useGo } from '@/shared/hooks/useGo'
 import { useSearch } from '@tanstack/react-router'
 import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Select } from '@/shared/ui/Controls'
 import { Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { LoadFailed } from '@/shared/ui/ErrorBoundary'
@@ -20,41 +19,24 @@ import { MoneyTab } from './money/MoneyTab'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useReportExporter } from './reportExport'
 import { useOrderBook } from '@/domain/orders/orderBook'
-import { ServerReport } from './server/ServerReport'
-import { tabsFor } from './server/reportTabs'
-import { useServerExport } from './server/useServerExport'
+import { ServerReports } from './server/ServerReports'
+import { SEED_TABS, reportSearch, seedTab, type SeedTab } from './reportView'
 import { blockedBy } from '@/shared/lib/buttonProps'
-
-const TABS = ['Received', 'Assigned', 'Turnaround', 'By staff', 'By department', 'Quality', 'Money'] as const
-type Tab = (typeof TABS)[number]
 
 function Reports() {
   const { tab: tabParam, sw, dw, focus } = useSearch({ from: '/reports' })
-  const isTab = (t?: string): t is Tab => !!t && (TABS as readonly string[]).includes(t)
-
+  const navigate = useGo()
   const { can } = useSession()
-  const tabs = TABS.filter((t) => t !== 'Money' || can('pricing'))
-  const [tab, setTab] = useState<Tab>(isTab(tabParam) && tabs.includes(tabParam) ? tabParam : 'Received')
-  const [dept, setDept] = useState<string | undefined>(dw === 'all' ? undefined : dw)
-  const [person, setPerson] = useState<string | undefined>(sw === 'all' ? undefined : sw)
+  const tabs = SEED_TABS.filter((t) => t !== 'Money' || can('pricing'))
+  const tab = seedTab(tabParam, can('pricing'))
+  const dept = dw === 'all' ? undefined : dw
+  const person = sw === 'all' ? undefined : sw
   const { toast } = useUi()
 
-  const openDept = (d: string) => {
-    setDept(d)
-    setPerson(undefined)
-    setTab('By department')
-  }
-
-  const openStaff = (id: string) => {
-    setPerson(id)
-    setTab('By staff')
-  }
-
-  const pickTab = (t: Tab) => {
-    if (t !== 'By department') setDept(undefined)
-    if (t !== 'By staff') setPerson(undefined)
-    setTab(t)
-  }
+  const go = (next: SeedTab, pick: { sw?: string; dw?: string } = {}) =>
+    navigate({ to: '/reports', search: reportSearch(next, 'Received', pick) })
+  const openDept = (d: string) => go('By department', { dw: d })
+  const openStaff = (id: string) => go('By staff', { sw: id })
 
   const needsHistory = tab === 'Turnaround' || tab === 'Quality'
   const history = useDeliveries()
@@ -65,7 +47,7 @@ function Reports() {
     if (!exporter) return
     const { name, rows } = exporter()
     const out = downloadCSV(csvName(name), rows)
-    toast(`${out.name} — ${out.rows.length - 1} rows`)
+    toast({ title: out.name, rec: `${tab} report`, text: `${out.rows.length - 1} rows` })
   }
 
   if (needsHistory && (history.isError || qc.isError)) {
@@ -98,9 +80,9 @@ function Reports() {
         }
       />
 
-      <Tabs tabs={tabs} value={tab} onChange={pickTab}>
+      <Tabs tabs={tabs} value={tab} onChange={(t) => go(t)}>
         {tab === 'Received' ? <Received initialFocus={tabParam === 'Received' ? focus : undefined} /> : null}
-        {tab === 'Assigned' ? <Assigned onOpenStaff={() => pickTab('By staff')} /> : null}
+        {tab === 'Assigned' ? <Assigned onOpenStaff={() => go('By staff')} /> : null}
         {tab === 'By staff' ? (
           <ByStaff key={person ?? 'all'} initial={person} onOpenDept={openDept} />
         ) : null}
@@ -120,47 +102,6 @@ function Reports() {
         {tab === 'Quality' ? (
           <Quality deliveries={history.data ?? []} log={qc.data ?? []} loading={loading} />
         ) : null}
-      </Tabs>
-    </>
-  )
-}
-
-function ServerReports() {
-  const { can } = useSession()
-  const tabs = tabsFor(can)
-  const [id, setId] = useState(tabs[0]?.kind)
-  const [format, setFormat] = useState<'csv' | 'xlsx'>('csv')
-  const exp = useServerExport()
-  const current = tabs.find((t) => t.kind === id) ?? tabs[0]
-  if (!current) return null
-  return (
-    <>
-      <PageHead
-        title="Reports"
-        sub="Everything about the day in one place — what came in, who it went to, how fast, and how good."
-        actions={
-          <>
-            <Select
-              label="Export format"
-              value={format}
-              onChange={setFormat}
-              options={[
-                ['csv', 'CSV'],
-                ['xlsx', 'XLSX'],
-              ]}
-            />
-            <Btn variant="outline" onClick={() => void exp.run(current.kind, format)} busy={exp.busy}>
-              {exp.busy ? 'Preparing…' : 'Export'}
-            </Btn>
-          </>
-        }
-      />
-      <Tabs
-        tabs={tabs.map((t) => t.title)}
-        value={current.title}
-        onChange={(t) => setId(tabs.find((x) => x.title === t)?.kind)}
-      >
-        <ServerReport key={current.kind} kind={current.kind} title={current.title} />
       </Tabs>
     </>
   )

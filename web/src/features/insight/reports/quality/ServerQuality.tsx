@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Banner, Empty, Refusal } from '@/shared/ui/Banner'
-import { Card } from '@/shared/ui/Card'
+import { Card, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
@@ -39,13 +39,13 @@ function Table({ label, first, rows, name }: { label: string; first: string; row
             <td>
               <b>{name(r.id)}</b>
             </td>
-            <td className="n">{r.count}</td>
-            <td className={`n ${r.defects ? 'warn' : 'gr'}`}>{r.defects || '—'}</td>
-            <td className="n">{rateText(r.defectRate)}</td>
-            <td className="n">{scoreText(r.accuracy)}</td>
-            <td className="n">{scoreText(r.completeness)}</td>
-            <td className="n">{scoreText(r.format)}</td>
-            <td className="n">{scoreText(r.overall)}</td>
+            <td className="tf-cell-num">{r.count}</td>
+            <td className={`tf-cell-num ${r.defects ? 'text-warn' : 'text-muted-foreground'}`}>{r.defects || '—'}</td>
+            <td className="tf-cell-num">{rateText(r.defectRate)}</td>
+            <td className="tf-cell-num">{scoreText(r.accuracy)}</td>
+            <td className="tf-cell-num">{scoreText(r.completeness)}</td>
+            <td className="tf-cell-num">{scoreText(r.format)}</td>
+            <td className="tf-cell-num">{scoreText(r.overall)}</td>
           </tr>
         ))}
       </tbody>
@@ -94,7 +94,7 @@ export function ServerQuality() {
           <Kpis>
             <Kpi title="Rated" value={all.count.toLocaleString()} detail={spanLabel(span)} />
             <Kpi title="Average score" value={scoreText(all.overall)} detail="out of 5 across every rating" />
-            <Kpi title="Defects" value={<span className={all.defects ? 'warn' : 'ok'}>{all.defects}</span>} tone={all.defects ? 'warn' : undefined} detail={`${rateText(all.defectRate)} of the ratings`} />
+            <Kpi title="Defects" value={all.defects} valueTone={all.defects ? 'warn' : 'ok'} tone={all.defects ? 'warn' : undefined} detail={`${rateText(all.defectRate)} of the ratings`} />
             <Kpi title="Rating before sending" value={settings.required === null ? '—' : settings.required ? 'Required' : 'Optional'} detail={defectLine(settings.defectAt)} />
           </Kpis>
 
@@ -106,27 +106,19 @@ export function ServerQuality() {
             <>
               {data?.departments ? (
                 <Card top={16}>
-                  <div className="ch">
-                    <h2>By department</h2>
-                    <div className="r gr text-small">the work stage that was rated</div>
-                  </div>
+                  <CardHead title="By department" actions={<span className="text-small">the work stage that was rated</span>} />
                   <Table label="Quality by department" first="Stage" rows={data.departments} name={(id) => STAGE_TITLE[id] ?? id} />
                 </Card>
               ) : null}
               {data?.people ? (
                 <Card top={16}>
-                  <div className="ch">
-                    <h2>By person</h2>
-                    <div className="r gr text-small">{people.length} rated</div>
-                  </div>
+                  <CardHead title="By person" actions={<span className="text-small">{people.length} rated</span>} />
                   <Table label="Quality by person" first="Staff" rows={[...people].sort((a, b) => b.count - a.count)} name={nameOfPerson} />
                 </Card>
               ) : null}
               {data?.clients ? (
                 <Card top={16}>
-                  <div className="ch">
-                    <h2>By client</h2>
-                  </div>
+                  <CardHead title="By client" />
                   <Table label="Quality by client" first="Client" rows={[...data.clients].sort((a, b) => b.count - a.count)} name={nameOfClient} />
                 </Card>
               ) : null}

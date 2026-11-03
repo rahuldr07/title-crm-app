@@ -3,7 +3,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { BarGrid, BarRow } from '@/shared/ui/Bar'
 import { Card, Label } from '@/shared/ui/Card'
 import { Press } from '@/shared/ui/Button'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { DataTable } from '@/shared/ui/DataTable'
 import { FocusHead } from '@/features/insight/reports/FocusKpis'
@@ -100,13 +100,13 @@ export function QcTeamFocus({
                   x.late ? { v: 'Late', chip: 'd' } : { v: 'On time', chip: 'v' },
                   {
                     raw: (
-                      <div className="v text-small">
+                      <div className="text-small">
                         {rated.length === 2 ? (
-                          <span className="ok">both checks rated</span>
+                          <span className="text-ok">both checks rated</span>
                         ) : rated.length === 1 && rated[0] ? (
-                          <span className="warn">1 of 2 — {stageName(rated[0].stage)} only</span>
+                          <span className="text-warn">1 of 2 — {stageName(rated[0].stage)} only</span>
                         ) : (
-                          <span className="bad">neither check rated</span>
+                          <span className="text-bad">neither check rated</span>
                         )}
                       </div>
                     ),
@@ -162,7 +162,7 @@ export function QcTeamFocus({
                 value={c}
                 max={peak}
                 tone="warn"
-                rightClass="mono gr"
+                rightClass="font-mono tabular-nums"
                 right={c}
               />
             ))}
@@ -244,7 +244,7 @@ export function QcTeamFocus({
                     style={{ left: `calc(${pos}% - 5px)`, borderRadius: '50%' }}
                   />
                 </span>
-                <span className="mono text-right">
+                <span className="font-mono tabular-nums text-right">
                   {p.o.toFixed(2)}
                 </span>
               </BarGrid>
@@ -272,24 +272,23 @@ export function QcTeamFocus({
       {reasons.length ? (
         <Card padded bottom={14}>
           <Label>Grouped by reason</Label>
-          <Rows bare style={{ marginTop: 6 }}>
+          <List bare>
             {reasons.map(([why, n]) => (
-                <div className="rw" key={why}>
-                  <span className={cx(n > 1 ? 'warn' : 'gr', 'text-lead')}>
-                    {n > 1 ? '⚑' : '·'}
-                  </span>
-                  <span>
-                    <b>{why}</b>
-                    {n > 1 ? (
-                      <div className="sd warn">
-                        seen {n} times across the team — worth fixing in the process, not with one person
-                      </div>
-                    ) : null}
-                  </span>
-                  <span className="mono gr">{n}</span>
-                </div>
-              ))}
-          </Rows>
+              <ListItem
+                key={why}
+                icon={<span className={cx(n > 1 ? 'text-warn' : 'text-muted-foreground', 'text-lead')}>{n > 1 ? '⚑' : '·'}</span>}
+                title={why}
+                detail={
+                  n > 1 ? (
+                    <span className="text-warn">
+                      seen {n} times across the team — worth fixing in the process, not with one person
+                    </span>
+                  ) : undefined
+                }
+                right={<span className="font-mono tabular-nums">{n}</span>}
+              />
+            ))}
+          </List>
         </Card>
       ) : null}
       <DataTable
@@ -316,7 +315,7 @@ export function QcTeamFocus({
                   <Press className="text-small text-brand" onClick={() => onOpenPerson(x.onName)}>
                     {x.onName}
                   </Press>
-                  <div className="s">by {x.byName}</div>
+                  <div className="tf-cell-sub">by {x.byName}</div>
                 </>
               ),
               sort: x.onName,

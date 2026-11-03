@@ -5,7 +5,7 @@ import { BarRow, Meter } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Card, Label } from '@/shared/ui/Card'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { DataTable } from '@/shared/ui/DataTable'
 import { FocusHead, FocusKpis } from '@/features/insight/reports/FocusKpis'
@@ -26,7 +26,7 @@ import { intakeByClient } from './intake'
 import { totalCents, totalLabel } from '@/domain/orders/orderFee'
 import { Note } from '@/shared/ui/Layout'
 
-const val = (n: number) => (n ? <b className="mono">{n}</b> : <span className="gr">—</span>)
+const val = (n: number) => (n ? <b className="font-mono tabular-nums">{n}</b> : <span className="text-muted-foreground">—</span>)
 
 const FOCI = ['all', 'done', 'wip', 'clients']
 
@@ -65,14 +65,14 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
           {
             key: 'done',
             title: 'Completed',
-            value: <span className="ok">{done}</span>,
+            value: <span className="text-ok">{done}</span>,
             detail: `${os.length ? Math.round((done / os.length) * 100) : 0}% of intake`,
             count: done,
           },
           {
             key: 'wip',
             title: 'Work in progress',
-            value: <span className={wip ? 'warn' : ''}>{wip}</span>,
+            value: <span className={wip ? 'text-warn' : ''}>{wip}</span>,
             tone: wip ? 'warn' : undefined,
             detail: 'still moving through the stages',
             count: wip,
@@ -119,7 +119,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                   raw: (
                     <>
                       <Meter value={x.pct} max={100} />
-                      <div className="s">{x.pct}%</div>
+                      <div className="tf-cell-sub">{x.pct}%</div>
                     </>
                   ),
                   sort: x.count,
@@ -135,31 +135,25 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
             <>
               <SectionHead>On the books, but nothing {scope}</SectionHead>
               <Card padded>
-                <Rows bare>
+                <List bare>
                   {quiet.map((c) => (
-                    <div className="rw" key={c.n}>
-                      <span className="gr">·</span>
-                      <span>
-                        <b>{c.n}</b>
-                        <div className="sd gr">
-                          {(c.orders ?? 0).toLocaleString()} orders all time · terms {c.terms}
-                        </div>
-                      </span>
-                      <span>
+                    <ListItem
+                      key={c.n}
+                      title={c.n}
+                      detail={`${(c.orders ?? 0).toLocaleString()} orders all time · terms ${c.terms}`}
+                      right={
                         <Btn
                           variant="outline"
                           size="sm"
                           aria-label={`Open ${c.n}`}
-                          onClick={() =>
-                            navigate({ to: '/clients/$clientCode', params: { clientCode: c.n } })
-                          }
+                          onClick={() => navigate({ to: '/clients/$clientCode', params: { clientCode: c.n } })}
                         >
                           Open
                         </Btn>
-                      </span>
-                    </div>
+                      }
+                    />
                   ))}
-                </Rows>
+                </List>
                 <Note top={12}>
                   A quiet day is not a lost client, but a quiet fortnight usually is. This is the list worth
                   checking against.
@@ -243,16 +237,16 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                         <td>
                           <b>{c}</b>
                         </td>
-                        <td className="n">{val(mine.length)}</td>
+                        <td className="tf-cell-num">{val(mine.length)}</td>
                         {STAGES.map((st) => (
-                          <td className="n" key={st} title={`${c} — ${cell(c, st)} in ${stageName(st)}`}>
+                          <td className="tf-cell-num" key={st} title={`${c} — ${cell(c, st)} in ${stageName(st)}`}>
                             {val(cell(c, st))}
                           </td>
                         ))}
-                        <td className="n">
-                          {cd ? <b className="mono ok">{cd}</b> : <span className="gr">—</span>}
+                        <td className="tf-cell-num">
+                          {cd ? <b className="font-mono tabular-nums text-ok">{cd}</b> : <span className="text-muted-foreground">—</span>}
                         </td>
-                        <td className="tot">{mine.length - cd || '—'}</td>
+                        <td className="tf-cell-num font-bold bg-muted">{mine.length - cd || '—'}</td>
                       </tr>
                     )
                   })
@@ -260,7 +254,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                   <tr>
                     <td
                       colSpan={STAGES.length + 4}
-                      className="gr p-5.5 text-center"
+                      className="text-muted-foreground p-5.5 text-center"
                     >
                       No orders received on {scope}.
                     </td>
@@ -269,14 +263,14 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                 {clients.length ? (
                   <tr>
                     <td className="font-bold">All clients</td>
-                    <td className="tot">{os.length}</td>
+                    <td className="tf-cell-num font-bold bg-muted">{os.length}</td>
                     {STAGES.map((st) => (
-                      <td className="tot" key={st}>
+                      <td className="tf-cell-num font-bold bg-muted" key={st}>
                         {os.filter((o) => stageOf(o) === st).length || '—'}
                       </td>
                     ))}
-                    <td className="tot">{done || '—'}</td>
-                    <td className="tot corner">{wip || '—'}</td>
+                    <td className="tf-cell-num font-bold bg-muted">{done || '—'}</td>
+                    <td className="tf-cell-num font-bold bg-tone-brand-soft text-primary">{wip || '—'}</td>
                   </tr>
                 ) : null}
               </tbody>
@@ -315,11 +309,11 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                         <b>{c}</b>
                       </td>
                       {products.map((p) => (
-                        <td className="n" key={p} title={`${c} · ${p}`}>
+                        <td className="tf-cell-num" key={p} title={`${c} · ${p}`}>
                           {val(mine.filter((o) => o.pr === p).length)}
                         </td>
                       ))}
-                      <td className="tot">{mine.length}</td>
+                      <td className="tf-cell-num font-bold bg-muted">{mine.length}</td>
                     </tr>
                   )
                 })}
@@ -327,11 +321,11 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                   <tr>
                     <td className="font-bold">All clients</td>
                     {products.map((p) => (
-                      <td className="tot" key={p}>
+                      <td className="tf-cell-num font-bold bg-muted" key={p}>
                         {os.filter((o) => o.pr === p).length || '—'}
                       </td>
                     ))}
-                    <td className="tot corner">{os.length}</td>
+                    <td className="tf-cell-num font-bold bg-tone-brand-soft text-primary">{os.length}</td>
                   </tr>
                 ) : null}
               </tbody>

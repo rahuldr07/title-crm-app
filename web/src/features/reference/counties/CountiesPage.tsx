@@ -4,7 +4,8 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, Pill, Press } from '@/shared/ui/Button'
 import { WebLink } from '@/shared/ui/WebLink'
-import { Chip } from '@/shared/ui/Chip'
+import { Combobox } from '@/shared/ui/Combobox'
+import { LinkPill } from '@/shared/ui/LinkPill'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
@@ -19,6 +20,8 @@ import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { CountyForm } from '@/features/reference/counties/forms/CountyForm'
 import { FixLink } from '@/shared/ui/FixLink'
 import { LinkTypes, type LtView } from './LinkTypes'
+import { countyKey, countyOptions } from './countyFacet'
+import { everyText } from '@/domain/counties/linkCheckText'
 import type { County } from '@/data/types'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
@@ -36,6 +39,7 @@ function Counties() {
   const checkedAge = lastCheckAge()
   const search = useSearch({ from: '/counties' })
   const [query, setQuery] = useState('')
+  const [only, setOnly] = useState('')
 
   const FILTERS: Filter[] = ['all', 'bad', 'gap', 'ok']
   const filter: Filter = FILTERS.includes(search.f as Filter) ? (search.f as Filter) : 'all'
@@ -69,9 +73,10 @@ function Counties() {
               ? linkGaps(c).missing.length > 0
               : states.every((s) => s === 'ok')
       if (!passes) return false
+      if (only && countyKey(c) !== only) return false
       return !q || c.n.toLowerCase().includes(q) || c.st.toLowerCase().includes(q)
     })
-  }, [counties, linkTypes, filter, query])
+  }, [counties, linkTypes, filter, query, only])
 
   const stats = linkStats()
   const bad = brokenLinks()
@@ -96,7 +101,7 @@ function Counties() {
           onCancel={closeModal}
           onDone={() => {
             closeModal()
-            toast(county ? `${county.n} saved` : 'County added')
+            toast(county ? { title: 'County saved', rec: `${county.n}, ${county.st}` } : { title: 'County added', rec: 'County coverage' })
           }}
         />
       ),
@@ -112,9 +117,9 @@ function Counties() {
           county={county}
           type={type}
           onCancel={closeModal}
-          onDone={(message) => {
+          onDone={(spec) => {
             closeModal()
-            toast(message)
+            toast(spec)
           }}
         />
       ),
@@ -198,7 +203,7 @@ function Counties() {
           value={
             <>
               {stats.covered}
-              <span className="gr text-lead"> / {stats.total}</span>
+              <span className="text-muted-foreground text-lead"> / {stats.total}</span>
             </>
           }
           detail={`${linkTypes.length} per county`}
@@ -208,7 +213,7 @@ function Counties() {
         />
         <Kpi
           title="Not working"
-          value={<span className={stats.bad ? 'bad' : 'ok'}>{stats.bad}</span>}
+          value={stats.bad} valueTone={stats.bad ? 'bad' : 'ok'}
           tone={stats.bad ? 'bad' : undefined}
           detail={stats.bad ? 'needs attention' : 'all good'}
           icon="›"
@@ -217,7 +222,7 @@ function Counties() {
         />
         <Kpi
           title="Missing"
-          value={<span className={stats.by.none ? 'warn' : 'gr'}>{stats.by.none}</span>}
+          value={stats.by.none} valueTone={stats.by.none ? 'warn' : undefined}
           tone={stats.by.none ? 'warn' : undefined}
           detail="no address on file"
           icon="›"
@@ -232,9 +237,12 @@ function Counties() {
         search={{ label: 'Search county or state', value: query, onChange: setQuery }}
         summary={filterSummary(rows.length, counties.length, 'counties', [
           ...(filter === 'all' ? [] : [`in “${PILLS.find(([k]) => k === filter)?.[1] ?? filter}”`]),
+          ...(only ? [`in ${only.split('|').reverse().join(', ')}`] : []),
           ...(query.trim() ? [`matching “${query.trim()}”`] : []),
         ])}
+        onClear={filter !== 'all' || only || query.trim() ? () => { setFilter('all'); setOnly(''); setQuery('') } : undefined}
         facets={<>
+        <Combobox facet search label="County" options={countyOptions(counties)} value={only} onChange={setOnly} />
         {PILLS.map(([k, label, n]) => (
           <Pill key={k} urgent={k === 'bad' && !!n} on={filter === k} count={n} onClick={() => setFilter(k)}>
             {label}
@@ -257,20 +265,20 @@ function Counties() {
           c: [
             { v: <b>{c.n}</b>, sort: c.n },
             { v: c.st, mono: true },
-            { v: c.idx ?? <span className="warn">manual</span>, mono: true, sort: c.idx ?? 'manual' },
+            { v: c.idx ?? <span className="text-warn">manual</span>, mono: true, sort: c.idx ?? 'manual' },
             ...linkTypes.map((t) => {
               const l = linkOf(c, t.k)
               const status = (
                 <>
-                  <Chip kind={LSTATE[l.s][1]}>{LSTATE[l.s][0]}</Chip>
-                  {l.since ? <div className="s bad">{daysSince(l.since)}d</div> : null}
+                  <LinkPill status={l.s} />
+                  {l.since ? <div className="tf-cell-sub text-bad">{daysSince(l.since)}d</div> : null}
                   {l.at ? (
-                    <div className="s text-mini">
+                    <div className="tf-cell-sub text-mini">
                       {fmtDT(l.at)} {TZ}
                       {l.ms !== undefined ? ` · ${l.ms} ms` : ''}
                     </div>
                   ) : null}
-                  {l.err ? <div className="s bad text-mini">{l.err}</div> : null}
+                  {l.err ? <div className="tf-cell-sub text-bad text-mini">{l.err}</div> : null}
                 </>
               )
               return {
@@ -291,7 +299,7 @@ function Counties() {
                       status
                     )}
                     {webHref(l.u) ? (
-                      <div className="s">
+                      <div className="tf-cell-sub mt-1.5">
                         <WebLink address={l.u} about={`${t.n} for ${c.n}`}>
                           Open
                         </WebLink>
@@ -320,12 +328,13 @@ function Counties() {
                 : 'No counties on file yet. An admin adds the counties your searchers work in.'
         }
         emptyAction={
-          filter !== 'all' || query.trim() ? (
+          filter !== 'all' || query.trim() || only ? (
             <Btn
               size="sm"
               onClick={() => {
                 setFilter('all')
                 setQuery('')
+                setOnly('')
               }}
             >
               Show every county
@@ -340,11 +349,11 @@ function Counties() {
 
       <Note top={12}>
         {isAdmin ? 'Click any status to see the address and fix it. ' : ''}All {linkTypes.length} types are checked
-        automatically every {check.every} days
+        automatically every {everyText(check.every)}
         {editsTypes ? (
           <>
             {' — '}
-            <Press className="br font-semibold" onClick={() => manageTypes()}>
+            <Press className="text-primary font-semibold" onClick={() => manageTypes()}>
               add another type
             </Press>{' '}
             and every county gets a slot for it

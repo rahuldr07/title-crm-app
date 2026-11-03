@@ -1,5 +1,6 @@
 import { Refusal } from '@/shared/lib/refusal'
-import { Chip } from '@/shared/ui/Chip'
+import { LinkPill } from '@/shared/ui/LinkPill'
+import { everyText, notifyText } from '@/domain/counties/linkCheckText'
 import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
 import { daysSince } from '@/shared/lib/format'
 import { countyName, removeCounty, saveCounty, useCoverage } from '@/domain/counties/counties'
@@ -10,7 +11,7 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input } from '@/shared/ui/Controls'
 import { Label } from '@/shared/ui/Card'
-import { LSTATE, isBrokenLink } from '@/domain/counties/links'
+import { isBrokenLink } from '@/domain/counties/links'
 import type { County, CountyLink } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -90,12 +91,12 @@ export function CountyForm({
           const failed = await writes.removeCounty(county)
           if (failed) throw new Refusal(failed)
           closeAll()
-          return toast(`${county.n} removed`)
+          return toast({ title: 'County removed', rec: `${county.n}, ${county.st}` })
         }
         const refused = removeCounty(me, county.n, county.st)
         if (refused) throw new Refusal(refused)
         closeAll()
-        toast(`${county.n} removed`)
+        toast({ title: 'County removed', rec: `${county.n}, ${county.st}` })
       },
     })
   }
@@ -141,9 +142,7 @@ export function CountyForm({
               label={
                 <>
                   {t.n}
-                  {county ? (
-                    <Chip kind={LSTATE[l.s][1]}>{LSTATE[l.s][0]}</Chip>
-                  ) : null}
+                  {county ? <span className="ml-2 align-middle"><LinkPill status={l.s} /></span> : null}
                 </>
               }
             >
@@ -172,9 +171,8 @@ export function CountyForm({
 
       <Banner tone="info" margin="16px 0 0">
         <span className="text-small">
-          All {linkTypes.length} are checked automatically every {check.every} days. Anything
-          that stops working is reported to{' '}
-          {check.notify === 'admins' ? 'company admins' : check.notify}.
+          All {linkTypes.length} are checked automatically every {everyText(check.every)}. Anything
+          that stops working is reported to {notifyText(check.notify)}.
         </span>
       </Banner>
 

@@ -35,11 +35,11 @@ export function MoneyTab() {
     <>
       <Kpis>
         <Kpi title="Billed" value={money(all.billed)} detail={`${all.invoices} invoices · ${all.orders.toLocaleString()} orders`} />
-        <Kpi title="Paid" value={<span className="ok">{money(all.paid)}</span>} detail={`${rate}% of what was billed`} />
-        <Kpi title="Still owed" value={<span className={all.owed ? 'warn' : 'ok'}>{money(all.owed)}</span>} detail="billed and not yet paid" />
+        <Kpi title="Paid" value={money(all.paid)} valueTone="ok" detail={`${rate}% of what was billed`} />
+        <Kpi title="Still owed" value={money(all.owed)} valueTone={all.owed ? 'warn' : 'ok'} detail="billed and not yet paid" />
         <Kpi
           title="Overdue"
-          value={<span className={all.overdue ? 'bad' : 'ok'}>{money(all.overdue)}</span>}
+          value={money(all.overdue)} valueTone={all.overdue ? 'bad' : 'ok'}
           tone={all.overdue ? 'bad' : undefined}
           detail="past the client’s terms"
         />

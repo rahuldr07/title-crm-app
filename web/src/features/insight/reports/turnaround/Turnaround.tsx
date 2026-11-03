@@ -87,7 +87,7 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
           {
             key: 'ontime',
             title: 'On time',
-            value: <span className={pct >= ONTIMETARGET ? 'ok' : 'warn'}>{pct}%</span>,
+            value: <span className={pct >= ONTIMETARGET ? 'text-ok' : 'text-warn'}>{pct}%</span>,
             tone: pct < ONTIMETARGET ? 'warn' : undefined,
             detail: `target ${ONTIMETARGET}%`,
             count: onTime,
@@ -95,7 +95,7 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
           {
             key: 'late',
             title: 'Late',
-            value: <span className={late.length ? 'bad' : 'ok'}>{late.length}</span>,
+            value: <span className={late.length ? 'text-bad' : 'text-ok'}>{late.length}</span>,
             tone: late.length ? 'bad' : undefined,
             detail: `of ${d.length} delivered`,
             count: late.length,
@@ -103,7 +103,7 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
           {
             key: 'spread',
             title: 'Median turnaround',
-            value: <span className="mono text-h1">{hh(med)}</span>,
+            value: <span className="font-mono tabular-nums text-h1">{hh(med)}</span>,
             detail: `mean ${hh(avg)}`,
             count: d.length,
           },
@@ -113,7 +113,7 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
                   key: 'worst',
                   title: 'Worst stage',
                   value: <span className="text-h2">{stageName(worst.st)}</span>,
-                  detail: <span className="warn">over budget on {worst.overPct}%</span>,
+                  detail: <span className="text-warn">over budget on {worst.overPct}%</span>,
                   count: worst.over,
                 },
               ]
@@ -140,6 +140,7 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
           med={med}
           mayOpenCompany={mayOpenCompany}
           onBudgets={toBudgets}
+          window={r}
         />
       ) : null}
     </>

@@ -69,3 +69,6 @@ export function setPreset(state: RangeState, preset: string): RangeState {
   const r = resolveRange(state)
   return { preset: 'custom', from: state.from ?? iso(r.from), to: state.to ?? iso(r.to) }
 }
+
+export const spanDays = (r: Span): number =>
+  Math.round((Date.UTC(r.to.getFullYear(), r.to.getMonth(), r.to.getDate()) - Date.UTC(r.from.getFullYear(), r.from.getMonth(), r.from.getDate())) / 86_400_000) + 1

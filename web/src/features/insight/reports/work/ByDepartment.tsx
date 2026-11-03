@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
-import { Meter } from '@/shared/ui/Bar'
+import { Meter, Split } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Controls'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -101,7 +101,7 @@ export function ByDepartment({
             {
               key: 'done',
               title: 'Completed',
-              value: <span className="ok">{td}</span>,
+              value: <span className="text-ok">{td}</span>,
               detail: `${td + tp ? Math.round((td / (td + tp)) * 100) : 0}% of the day`,
               count: td,
             },
@@ -110,7 +110,7 @@ export function ByDepartment({
               title: 'Still pending',
               value: tp,
               tone: 'warn',
-              detail: <span className="warn">in a queue right now</span>,
+              detail: <span className="text-warn">in a queue right now</span>,
               count: tp,
             },
             {
@@ -119,7 +119,7 @@ export function ByDepartment({
               value: tu,
               tone: tu ? 'bad' : undefined,
               detail: (
-                <span className={tu ? 'bad' : 'ok'}>{tu ? 'no one could take them' : 'none'}</span>
+                <span className={tu ? 'text-bad' : 'text-ok'}>{tu ? 'no one could take them' : 'none'}</span>
               ),
               count: tu,
             },
@@ -152,7 +152,7 @@ export function ByDepartment({
                 v: (
                   <>
                     {x.avail}
-                    <span className="gr"> / {x.staff.length}</span>
+                    <span className="text-muted-foreground"> / {x.staff.length}</span>
                   </>
                 ),
                 s: 'available',
@@ -162,14 +162,11 @@ export function ByDepartment({
               {
                 raw: x.tot ? (
                   <>
-                    <div className="split">
-                      <span className="bg-ok" style={{ width: `${x.pct}%` }} />
-                      <span className="bg-warn" style={{ width: `${100 - x.pct}%` }} />
-                    </div>
-                    <div className="s">{x.pct}% complete</div>
+                    <Split pct={x.pct} />
+                    <div className="tf-cell-sub">{x.pct}% complete</div>
                   </>
                 ) : (
-                  <span className="gr text-small">not auto-assigned</span>
+                  <span className="text-muted-foreground text-small">not auto-assigned</span>
                 ),
                 sort: x.tot ? x.pct : undefined,
               },
@@ -180,7 +177,7 @@ export function ByDepartment({
                 raw: (
                   <>
                     <Meter value={used} max={x.cap} tone={capacityTone(x.cap ? Math.round((used / x.cap) * 100) : 0).meter} />
-                    <div className="s">
+                    <div className="tf-cell-sub">
                       {used} of {x.cap}
                     </div>
                   </>
@@ -226,19 +223,19 @@ export function ByDepartment({
 
       <Kpis>
         <Kpi title="Assigned today" value={r.tot} detail="" />
-        <Kpi title="Completed" value={<span className="ok">{r.done}</span>} detail={`${r.pct}%`} />
+        <Kpi title="Completed" value={r.done} valueTone="ok" detail={`${r.pct}%`} />
         <Kpi
           title="Pending"
           value={r.pend}
           tone={r.pend ? 'warn' : undefined}
-          detail={<span className={r.pend ? 'warn' : 'ok'}>{r.pend ? 'in the queue' : 'clear'}</span>}
+          detail={r.pend ? 'in the queue' : 'clear'} detailTone={r.pend ? 'warn' : 'ok'}
         />
         <Kpi
           title="Never placed"
           value={openIn(r.d)}
           tone={openIn(r.d) ? 'bad' : undefined}
           detail={
-            <span className={openIn(r.d) ? 'bad' : 'ok'}>
+            <span className={openIn(r.d) ? 'text-bad' : 'text-ok'}>
               {openIn(r.d) ? 'became exceptions' : 'none'}
             </span>
           }
@@ -282,21 +279,18 @@ export function ByDepartment({
                         title={`Open ${s.n}`}
                         onClick={() => navigate({ to: '/staff/$personId', params: { personId: s.id } })}
                       />
-                      <div className="v">{s.n}</div>
+                      <div>{s.n}</div>
                     </Inline>
-                    {s.avail !== 'ok' ? <div className="s bad">{labelOf(AVAIL, s.avail)[0]}</div> : null}
+                    {s.avail !== 'ok' ? <div className="tf-cell-sub text-bad">{labelOf(AVAIL, s.avail)[0]}</div> : null}
                   </>
                 ),
                 sort: s.n,
               },
               {
                 raw: tt ? (
-                  <div className="split">
-                    <span className="bg-ok" style={{ width: `${pct}%` }} />
-                    <span className="bg-warn" style={{ width: `${100 - pct}%` }} />
-                  </div>
+                  <Split pct={pct} />
                 ) : (
-                  <span className="gr text-small">{s.avail === 'ok' ? 'nothing assigned today' : 'unavailable'}</span>
+                  <span className="text-muted-foreground text-small">{s.avail === 'ok' ? 'nothing assigned today' : 'unavailable'}</span>
                 ),
                 sort: tt ? pct : undefined,
               },
@@ -306,7 +300,7 @@ export function ByDepartment({
                 v: (
                   <>
                     {loadOf(loads, s.id)}
-                    <span className="gr"> / {s.cap}</span>
+                    <span className="text-muted-foreground"> / {s.cap}</span>
                   </>
                 ),
                 mono: true,

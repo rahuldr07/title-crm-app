@@ -27,7 +27,7 @@ import { useStaff } from '@/domain/people/roster'
 import { Note } from '@/shared/ui/Layout'
 import { boardHit, type Board } from './dashboard'
 import { DashboardBoard } from './DashboardBoard'
-import { LateChart } from './LateChart'
+import { DeliveryColumns } from '@/shared/ui/DeliveryColumns'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { ServerDashboard } from './ServerDashboard'
@@ -244,7 +244,7 @@ function Dashboard() {
 
       <SectionHead>Late by day</SectionHead>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-2">
-        {otLoading ? <Card padded><SkeletonValue /></Card> : <LateChart days={lateDays} />}
+        {otLoading ? <Card padded><SkeletonValue /></Card> : <DeliveryColumns title="Late by day" days={lateDays} />}
         {wishes.length ? <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" /> : null}
       </div>
 

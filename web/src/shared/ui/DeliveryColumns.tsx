@@ -5,15 +5,16 @@ import type { LateDay } from '@/domain/orders/metrics'
 
 const dayName = (d: Date) => fmtDate(d).slice(0, 5)
 
-export function LateChart({ days }: { days: LateDay[] }) {
+export function DeliveryColumns({ title, days }: { title: string; days: LateDay[] }) {
   const peak = Math.max(1, ...days.map((d) => d.total))
   const late = days.reduce((n, d) => n + d.late, 0)
   const total = days.reduce((n, d) => n + d.total, 0)
+  const every = Math.max(2, Math.ceil(days.length / 8))
   const first = days[0]
   const last = days[days.length - 1]
   return (
     <Card padded>
-      <Label>Late by day</Label>
+      <Label>{title}</Label>
       <div
         role="img"
         aria-label={`Orders delivered each day, ${first ? fmtDate(first.day) : ''} to ${last ? fmtDate(last.day) : ''}. ${late} of ${total} were late. ${days
@@ -36,7 +37,7 @@ export function LateChart({ days }: { days: LateDay[] }) {
       <div className="mt-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} aria-hidden="true">
         {days.map((d, i) => (
           <span key={+d.day} className="text-center text-label">
-            {i % 2 === (days.length - 1) % 2 ? dayName(d.day) : ''}
+            {(days.length - 1 - i) % every === 0 ? dayName(d.day) : ''}
           </span>
         ))}
       </div>

@@ -84,9 +84,20 @@ export type ReportKind = z.infer<typeof Kind>
 export type WireReport = z.infer<typeof ReportOut>
 export type ExportFormat = 'csv' | 'xlsx'
 
-export const fetchReport = (kind: ReportKind) => http.get(`/reports/${kind}`, { schema: ReportOut })
-export const addExport = (kind: ReportKind, format: ExportFormat) =>
-  http.post('/reports/exports/add', { kind, format }, { schema: ExportOut })
+export interface ReportWindow {
+  since?: string
+  until?: string
+}
+
+const query = (w: ReportWindow): string => {
+  const q = new URLSearchParams(Object.entries(w).filter((e): e is [string, string] => !!e[1]))
+  return q.size ? `?${q.toString()}` : ''
+}
+
+export const fetchReport = (kind: ReportKind, w: ReportWindow = {}) =>
+  http.get(`/reports/${kind}${query(w)}`, { schema: ReportOut })
+export const addExport = (kind: ReportKind, format: ExportFormat, w: ReportWindow = {}) =>
+  http.post('/reports/exports/add', { kind, format, ...w }, { schema: ExportOut })
 export const fetchExport = (id: string) => http.get(`/reports/exports/${id}`, { schema: ExportOut })
 
 export async function downloadExportFile(id: string, name: string): Promise<void> {

@@ -69,7 +69,7 @@ export function WorkTable({
                         style={{ width: 21, height: 21, fontSize: 'var(--t-mini)' }}
                         onClick={() => item.who && navigate({ to: '/staff/$personId', params: { personId: item.who } })}
                       />
-                      <div className="v text-small">{owner}</div>
+                      <div className="text-small">{owner}</div>
                     </Inline>
                   ),
                   sort: owner,

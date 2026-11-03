@@ -18,7 +18,7 @@ import { pipelineToday } from '@/domain/orders/orders'
 import { ASSIGN_STAGES } from '@/data/org'
 import { AVAIL } from '@/data/people'
 import { useStaff } from '@/domain/people/roster'
-import { BarGrid } from '@/shared/ui/Bar'
+import { BarGrid, Split } from '@/shared/ui/Bar'
 import { labelOf } from '@/shared/lib/format'
 import { loadOf, useDayLoads } from '@/domain/orders/dayLoad'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -79,7 +79,7 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
             {
               key: 'done',
               title: 'Completed',
-              value: <span className="ok">{totDone}</span>,
+              value: <span className="text-ok">{totDone}</span>,
               detail: `${totDone + totPend ? Math.round((totDone / (totDone + totPend)) * 100) : 0}% of the day`,
               count: totDone,
             },
@@ -88,7 +88,7 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
               title: 'Still pending',
               value: totPend,
               tone: 'warn',
-              detail: <span className="warn">on someone's desk now</span>,
+              detail: <span className="text-warn">on someone's desk now</span>,
               count: totPend,
             },
             {
@@ -130,9 +130,9 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
                         title={`Open ${x.s.n}`}
                         onClick={() => navigate({ to: '/staff/$personId', params: { personId: x.s.id } })}
                       />
-                      <div className="v">{x.s.n}</div>
+                      <div>{x.s.n}</div>
                     </Inline>
-                    {x.s.avail !== 'ok' ? <div className="s">{labelOf(AVAIL, x.s.avail)[0]}</div> : null}
+                    {x.s.avail !== 'ok' ? <div className="tf-cell-sub">{labelOf(AVAIL, x.s.avail)[0]}</div> : null}
                   </>
                 ),
                 sort: x.s.n,
@@ -141,11 +141,8 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
               {
                 raw: (
                   <>
-                    <div className="split">
-                      <span className="bg-ok" style={{ width: `${x.pct}%` }} />
-                      <span className="bg-warn" style={{ width: `${100 - x.pct}%` }} />
-                    </div>
-                    <div className="s">{x.pct}% complete</div>
+                    <Split pct={x.pct} />
+                    <div className="tf-cell-sub">{x.pct}% complete</div>
                   </>
                 ),
                 sort: x.pct,
@@ -175,8 +172,8 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
                 onClick={() => onOpenDept(d)}
                 detail={
                   <>
-                    <span className="ok">{dn} done</span> <span className="gr">·</span>{' '}
-                    <span className={pd ? 'warn' : 'gr'}>{pd} pending</span>
+                    <span className="text-ok">{dn} done</span> <span className="text-muted-foreground">·</span>{' '}
+                    <span className={pd ? 'text-warn' : 'text-muted-foreground'}>{pd} pending</span>
                   </>
                 }
               />
@@ -216,19 +213,19 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
 
       <Kpis>
         <Kpi title="Assigned today" value={r.tot} detail={`of a ${r.s.cap} target`} />
-        <Kpi title="Completed" value={<span className="ok">{r.done}</span>} detail={`${r.pct}%`} />
+        <Kpi title="Completed" value={r.done} valueTone="ok" detail={`${r.pct}%`} />
         <Kpi
           title="Pending"
           value={r.pend}
           tone={r.pend ? 'warn' : undefined}
-          detail={<span className={r.pend ? 'warn' : 'ok'}>{r.pend ? 'still on their desk' : 'nothing outstanding'}</span>}
+          detail={r.pend ? 'still on their desk' : 'nothing outstanding'} detailTone={r.pend ? 'warn' : 'ok'}
         />
         <Kpi
           title="Room left"
           value={Math.max(0, r.s.cap - loadOf(loads, r.s.id))}
           detail={
             loadOf(loads, r.s.id) >= r.s.cap ? (
-              <span className="warn">at target</span>
+              <span className="text-warn">at target</span>
             ) : (
               'before the target'
             )
@@ -243,12 +240,9 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
           return (
             <BarGrid key={stage} cols="130px 1fr 130px" gap={12} padding="7px 0">
               <span>{stageName(stage)}</span>
-              <span className="split">
-                <span className="bg-ok" style={{ width: `${pct}%` }} />
-                <span className="bg-warn" style={{ width: `${100 - pct}%` }} />
-              </span>
-              <span className="mono gr text-right text-label">
-                <span className="ok">{v.done}</span> / <span className="warn">{v.pend}</span>
+              <Split pct={pct} />
+              <span className="font-mono tabular-nums text-muted-foreground text-right text-label">
+                <span className="text-ok">{v.done}</span> / <span className="text-warn">{v.pend}</span>
               </span>
             </BarGrid>
           )

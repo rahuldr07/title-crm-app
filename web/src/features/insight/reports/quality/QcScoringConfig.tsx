@@ -35,7 +35,7 @@ export function QcScoringConfig() {
               <Chip kind={kind}>
                 {score} · {label}
               </Chip>
-              <span className="gr text-small ml-auto">
+              <span className="text-muted-foreground text-small ml-auto">
                 {score === 1 ? 'blocks delivery until resolved' : score <= 3 ? 'logged as a defect' : 'passes'}
               </span>
             </Inline>
@@ -51,10 +51,10 @@ export function QcScoringConfig() {
         <div className="grid gap-2">
           {QC_CRITERIA.map(([name, , question]) => (
             <Inline key={name} align="flex-start" gap={12} className="py-3 px-3.5 border border-hair rounded-md">
-              <span className="ok">✓</span>
+              <span className="text-ok">✓</span>
               <span>
                 <b>{name}</b>
-                <div className="sd gr text-small">
+                <div className="text-small">
                   {question}
                 </div>
               </span>
@@ -83,7 +83,7 @@ export function QcScoringConfig() {
               label={
                 <span>
                   <b>{r.n}</b>
-                  <div className="sd gr text-small">
+                  <div className="text-small">
                     {r.d}
                   </div>
                 </span>

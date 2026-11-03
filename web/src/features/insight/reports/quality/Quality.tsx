@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useGo, useMayOpen } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
+import { Card, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Seg } from '@/shared/ui/Tabs'
@@ -194,7 +194,7 @@ function Scores({
           {
             key: 'unrated',
             title: 'Rated',
-            value: <span className={cover < 90 ? 'warn' : 'ok'}>{cover}%</span>,
+            value: <span className={cover < 90 ? 'text-warn' : 'text-ok'}>{cover}%</span>,
             tone: cover < 90 ? 'warn' : undefined,
             detail: `${rows.length.toLocaleString()} of ${opportunities.toLocaleString()} checks`,
             count: rows.length,
@@ -202,7 +202,7 @@ function Scores({
           {
             key: 'spread',
             title: 'Average score',
-            value: <span className={spread <= 2 ? 'warn' : ''}>{averageText(overall)}</span>,
+            value: <span className={spread <= 2 ? 'text-warn' : ''}>{averageText(overall)}</span>,
             detail: spread <= 2 ? 'no spread' : `${spread} distinct levels`,
             count: rows.length,
           },
@@ -235,12 +235,9 @@ function Scores({
       {focus === 'all' ? (
         <>
           <Card top={18}>
-            <div className="ch">
-              <h2>By person</h2>
-              <div className="r gr text-small">
+            <CardHead title="By person" actions={<span className="text-small">
                 {people.length} rated in this range · click a row for the detail
-              </div>
-            </div>
+              </span>} />
             <MatrixTable label="Quality by person" min={860}>
               <thead>
                 <tr>
@@ -270,7 +267,7 @@ function Scores({
                   return (
                     <tr
                       key={p.n}
-                      className="clk"
+                      className="is-click"
                       {...pressable(() => setPerson(p.n))}
                       title={`Open ${p.n} — ratings, reasons and time against budget`}
                     >
@@ -283,38 +280,38 @@ function Scores({
                           </>
                         )}
                       </td>
-                      <td className="n">{p.c}</td>
-                      <td className={`n ${p.def ? 'warn' : 'gr'}`}>{p.def || '—'}</td>
-                      <td className="n">{p.o.toFixed(2)}</td>
-                      <td className="n gr">{t ? t.c : '—'}</td>
+                      <td className="tf-cell-num">{p.c}</td>
+                      <td className={`tf-cell-num ${p.def ? 'text-warn' : 'text-muted-foreground'}`}>{p.def || '—'}</td>
+                      <td className="tf-cell-num">{p.o.toFixed(2)}</td>
+                      <td className="tf-cell-num text-muted-foreground">{t ? t.c : '—'}</td>
                       <td
-                        className={`n ${t ? (t.vsPeers >= -5 ? 'ok' : t.vsPeers >= -15 ? 'warn' : 'bad') : 'gr'}`}
+                        className={`tf-cell-num ${t ? (t.vsPeers >= -5 ? 'text-ok' : t.vsPeers >= -15 ? 'text-warn' : 'text-bad') : 'text-muted-foreground'}`}
                       >
                         {t ? `${t.onBudget}%` : '—'}
-                        {t ? <div className="s gr">peers {t.expected}%</div> : null}
+                        {t ? <div className="tf-cell-sub">peers {t.expected}%</div> : null}
                       </td>
-                      <td className={`n ${t ? (t.ratio <= 1 ? 'ok' : 'warn') : 'gr'}`}>
+                      <td className={`tf-cell-num ${t ? (t.ratio <= 1 ? 'text-ok' : 'text-warn') : 'text-muted-foreground'}`}>
                         {t ? ratioText(t.ratio) : '—'}
                       </td>
                       <td>
-                        {sd ? <Chip kind={sd[1]}>{sd[0]}</Chip> : <span className="gr">—</span>}{' '}
-                        <span className="gr">›</span>
+                        {sd ? <Chip kind={sd[1]}>{sd[0]}</Chip> : <span className="text-muted-foreground">—</span>}{' '}
+                        <span className="text-muted-foreground">›</span>
                       </td>
                     </tr>
                   )
                 })}
                 <tr>
                   <td className="font-bold">Everyone</td>
-                  <td className="tot">{rows.length}</td>
-                  <td className="tot">{defects.length}</td>
-                  <td className="tot">{averageText(overall)}</td>
-                  <td className="tot">{stageTotal}</td>
-                  <td className="tot">
+                  <td className="tf-cell-num font-bold bg-muted">{rows.length}</td>
+                  <td className="tf-cell-num font-bold bg-muted">{defects.length}</td>
+                  <td className="tf-cell-num font-bold bg-muted">{averageText(overall)}</td>
+                  <td className="tf-cell-num font-bold bg-muted">{stageTotal}</td>
+                  <td className="tf-cell-num font-bold bg-muted">
                     {stageTotal
                       ? `${Math.round(((stageTotal - twp.reduce((a, x) => a + x.over, 0)) / stageTotal) * 100)}%`
                       : '—'}
                   </td>
-                  <td className="tot">{ratioText(median(twp.map((x) => x.ratio)))}</td>
+                  <td className="tf-cell-num font-bold bg-muted">{ratioText(median(twp.map((x) => x.ratio)))}</td>
                   <td />
                 </tr>
               </tbody>

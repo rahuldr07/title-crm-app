@@ -23,6 +23,12 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 19. **Leads CSV.** Should the leads export (the seed Import fallback) require the `export`
     capability? Today anyone with `pricing` can download it.
 
+## Reports
+
+21. **Reports export.** Should Reports Export require the `export` capability? Today anyone who can
+    open Reports (`all`) can download any tab as CSV. The server export already needs
+    `reports.export`.
+
 ## Assignment
 
 7. **Prefer versus load.** Does a "prefer" rule rank before workload, or only break the final tie?

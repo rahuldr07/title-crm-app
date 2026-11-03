@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cellText, tabsFor } from '@/features/insight/reports/server/reportTabs'
+import { cellText, groupText, tabsFor } from '@/features/insight/reports/server/reportTabs'
 
 describe('server report tabs', () => {
   it('shows revenue only with pricing and quality only with quality.view', () => {
@@ -18,5 +18,22 @@ describe('server report cells', () => {
     expect(cellText('money', '1234.5')).toBe('$1,234.50')
     expect(cellText('count', 12000)).toBe('12,000')
     expect(cellText('text', null)).toBe('—')
+  })
+})
+
+describe('server report words', () => {
+  it('prints age buckets, stage codes and dates as words', () => {
+    expect(cellText('text', 'under_1_day', 'bucket')).toBe('Under 1 day')
+    expect(cellText('text', 'over_7_days', 'bucket')).toBe('Over 7 days')
+    expect(cellText('text', 'search_qc', 'stage')).toBe('Search QC')
+    expect(cellText('text', 'typing', 'name')).toBe('Typing')
+    expect(cellText('text', 'Uma Sankar', 'name')).toBe('Uma Sankar')
+    expect(cellText('text', '2026-08-03', 'day')).toBe('08/03/2026')
+  })
+
+  it('names the grouping in plain words', () => {
+    expect(groupText('bucket')).toBe('age')
+    expect(groupText('staff')).toBe('person')
+    expect(groupText('day')).toBe('day')
   })
 })

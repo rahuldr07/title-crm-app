@@ -6,16 +6,18 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
+import { LinkPill } from '@/shared/ui/LinkPill'
+import { List, ListItem } from '@/shared/ui/List'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Select } from '@/shared/ui/Controls'
 import { focusElement } from '@/shared/ui/focus'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
-import { Row, Rows } from '@/shared/ui/DetailList'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { useUi } from '@/shared/ui/UiProvider'
 import { LSTATE, lastCheckAge, linkStats, nextLinkCheck, useBrokenLinks, type FlatLink } from '@/domain/counties/links'
 import { daysSince, fmtDT, fmtDate, TZ } from '@/shared/lib/format'
+import { NOTIFY, everyText, notifyText } from '@/domain/counties/linkCheckText'
 import { WebLink } from '@/shared/ui/WebLink'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { now } from '@/shared/lib/clock'
@@ -28,12 +30,6 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 
 const EVERY = [1, 2, 3, 7, 14]
-
-const NOTIFY: [string, string][] = [
-  ['admins', 'Company admins'],
-  ['leads', 'Admins and department leads'],
-  ['everyone', 'Everyone'],
-]
 
 const CAUSES: [LinkStatus, string][] = [
   ['broken', 'The page does not load at all — 404, timeout, or the host has gone'],
@@ -67,7 +63,7 @@ function LinkMonitor() {
   )
 
   const admins = staff.filter((s) => s.r === 'admin' && s.active !== false).map((s) => s.n)
-  const every = server ? 'night' : check.every === 1 ? 'day' : `${check.every} days`
+  const every = server ? 'night' : everyText(check.every)
   const countiesHit = new Set(bad.map((x) => x.c.n)).size
 
   const toCoverage = (f?: 'ok' | 'gap') =>
@@ -75,19 +71,20 @@ function LinkMonitor() {
 
   const runNow = () => {
     if (server) {
-      void writes
-        .runCheck()
-        .then((failed) => toast(failed ?? 'Check started — results appear here in a few seconds'))
+      void writes.runCheck().then((failed) => {
+        if (refuse(failed))
+          toast({ tone: 'info', title: 'Check started', rec: 'Link monitor', text: 'Results appear here in a few seconds.' })
+      })
       return
     }
     const { refused, checked } = runLinkCheck(me)
     const stillBroken = linkStats().bad
     if (!refuse(refused)) return
-    toast(
-      checked
-        ? `Checked — ${checked} link${checked === 1 ? '' : 's'} resolved, ${stillBroken} still not working`
-        : `Checked — nothing new, ${stillBroken} still not working`,
-    )
+    toast({
+      title: checked ? `Checked — ${checked} link${checked === 1 ? '' : 's'} resolved` : 'Checked — nothing new',
+      rec: 'Link monitor',
+      text: `${stillBroken} still not working`,
+    })
   }
 
   const fix = (x: FlatLink) =>
@@ -98,9 +95,9 @@ function LinkMonitor() {
           county={x.c}
           type={{ k: x.k, n: x.lbl, req: false, note: '' }}
           onCancel={closeModal}
-          onDone={(message) => {
+          onDone={(spec) => {
             closeModal()
-            toast(message)
+            toast(spec)
           }}
         />
       ),
@@ -132,7 +129,7 @@ function LinkMonitor() {
           {bad.length === 1 ? 'that county' : 'those counties'} is doing it without the portal.
           <div className="mt-1 text-small">
             Found by the check that ran {lastRun}. Notifying{' '}
-            <b>{check.notify === 'admins' ? 'company admins' : check.notify}</b>.
+            <b>{notifyText(check.notify)}</b>.
           </div>
         </Banner>
       ) : (
@@ -152,7 +149,7 @@ function LinkMonitor() {
         />
         <Kpi
           title="Working"
-          value={<span className="ok">{stats.by.ok}</span>}
+          value={stats.by.ok} valueTone="ok"
           detail={`${stats.covered ? Math.round((stats.by.ok / stats.covered) * 100) : 0}% of what we hold`}
           icon="›"
           hint="Counties with every link working"
@@ -160,7 +157,7 @@ function LinkMonitor() {
         />
         <Kpi
           title="Not working"
-          value={<span className={stats.bad ? 'bad' : 'ok'}>{stats.bad}</span>}
+          value={stats.bad} valueTone={stats.bad ? 'bad' : 'ok'}
           tone={stats.bad ? 'bad' : undefined}
           detail={stats.bad ? 'listed below' : 'none'}
           icon="›"
@@ -169,7 +166,7 @@ function LinkMonitor() {
         />
         <Kpi
           title="No link at all"
-          value={<span className={stats.by.none ? 'warn' : 'gr'}>{stats.by.none}</span>}
+          value={stats.by.none} valueTone={stats.by.none ? 'warn' : undefined}
           tone={stats.by.none ? 'warn' : undefined}
           detail="nothing to check"
           icon="›"
@@ -197,7 +194,7 @@ function LinkMonitor() {
           {byCause.map(([s, list]) => (
             <Card key={s} bottom={13}>
               <CardHead
-                title={LSTATE[s][0]}
+                title={<LinkPill status={s} />}
                 actions={
                   <Chip kind={LSTATE[s][1]}>
                     {list.length} link{list.length === 1 ? '' : 's'}
@@ -225,12 +222,12 @@ function LinkMonitor() {
                       {
                         raw: (
                           <>
-                            <div className="v text-small">{x.l.err || '—'}</div>
-                            <div className="s mono text-label">
+                            <div className="text-small">{x.l.err || '—'}</div>
+                            <div className="tf-cell-sub font-mono tabular-nums text-label">
                               {x.l.u ? <WebLink address={x.l.u} /> : 'no address'}
                             </div>
                             {x.l.at ? (
-                              <div className="s text-label">
+                              <div className="tf-cell-sub text-label">
                                 Checked {fmtDT(x.l.at)} {TZ}
                                 {x.l.ms !== undefined ? ` · ${x.l.ms} ms` : ''}
                               </div>
@@ -241,7 +238,7 @@ function LinkMonitor() {
                       },
                       {
                         v: (
-                          <span className={days !== null && days > 7 ? 'bad' : 'warn'}>
+                          <span className={days !== null && days > 7 ? 'text-bad' : 'text-warn'}>
                             {days !== null ? `${days} days` : '—'}
                           </span>
                         ),
@@ -274,7 +271,7 @@ function LinkMonitor() {
         <SectionHead>The check</SectionHead>
       </div>
       <Fault text={scheduleFault} />
-      <div className="two">
+      <div className="pair">
         <Card padded>
           <Label>Schedule</Label>
           <Fields>
@@ -316,42 +313,34 @@ function LinkMonitor() {
           ) : null}
 
           <div className="mt-4">
-            <Rows>
-              <Row
-                icon={<span className="gr">·</span>}
+            <List>
+              <ListItem
+                icon={<span className="text-muted-foreground">·</span>}
                 title="Last run"
                 detail={check.last ? `${fmtDT(check.last)} ${TZ}` : 'Not yet run'}
-                right={<span className="gr mono text-label">{lastRun}</span>}
+                right={<span className="font-mono tabular-nums text-label">{lastRun}</span>}
               />
-              <Row
-                icon={<span className={due ? 'warn' : 'gr'}>·</span>}
+              <ListItem
+                icon={<span className={due ? 'text-warn' : 'text-muted-foreground'}>·</span>}
                 title="Next run"
                 detail={fmtDate(nextLinkCheck())}
                 right={
-                  <span className={`${due ? 'warn' : 'gr'} mono text-label`}>
+                  <span className={`${due ? "text-warn" : "text-muted-foreground"} font-mono tabular-nums text-label`}>
                     {due ? 'due now' : 'scheduled'}
                   </span>
                 }
               />
-            </Rows>
+            </List>
           </div>
         </Card>
 
         <Card padded>
           <Label>What counts as broken</Label>
-          <Rows>
+          <List>
             {CAUSES.map(([s, what]) => (
-              <div className="rw tagged" key={s}>
-                <span>
-                  <Chip kind={LSTATE[s][1]}>{LSTATE[s][0]}</Chip>
-                </span>
-                <span className="gr text-small">
-                  {what}
-                </span>
-                <span />
-              </div>
+              <ListItem key={s} wrap icon={<LinkPill status={s} />} title={<span className="font-normal">{what}</span>} />
             ))}
-          </Rows>
+          </List>
           <Note top={12}>
             A redirect is reported rather than followed silently — a county that moved its portal
             usually changed how the search works too.

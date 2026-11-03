@@ -39,7 +39,7 @@ export function FocusKpis({
               <>
                 {c.detail}
                 {live ? (
-                  <span className={cx(on ? 'brand' : 'gr', 'text-eyebrow')}>
+                  <span className={cx(on ? 'text-primary' : 'text-muted-foreground', 'text-eyebrow')}>
                     {' '}
                     · {on ? 'showing these' : 'click to see'}
                   </span>

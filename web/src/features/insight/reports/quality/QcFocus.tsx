@@ -56,18 +56,18 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
               <div key={`${x.order}-${x.stage}-${i}`} className="grid grid-cols-[1fr] items-center gap-3 border-t border-hair p-4">
                 <div className="block min-w-0">
                   <Inline align="flex-start" gap={12} wrap>
-                    <span className={cx(severe ? 'bad' : 'warn', 'text-h3 leading-[1.2]')}>
+                    <span className={cx(severe ? 'text-bad' : 'text-warn', 'text-h3 leading-[1.2]')}>
                       ⚑
                     </span>
                     <div className="flex-1 min-w-65">
                       <div className="text-body font-[650] mb-1">
                         {x.note || 'No reason was recorded'}
                       </div>
-                      <div className="gr text-small">
+                      <div className="text-muted-foreground text-small">
                         {failed.map(([name, field], j) => (
                           <span key={name}>
                             {j ? ' · ' : ''}
-                            <b className={x[field] <= 2 ? 'bad' : 'warn'}>
+                            <b className={x[field] <= 2 ? 'text-bad' : 'text-warn'}>
                               {name} scored {x[field]} — {scaleWord(x[field])}
                             </b>
                           </span>
@@ -75,23 +75,23 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
                       </div>
                     </div>
                     <div className="text-right min-w-52.5">
-                      <div className="mono text-small">
+                      <div className="font-mono tabular-nums text-small">
                         {x.order}
                       </div>
-                      <div className="gr text-label">
+                      <div className="text-muted-foreground text-label">
                         {x.cl} · {x.pr} · {stageName(x.stage)}
                       </div>
-                      <div className="gr text-label">
+                      <div className="text-muted-foreground text-label">
                         {fmtDate(x.d)} · rated by {x.byName}
                       </div>
                     </div>
                   </Inline>
                   <Inline align={false} gap={16} className="mt-3 pt-3 border-t border-t-hair text-small">
                     {QC_CRITERIA.map(([name, field]) => (
-                      <span className="gr" key={name}>
+                      <span className="text-muted-foreground" key={name}>
                         {name}
                         <b
-                          className={`mono ${x[field] <= 2 ? 'bad' : x[field] <= 3 ? 'warn' : 'ok'} ml-1`}
+                          className={`font-mono tabular-nums ${x[field] <= 2 ? 'text-bad' : x[field] <= 3 ? 'text-warn' : 'text-ok'} ml-1`}
                         >
                           {x[field]}
                         </b>
@@ -148,11 +148,11 @@ export function QcOverBudget({ work, lateOnly }: { work: StageWork; lateOnly: bo
             {
               raw: (
                 <>
-                  <div className="v mono text-small">{x.d.id}</div>
-                  <div className="s">
+                  <div className="font-mono tabular-nums text-small">{x.d.id}</div>
+                  <div className="tf-cell-sub">
                     {x.d.cl} · {x.d.pr} · {x.d.slaH}h promise
                   </div>
-                  {x.d.late ? <div className="s bad">delivered late</div> : <div className="s ok">still delivered on time</div>}
+                  {x.d.late ? <div className="tf-cell-sub text-bad">delivered late</div> : <div className="tf-cell-sub text-ok">still delivered on time</div>}
                 </>
               ),
               sort: x.d.id,
@@ -208,7 +208,7 @@ export function MarkSpread({ marks, mode }: { marks: number[]; mode: keyof typeo
             value={n}
             max={marks.length}
             tone={v >= 4 ? 'ok' : 'warn'}
-            rightClass="mono gr"
+            rightClass="font-mono tabular-nums"
             right={
               mode === 'team'
                 ? `${n.toLocaleString()} · ${marks.length ? ((n / marks.length) * 100).toFixed(1) : '0.0'}%`

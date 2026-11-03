@@ -1,4 +1,5 @@
 import { z } from 'zod/mini'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { Banner } from './Banner'
 import { Btn } from './Button'
 import { Field, Fields, Form, FormActions, FormAlert } from './Form'
@@ -22,7 +23,7 @@ export function FixLink({
 }: {
   county: County
   type: LinkType
-  onDone: (message: string) => void
+  onDone: (spec: ToastSpec) => void
   onCancel: () => void
 }) {
   const { check, server } = useCoverage()
@@ -34,18 +35,17 @@ export function FixLink({
   const failing = isBrokenLink(l)
   const last = lastCheckAge()
 
-  const done = (refused: string | null, message: string) => (refused ? alert.fail(refused) : onDone(message))
-  const settle = (work: Promise<string | null>, message: string) => void work.then((failed) => done(failed, message))
+  const rec = `${county.n}, ${county.st} · ${type.n}`
+  const done = (refused: string | null, title: string) => (refused ? alert.fail(refused) : onDone({ title, rec }))
+  const settle = (work: Promise<string | null>, title: string) => void work.then((failed) => done(failed, title))
 
   return (
     <Form
       form={form}
       onSubmit={({ url }) => {
-        const message = url.trim()
-          ? `${type.n} — ${county.n} saved, awaiting a check`
-          : `${type.n} — ${county.n} link removed`
-        if (server) return settle(writes.saveLink(county, type.k, url), message)
-        done(saveLink(me, county.n, county.st, type.k, { url }), message)
+        const title = url.trim() ? 'Link saved, awaiting a check' : 'Link removed'
+        if (server) return settle(writes.saveLink(county, type.k, url), title)
+        done(saveLink(me, county.n, county.st, type.k, { url }), title)
       }}
     >
       <FormAlert alert={alert} bottom={14} />
@@ -93,7 +93,7 @@ export function FixLink({
         {server ? null : (
           <Btn
             variant="outline"
-            onClick={() => done(saveLink(me, county.n, county.st, type.k, { markOk: true }), `${type.n} — ${county.n} marked working`)}
+            onClick={() => done(saveLink(me, county.n, county.st, type.k, { markOk: true }), 'Link marked working')}
           >
             Mark working
           </Btn>

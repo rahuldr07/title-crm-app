@@ -1,6 +1,10 @@
+import { useMemo } from 'react'
 import { useStageName } from '@/domain/company/naming'
+import { DeliveryColumns } from '@/shared/ui/DeliveryColumns'
+import type { Range } from '@/shared/lib/range'
+import { windowColumns } from '@/features/insight/reports/reportSeries'
 import { BarRow } from '@/shared/ui/Bar'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardHead, Label } from '@/shared/ui/Card'
 import { Press } from '@/shared/ui/Button'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { SectionHead } from '@/shared/ui/PageHead'
@@ -28,9 +32,7 @@ function TurnaroundGroup({
 }) {
   return (
     <Card>
-      <div className="ch">
-        <h2>By {label}</h2>
-      </div>
+      <CardHead title={`By ${label}`} />
       <MatrixTable label={`Turnaround by ${label}`} min={500}>
         <thead>
           <tr>
@@ -48,20 +50,20 @@ function TurnaroundGroup({
               <td>
                 <b>{g.k}</b>
               </td>
-              <td className="n">{g.delivered}</td>
-              <td className={`n ${g.pct >= 95 ? 'ok' : g.pct >= 85 ? 'warn' : 'bad'}`}>{g.pct}%</td>
-              <td className={`n ${g.late ? 'warn' : 'gr'}`}>{g.late || '—'}</td>
-              <td className="n">{hh(g.med)}</td>
-              <td className="n gr">{g.promise}h</td>
+              <td className="tf-cell-num">{g.delivered}</td>
+              <td className={`tf-cell-num ${g.pct >= 95 ? 'text-ok' : g.pct >= 85 ? 'text-warn' : 'text-bad'}`}>{g.pct}%</td>
+              <td className={`tf-cell-num ${g.late ? 'text-warn' : 'text-muted-foreground'}`}>{g.late || '—'}</td>
+              <td className="tf-cell-num">{hh(g.med)}</td>
+              <td className="tf-cell-num text-muted-foreground">{g.promise}h</td>
             </tr>
           ))}
           <tr>
             <td className="font-bold">All</td>
-            <td className="tot">{d.length}</td>
-            <td className="tot">{pct}%</td>
-            <td className="tot">{late}</td>
-            <td className="tot">{hh(med)}</td>
-            <td className="tot">—</td>
+            <td className="tf-cell-num font-bold bg-muted">{d.length}</td>
+            <td className="tf-cell-num font-bold bg-muted">{pct}%</td>
+            <td className="tf-cell-num font-bold bg-muted">{late}</td>
+            <td className="tf-cell-num font-bold bg-muted">{hh(med)}</td>
+            <td className="tf-cell-num font-bold bg-muted">—</td>
           </tr>
         </tbody>
       </MatrixTable>
@@ -79,6 +81,7 @@ export function TurnaroundOverview({
   med,
   mayOpenCompany,
   onBudgets,
+  window,
 }: {
   d: Delivery[]
   late: Delivery[]
@@ -89,16 +92,21 @@ export function TurnaroundOverview({
   med: number
   mayOpenCompany: boolean
   onBudgets: () => void
+  window: Range
 }) {
   const stageName = useStageName()
+  const days = useMemo(() => windowColumns(d, window), [d, window])
   return (
     <>
+      <div className="mt-4.5">
+        <DeliveryColumns title={`Delivered by day — ${window.label}`} days={days} />
+      </div>
       <Card padded top={18}>
         <Label>Where the time goes — median hours per department, against the budget it was given</Label>
         <Note margin="6px 0 14px">
           The pale bar is the budget from{' '}
           {mayOpenCompany ? (
-            <Press className="br font-semibold" onClick={onBudgets}>
+            <Press className="text-primary font-semibold" onClick={onBudgets}>
               Company → Stage budgets
             </Press>
           ) : (
@@ -118,8 +126,8 @@ export function TurnaroundOverview({
             tone={x.overPct > 25 ? 'warn' : undefined}
             right={
               <>
-                {hh(x.med)} <span className="gr">of {hh(x.budget)}</span>
-                <span className={x.overPct > 25 ? 'warn' : 'gr'}> · over on {x.overPct}%</span>
+                {hh(x.med)} <span className="text-muted-foreground">of {hh(x.budget)}</span>
+                <span className={x.overPct > 25 ? 'text-warn' : 'text-muted-foreground'}> · over on {x.overPct}%</span>
               </>
             }
           />
@@ -167,14 +175,14 @@ export function TurnaroundOverview({
               { v: `+${hh(x.hrs - x.slaH)}`, mono: true, tone: 'warn', sort: x.hrs - x.slaH },
               {
                 raw: (
-                  <div className="v text-small">
+                  <div className="text-small">
                     {top ? (
                       <>
                         <b>{stageName(top.st)}</b> took {hh(top.h)} against {hh(top.c)}
-                        {bad.length > 1 ? <span className="gr"> +{bad.length - 1} more over</span> : null}
+                        {bad.length > 1 ? <span className="text-muted-foreground"> +{bad.length - 1} more over</span> : null}
                       </>
                     ) : (
-                      <span className="gr">no single stage — a doc request held it</span>
+                      <span className="text-muted-foreground">no single stage — a doc request held it</span>
                     )}
                   </div>
                 ),

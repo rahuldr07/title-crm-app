@@ -38,7 +38,7 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
               right={
                 <>
                   {ratioText(m)} budget
-                  <span className={ov / list.length > 0.3 ? 'warn' : 'gr'}>
+                  <span className={ov / list.length > 0.3 ? 'text-warn' : 'text-muted-foreground'}>
                     {' '}
                     · over on {ov} of {list.length}
                   </span>
@@ -86,9 +86,9 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
                   { v: hh(x.h), mono: true, tone: 'warn', sort: x.h },
                   {
                     raw: (
-                      <div className="v mono text-small">
+                      <div className="font-mono tabular-nums text-small">
                         {hh(x.budget)}{' '}
-                        <span className={x.ratio > 2 ? 'bad' : 'warn'}>· {ratioText(x.ratio, 1)}</span>
+                        <span className={x.ratio > 2 ? 'text-bad' : 'text-warn'}>· {ratioText(x.ratio, 1)}</span>
                       </div>
                     ),
                     sort: x.budget,

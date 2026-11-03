@@ -1,3 +1,4 @@
+import { Split } from '@/shared/ui/Bar'
 import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
@@ -141,7 +142,7 @@ export function WorkFocus({
                         title={`Open ${x.n}`}
                         onClick={() => navigate({ to: '/staff/$personId', params: { personId: x.id } })}
                       />
-                      <div className="v">{x.n}</div>
+                      <div>{x.n}</div>
                     </Inline>
                   ),
                   sort: x.n,
@@ -177,7 +178,7 @@ export function WorkFocus({
                   raw: (
                     <Inline gap={8}>
                       <Avatar name={x.n} />
-                      <div className="v">{x.n}</div>
+                      <div>{x.n}</div>
                     </Inline>
                   ),
                   sort: x.n,
@@ -187,11 +188,8 @@ export function WorkFocus({
                 {
                   raw: (
                     <>
-                      <div className="split mt-1">
-                        <span className="bg-ok" style={{ width: `${wk.pct}%` }} />
-                        <span className="bg-warn" style={{ width: `${100 - wk.pct}%` }} />
-                      </div>
-                      <div className="s">
+                      <Split pct={wk.pct} />
+                      <div className="tf-cell-sub">
                         {wk.pct}% of {wk.tot} complete
                       </div>
                     </>

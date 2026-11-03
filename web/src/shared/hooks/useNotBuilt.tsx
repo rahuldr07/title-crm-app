@@ -13,7 +13,7 @@ export function useNotBuilt() {
           <p className="text-body">
             It needs <b>{needs}</b>, which is not connected yet.
           </p>
-          <p className="gr text-small">
+          <p className="text-small">
             {csv
               ? 'CSV carries the same fields and is working now — every value on this screen. Everything around this action is real; what is missing is the part that has to reach outside the workspace.'
               : 'Everything around it is real — the screen knows what the action means and where its result would go. What is missing is the part that has to reach outside this workspace.'}
@@ -30,7 +30,7 @@ export function useNotBuilt() {
               onClick={() => {
                 closeModal()
                 const out = csv()
-                toast(`${out.name} — ${out.rows.length - 1} rows`)
+                toast({ title: out.name, rec: 'Export', text: `${out.rows.length - 1} rows` })
               }}
             >
               Export CSV instead

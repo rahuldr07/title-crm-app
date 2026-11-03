@@ -6,8 +6,8 @@ import { BarRow } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Empty } from '@/shared/ui/Banner'
-import { Rows } from '@/shared/ui/DetailList'
+import { Banner, Empty } from '@/shared/ui/Banner'
+import { List, ListItem } from '@/shared/ui/List'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { FocusHead, FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { RatingsTable } from '@/shared/ui/RatingsTable'
@@ -80,15 +80,12 @@ export function QcStaffDetail({
   const t = tw.people[name] ?? null
   const sd = t && teamAvg !== null ? standing(me.o, t.vsPeers, teamAvg) : null
 
-  const gapBg =
-    Math.abs(gap) < 0.05 ? 'var(--tint)' : gap < 0 ? 'var(--warntint)' : 'var(--oktint)'
-
   return (
     <>
       {back}
 
       <Card padded>
-        <div className="ch border-none pt-0 pb-3 px-0">
+        <div className="flex flex-wrap items-center gap-3 pb-3">
           <Inline gap={12}>
             <Avatar
               name={name}
@@ -100,13 +97,13 @@ export function QcStaffDetail({
             />
             <div>
               <h2 className="m-0 text-h3">{name}</h2>
-              <div className="gr text-small">
+              <div className="text-muted-foreground text-small">
                 {staff ? staff.dep.map(stageName).join(', ') : 'no longer on staff'} · {mine.length} ratings · {range.label}
               </div>
             </div>
           </Inline>
           {staff ? (
-            <div className="r">
+            <div className="ml-auto">
               <Btn size="sm" onClick={() => navigate({ to: '/staff/$personId', params: { personId: staff.id } })}>
                 Full profile
               </Btn>
@@ -115,51 +112,38 @@ export function QcStaffDetail({
         </div>
 
         {sd && t ? (
-          <div
-            className="rw rounded-md py-3 px-3.5 mb-2.5"
-            style={{ background:
-                sd[1] === 'v' ? 'var(--oktint)' : sd[1] === 'd' ? 'var(--badtint)' : 'var(--warntint)' }}
+          <Banner
+            tone={sd[1] === 'v' ? 'success' : sd[1] === 'd' ? 'danger' : 'warning'}
+            title={
+              <>
+                <Chip kind={sd[1]}>{sd[0]}</Chip> {sd[2]}
+              </>
+            }
           >
-            <span>
-              <Chip kind={sd[1]}>{sd[0]}</Chip>
-            </span>
-            <span>
-              <b>{sd[2]}</b>
-              <div className="sd">
-                Quality {me.o.toFixed(2)} against a team {averageText(teamAvg)}, and inside budget on{' '}
-                {t.onBudget}% of {t.c} stages — a median {ratioText(t.ratio)} the time allowed.
-              </div>
-            </span>
-            <span />
-          </div>
+            Quality {me.o.toFixed(2)} against a team {averageText(teamAvg)}, and inside budget on {t.onBudget}% of{' '}
+            {t.c} stages — a median {ratioText(t.ratio)} the time allowed.
+          </Banner>
         ) : null}
 
-        <div className="rw rounded-md py-3 px-3.5" style={{ background: gapBg }}>
-          <span
-            className={cx(Math.abs(gap) < 0.05 ? 'gr' : gap < 0 ? 'warn' : 'ok', 'text-lead')}
-          >
-            {Math.abs(gap) < 0.05 ? '=' : gap < 0 ? '▾' : '▴'}
-          </span>
-          <span>
-            <b>
-              {Math.abs(gap) < 0.05
-                ? 'Indistinguishable from everyone else'
-                : gap < 0
-                  ? `${Math.abs(gap).toFixed(2)} below the team average`
-                  : `${gap.toFixed(2)} above the team average`}
-            </b>
-            <div className="sd">
-              {me.o.toFixed(2)} against {averageText(teamAvg)} across everyone.{' '}
-              {Math.abs(gap) < 0.15
-                ? 'On a scale where almost every mark is a 5, a gap this small is noise — read the reasons below, not the number.'
-                : gap < 0
-                  ? 'Large enough to be worth a conversation, if the reasons below show a pattern.'
-                  : 'Consistently clean work in this range.'}
-              {thin ? ` Only ${mine.length} ratings, so treat all of this as indicative.` : ''}
-            </div>
-          </span>
-          <span />
-        </div>
+        <Banner
+          tone={Math.abs(gap) < 0.05 ? 'info' : gap < 0 ? 'warning' : 'success'}
+          title={
+            Math.abs(gap) < 0.05
+              ? 'Indistinguishable from everyone else'
+              : gap < 0
+                ? `${Math.abs(gap).toFixed(2)} below the team average`
+                : `${gap.toFixed(2)} above the team average`
+          }
+          bottom={0}
+        >
+          {me.o.toFixed(2)} against {averageText(teamAvg)} across everyone.{' '}
+          {Math.abs(gap) < 0.15
+            ? 'On a scale where almost every mark is a 5, a gap this small is noise — read the reasons below, not the number.'
+            : gap < 0
+              ? 'Large enough to be worth a conversation, if the reasons below show a pattern.'
+              : 'Consistently clean work in this range.'}
+          {thin ? ` Only ${mine.length} ratings, so treat all of this as indicative.` : ''}
+        </Banner>
       </Card>
 
       <FocusKpis
@@ -176,7 +160,7 @@ export function QcStaffDetail({
           {
             key: 'defects',
             title: 'Defects',
-            value: <span className={defects.length ? 'bad' : 'ok'}>{defects.length}</span>,
+            value: <span className={defects.length ? 'text-bad' : 'text-ok'}>{defects.length}</span>,
             tone: defects.length ? 'bad' : undefined,
             detail: 'a 3 or below',
             count: defects.length,
@@ -184,7 +168,7 @@ export function QcStaffDetail({
           {
             key: 'over',
             title: 'Inside budget',
-            value: t ? <span className={t.onBudget >= 70 ? 'ok' : 'warn'}>{t.onBudget}%</span> : '—',
+            value: t ? <span className={t.onBudget >= 70 ? 'text-ok' : 'text-warn'}>{t.onBudget}%</span> : '—',
             tone: t && t.onBudget < 70 ? 'warn' : undefined,
             detail: t ? `${t.c - t.over} of ${t.c} stages` : 'no stage work in range',
             count: t ? t.over : 0,
@@ -192,7 +176,7 @@ export function QcStaffDetail({
           {
             key: 'late',
             title: 'Late deliveries they overran on',
-            value: t ? <span className={t.causedLate ? 'bad' : 'ok'}>{t.causedLate}</span> : '—',
+            value: t ? <span className={t.causedLate ? 'text-bad' : 'text-ok'}>{t.causedLate}</span> : '—',
             tone: t && t.causedLate ? 'bad' : undefined,
             detail: t ? 'their stage went over on a late order' : '',
             count: t ? t.causedLate : 0,
@@ -221,7 +205,7 @@ export function QcStaffDetail({
         </>
       ) : (
         <>
-      <div className="two mt-4">
+      <div className="pair mt-4">
         <Card padded>
           <Label>Where the marks come off</Label>
           <Note margin="6px 0 12px">
@@ -240,7 +224,7 @@ export function QcStaffDetail({
               tone={c.n && c.c === topCrit?.c ? 'warn' : undefined}
               right={
                 <>
-                  {c.avg.toFixed(2)} {c.n ? <span className="gr">· {c.n}</span> : null}
+                  {c.avg.toFixed(2)} {c.n ? <span className="text-muted-foreground">· {c.n}</span> : null}
                 </>
               }
             />
@@ -287,24 +271,17 @@ export function QcStaffDetail({
         <>
           <SectionHead>Why the marks came off — most common first</SectionHead>
           <Card>
-            <Rows bare>
+            <List bare>
               {topReasons.map(([why, n]) => (
-                <div className="rw" key={why}>
-                  <span className={cx(n > 1 ? 'warn' : 'gr', 'text-lead')}>
-                    {n > 1 ? '⚑' : '·'}
-                  </span>
-                  <span>
-                    <b>{why}</b>
-                    {n > 1 ? (
-                      <div className="sd warn">happened {n} times in this range — a habit, not a slip</div>
-                    ) : (
-                      <div className="sd gr">once</div>
-                    )}
-                  </span>
-                  <span className="mono gr">{n}</span>
-                </div>
+                <ListItem
+                  key={why}
+                  icon={<span className={cx(n > 1 ? 'text-warn' : 'text-muted-foreground', 'text-lead')}>{n > 1 ? '⚑' : '·'}</span>}
+                  title={why}
+                  detail={n > 1 ? <span className="text-warn">happened {n} times in this range — a habit, not a slip</span> : 'once'}
+                  right={<span className="font-mono tabular-nums">{n}</span>}
+                />
               ))}
-            </Rows>
+            </List>
           </Card>
           <Note top={10}>
             A repeated reason is worth a five-minute conversation; a one-off usually is not. That distinction

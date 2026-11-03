@@ -47,7 +47,7 @@ export function BarRow({
   gap = 12,
   padding = '6px 0',
   label,
-  labelClass = 'gr',
+  labelClass = '',
   value,
   max,
   tone,
@@ -55,7 +55,7 @@ export function BarRow({
   budget,
   split,
   right,
-  rightClass = 'mono',
+  rightClass = 'font-mono tabular-nums',
   rightStyle,
 }: {
   cols: string
@@ -103,5 +103,14 @@ export function BarRow({
         {right}
       </span>
     </BarGrid>
+  )
+}
+
+export function Split({ pct, label }: { pct: number; label?: string }) {
+  return (
+    <span className="tf-meter" role="img" aria-label={label ?? `${pct}% complete`}>
+      <i className="is-ok" style={{ width: `${pct}%` }} />
+      <i className="is-warn" style={{ left: `${pct}%`, width: `${100 - pct}%` }} />
+    </span>
   )
 }

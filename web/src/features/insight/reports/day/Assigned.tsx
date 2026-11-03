@@ -22,7 +22,7 @@ import { useOrders } from '@/domain/orders/orders'
 import { receivedDays } from '@/domain/orders/received'
 import { Note } from '@/shared/ui/Layout'
 
-const val = (n: number) => (n ? <b className="mono">{n}</b> : <span className="gr">—</span>)
+const val = (n: number) => (n ? <b className="font-mono tabular-nums">{n}</b> : <span className="text-muted-foreground">—</span>)
 
 export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
   const everyone = useStaff()
@@ -110,22 +110,22 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
                           ) : null}
                         </td>
                         {products.map((p) => (
-                          <td className="n" key={p} title={`${s.n} · ${p}`}>
+                          <td className="tf-cell-num" key={p} title={`${s.n} · ${p}`}>
                             {val(his.filter((a) => a.o.pr === p).length)}
                           </td>
                         ))}
-                        <td className="tot">{his.length || '—'}</td>
+                        <td className="tf-cell-num font-bold bg-muted">{his.length || '—'}</td>
                       </tr>
                     )
                   })}
                   <tr>
                     <td className="font-bold">All of {stageName(d)}</td>
                     {products.map((p) => (
-                      <td className="tot" key={p}>
+                      <td className="tf-cell-num font-bold bg-muted" key={p}>
                         {mine.filter((a) => a.o.pr === p).length || '—'}
                       </td>
                     ))}
-                    <td className="tot corner">{mine.length}</td>
+                    <td className="tf-cell-num font-bold bg-tone-brand-soft text-primary">{mine.length}</td>
                   </tr>
                 </tbody>
               </MatrixTable>

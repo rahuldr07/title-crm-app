@@ -100,14 +100,14 @@ export function TurnaroundWorstFocus({
               value={c}
               max={peak}
               tone="warn"
-              rightClass="mono gr"
+              rightClass="font-mono tabular-nums"
               right={c}
             />
           ))}
         <Note top={12}>
           Spread across the whole department, which is the signature of a budget that is too tight
           rather than a person who is too slow.{' '}
-          <Press className="br font-semibold" onClick={onBudgets}>
+          <Press className="text-primary font-semibold" onClick={onBudgets}>
             Adjust the split
           </Press>
         </Note>

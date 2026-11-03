@@ -55,6 +55,25 @@ const acts = {
     await page.getByRole('button', { name: /Entry/ }).click()
     await page.getByRole('dialog').waitFor()
   },
+  range7: async (page) => {
+    await page.getByRole('radio', { name: 'Last 7 days' }).or(page.getByRole('button', { name: 'Last 7 days' })).first().click()
+  },
+  countyAdd: async (page) => {
+    await page.getByRole('button', { name: /Add county/ }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  countyEdit: async (page) => {
+    await page.getByRole('button', { name: /^Edit / }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
+  countyFacet: async (page) => {
+    await page.getByRole('combobox', { name: 'County' }).click()
+    await page.getByRole('listbox').waitFor()
+  },
+  fixLink: async (page) => {
+    await page.getByRole('button', { name: /^Not working — / }).first().click()
+    await page.getByRole('dialog').waitFor()
+  },
   dryrun: async (page) => {
     await page.getByRole('button', { name: 'Dry run against today' }).click()
     await page.getByRole('dialog').waitFor()
@@ -120,7 +139,32 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['assign-lead-rules', '/assign?tab=Rules', 1440, false, LEAD],
   ['assign-lead-levels', '/assign?tab=Levels', 1440, false, LEAD],
   ['assign-lead-override', '/assign?tab=Exceptions', 1440, false, LEAD, 'override'],
+  ['counties', '/counties', 1440, false],
+  ['counties-broken', '/counties?f=bad', 1440, false],
+  ['counties-facet', '/counties', 1440, false, EMAIL, 'countyFacet'],
+  ['county-add', '/counties', 1440, false, EMAIL, 'countyAdd'],
+  ['county-edit', '/counties', 1440, false, EMAIL, 'countyEdit'],
+  ['county-edit-dark', '/counties', 1440, true, EMAIL, 'countyEdit'],
+  ['county-fix', '/counties?f=bad', 1440, false, EMAIL, 'fixLink'],
+  ['counties-dark', '/counties', 1440, true],
+  ['counties-phone', '/counties', 420, false],
+  ['county-edit-phone', '/counties', 420, false, EMAIL, 'countyEdit'],
+  ['linkcheck', '/linkcheck', 1440, false],
+  ['linkcheck-dark', '/linkcheck', 1440, true],
+  ['linkcheck-phone', '/linkcheck', 420, false],
   ['reports', '/reports', 1440, false],
+  ['reports-assigned', '/reports?tab=Assigned', 1440, false],
+  ['reports-turnaround', '/reports?tab=Turnaround', 1440, false],
+  ['reports-turnaround-7', '/reports?tab=Turnaround', 1440, false, EMAIL, 'range7'],
+  ['reports-staff', '/reports?tab=By+staff', 1440, false],
+  ['reports-department', '/reports?tab=By+department', 1440, false],
+  ['reports-quality', '/reports?tab=Quality', 1440, false],
+  ['reports-quality-7', '/reports?tab=Quality', 1440, false, EMAIL, 'range7'],
+  ['reports-money', '/reports?tab=Money', 1440, false],
+  ['reports-turnaround-dark', '/reports?tab=Turnaround', 1440, true],
+  ['reports-quality-dark', '/reports?tab=Quality', 1440, true],
+  ['reports-phone', '/reports', 420, false],
+  ['reports-turnaround-phone', '/reports?tab=Turnaround', 420, false],
   ['company', '/company', 1440, false],
   ['person', '/staff/pd', 1440, false],
   ['person-dark', '/staff/pd', 1440, true],

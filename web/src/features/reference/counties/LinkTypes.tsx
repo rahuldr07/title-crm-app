@@ -9,7 +9,7 @@ import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input, Select } from '@/shared/ui/Controls'
-import { Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { isDuplicateName } from '@/shared/lib/forms'
 import {
   moveLinkType,
@@ -49,32 +49,40 @@ export function LinkTypes({
         Every county holds one link of each type. Adding a type gives all {counties.length} counties
         a new empty slot, and the checker picks it up on its next run.
       </Note>
-      <Rows>
+      <List>
         {linkTypes.map((t, i) => {
           const u = typeUsage(t.k)
           return (
-            <div className="rw grid-cols-[1fr_auto]" key={t.k}>
-              <span>
-                <b>{t.n}</b>
-                {t.req ? <Chip kind="b">Required</Chip> : null}
-                <div className="sd">{t.note}</div>
-                <div className="sd mt-1">
+            <ListItem
+              key={t.k}
+              wrap
+              title={
+                <>
+                  {t.n} {t.req ? <Chip kind="b">Required</Chip> : null}
+                </>
+              }
+              detail={
+                <>
+                  {t.note}
+                  <br />
                   {u.held} of {counties.length} counties have one
-                  {u.bad ? <> · <span className="bad">{u.bad} not working</span></> : null}
+                  {u.bad ? <> · <span className="text-bad">{u.bad} not working</span></> : null}
                   {u.missing ? ` · ${u.missing} missing` : ''}
-                </div>
-              </span>
-              <RowActions
-                name={t.n}
-                actions={[
-                  ...moveActions(t.n, i, linkTypes.length, (dir) => refuse(moveLinkType(me, t.k, dir))),
-                  { label: 'Edit', onSelect: () => onView({ at: 'edit', k: t.k }) },
-                ]}
-              />
-            </div>
+                </>
+              }
+              right={
+                <RowActions
+                  name={t.n}
+                  actions={[
+                    ...moveActions(t.n, i, linkTypes.length, (dir) => refuse(moveLinkType(me, t.k, dir))),
+                    { label: 'Edit', onSelect: () => onView({ at: 'edit', k: t.k }) },
+                  ]}
+                />
+              }
+            />
           )
         })}
-      </Rows>
+      </List>
       <FormActions>
         <Btn variant="outline" onClick={onClose}>
           Close
