@@ -31,7 +31,6 @@ export function ServerReports() {
     <>
       <PageHead
         title="Reports"
-        sub="Everything about the day in one place — what came in, who it went to, how fast, and how good."
         actions={
           <>
             <Select

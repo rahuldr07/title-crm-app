@@ -42,8 +42,7 @@ export function CostTab({
           <b className="font-mono tabular-nums">{inr(companyCost(totals))}</b>
         </Inline>
         <Note top={12}>
-          Net pay is what lands in accounts; this is what the month actually costs. The difference is
-          the employer’s own contributions.
+          Net pay lands in accounts; this adds the employer’s contributions.
         </Note>
       </Card>
 

@@ -254,8 +254,7 @@ export function LateTab({
         trusting</b>, so nothing here is deleted, only annotated.
       </Assumption>
       <Note top={12}>
-        The grace period is {lateGraceMins} minutes, set under <b>Leave → Policy</b>. A punch
-        inside it is not recorded as late at all.
+        Grace period: {lateGraceMins} minutes, set under <b>Leave → Policy</b>.
       </Note>
     </>
   )

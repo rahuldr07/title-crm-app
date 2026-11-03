@@ -199,9 +199,7 @@ function SeedCalendar() {
           <MonthCalendar cells={cells} onPick={(key) => select(parseIso(key))} />
 
           <Note top={12}>
-            Approved leave only. A request still waiting on a decision is not leave yet, and showing
-            it as though it were is how two people end up away on the same day. Dates are India dates{' '}
-            <Zone z="IST" />.
+            Approved leave only. India dates <Zone z="IST" />.
           </Note>
         </Card>
 

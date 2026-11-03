@@ -73,7 +73,7 @@ export function ByDepartment({
       <>
         <EmbedHead
           title="Department workload"
-          sub={`Today's ${pipelineToday().orders.length} orders across ${depts.length} departments.`}
+          sub={`${pipelineToday().orders.length} orders across ${depts.length} departments`}
           actions={picker}
         />
 
@@ -211,7 +211,7 @@ export function ByDepartment({
       </Btn>
       <EmbedHead
         title={stageName(r.d)}
-        sub={`${r.staff.length} member${r.staff.length === 1 ? '' : 's'} · ${r.avail} available today · ${r.auto ? 'part of the automatic pass' : 'exception branch, assigned on demand'}`}
+        sub={`${r.staff.length} member${r.staff.length === 1 ? '' : 's'} · ${r.avail} available today${r.auto ? '' : ' · assigned on demand'}`}
         actions={picker}
       />
 

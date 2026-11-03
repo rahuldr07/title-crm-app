@@ -87,7 +87,7 @@ export function WorkflowTab() {
     <>
       <Fault text={fault} />
       <SecHead
-        sub="The stages an order moves through, and what each is called."
+        sub="Order stages and their names."
         actions={
           <Btn
             variant="outline"

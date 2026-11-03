@@ -65,7 +65,6 @@ export function ServerLeads() {
     <>
       <PageHead
         title="Leads"
-        sub="Firms you are trying to win. A lead that has gone quiet is the point of this screen."
         actions={
           <>
             <Seg

@@ -117,8 +117,7 @@ export function TodayTab({
           })}
         </div>
         <Note top={12}>
-          Live, and grouped by department because that is the unit that has to be covered. A
-          department showing 0 in is the one worth acting on before the queue backs up.
+          Live, by department. A department at 0 in needs cover.
         </Note>
       </Card>
 
@@ -201,8 +200,7 @@ export function TodayTab({
 
       {clock.waiting ? null : (
         <Note top={14}>
-          Nothing is waiting on you. Corrections, overtime claims and shift swaps all arrive here when
-          they are raised.
+          Nothing is waiting on you.
         </Note>
       )}
     </>

@@ -25,10 +25,7 @@ export function HowTab() {
             value={<b className="font-mono tabular-nums">{x.radius} m</b>}
           />
         ))}
-        <Note top={10}>
-          A check-in outside every radius is still recorded — it is marked as away from site rather
-          than refused. Refusing it would mean someone at a courthouse cannot start their day.
-        </Note>
+        <Note top={10}>A check-in outside every radius is marked away from site, not refused.</Note>
       </Card>
       <Card padded>
         <Label>Face recognition</Label>
@@ -40,10 +37,6 @@ export function HowTab() {
           <b>This is worth building properly with someone who knows that Act, or buying from a vendor
           who has.</b> A mock here would suggest a control that does not exist.
         </Assumption>
-        <Note>
-          What the geofence does give you: the check-in records the device location and its accuracy,
-          and flags anything outside the site radius.
-        </Note>
       </Card>
     </div>
   )

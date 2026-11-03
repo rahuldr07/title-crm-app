@@ -31,7 +31,7 @@ function Company() {
     <>
       <PageHead
         title="Company"
-        sub={`Everything that defines how ${companyName} runs.`}
+        sub={companyName}
       />
 
       <Tabs tabs={COTABS} value={tab} onChange={setTab}>

@@ -163,10 +163,7 @@ function LeaveScreen() {
           )
         })}
       </Kpis>
-      <Note top={10}>
-        Balances are earned minus taken, computed from the requests below — not a number anyone typed
-        in. {mine ? '' : 'Shown for you; open a person to see theirs.'}
-      </Note>
+      {mine ? null : <Note top={10}>Shown for you; open a person to see theirs.</Note>}
 
       <LeaveAlerts
         mine={mine}
@@ -230,7 +227,7 @@ function LeaveScreen() {
         title="Leave"
         sub={
           sub === 'Policy'
-            ? `The rules every request is judged against · ${types.length} types`
+            ? `${types.length} types`
             : mine
               ? manager
                 ? `Your requests and balances · approved by ${manager.n}`

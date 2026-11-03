@@ -36,7 +36,6 @@ export default function Gallery() {
       <PageHead
         eyebrow="Design system"
         title="Elements"
-        sub="Every kit element in its states, on the seed day. Hover, focus and the dialogs are live."
         actions={
           <div className="gal-theme">
             <span className="gal-small gal-semi">Theme</span>

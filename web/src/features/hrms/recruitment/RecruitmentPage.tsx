@@ -168,13 +168,12 @@ function Recruitment() {
       ) : (
         <Card padded>
           <Note size="body" margin={0}>
-            Nobody has applied to this role yet. The pipeline fills as candidates come in against it.
+            Nobody has applied yet.
           </Note>
         </Card>
       )}
       <Note top={12}>
-        Click anyone to move them a stage on. Marking someone joined creates their staff record,
-        and their card then opens it.
+        Click anyone to move them a stage on. Joined creates their staff record.
       </Note>
 
       <SectionHead>Open positions</SectionHead>
@@ -206,10 +205,6 @@ function Recruitment() {
           )
         })}
       </List>
-      <Note top={10}>
-        Every opening carries why it exists. A req without a reason is how headcount grows without
-        anyone deciding to grow it.
-      </Note>
     </>
   )
 }

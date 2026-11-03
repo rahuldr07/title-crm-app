@@ -34,7 +34,7 @@ function Onboarding() {
 
       <PageHead
         title="Add a company"
-        sub="A separate workspace. Staff, orders, clients, counties and quality data are private to it."
+        sub="Separate workspace. Its data stays private to it."
       />
 
       <Card>

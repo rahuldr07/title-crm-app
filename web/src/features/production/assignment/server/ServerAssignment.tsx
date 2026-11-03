@@ -43,7 +43,7 @@ export function ServerAssignment() {
     <>
       <PageHead
         title="Assignment"
-        sub={`Orders are placed by the rules as they arrive. ${waiting} need a person.`}
+        sub={`${waiting} need a person`}
         actions={
           <Btn variant="outline" busy={busy} onClick={() => void rerun()}>
             Re-run

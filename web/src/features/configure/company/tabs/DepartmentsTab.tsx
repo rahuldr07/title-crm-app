@@ -86,7 +86,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
     <>
       <Fault text={fault} />
       <SecHead
-        sub="The stages an order moves through, and who staffs them."
+        sub="Order stages and who staffs them."
         actions={
           <>
             <Btn

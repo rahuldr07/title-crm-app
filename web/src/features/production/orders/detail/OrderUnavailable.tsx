@@ -6,7 +6,7 @@ import { Note } from '@/shared/ui/Layout'
 export function NotYourOrder({ who, orderId, onBack }: { who: string; orderId: string; onBack: () => void }) {
   return (
     <>
-      <PageHead parent={{ to: '/mywork', label: 'My work' }} title="Not one of yours" sub={`${who} is not on any stage of ${orderId}.`} />
+      <PageHead parent={{ to: '/mywork', label: 'My work' }} title="Not one of yours" sub={`${who} is not on ${orderId}`} />
       <Card padded className="max-w-140">
         <Note size="body" margin={0}>
           Your account sees the orders you are working. If this one should be yours, whoever runs

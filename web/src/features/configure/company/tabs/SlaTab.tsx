@@ -109,7 +109,7 @@ function ClientPromise() {
     <>
       <Fault text={fault} />
       <SecHead
-        sub="Where due dates come from. Change a number here and every new order moves with it."
+        sub="Where due dates come from."
         actions={<Btn onClick={addRule}>＋ Add rule</Btn>}
       />
 

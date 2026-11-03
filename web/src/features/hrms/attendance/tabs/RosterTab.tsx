@@ -7,7 +7,6 @@ import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { fmtDate, iso, usDate } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
 import { onLeaveOn } from '@/domain/leave/leave'
-import { Note } from '@/shared/ui/Layout'
 import { Zone } from '@/shared/ui/Zone'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -87,10 +86,6 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
           </tbody>
         </MatrixTable>
       </Card>
-      <Note top={10}>
-        Seven days ahead, with holidays, approved leave and agreed swaps already in it. This is the
-        view a person checks before asking for a day — and the one a lead checks before approving one.
-      </Note>
     </>
   )
 }

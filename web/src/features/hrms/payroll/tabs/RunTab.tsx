@@ -147,8 +147,7 @@ export function RunTab({
       ) : (
         <Card padded top={16}>
           <Note margin={0}>
-            Nothing to check — every active person has a salary, and nobody has unpaid days this
-            month.
+            Nothing to check.
           </Note>
         </Card>
       )}

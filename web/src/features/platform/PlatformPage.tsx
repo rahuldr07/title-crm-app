@@ -34,7 +34,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
   }
   return (
     <>
-      <PageHead title="Platform console" sub="Platform staff only, with a passkey" />
+      <PageHead title="Platform console" />
       <Card padded>
         <Fault text={fault} />
         {passkeyUnavailable() ? <Note>This browser cannot use passkeys, so it cannot sign in here.</Note> : null}

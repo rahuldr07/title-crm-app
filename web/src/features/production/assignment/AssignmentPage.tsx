@@ -42,7 +42,7 @@ function Assignment() {
     <>
       <PageHead
         title="Assignment"
-        sub={`Orders arrive through the day and are placed automatically. ${exc.length} need a person.`}
+        sub={`${exc.length} need a person`}
         actions={
           <Btn
             variant="outline"

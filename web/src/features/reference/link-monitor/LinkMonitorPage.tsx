@@ -107,7 +107,7 @@ function LinkMonitor() {
     <>
       <PageHead
         title="Link monitor"
-        sub={`Every county link is checked every ${every}. Anything that stops working is reported here.`}
+        sub={`Checked every ${every}`}
         actions={
           <>
             <Btn variant="outline" onClick={() => toCoverage()}>

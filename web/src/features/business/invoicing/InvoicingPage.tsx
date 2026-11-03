@@ -188,7 +188,6 @@ function Invoicing() {
     <>
       <PageHead
         title="Invoicing"
-        sub="Raised when an order is delivered. Every figure below follows the filters."
         actions={
           <>
             <Combobox

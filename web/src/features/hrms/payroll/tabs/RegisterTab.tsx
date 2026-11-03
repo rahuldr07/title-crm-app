@@ -74,8 +74,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
         emptyText="Nobody has a salary on record, so there is no one to pay this month. Set a CTC on someone’s staff record and they appear in the register from the next run."
       />
       <Note top={10}>
-        Every figure comes from the person’s CTC and this month’s attendance. Change either and the
-        register moves — there is no separately stored salary to fall out of step.
+        Figures follow each person’s CTC and this month’s attendance.
       </Note>
     </>
   )

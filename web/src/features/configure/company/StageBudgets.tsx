@@ -4,7 +4,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { SecHead, SectionHead } from '@/shared/ui/PageHead'
+import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
 import { budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
@@ -103,7 +103,6 @@ export function StageBudgets() {
   return (
     <>
       <Fault text={fault} />
-      <SecHead sub="Where due dates come from. Change a number here and every new order moves with it." />
 
       <Assumption title="The 50/11/25/10/4 split is a default, not a measurement">
         The shares follow how the work reads, not how long it takes.{' '}

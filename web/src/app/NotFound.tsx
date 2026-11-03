@@ -13,7 +13,7 @@ export function NotFound() {
 
   return (
     <>
-      <PageHead title="That page is not here" sub="It may have been removed, or the link may be out of date." />
+      <PageHead title="That page is not here" />
       <Empty
         icon={
           <Glyph>

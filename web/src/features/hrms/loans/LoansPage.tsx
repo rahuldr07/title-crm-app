@@ -112,7 +112,6 @@ function Loans() {
     <>
       <PageHead
         title="Loans & advances"
-        sub="Recovery happens inside the payroll run — approve here, deduct automatically, close at zero."
         actions={
           <>
             {canAll ? (
@@ -226,9 +225,6 @@ function Loans() {
         <Inline className="mt-4" align="start" wrap gap={16}>
           <Card padded className="flex-[1_1_280px]">
             <Label>Payroll — {previewMonth} preview</Label>
-            <Note top={4}>
-              Deduction line-items this module will inject
-            </Note>
             {previewRows.length ? (
               <div className="grid gap-2 mt-3">
                 {previewRows.map((d) => (
@@ -245,8 +241,7 @@ function Loans() {
                 Nothing due next run.
               </Note>
             )}
-            <Banner tone="success" className="text-13 mt-3">Injected automatically once the run advances — payslips print “Loan EMI ₹x · balance after
-              ₹y”.</Banner>
+            <Banner tone="success" className="text-13 mt-3">Injected automatically when the run advances.</Banner>
           </Card>
 
           <Card padded className="flex-[1_1_280px]">

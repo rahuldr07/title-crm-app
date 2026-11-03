@@ -90,7 +90,7 @@ export function RolesTab({
   return (
     <>
       <SecHead
-        sub={`What each role can do, and who holds it. ${ROLELIST.length} roles in ${tenantName}.`}
+        sub={`${ROLELIST.length} roles in ${tenantName}`}
         actions={
           <>
             {isAdmin && !server ? (

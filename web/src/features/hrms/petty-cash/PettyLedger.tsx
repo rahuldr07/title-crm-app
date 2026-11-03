@@ -57,10 +57,7 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
         }
       />
       <Note top={10}>
-        Every row shows the balance before and after, because{' '}
-        <b>previous + credit − debit = new balance</b> is the only check that catches a mistake at
-        the moment it is made rather than at the month end. The running figure is computed from the
-        entries — there is nowhere to type it.
+        <b>Previous + credit − debit = new balance</b>, computed from the entries.
       </Note>
     </>
   )

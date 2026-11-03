@@ -38,7 +38,7 @@ export function ServerAttendance() {
   ]
   return (
     <>
-      <PageHead title="Attendance and time" sub="Punches, rosters and approvals, counted in India time." />
+      <PageHead title="Attendance and time" />
       {unreadAny ? (
         <Banner tone="danger" title="Part of attendance could not be read from the server">
           Could not read: {unreadNames(book.unread)}. Reload to try again. Changes to those parts are off until they load.

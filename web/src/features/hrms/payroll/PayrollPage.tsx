@@ -238,9 +238,7 @@ function Payroll() {
           ) : (
             <Card padded>
               <Note size="body" margin={0}>
-                Nobody is leaving this month. When someone is, their settlement is computed here from their
-                joining date, leave balance and any advance outstanding — not worked out separately on a
-                spreadsheet.
+                Nobody is leaving this month.
               </Note>
             </Card>
           )

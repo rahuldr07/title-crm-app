@@ -18,7 +18,7 @@ export function PatternsTab({
     return (
       <Card padded>
         <Note size="body" margin={0}>
-          No patterns worth raising. Absence is spread the way you would expect it to be.
+          No patterns worth raising.
         </Note>
       </Card>
     )
@@ -52,10 +52,6 @@ export function PatternsTab({
           />
         ))}
       </List>
-      <Note top={10}>
-        Patterns, not totals. Somebody who took three weeks in one go does not appear here; somebody
-        who takes every third Monday does. The second is the one a manager can actually help with.
-      </Note>
     </>
   )
 }

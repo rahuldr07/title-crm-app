@@ -58,7 +58,6 @@ function NewLoan() {
       <PageHead
         parent={{ to: '/loans', label: 'Loans & advances' }}
         title="New request"
-        sub="Checked against policy before it goes to whoever decides it."
       />
 
       <Form form={form} onSubmit={submit}>

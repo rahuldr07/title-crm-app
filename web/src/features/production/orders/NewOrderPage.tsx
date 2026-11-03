@@ -109,7 +109,6 @@ function NewOrder() {
       <PageHead
         parent={{ to: '/orders', label: 'Orders' }}
         title="New order"
-        sub="Everything on the right updates as you type — the due date, the coverage, and who would pick it up."
       />
 
       <Form

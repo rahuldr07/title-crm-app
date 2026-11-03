@@ -69,8 +69,7 @@ export function ThisMonthTab({
             <b className="font-mono tabular-nums text-success-strong">{inr(totals.net)}</b>
           </Inline>
           <Note margin="14px 0 0">
-            The same figures the payroll register was approved on. A payslip is not recomputed when
-            it is opened.
+            Figures the register was approved on; not recomputed on opening.
           </Note>
         </>
       ),
@@ -229,10 +228,6 @@ export function ThisMonthTab({
             />
           </div>
 
-          <Note top={10}>
-            Each person sees only their own, under My payslips. This list exists so whoever runs
-            payroll can answer a question without asking them to forward it.
-          </Note>
         </>
       )}
     </>

@@ -110,7 +110,6 @@ function NewLead() {
       <PageHead
         parent={{ to: '/leads', label: 'Leads' }}
         title="Add a lead"
-        sub="A company, someone to call, and what you already know. The note starts the follow-up clock."
       />
 
       <FormAlert alert={alert} />

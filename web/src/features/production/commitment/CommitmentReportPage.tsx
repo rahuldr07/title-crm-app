@@ -42,7 +42,7 @@ export default function CommitmentReport() {
     return (
       <PageHead
         title="Commitment report"
-        sub={can('all') ? 'There are no orders to build a commitment from.' : 'You are not on any order, so there is none to build a commitment from.'}
+        sub={can('all') ? 'No orders yet' : 'You are not on any order'}
       />
     )
   const prod = products.find((p) => p.id === o.pr)
@@ -62,10 +62,7 @@ export default function CommitmentReport() {
 
   return (
     <>
-      <PageHead
-        title="Commitment report"
-        sub="The commitment a client receives, built from the completed order’s own fields."
-      />
+      <PageHead title="Commitment report" />
 
       <Fault text={fault} />
       <Fault

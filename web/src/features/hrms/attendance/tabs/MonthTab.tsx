@@ -107,8 +107,7 @@ export function MonthTab({
         emptyText="Nobody is on the team in this view, so there is no attendance to show. Add people under Company › Staff, or pick another month."
       />
       <Note top={10}>
-        This is the same attendance the payroll run reads — there is no second set of numbers. An
-        approved correction is kept beside the punches for the day; it does not change these totals.
+        The payroll run reads these same figures. An approved correction sits beside the punches and does not change totals.
       </Note>
 
       {clock.punches.length ? (
@@ -148,8 +147,7 @@ export function MonthTab({
             emptyText="Nobody has punched in yet. Punches appear here as people clock in and out."
           />
           <Note top={10}>
-            Every punch is kept with where it was made. A correction cannot delete one — it adds an
-            approved change on top, so the original is still there.
+            Punches are never deleted; a correction is added on top.
           </Note>
         </>
       ) : null}

@@ -125,7 +125,7 @@ function Intake() {
     <>
       <PageHead
         title="Order intake"
-        sub={`Mail arriving at ${mailboxAddress(tenant.name)}`}
+        sub={mailboxAddress(tenant.name)}
         actions={
           <>
             <Btn

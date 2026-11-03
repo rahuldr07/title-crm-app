@@ -61,7 +61,7 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
       <>
         <EmbedHead
           title="Staff workload"
-          sub={`Today's ${pipelineToday().orders.length} orders across ${worked.length} people. Completed means that person finished their stage.`}
+          sub={`${pipelineToday().orders.length} orders across ${worked.length} people`}
           actions={picker}
         />
 

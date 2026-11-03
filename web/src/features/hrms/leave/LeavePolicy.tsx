@@ -158,11 +158,7 @@ export function LeavePolicy() {
           emptyText="No leave types yet, so nobody can apply for leave. Add the first one with ＋ Add a type."
         />
       </Card>
-      <Note top={10}>
-        Changing a quota changes everyone’s balance from now, because a balance is earned minus taken
-        rather than a stored number. A type somebody has already used cannot be removed — the history
-        would stop making sense.
-      </Note>
+      <Note top={10}>A quota change moves everyone’s balance from now. A type already used cannot be removed.</Note>
 
       <div className={`${TWO} mt-4.5`}>
         <Card padded>
@@ -244,11 +240,7 @@ export function LeavePolicy() {
               )
             })}
           </div>
-          <Note top={12}>
-            Blocking outright is the strictest and the most likely to be worked around — somebody will
-            simply not record the day. “Ask for a reason” keeps the record honest and still puts the
-            decision in front of the approver.
-          </Note>
+          <Note top={12}>“Ask for a reason” keeps the record honest; blocking tends to be worked around.</Note>
         </Card>
       </div>
 
@@ -274,10 +266,7 @@ export function LeavePolicy() {
           <Outcome label="People affected" value={late.people} />
           <Outcome label="Repeatedly late" value={late.repeat} warn={!!late.repeat} />
           <Outcome label="Waived" value={late.waived} />
-          <Note top={12}>
-            Widening the grace period does not erase anything already recorded — it changes what gets
-            recorded from here. The log is under <b>Attendance → Late logins</b>.
-          </Note>
+          <Note top={12}>A wider grace period changes only future records. Log: <b>Attendance → Late logins</b>.</Note>
         </Card>
       </div>
 
@@ -344,10 +333,7 @@ export function LeavePolicy() {
           <Outcome label="Claims this year" value={ot.claims} />
           <Outcome label="Awaiting a decision" value={ot.pending} warn={!!ot.pending} />
           <Outcome label="Approved so far" value={ot.approved} />
-          <Note top={12}>
-            Changing the rate above moves what overtime costs for everyone at once. It is worth seeing
-            before you save it.
-          </Note>
+          <Note top={12}>Changing the rate moves overtime cost for everyone at once.</Note>
         </Card>
       </div>
     </>

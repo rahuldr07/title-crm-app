@@ -52,7 +52,7 @@ function Payslips() {
   if (!people.length) {
     return (
       <>
-        <PageHead title="Payslips" sub="Nobody is on the payroll yet." />
+        <PageHead title="Payslips" />
         <Card padded>
           <Note size="body" margin={0}>
             No active person has a salary on record, so there is nothing to pay and no payslip to

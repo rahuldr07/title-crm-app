@@ -53,7 +53,7 @@ function Reports() {
   if (needsHistory && (history.isError || qc.isError)) {
     return (
       <>
-        <PageHead title="Reports" sub="Everything about the day in one place." />
+        <PageHead title="Reports" />
         <LoadFailed
           what={history.isError ? 'The delivery history' : 'The QC log'}
           error={history.error ?? qc.error}
@@ -72,7 +72,6 @@ function Reports() {
     <>
       <PageHead
         title="Reports"
-        sub="Everything about the day in one place — what came in, who it went to, how fast, and how good."
         actions={
           <Btn variant="outline" onClick={exportTab} {...blockedBy(loading && 'The report is still loading.', !exporter && 'This report has nothing to export.')}>
             Export

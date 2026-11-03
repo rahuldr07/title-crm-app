@@ -37,7 +37,7 @@ function Integrations() {
 
   return (
     <>
-      <PageHead title="Integrations" sub="Connect what you already run. Everything is optional." />
+      <PageHead title="Integrations" />
 
       <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(250px,1fr))]">
         {CONNECTORS.map((c) => (

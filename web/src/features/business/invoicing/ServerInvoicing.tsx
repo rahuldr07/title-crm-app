@@ -94,7 +94,6 @@ export function ServerInvoicing() {
     <>
       <PageHead
         title="Invoicing"
-        sub="Raised from delivered orders. Every figure comes from the server and is exact to the cent."
         actions={
           <>
             <Btn variant="outline" onClick={() => void exportCsv()} busy={pending} disabled={unread.includes('invoices')} why="The invoice list did not load. Reload to try again.">

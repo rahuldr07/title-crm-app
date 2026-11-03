@@ -43,7 +43,7 @@ export function ServerNewLoan() {
 
   return (
     <>
-      <PageHead parent={{ to: '/loans', label: 'Loans & advances' }} title="New request" sub="Checked against policy by the server before it goes to whoever decides it." />
+      <PageHead parent={{ to: '/loans', label: 'Loans & advances' }} title="New request" />
       {fault ? (
         <div role="alert">
           <Banner tone="danger" margin="0 0 12px">

@@ -147,7 +147,6 @@ function Counties() {
     <>
       <PageHead
         title="County coverage"
-        sub="Your own county record — this workspace maintains it, and nobody else can see or change it."
         actions={
           <>
             {editsTypes ? (

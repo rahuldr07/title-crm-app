@@ -3,7 +3,6 @@ import { Checkbox, Input, Switch } from "@/shared/ui/Controls";
 import { List, ListItem } from "@/shared/ui/List";
 import { useStageName } from "@/domain/company/naming";
 import { Card, Label } from "@/shared/ui/Card";
-import { SecHead } from "@/shared/ui/PageHead";
 import { Seg } from "@/shared/ui/Tabs";
 import {
   setSlaClock,
@@ -102,7 +101,6 @@ export function ClockRuns() {
   return (
     <>
       <Fault text={fault} />
-      <SecHead sub="Where due dates come from. Change a number here and every new order moves with it." />
 
       <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
