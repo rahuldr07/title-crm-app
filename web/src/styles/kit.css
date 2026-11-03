@@ -545,7 +545,6 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
 .tf-input::placeholder, .tf-textarea::placeholder, .tf-input-group input::placeholder, .tf-pop__search input::placeholder { font-style: italic; color: var(--foreground); opacity: 1; }
 .tf-trigger[aria-invalid="true"] { border-color: var(--destructive); box-shadow: var(--focus-ring-danger); }
 .tf-trigger:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
-.tf-underline-tabs { overflow-x: auto; scrollbar-width: none; }
 .tf-table-wrap--bare { border: 0; border-radius: 0; background: none; }
 .tf-table--num th:first-child, .tf-table--num td:first-child { width: 2.75rem; min-width: 2.75rem; padding-inline: var(--space-2); }
 .tf-table--num th:nth-child(2), .tf-table--num td:nth-child(2) { position: sticky; left: 2.75rem; z-index: 1; background: var(--card); box-shadow: 1px 0 0 var(--border); }
@@ -586,8 +585,8 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
 th:hover .tf-table__hmenu, .tf-table__hmenu:focus-visible, .tf-table__hmenu[aria-expanded="true"] { opacity: 1; }
 .tf-table__hmenu:hover { background: var(--muted); }
 .tf-table .tf-table__tick { width: 2.75rem; min-width: 2.75rem; padding-inline: var(--space-3) var(--space-1); }
-.tf-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2-5) var(--space-4); margin-top: var(--space-3); font-size: var(--text-13); color: var(--muted-foreground); }
-.tf-status b { font-family: var(--font-mono); font-weight: var(--weight-semibold); color: var(--foreground); }
+.tf-tablefoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2-5) var(--space-4); margin-top: var(--space-3); font-size: var(--text-13); color: var(--muted-foreground); }
+.tf-tablefoot b { font-family: var(--font-mono); font-weight: var(--weight-semibold); color: var(--foreground); }
 .tf-pages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .tf-pages__n { width: 2rem; height: 2rem; border: 0; border-radius: var(--radius-full); background: none; font: var(--weight-semibold) var(--text-xs)/1 var(--font-mono); color: var(--foreground); cursor: pointer; transition: background-color var(--duration-base); }
 .tf-pages__n:hover { background: var(--muted); }
@@ -599,3 +598,7 @@ th:hover .tf-table__hmenu, .tf-table__hmenu:focus-visible, .tf-table__hmenu[aria
 .tf-table--fixed td, .tf-table--fixed th { overflow: hidden; text-overflow: ellipsis; }
 .tf-check:indeterminate { background: var(--primary); border-color: var(--primary); }
 .tf-check:indeterminate::after { content: ""; width: 0.5rem; height: 2px; border-radius: var(--radius-full); background: var(--primary-foreground); }
+:has(.tf-bottomnav) .tf-bulk { bottom: calc(3.5rem + var(--space-3) + env(safe-area-inset-bottom, 0px)); }
+.tf-table--lead2 th:nth-child(2), .tf-table--lead2 td:nth-child(2) { position: sticky; left: 2.75rem; z-index: 1; width: 2.75rem; min-width: 2.75rem; padding-inline: var(--space-2); background: var(--card); }
+.tf-table--lead2 th:nth-child(3), .tf-table--lead2 td:nth-child(3) { position: sticky; left: 5.5rem; z-index: 1; background: var(--card); box-shadow: 1px 0 0 var(--border); }
+.tf-table--lead2 th:nth-child(2), .tf-table--lead2 th:nth-child(3) { z-index: 2; }

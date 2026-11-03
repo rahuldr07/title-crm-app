@@ -26,7 +26,7 @@ import { SkeletonText } from './Skeleton'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { resetWidths, setShown, useTablePrefs, type Density } from './tablePrefs'
-import { cellText, featuresOf, type TableFeatures } from '@/shared/lib/tableGrid'
+import { cellText, featuresOf, leadClass, type TableFeatures } from '@/shared/lib/tableGrid'
 import { useRowPick } from './useRowPick'
 import { BulkBar, TickAll, TickRow } from './BulkBar'
 import { HeadCell, useColumnWidths } from './TableHead'
@@ -269,7 +269,7 @@ export function DataTable({
   const grid = (
     <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap max-h-[70vh] overflow-auto', !frame && 'tf-table-wrap--bare')}>
       <table
-        className={cn('tf-table tf-table--sticky tf-table--pin', numbered !== on.select && 'tf-table--num', compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
+        className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(numbered, on.select), compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
         aria-label={noun}
         aria-busy={loading || undefined}
         aria-multiselectable={on.select || undefined}

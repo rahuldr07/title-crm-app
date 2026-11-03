@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { clampWidth, fitWidth } from '@/shared/lib/tableGrid'
+import { clampWidth, fitWidth, frozenWidths } from '@/shared/lib/tableGrid'
 import { setWidth } from './tablePrefs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './primitives/dropdown-menu'
 
@@ -140,11 +140,10 @@ export function useColumnWidths({
 }) {
   const fixed = Object.keys(saved).length > 0
   const widen = (id: string, px: number | undefined) => {
-    if (px !== undefined && !fixed)
-      [...(box.current?.querySelectorAll<HTMLElement>('thead th') ?? [])].slice(lead).forEach((th, n) => {
-        const other = shown[n]?.id
-        if (other && other !== id) setWidth(table, other, Math.round(th.getBoundingClientRect().width))
-      })
+    if (px !== undefined && !fixed) {
+      const measured = [...(box.current?.querySelectorAll<HTMLElement>('thead th') ?? [])].slice(lead).map((th) => th.getBoundingClientRect().width)
+      Object.entries(frozenWidths(shown.map((c) => c.id), measured, id)).forEach(([other, w]) => setWidth(table, other, w))
+    }
     setWidth(table, id, px)
   }
   const fit = (n: number) =>

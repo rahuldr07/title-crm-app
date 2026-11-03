@@ -1,7 +1,8 @@
+import { createPortal } from 'react-dom'
 import { Checkbox } from './Controls'
 
 export function BulkBar({ count, noun, onCopy, onClear }: { count: number; noun: string; onCopy: () => void; onClear: () => void }) {
-  return (
+  return createPortal(
     <div className="tf-bulk" role="region" aria-label={`Selected ${noun}`}>
       <span className="mr-2">
         <b>{count}</b> selected
@@ -16,7 +17,8 @@ export function BulkBar({ count, noun, onCopy, onClear }: { count: number; noun:
       <button type="button" aria-label="Clear selection" onClick={onClear}>
         ✕
       </button>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

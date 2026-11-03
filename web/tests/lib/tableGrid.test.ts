@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cellText, clampWidth, featuresOf, fitWidth, isGridKey, keepSelected, pageList, rangeIds, toTsv } from '@/shared/lib/tableGrid'
+import { cellText, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, pageList, rangeIds, toTsv } from '@/shared/lib/tableGrid'
 import { readPrefs } from '@/shared/ui/tablePrefs'
 
 describe('pageList', () => {
@@ -69,4 +69,21 @@ describe('saved table choices', () => {
     expect(p.widths).toEqual({})
   })
   it('starts empty from nothing', () => expect(readPrefs(null)).toEqual({ density: undefined, columns: {}, widths: {}, size: undefined }))
+})
+
+describe('lead columns', () => {
+  it('pins nothing extra on a plain table', () => {
+    expect(leadClass(undefined, false)).toBeUndefined()
+    expect(leadClass(false, false)).toBeUndefined()
+  })
+  it('pins past one lead column', () => {
+    expect(leadClass(true, false)).toBe('tf-table--num')
+    expect(leadClass(undefined, true)).toBe('tf-table--num')
+  })
+  it('pins past both the tick and the number', () => expect(leadClass(true, true)).toBe('tf-table--lead2'))
+})
+
+describe('freezing widths', () => {
+  it('keeps every other column inside the limits', () =>
+    expect(frozenWidths(['a', 'b', 'c'], [40.4, 900, 120.6], 'b')).toEqual({ a: 64, c: 121 }))
 })

@@ -207,7 +207,7 @@ describe('saved table choices', () => {
   - `tf-table__grip`, plus `is-on` while dragging;
   - `tf-table__hmenu`;
   - `tf-table__tick`;
-  - `tf-status`;
+  - `tf-tablefoot`;
   - `tf-pages`, and `tf-pages__n` with `aria-current="page"`;
   - `tf-bulk`.
   - The row states are `is-sel` for a selected row and `is-focus` for the keyboard row.
@@ -249,7 +249,7 @@ describe('saved table choices', () => {
     selected: number; sizes: boolean; onPage: (i: number) => void
   })
   ```
-  It renders `<nav className="tf-status" aria-label={`Pages of ${noun}`}>`. Task 5 passes `selected`.
+  It renders `<nav className="tf-tablefoot" aria-label={`Pages of ${noun}`}>`. Task 5 passes `selected`.
 
 - [ ] **Step 1: Rewrite `Pager`.**
   - **Hiding:** it returns `null` only when `total === 0`.

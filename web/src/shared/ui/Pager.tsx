@@ -55,7 +55,7 @@ export function Pager({
     </Btn>
   )
   return (
-    <nav aria-label={`Pages of ${noun}`} className="tf-status">
+    <nav aria-label={`Pages of ${noun}`} className="tf-tablefoot">
       <p className="mr-auto">
         {Noun} <b>{at(index)}</b> of <b>{total}</b>
         {selected > 0 ? (
