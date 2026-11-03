@@ -778,7 +778,15 @@ A module imports only from its own layer or the ones below it.
   as Orders and My work do. The bar's only actions are Copy (the shown columns
   as tab-separated text for Excel) and Clear; per-screen actions wait on the
   owner. The decisions sit in `tableGrid.ts` and are tested there. The
-  pivot grids stay on `MatrixTable`. Two card lists that are not tables keep a
+  pivot grids stay on `MatrixTable`.
+  Filters follow one pattern (the approved `docs/redesign/filters-preview.html`,
+  "Balanced"): `FilterBar` tucks every dropdown filter that is not set
+  (`Combobox facet`, or anything marked `data-facet`) behind one **+ Filter**
+  button once a bar has three or more, while a set one stays out as a chip and
+  quick buttons, ranges and selects always show. Status buttons go through
+  `QuickViews` (four out, the rest under **More**); `RangeBar` shows its dates
+  only for Custom; `StagePipeline` folds empty waiting stages into "+N empty".
+  A new screen passes its filters this way rather than laying out its own. The Two card lists that are not tables keep a
   cap, My work's Finished today and the Quality report's defects:
   `useCappedList()` (over `src/shared/lib/cap.ts`) with `ShowAll`, which folds
   back when the list's items change. Anything a row needs worked out is worked
