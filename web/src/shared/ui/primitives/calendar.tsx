@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react'
 import { DayPicker } from 'react-day-picker'
 
-const cell = 'inline-flex size-9 items-center justify-center rounded-md tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand'
+const cell = 'inline-flex size-9 items-center justify-center rounded-md tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
 
-const step = `${cell} text-foreground hover:bg-tint disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent`
+const step = `${cell} text-foreground hover:bg-muted disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent`
 
 export function Calendar(props: ComponentProps<typeof DayPicker>) {
   return (
@@ -18,11 +18,11 @@ export function Calendar(props: ComponentProps<typeof DayPicker>) {
         chevron: 'size-4 fill-current',
         month_caption: 'flex h-9 items-center justify-center font-semibold',
         month_grid: 'mt-2 border-collapse',
-        weekday: 'size-9 text-label font-medium',
+        weekday: 'size-9 text-13 font-medium',
         day: 'p-0 text-center',
-        day_button: `${cell} hover:bg-tint`,
-        today: '[&>button]:inset-ring [&>button]:inset-ring-brand',
-        selected: '[&>button]:bg-brand [&>button]:font-semibold [&>button]:text-white dark:[&>button]:text-bg [&>button]:hover:bg-brand',
+        day_button: `${cell} hover:bg-muted`,
+        today: '[&>button]:inset-ring [&>button]:inset-ring-primary',
+        selected: '[&>button]:bg-primary [&>button]:font-semibold [&>button]:text-white dark:[&>button]:text-background [&>button]:hover:bg-primary',
         disabled: '[&>button]:cursor-default [&>button]:line-through [&>button]:opacity-40 [&>button]:hover:bg-transparent',
       }}
       {...props}

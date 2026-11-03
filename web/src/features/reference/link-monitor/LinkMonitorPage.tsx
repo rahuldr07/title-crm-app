@@ -127,7 +127,7 @@ function LinkMonitor() {
         >
           Across {countiesHit} {countiesHit === 1 ? 'county' : 'counties'}. A searcher working{' '}
           {bad.length === 1 ? 'that county' : 'those counties'} is doing it without the portal.
-          <div className="mt-1 text-small">
+          <div className="mt-1 text-13">
             Found by the check that ran {lastRun}. Notifying{' '}
             <b>{notifyText(check.notify)}</b>.
           </div>
@@ -176,7 +176,7 @@ function LinkMonitor() {
         <Kpi
           title="Next check"
           value={
-            <span className="text-h2">{due ? 'Due now' : fmtDate(nextLinkCheck())}</span>
+            <span className="text-xl">{due ? 'Due now' : fmtDate(nextLinkCheck())}</span>
           }
           tone={due ? 'warn' : undefined}
           detail={`every ${every}`}
@@ -222,12 +222,12 @@ function LinkMonitor() {
                       {
                         raw: (
                           <>
-                            <div className="text-small">{x.l.err || '—'}</div>
-                            <div className="tf-cell-sub font-mono tabular-nums text-label">
+                            <div className="text-13">{x.l.err || '—'}</div>
+                            <div className="tf-cell-sub font-mono tabular-nums text-13">
                               {x.l.u ? <WebLink address={x.l.u} /> : 'no address'}
                             </div>
                             {x.l.at ? (
-                              <div className="tf-cell-sub text-label">
+                              <div className="tf-cell-sub text-13">
                                 Checked {fmtDT(x.l.at)} {TZ}
                                 {x.l.ms !== undefined ? ` · ${x.l.ms} ms` : ''}
                               </div>
@@ -238,7 +238,7 @@ function LinkMonitor() {
                       },
                       {
                         v: (
-                          <span className={days !== null && days > 7 ? 'text-bad' : 'text-warn'}>
+                          <span className={days !== null && days > 7 ? 'text-destructive-strong' : 'text-warning-strong'}>
                             {days !== null ? `${days} days` : '—'}
                           </span>
                         ),
@@ -318,14 +318,14 @@ function LinkMonitor() {
                 icon={<span className="text-muted-foreground">·</span>}
                 title="Last run"
                 detail={check.last ? `${fmtDT(check.last)} ${TZ}` : 'Not yet run'}
-                right={<span className="font-mono tabular-nums text-label">{lastRun}</span>}
+                right={<span className="font-mono tabular-nums text-13">{lastRun}</span>}
               />
               <ListItem
-                icon={<span className={due ? 'text-warn' : 'text-muted-foreground'}>·</span>}
+                icon={<span className={due ? 'text-warning-strong' : 'text-muted-foreground'}>·</span>}
                 title="Next run"
                 detail={fmtDate(nextLinkCheck())}
                 right={
-                  <span className={`${due ? "text-warn" : "text-muted-foreground"} font-mono tabular-nums text-label`}>
+                  <span className={`${due ? "text-warning-strong" : "text-muted-foreground"} font-mono tabular-nums text-13`}>
                     {due ? 'due now' : 'scheduled'}
                   </span>
                 }

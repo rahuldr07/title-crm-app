@@ -33,8 +33,8 @@ function MailCard({ m, kept, onHandle }: { m: MailItem; kept: boolean; onHandle:
       <CardHead
         title={
           <div>
-            <h2 className="text-lead m-0">{m.s}</h2>
-            <div className="tf-muted text-small mt-0.5">
+            <h2 className="text-base m-0">{m.s}</h2>
+            <div className="tf-muted text-13 mt-0.5">
               {m.f} · {fmtDT(m.t)} <Zone z="ET" />
             </div>
           </div>
@@ -44,8 +44,8 @@ function MailCard({ m, kept, onHandle }: { m: MailItem; kept: boolean; onHandle:
 
       {m.dupe ? (
         <div
-          className="py-3 px-5 bg-badsoft text-small text-bad font-medium"
-          style={{ borderBottom: '1px solid color-mix(in srgb, var(--bad) 22%, transparent)' }}
+          className="py-3 px-5 bg-tone-danger-soft text-13 text-destructive-strong font-medium"
+          style={{ borderBottom: '1px solid color-mix(in srgb, var(--destructive-strong) 22%, transparent)' }}
         >
           ⚠ {m.dupe}
         </div>
@@ -142,7 +142,7 @@ function Intake() {
 
       <Banner tone="info" title={<>Nothing is created automatically</>}>We read the message and its attachments and fill the order for you. A person confirms before
           it becomes work.
-          <div className="mt-1 text-small">
+          <div className="mt-1 text-13">
             An address misread from an email is the failure this step exists to prevent.
           </div></Banner>
 

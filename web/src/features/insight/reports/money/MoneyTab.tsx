@@ -71,7 +71,7 @@ export function MoneyTab() {
         }))}
         emptyText="No invoices have been raised yet, so there is nothing to total by month. Invoices raised on the Billing screen appear here."
       />
-      <Note plain top={10}>
+      <Note top={10}>
         “Paid against it” is what has been paid on that month’s invoices, whenever it arrived — the register
         records how much of an invoice is paid, not the day the money came in. Payroll cost is in rupees and
         billing in dollars, so there is no margin here until an exchange rate is set.

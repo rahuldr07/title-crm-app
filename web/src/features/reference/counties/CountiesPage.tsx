@@ -203,7 +203,7 @@ function Counties() {
           value={
             <>
               {stats.covered}
-              <span className="text-muted-foreground text-lead"> / {stats.total}</span>
+              <span className="text-muted-foreground text-base"> / {stats.total}</span>
             </>
           }
           detail={`${linkTypes.length} per county`}
@@ -265,20 +265,20 @@ function Counties() {
           c: [
             { v: <b>{c.n}</b>, sort: c.n },
             { v: c.st, mono: true },
-            { v: c.idx ?? <span className="text-warn">manual</span>, mono: true, sort: c.idx ?? 'manual' },
+            { v: c.idx ?? <span className="text-warning-strong">manual</span>, mono: true, sort: c.idx ?? 'manual' },
             ...linkTypes.map((t) => {
               const l = linkOf(c, t.k)
               const status = (
                 <>
                   <LinkPill status={l.s} />
-                  {l.since ? <div className="tf-cell-sub text-bad">{daysSince(l.since)}d</div> : null}
+                  {l.since ? <div className="tf-cell-sub text-destructive-strong">{daysSince(l.since)}d</div> : null}
                   {l.at ? (
-                    <div className="tf-cell-sub text-mini">
+                    <div className="tf-cell-sub text-2xs">
                       {fmtDT(l.at)} {TZ}
                       {l.ms !== undefined ? ` · ${l.ms} ms` : ''}
                     </div>
                   ) : null}
-                  {l.err ? <div className="tf-cell-sub text-bad text-mini">{l.err}</div> : null}
+                  {l.err ? <div className="tf-cell-sub text-destructive-strong text-2xs">{l.err}</div> : null}
                 </>
               )
               return {

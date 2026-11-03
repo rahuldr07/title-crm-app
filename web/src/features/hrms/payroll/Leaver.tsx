@@ -19,8 +19,8 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
         <Inline gap={12}>
           <Avatar name={p.n} title={`Open ${p.n}`} onClick={onOpen} />
           <div>
-            <b className="text-lead">{p.n}</b>
-            <div className="tf-muted text-small">
+            <b className="text-base">{p.n}</b>
+            <div className="tf-muted text-13">
               {p.dep.map(stageName).join(', ')} · joined {p.doj ? fmtUsDate(p.doj) : '—'} · last day{' '}
               {p.leaving ? fmtDate(p.leaving) : '—'}
             </div>
@@ -33,16 +33,16 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
           key={label}
           label={label}
           value={
-            <b className={`font-mono tabular-nums ${v < 0 ? 'text-warn' : ''}`}>
+            <b className={`font-mono tabular-nums ${v < 0 ? 'text-warning-strong' : ''}`}>
               {v < 0 ? '−' : ''}
               {inr(Math.abs(v))}
             </b>
           }
         />
       ))}
-      <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
+      <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-base">
         <b>Payable</b>
-        <b className="font-mono tabular-nums text-ok">{inr(f.total)}</b>
+        <b className="font-mono tabular-nums text-success-strong">{inr(f.total)}</b>
       </Inline>
       {f.yrs === null ? (
         <Banner tone="danger" className="mt-3"><b>No joining date, so gratuity cannot be worked out.</b> It is not zero — it is unknown,

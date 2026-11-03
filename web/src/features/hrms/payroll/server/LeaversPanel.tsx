@@ -46,11 +46,11 @@ function Lines({ s }: { s: WireSettlement }) {
   return (
     <>
       {s.lines.map((l, i) => (
-        <DetailRow key={`${l.code}-${i}`} label={l.label} value={<b className={`font-mono tabular-nums ${num(l.amount) < 0 ? 'text-warn' : ''}`}>{signedRupees(l.amount)}</b>} />
+        <DetailRow key={`${l.code}-${i}`} label={l.label} value={<b className={`font-mono tabular-nums ${num(l.amount) < 0 ? 'text-warning-strong' : ''}`}>{signedRupees(l.amount)}</b>} />
       ))}
-      <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
+      <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-base">
         <b>Payable</b>
-        <b className="font-mono tabular-nums text-ok">{signedRupees(s.net)}</b>
+        <b className="font-mono tabular-nums text-success-strong">{signedRupees(s.net)}</b>
       </Inline>
       <Note top={10}>{gratuityNote(s.gratuity)}</Note>
       {s.salary_in_run ? <Note top={6}>This month’s salary is already in a pay run, so it is not counted again here.</Note> : null}
@@ -115,7 +115,7 @@ function NewSettlement({ onDone, onCancel }: { onDone: () => void; onCancel: () 
           </Field>
         </Fields>
       ) : (
-        <Note plain size="body">Nobody is on notice or has left. Mark someone as on notice under Company, Staff, and they appear here.</Note>
+        <Note size="body">Nobody is on notice or has left. Mark someone as on notice under Company, Staff, and they appear here.</Note>
       )}
       <EntryRows title="Recovery" list={recoveries} onChange={setRecoveries} />
       <EntryRows title="Addition" list={additions} onChange={setAdditions} />
@@ -236,8 +236,8 @@ export function LeaversPanel() {
             <Card padded bottom={14} key={s.id ?? s.staff_member_id}>
               <Inline align={false} justify="space-between" className="pb-3">
                 <div>
-                  <b className="text-lead">{s.name}</b>
-                  <div className="tf-muted text-small">Last day {fmtDate(dayDate(s.last_working_on))}{s.paid_on ? ` · paid ${fmtDate(dayDate(s.paid_on))}` : ''}</div>
+                  <b className="text-base">{s.name}</b>
+                  <div className="tf-muted text-13">Last day {fmtDate(dayDate(s.last_working_on))}{s.paid_on ? ` · paid ${fmtDate(dayDate(s.paid_on))}` : ''}</div>
                 </div>
                 <Chip kind={kind}>{label}</Chip>
               </Inline>

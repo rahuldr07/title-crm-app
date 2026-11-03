@@ -15,6 +15,7 @@ import {
 } from '@tanstack/react-table'
 import type { ChipKind } from '@/data/types'
 import { cn } from '@/shared/lib/cn'
+import { toneText } from './style'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
 import { Chip, cellChips } from './Chip'
 import { Empty } from './Banner'
@@ -125,8 +126,8 @@ const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
 
 const cellBody = (x: Cell) => (
   <>
-    {x.raw ? x.raw : x.chip ? <Chip kind={x.chip}>{x.v}</Chip> : <div className={cn('v', x.mono && 'mono', x.small && 'text-small', x.tone)}>{x.v}</div>}
-    {x.s ? <div className={`s${x.bad ? ' bad' : ''}`}>{x.s}</div> : null}
+    {x.raw ? x.raw : x.chip ? <Chip kind={x.chip}>{x.v}</Chip> : <div className={cn(x.mono && 'font-mono tabular-nums', x.small && 'text-13', x.tone && toneText[x.tone]) || undefined}>{x.v}</div>}
+    {x.s ? <div className={cn('tf-cell-sub', x.bad && 'text-destructive-strong')}>{x.s}</div> : null}
   </>
 )
 

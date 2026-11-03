@@ -9,7 +9,7 @@ export function CommandInput({ className, ...props }: ComponentProps<typeof Comm
   return (
     <CommandPrimitive.Input
       data-slot="command-input"
-      className={cn('w-full border-b border-hair bg-transparent px-3 py-2 text-body outline-none', className)}
+      className={cn('w-full border-b border-border bg-transparent px-3 py-2 text-sm outline-none', className)}
       {...props}
     />
   )
@@ -33,12 +33,12 @@ export function CommandGroup(props: ComponentProps<typeof CommandPrimitive.Group
   return (
     <CommandPrimitive.Group
       data-slot="command-group"
-      className="**:[[cmdk-group-heading]]:px-2.5 **:[[cmdk-group-heading]]:pt-1.5 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:font-mono **:[[cmdk-group-heading]]:text-eyebrow **:[[cmdk-group-heading]]:font-semibold **:[[cmdk-group-heading]]:tracking-[0.09em] **:[[cmdk-group-heading]]:uppercase"
+      className="**:[[cmdk-group-heading]]:px-2.5 **:[[cmdk-group-heading]]:pt-1.5 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:font-mono **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-semibold **:[[cmdk-group-heading]]:tracking-[0.09em] **:[[cmdk-group-heading]]:uppercase"
       {...props}
     />
   )
 }
 
 export function CommandItem({ className, ...props }: ComponentProps<typeof CommandPrimitive.Item>) {
-  return <CommandPrimitive.Item data-slot="command-item" className={cn(itemLook, 'data-[selected=true]:bg-brandsoft', className)} {...props} />
+  return <CommandPrimitive.Item data-slot="command-item" className={cn(itemLook, 'data-[selected=true]:bg-tone-brand-soft', className)} {...props} />
 }

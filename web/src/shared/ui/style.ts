@@ -25,4 +25,12 @@ export const spaced = (s: Space, style?: CSSProperties): CSSProperties | undefin
 
 export type TextSize = 'mini' | 'eyebrow' | 'label' | 'small' | 'body' | 'lead'
 
-export const textStyle = (size: TextSize, s: Space = {}): CSSProperties => ({ fontSize: `var(--t-${size})`, ...space(s) })
+const SIZE: Record<TextSize, string> = { mini: '2xs', eyebrow: 'xs', label: '13', small: '13', body: 'sm', lead: 'base' }
+
+export const textStyle = (size: TextSize, s: Space = {}): CSSProperties => ({ fontSize: `var(--text-${SIZE[size]})`, ...space(s) })
+
+export type Tone = 'ok' | 'warn' | 'bad' | 'gr'
+
+export const toneText: Record<Tone, string | undefined> = { ok: 'text-success-strong', warn: 'text-warning-strong', bad: 'text-destructive-strong', gr: undefined }
+
+export const toneColor: Record<Exclude<Tone, 'gr'>, string> = { ok: 'var(--success-strong)', warn: 'var(--warning-strong)', bad: 'var(--destructive-strong)' }

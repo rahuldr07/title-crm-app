@@ -40,8 +40,8 @@ export function CompanyTab({ plan }: { plan: string }) {
       title: 'Files saved',
       rec: `${files.length} files`,
       text: pricing
-        ? `Orders, clients, staff, ${files.some((f) => f.name.startsWith('invoices-')) ? 'invoices, ' : ''}county coverage`
-        : 'Orders, clients, staff, county coverage; fees and invoices need the “pricing” capability',
+        ? `Orders and clients with their fees, staff, ${files.some((f) => f.name.startsWith('invoices-')) ? 'invoices ' : ''}and county coverage, one CSV each.`
+        : 'Orders, clients, staff and county coverage, one CSV each, without fees: they need the “pricing” capability.',
     })
     return files
   }
@@ -131,8 +131,8 @@ export function CompanyTab({ plan }: { plan: string }) {
             title="Export everything"
             detail={
               pricing
-                ? 'Orders, clients, staff and county coverage, with fees and invoices where they are held here. Documents and quality history are not included.'
-                : 'Orders, clients, staff and county coverage. Fees and invoices are left out: they need the “pricing” capability.'
+                ? 'One CSV each for orders and clients with their fees, staff and county coverage, plus invoices while they are kept on this device. Documents and quality history are not included.'
+                : 'One CSV each for orders, clients, staff and county coverage. Fees and invoices are left out: they need the “pricing” capability.'
             }
             right={
               <Btn variant="outline" size="sm" onClick={runExport}>
@@ -141,7 +141,7 @@ export function CompanyTab({ plan }: { plan: string }) {
             }
           />
           <ListItem
-            icon={<span className="text-bad">⚠</span>}
+            icon={<span className="text-destructive-strong">⚠</span>}
             title="Close this workspace"
             detail="Export first — this removes access for everyone."
             right={

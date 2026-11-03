@@ -25,10 +25,10 @@ export function StagesModal({ items, cap }: { items: DayLoad['items']; cap: numb
           {items.map((x, i) => (
             <ListItem
               key={`${x.o.id}-${x.stage}-${i}`}
-              icon={<span className={x.fin ? 'text-ok' : ''}>{x.fin ? '✓' : '·'}</span>}
+              icon={<span className={x.fin ? 'text-success-strong' : ''}>{x.fin ? '✓' : '·'}</span>}
               title={`${x.o.id} · ${stageName(x.stage)}`}
               detail={`${x.o.cl} · ${x.o.pr} · placed at ${fmtHour(x.hr)}`}
-              right={<span className={x.fin ? 'text-ok' : ''}>{x.fin ? 'done' : 'open'}</span>}
+              right={<span className={x.fin ? 'text-success-strong' : ''}>{x.fin ? 'done' : 'open'}</span>}
             />
           ))}
         </List>
@@ -54,10 +54,10 @@ export function LateModal({ over }: { over: StageWork['items'] }) {
           {over.map((x, i) => (
             <ListItem
               key={`${x.d.id}-${x.st}-${i}`}
-              icon={<span className="text-bad">⚑</span>}
+              icon={<span className="text-destructive-strong">⚑</span>}
               title={`${x.d.id} · ${stageName(x.st)}`}
               detail={`${x.d.cl} · ${x.d.pr} · took ${x.h.toFixed(1)}h against a ${x.budget.toFixed(1)}h budget`}
-              right={<span className="font-mono tabular-nums text-bad">{ratioText(x.ratio)}</span>}
+              right={<span className="font-mono tabular-nums text-destructive-strong">{ratioText(x.ratio)}</span>}
             />
           ))}
         </List>
@@ -85,7 +85,7 @@ export function ChecksModal({ kind, set, rangeLabel }: { kind: CheckKind; set: Q
             <ListItem
               key={`${x.order}-${x.stage}-${i}`}
               icon={
-                <span className={x.defect ? 'text-bad' : x.crit ? '' : 'text-ok'}>
+                <span className={x.defect ? 'text-destructive-strong' : x.crit ? '' : 'text-success-strong'}>
                   {x.defect ? '⚑' : x.crit ? '·' : '✓'}
                 </span>
               }

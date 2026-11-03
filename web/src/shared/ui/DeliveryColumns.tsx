@@ -28,7 +28,7 @@ export function DeliveryColumns({ title, days }: { title: string; days: LateDay[
       >
         {days.map((d) => (
           <div key={+d.day} className="flex h-full flex-col justify-end" title={`${dayName(d.day)}: ${d.late} late of ${d.total}`}>
-            <span className="mb-0.5 text-center text-label font-mono tabular-nums">{dense ? '' : d.late || ''}</span>
+            <span className="mb-0.5 text-center text-13 font-mono tabular-nums">{dense ? '' : d.late || ''}</span>
             <div className="flex flex-col justify-end" style={{ height: `${(d.total / peak) * 100}%` }}>
               <i className="block w-full rounded-t-sm bg-chart-5" style={{ flex: d.late }} />
               <i className="block w-full bg-chart-1" style={{ flex: d.total - d.late }} />
@@ -38,12 +38,12 @@ export function DeliveryColumns({ title, days }: { title: string; days: LateDay[
       </div>
       <div className="mt-1 grid overflow-hidden" style={{ gap, gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} aria-hidden="true">
         {days.map((d, i) => (
-          <span key={+d.day} className="text-center text-label">
+          <span key={+d.day} className="text-center text-13">
             {(days.length - 1 - i) % every === 0 ? dayName(d.day) : ''}
           </span>
         ))}
       </div>
-      <div className="mt-3 flex flex-wrap gap-4 text-label">
+      <div className="mt-3 flex flex-wrap gap-4 text-13">
         <span className="inline-flex items-center gap-1.5">
           <i className="size-3 rounded-sm bg-chart-1" /> On time
         </span>

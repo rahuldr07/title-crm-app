@@ -36,7 +36,7 @@ export function ViewMenu({ columns, density }: { columns: ColumnChoice[]; densit
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <LinkButton label="View: density and columns" className="gap-1 font-semibold text-brand">
+        <LinkButton label="View: density and columns" className="gap-1 font-semibold text-primary">
           View
           <svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
             <path d="m1 1 4 4 4-4" />

@@ -48,7 +48,7 @@ export function TypeForm({
       <Field
         layout="wrap"
         name="enc"
-        style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 'var(--t-body)', marginTop: 12 }}
+        style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 'var(--text-sm)', marginTop: 12 }}
         label={<>{' '}Encashable when somebody leaves</>}
       >
         <Checkbox field />

@@ -39,7 +39,7 @@ export function PaymentForm({
         )
       }}
     >
-      <Note size="body" plain>
+      <Note size="body">
         {invoice.cl} · {invoice.m} · {money(balance(invoice))} owed of {money(invoice.amt)}.
       </Note>
       <Fields>

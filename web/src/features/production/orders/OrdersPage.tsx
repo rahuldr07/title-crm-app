@@ -128,11 +128,11 @@ export default function Orders() {
             <>
               <Due at={o.due} sent={deliveryOf(o)} standing={o.srv?.standing} zone="ET" />
               {o.srv ? (
-                o.srv.slaStanding === 'at_risk' ? <div className="tf-cell-sub text-warn">at risk of missing its deadline</div> : null
+                o.srv.slaStanding === 'at_risk' ? <div className="tf-cell-sub text-warning-strong">at risk of missing its deadline</div> : null
               ) : plan && orderAtRisk(o) ? (
-                <div className="tf-cell-sub text-bad">short {hh(plan.short)} for the stages left</div>
+                <div className="tf-cell-sub text-destructive-strong">short {hh(plan.short)} for the stages left</div>
               ) : plan?.behind ? (
-                <div className="tf-cell-sub text-warn">
+                <div className="tf-cell-sub text-warning-strong">
                   behind its {stageName(plan?.rows.find((r) => r.behind)?.stage ?? '')} checkpoint
                 </div>
               ) : null}
@@ -141,7 +141,7 @@ export default function Orders() {
         },
         {
           raw: o.srv ? (
-            <span className="tf-muted text-label">not on the server yet</span>
+            <span className="tf-muted text-13">not on the server yet</span>
           ) : (
             <Owners
               stages={STAGES.map((s) => {

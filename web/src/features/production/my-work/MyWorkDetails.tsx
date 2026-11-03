@@ -1,5 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import type { OrderPlan } from '@/domain/assignment/sla'
 import type { Person } from '@/data/types'
@@ -14,17 +14,17 @@ export function FinishedTodayDetail({ finished, pct }: { finished: WorkItem[]; p
   return (
     <>
       {finished.length ? (
-        <Rows>
+        <List>
           {finished.map((x, i) => (
-            <Row
+            <ListItem
               key={`${x.o.id}-${x.stage}-${i}`}
-              icon={<span className="text-ok">✓</span>}
+              icon={<span className="text-success-strong">✓</span>}
               title={`${x.o.id} · ${stageName(x.stage)}`}
               detail={`${x.o.cl} · ${x.o.pr}`}
               right={<span className="font-mono tabular-nums text-muted-foreground">from {fmtHour12(x.hr)} <Zone z="ET" /></span>}
             />
           ))}
-        </Rows>
+        </List>
       ) : (
         <Note size="body" margin={0}>
           Nothing finished yet today.
@@ -42,23 +42,23 @@ export function PastCheckpointDetail({ risky }: { risky: { i: WorkItem; p: Order
   return (
     <>
       {risky.length ? (
-        <Rows>
+        <List>
           {risky.map((x, i) => (
-            <Row
+            <ListItem
               key={`${x.i.o.id}-${x.i.stage}-${i}`}
-              icon={<span className={x.p.doomed ? 'text-bad' : 'text-muted-foreground'}>{x.p.doomed ? '⚑' : '◷'}</span>}
+              icon={<span className={x.p.doomed ? 'text-destructive-strong' : 'text-muted-foreground'}>{x.p.doomed ? '⚑' : '◷'}</span>}
               title={x.i.o.id}
               detail={`${x.i.o.cl} · ${x.i.o.pr} · ${stageName(x.i.stage)}${
                 x.p.short > 0 ? ` · short ${x.p.short}h` : ''
               }`}
               right={
-                <span className={x.p.doomed ? 'text-bad' : 'text-muted-foreground'}>
+                <span className={x.p.doomed ? 'text-destructive-strong' : 'text-muted-foreground'}>
                   {x.p.doomed ? 'cannot land' : 'still recoverable'}
                 </span>
               }
             />
           ))}
-        </Rows>
+        </List>
       ) : (
         <Note size="body" margin={0}>
           Nothing on your desk is past a checkpoint.
@@ -76,28 +76,28 @@ export function DaySizingDetail({ me, day }: { me: Person; day: DayLoad }) {
   const stageName = useStageName()
   return (
     <>
-      <Rows>
-        <Row
+      <List>
+        <ListItem
           title="Your target"
           detail={`set on your record — ${me.dep.map(stageName).join(', ') || 'no department'}`}
           right={<span className="font-mono tabular-nums">{day.cap} stages</span>}
         />
-        <Row
+        <ListItem
           title="Carried in"
           detail="still open from earlier days, and counted against today"
           right={<span className="font-mono tabular-nums">{day.carried}</span>}
         />
-        <Row
+        <ListItem
           title="Given to you today"
           detail={`${day.done} done, ${day.onDesk} on your desk — by the run or by hand`}
           right={<span className="font-mono tabular-nums">{day.given}</span>}
         />
-        <Row
+        <ListItem
           title="Room left"
           detail="what the run will still place with you"
-          right={<span className={`font-mono tabular-nums ${day.room ? 'text-ok' : 'text-bad'}`}>{day.room}</span>}
+          right={<span className={`font-mono tabular-nums ${day.room ? 'text-success-strong' : 'text-destructive-strong'}`}>{day.room}</span>}
         />
-      </Rows>
+      </List>
       <Note top={12}>
         {
           'The target is a limit the assignment run respects, not a quota you are measured against. When everyone is full, work waits as an exception rather than being pushed onto someone who cannot take it.'

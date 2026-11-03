@@ -78,7 +78,7 @@ function Failed({ message, retry }: { message: string; retry: () => void }) {
       <p className="si-sub" role="alert">
         {message}
       </p>
-      <Press className="si-submit" label="Try again" onClick={retry}>
+      <Press className="tf-btn tf-btn--lg mt-1 h-13 w-full text-base font-bold" label="Try again" onClick={retry}>
         Try again
       </Press>
       <BackToSignIn />
@@ -257,8 +257,7 @@ export function ForgotPage() {
               </div>
             </Field>
             <FormAlert alert={alert} title="Could not send the link" margin={0} />
-            <Press submit className="si-submit" label={busy ? 'Sending…' : 'Email me a reset link'} busy={busy}>
-              {busy ? <span className="si-spin" aria-hidden="true" /> : null}
+            <Press submit className="tf-btn tf-btn--lg mt-1 h-13 w-full text-base font-bold" label={busy ? 'Sending…' : 'Email me a reset link'} busy={busy}>
               {busy ? 'Sending…' : 'Email me a reset link'}
               {busy ? null : <ArrowIcon />}
             </Press>

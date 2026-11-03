@@ -32,7 +32,7 @@ function Item({ action, pick }: { action: RowAction; pick: (run: () => void) => 
       <span className="grid gap-0.5">
         <span className={refused ? 'opacity-45' : undefined}>{label}</span>
         {refused ? (
-          <span id={why} className="max-w-[260px] text-label whitespace-normal">
+          <span id={why} className="max-w-[260px] text-13 whitespace-normal">
             {refused}
           </span>
         ) : null}

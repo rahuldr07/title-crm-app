@@ -97,7 +97,7 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
                         <td>
                           <Press
                             className="font-[650]"
-                            style={{ color: 'var(--brand)' }}
+                            style={{ color: 'var(--primary)' }}
                             onClick={() => navigate({ to: '/staff/$personId', params: { personId: s.id } })}
                           >
                             {s.n}

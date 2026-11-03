@@ -28,10 +28,10 @@ const DOTS_SHOWN = 5
 const UPCOMING_SHOWN = 6
 
 const TINT: Record<ChipKind, string> = {
-  v: 'var(--ok)',
-  b: 'var(--brand)',
-  r: 'var(--warn)',
-  d: 'var(--bad)',
+  v: 'var(--success-strong)',
+  b: 'var(--primary)',
+  r: 'var(--warning-strong)',
+  d: 'var(--destructive-strong)',
   n: 'var(--foreground)',
 }
 
@@ -176,7 +176,7 @@ function SeedCalendar() {
               <Btn variant="outline" size="sm" aria-label="Previous month" onClick={() => select(stepMonth(selected, -1))}>
                 ‹
               </Btn>
-              <b className="text-lead">{monthLabel(month)}</b>
+              <b className="text-base">{monthLabel(month)}</b>
               <Btn variant="outline" size="sm" aria-label="Next month" onClick={() => select(stepMonth(selected, 1))}>
                 ›
               </Btn>
@@ -186,7 +186,7 @@ function SeedCalendar() {
                 </Btn>
               )}
             </div>
-            <div className="ml-auto flex flex-wrap items-center gap-3.5 text-label">
+            <div className="ml-auto flex flex-wrap items-center gap-3.5 text-13">
               {types.map((t) => (
                 <span key={t.k} className="inline-flex items-center gap-1.5">
                   <i className="size-2 rounded-full" style={{ background: TINT[t.c] }} />
@@ -215,7 +215,7 @@ function SeedCalendar() {
                 {holiday.opt ? 'An optional holiday' : 'A company holiday'}
               </Banner>
             ) : null}
-            <p className="mt-0 mb-2.5 mx-0 text-body">
+            <p className="mt-0 mb-2.5 mx-0 text-sm">
               {selectedLeave.length
                 ? `${selectedLeave.length} ${selectedLeave.length === 1 ? 'person is' : 'people are'} on leave`
                 : 'Nobody is on leave'}

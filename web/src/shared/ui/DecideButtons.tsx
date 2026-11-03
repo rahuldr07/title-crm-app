@@ -64,7 +64,7 @@ export function DecideButtons({
   onDecide: (decision: Outcome, note?: string) => Promise<string | null>
 }) {
   const { openModal, closeModal, toast } = useUi()
-  if (!can) return <span className="tf-muted text-label">{why}</span>
+  if (!can) return <span className="tf-muted text-13">{why}</span>
   const run = async (decision: Outcome, note?: string) => {
     const e = await onDecide(decision, note || undefined)
     if (decision === 'approved' || !e) onSettled(e)

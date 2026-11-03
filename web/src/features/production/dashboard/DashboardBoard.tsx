@@ -45,8 +45,8 @@ export function DashboardBoard({
       {
         raw: (
           <>
-            <div className="text-small">{age}</div>
-            {o.flag ? <div className="text-label text-bad">{o.flag}</div> : null}
+            <div className="text-13">{age}</div>
+            {o.flag ? <div className="text-13 text-destructive-strong">{o.flag}</div> : null}
           </>
         ),
         sort: age,

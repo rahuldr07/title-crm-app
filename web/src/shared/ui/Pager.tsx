@@ -39,7 +39,7 @@ export function Pager({
     )
   }
   return (
-    <nav aria-label={`Pages of ${noun}`} className="mt-3 flex flex-wrap items-center gap-2.5 text-small">
+    <nav aria-label={`Pages of ${noun}`} className="mt-3 flex flex-wrap items-center gap-2.5 text-13">
       <p className="mr-auto">
         {Noun} <b className="font-mono font-semibold">{at(index)}</b>{' '}
         of <b className="font-mono font-semibold">{total}</b> · page {index + 1} of {count}

@@ -17,7 +17,7 @@ export function HowTab() {
             label={
               <>
                 <b>{x.n}</b>
-                <div className="tf-muted text-label">
+                <div className="tf-muted text-13">
                   {x.lat}, {x.lng}
                 </div>
               </>

@@ -51,7 +51,7 @@ function StepUpForm({ why, action, onCancel, onConfirmed }: { why: string; actio
           </Banner>
         </div>
       ) : null}
-      <Note plain size="body">
+      <Note size="body">
         {why} Confirm it is you first. This holds for a few minutes, so a second sensitive action does not ask again.
       </Note>
       <Fields>

@@ -41,7 +41,7 @@ function Preferences() {
           </Banner>
         </div>
       ) : null}
-      <Note plain size="body">
+      <Note size="body">
         Choose where each kind of notice reaches you: in the app, by email, or both.
       </Note>
       <List>
@@ -105,7 +105,7 @@ function Messages({ go }: { go: (route: string) => void }) {
             {items.map((n) => (
               <ListItem
                 key={n.id}
-                icon={<span className={cx(n.unread && 'text-destructive-strong', 'text-lead')}>{KIND_ICON[n.kind]}</span>}
+                icon={<span className={cx(n.unread && 'text-destructive-strong', 'text-base')}>{KIND_ICON[n.kind]}</span>}
                 title={n.title}
                 detail={`${n.body.split('\n')[0] ?? ''} · ${n.when}${n.unread ? ' · unread' : ''}`}
                 right={n.go ? '→' : null}
@@ -154,14 +154,14 @@ export function NoticePanel({ alerts, go }: { alerts: Alert[]; go: (route: strin
         <>
           {alerts.length ? (
             <>
-              <Note plain size="body">
+              <Note size="body">
                 Needs attention now
               </Note>
               <List>
                 {alerts.map((a) => (
                   <ListItem
                     key={a.k}
-                    icon={<span className={cx(a.sev === 'bad' ? 'text-destructive-strong' : 'text-warning-strong', 'text-lead')}>{a.sev === 'bad' ? '⚑' : '◷'}</span>}
+                    icon={<span className={cx(a.sev === 'bad' ? 'text-destructive-strong' : 'text-warning-strong', 'text-base')}>{a.sev === 'bad' ? '⚑' : '◷'}</span>}
                     title={a.t}
                     detail={a.d}
                     right="→"
@@ -169,7 +169,7 @@ export function NoticePanel({ alerts, go }: { alerts: Alert[]; go: (route: strin
                   />
                 ))}
               </List>
-              <Note plain size="body" top={14}>
+              <Note size="body" top={14}>
                 Messages
               </Note>
             </>

@@ -157,7 +157,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
         <CardHead
           title="Rules"
           actions={
-            <span className="tf-muted text-small">
+            <span className="tf-muted text-13">
               {on} of {rules.length} on
             </span>
           }

@@ -1,6 +1,6 @@
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { Loading, Skeleton, SkeletonLines, SkeletonText } from '@/shared/ui/Skeleton'
 import { ScoreGauge } from './ScoreGauge'
 import type { QcEntry } from '@/data/quality'
@@ -52,19 +52,19 @@ export function YourQualityCard({
             </span>
           </Inline>
           {rated.filter((x) => x.note).length ? (
-            <Rows bare>
+            <List bare>
               {rated
                 .filter((x) => x.note)
                 .slice(0, 4)
                 .map((x, i) => (
-                  <Row
+                  <ListItem
                     key={`${x.order}-${i}`}
-                    icon={<span className="text-warn text-lead">⚑</span>}
-                    title={<span className="text-small">{x.note}</span>}
+                    icon={<span className="text-warning-strong text-base">⚑</span>}
+                    title={<span className="text-13">{x.note}</span>}
                     detail={`${x.crit} · ${x.order} · ${fmtDate(x.d)}`}
                   />
                 ))}
-            </Rows>
+            </List>
           ) : (
             <Note margin={0}>
               Nothing has been raised against your work in this range.

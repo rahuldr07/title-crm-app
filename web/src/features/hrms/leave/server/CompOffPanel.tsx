@@ -78,7 +78,7 @@ export function CompOffPanel({ mineId }: { mineId: string | undefined }) {
               return (
                 <ListItem
                   key={c.id}
-                  icon={<span className="text-warn text-lead">◷</span>}
+                  icon={<span className="text-warning-strong text-base">◷</span>}
                   title={`${c.full_name} — ${dayLabel(c.work_on)} · ${plural(daysText(c.days), 'day')}`}
                   detail={
                     <>

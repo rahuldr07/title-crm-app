@@ -236,7 +236,7 @@ function Loans() {
             {previewRows.length ? (
               <div className="grid gap-2 mt-3">
                 {previewRows.map((d) => (
-                  <Inline key={d.loan.id} align={false} justify="space-between" className="text-small">
+                  <Inline key={d.loan.id} align={false} justify="space-between" className="text-13">
                     <span>
                       {whoName(d.loan.who)} · {d.loan.kind === 'loan' ? 'EMI' : 'advance recovery'}
                     </span>
@@ -249,13 +249,13 @@ function Loans() {
                 Nothing due next run.
               </Note>
             )}
-            <Banner tone="success" className="text-small mt-3">Injected automatically once the run advances — payslips print “Loan EMI ₹x · balance after
+            <Banner tone="success" className="text-13 mt-3">Injected automatically once the run advances — payslips print “Loan EMI ₹x · balance after
               ₹y”.</Banner>
           </Card>
 
           <Card padded className="flex-[1_1_280px]">
             <Label>Policy limits</Label>
-            <div className="grid gap-2 mt-2.5 text-small">
+            <div className="grid gap-2 mt-2.5 text-13">
               <Inline align={false} justify="space-between">
                 <span>Advance</span>
                 <b>≤ {LOAN_POLICY.advancePctOfNet}% of monthly net</b>
@@ -269,7 +269,7 @@ function Loans() {
                 <b>1 loan + 1 advance</b>
               </Inline>
             </div>
-            <Banner tone="warning" className="mt-3"><div className="text-small">
+            <Banner tone="warning" className="mt-3"><div className="text-13">
                 A request is decided by whoever holds pricing — never the person who asked for it.
               </div></Banner>
           </Card>

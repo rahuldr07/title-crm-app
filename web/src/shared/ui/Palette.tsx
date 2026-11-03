@@ -44,7 +44,7 @@ function Choose({ label, placeholder, groups, onPick }: Choices) {
 
   return (
     <Command ref={root} label={label} shouldFilter={false} loop>
-      <CommandInput value={search} onValueChange={setSearch} placeholder={placeholder} className="px-4.5 py-3.5 text-lead" />
+      <CommandInput value={search} onValueChange={setSearch} placeholder={placeholder} className="px-4.5 py-3.5 text-base" />
       <CommandList>
         <CommandEmpty>Nothing matches “{search}”.</CommandEmpty>
         {groups(search).map((g) => (
@@ -60,7 +60,7 @@ function Choose({ label, placeholder, groups, onPick }: Choices) {
                 onSelect={() => onPick(item.key)}
               >
                 <span className="min-w-0 whitespace-normal">{item.label}</span>
-                <span className="ml-auto shrink-0 text-label">{item.hint}</span>
+                <span className="ml-auto shrink-0 text-13">{item.hint}</span>
               </CommandItem>
             ))}
           </CommandGroup>

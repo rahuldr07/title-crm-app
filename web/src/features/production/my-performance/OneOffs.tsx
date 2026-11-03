@@ -1,5 +1,5 @@
 import { Card } from '@/shared/ui/Card'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { QC_FIX, type QcEntry } from '@/data/quality'
 import { fmtDate } from '@/shared/lib/format'
@@ -9,19 +9,19 @@ export function OneOffs({ oneOffs, below }: { oneOffs: [reason: string, count: n
     <>
       <SectionHead>Worth knowing — these came up once</SectionHead>
       <Card className="overflow-hidden">
-        <Rows bare>
+        <List bare>
           {oneOffs.map(([reason]) => {
             const x = below.find((y) => y.note === reason)
             return (
-              <Row
+              <ListItem
                 key={reason}
-                icon={<span className="text-lead">○</span>}
-                title={<span className="text-body">{reason}</span>}
+                icon={<span className="text-base">○</span>}
+                title={<span className="text-sm">{reason}</span>}
                 detail={`${x?.crit} · ${x?.order} · ${x ? fmtDate(x.d) : ''}${QC_FIX[reason] ? ` — ${QC_FIX[reason]}` : ''}`}
               />
             )
           })}
-        </Rows>
+        </List>
       </Card>
     </>
   )

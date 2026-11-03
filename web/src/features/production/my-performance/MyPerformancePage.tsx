@@ -158,7 +158,7 @@ function MyPerformance() {
           title="Today"
           icon="check"
           value={
-            <span className={today.done >= me.cap ? 'text-ok' : undefined}>
+            <span className={today.done >= me.cap ? 'text-success-strong' : undefined}>
               {today.done} of {me.cap}
             </span>
           }
@@ -173,7 +173,7 @@ function MyPerformance() {
             qcLog.isPending ? (
               <SkeletonValue />
             ) : mineAvg !== null ? (
-              <span className="text-ok">{mineAvg.toFixed(2)}</span>
+              <span className="text-success-strong">{mineAvg.toFixed(2)}</span>
             ) : (
               '—'
             )
@@ -209,7 +209,7 @@ function MyPerformance() {
         <Kpi
           title="No issues found"
           icon="shield"
-          value={qcLog.isPending ? <SkeletonValue /> : <span className="text-ok">{clean}</span>}
+          value={qcLog.isPending ? <SkeletonValue /> : <span className="text-success-strong">{clean}</span>}
           detail={
             qcLog.isPending ? (
               <SkeletonText className="w-4/5" />
@@ -227,7 +227,7 @@ function MyPerformance() {
             qcLog.isPending ? (
               <SkeletonValue />
             ) : (
-              <span className={habits.length ? 'text-warn' : 'text-ok'}>{habits.length}</span>
+              <span className={habits.length ? 'text-warning-strong' : 'text-success-strong'}>{habits.length}</span>
             )
           }
           tone={habits.length ? 'warn' : undefined}
@@ -295,7 +295,7 @@ function MyPerformance() {
 
       {loading ? (
         <Loading>
-          <SkeletonText className="mx-0.5 mt-6.5 mb-3 w-80 text-eyebrow" />
+          <SkeletonText className="mx-0.5 mt-6.5 mb-3 w-80 text-xs" />
           <Card padded>
             <SkeletonLines lines={5} className="h-[155px]" />
           </Card>

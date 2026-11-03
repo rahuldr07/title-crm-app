@@ -19,7 +19,7 @@ export function DryRunResult({
           title="Would place"
           value={r.placed}
           detail={
-            <span className={r.placed === live ? 'tf-muted' : r.placed > live ? 'text-ok' : 'text-warn'}>
+            <span className={r.placed === live ? 'tf-muted' : r.placed > live ? 'text-success-strong' : 'text-warning-strong'}>
               {r.placed === live
                 ? 'the same as now'
                 : `${r.placed > live ? '+' : ''}${r.placed - live} against now`}

@@ -50,7 +50,7 @@ export function RosterPanel() {
               {days.map((d) => (
                 <Th key={d} className="text-center min-w-28">
                   {weekdayShort(d)}
-                  <div className="tf-muted font-normal text-label">{dayLabel(d)}</div>
+                  <div className="tf-muted font-normal text-13">{dayLabel(d)}</div>
                 </Th>
               ))}
             </tr>
@@ -79,11 +79,11 @@ export function RosterPanel() {
                           }
                         />
                       ) : cell.shift_id ? (
-                        <span className="font-mono tabular-nums text-label">
+                        <span className="font-mono tabular-nums text-13">
                           {shifts.get(cell.shift_id)?.starts_at ?? 'Shift'} {zoneLabel()}
                         </span>
                       ) : (
-                        <span className="tf-muted text-label">{cell.holiday ? '' : 'off'}</span>
+                        <span className="tf-muted text-13">{cell.holiday ? '' : 'off'}</span>
                       )}
                       {cell.source === 'swap' ? <Chip kind="b">Swap</Chip> : null}
                     </td>

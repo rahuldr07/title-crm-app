@@ -18,7 +18,7 @@ export function Money({ label, value, tone }: { label: string; value: string; to
 
 export function Total({ label, value, tone }: { label: string; value: string; tone?: Tone | undefined }) {
   return (
-    <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
+    <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-base">
       <b>{label}</b>
       <b className={`${FIGURE} ${toneClass(tone)}`}>{value}</b>
     </Inline>
@@ -27,12 +27,12 @@ export function Total({ label, value, tone }: { label: string; value: string; to
 
 export function NetPay({ title, words }: { title: string; words: ReactNode }) {
   return (
-    <div className="mt-4.5 rounded-md bg-oksoft px-4 py-3.5">
+    <div className="mt-4.5 rounded-md bg-tone-success-soft px-4 py-3.5">
       <Inline gap={12} align="flex-start">
-        <span className="text-ok text-lead">✓</span>
+        <span className="text-success-strong text-base">✓</span>
         <div>
-          <b className="text-lead">{title}</b>
-          <div className="tf-muted text-small">{words}</div>
+          <b className="text-base">{title}</b>
+          <div className="tf-muted text-13">{words}</div>
         </div>
       </Inline>
     </div>

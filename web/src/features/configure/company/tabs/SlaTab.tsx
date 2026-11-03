@@ -136,7 +136,7 @@ function ClientPromise() {
           {under.map((p) => `${p.id} (${p.n}) needs about ${p.h}h`).join(', ')} — but{' '}
           {under.length === 1 ? 'it has' : 'they have'} no rule, so{' '}
           {under.length === 1 ? 'it inherits' : 'they inherit'} the {fb.h}h fallback.
-          <div className="mt-1 text-small">
+          <div className="mt-1 text-13">
             Either add a rule for {under.length === 1 ? 'it' : 'them'} or accept that the due date
             will be wrong from the moment the order arrives.
           </div>
@@ -153,7 +153,7 @@ function ClientPromise() {
         <CardHead
           title="Turnaround by client and product"
           actions={
-            <span className="text-small">
+            <span className="text-13">
               most specific rule wins
             </span>
           }
@@ -188,20 +188,20 @@ function ClientPromise() {
                       key={`h-${i}-${s.h}`}
                       onBlur={(e) => void setHours(i, e.target.value)}
                     />{' '}
-                    <span className="text-label">hours</span>
+                    <span className="text-13">hours</span>
                   </>
                 ),
               },
               {
                 raw: (
-                  <div className="text-small">
+                  <div className="text-13">
                     {isDefaultRule(s) ? 'anything without a specific rule' : `${s.cl} orders for ${s.pr}`}
                   </div>
                 ),
               },
               {
                 raw: isDefaultRule(s) ? (
-                  <span className="text-label">the fallback</span>
+                  <span className="text-13">the fallback</span>
                 ) : (
                   <Btn variant="outline" size="sm" onClick={() => confirmRemove(i)}>
                     Remove

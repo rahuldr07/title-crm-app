@@ -242,21 +242,21 @@ export function ServerHiring() {
           const list = book.candidates.filter((c) => c.stage === stage)
           return (
             <section className="tf-board__col" key={stage} aria-label={`${STAGE_LABEL[stage]}, ${list.length}`}>
-              <h3 className="tf-board__head text-small">
+              <h3 className="tf-board__head text-13">
                 {STAGE_LABEL[stage]}
-                <span className="font-mono tabular-nums tf-muted text-label">{list.length}</span>
+                <span className="font-mono tabular-nums tf-muted text-13">{list.length}</span>
               </h3>
               {list.length ? (
                 list.map((c) => {
                   const label = actionLabel(c)
                   return (
                     <article className="tf-board__card" key={c.id}>
-                      <b className="text-small">{c.full_name}</b>
-                      <span className="tf-muted text-label">
+                      <b className="text-13">{c.full_name}</b>
+                      <span className="tf-muted text-13">
                         {c.opening_title} · {years(c.experience_years)} yrs · {c.source}
                       </span>
-                      {c.note ? <span className="tf-muted text-label">{c.note}</span> : null}
-                      {c.rejected_reason ? <span className="tf-muted text-label">{c.rejected_reason}</span> : null}
+                      {c.note ? <span className="tf-muted text-13">{c.note}</span> : null}
+                      {c.rejected_reason ? <span className="tf-muted text-13">{c.rejected_reason}</span> : null}
                       {c.staff_member_id ? (
                         <span>
                           <Chip kind="v">On the roster</Chip>
@@ -278,7 +278,7 @@ export function ServerHiring() {
                   )
                 })
               ) : (
-                <span className="tf-muted text-label">Nobody here.</span>
+                <span className="tf-muted text-13">Nobody here.</span>
               )}
             </section>
           )

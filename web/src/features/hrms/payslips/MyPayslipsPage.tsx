@@ -36,7 +36,7 @@ function SeedMyPayslips() {
       <>
         <PageHead title="My payslips" />
         <Card padded className="max-w-140">
-          <Note plain size="body" margin={0}>
+          <Note size="body" margin={0}>
             There is no salary on your record yet, so no payslip has been produced. Whoever runs
             payroll can set it.
           </Note>
@@ -63,7 +63,7 @@ function SeedMyPayslips() {
             title="Last net pay"
             value={inr(latest.net)}
             valueTone="ok"
-            valueSize="var(--t-h1)"
+            valueSize="var(--text-page)"
             detail={newest}
             hint="Open that payslip"
             onClick={() => openPayslip(newest)}
@@ -71,7 +71,7 @@ function SeedMyPayslips() {
           <Kpi
             title="Gross that month"
             value={inr(latest.gross)}
-            valueSize="var(--t-h1)"
+            valueSize="var(--text-page)"
             detail="before deductions"
             hint="Open that payslip"
             onClick={() => openPayslip(newest)}
@@ -80,13 +80,13 @@ function SeedMyPayslips() {
             title="Deducted this year"
             value={inr(year.ded)}
             valueTone="warn"
-            valueSize="var(--t-h1)"
+            valueSize="var(--text-page)"
             detail={`of which ${inr(year.tds)} tax`}
           />
           <Kpi
             title="Received this year"
             value={inr(year.net)}
-            valueSize="var(--t-h1)"
+            valueSize="var(--text-page)"
             detail={`${year.months} month${year.months === 1 ? '' : 's'} of ${fyOfPayMonth(newest)}`}
             hint="Month by month"
             onClick={() => focusSection('mpList')}

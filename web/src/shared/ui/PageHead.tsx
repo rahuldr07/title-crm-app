@@ -35,7 +35,7 @@ export function PageHead({
 
 export function SectionHead({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <h2 className="sec" id={id}>
+    <h2 className="tf-eyebrow mx-0.5 mt-6 mb-3" id={id}>
       {children}
     </h2>
   )
@@ -44,7 +44,7 @@ export function SectionHead({ children, id }: { children: ReactNode; id?: string
 export function SecHead({ sub, actions }: { sub: ReactNode; actions?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
-      <div className="max-w-[70ch] text-small">{sub}</div>
+      <div className="max-w-[70ch] text-13">{sub}</div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   )
@@ -62,8 +62,8 @@ export function EmbedHead({
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5">
       <div>
-        <h2 className="m-0 text-h3">{title}</h2>
-        {sub ? <div className="mt-1 text-small">{sub}</div> : null}
+        <h2 className="m-0 text-lg">{title}</h2>
+        {sub ? <div className="mt-1 text-13">{sub}</div> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>

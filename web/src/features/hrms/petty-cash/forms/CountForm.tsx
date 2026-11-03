@@ -40,7 +40,7 @@ export function CountForm({
         if (refused) alert.fail(refused)
       }}
     >
-      <Note plain size="body">
+      <Note size="body">
         Count the cash physically, then type what is actually there.{' '}
         <b>Do not look at the ledger figure first</b> — a count that starts from the expected number
         is not a count.

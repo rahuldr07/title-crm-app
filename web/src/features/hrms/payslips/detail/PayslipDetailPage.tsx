@@ -57,7 +57,7 @@ function SeedPayslipDetail() {
           title="No such person"
         />
         <Card padded className="max-w-140">
-          <Note plain size="body" margin={0}>
+          <Note size="body" margin={0}>
             Nobody on the roster has that reference.
           </Note>
         </Card>
@@ -74,7 +74,7 @@ function SeedPayslipDetail() {
           sub={`${me.n} can only see their own payslips.`}
         />
         <Card padded className="max-w-140">
-          <Note plain size="body" margin={0}>
+          <Note size="body" margin={0}>
             Seeing another person’s pay needs the “See pricing and invoices” permission, which your role
             does not have.
           </Note>
@@ -99,7 +99,7 @@ function SeedPayslipDetail() {
       <>
         <PageHead parent={{ to: '/mypay', label: 'My payslips' }} title={`${month} is not out yet`} />
         <Card padded className="max-w-140">
-          <Note plain size="body" margin={0}>
+          <Note size="body" margin={0}>
             {month} payroll is <b>{runStateOf(run.state)[0].toLowerCase()}</b>. Payslips appear here the
             moment it is published — nothing is hidden from you, it simply is not final.
           </Note>
@@ -167,14 +167,14 @@ function SeedPayslipDetail() {
       <Card padded className="max-w-235">
         <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
           <div>
-            <div className="text-h3 font-bold">{tenant.name}</div>
-            <div className="tf-muted text-small">
+            <div className="text-lg font-bold">{tenant.name}</div>
+            <div className="tf-muted text-13">
               Payslip for {month}
               {run.at ? ` · approved ${fmtUsDate(run.at)}` : ''}
             </div>
           </div>
           <div className="text-right">
-            <div className="tf-muted text-small">Net pay</div>
+            <div className="tf-muted text-13">Net pay</div>
             <div className="font-mono tabular-nums whitespace-nowrap text-display font-bold">{inr(s.net)}</div>
           </div>
         </Inline>
@@ -194,7 +194,7 @@ function SeedPayslipDetail() {
               <Row key={label} label={label} value={v} />
             ))}
             {s.a.lop ? (
-              <Inline align={false} justify="space-between" className="py-2 px-0 text-small text-warn">
+              <Inline align={false} justify="space-between" className="py-2 px-0 text-13 text-warning-strong">
                 <span>
                   Reduced for {s.a.lop} unpaid day{s.a.lop === 1 ? '' : 's'} at {inr2(s.perDay)} a day
                 </span>
@@ -213,7 +213,7 @@ function SeedPayslipDetail() {
         </div>
 
         {s.reimb.length ? (
-          <Card padded top={16} className="bg-tint">
+          <Card padded top={16} className="bg-muted">
             <Label>Reimbursed on top of salary</Label>
             {s.reimb.map(([label, v]) => (
               <Row key={label} label={label} value={v} tone="ok" />
@@ -231,7 +231,7 @@ function SeedPayslipDetail() {
         />
 
         <div className={`${SPLIT} mt-4.5`}>
-          <Card padded className="bg-tint">
+          <Card padded className="bg-muted">
             <Label>Paid by the company on top of your salary</Label>
             {s.employer.map(([label, v]) => (
               <Row key={label} label={label} value={v} />
@@ -241,7 +241,7 @@ function SeedPayslipDetail() {
               CTC on your letter is higher than twelve times the gross above.
             </Note>
           </Card>
-          <Card padded className="bg-tint">
+          <Card padded className="bg-muted">
             <Label>Year to date — {fyOfPayMonth(month)}</Label>
             <Row label="Gross earnings" value={y.gross} />
             <Row label="Deductions" value={y.ded} tone="warn" />

@@ -51,7 +51,7 @@ export function PersonLevelCard({
         <div className="mt-1.5">
           <List>
             <ListItem
-              icon={<span className="text-ok text-lead">◈</span>}
+              icon={<span className="text-success-strong text-base">◈</span>}
               title={covWord(levelsApi.covOf(person.id))}
               detail={`Shared with ${Math.max(0, levelsApi.onLevel(levelId).length - 1)} other${
                 levelsApi.onLevel(levelId).length - 1 === 1 ? '' : 's'

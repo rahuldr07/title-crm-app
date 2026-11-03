@@ -51,8 +51,8 @@ function TurnaroundGroup({
                 <b>{g.k}</b>
               </td>
               <td className="tf-cell-num">{g.delivered}</td>
-              <td className={`tf-cell-num ${g.pct >= 95 ? 'text-ok' : g.pct >= 85 ? 'text-warn' : 'text-bad'}`}>{g.pct}%</td>
-              <td className={`tf-cell-num ${g.late ? 'text-warn' : 'text-muted-foreground'}`}>{g.late || '—'}</td>
+              <td className={`tf-cell-num ${g.pct >= 95 ? 'text-success-strong' : g.pct >= 85 ? 'text-warning-strong' : 'text-destructive-strong'}`}>{g.pct}%</td>
+              <td className={`tf-cell-num ${g.late ? 'text-warning-strong' : 'text-muted-foreground'}`}>{g.late || '—'}</td>
               <td className="tf-cell-num">{hh(g.med)}</td>
               <td className="tf-cell-num text-muted-foreground">{g.promise}h</td>
             </tr>
@@ -127,7 +127,7 @@ export function TurnaroundOverview({
             right={
               <>
                 {hh(x.med)} <span className="text-muted-foreground">of {hh(x.budget)}</span>
-                <span className={x.overPct > 25 ? 'text-warn' : 'text-muted-foreground'}> · over on {x.overPct}%</span>
+                <span className={x.overPct > 25 ? 'text-warning-strong' : 'text-muted-foreground'}> · over on {x.overPct}%</span>
               </>
             }
           />
@@ -175,7 +175,7 @@ export function TurnaroundOverview({
               { v: `+${hh(x.hrs - x.slaH)}`, mono: true, tone: 'warn', sort: x.hrs - x.slaH },
               {
                 raw: (
-                  <div className="text-small">
+                  <div className="text-13">
                     {top ? (
                       <>
                         <b>{stageName(top.st)}</b> took {hh(top.h)} against {hh(top.c)}

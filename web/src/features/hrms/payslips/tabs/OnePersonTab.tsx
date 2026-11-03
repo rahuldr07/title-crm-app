@@ -57,10 +57,10 @@ export function OnePersonTab({
               {withUnpaid.map((r) => (
                 <ListItem
                   key={r.m}
-                  icon={<span className="text-bad text-lead">⚑</span>}
+                  icon={<span className="text-destructive-strong text-base">⚑</span>}
                   title={r.m}
                   detail={`${r.s.unpaid} unpaid of ${r.s.a.working} working days`}
-                  right={<span className="font-mono tabular-nums text-bad">−{inr(r.s.lopAmt)}</span>}
+                  right={<span className="font-mono tabular-nums text-destructive-strong">−{inr(r.s.lopAmt)}</span>}
                 />
               ))}
             </List>
@@ -102,7 +102,7 @@ export function OnePersonTab({
             <Kpi
               title="Gross so far"
               value={inr(sum.gross)}
-              valueSize="var(--t-h1)"
+              valueSize="var(--text-page)"
               detail={`across ${rows.length} months`}
               icon="›"
               hint="The latest payslip"
@@ -112,7 +112,7 @@ export function OnePersonTab({
               title="Deducted"
               value={inr(sum.ded)}
               valueTone="warn"
-              valueSize="var(--t-h1)"
+              valueSize="var(--text-page)"
               detail={`including ${inr(sum.tds)} tax`}
               icon="›"
               hint="The latest payslip"
@@ -122,7 +122,7 @@ export function OnePersonTab({
               title="Taken home"
               value={inr(sum.net)}
               valueTone="ok"
-              valueSize="var(--t-h1)"
+              valueSize="var(--text-page)"
               detail="as credited"
               icon="›"
               hint="The latest payslip"
@@ -177,7 +177,7 @@ export function OnePersonTab({
                 },
               ],
             }))}
-            footer={['Total of these months', inr(sum.gross), inr(sum.ded), <span className="text-ok">{inr(sum.net)}</span>]}
+            footer={['Total of these months', inr(sum.gross), inr(sum.ded), <span className="text-success-strong">{inr(sum.net)}</span>]}
             emptyText="No month has been published yet, so there is nothing to send. Payslips appear here once a payroll run is published."
           />
 

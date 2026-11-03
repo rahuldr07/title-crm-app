@@ -1,7 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { SectionHead } from '@/shared/ui/PageHead'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import { fmtHour12 } from '@/shared/lib/format'
@@ -15,23 +15,23 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
     <>
       <SectionHead id="mwDone">Finished today — {done}</SectionHead>
       <Card>
-        <Rows bare>
+        <List bare>
           {list.shown.map((i, idx) => (
-            <Row
+            <ListItem
               key={`${i.o.id}-${i.stage}-${idx}`}
-              icon={<span className="text-ok">✓</span>}
-              title={<span className="font-mono tabular-nums text-small">{i.o.id}</span>}
+              icon={<span className="text-success-strong">✓</span>}
+              title={<span className="font-mono tabular-nums text-13">{i.o.id}</span>}
               detail={`${stageName(i.stage)} · ${i.o.cl} · ${i.o.pr}`}
               right={
-                <span className="font-mono tabular-nums text-label">
+                <span className="font-mono tabular-nums text-13">
                   {fmtHour12(i.hr)} <Zone z="ET" />
                 </span>
               }
             />
           ))}
           {list.hidden ? (
-            <Row
-              title={<span className="text-small">and {list.hidden} more</span>}
+            <ListItem
+              title={<span className="text-13">and {list.hidden} more</span>}
               right={
                 <Btn variant="outline" size="sm" onClick={list.showAll}>
                   Show all
@@ -39,7 +39,7 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
               }
             />
           ) : null}
-        </Rows>
+        </List>
       </Card>
     </>
   )

@@ -95,7 +95,7 @@ export function Pill({
     <>
       <Button variant={urgent ? 'urgent' : 'pill'} aria-pressed={on} {...gate.attrs} {...rest}>
         {children}
-        {count == null ? null : <span className="font-mono text-label">{count}</span>}
+        {count == null ? null : <span className="font-mono text-13">{count}</span>}
       </Button>
       {gate.note}
     </>
@@ -114,7 +114,7 @@ export function Parent({
   const navigate = useGo()
   return (
     <Button variant="eyebrow" onClick={() => navigate({ to, search })}>
-      <i className="text-label not-italic leading-none">←</i>
+      <i className="text-13 not-italic leading-none">←</i>
       {children}
     </Button>
   )

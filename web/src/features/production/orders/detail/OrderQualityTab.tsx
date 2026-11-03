@@ -71,7 +71,7 @@ export function OrderQualityTab({
           : required
             ? 'Each stage worked needs a score from someone other than the person who worked it: whoever holds the paired QC stage, or someone who sees every order. Unrated stages block delivery.'
             : 'Each stage worked can be scored by someone other than the person who worked it: whoever holds the paired QC stage, or someone who sees every order. This company does not hold delivery for a rating.'}
-        <div className="mt-1 text-small">
+        <div className="mt-1 text-13">
           Scale: {QC_SCALE.map(([n, label]) => `${n} ${label}`).join(' · ')}.{' '}
           <b>1 is the worst outcome, 5 the best.</b>
         </div>
@@ -81,7 +81,7 @@ export function OrderQualityTab({
         <CardHead
           title="Rate the people on this order"
           actions={
-            <span className="tf-muted text-small">
+            <span className="tf-muted text-13">
               {worked.length} stage{worked.length === 1 ? '' : 's'} worked
             </span>
           }
@@ -144,7 +144,7 @@ export function OrderQualityTab({
         )}
 
         {rateable.length ? (
-          <Inline className="border-t border-t-hair p-4" wrap gap={9} align={false}>
+          <Inline className="border-t border-t-border p-4" wrap gap={9} align={false}>
             <Btn
               {...blockedBy(!mayQc && 'Entering ratings needs the “qc” capability. Ask an admin to grant it.', !ready && 'Score every criterion for each person you are rating first.')}
               onClick={onSave}
@@ -154,7 +154,7 @@ export function OrderQualityTab({
             <Btn variant="outline" onClick={onDefect}>
               Log a defect instead
             </Btn>
-            <span className="tf-muted text-small ml-auto self-center">
+            <span className="tf-muted text-13 ml-auto self-center">
               A defect attaches to the field and page — that is what feeds the rulebook.
             </span>
           </Inline>

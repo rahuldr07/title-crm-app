@@ -198,7 +198,7 @@ function Requests({ manage }: { manage: boolean }) {
         <CardHead title="Ask about your data" />
         <CardBody>
           <Fault text={fault} />
-          <Note plain size="body">
+          <Note size="body">
             You can ask for a copy of what is held about you, ask for a correction, or ask for it to be erased. A company administrator answers.
           </Note>
           <div className="flex gap-3 flex-wrap items-end pt-3">

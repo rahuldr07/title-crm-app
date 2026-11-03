@@ -97,11 +97,11 @@ export function ServerPayslipDetail() {
       <Card padded className="max-w-235">
         <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
           <div>
-            <div className="text-h3 font-bold">{tenant.name}</div>
-            <div className="tf-muted text-small">Payslip for {monthName(p.month)}</div>
+            <div className="text-lg font-bold">{tenant.name}</div>
+            <div className="tf-muted text-13">Payslip for {monthName(p.month)}</div>
           </div>
           <div className="text-right">
-            <div className="tf-muted text-small">Net pay</div>
+            <div className="tf-muted text-13">Net pay</div>
             <div className="font-mono tabular-nums whitespace-nowrap text-display font-bold">{rupees(p.net)}</div>
           </div>
         </Inline>
@@ -129,7 +129,7 @@ export function ServerPayslipDetail() {
         </div>
 
         {p.reimbursements.length ? (
-          <Card padded top={16} className="bg-tint">
+          <Card padded top={16} className="bg-muted">
             <Label>Reimbursed on top of salary</Label>
             <Lines list={p.reimbursements} tone="ok" />
             <Note top={10}>Paid back at cost and not taxed, which is why it sits outside earnings rather than inside them.</Note>
@@ -139,12 +139,12 @@ export function ServerPayslipDetail() {
         <NetPay title={`Net pay ${rupees(p.net)}`} words={p.net_in_words} />
 
         <div className={`${SPLIT} mt-4.5`}>
-          <Card padded className="bg-tint">
+          <Card padded className="bg-muted">
             <Label>Paid by the company on top of your salary</Label>
             <Lines list={p.employer} />
             <Note top={10}>These do not come out of your pay. They are part of your cost to company.</Note>
           </Card>
-          <Card padded className="bg-tint">
+          <Card padded className="bg-muted">
             <Label>Year to date — {p.year_to_date.months} month{p.year_to_date.months === 1 ? '' : 's'}</Label>
             <Pay label="Gross earnings" value={p.year_to_date.gross} />
             <Pay label="Deductions" value={p.year_to_date.deductions} tone="warn" />

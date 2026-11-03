@@ -16,7 +16,7 @@ export function ServerLeaveLeft() {
       <Label>Leave you have left</Label>
       {book.unread.includes('balances') ? <Note>Your balances could not be read from the server.</Note> : null}
       {list.map((b) => (
-        <BarGrid key={b.leave_type_id} cols="130px 1fr 78px" gap={11} padding="6px 0" fontSize="var(--t-body)">
+        <BarGrid key={b.leave_type_id} cols="130px 1fr 78px" gap={11} padding="6px 0" fontSize="var(--text-sm)">
           <span>
             <Chip kind="b">{b.name}</Chip>
           </span>

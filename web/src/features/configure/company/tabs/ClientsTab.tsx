@@ -75,7 +75,7 @@ export function ClientsTab() {
           <>
             <Field
               layout="wrap"
-              className="flex min-h-6 items-center gap-2 text-small"
+              className="flex min-h-6 items-center gap-2 text-13"
               label={<>{' '}Show inactive</>}
             >
               <Checkbox field checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />

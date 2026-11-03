@@ -27,7 +27,7 @@ function Notes({ l, stageName }: { l: Leave; stageName: (k: string) => string })
     <>
       {l.clash ? (
         <>
-          <div className="tf-cell-sub text-bad">
+          <div className="tf-cell-sub text-destructive-strong">
             {stageName(l.clash.dep)} down to {l.clash.left} of {l.clash.team}
             {l.clash.who.length ? ` · with ${l.clash.who.join(', ')}` : ''}
           </div>
@@ -35,11 +35,11 @@ function Notes({ l, stageName }: { l: Leave; stageName: (k: string) => string })
         </>
       ) : null}
       {l.shortNotice !== null && l.shortNotice !== undefined ? (
-        <div className="tf-cell-sub text-warn">
+        <div className="tf-cell-sub text-warning-strong">
           {l.shortNotice === 0 ? 'starting today' : `${l.shortNotice} days notice`}
         </div>
       ) : null}
-      {l.overBalance ? <div className="tf-cell-sub text-warn">{r2(l.overBalance)} beyond balance — unpaid</div> : null}
+      {l.overBalance ? <div className="tf-cell-sub text-warning-strong">{r2(l.overBalance)} beyond balance — unpaid</div> : null}
     </>
   )
 }
@@ -49,7 +49,7 @@ function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
     const approver = managerOf(findPerson(x.staff, l.who))
     return x.canAssign && !decidesOwn([l.who], x.meId) ? (
       <span className="flex flex-wrap gap-1.5 items-center">
-        {approver?.id === x.meId ? null : <span className="tf-muted text-label">{approver?.n ?? '—'}</span>}
+        {approver?.id === x.meId ? null : <span className="tf-muted text-13">{approver?.n ?? '—'}</span>}
         <Btn variant="outline" size="sm" onClick={() => x.onDecide(l.id, 'rejected')}>
           Decline
         </Btn>
@@ -78,7 +78,7 @@ function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
   }
   return (
     <>
-      <div className="text-small">
+      <div className="text-13">
         <Chip kind={labelOf(LVSTATUS, l.st)[1]}>{labelOf(LVSTATUS, l.st)[0]}</Chip>
       </div>
       {l.by ? <div className="tf-cell-sub">{l.by}</div> : null}
@@ -127,7 +127,7 @@ export function leaveRow(l: Leave, x: LeaveRowContext): DataRow {
           {
             raw: (
               <>
-                <div className="text-small">{l.reason}</div>
+                <div className="text-13">{l.reason}</div>
                 {notes}
               </>
             ),

@@ -57,7 +57,7 @@ export function InvoiceMatrix({
                     num
                     style={{
                       ...(month === m
-                        ? { background: 'var(--brandsoft)', color: 'var(--brand)' }
+                        ? { background: 'var(--tone-brand-soft)', color: 'var(--primary)' }
                         : {}),
                       ...(on ? {} : { opacity: 0.35 }),
                     }}
@@ -78,7 +78,7 @@ export function InvoiceMatrix({
             {clients.map((c) => {
               const total = months.reduce((a, m) => a + cellFor(all, c.n, m, status, range).amt, 0)
               return (
-                <tr key={c.n} style={client === c.n ? { background: 'var(--brandsoft)' } : undefined}>
+                <tr key={c.n} style={client === c.n ? { background: 'var(--tone-brand-soft)' } : undefined}>
                   <td>
                     <CellButton
                       className="font-semibold"
@@ -106,7 +106,7 @@ export function InvoiceMatrix({
                       </td>
                     )
                   })}
-                  <td className="text-right font-mono font-bold tabular-nums bg-tint">{bare(total)}</td>
+                  <td className="text-right font-mono font-bold tabular-nums bg-muted">{bare(total)}</td>
                 </tr>
               )
             })}

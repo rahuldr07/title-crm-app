@@ -53,12 +53,12 @@ export function InvoiceTable({
             { v: i.orders.toLocaleString(), mono: true, sort: i.orders },
             { v: money(i.amt), mono: true, sort: i.amt },
             {
-              v: <span className={i.paid ? 'text-ok' : ''}>{i.paid ? money(i.paid) : '—'}</span>,
+              v: <span className={i.paid ? 'text-success-strong' : ''}>{i.paid ? money(i.paid) : '—'}</span>,
               mono: true,
               sort: i.paid,
             },
             {
-              v: <span className={bal > 0 ? 'text-warn' : ''}>{bal > 0 ? money(bal) : '—'}</span>,
+              v: <span className={bal > 0 ? 'text-warning-strong' : ''}>{bal > 0 ? money(bal) : '—'}</span>,
               mono: true,
               sort: bal,
             },

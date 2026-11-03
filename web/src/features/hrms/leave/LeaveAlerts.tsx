@@ -44,7 +44,7 @@ export function LeaveAlerts({
                 Worth arranging cover now rather than on the day.
               </>
             ) : null}
-            <div className="mt-1 text-small">
+            <div className="mt-1 text-13">
               The policy asks for at least {policy.minCover} working per department, and is set to “
               {(CLASHRULES[policy.clashRule]?.[0] ?? policy.clashRule).toLowerCase()}”.
             </div></Banner>

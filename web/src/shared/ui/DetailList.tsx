@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 export function KeyValues({ rows }: { rows: [ReactNode, ReactNode][] }) {
   return (
@@ -45,7 +45,7 @@ export function DetailRow({
   gap,
   padding = '7px 0',
   center,
-  labelClass = 'gr',
+  labelClass,
 }: {
   label: ReactNode
   value: ReactNode
@@ -63,11 +63,11 @@ export function DetailRow({
         ...(center ? { alignItems: 'center' } : {}),
         ...(gap === undefined ? {} : { gap }),
         padding,
-        fontSize: 'var(--t-body)',
-        ...(last ? {} : { borderBottom: '1px solid var(--hair)' }),
+        fontSize: 'var(--text-sm)',
+        ...(last ? {} : { borderBottom: '1px solid var(--border)' }),
       }}
     >
-      <span className={labelClass || undefined}>{label}</span>
+      <span className={labelClass}>{label}</span>
       <span style={{ textAlign: 'right', fontWeight: 600 }}>{value}</span>
     </div>
   )
@@ -80,55 +80,5 @@ export function DetailList({ rows, gap }: { rows: [string, ReactNode][]; gap?: n
         <DetailRow key={label} label={label} value={value} {...(gap === undefined ? {} : { gap })} />
       ))}
     </>
-  )
-}
-
-const BARE: CSSProperties = { border: 'none', borderRadius: 0 }
-
-export function Rows({
-  children,
-  bare,
-  style,
-}: {
-  children: ReactNode
-  bare?: boolean
-  style?: CSSProperties
-}) {
-  return (
-    <div className="rows" style={bare ? { ...BARE, ...style } : style}>
-      {children}
-    </div>
-  )
-}
-
-export function Row({
-  icon,
-  title,
-  detail,
-  right,
-  onClick,
-}: {
-  icon?: ReactNode
-  title: ReactNode
-  detail?: ReactNode
-  right?: ReactNode
-  onClick?: () => void
-}) {
-  const inner = (
-    <>
-      <span>{icon}</span>
-      <span>
-        <b>{title}</b>
-        {detail ? <div className="sd">{detail}</div> : null}
-      </span>
-      <span>{right}</span>
-    </>
-  )
-  return onClick ? (
-    <button type="button" className="rw" style={{ width: '100%' }} onClick={onClick}>
-      {inner}
-    </button>
-  ) : (
-    <div className="rw">{inner}</div>
   )
 }

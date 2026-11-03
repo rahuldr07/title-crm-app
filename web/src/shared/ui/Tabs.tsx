@@ -73,7 +73,7 @@ export function Tabs<T extends string>({
         })}
       </TabsList>
       {children === undefined ? null : (
-        <TabsContent key={current} value={current} className="animate-in duration-200 fade-in-0">
+        <TabsContent key={current} value={current} className="animate-[tf-fade-in_200ms_var(--ease-out)]">
           <InsideTabs value>{children}</InsideTabs>
         </TabsContent>
       )}

@@ -54,9 +54,9 @@ export interface CapacityTone {
 }
 
 export function capacityTone(pct: number): CapacityTone {
-  if (pct > CAPACITY_RED) return { fill: 'var(--bad)', text: 'bad', meter: 'bad' }
-  if (pct > CAPACITY_AMBER) return { fill: 'var(--warn)', text: 'warn', meter: 'warn' }
-  return { fill: 'var(--ok)', text: 'gr', meter: 'ok' }
+  if (pct > CAPACITY_RED) return { fill: 'var(--destructive-strong)', text: 'bad', meter: 'bad' }
+  if (pct > CAPACITY_AMBER) return { fill: 'var(--warning-strong)', text: 'warn', meter: 'warn' }
+  return { fill: 'var(--success-strong)', text: 'gr', meter: 'ok' }
 }
 
 export interface LateDay {

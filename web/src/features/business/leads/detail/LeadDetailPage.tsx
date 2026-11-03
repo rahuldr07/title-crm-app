@@ -195,7 +195,7 @@ function LeadDetail() {
             <CardHead
               title="Notes"
               actions={
-                <span className="text-small text-muted-foreground">
+                <span className="text-13 text-muted-foreground">
                   {lead.notes.length} · last {age} day{age === 1 ? '' : 's'} ago
                 </span>
               }
@@ -222,13 +222,13 @@ function LeadDetail() {
                   </Btn>
                   <Field
                     layout="wrap"
-                    style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 'var(--t-small)' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 'var(--text-13)' }}
                     className="text-muted-foreground"
                     label=" Keep flagged for follow-up"
                   >
                     <Checkbox field checked={!!lead.flag} onChange={toggleFlag} />
                   </Field>
-                  <span className="text-label text-muted-foreground ml-auto">
+                  <span className="text-13 text-muted-foreground ml-auto">
                     Adding a note resets the quiet clock
                   </span>
                 </Inline>

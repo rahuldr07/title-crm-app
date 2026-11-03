@@ -153,9 +153,9 @@ export function CountyForm({
                 placeholder="no link on file"
                 autoComplete="off"
                 style={{
-                  fontSize: 'var(--t-small)',
+                  fontSize: 'var(--text-13)',
                   ...(flagged
-                    ? { borderColor: 'var(--flagline)', background: 'var(--flag)' }
+                    ? { borderColor: 'var(--alert-surface-border)', background: 'var(--alert-surface)' }
                     : {}),
                 }}
               />
@@ -170,7 +170,7 @@ export function CountyForm({
       </div>
 
       <Banner tone="info" margin="16px 0 0">
-        <span className="text-small">
+        <span className="text-13">
           All {linkTypes.length} are checked automatically every {everyText(check.every)}. Anything
           that stops working is reported to {notifyText(check.notify)}.
         </span>

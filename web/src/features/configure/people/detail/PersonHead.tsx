@@ -33,10 +33,10 @@ export function PersonHead({
     <Card padded>
       <div className="flex flex-wrap items-center gap-3">
         <Inline gap={14} className="min-w-0">
-          <Avatar name={person.n} style={{ width: 52, height: 52, fontSize: 'var(--t-h3)' }} />
+          <Avatar name={person.n} style={{ width: 52, height: 52, fontSize: 'var(--text-lg)' }} />
           <div className="min-w-0">
             <Inline wrap gap={9}>
-              <h2 className="m-0 text-h2">{person.n}</h2>
+              <h2 className="m-0 text-xl">{person.n}</h2>
               <Chip kind={person.r === 'admin' ? 'b' : person.r === 'staff' ? 'n' : 'r'}>
                 {roleName(person.r)}
               </Chip>
@@ -48,11 +48,11 @@ export function PersonHead({
               {sd ? <Chip kind={sd[1]}>{sd[0]}</Chip> : null}
               {isMe ? <Chip kind="b">You</Chip> : null}
             </Inline>
-            <div className="text-small mt-1">
+            <div className="text-13 mt-1">
               {person.dep.length ? (
                 person.dep.map(stageName).join(' · ')
               ) : (
-                <span className="text-warn">in no department — cannot be assigned anything</span>
+                <span className="text-warning-strong">in no department — cannot be assigned anything</span>
               )}
               {person.e ? (
                 <>
@@ -77,7 +77,7 @@ export function PersonHead({
               Edit details
             </Btn>
           ) : (
-            <span className="text-small">Changing this record needs the “people” capability.</span>
+            <span className="text-13">Changing this record needs the “people” capability.</span>
           )}
           {showRoles ? (
             <Btn variant="outline" onClick={onRoles}>

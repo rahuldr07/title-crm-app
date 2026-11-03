@@ -45,7 +45,7 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
           Voided: {i.void_note}
         </Banner>
       ) : null}
-      <h3 className="mt-4 mb-1 text-body">Lines</h3>
+      <h3 className="mt-4 mb-1 text-sm">Lines</h3>
       <MatrixTable label="Invoice lines" min={460}>
         <thead>
           <tr>
@@ -68,8 +68,8 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
       </MatrixTable>
       {i.payments.length ? (
         <>
-          <h3 className="mt-4 mb-1 text-body">Payments</h3>
-          <ul className="m-0 list-none p-0 text-small">
+          <h3 className="mt-4 mb-1 text-sm">Payments</h3>
+          <ul className="m-0 list-none p-0 text-13">
             {i.payments.map((p) => (
               <li className="py-1" key={p.id}>
                 {day(p.received_on)} · <span className="font-mono tabular-nums">{usd(p.amount)}</span> · {METHOD_LABEL[p.method]}
@@ -81,8 +81,8 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
       ) : null}
       {i.credit_notes.length ? (
         <>
-          <h3 className="mt-4 mb-1 text-body">Credit notes</h3>
-          <ul className="m-0 list-none p-0 text-small">
+          <h3 className="mt-4 mb-1 text-sm">Credit notes</h3>
+          <ul className="m-0 list-none p-0 text-13">
             {i.credit_notes.map((c) => (
               <li className="py-1" key={c.id}>
                 <span className="font-mono tabular-nums">{c.number}</span> · {day(c.issued_on)} · <span className="font-mono tabular-nums">{usd(c.amount)}</span> · {c.reason_note}

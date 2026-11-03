@@ -40,7 +40,7 @@ function Table({ label, first, rows, name }: { label: string; first: string; row
               <b>{name(r.id)}</b>
             </td>
             <td className="tf-cell-num">{r.count}</td>
-            <td className={`tf-cell-num ${r.defects ? 'text-warn' : 'text-muted-foreground'}`}>{r.defects || '—'}</td>
+            <td className={`tf-cell-num ${r.defects ? 'text-warning-strong' : 'text-muted-foreground'}`}>{r.defects || '—'}</td>
             <td className="tf-cell-num">{rateText(r.defectRate)}</td>
             <td className="tf-cell-num">{scoreText(r.accuracy)}</td>
             <td className="tf-cell-num">{scoreText(r.completeness)}</td>
@@ -106,13 +106,13 @@ export function ServerQuality() {
             <>
               {data?.departments ? (
                 <Card top={16}>
-                  <CardHead title="By department" actions={<span className="text-small">the work stage that was rated</span>} />
+                  <CardHead title="By department" actions={<span className="text-13">the work stage that was rated</span>} />
                   <Table label="Quality by department" first="Stage" rows={data.departments} name={(id) => STAGE_TITLE[id] ?? id} />
                 </Card>
               ) : null}
               {data?.people ? (
                 <Card top={16}>
-                  <CardHead title="By person" actions={<span className="text-small">{people.length} rated</span>} />
+                  <CardHead title="By person" actions={<span className="text-13">{people.length} rated</span>} />
                   <Table label="Quality by person" first="Staff" rows={[...people].sort((a, b) => b.count - a.count)} name={nameOfPerson} />
                 </Card>
               ) : null}

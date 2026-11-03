@@ -74,7 +74,7 @@ export function PersonWorkTab({
             loading ? (
               <SkeletonValue className="w-12" />
             ) : (
-              <span className={t?.causedLate ? 'text-bad' : 'text-ok'}>{t ? t.causedLate : '—'}</span>
+              <span className={t?.causedLate ? 'text-destructive-strong' : 'text-success-strong'}>{t ? t.causedLate : '—'}</span>
             )
           }
           tone={t?.causedLate ? 'bad' : undefined}
@@ -119,7 +119,7 @@ export function PersonWorkTab({
                   right={
                     <>
                       {ratioText(md)}{' '}
-                      <span className={ov / l.length > 0.3 ? 'text-warn' : ''}>
+                      <span className={ov / l.length > 0.3 ? 'text-warning-strong' : ''}>
                         · over on {ov} of {l.length}
                       </span>
                     </>
@@ -154,8 +154,8 @@ export function PersonWorkTab({
             { v: <span>{idx + 1}</span>, mono: true },
             { v: fmtHour(i.hr), mono: true, sort: i.hr },
             { v: i.o.id, s: i.o.pr, mono: true },
-            { raw: <div className="text-small">{i.o.cl}</div>, sort: i.o.cl },
-            { raw: <div className="text-small">{stageName(i.stage)}</div>, sort: stageName(i.stage) },
+            { raw: <div className="text-13">{i.o.cl}</div>, sort: i.o.cl },
+            { raw: <div className="text-13">{stageName(i.stage)}</div>, sort: stageName(i.stage) },
             i.fin ? { v: 'Completed', chip: 'v' as const } : { v: 'On their desk', chip: 'r' as const },
           ],
         }))}

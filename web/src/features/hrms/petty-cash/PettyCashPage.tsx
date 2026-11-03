@@ -103,27 +103,27 @@ function PettyCash() {
         <>
           <List>
             <ListItem
-              icon={<span className="text-ok text-lead">✓</span>}
+              icon={<span className="text-success-strong text-base">✓</span>}
               title="Put in"
               detail={`${entries.filter((e) => e.kind === 'credit').length} top-ups including the opening float`}
               right={
-                <span className="font-mono tabular-nums text-ok">
+                <span className="font-mono tabular-nums text-success-strong">
                   {inr(total(entries.filter((e) => e.kind === 'credit')))}
                 </span>
               }
             />
             <ListItem
-              icon={<span className="text-bad text-lead">⚑</span>}
+              icon={<span className="text-destructive-strong text-base">⚑</span>}
               title="Paid out"
               detail={`${entries.filter((e) => e.kind === 'debit').length} payments`}
               right={
-                <span className="font-mono tabular-nums text-bad">
+                <span className="font-mono tabular-nums text-destructive-strong">
                   −{inr(total(entries.filter((e) => e.kind === 'debit')))}
                 </span>
               }
             />
           </List>
-          <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
+          <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-base border-t border-t-border mt-2.5">
             <b>Should be in the box</b>
             <b className="font-mono tabular-nums">{inr(balance)}</b>
           </Inline>
@@ -166,7 +166,7 @@ function PettyCash() {
                   return (
                     <ListItem
                       key={e.id}
-                      icon={<span className={`${bad ? 'text-bad' : 'text-ok'} text-lead`}>{bad ? '⚑' : '✓'}</span>}
+                      icon={<span className={`${bad ? 'text-destructive-strong' : 'text-success-strong'} text-base`}>{bad ? '⚑' : '✓'}</span>}
                       title={e.what}
                       detail={`${fmtDate(e.d)} · ${e.by}${
                         e.receipt ? ` · voucher ${e.ref}` : ' · no voucher'
@@ -199,10 +199,10 @@ function PettyCash() {
               {noReceipt.map((e) => (
                 <ListItem
                   key={e.id}
-                  icon={<span className="text-bad text-lead">⚑</span>}
+                  icon={<span className="text-destructive-strong text-base">⚑</span>}
                   title={e.what}
                   detail={`${fmtDate(e.d)} · ${e.by}`}
-                  right={<span className="font-mono tabular-nums text-bad">{inr(e.amt)}</span>}
+                  right={<span className="font-mono tabular-nums text-destructive-strong">{inr(e.amt)}</span>}
                 />
               ))}
             </List>
@@ -248,7 +248,7 @@ function PettyCash() {
         <Kpi
           title="In the box, on paper"
           value={inr(balance)}
-          valueSize="var(--t-h1)"
+          valueSize="var(--text-page)"
           valueTone={balance < cfg.float * LOW ? 'warn' : undefined}
           tone={balance < cfg.float * LOW ? 'warn' : undefined}
           detail={`float ${inr(cfg.float)}`}
@@ -259,7 +259,7 @@ function PettyCash() {
         <Kpi
           title="Spent in 30 days"
           value={inr(total(recent))}
-          valueSize="var(--t-h1)"
+          valueSize="var(--text-page)"
           detail={`${recent.length} payment${recent.length === 1 ? '' : 's'}`}
           icon="›"
           hint="Every payment in the window"
@@ -278,7 +278,7 @@ function PettyCash() {
         <Kpi
           title="Last counted"
           value={last ? fmtDate(last.d) : 'never'}
-          valueSize="var(--t-h3)"
+          valueSize="var(--text-lg)"
           tone={due ? 'warn' : undefined}
           detail={due ? 'a count is due' : last ? `by ${last.by}` : undefined}
           detailTone={due ? 'warn' : undefined}

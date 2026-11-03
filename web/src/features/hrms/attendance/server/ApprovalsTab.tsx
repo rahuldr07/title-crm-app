@@ -40,7 +40,7 @@ export function ApprovalsTab() {
               <ListItem
                 wrap
                 key={r.id}
-                icon={<span className="text-warn text-lead">◷</span>}
+                icon={<span className="text-warning-strong text-base">◷</span>}
                 title={`${r.full_name} — ${dayLabel(r.work_on)}`}
                 detail={
                   <>
@@ -85,7 +85,7 @@ export function ApprovalsTab() {
               <ListItem
                 wrap
                 key={o.id}
-                icon={<span className="text-warn text-lead">◷</span>}
+                icon={<span className="text-warning-strong text-base">◷</span>}
                 title={`${o.full_name} — ${minutesText(o.minutes)} on ${dayLabel(o.work_on)}`}
                 detail={
                   <>
@@ -126,7 +126,7 @@ export function ApprovalsTab() {
               <ListItem
                 wrap
                 key={s.id}
-                icon={<span className="text-warn text-lead">⇄</span>}
+                icon={<span className="text-warning-strong text-base">⇄</span>}
                 title={`${s.requester_name} wants ${s.cover_name} to take ${dayLabel(s.work_on)}`}
                 detail={s.reason}
                 right={

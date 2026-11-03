@@ -23,7 +23,7 @@ export function ServerCapacity({ data }: { data: WireCapacity }) {
           max={Math.max(p.target, 1)}
           tone={p.room <= 0 ? 'bad' : undefined}
           title={`${p.load} of ${p.target}, room for ${Math.max(0, p.room)}`}
-          rightClass={`font-mono tabular-nums ${p.room <= 0 ? 'text-bad' : 'tf-muted'}`}
+          rightClass={`font-mono tabular-nums ${p.room <= 0 ? 'text-destructive-strong' : 'tf-muted'}`}
           right={`${p.load} / ${p.target} · room ${Math.max(0, p.room)}`}
         />
       ))}

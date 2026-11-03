@@ -121,7 +121,7 @@ export function ClientForm({
 
       {onServer ? (
         <Banner tone="info" margin="16px 0 0">
-          <span className="text-small">
+          <span className="text-13">
             The server keeps the name, code, whether invoices are raised per order, and active or inactive. Email, phone, other
             payment terms and deal value stay in this browser’s seed data for now.
           </span>
@@ -130,7 +130,7 @@ export function ClientForm({
 
       {c && !onServer ? (
         <Banner tone="info" margin="16px 0 0">
-          <span className="text-small">
+          <span className="text-13">
             <b>{(c.orders ?? 0).toLocaleString()} orders</b>
             {can('pricing') ? <> and <b>{money(c.total ?? 0)}</b> invoiced</> : null} to date.
             Changing the code does not rewrite past order numbers.
@@ -140,10 +140,10 @@ export function ClientForm({
         <Banner
           tone="info"
          
-          title={<span className="text-small">Set their turnaround next</span>}
+          title={<span className="text-13">Set their turnaround next</span>}
           margin="16px 0 0"
         >
-          <span className="text-small">
+          <span className="text-13">
             A new client falls back to the 24h default until you give them their own SLA.
           </span>
         </Banner>

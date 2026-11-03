@@ -22,10 +22,10 @@ export function SheetContent({
   }
   return (
     <SheetPrimitive.Portal>
-      <SheetPrimitive.Overlay className="fixed inset-0 z-55 bg-[rgba(15,23,42,0.42)] duration-220 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <SheetPrimitive.Overlay className="fixed inset-0 z-55 bg-(--overlay) data-[state=open]:animate-[tf-fade-in_220ms_var(--ease-out)]" />
       <SheetPrimitive.Content
         aria-describedby={undefined}
-        className="fixed inset-y-0 left-0 z-60 duration-220 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left"
+        className="fixed inset-y-0 left-0 z-60 data-[state=open]:animate-[tf-drawer-in_220ms_var(--ease-out)]"
         {...props}
       >
         <SheetPrimitive.Title className="sr-only">{title}</SheetPrimitive.Title>

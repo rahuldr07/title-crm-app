@@ -66,10 +66,10 @@ export function WorkTable({
                       <Avatar
                         name={owner}
                         title={`Open ${owner}`}
-                        style={{ width: 21, height: 21, fontSize: 'var(--t-mini)' }}
+                        style={{ width: 21, height: 21, fontSize: 'var(--text-2xs)' }}
                         onClick={() => item.who && navigate({ to: '/staff/$personId', params: { personId: item.who } })}
                       />
-                      <div className="text-small">{owner}</div>
+                      <div className="text-13">{owner}</div>
                     </Inline>
                   ),
                   sort: owner,

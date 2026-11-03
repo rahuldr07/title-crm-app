@@ -63,7 +63,7 @@ export function LiveTab({
               title={`Open ${whoName(who)}`}
               onClick={() => navigate({ to: '/staff/$personId', params: { personId: who } })}
             />
-            <span className="text-label">{whoName(who).split(' ')[0]}</span>
+            <span className="text-13">{whoName(who).split(' ')[0]}</span>
           </Inline>
         ) : (
           <Chip kind="d">unplaced</Chip>
@@ -91,12 +91,12 @@ export function LiveTab({
             return (
               <Card key={s} bottom={11}>
                 <CardHead
-                  title={<h2 className="text-body m-0">{stageName(s)}</h2>}
+                  title={<h2 className="text-sm m-0">{stageName(s)}</h2>}
                   actions={
                     who ? (
                       <Inline gap={8}>
                         <Avatar small name={whoName(who)} />
-                        <b className="text-small">{whoName(who)}</b>
+                        <b className="text-13">{whoName(who)}</b>
                       </Inline>
                     ) : (
                       <Chip kind="d">Not placed</Chip>
@@ -107,11 +107,11 @@ export function LiveTab({
                   {steps.map((tr, i) => {
                     const rule = rules.find((r) => r.id === tr.r)
                     return (
-                      <div key={`${tr.r}-${i}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-1 text-small">
+                      <div key={`${tr.r}-${i}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-1 text-13">
                         <span>
                           <Chip kind={rule ? RULE_KIND[rule.k][1] : 'n'}>{rule?.n ?? 'Rule'}</Chip> {tr.note}
                         </span>
-                        <span className="font-mono tabular-nums tf-muted text-label">{tr.left} left</span>
+                        <span className="font-mono tabular-nums tf-muted text-13">{tr.left} left</span>
                       </div>
                     )
                   })}
@@ -164,7 +164,7 @@ export function LiveTab({
       >
         {pace}Each one is placed across all {ASSIGN_STAGES.length} stages the moment it lands, so nothing waits for a
         person to start a batch.
-        <div className="mt-1 text-small">Exceptions collect in their own queue rather than holding up the rest.</div>
+        <div className="mt-1 text-13">Exceptions collect in their own queue rather than holding up the rest.</div>
       </Banner>
 
       <Kpis>
@@ -223,14 +223,14 @@ export function LiveTab({
                 title={`${h.n} orders at ${fmtHour(h.hr)}`}
                 onClick={() => setHour(on ? null : h.hr)}
               >
-                <span className="font-mono tabular-nums text-eyebrow">{h.n}</span>
+                <span className="font-mono tabular-nums text-xs">{h.n}</span>
                 <span className="flex w-full flex-1 items-end">
                   <span
                     className={`w-full rounded-t-md ${on ? 'bg-primary-active' : 'bg-primary'} ${hour !== null && !on ? 'opacity-35' : ''}`}
                     style={{ height: `${(h.n / peak) * 100}%` }}
                   />
                 </span>
-                <span className="font-mono tabular-nums text-eyebrow">{h.hr}:00</span>
+                <span className="font-mono tabular-nums text-xs">{h.hr}:00</span>
               </Press>
             )
           })}

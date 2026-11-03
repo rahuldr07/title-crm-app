@@ -96,12 +96,12 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
                 aria-label={label ? `Open calendar for ${label}` : labelId ? 'Open calendar for' : 'Open calendar'}
                 aria-labelledby={labelId && `${buttonId} ${labelId}`}
                 disabled={disabled}
-                className="absolute inset-y-1 right-1 inline-flex w-[32px] items-center justify-center rounded-sm text-foreground hover:bg-tint2 focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-40"
+                className="absolute inset-y-1 right-1 inline-flex w-[32px] items-center justify-center rounded-sm text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40"
               >
                 <CalendarIcon />
               </button>
             </PopoverTrigger>
-            <span id={zoneId} className="pointer-events-none absolute inset-y-0 right-10 flex items-center text-label font-semibold">
+            <span id={zoneId} className="pointer-events-none absolute inset-y-0 right-10 flex items-center text-13 font-semibold">
               <ZoneMark z={zone} />
             </span>
           </span>

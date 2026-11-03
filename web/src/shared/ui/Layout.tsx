@@ -1,22 +1,20 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { cx, textStyle, type Space, type TextSize } from './style'
+import { textStyle, type Space, type TextSize } from './style'
 
 export function Note({
   size = 'small',
-  plain,
   className,
   id,
   children,
   ...s
 }: Space & {
   size?: TextSize
-  plain?: boolean
   className?: string
   id?: string
   children: ReactNode
 }) {
   return (
-    <p className={cx(!plain && 'gr', className) || undefined} id={id} style={textStyle(size, s)}>
+    <p className={className} id={id} style={textStyle(size, s)}>
       {children}
     </p>
   )

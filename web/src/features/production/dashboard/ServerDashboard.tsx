@@ -3,7 +3,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
@@ -140,32 +140,32 @@ export function ServerDashboard() {
           <SectionHead>Where the work is</SectionHead>
           <Card>
             <CardHead title="Open orders by department" />
-            <Rows>
+            <List>
               {d.department_load.map((x) => (
-                <Row
+                <ListItem
                   key={x.department_id}
                   title={stageName(x.code)}
                   detail={loadText(x.open_orders, x.people)}
-                  right={<span className={`font-mono tabular-nums ${x.people === 0 && x.open_orders > 0 ? 'text-bad' : ''}`}>{x.open_orders}</span>}
+                  right={<span className={`font-mono tabular-nums ${x.people === 0 && x.open_orders > 0 ? 'text-destructive-strong' : ''}`}>{x.open_orders}</span>}
                 />
               ))}
-            </Rows>
+            </List>
           </Card>
 
           {d.top_clients.length ? (
             <>
               <SectionHead>Busiest clients · 30 days</SectionHead>
               <Card>
-                <Rows>
+                <List>
                   {d.top_clients.map((c) => (
-                    <Row
+                    <ListItem
                       key={c.client_id}
                       title={c.name}
                       detail={`${c.code} · ${c.orders} order${c.orders === 1 ? '' : 's'}`}
                       right={c.revenue !== null && book.caps.priced ? <span className="font-mono tabular-nums">{usd(c.revenue)}</span> : null}
                     />
                   ))}
-                </Rows>
+                </List>
               </Card>
             </>
           ) : null}

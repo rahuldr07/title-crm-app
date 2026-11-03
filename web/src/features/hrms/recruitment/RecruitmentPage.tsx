@@ -38,12 +38,12 @@ function CandidateCard({ c, onOpen }: { c: Candidate; onOpen: (c: Candidate) => 
       title={cue ? `${cue} — ${c.n}` : `Move ${c.n} on`}
       className="tf-board__card text-left w-full"
     >
-      <b className="text-small">{c.n}</b>
-      <span className="tf-muted text-label">
+      <b className="text-13">{c.n}</b>
+      <span className="tf-muted text-13">
         {c.exp} yr{c.exp === 1 ? '' : 's'} · {c.src}
       </span>
-      {c.note ? <span className="tf-muted text-label">{c.note}</span> : null}
-      {cue ? <span className="text-brand text-label font-semibold">{cue}</span> : null}
+      {c.note ? <span className="tf-muted text-13">{c.note}</span> : null}
+      {cue ? <span className="text-primary text-13 font-semibold">{cue}</span> : null}
     </Press>
   )
 }
@@ -61,11 +61,11 @@ function StageColumn({
   const shown = all ? list : list.slice(0, SHOWN_PER_STAGE)
   return (
     <section className="tf-board__col" aria-label={`${stage}, ${list.length}`}>
-      <h3 className="tf-board__head text-small">
+      <h3 className="tf-board__head text-13">
         {stage}
-        <span className="font-mono tabular-nums tf-muted text-label">{list.length}</span>
+        <span className="font-mono tabular-nums tf-muted text-13">{list.length}</span>
       </h3>
-      {shown.length ? shown.map((c) => <CandidateCard key={c.id} c={c} onOpen={onOpen} />) : <span className="tf-muted text-label">nobody</span>}
+      {shown.length ? shown.map((c) => <CandidateCard key={c.id} c={c} onOpen={onOpen} />) : <span className="tf-muted text-13">nobody</span>}
       {list.length > shown.length ? (
         <Btn variant="outline" size="sm" onClick={() => setAll(true)}>
           Show all {list.length}
@@ -185,7 +185,7 @@ function Recruitment() {
           return (
             <ListItem
               key={o.id}
-              icon={<span className="font-mono tabular-nums font-bold text-brand">{o.n}</span>}
+              icon={<span className="font-mono tabular-nums font-bold text-primary">{o.n}</span>}
               title={o.title}
               detail={
                 <>
@@ -196,7 +196,7 @@ function Recruitment() {
                 </>
               }
               right={
-                <span className="font-mono tabular-nums text-label">
+                <span className="font-mono tabular-nums text-13">
                   {mine.length} in pipeline
                   <br />
                   {atOffer} at offer

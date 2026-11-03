@@ -40,7 +40,7 @@ export function LeadImport({ onCancel, onDone }: { onCancel: () => void; onDone:
           </Banner>
         </div>
       ) : null}
-      <Note plain size="body">
+      <Note size="body">
         Paste the whole file, header line included. Columns: {IMPORT_COLUMNS}. Nothing is added until the check is clean.
       </Note>
       <Fields>
@@ -60,7 +60,7 @@ export function LeadImport({ onCancel, onDone }: { onCancel: () => void; onDone:
         <Banner tone={report.problems.length ? 'danger' : 'success'} margin="12px 0 0">
           <div role="status">{reportText(report)}</div>
           {report.problems.slice(0, 12).map((p) => (
-            <div className="mt-1 text-small" key={p.row}>
+            <div className="mt-1 text-13" key={p.row}>
               {problemLine(p)}
             </div>
           ))}

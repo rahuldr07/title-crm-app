@@ -87,7 +87,7 @@ export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string
       </Fields>
       {d ? (
         <Banner tone="info" margin="16px 0 0">
-          <span className="text-small">
+          <span className="text-13">
             <b>{d.people} people</b> belong to {stageName(d.name)}.
           </span>
         </Banner>

@@ -76,7 +76,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
       openModal({
         title: 'That would be self-review',
         body: (
-          <Note plain size="body">
+          <Note size="body">
             <b>{whoName(id)}</b> did the {stageName(paired)} on this order, and nobody checks their own work. Pick
             someone else from {stageName(e.stage)}.
           </Note>
@@ -136,7 +136,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
       >
         Out of {total} across {orders.length} orders. Everything else went out automatically as it arrived — these are
         the only ones waiting on a person.
-        <div className="mt-1 text-small">
+        <div className="mt-1 text-13">
           {stageName('Doc Req')} is not assigned here — it is an exception branch, given out only when an order enters
           it.
         </div>
@@ -170,7 +170,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
             )
           })}
           Any order that needs it today has nowhere to go.
-          <div className="mt-1 text-small">This is why a department with one member is worth watching.</div>
+          <div className="mt-1 text-13">This is why a department with one member is worth watching.</div>
         </Banner>
       ) : null}
 
@@ -225,7 +225,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
                           note={(p) => (outsideCoverage(e, p) ? 'Outside their coverage' : undefined)}
                         />
                         {e.why === 'coverage' && e.near?.length ? (
-                          <div className="tf-muted mt-1 text-label">
+                          <div className="tf-muted mt-1 text-13">
                             Closest: {e.near.slice(0, 2).map(whoName).join(', ')} — {e.o.st} but not {e.o.co}
                           </div>
                         ) : null}

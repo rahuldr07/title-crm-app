@@ -9,7 +9,7 @@ export function AssignAllPreview({ orderId, plan }: { orderId: string; plan: Ass
   const stageName = useStageName()
   return (
     <>
-      <Note plain size="body">
+      <Note size="body">
         {open.length} stage{open.length === 1 ? '' : 's'} on <b className="font-mono tabular-nums">{orderId}</b>{' '}
         {open.length === 1 ? 'has' : 'have'} nobody on {open.length === 1 ? 'it' : 'them'}.
       </Note>
@@ -17,16 +17,16 @@ export function AssignAllPreview({ orderId, plan }: { orderId: string; plan: Ass
         {preview.map(({ stage, person }) => (
           <ListItem
             key={stage}
-            icon={<span className="text-lead">○</span>}
+            icon={<span className="text-base">○</span>}
             title={stageName(stage)}
             detail={
               person ? (
                 <>
                   {`${person.n} — emptiest of the eligible at ${load[person.id] ?? 0}/${person.cap}`}
-                  {(load[person.id] ?? 0) >= person.cap ? <span className="text-warn"> · takes them over their target</span> : null}
+                  {(load[person.id] ?? 0) >= person.cap ? <span className="text-warning-strong"> · takes them over their target</span> : null}
                 </>
               ) : (
-                <span className="text-bad">nobody eligible</span>
+                <span className="text-destructive-strong">nobody eligible</span>
               )
             }
           />
@@ -45,7 +45,7 @@ export function AssignAllPreview({ orderId, plan }: { orderId: string; plan: Ass
 export function SelfReviewNote({ who, paired, stage }: { who: string; paired: string; stage: string }) {
   const stageName = useStageName()
   return (
-    <Note plain size="body">
+    <Note size="body">
       <b>{whoName(who)}</b> did the {stageName(paired)} on this order, and nobody checks their own work.
       Pick someone else from {stageName(stage)}.
     </Note>

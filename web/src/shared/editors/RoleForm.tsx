@@ -95,7 +95,7 @@ export function RoleForm({
               detail={why || p.sys ? undefined : 'Your own permission'}
               right={
                 <Switch
-                  label={p.n}
+                  label={`${p.n} for ${r?.n ?? 'the new role'}`}
                   checked={on && !block}
                   disabled={!!why}
                   describedBy={why ? note : undefined}
@@ -123,10 +123,10 @@ export function RoleForm({
         <Banner
           tone="info"
          
-          title={<span className="text-small">This role cannot be deleted</span>}
+          title={<span className="text-13">This role cannot be deleted</span>}
           margin="16px 0 0"
         >
-          <span className="text-small">
+          <span className="text-13">
             Staff is the floor and Company admin the ceiling — every workspace needs both. You can
             rename them and adjust what they can do, within reason.
           </span>
@@ -135,7 +135,7 @@ export function RoleForm({
 
       {held ? (
         <Banner tone="warning" margin="16px 0 0">
-          <span className="text-small">
+          <span className="text-13">
             <b>
               {held} {held === 1 ? 'person holds' : 'people hold'} this role.
             </b>{' '}

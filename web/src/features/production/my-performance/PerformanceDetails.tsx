@@ -1,4 +1,4 @@
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import type { QcEntry } from '@/data/quality'
 import { fmtDate } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
@@ -7,17 +7,17 @@ export function HabitsDetail({ habits }: { habits: [reason: string, count: numbe
   return (
     <>
       {habits.length ? (
-        <Rows>
+        <List>
           {habits.map(([reason, n]) => (
-            <Row
+            <ListItem
               key={reason}
-              icon={<span className="text-bad">⚑</span>}
+              icon={<span className="text-destructive-strong">⚑</span>}
               title={reason}
               detail="the same thing raised on separate pieces of work"
               right={<span className="font-mono tabular-nums">{n} times</span>}
             />
           ))}
-        </Rows>
+        </List>
       ) : (
         <Note size="body" margin={0}>
           Nothing has come up twice. What was raised was raised once.
@@ -36,17 +36,17 @@ export function ChecksDetail({ list }: { list: QcEntry[] }) {
   return (
     <>
       {list.length ? (
-        <Rows>
+        <List>
           {list.map((x, i) => (
-            <Row
+            <ListItem
               key={`${x.order}-${i}`}
-              icon={<span className={x.crit ? 'text-bad' : 'text-ok'}>{x.crit ? '⚑' : '✓'}</span>}
+              icon={<span className={x.crit ? 'text-destructive-strong' : 'text-success-strong'}>{x.crit ? '⚑' : '✓'}</span>}
               title={`${x.order}${x.crit ? ` · ${x.crit}` : ''}`}
               detail={`${fmtDate(x.d)} · checked by ${x.byName}${x.note ? ` — ${x.note}` : ''}`}
               right={<span className="font-mono tabular-nums">{x.avg.toFixed(2)}</span>}
             />
           ))}
-        </Rows>
+        </List>
       ) : (
         <Note size="body" margin={0}>
           No checks in this range.

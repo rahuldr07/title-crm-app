@@ -81,7 +81,7 @@ export function LatePanel() {
             )}
           </span>
         ) : waive || x.staff_member_id === mineId ? (
-          <span className="tf-muted text-label">{x.staff_member_id === mineId ? 'Yours' : '—'}</span>
+          <span className="tf-muted text-13">{x.staff_member_id === mineId ? 'Yours' : '—'}</span>
         ) : (
           <Btn size="sm" variant="outline" busy={busy} onClick={() => setWaived(x, true)}>
             Waive

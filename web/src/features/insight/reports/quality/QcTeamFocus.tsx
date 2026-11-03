@@ -100,13 +100,13 @@ export function QcTeamFocus({
                   x.late ? { v: 'Late', chip: 'd' } : { v: 'On time', chip: 'v' },
                   {
                     raw: (
-                      <div className="text-small">
+                      <div className="text-13">
                         {rated.length === 2 ? (
-                          <span className="text-ok">both checks rated</span>
+                          <span className="text-success-strong">both checks rated</span>
                         ) : rated.length === 1 && rated[0] ? (
-                          <span className="text-warn">1 of 2 — {stageName(rated[0].stage)} only</span>
+                          <span className="text-warning-strong">1 of 2 — {stageName(rated[0].stage)} only</span>
                         ) : (
-                          <span className="text-bad">neither check rated</span>
+                          <span className="text-destructive-strong">neither check rated</span>
                         )}
                       </div>
                     ),
@@ -169,7 +169,7 @@ export function QcTeamFocus({
           <Note top={12}>
             Spread fairly evenly, which says the gap is a process problem rather than one person being
             skipped.{' '}
-            <Press style={{ color: 'var(--brand)' }} onClick={onOpenRules}>
+            <Press style={{ color: 'var(--primary)' }} onClick={onOpenRules}>
               The rule that fixes it
             </Press>
           </Note>
@@ -237,10 +237,10 @@ export function QcTeamFocus({
                 <span>{p.n}</span>
                 <span
                   className="relative h-3.5 rounded-sm"
-                  style={{ background: 'var(--rail)' }}
+                  style={{ background: 'var(--border)' }}
                 >
                   <span
-                    className="absolute top-0.5 w-2.5 h-2.5 bg-brand"
+                    className="absolute top-0.5 w-2.5 h-2.5 bg-primary"
                     style={{ left: `calc(${pos}% - 5px)`, borderRadius: '50%' }}
                   />
                 </span>
@@ -276,11 +276,11 @@ export function QcTeamFocus({
             {reasons.map(([why, n]) => (
               <ListItem
                 key={why}
-                icon={<span className={cx(n > 1 ? 'text-warn' : 'text-muted-foreground', 'text-lead')}>{n > 1 ? '⚑' : '·'}</span>}
+                icon={<span className={cx(n > 1 ? 'text-warning-strong' : 'text-muted-foreground', 'text-base')}>{n > 1 ? '⚑' : '·'}</span>}
                 title={why}
                 detail={
                   n > 1 ? (
-                    <span className="text-warn">
+                    <span className="text-warning-strong">
                       seen {n} times across the team — worth fixing in the process, not with one person
                     </span>
                   ) : undefined
@@ -312,7 +312,7 @@ export function QcTeamFocus({
             {
               raw: (
                 <>
-                  <Press className="text-small text-brand" onClick={() => onOpenPerson(x.onName)}>
+                  <Press className="text-13 text-primary" onClick={() => onOpenPerson(x.onName)}>
                     {x.onName}
                   </Press>
                   <div className="tf-cell-sub">by {x.byName}</div>

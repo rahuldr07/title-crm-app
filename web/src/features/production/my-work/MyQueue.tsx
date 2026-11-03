@@ -40,7 +40,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
         },
         {
           raw: (
-            <div className="text-small">
+            <div className="text-13">
               {o.co ? `${o.co}, ${o.st}` : '—'}
             </div>
           ),

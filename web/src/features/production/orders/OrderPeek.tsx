@@ -27,7 +27,7 @@ export function OrderPeek({ order, onClose, onOpen }: { order: Order | undefined
         rows={[
           ['Address', [order.prop || 'No address on file', [order.co, order.st].filter(Boolean).join(', ')].join(' · ')],
           ['Status', <Status code={order.stt} />],
-          ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={order.srv?.standing} zone="ET" /><span className="text-small">{fmtDT(toIst(order.due))} <Zone z="IST" /></span></span>],
+          ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={order.srv?.standing} zone="ET" /><span className="text-13">{fmtDT(toIst(order.due))} <Zone z="IST" /></span></span>],
           ...(order.srv
             ? ([['Stage owners', 'not on the server yet']] as [string, string][])
             : ([

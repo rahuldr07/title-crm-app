@@ -132,7 +132,7 @@ export function LateTab({
                 v: (
                   <>
                     {sh.n}
-                    <div className="font-mono tabular-nums text-label">
+                    <div className="font-mono tabular-nums text-13">
                       from {sh.from} <Zone z="IST" />
                     </div>
                   </>
@@ -203,7 +203,7 @@ export function LateTab({
               v: (
                 <>
                   {x.due} <Zone z="IST" />
-                  <span className="text-label"> · {x.shift}</span>
+                  <span className="text-13"> · {x.shift}</span>
                 </>
               ),
               mono: true,

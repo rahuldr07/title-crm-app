@@ -96,7 +96,7 @@ function ClientDetail() {
                       i.paid ? `, ${money(i.paid)} received` : ', nothing received'
                     }`}
                     right={
-                      <span className={`font-mono tabular-nums ${i.st === 'overdue' ? 'text-bad' : ''}`}>
+                      <span className={`font-mono tabular-nums ${i.st === 'overdue' ? 'text-destructive-strong' : ''}`}>
                         {money(balance(i))}
                       </span>
                     }
@@ -213,7 +213,7 @@ function ClientDetail() {
           {nOrders.toLocaleString()} orders, of which {mine.reduce((a, i) => a + i.orders, 0).toLocaleString()} are billed on
           {' '}{mine.length} invoices. Either work
           that never completed, or billing that never happened.
-          <div className="mt-1 text-small">Worth reconciling before it becomes a year of drift.</div>
+          <div className="mt-1 text-13">Worth reconciling before it becomes a year of drift.</div>
         </Banner>
       ) : null}
 

@@ -34,7 +34,7 @@ export function useNotifications(close: () => void) {
         {list.map((a) => (
           <ListItem
             key={a.k}
-            icon={<span className={cx(a.sev === 'bad' ? 'text-destructive-strong' : 'text-warning-strong', 'text-lead')}>{a.sev === 'bad' ? '⚑' : '◷'}</span>}
+            icon={<span className={cx(a.sev === 'bad' ? 'text-destructive-strong' : 'text-warning-strong', 'text-base')}>{a.sev === 'bad' ? '⚑' : '◷'}</span>}
             title={a.t}
             detail={a.d}
             right="→"

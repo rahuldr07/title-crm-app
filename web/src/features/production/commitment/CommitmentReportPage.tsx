@@ -149,7 +149,7 @@ export default function CommitmentReport() {
               {docs.map(([name, ready]) => (
                 <ListItem
                   key={name}
-                  icon={<span className={ready ? 'text-ok text-lead' : 'text-lead'}>{ready ? '✓' : '○'}</span>}
+                  icon={<span className={ready ? 'text-success-strong text-base' : 'text-base'}>{ready ? '✓' : '○'}</span>}
                   title={name}
                   detail={ready ? 'Ready to send' : 'Waiting on an earlier stage'}
                   right={<Chip kind={ready ? 'v' : 'n'}>{ready ? 'Ready' : 'Pending'}</Chip>}

@@ -79,8 +79,8 @@ export function TodayTab({
             return (
               <div key={dept} className="min-w-0">
                 <Inline justify="space-between" className="mb-2">
-                  <b className="text-body">{stageName(dept)}</b>
-                  <span className={`font-mono tabular-nums ${din === 0 ? 'text-bad' : off ? 'text-warn' : 'tf-muted'} text-label`}>
+                  <b className="text-sm">{stageName(dept)}</b>
+                  <span className={`font-mono tabular-nums ${din === 0 ? 'text-destructive-strong' : off ? 'text-warning-strong' : 'tf-muted'} text-13`}>
                     {din}/{people.length} in
                   </span>
                 </Inline>
@@ -94,23 +94,23 @@ export function TodayTab({
                         onClick={() => openPerson(p.id)}
                         label={`${p.n}, ${label}`}
                         title={`${sh.n} · ${shiftHours(sh)}`}
-                        className="flex items-center gap-2 text-left rounded-md p-2 w-full bg-tint border border-hair"
+                        className="flex items-center gap-2 text-left rounded-md p-2 w-full bg-muted border border-border"
                       >
                         <Avatar name={p.n} small />
                         <span className="flex-1 min-w-0">
                           <span
-                            className="text-small font-semibold block whitespace-nowrap overflow-hidden text-ellipsis"
+                            className="text-13 font-semibold block whitespace-nowrap overflow-hidden text-ellipsis"
                           >
                             {p.n}
                           </span>
-                          <span className="tf-muted text-label">{label}</span>
+                          <span className="tf-muted text-13">{label}</span>
                         </span>
                       </Press>
                     )
                   })}
                 </Inline>
                 {din === 0 ? (
-                  <div className="text-bad text-label mt-2">Nobody in yet</div>
+                  <div className="text-destructive-strong text-13 mt-2">Nobody in yet</div>
                 ) : null}
               </div>
             )
@@ -131,7 +131,7 @@ export function TodayTab({
               <ListItem
                 wrap
                 key={r.id}
-                icon={<span className="text-warn text-lead">◷</span>}
+                icon={<span className="text-warning-strong text-base">◷</span>}
                 title={`${whoName(r.who)} — ${fmtDate(r.d)}`}
                 detail={
                   <>
@@ -159,7 +159,7 @@ export function TodayTab({
               <ListItem
                 wrap
                 key={o.id}
-                icon={<span className="text-warn text-lead">◷</span>}
+                icon={<span className="text-warning-strong text-base">◷</span>}
                 title={`${whoName(o.who)} — ${Math.floor(o.mins / 60)}h ${pad(o.mins % 60)}m on ${fmtUsDate(o.d)}`}
                 detail={
                   <>
@@ -182,7 +182,7 @@ export function TodayTab({
               <ListItem
                 wrap
                 key={x.id}
-                icon={<span className="text-warn text-lead">⇄</span>}
+                icon={<span className="text-warning-strong text-base">⇄</span>}
                 title={`${whoName(x.from)} wants ${whoName(x.to)} to take ${fmtUsDate(x.d)}`}
                 detail={
                   <>
@@ -212,7 +212,7 @@ export function TodayTab({
 function Decide({ parties, onDecide }: { parties: string[]; onDecide: (st: 'approved' | 'rejected') => void }) {
   const { me } = useSession()
   if (decidesOwn(parties, me.id)) {
-    return <span className="text-label">Yours — someone else decides</span>
+    return <span className="text-13">Yours — someone else decides</span>
   }
   return (
     <span className="flex gap-1.5">

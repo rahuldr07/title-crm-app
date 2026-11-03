@@ -38,7 +38,7 @@ const NOTE_STARTERS = [
 function Check({ ok, warn, children }: { ok: boolean; warn?: boolean; children: string }) {
   return (
     <Inline align={false} gap={8}>
-      <span className={warn ? 'text-warn' : ok ? 'text-ok' : 'text-muted-foreground'}>{warn ? '!' : ok ? '✓' : '○'}</span>
+      <span className={warn ? 'text-warning-strong' : ok ? 'text-success-strong' : 'text-muted-foreground'}>{warn ? '!' : ok ? '✓' : '○'}</span>
       <span>{children}</span>
     </Inline>
   )
@@ -59,7 +59,7 @@ function FirstNote() {
         {...register('note')}
       />
       {noteError ? (
-        <div id="nl-note-error" className="mt-1 text-label text-bad">
+        <div id="nl-note-error" className="mt-1 text-13 text-destructive-strong">
           {noteError}
         </div>
       ) : null}
@@ -67,7 +67,7 @@ function FirstNote() {
         {NOTE_STARTERS.map((s) => (
           <Pill
             key={s}
-            style={{ border: '1px solid var(--hair)' }}
+            style={{ border: '1px solid var(--border)' }}
             onClick={() => setValue('note', s, { shouldDirty: true, shouldValidate: true })}
           >
             {(s.split(/[—.]/)[0] ?? s).trim()}
@@ -241,16 +241,16 @@ function NewLead() {
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: 9,
-                fontSize: 'var(--t-small)',
+                fontSize: 'var(--text-13)',
                 padding: '10px 12px',
-                border: '1px solid var(--hair)',
-                borderRadius: 'var(--r-md)',
-                background: f.flag ? 'var(--flag)' : 'var(--tint)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-md)',
+                background: f.flag ? 'var(--alert-surface)' : 'var(--muted)',
               }}
               label={
                 <span>
                   <b>Flag it now</b>
-                  <div className="text-label text-muted-foreground">
+                  <div className="text-13 text-muted-foreground">
                     Surfaces it immediately rather than waiting for it to go quiet.
                   </div>
                 </span>
@@ -271,7 +271,7 @@ function NewLead() {
             <div className="mt-5">
               <Label>Check</Label>
             </div>
-            <div className="grid gap-1.5 text-small">
+            <div className="grid gap-1.5 text-13">
               <Check ok={!!f.co.trim()}>Company named</Check>
               <Check ok={!!(f.cn.trim() || f.ce.trim())}>Someone to reach</Check>
               <Check ok={!!f.note.trim()}>First note written</Check>

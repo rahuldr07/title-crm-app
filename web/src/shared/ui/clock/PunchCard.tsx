@@ -46,22 +46,22 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
           <Label>Today{t ? ` — ${dayLabel(t.day.work_on)}` : ''}</Label>
           {t ? (
             <>
-              <div className="text-body mt-1.5">
+              <div className="text-sm mt-1.5">
                 <Chip kind={DAY_STATUS[t.day.status][1]}>{DAY_STATUS[t.day.status][0]}</Chip>{' '}
-                <span className="gr">{t.day.shift_name ?? 'No shift on your roster today'}</span>
+                <span>{t.day.shift_name ?? 'No shift on your roster today'}</span>
               </div>
-              <div className="gr text-small mt-2">{dayLine(t.day)}</div>
+              <div className="mt-2 text-13">{dayLine(t.day)}</div>
               {t.punches.map((p) => (
-                <div className="gr text-label mt-1" key={p.id}>
-                  {p.direction === 'in' ? 'In' : 'Out'} at <b className="mono">{punchAt(p)} {zoneLabel()}</b>
+                <div className="mt-1 text-13" key={p.id}>
+                  {p.direction === 'in' ? 'In' : 'Out'} at <b className="font-mono tabular-nums">{punchAt(p)} {zoneLabel()}</b>
                   {p.located ? '' : ' · no location'}
-                  {flagText(p) ? <span className="warn"> · {flagText(p)}</span> : null}
+                  {flagText(p) ? <span className="text-warning-strong"> · {flagText(p)}</span> : null}
                 </div>
               ))}
-              {t.day.worked_minutes ? <div className="gr text-label mt-1">Worked so far: {minutesText(t.day.worked_minutes)}</div> : null}
+              {t.day.worked_minutes ? <div className="mt-1 text-13">Worked so far: {minutesText(t.day.worked_minutes)}</div> : null}
             </>
           ) : (
-            <div className="gr text-small mt-2">{book.noRecord ? 'Your account has no staff record, so there is no time clock for it.' : 'Today could not be read.'}</div>
+            <div className="mt-2 text-13">{book.noRecord ? 'Your account has no staff record, so there is no time clock for it.' : 'Today could not be read.'}</div>
           )}
         </div>
         <Inline wrap gap={9}>

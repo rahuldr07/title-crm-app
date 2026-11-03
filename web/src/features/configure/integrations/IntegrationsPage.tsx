@@ -19,7 +19,7 @@ const VERB: Record<string, string> = {
 function ConnectorIcon({ children }: { children: string }) {
   return (
     <span
-      className="w-8 h-8 rounded-md bg-brandsoft text-brand grid place-items-center text-lead flex-none"
+      className="w-8 h-8 rounded-md bg-tone-brand-soft text-primary grid place-items-center text-base flex-none"
     >
       {children}
     </span>
@@ -44,10 +44,10 @@ function Integrations() {
           <Card padded key={c.k} className="flex flex-col">
             <Inline gap={10} className="mb-2">
               <ConnectorIcon>{c.icon}</ConnectorIcon>
-              <b className="text-lead">{c.n}</b>
+              <b className="text-base">{c.n}</b>
               {c.connected ? <Chip kind="v">Connected</Chip> : null}
             </Inline>
-            <p className="flex-1 text-small leading-[1.55]">
+            <p className="flex-1 text-13 leading-[1.55]">
               {c.d}
             </p>
             <Btn
@@ -70,7 +70,7 @@ function Integrations() {
         Title CRM works on its own for any abstracting firm. If you also take work from the Titleflow
         marketplace, connecting means an accepted order lands here ready to assign — and the finished
         report goes back without anyone re-typing it.
-        <div className="mt-1 text-small">Not connecting costs you nothing; nothing here depends on it.</div>
+        <div className="mt-1 text-13">Not connecting costs you nothing; nothing here depends on it.</div>
       </Banner>
     </>
   )

@@ -39,7 +39,7 @@ export function LeadBanner({
       {lead.flag
         ? `Someone marked this one to come back to.${stale ? ` It has also had no contact for ${age} days.` : ''}`
         : `No contact for ${age} days. Nothing is scheduled — it turned amber on its own.`}
-      <div className="mt-1 text-small">
+      <div className="mt-1 text-13">
         Adding a note below clears the quiet flag, because the clock runs from the last thing you
         recorded.
       </div>

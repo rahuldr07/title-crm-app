@@ -23,7 +23,7 @@ export function TimingCard({ t }: { t: StageWork | null }) {
               className="absolute left-[70%] -top-1 h-4.5 w-0.5 rounded-full bg-foreground"
             />
           </div>
-          <Note plain size="label" margin="6px 0 0">
+          <Note size="label" margin="6px 0 0">
             The mark is the time allowed. Short of it is faster; past it is over.
           </Note>
           <Note top={12}>

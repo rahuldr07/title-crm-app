@@ -11,10 +11,6 @@ const ROOT_CONFIGS = ['tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json'
 const HASH_FILES = /^(\.env.*|\.gitignore|\.gitattributes|CODEOWNERS)$/
 const OFF_SCALE =
   /^(?:rounded(?:-[a-z]+)?-\[|shadow-\[|-?(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|start|end)-(?:\[[^\]]*\d+px|px$)|-?[a-z-]+-\d+\.(?!5$)\d+$)/
-const SCALE_EXCEPTIONS = [
-  '-mb-px',
-  '[&_tr>:first-child]:shadow-[inset_-1px_0_0_var(--hair),6px_0_6px_-6px_color-mix(in_srgb,var(--foreground)_30%,transparent)]',
-]
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -124,7 +120,7 @@ describe('the repository', () => {
       .flatMap((f) =>
         readFileSync(join(ROOT, f), 'utf8')
           .split(/[\s'"`{}]+/)
-          .filter((t) => OFF_SCALE.test(utilityOf(t)) && !SCALE_EXCEPTIONS.includes(t))
+          .filter((t) => OFF_SCALE.test(utilityOf(t)))
           .map((t) => `${f}: ${t}`),
       )
     expect(offenders).toEqual([])
@@ -132,7 +128,7 @@ describe('the repository', () => {
 
   it('names only radius and shadow steps on the scale', () => {
     const radius = /^rounded(?:-(?:[trblse]|tl|tr|bl|br|ss|se|es|ee))?(?:-(xs|sm|md|lg|xl|2xl|full|none))?$/
-    const shadow = /^(?:inset-)?shadow(?:-(xs|sm|md|lg|xl|sh1|sh2|ring|none))?$/
+    const shadow = /^(?:inset-)?shadow(?:-(xs|sm|md|lg|xl|ring|none))?$/
     const offenders = files
       .filter((f) => f.startsWith('src/') && /\.tsx?$/.test(f))
       .flatMap((f) =>

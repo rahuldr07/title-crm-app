@@ -123,7 +123,7 @@ function Leads() {
           }
         >
           {flagged} flagged by hand, and {quiet} that {quiet === 1 ? 'has' : 'have'} simply gone quiet — no contact in over {STALE_WARN} days.
-          <div className="mt-1 text-small">
+          <div className="mt-1 text-13">
             There are no due dates to keep up to date. A lead goes amber on its own once it has been left long enough.
           </div>
         </Banner>

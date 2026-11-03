@@ -15,7 +15,7 @@ export function OutstandingList({ owing }: { owing: Invoice[] }) {
               key={i.id}
               title={`${i.cl} · ${i.m}`}
               detail={`invoiced ${money(i.amt)}${i.paid ? `, ${money(i.paid)} received` : ', nothing received'} · ${labelOf(ISTATUS, i.st)[0].toLowerCase()}`}
-              right={<span className={`font-mono tabular-nums ${i.st === 'overdue' ? 'text-bad' : ''}`}>{money(balance(i))}</span>}
+              right={<span className={`font-mono tabular-nums ${i.st === 'overdue' ? 'text-destructive-strong' : ''}`}>{money(balance(i))}</span>}
             />
           ))}
         </List>

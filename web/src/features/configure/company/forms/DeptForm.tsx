@@ -90,7 +90,7 @@ export function DeptForm({
 
       {d ? (
         <Banner tone="info" margin="16px 0 0">
-          <span className="text-small">
+          <span className="text-13">
             <b>{people} people</b> belong to {stageName(d.n)}
             {load ? `, carrying ${load} stage tasks today` : ''}.
           </span>
@@ -99,10 +99,10 @@ export function DeptForm({
         <Banner
           tone="warning"
          
-          title={<span className="text-small">A new department starts with nobody in it</span>}
+          title={<span className="text-13">A new department starts with nobody in it</span>}
           margin="16px 0 0"
         >
-          <span className="text-small">
+          <span className="text-13">
             If you make it part of the pipeline, every order will need it and none of them will find
             an owner until you add staff. Those show up as exceptions, not as silent failures.
           </span>

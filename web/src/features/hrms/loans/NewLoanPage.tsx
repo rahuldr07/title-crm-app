@@ -102,7 +102,7 @@ function NewLoan() {
           <aside>
             <Card padded className="sticky top-19">
               <Label>Your numbers</Label>
-              <div className="grid gap-2 mt-2.5 text-small">
+              <div className="grid gap-2 mt-2.5 text-13">
                 <Inline align={false} justify="space-between">
                   <span>Monthly gross</span>
                   <b className="font-mono tabular-nums">{inr(monthlyGross)}</b>
@@ -116,7 +116,7 @@ function NewLoan() {
               <div className="mt-5">
                 <Label>Policy</Label>
               </div>
-              <div className="grid gap-1.5 mt-2 text-small">
+              <div className="grid gap-1.5 mt-2 text-13">
                 <div>Advance ≤ {LOAN_POLICY.advancePctOfNet}% of monthly net</div>
                 <div>Loan ≤ {LOAN_POLICY.loanMultipleOfGross}× monthly gross</div>
                 <div>One loan and one advance at a time</div>

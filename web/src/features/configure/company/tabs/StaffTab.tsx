@@ -97,7 +97,7 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
           <>
             <Field
               layout="wrap"
-              className="flex min-h-6 items-center gap-2 text-small"
+              className="flex min-h-6 items-center gap-2 text-13"
               label={<>{' '}{server ? 'Show people who left' : 'Show disabled'}</>}
             >
               <Checkbox field checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />

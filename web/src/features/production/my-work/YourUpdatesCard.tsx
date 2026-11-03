@@ -1,7 +1,7 @@
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { UPDKIND } from '@/data/production'
 import { fmtDate } from '@/shared/lib/format'
 import type { Update } from '@/data/types'
@@ -17,9 +17,9 @@ export function YourUpdatesCard({ updates, onAdd }: { updates: Update[]; onAdd: 
         </Btn>
       </div>
       {updates.length ? (
-        <Rows bare>
+        <List bare>
           {updates.map((u) => (
-            <Row
+            <ListItem
               key={u.id}
               title={
                 <span className="font-normal">
@@ -29,7 +29,7 @@ export function YourUpdatesCard({ updates, onAdd }: { updates: Update[]; onAdd: 
               detail={fmtDate(u.d)}
             />
           ))}
-        </Rows>
+        </List>
       ) : (
         <Note size="body" margin={0}>
           Nothing yet. A handover note written today is the thing that saves someone an hour

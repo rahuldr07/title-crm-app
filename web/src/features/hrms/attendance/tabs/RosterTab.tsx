@@ -34,7 +34,7 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
                 return (
                   <Th key={iso(d)} className="text-center min-w-24">
                     {DAY_NAMES[d.getDay()]}
-                    <div className="tf-muted font-normal text-label">
+                    <div className="tf-muted font-normal text-13">
                       {fmtDate(d)}
                     </div>
                     {h ? (
@@ -52,7 +52,7 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
                 <tr key={p.id}>
                   <td>
                     <b>{p.n}</b>
-                    <div className="tf-muted text-label">
+                    <div className="tf-muted text-13">
                       {sh.n} · {shiftHours(sh)}
                     </div>
                   </td>
@@ -68,13 +68,13 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
                         ) : off ? (
                           <Chip kind="r">Leave</Chip>
                         ) : rest ? (
-                          <span className="tf-muted text-label">
+                          <span className="tf-muted text-13">
                             rest
                           </span>
                         ) : sw ? (
                           <Chip kind="b">Swap</Chip>
                         ) : (
-                          <span className="font-mono tabular-nums text-label">
+                          <span className="font-mono tabular-nums text-13">
                             {sh.from} <Zone z="IST" />
                           </span>
                         )}

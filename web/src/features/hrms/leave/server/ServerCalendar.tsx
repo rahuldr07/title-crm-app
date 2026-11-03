@@ -98,7 +98,7 @@ export function ServerCalendar() {
       label: `${dayLabel(day)} — ${off.length ? `${off.length} on leave` : 'nobody on leave'}${holidays.has(day) ? ', holiday' : ''}`,
       holiday: holidays.has(day) ? 'Holiday' : undefined,
       text: names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} +1` : `${names.length} people`,
-      dots: off.slice(0, 5).map((e) => ({ key: e.request_id, colour: 'var(--brand)' })),
+      dots: off.slice(0, 5).map((e) => ({ key: e.request_id, colour: 'var(--primary)' })),
     }
   })
 
@@ -116,7 +116,7 @@ export function ServerCalendar() {
             <Btn variant="outline" size="sm" aria-label="Previous month" onClick={() => select(stepMonth(first, -1))}>
               ‹
             </Btn>
-            <b className="text-lead">{MONTH.format(dayDate(first))}</b>
+            <b className="text-base">{MONTH.format(dayDate(first))}</b>
             <Btn variant="outline" size="sm" aria-label="Next month" onClick={() => select(stepMonth(first, 1))}>
               ›
             </Btn>

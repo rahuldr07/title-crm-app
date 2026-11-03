@@ -49,7 +49,7 @@ export function PersonAccessTab({
             <Chip kind={person.r === 'admin' ? 'b' : person.r === 'staff' ? 'n' : 'r'}>
               {roleName(person.r)}
             </Chip>
-            <span className="text-small">
+            <span className="text-13">
               {role ? role.desc : 'role no longer exists'}
             </span>
           </Inline>
@@ -60,7 +60,7 @@ export function PersonAccessTab({
                 return (
                   <ListItem
                     key={x.k}
-                    icon={<span className={has ? 'text-ok' : ''}>{has ? '✓' : '·'}</span>}
+                    icon={<span className={has ? 'text-success-strong' : ''}>{has ? '✓' : '·'}</span>}
                     title={x.n}
                     detail={x.never ? 'nobody holds this' : undefined}
                   />
@@ -91,7 +91,7 @@ export function PersonAccessTab({
                 return (
                   <ListItem
                     key={d}
-                    icon={<span className={inIt ? 'text-ok' : ''}>{inIt ? '✓' : '·'}</span>}
+                    icon={<span className={inIt ? 'text-success-strong' : ''}>{inIt ? '✓' : '·'}</span>}
                     title={stageName(d)}
                     detail={
                       inIt
@@ -132,7 +132,7 @@ export function PersonAccessTab({
             right={change('Change')}
           />
           <ListItem
-            icon={<span className={dis ? 'text-bad' : 'text-ok'}>{dis ? '⚑' : '✓'}</span>}
+            icon={<span className={dis ? 'text-destructive-strong' : 'text-success-strong'}>{dis ? '⚑' : '✓'}</span>}
             title={dis ? 'Disabled' : 'Active'}
             detail={
               dis

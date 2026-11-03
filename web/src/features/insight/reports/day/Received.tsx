@@ -65,14 +65,14 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
           {
             key: 'done',
             title: 'Completed',
-            value: <span className="text-ok">{done}</span>,
+            value: <span className="text-success-strong">{done}</span>,
             detail: `${os.length ? Math.round((done / os.length) * 100) : 0}% of intake`,
             count: done,
           },
           {
             key: 'wip',
             title: 'Work in progress',
-            value: <span className={wip ? 'text-warn' : ''}>{wip}</span>,
+            value: <span className={wip ? 'text-warning-strong' : ''}>{wip}</span>,
             tone: wip ? 'warn' : undefined,
             detail: 'still moving through the stages',
             count: wip,
@@ -244,7 +244,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                           </td>
                         ))}
                         <td className="tf-cell-num">
-                          {cd ? <b className="font-mono tabular-nums text-ok">{cd}</b> : <span className="text-muted-foreground">—</span>}
+                          {cd ? <b className="font-mono tabular-nums text-success-strong">{cd}</b> : <span className="text-muted-foreground">—</span>}
                         </td>
                         <td className="tf-cell-num font-bold bg-muted">{mine.length - cd || '—'}</td>
                       </tr>
@@ -346,7 +346,7 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                     label={
                       <>
                         {r.p}{' '}
-                        <span className="text-label">{PRODUCTS.find((x) => x.id === r.p)?.n}</span>
+                        <span className="text-13">{PRODUCTS.find((x) => x.id === r.p)?.n}</span>
                       </>
                     }
                     value={r.n}

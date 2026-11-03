@@ -53,21 +53,21 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
             const failed = QC_CRITERIA.filter(([, field]) => x[field] <= 3)
             const severe = x.acc <= 2 || x.comp <= 2 || x.fmt <= 2
             return (
-              <div key={`${x.order}-${x.stage}-${i}`} className="grid grid-cols-[1fr] items-center gap-3 border-t border-hair p-4">
+              <div key={`${x.order}-${x.stage}-${i}`} className="grid grid-cols-[1fr] items-center gap-3 border-t border-border p-4">
                 <div className="block min-w-0">
                   <Inline align="flex-start" gap={12} wrap>
-                    <span className={cx(severe ? 'text-bad' : 'text-warn', 'text-h3 leading-[1.2]')}>
+                    <span className={cx(severe ? 'text-destructive-strong' : 'text-warning-strong', 'text-lg leading-[1.2]')}>
                       ⚑
                     </span>
                     <div className="flex-1 min-w-65">
-                      <div className="text-body font-[650] mb-1">
+                      <div className="text-sm font-[650] mb-1">
                         {x.note || 'No reason was recorded'}
                       </div>
-                      <div className="text-muted-foreground text-small">
+                      <div className="text-muted-foreground text-13">
                         {failed.map(([name, field], j) => (
                           <span key={name}>
                             {j ? ' · ' : ''}
-                            <b className={x[field] <= 2 ? 'text-bad' : 'text-warn'}>
+                            <b className={x[field] <= 2 ? 'text-destructive-strong' : 'text-warning-strong'}>
                               {name} scored {x[field]} — {scaleWord(x[field])}
                             </b>
                           </span>
@@ -75,23 +75,23 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
                       </div>
                     </div>
                     <div className="text-right min-w-52.5">
-                      <div className="font-mono tabular-nums text-small">
+                      <div className="font-mono tabular-nums text-13">
                         {x.order}
                       </div>
-                      <div className="text-muted-foreground text-label">
+                      <div className="text-muted-foreground text-13">
                         {x.cl} · {x.pr} · {stageName(x.stage)}
                       </div>
-                      <div className="text-muted-foreground text-label">
+                      <div className="text-muted-foreground text-13">
                         {fmtDate(x.d)} · rated by {x.byName}
                       </div>
                     </div>
                   </Inline>
-                  <Inline align={false} gap={16} className="mt-3 pt-3 border-t border-t-hair text-small">
+                  <Inline align={false} gap={16} className="mt-3 pt-3 border-t border-t-border text-13">
                     {QC_CRITERIA.map(([name, field]) => (
                       <span className="text-muted-foreground" key={name}>
                         {name}
                         <b
-                          className={`font-mono tabular-nums ${x[field] <= 2 ? 'text-bad' : x[field] <= 3 ? 'text-warn' : 'text-ok'} ml-1`}
+                          className={`font-mono tabular-nums ${x[field] <= 2 ? 'text-destructive-strong' : x[field] <= 3 ? 'text-warning-strong' : 'text-success-strong'} ml-1`}
                         >
                           {x[field]}
                         </b>
@@ -148,11 +148,11 @@ export function QcOverBudget({ work, lateOnly }: { work: StageWork; lateOnly: bo
             {
               raw: (
                 <>
-                  <div className="font-mono tabular-nums text-small">{x.d.id}</div>
+                  <div className="font-mono tabular-nums text-13">{x.d.id}</div>
                   <div className="tf-cell-sub">
                     {x.d.cl} · {x.d.pr} · {x.d.slaH}h promise
                   </div>
-                  {x.d.late ? <div className="tf-cell-sub text-bad">delivered late</div> : <div className="tf-cell-sub text-ok">still delivered on time</div>}
+                  {x.d.late ? <div className="tf-cell-sub text-destructive-strong">delivered late</div> : <div className="tf-cell-sub text-success-strong">still delivered on time</div>}
                 </>
               ),
               sort: x.d.id,

@@ -23,7 +23,7 @@ const LENGTHS = Array.from({ length: 30 }, (_, i) => i + 1)
 function NoteBanner({ note }: { note: Note }) {
   if (note.kind === 'plain') {
     return (
-      <div className="tf-muted text-small mb-2.5">
+      <div className="tf-muted text-13 mb-2.5">
         {note.body}
       </div>
     )

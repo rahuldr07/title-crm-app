@@ -43,25 +43,25 @@ export function SignOutCard() {
         <div className="si-card-mark">
           <Mark height={LOGO_HEIGHT + 28} crop={200} />
         </div>
-        <h2 className="so-title">Ready to sign out?</h2>
-        <div className="so-who">
-          <span className="si-tile" aria-hidden="true">
+        <h2 className="mt-3.5 mb-4.5 text-center text-page font-bold tracking-tight">Ready to sign out?</h2>
+        <div className="flex items-center gap-4 rounded-md border border-border bg-muted p-3.5">
+          <span className="si-tile text-base font-bold" aria-hidden="true">
             {initials(account?.name ?? me.n)}
           </span>
           <span className="min-w-0">
-            <b>{account?.name ?? me.n}</b>
-            <span>
+            <b className="block text-base">{account?.name ?? me.n}</b>
+            <span className="mt-0.5 block text-13 wrap-anywhere">
               {account ? `${account.email} · ${account.company_name}` : `${roleName(me.r)} · ${me.dep.map(stageName).join(', ') || 'No department'}`}
             </span>
           </span>
         </div>
-        <p className="so-can">
+        <p className="mt-4 mb-5 text-13 leading-[1.55]">
           You {can('all') ? 'can' : 'cannot'} see every order, and {can('pricing') ? 'can' : 'cannot'} see pricing
           and invoices. Your role decides which screens exist at all.
         </p>
         <FormAlert alert={alert} title="Could not sign you out" margin={0} />
         <Press
-          className="si-submit"
+          className="tf-btn tf-btn--lg mt-1 h-13 w-full text-base font-bold"
           label={leaving ? 'Signing out…' : 'Sign out'}
           busy={leaving}
           onClick={() => {
@@ -72,7 +72,7 @@ export function SignOutCard() {
           {leaving ? null : <ArrowIcon />}
         </Press>
         {account ? (
-          <Press className="si-ms so-sec" onClick={() => navigate({ to: '/security' })}>
+          <Press className="tf-btn tf-btn--outline tf-btn--lg mt-3 h-12 w-full" onClick={() => navigate({ to: '/security' })}>
             Where you’re signed in
           </Press>
         ) : null}

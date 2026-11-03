@@ -86,7 +86,7 @@ export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone:
         ) : null}
       </Fields>
       {p ? (
-        <Note plain size="body" top={10}>
+        <Note size="body" top={10}>
           <b>{plural(p.days, 'day')}</b> counted{Number(p.unpaid_days) ? `, ${plural(p.unpaid_days, 'day')} unpaid` : ''}. Weekly offs and holidays are not counted.
         </Note>
       ) : null}

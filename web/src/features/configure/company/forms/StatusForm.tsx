@@ -94,7 +94,7 @@ export function StatusForm({
 export function StatusInUse({ name, used, onCancel, onSee }: { name: string; used: number; onCancel: () => void; onSee: () => void }) {
   return (
     <>
-      <Note plain size="body">
+      <Note size="body">
         <b>
           {used} order{used === 1 ? ' is' : 's are'}
         </b>{' '}

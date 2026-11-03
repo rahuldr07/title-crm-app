@@ -146,7 +146,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
                 <ListItem
                   wrap
                   key={`${c.code}-${c.staff_member_id}`}
-                  icon={<span className={`${c.blocks_bank_file ? 'text-bad' : 'text-warn'} text-lead`}>{c.blocks_bank_file ? '⚑' : '◷'}</span>}
+                  icon={<span className={`${c.blocks_bank_file ? 'text-destructive-strong' : 'text-warning-strong'} text-base`}>{c.blocks_bank_file ? '⚑' : '◷'}</span>}
                   title={c.name}
                   detail={c.detail}
                   right={
@@ -173,7 +173,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
               {d.people
                 .filter((p) => p.warnings.length)
                 .map((p) => (
-                  <ListItem key={p.staff_member_id} icon={<span className="text-warn text-lead">◷</span>} title={p.name} detail={warningsText(p.warnings)} />
+                  <ListItem key={p.staff_member_id} icon={<span className="text-warning-strong text-base">◷</span>} title={p.name} detail={warningsText(p.warnings)} />
                 ))}
             </List>
           </Card>

@@ -4,29 +4,26 @@ import { markTone } from '@/domain/quality/quality'
 import type { QcEntry } from '@/data/quality'
 import { fmtDate } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/cn'
+import { toneText } from './style'
 
 function Marks({ x, legend }: { x: QcEntry; legend?: boolean | undefined }) {
   const sep = legend ? ' · ' : '·'
   return (
     <>
-      <div className="v mono">
-        <span className={markTone(x.acc)}>{x.acc}</span>
+      <div className="font-mono tabular-nums">
+        <span className={toneText[markTone(x.acc)]}>{x.acc}</span>
         {sep}
-        <span className={markTone(x.comp)}>{x.comp}</span>
+        <span className={toneText[markTone(x.comp)]}>{x.comp}</span>
         {sep}
-        <span className={markTone(x.fmt)}>{x.fmt}</span>
+        <span className={toneText[markTone(x.fmt)]}>{x.fmt}</span>
       </div>
-      {legend ? <div className="s">acc · comp · fmt</div> : null}
+      {legend ? <div className="tf-cell-sub">acc · comp · fmt</div> : null}
     </>
   )
 }
 
 export function RatingMarks({ x }: { x: QcEntry }) {
-  return (
-    <div className="cell">
-      <Marks x={x} />
-    </div>
-  )
+  return <Marks x={x} />
 }
 
 export function RatingsTable({
@@ -66,17 +63,17 @@ export function RatingsTable({
           return {
             id: `${x.order}-${x.stage}-${i}`,
             c: [
-              { v: <span className="gr">{i + 1}</span>, mono: true },
+              { v: i + 1, mono: true },
               { v: fmtDate(x.d), mono: true, sort: +x.d },
               { v: x.order, mono: true, s: `${x.cl} · ${x.pr}` },
-              { raw: <div className="v text-small">{stageName(x.stage)}</div>, sort: stageName(x.stage) },
+              { raw: <div className="text-13">{stageName(x.stage)}</div>, sort: stageName(x.stage) },
               { raw: <Marks x={x} legend={legend} />, sort: x.acc + x.comp + x.fmt },
               {
-                raw: <div className={cn('v text-small', tone)}>{x.note || 'clean — nothing raised'}</div>,
+                raw: <div className={cn('text-13', tone && toneText[tone])}>{x.note || 'clean — nothing raised'}</div>,
                 s: x.note ? (x.crit ?? undefined) : undefined,
                 sort: x.note ?? undefined,
               },
-              { raw: <div className="v text-small">{x.byName}</div>, sort: x.byName },
+              { raw: <div className="text-13">{x.byName}</div>, sort: x.byName },
             ],
           }
         })}

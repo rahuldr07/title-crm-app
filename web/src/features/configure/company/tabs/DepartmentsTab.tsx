@@ -119,7 +119,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
         </Inline>
         {exc.length ? (
           <Inline wrap gap={7} className="mt-3">
-            <span className="text-small">
+            <span className="text-13">
               Off to one side:
             </span>
             {exc.map((d) => (
@@ -155,15 +155,15 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
               id: d.id,
               c: [
                 { v: <b>{stageName(d.n)}</b>, s: d.pair ? `checks ${stageName(d.pair)}` : undefined },
-                { raw: <div className="text-small">{d.desc || '—'}</div> },
+                { raw: <div className="text-13">{d.desc || '—'}</div> },
                 d.auto ? { v: `Step ${auto.indexOf(d) + 1}`, chip: 'b' as const } : { v: 'On demand', chip: 'n' as const },
                 {
-                  v: <span className={h.n === 0 ? 'text-bad' : h.n === 1 ? 'text-warn' : undefined}>{h.n}</span>,
+                  v: <span className={h.n === 0 ? 'text-destructive-strong' : h.n === 1 ? 'text-warning-strong' : undefined}>{h.n}</span>,
                   mono: true,
                   s: h.n <= 1 ? (h.n ? 'single point' : 'nobody') : undefined,
                   bad: !h.n,
                 },
-                { v: <span className={h.avail === 0 ? 'text-bad' : undefined}>{h.avail}</span>, mono: true },
+                { v: <span className={h.avail === 0 ? 'text-destructive-strong' : undefined}>{h.avail}</span>, mono: true },
                 { v: h.load || '—', mono: true },
                 {
                   raw: (

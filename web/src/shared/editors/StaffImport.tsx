@@ -48,7 +48,7 @@ export function StaffImport({ onCancel, onDone }: { onCancel: () => void; onDone
           {refused}
         </Banner>
       ) : null}
-      <Note plain size="body">
+      <Note size="body">
         One person per row, with a header line. Columns: {IMPORT_COLUMNS}. Dates are YYYY-MM-DD and departments are separated by a semicolon. Paste the whole file, header line included. Nothing is added until the check is clean.
       </Note>
       <Fields>
@@ -70,7 +70,7 @@ export function StaffImport({ onCancel, onDone }: { onCancel: () => void; onDone
           {importProblems(report)
             .slice(0, 12)
             .map((p) => (
-              <div className="mt-1 text-small" key={p.line}>
+              <div className="mt-1 text-13" key={p.line}>
                 Line {p.line}: {p.text}
               </div>
             ))}

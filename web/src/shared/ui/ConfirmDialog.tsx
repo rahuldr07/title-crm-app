@@ -106,9 +106,9 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
           {spec.typeToConfirm ? (
             <label className="tf-field">
               <span className="tf-label">
-                Type <b className="mono">{spec.typeToConfirm}</b> to confirm
+                Type <b className="font-mono">{spec.typeToConfirm}</b> to confirm
               </span>
-              <input className="tf-input mono" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
+              <input className="tf-input font-mono" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
             </label>
           ) : null}
           <div className="tf-dialog__footer">

@@ -172,7 +172,7 @@ function Check({
   return (
     <ListItem
       wrap
-      icon={<span className={`${bad ? 'text-bad' : 'text-warn'} text-lead`}>{bad ? '⚑' : '◷'}</span>}
+      icon={<span className={`${bad ? 'text-destructive-strong' : 'text-warning-strong'} text-base`}>{bad ? '⚑' : '◷'}</span>}
       title={title}
       detail={detail}
       right={

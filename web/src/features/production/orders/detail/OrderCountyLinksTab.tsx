@@ -45,7 +45,7 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
                   }
                   hint={
                     l?.err ? (
-                      <span className="text-bad">
+                      <span className="text-destructive-strong">
                         {l.err} — {l.since ? `${daysSince(l.since)} days` : 'recently'}
                       </span>
                     ) : undefined
@@ -53,12 +53,12 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
                 >
                   {l?.u ? (
                     <div
-                      className={`tf-ro${isBrokenLink(l) ? ' text-warn' : ''} text-label wrap-anywhere`}
+                      className={`tf-ro${isBrokenLink(l) ? ' text-warning-strong' : ''} text-13 wrap-anywhere`}
                     >
                       <WebLink address={l.u} />
                     </div>
                   ) : (
-                    <div className="tf-ro text-warn">Not on file</div>
+                    <div className="tf-ro text-warning-strong">Not on file</div>
                   )}
                 </Field>
               )
@@ -82,7 +82,7 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
               Checked every {check.every} {check.every === 1 ? 'day' : 'days'}; last run {lastCheckAge() ?? 'never'}.
             </Banner>
           ) : (
-            <p className="text-ok text-small mt-3">
+            <p className="text-success-strong text-13 mt-3">
               All {linkTypes.length} links working as of the last check.
             </p>
           )}

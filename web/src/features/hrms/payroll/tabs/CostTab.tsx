@@ -37,7 +37,7 @@ export function CostTab({
         ).map(([label, v]) => (
           <Line key={label} label={label} value={inr(v)} />
         ))}
-        <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-lead">
+        <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-base">
           <b>Total cost</b>
           <b className="font-mono tabular-nums">{inr(companyCost(totals))}</b>
         </Inline>

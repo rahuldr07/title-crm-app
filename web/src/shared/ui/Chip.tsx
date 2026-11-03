@@ -7,7 +7,7 @@ import { now } from '@/shared/lib/clock'
 import { fmtDate, fmtTime, toIst } from '@/shared/lib/format'
 import { Zone } from './Zone'
 
-export const cellChips = 'cell [&_.tf-badge]:max-w-full [&_.tf-badge]:whitespace-normal [&_.tf-badge]:wrap-anywhere'
+export const cellChips = '[&_.tf-badge]:max-w-full [&_.tf-badge]:whitespace-normal [&_.tf-badge]:wrap-anywhere'
 
 const TONE: Record<ChipKind, string> = { n: 'secondary', b: 'info', v: 'success', r: 'warning', d: 'danger' }
 

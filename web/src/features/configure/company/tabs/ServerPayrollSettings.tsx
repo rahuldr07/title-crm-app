@@ -181,7 +181,7 @@ export function ServerPayrollSettings() {
   const base = defaultStructure(structures.data, istDay(wallNow()))
   return (
     <>
-      <div className="text-small max-w-[70ch] pb-4">One set of rules, applied to every payslip. The server works out each figure, so the preview below is exactly what a run would produce.</div>
+      <div className="text-13 max-w-[70ch] pb-4">One set of rules, applied to every payslip. The server works out each figure, so the preview below is exactly what a run would produce.</div>
       <Form key={`${settings.data.version}-${base?.id ?? 'none'}-${base?.effective_on ?? ''}`} settings={settings.data} base={base} />
       <Rates />
       <Assumption title="Tax slabs and statutory rates come from the rate tables">

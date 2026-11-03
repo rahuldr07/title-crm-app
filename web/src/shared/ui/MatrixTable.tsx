@@ -23,7 +23,7 @@ export function MatrixTable({
   return (
     <div className="tf-table-wrap max-h-[70vh] overflow-auto" role="region" aria-label={`${label}, scrolls sideways`} tabIndex={0}>
       <table
-        className={cx('mat tf-table tf-table--sticky tf-table--pin', density === 'compact' && 'tf-table--compact', className)}
+        className={cx('tf-table tf-table--matrix tf-table--sticky tf-table--pin', density === 'compact' && 'tf-table--compact', className)}
         aria-label={label}
         style={min === undefined ? style : { minWidth: min, ...style }}
       >

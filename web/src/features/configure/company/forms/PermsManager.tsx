@@ -133,10 +133,10 @@ function EditPerm({
         <Banner
           tone="warning"
          
-          title={<span className="text-small">This one can never be granted</span>}
+          title={<span className="text-13">This one can never be granted</span>}
           margin="16px 0 0"
         >
-          <span className="text-small">
+          <span className="text-13">
             It sits on the matrix so its absence is visible rather than merely missing.
           </span>
         </Banner>
@@ -144,10 +144,10 @@ function EditPerm({
         <Banner
           tone="info"
          
-          title={<span className="text-small">Built in</span>}
+          title={<span className="text-13">Built in</span>}
           margin="16px 0 0"
         >
-          <span className="text-small">
+          <span className="text-13">
             Wired to real behaviour, so it can be renamed but not deleted.{' '}
             {held.length ? `Held by ${held.join(', ')}.` : 'Held by nobody.'}
           </span>
@@ -156,10 +156,10 @@ function EditPerm({
         <Banner
           tone="info"
          
-          title={<span className="text-small">Your own permission</span>}
+          title={<span className="text-13">Your own permission</span>}
           margin="16px 0 0"
         >
-          <span className="text-small">
+          <span className="text-13">
             A permission you add is a label you can tick against roles. It records intent — it will
             not gate anything until that behaviour is built.
           </span>

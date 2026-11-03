@@ -98,7 +98,7 @@ function LeaveScreen() {
       title: 'That leave has already started',
       body: (
         <>
-          <Note plain size="body">
+          <Note size="body">
             It began on {fmtDate(l.from)}. Canceling it now would rewrite attendance that has already
             been counted, and possibly a payslip that has already gone out.
           </Note>

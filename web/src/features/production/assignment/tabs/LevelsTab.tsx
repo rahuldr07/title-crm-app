@@ -50,7 +50,7 @@ export function LevelsTab() {
                 icon={<span className="tf-muted">·</span>}
                 title={`${m.n} → ${m.lvl}`}
                 detail={`was ${m.before}`}
-                right={<span className="tf-muted text-small">{m.after}</span>}
+                right={<span className="tf-muted text-13">{m.after}</span>}
               />
             ))}
           </List>
@@ -77,7 +77,7 @@ export function LevelsTab() {
               {COVSTAGES.map((s) => (
                 <ListItem
                   key={s}
-                  icon={<span className="text-ok">✓</span>}
+                  icon={<span className="text-success-strong">✓</span>}
                   title={stageName(s)}
                   detail={
                     kind === 'place'
@@ -103,7 +103,7 @@ export function LevelsTab() {
             {list.map((g, i) => (
               <ListItem
                 key={i}
-                icon={<span className="text-bad">⚑</span>}
+                icon={<span className="text-destructive-strong">⚑</span>}
                 title={`${stageName(g.stage)} · ${gapWhere(g)}`}
                 detail={
                   g.kind === 'place'

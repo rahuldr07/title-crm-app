@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Glyph } from './IntentIcon'
 import { Tip } from './Tip'
+import { cx, toneText } from './style'
 
 const ICONS = {
   alert: <path d="M8 2 14.5 13.5h-13ZM8 6.5v3M8 11.6v.1" />,
@@ -42,7 +43,7 @@ const drawn = (icon: string) => (icon in ICONS ? <Glyph>{ICONS[icon as KpiIcon]}
 
 export function Kpis({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return (
-    <div className="kpis" style={style}>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(168px,1fr))] gap-3 max-[560px]:grid-cols-2" style={style}>
       {children}
     </div>
   )
@@ -80,7 +81,7 @@ export function Kpi({
         {icon ? <span className="tf-metric__icon">{drawn(icon)}</span> : null}
       </span>
       <span
-        className={`tf-metric__value${valueTone ? ' ' + valueTone : ''}`}
+        className={cx('tf-metric__value', valueTone && toneText[valueTone])}
         style={
           valueSize
             ? { fontSize: `min(${typeof valueSize === 'number' ? `${valueSize}px` : valueSize}, 13cqi)` }
@@ -89,7 +90,7 @@ export function Kpi({
       >
         {value}
       </span>
-      {detail ? <span className={`tf-metric__hint ${detailTone ?? ''}`}>{detail}</span> : null}
+      {detail ? <span className={cx('tf-metric__hint', detailTone && toneText[detailTone])}>{detail}</span> : null}
     </>
   )
   const cls = `tf-metric tf-kpi${tone ? ` tf-kpi--${tone}` : ''}`

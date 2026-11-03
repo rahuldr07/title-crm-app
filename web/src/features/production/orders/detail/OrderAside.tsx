@@ -21,7 +21,7 @@ export function OrderAside({ o, pricing }: { o: Order; pricing: boolean }) {
         <CardHead title="Due" />
         <CardBody>
           <Due at={o.due} sent={deliveryOf(o)} standing={o.srv?.standing} zone="ET" />
-          <p className="m-0 mt-2 text-small">
+          <p className="m-0 mt-2 text-13">
             {fmtDT(toIst(o.due))} <Zone z="IST" />
           </p>
         </CardBody>

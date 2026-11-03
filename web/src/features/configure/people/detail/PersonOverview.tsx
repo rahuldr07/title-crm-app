@@ -76,14 +76,14 @@ export function PersonOverview({
         />
         <Kpi
           title="Completed"
-          value={<span className="text-ok">{work.done}</span>}
+          value={<span className="text-success-strong">{work.done}</span>}
           detail={`${work.pct}% of their day`}
           hint="Their day, stage by stage"
           onClick={() => onTab('Work')}
         />
         <Kpi
           title="On their desk"
-          value={<span className={work.onDesk ? 'text-warn' : 'text-ok'}>{work.onDesk}</span>}
+          value={<span className={work.onDesk ? 'text-warning-strong' : 'text-success-strong'}>{work.onDesk}</span>}
           tone={work.onDesk ? 'warn' : undefined}
           detail="still to finish"
           hint="What is still open"

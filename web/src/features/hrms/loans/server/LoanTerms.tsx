@@ -83,7 +83,7 @@ export function ServerNewLoan() {
             <Card padded>
               <Label>Your limit</Label>
               {p ? (
-                <div className="grid gap-2 mt-2.5 text-small">
+                <div className="grid gap-2 mt-2.5 text-13">
                   <div>Monthly pay: <b className="font-mono tabular-nums">{inr2(money(p.limit.monthly_pay))}</b></div>
                   <div>Most the server allows: <b className="font-mono tabular-nums">{inr2(money(p.limit.limit))}</b></div>
                   <div>{p.months} instalment{p.months === 1 ? '' : 's'}, perquisite {inr2(money(p.perquisite_total))}</div>

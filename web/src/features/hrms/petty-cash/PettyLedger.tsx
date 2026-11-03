@@ -40,9 +40,9 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
               { v: inr(e.after), mono: true, s: `was ${inr(e.before)}`, sort: e.after },
               {
                 raw: e.receipt ? (
-                  <span className="text-ok text-small">✓ {e.ref}</span>
+                  <span className="text-success-strong text-13">✓ {e.ref}</span>
                 ) : (
-                  <span className="text-bad text-small">none</span>
+                  <span className="text-destructive-strong text-13">none</span>
                 ),
                 sort: e.receipt ? e.ref : undefined,
               },

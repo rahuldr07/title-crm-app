@@ -43,7 +43,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
         <Banner tone="warning" title={<>{atTarget.length} {atTarget.length === 1 ? 'person is' : 'people are'} at their target
               with orders still arriving</>}>{atTarget.map((s) => s.n).join(', ')}. Anything else needing{' '}
             {stagesAffected.map(stageName).join(' or ')} today becomes an exception.
-            <div className="mt-1 text-small">
+            <div className="mt-1 text-13">
               Raising a target or bringing someone in clears it prospectively — it does not re-place
               what already failed.
             </div></Banner>
@@ -61,17 +61,17 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                 className="flex-1 flex flex-col justify-end h-full gap-1"
                 title={`${fmtHour(h.hr)} — ${pct}% of total capacity used`}
               >
-                <span className="font-mono tabular-nums tf-muted text-eyebrow text-center">
+                <span className="font-mono tabular-nums tf-muted text-xs text-center">
                   {pct}%
                 </span>
                 <span
                   style={{
                     background: capacityTone(pct).fill,
-                    borderRadius: 'var(--r-sm) var(--r-sm) 0 0',
+                    borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
                     height: `${Math.min(100, pct)}%`,
                   }}
                 />
-                <span className="font-mono tabular-nums tf-muted text-mini text-center">
+                <span className="font-mono tabular-nums tf-muted text-2xs text-center">
                   {h.hr}
                 </span>
               </div>
@@ -114,11 +114,11 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
               tone={at ? 'bad' : undefined}
               split={{ carried: before, added }}
               title={`${before} already open, ${added} added, target ${s.cap}`}
-              rightClass={`font-mono tabular-nums text-label ${at ? 'text-bad' : 'tf-muted'}`}
+              rightClass={`font-mono tabular-nums text-13 ${at ? 'text-destructive-strong' : 'tf-muted'}`}
               right={
                 <>
                   {total} / {s.cap}
-                  {added ? <span className="text-ok"> +{added}</span> : null}
+                  {added ? <span className="text-success-strong"> +{added}</span> : null}
                 </>
               }
             />

@@ -9,7 +9,7 @@ import { followUpCount, useLeads } from '@/domain/leads/leads'
 import { useLeadBook } from '@/domain/leads/leadBook'
 import { useWorkspaces } from '@/domain/company/company'
 import { Chip } from '@/shared/ui/Chip'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { IconButton, Press } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { SIDENAV_ID, type Drawer } from './drawer'
@@ -60,10 +60,10 @@ export function Sidebar({
             Each company is a separate workspace. Staff, orders, clients, counties and quality data are
             private to it — nothing is shared between companies.
           </Note>
-          <Rows>
+          <List>
             {workspaces.map((t) =>
               t.id === 'new' ? (
-                <Row
+                <ListItem
                   key={t.id}
                   icon={<span className="tf-avatar tf-avatar--sm">＋</span>}
                   title="Add a company"
@@ -74,7 +74,7 @@ export function Sidebar({
                   }}
                 />
               ) : (
-                <Row
+                <ListItem
                   key={t.id}
                   icon={<span className="tf-avatar tf-avatar--brand tf-avatar--sm">{initials(t.name)}</span>}
                   title={t.name}
@@ -88,7 +88,7 @@ export function Sidebar({
                 />
               ),
             )}
-          </Rows>
+          </List>
         </>
       ),
     })

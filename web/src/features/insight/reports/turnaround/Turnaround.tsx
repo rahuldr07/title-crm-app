@@ -87,7 +87,7 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
           {
             key: 'ontime',
             title: 'On time',
-            value: <span className={pct >= ONTIMETARGET ? 'text-ok' : 'text-warn'}>{pct}%</span>,
+            value: <span className={pct >= ONTIMETARGET ? 'text-success-strong' : 'text-warning-strong'}>{pct}%</span>,
             tone: pct < ONTIMETARGET ? 'warn' : undefined,
             detail: `target ${ONTIMETARGET}%`,
             count: onTime,
@@ -95,7 +95,7 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
           {
             key: 'late',
             title: 'Late',
-            value: <span className={late.length ? 'text-bad' : 'text-ok'}>{late.length}</span>,
+            value: <span className={late.length ? 'text-destructive-strong' : 'text-success-strong'}>{late.length}</span>,
             tone: late.length ? 'bad' : undefined,
             detail: `of ${d.length} delivered`,
             count: late.length,
@@ -103,7 +103,7 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
           {
             key: 'spread',
             title: 'Median turnaround',
-            value: <span className="font-mono tabular-nums text-h1">{hh(med)}</span>,
+            value: <span className="font-mono tabular-nums text-page">{hh(med)}</span>,
             detail: `mean ${hh(avg)}`,
             count: d.length,
           },
@@ -112,8 +112,8 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
                 {
                   key: 'worst',
                   title: 'Worst stage',
-                  value: <span className="text-h2">{stageName(worst.st)}</span>,
-                  detail: <span className="text-warn">over budget on {worst.overPct}%</span>,
+                  value: <span className="text-xl">{stageName(worst.st)}</span>,
+                  detail: <span className="text-warning-strong">over budget on {worst.overPct}%</span>,
                   count: worst.over,
                 },
               ]

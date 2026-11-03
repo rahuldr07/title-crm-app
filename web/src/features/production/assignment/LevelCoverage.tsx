@@ -34,7 +34,7 @@ function PillRow({
     <div className="mt-5">
       <Inline align="baseline" gap={10} className="mb-2">
         <div className="tf-eyebrow">{label}</div>
-        <span className="tf-muted text-label">
+        <span className="tf-muted text-13">
           {count} of {total}
         </span>
         <span className="ml-auto flex gap-1.5">
@@ -118,13 +118,13 @@ export function LevelCoverage({
       <div className="mt-5">
         <Inline align="baseline" gap={10} wrap className="mb-2">
           <div className="tf-eyebrow">States</div>
-          <span className="tf-muted text-label">
+          <span className="tf-muted text-13">
             {level.states === 'all' ? 'every state' : `${chosenStates.length} of ${EVERYSTATE().length}`}
           </span>
           <span className="ml-auto flex flex-wrap gap-1.5 items-center">
             <Select<string>
               label={`Add a state to ${level.n}`}
-              style={{ minWidth: 170, fontSize: 'var(--t-small)' }}
+              style={{ minWidth: 170, fontSize: 'var(--text-13)' }}
               value=""
               disabled={!rest.length}
               onChange={(v) => v && setCov(level.id, 'addstate', v)}
@@ -161,7 +161,7 @@ export function LevelCoverage({
         </Inline>
         <Inline wrap gap={6} align={false}>
           {level.states === 'all' ? (
-            <span className="tf-muted text-body">Every state in the country — including any you have not taken work in yet.</span>
+            <span className="tf-muted text-sm">Every state in the country — including any you have not taken work in yet.</span>
           ) : chosenStates.length ? (
             chosenStates.map((st) => (
               <Pill key={st} on title={`Remove ${stateName(st)}`} onClick={() => setCov(level.id, 'state', st)}>
@@ -169,7 +169,7 @@ export function LevelCoverage({
               </Pill>
             ))
           ) : (
-            <span className="tf-muted text-body">No states yet — add one above.</span>
+            <span className="tf-muted text-sm">No states yet — add one above.</span>
           )}
         </Inline>
       </div>
@@ -178,18 +178,18 @@ export function LevelCoverage({
         <div className="mt-5">
           <Inline align="baseline" gap={10} className="mb-1">
             <div className="tf-eyebrow">Counties</div>
-            <span className="tf-muted text-label">a state with none unticked means the whole state</span>
+            <span className="tf-muted text-13">a state with none unticked means the whole state</span>
           </Inline>
           {shownStates.map((st) => {
             const named = level.counties?.[st] ?? []
             const have = countiesIn(st)
             return (
-              <div key={st} className="covrow">
-                <span className="covrow-st">
-                  <b className="font-mono tabular-nums text-small">{st}</b>
-                  <span className="tf-muted text-label"> {stateName(st)}</span>
+              <div key={st} className="flex items-start gap-2.5 border-b border-border py-2.5 max-[560px]:flex-wrap">
+                <span className="w-31.5 flex-none pt-1 max-[560px]:w-auto max-[560px]:flex-auto">
+                  <b className="font-mono tabular-nums text-13">{st}</b>
+                  <span className="tf-muted text-13"> {stateName(st)}</span>
                 </span>
-                <div className="covrow-cos">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 max-[560px]:order-3 max-[560px]:basis-full">
                   {have.map((co) => {
                     const on = !named.length || named.includes(co)
                     return (
@@ -199,7 +199,7 @@ export function LevelCoverage({
                     )
                   })}
                   {have.length ? null : (
-                    <span className="tf-muted text-small">No counties on file — this level covers the whole state.</span>
+                    <span className="tf-muted text-13">No counties on file — this level covers the whole state.</span>
                   )}
                   <Btn
                     variant="outline"
@@ -223,7 +223,7 @@ export function LevelCoverage({
                     ＋ County
                   </Btn>
                 </div>
-                <span className="tf-muted covrow-n">{countiesShown(have.length, named.length)}</span>
+                <span className="tf-muted w-19 flex-none pt-1 text-right text-13">{countiesShown(have.length, named.length)}</span>
               </div>
             )
           })}
@@ -256,7 +256,7 @@ export function LevelCoverage({
                           icon={<Avatar name={p.n} />}
                           title={p.n}
                           detail={p.dep.map(stageName).join(', ')}
-                          right={<span className="tf-muted text-small">on this level</span>}
+                          right={<span className="tf-muted text-13">on this level</span>}
                         />
                       ))}
                     </List>
@@ -274,7 +274,7 @@ export function LevelCoverage({
         }
       >
         <b>{levelSentence(level)}</b>
-        <div className="mt-1 text-small">
+        <div className="mt-1 text-13">
           {onLevelSentence(held.length)}
         </div>
       </Banner>

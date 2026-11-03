@@ -129,9 +129,9 @@ export function AppShell() {
     }
     const el = main.current
     if (!el) return
-    el.classList.remove('anim')
+    el.classList.remove('is-entering')
     void el.offsetWidth
-    el.classList.add('anim')
+    el.classList.add('is-entering')
   }, [pathname, setNavOpen])
 
   useEffect(() => {
@@ -207,7 +207,7 @@ export function AppShell() {
                 onNotices={setNotices}
               />
               <main
-                className={bottomNav ? 'tf-content anim pb-[calc(--spacing(27)+env(safe-area-inset-bottom))]' : 'tf-content anim'}
+                className={bottomNav ? 'tf-content is-entering pb-[calc(--spacing(27)+env(safe-area-inset-bottom))]' : 'tf-content is-entering'}
                 id="main"
                 ref={main}
                 tabIndex={-1}

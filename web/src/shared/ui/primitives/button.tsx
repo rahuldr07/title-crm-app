@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/shared/lib/cn'
 
 const pill =
-  'pill flex items-center gap-2 rounded-md px-3 py-1.5 text-small font-medium text-foreground transition-[background,color] duration-130 ease-[ease] hover:bg-bg aria-pressed:bg-brandsoft aria-pressed:font-semibold aria-pressed:text-brand'
+  'flex items-center gap-2 rounded-md px-3 py-1.5 text-13 font-medium text-foreground transition-[background,color] duration-130 ease-[ease] hover:bg-background aria-pressed:bg-tone-brand-soft aria-pressed:font-semibold aria-pressed:text-primary'
 
 export const buttonVariants = cva('', {
   variants: {
@@ -17,13 +17,13 @@ export const buttonVariants = cva('', {
       destructive: 'tf-btn tf-btn--destructive',
       link: 'tf-btn tf-btn--link min-h-6 min-w-6',
       pill,
-      urgent: `${pill} text-bad aria-pressed:bg-badsoft aria-pressed:text-bad`,
+      urgent: `${pill} text-destructive-strong aria-pressed:bg-tone-danger-soft aria-pressed:text-destructive-strong`,
       eyebrow:
-        'inline-flex items-center gap-1 pb-1 font-mono text-eyebrow font-semibold tracking-[0.09em] text-foreground uppercase transition-[color] duration-150 ease-[ease] hover:text-brand print:hidden',
+        'inline-flex items-center gap-1 pb-1 font-mono text-xs font-semibold tracking-[0.09em] text-foreground uppercase transition-[color] duration-150 ease-[ease] hover:text-primary print:hidden',
     },
     size: {
       sm: 'tf-btn--sm',
-      md: 'tf-btn--md',
+      md: '',
       lg: 'tf-btn--lg',
       icon: 'tf-btn--icon',
     },

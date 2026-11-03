@@ -152,13 +152,14 @@ export function StaffForm({
         {STAGES.map((x) => (
           <ListItem
             key={x}
-            title={stageName(x)}
-            right={
-              <Checkbox
-                label={stageName(x)}
-                checked={dep.value.includes(x)}
-                onChange={(e) => dep.onChange(e.target.checked ? [...dep.value, x] : dep.value.filter((y) => y !== x))}
-              />
+            title={
+              <Field layout="wrap" className="flex cursor-pointer items-center gap-3" label={stageName(x)}>
+                <Checkbox
+                  field
+                  checked={dep.value.includes(x)}
+                  onChange={(e) => dep.onChange(e.target.checked ? [...dep.value, x] : dep.value.filter((y) => y !== x))}
+                />
+              </Field>
             }
           />
         ))}
@@ -167,10 +168,10 @@ export function StaffForm({
       <Banner
         tone="info"
        
-        title={<span className="text-small">Pairing a stage with its own QC is allowed</span>}
+        title={<span className="text-13">Pairing a stage with its own QC is allowed</span>}
         margin="16px 0 0"
       >
-        <span className="text-small">
+        <span className="text-13">
           Someone in both Typing and {stageName('Typing QC')} will simply be filtered out of QC on any order they
           typed.
         </span>

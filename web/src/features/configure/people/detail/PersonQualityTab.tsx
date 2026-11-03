@@ -60,7 +60,7 @@ export function PersonQualityTab({
           title="Defects"
           value={
             busyValue ?? (
-              <span className={!rated.length ? '' : defects.length ? 'text-bad' : 'text-ok'}>
+              <span className={!rated.length ? '' : defects.length ? 'text-destructive-strong' : 'text-success-strong'}>
                 {rated.length ? defects.length : '—'}
               </span>
             )
@@ -74,7 +74,7 @@ export function PersonQualityTab({
           title="Clean"
           value={
             busyValue ?? (
-              <span className={rated.length ? 'text-ok' : ''}>{rated.length ? clean.length : '—'}</span>
+              <span className={rated.length ? 'text-success-strong' : ''}>{rated.length ? clean.length : '—'}</span>
             )
           }
           detail={
@@ -98,7 +98,7 @@ export function PersonQualityTab({
       {loading ? (
         <>
           <Loading>
-            <SkeletonText className="mx-0.5 mt-6.5 mb-3 w-48 text-eyebrow" />
+            <SkeletonText className="mx-0.5 mt-6.5 mb-3 w-48 text-xs" />
             <Card padded>
               <SkeletonLines lines={4} className="h-[127px]" />
             </Card>
@@ -116,9 +116,9 @@ export function PersonQualityTab({
                   {reasons.map(([why, n]) => (
                     <ListItem
                       key={why}
-                      icon={<span className={cx(n > 1 ? 'text-warn' : '', 'text-lead')}>{n > 1 ? '⚑' : '·'}</span>}
+                      icon={<span className={cx(n > 1 ? 'text-warning-strong' : '', 'text-base')}>{n > 1 ? '⚑' : '·'}</span>}
                       title={why}
-                      detail={n > 1 ? <span className="text-warn">{n} times — a habit, not a slip</span> : undefined}
+                      detail={n > 1 ? <span className="text-warning-strong">{n} times — a habit, not a slip</span> : undefined}
                       right={<span className="font-mono tabular-nums">{n}</span>}
                     />
                   ))}
@@ -150,7 +150,7 @@ export function PersonQualityTab({
           <SectionHead>As a checker — {given.length} ratings given</SectionHead>
           <Card padded>
             <Inline align="baseline" gap={10} className="mb-2.5">
-              <b className="font-mono tabular-nums text-h1">
+              <b className="font-mono tabular-nums text-page">
                 {gavg.toFixed(2)}
               </b>
               <span>

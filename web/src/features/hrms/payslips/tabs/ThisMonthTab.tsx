@@ -61,12 +61,12 @@ export function ThisMonthTab({
             <ListItem
               title="Less deductions"
               detail="PF, PT, ESI and tax"
-              right={<span className="font-mono tabular-nums text-bad">−{inr(totals.ded)}</span>}
+              right={<span className="font-mono tabular-nums text-destructive-strong">−{inr(totals.ded)}</span>}
             />
           </List>
-          <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-lead border-t border-t-hair mt-2.5">
+          <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-base border-t border-t-border mt-2.5">
             <b>Credited to {totals.list.length} accounts</b>
-            <b className="font-mono tabular-nums text-ok">{inr(totals.net)}</b>
+            <b className="font-mono tabular-nums text-success-strong">{inr(totals.net)}</b>
           </Inline>
           <Note margin="14px 0 0">
             The same figures the payroll register was approved on. A payslip is not recomputed when
@@ -133,7 +133,7 @@ export function ThisMonthTab({
               title="Total net"
               value={inr(totals.net)}
               valueTone="ok"
-              valueSize="var(--t-h1)"
+              valueSize="var(--text-page)"
               detail="as credited"
               icon="›"
               hint="Gross less deductions"
@@ -155,7 +155,7 @@ export function ThisMonthTab({
             <Kpi
               title="Approved by"
               value={(run.by ?? '—').split(' ')[0]}
-              valueSize="var(--t-h3)"
+              valueSize="var(--text-lg)"
               detail={run.at ? fmtUsDate(run.at) : ''}
               icon="›"
               hint="Open the run it was approved on"

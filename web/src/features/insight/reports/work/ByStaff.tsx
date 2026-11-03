@@ -79,7 +79,7 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
             {
               key: 'done',
               title: 'Completed',
-              value: <span className="text-ok">{totDone}</span>,
+              value: <span className="text-success-strong">{totDone}</span>,
               detail: `${totDone + totPend ? Math.round((totDone / (totDone + totPend)) * 100) : 0}% of the day`,
               count: totDone,
             },
@@ -88,7 +88,7 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
               title: 'Still pending',
               value: totPend,
               tone: 'warn',
-              detail: <span className="text-warn">on someone's desk now</span>,
+              detail: <span className="text-warning-strong">on someone's desk now</span>,
               count: totPend,
             },
             {
@@ -172,8 +172,8 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
                 onClick={() => onOpenDept(d)}
                 detail={
                   <>
-                    <span className="text-ok">{dn} done</span> <span className="text-muted-foreground">·</span>{' '}
-                    <span className={pd ? 'text-warn' : 'text-muted-foreground'}>{pd} pending</span>
+                    <span className="text-success-strong">{dn} done</span> <span className="text-muted-foreground">·</span>{' '}
+                    <span className={pd ? 'text-warning-strong' : 'text-muted-foreground'}>{pd} pending</span>
                   </>
                 }
               />
@@ -225,7 +225,7 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
           value={Math.max(0, r.s.cap - loadOf(loads, r.s.id))}
           detail={
             loadOf(loads, r.s.id) >= r.s.cap ? (
-              <span className="text-warn">at target</span>
+              <span className="text-warning-strong">at target</span>
             ) : (
               'before the target'
             )
@@ -241,8 +241,8 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
             <BarGrid key={stage} cols="130px 1fr 130px" gap={12} padding="7px 0">
               <span>{stageName(stage)}</span>
               <Split pct={pct} />
-              <span className="font-mono tabular-nums text-muted-foreground text-right text-label">
-                <span className="text-ok">{v.done}</span> / <span className="text-warn">{v.pend}</span>
+              <span className="font-mono tabular-nums text-muted-foreground text-right text-13">
+                <span className="text-success-strong">{v.done}</span> / <span className="text-warning-strong">{v.pend}</span>
               </span>
             </BarGrid>
           )

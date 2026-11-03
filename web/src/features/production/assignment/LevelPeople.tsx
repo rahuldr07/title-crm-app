@@ -45,7 +45,7 @@ export function LevelPeople({
         <Inline gap={12} wrap>
           <div className="tf-eyebrow">Who is on {level.n}</div>
           <Inline gap={8} className="ml-auto">
-            <Field layout="bare" label="Add somebody" className="tf-muted text-label">
+            <Field layout="bare" label="Add somebody" className="tf-muted text-13">
               <Select<string>
                 field
                 id="lv-add"
@@ -78,7 +78,7 @@ export function LevelPeople({
                   title={`Open ${x.n}`}
                   onClick={() => navigate({ to: '/staff/$personId', params: { personId: x.id } })}
                 />
-                <b className="text-small">{x.n}</b>
+                <b className="text-13">{x.n}</b>
                 <Btn
                   variant="outline"
                   size="sm"
@@ -91,7 +91,7 @@ export function LevelPeople({
               </span>
             ))
           ) : (
-            <span className="tf-muted text-body">Nobody yet — add someone above.</span>
+            <span className="tf-muted text-sm">Nobody yet — add someone above.</span>
           )}
         </Inline>
         {ungraded.length ? (

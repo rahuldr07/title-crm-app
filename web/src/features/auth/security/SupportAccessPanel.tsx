@@ -83,7 +83,7 @@ export function SupportAccessPanel() {
             </Banner>
           </div>
         ) : null}
-        <Note plain size="body">
+        <Note size="body">
           {open.length
             ? `Platform support can sign in as a member of your company until ${istInstant(open[0]?.expires_at ?? '')}. Every action they take is logged and a banner shows on screen.`
             : 'Platform support cannot sign in to your company. Allow it only when you want them to look into a problem with you.'}

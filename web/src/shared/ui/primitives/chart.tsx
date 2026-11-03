@@ -11,7 +11,7 @@ export function ChartContainer({
     <div
       data-slot="chart"
       className={cn(
-        'flex justify-center text-mini [&_.recharts-xAxis-tick-labels_text]:font-mono [&_text]:fill-foreground',
+        'flex justify-center text-2xs [&_.recharts-xAxis-tick-labels_text]:font-mono [&_text]:fill-foreground',
         className,
       )}
       {...props}
@@ -30,7 +30,7 @@ export function ChartTooltipContent({
 }: Partial<TooltipContentProps>) {
   if (!active || !payload?.length) return null
   return (
-    <div className="grid min-w-32 gap-1.5 rounded-md border border-hair bg-card px-2.5 py-1.5 text-mini text-foreground shadow-sh1">
+    <div className="grid min-w-32 gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-2xs text-foreground shadow-sm">
       <div className="font-semibold">{labelFormatter ? labelFormatter(label, payload) : label}</div>
       {payload.map((item, index) => (
         <div key={item.graphicalItemId} className="flex items-center gap-2">

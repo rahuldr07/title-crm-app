@@ -40,7 +40,7 @@ export function ServerMyPayslips() {
       <>
         <PageHead title="My payslips" sub={me.n} />
         <Card padded className="max-w-140">
-          <Note plain size="body" margin={0}>
+          <Note size="body" margin={0}>
             Nothing is published yet. A payslip appears here once payroll for its month is approved and released, so you are not missing anything.
           </Note>
         </Card>
@@ -54,12 +54,12 @@ export function ServerMyPayslips() {
     <>
       <PageHead title="My payslips" sub={`${me.n} · ${list.length} published`} actions={<Btn onClick={() => open(newest.month)}>Open {monthName(newest.month)}</Btn>} />
       <Kpis>
-        <Kpi title="Last net pay" value={rupees(newest.net)} valueTone="ok" valueSize="var(--t-h1)" detail={monthName(newest.month)} hint="Open that payslip" onClick={() => open(newest.month)} />
-        <Kpi title="Gross that month" value={rupees(newest.gross)} valueSize="var(--t-h1)" detail="before deductions" hint="Open that payslip" onClick={() => open(newest.month)} />
+        <Kpi title="Last net pay" value={rupees(newest.net)} valueTone="ok" valueSize="var(--text-page)" detail={monthName(newest.month)} hint="Open that payslip" onClick={() => open(newest.month)} />
+        <Kpi title="Gross that month" value={rupees(newest.gross)} valueSize="var(--text-page)" detail="before deductions" hint="Open that payslip" onClick={() => open(newest.month)} />
         {ytd ? (
           <>
-            <Kpi title="Deducted this year" value={rupees(ytd.deductions)} valueTone="warn" valueSize="var(--t-h1)" detail={`of which ${rupees(ytd.tds)} tax`} />
-            <Kpi title="Received this year" value={rupees(ytd.net)} valueSize="var(--t-h1)" detail={`${ytd.months} month${ytd.months === 1 ? '' : 's'} so far`} />
+            <Kpi title="Deducted this year" value={rupees(ytd.deductions)} valueTone="warn" valueSize="var(--text-page)" detail={`of which ${rupees(ytd.tds)} tax`} />
+            <Kpi title="Received this year" value={rupees(ytd.net)} valueSize="var(--text-page)" detail={`${ytd.months} month${ytd.months === 1 ? '' : 's'} so far`} />
           </>
         ) : null}
       </Kpis>

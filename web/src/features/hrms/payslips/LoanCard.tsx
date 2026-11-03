@@ -25,17 +25,17 @@ export function LoanCard({ personId }: { personId: string }) {
           const next = scheduleFor(loan, payments).find((r) => r.status === 'due')
           return (
             <div key={loan.id}>
-              <Inline align={false} justify="space-between" className="text-body">
+              <Inline align={false} justify="space-between" className="text-sm">
                 <b>{labelOf(LNKIND, loan.kind)[0]}</b>
                 <span className="font-mono tabular-nums">{inr(loan.amt)}</span>
               </Inline>
               <Meter value={loan.paid} max={loan.amt} />
-              <Inline className="tf-muted text-small mt-1.5" align={false} justify="space-between">
+              <Inline className="tf-muted text-13 mt-1.5" align={false} justify="space-between">
                 <span>Recovered {inr(loan.paid)}</span>
                 <span>Balance {inr(bal)}</span>
               </Inline>
               <Inline justify="space-between" className="mt-2.5">
-                <span className="tf-muted text-small">
+                <span className="tf-muted text-13">
                   {loan.st === 'paused'
                     ? 'Paused'
                     : next

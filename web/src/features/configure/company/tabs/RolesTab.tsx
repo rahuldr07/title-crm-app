@@ -140,7 +140,7 @@ export function RolesTab({
                     {r.n}
                   </CellButton>
                   <div
-                    className="text-label font-normal normal-case tracking-[0] text-eyebrow"
+                    className="text-xs font-normal normal-case tracking-normal"
                   >
                     {holders(r.id).length}
                   </div>
@@ -150,15 +150,15 @@ export function RolesTab({
           </thead>
           <tbody>
             {PERMS.map((p) => (
-              <tr key={p.k} style={p.never ? { background: 'var(--flag)' } : undefined}>
+              <tr key={p.k} className={p.never ? 'is-flagged' : undefined}>
                 <td>
                   {p.n}
                   {p.never ? (
-                    <div className="text-label">
+                    <div className="text-13">
                       No role can hold this. A blocking rule is not configurable away.
                     </div>
                   ) : p.sys ? null : (
-                    <div className="text-label">
+                    <div className="text-13">
                       Added here — a label, not yet wired to anything
                     </div>
                   )}
@@ -166,7 +166,7 @@ export function RolesTab({
                 {ROLELIST.map((r) => (
                   <td
                     key={r.id}
-                    className={cx(r.p.includes(p.k) ? 'text-ok' : '', 'text-center')}
+                    className={cx(r.p.includes(p.k) ? 'text-success-strong' : '', 'text-center')}
                   >
                     <span aria-hidden="true">{r.p.includes(p.k) ? '✓' : '·'}</span>
                     <span className="sr-only">{r.p.includes(p.k) ? 'holds it' : 'does not hold it'}</span>
@@ -175,7 +175,7 @@ export function RolesTab({
               </tr>
             ))}
             <tr>
-              <td className="text-label">
+              <td className="text-13">
                 —
               </td>
               {ROLELIST.map((r) => (
@@ -184,7 +184,7 @@ export function RolesTab({
                     Edit
                   </Btn>
                   {r.lock ? (
-                    <div className="text-label text-eyebrow mt-1">
+                    <div className="mt-1 text-xs">
                       cannot be deleted
                     </div>
                   ) : null}

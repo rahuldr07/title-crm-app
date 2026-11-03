@@ -215,7 +215,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           </Field>
           <Field label="Due" as="text">
             <ReadOnly>
-              <span className={cx('font-mono tabular-nums', o.due < now() && 'text-bad')}>
+              <span className={cx('font-mono tabular-nums', o.due < now() && 'text-destructive-strong')}>
                 {fmtDT(o.due)} {TZ}
               </span>
             </ReadOnly>
@@ -231,7 +231,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
         {o.flag ? (
           <Banner tone="warning" title="Clock paused" margin="14px 0 0">
             {o.flag}
-            <div className="mt-1 text-small">Time waiting on the client is not counted against the SLA.</div>
+            <div className="mt-1 text-13">Time waiting on the client is not counted against the SLA.</div>
           </Banner>
         ) : null}
       </Card>
@@ -246,10 +246,10 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             {srv.stages.map((r) => (
               <ListItem
                 key={r.stage}
-                icon={<span className={cx(r.status === 'finished' && 'text-ok', 'text-lead')}>{r.status === 'finished' ? '✓' : '○'}</span>}
+                icon={<span className={cx(r.status === 'finished' && 'text-success-strong', 'text-base')}>{r.status === 'finished' ? '✓' : '○'}</span>}
                 title={stageName(r.name)}
                 detail={r.status === 'finished' ? 'done' : r.checkpoint ? <>by {fmtDT(r.checkpoint)} <Zone z="ET" /></> : 'no checkpoint'}
-                right={<span className="font-mono tabular-nums text-label">{STAGE_STATE[r.status]}</span>}
+                right={<span className="font-mono tabular-nums text-13">{STAGE_STATE[r.status]}</span>}
               />
             ))}
           </List>
@@ -272,7 +272,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             The stages still to run need <b>{hh(plan.needs)}</b> of work and only{' '}
             <b>{plan.remaining > 0 ? hh(plan.remaining) : 'no time'}</b> remains — short by{' '}
             <b>{hh(plan.short)}</b>.
-            <div className="mt-1 text-small">
+            <div className="mt-1 text-13">
               Tell the client now, or move it to someone who can compress the remaining stages.
               Waiting does not make this better.
             </div>
@@ -294,7 +294,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             <ListItem
               key={r.stage}
               icon={
-                <span className={cx(r.done ? 'text-ok' : r.behind ? 'text-bad' : r.current ? 'text-warn' : '', 'text-lead')}>
+                <span className={cx(r.done ? 'text-success-strong' : r.behind ? 'text-destructive-strong' : r.current ? 'text-warning-strong' : '', 'text-base')}>
                   {r.done ? '✓' : r.behind ? '⚑' : r.current ? '◷' : '○'}
                 </span>
               }
@@ -309,17 +309,17 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
                       : <>by {fmtDT(r.at)} <Zone z="ET" /></>
               }
               right={
-                <span className="font-mono tabular-nums text-label">
+                <span className="font-mono tabular-nums text-13">
                   {r.pct}% · {hh(r.hours)}
                 </span>
               }
             />
           ))}
           <ListItem
-            icon={<span className="text-lead">◔</span>}
+            icon={<span className="text-base">◔</span>}
             title="Buffer"
             detail={<>{hh((plan.slaH * plan.buffer) / 100)} of slack before the client deadline at {fmtDT(o.due)} <Zone z="ET" /></>}
-            right={<span className="font-mono tabular-nums text-label">{plan.buffer}%</span>}
+            right={<span className="font-mono tabular-nums text-13">{plan.buffer}%</span>}
           />
         </List>
 

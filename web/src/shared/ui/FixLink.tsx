@@ -51,13 +51,13 @@ export function FixLink({
       <FormAlert alert={alert} bottom={14} />
       <Fields>
         <Field label="Address" wide name="url">
-          <Input field mono id="lk-u" placeholder="no link on file" autoComplete="off" style={{ fontSize: 'var(--t-small)' }} />
+          <Input field mono id="lk-u" placeholder="no link on file" autoComplete="off" style={{ fontSize: 'var(--text-13)' }} />
         </Field>
       </Fields>
 
       {l.at ? (
         <Banner tone={failing ? 'danger' : 'success'} style={{ marginTop: 14 }}>
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span style={{ fontSize: 'var(--text-13)' }}>
             {LSTATE[l.s][0]}, checked {fmtDT(l.at)} {TZ}
             {l.ms !== undefined ? ` in ${l.ms} ms` : ''}
             {l.err ? `. ${l.err}` : ''}
@@ -69,10 +69,10 @@ export function FixLink({
         <Banner
           tone="danger"
          
-          title={<span style={{ fontSize: 'var(--t-small)' }}>{LSTATE[l.s][0]}{l.err ? ` — ${l.err}` : ''}</span>}
+          title={<span style={{ fontSize: 'var(--text-13)' }}>{LSTATE[l.s][0]}{l.err ? ` — ${l.err}` : ''}</span>}
           style={{ marginTop: 14 }}
         >
-          <span style={{ fontSize: 'var(--t-small)' }}>
+          <span style={{ fontSize: 'var(--text-13)' }}>
             First seen {l.since ? daysSince(l.since) : '—'} days ago. Searchers working {county.n} have
             been without it since.
           </span>
@@ -80,7 +80,7 @@ export function FixLink({
       ) : null}
 
       <Banner tone="info" style={{ marginTop: 14 }}>
-        <span style={{ fontSize: 'var(--t-small)' }}>
+        <span style={{ fontSize: 'var(--text-13)' }}>
           Checked every {check.every} {check.every === 1 ? 'day' : 'days'}. Last run {last ?? 'never'},
           next {fmtDate(nextLinkCheck())}.
         </span>

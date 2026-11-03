@@ -13,10 +13,10 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
         <div
           key={`${c.n}-${c.e}-${i}`}
           className="py-3 px-0"
-          style={{ borderTop: i ? '1px solid var(--hair)' : undefined }}
+          style={{ borderTop: i ? '1px solid var(--border)' : undefined }}
         >
           <Inline gap={8}>
-            <b className="text-body">{c.n}</b>
+            <b className="text-sm">{c.n}</b>
             {c.main ? <Chip kind="b">Main</Chip> : null}
             <Btn
               variant="outline"
@@ -27,16 +27,16 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
               Edit
             </Btn>
           </Inline>
-          <div className="text-small text-muted-foreground mt-1">
+          <div className="text-13 text-muted-foreground mt-1">
             {c.role}
           </div>
           {c.e ? (
-            <div className="text-small mt-1">
+            <div className="text-13 mt-1">
               <MailLink address={c.e} />
             </div>
           ) : null}
           {c.p ? (
-            <div className="font-mono tabular-nums text-label text-muted-foreground mt-0.5">
+            <div className="font-mono tabular-nums text-13 text-muted-foreground mt-0.5">
               {c.p}
             </div>
           ) : null}

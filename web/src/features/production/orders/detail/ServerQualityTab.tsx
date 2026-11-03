@@ -161,12 +161,12 @@ export function ServerQualityTab({ srv, order }: { srv: ServerOrder; order: stri
       <Banner tone={ratings.data && !unrated.length ? 'success' : 'warning'} title={ratings.data && !unrated.length ? 'Rated — both worked stages scored' : 'Search and Typing are scored by whoever checks them'}>
         Each worked stage is scored 1 to 5 on accuracy, completeness and formatting, by someone other than the person who did it, while its QC stage is open.{' '}
         {settings.required ? 'This company asks for a rating before an order is Sent.' : settings.required === false ? 'Ratings are not required before sending.' : ''}
-        <div className="mt-1 text-small">
+        <div className="mt-1 text-13">
           Scale: {QC_SCALE.map(([n, label]) => `${n} ${label}`).join(' · ')}. <b>1 is the worst outcome, 5 the best.</b> {defectLine(settings.defectAt)}
         </div>
       </Banner>
       <Card>
-        <CardHead title="Rate the people on this order" actions={<span className="tf-muted text-small">{RATED_STAGES.length} rated stages</span>} />
+        <CardHead title="Rate the people on this order" actions={<span className="tf-muted text-13">{RATED_STAGES.length} rated stages</span>} />
         {ratings.isError ? (
           <Banner tone="danger" margin="12px">
             The ratings could not be read from the server. Reload to try again.

@@ -77,11 +77,11 @@ export function EntryForm({
         </Field>
       </Fields>
 
-      <div className="mt-1.5 rounded-md bg-tint px-3.5 py-3">
+      <div className="mt-1.5 rounded-md bg-muted px-3.5 py-3">
         <b className="font-mono tabular-nums">
           {inr(balance)} {kind === 'credit' ? '+' : '−'} {inr(amt)} = {inr(after)}
         </b>
-        <div className="tf-muted text-small">
+        <div className="tf-muted text-13">
           The balance after this entry. Worked out here so it is never carried in anyone’s head.
         </div>
       </div>

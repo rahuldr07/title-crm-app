@@ -22,7 +22,7 @@ import { cx } from '@/shared/ui/style'
 
 const NO_LINK: CountyLink = { u: '', s: 'none' }
 
-const toneOf = (state: string): string => (state === 'none' || state === 'unchecked' ? 'text-warn' : 'text-bad')
+const toneOf = (state: string): string => (state === 'none' || state === 'unchecked' ? 'text-warning-strong' : 'text-destructive-strong')
 
 function AsideLabel({ children }: { children: string }) {
   return (
@@ -78,10 +78,10 @@ export function NewOrderAside({
     <aside>
       <Card padded className="sticky top-19">
         <Label>Due</Label>
-        <div className="font-mono tabular-nums text-h3 font-semibold">
+        <div className="font-mono tabular-nums text-lg font-semibold">
           {fmtDT(shownDue)} <Zone z="ET" />
         </div>
-        <div className="tf-muted font-mono tabular-nums text-label mt-1">
+        <div className="tf-muted font-mono tabular-nums text-13 mt-1">
           {live ? live.dueIst : fmtDT(toIst(due.at))} <Zone z="IST" />
         </div>
         {live ? (
@@ -105,7 +105,7 @@ export function NewOrderAside({
           </Note>
         ) : null}
         {server && liveState === 'failed' ? (
-          <p className="text-bad text-label mt-1.5" role="status">
+          <p className="text-destructive-strong text-13 mt-1.5" role="status">
             {liveError ?? 'The server could not preview this order.'}
           </p>
         ) : null}
@@ -119,17 +119,17 @@ export function NewOrderAside({
               </Chip>
             </Inline>
             {live.county.links.length === 0 ? (
-              <p className="text-warn text-label mt-1.5">No links on file for this county.</p>
+              <p className="text-warning-strong text-13 mt-1.5">No links on file for this county.</p>
             ) : null}
             {live.county.links.map((l) =>
               l.status === 'ok' ? null : (
-                <p key={l.kind} className={cx(toneOf(l.status), 'text-label mt-1.5')}>
+                <p key={l.kind} className={cx(toneOf(l.status), 'text-13 mt-1.5')}>
                   {l.kind}: {LSTATE[l.status][0].toLowerCase()}
                 </p>
               ),
             )}
             {live.county.healthy ? (
-              <p className="text-ok text-label mt-1.5">All {live.county.links.length} links working.</p>
+              <p className="text-success-strong text-13 mt-1.5">All {live.county.links.length} links working.</p>
             ) : (
               <Btn variant="outline" size="sm" className="mt-2" onClick={() => navigate({ to: '/linkcheck' })}>
                 Link monitor
@@ -153,7 +153,7 @@ export function NewOrderAside({
               return (
                 <p
                   key={t.k}
-                  className={cx(toneOf(l.s), 'text-label mt-1.5')}
+                  className={cx(toneOf(l.s), 'text-13 mt-1.5')}
                 >
                   {t.n}: {LSTATE[l.s][0].toLowerCase()}
                   {l.err ? ` — ${l.err}` : ''}
@@ -161,7 +161,7 @@ export function NewOrderAside({
               )
             })}
             {linkTypes.every((t) => (county.links[t.k] ?? NO_LINK).s === 'ok') ? (
-              <p className="text-ok text-label mt-1.5">
+              <p className="text-success-strong text-13 mt-1.5">
                 All four links working.
               </p>
             ) : (
@@ -200,13 +200,13 @@ export function NewOrderAside({
           live ? (
             <>
               {live.who.map((w) => (
-                <Inline key={w.stage} gap={8} className="py-1 px-0 text-small">
+                <Inline key={w.stage} gap={8} className="py-1 px-0 text-13">
                   <span className="tf-muted w-20.5 flex-none">{w.stage}</span>
-                  {w.name ? <span>{w.name}</span> : <span className="text-bad">— {w.why ?? 'nobody can take it'}</span>}
+                  {w.name ? <span>{w.name}</span> : <span className="text-destructive-strong">— {w.why ?? 'nobody can take it'}</span>}
                 </Inline>
               ))}
               {live.unplaced ? (
-                <p className="text-warn text-label mt-2">
+                <p className="text-warning-strong text-13 mt-2">
                   {live.unplaced} stage{live.unplaced === 1 ? '' : 's'} would land in the exception queue.
                 </p>
               ) : (
@@ -226,7 +226,7 @@ export function NewOrderAside({
               const a = preview[s]
               const who = a?.who
               return (
-                <Inline key={s} gap={8} className="py-1 px-0 text-small">
+                <Inline key={s} gap={8} className="py-1 px-0 text-13">
                   <span className="tf-muted w-20.5 flex-none">
                     {stageName(s)}
                   </span>
@@ -236,13 +236,13 @@ export function NewOrderAside({
                       <LinkButton onClick={() => openPerson(who)}>{whoName(who)}</LinkButton>
                     </>
                   ) : (
-                    <span className="text-bad">— {a?.err}</span>
+                    <span className="text-destructive-strong">— {a?.err}</span>
                   )}
                 </Inline>
               )
             })}
             {unplaced ? (
-              <p className="text-warn text-label mt-2">
+              <p className="text-warning-strong text-13 mt-2">
                 {unplaced} stage{unplaced === 1 ? '' : 's'} would land in the exception queue.
               </p>
             ) : (
@@ -257,7 +257,7 @@ export function NewOrderAside({
           <>
             <AsideLabel>Price</AsideLabel>
             {live && live.lines.length ? (
-              <dl className="tf-kv text-small">
+              <dl className="tf-kv text-13">
                 {live.lines.map((l) => (
                   <Fragment key={l.label}>
                     <dt className={l.label === 'Total' ? 'font-semibold' : undefined}>{l.label}</dt>
@@ -278,7 +278,7 @@ export function NewOrderAside({
         {pricing && !server ? (
           <>
             <AsideLabel>Price</AsideLabel>
-            <dl className="tf-kv text-small">
+            <dl className="tf-kv text-13">
               <dt>{productId}</dt>
               <dd className="font-mono tabular-nums">{money(productFee)}</dd>
               {tier.up ? (

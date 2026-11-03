@@ -18,10 +18,11 @@ import {
 } from './chats'
 import type { Person, Update } from '@/data/types'
 import { Note } from '@/shared/ui/Layout'
+import { cn } from '@/shared/lib/cn'
 
 function UnreadDot({ n }: { n: number }) {
   return n ? (
-    <span className="bdg chat-unread" aria-label={`${n} unread`}>
+    <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1.5 text-2xs font-bold text-destructive-foreground" aria-label={`${n} unread`}>
       {n}
     </span>
   ) : null
@@ -63,8 +64,8 @@ export function NeedsYou({ me }: { me: Person }) {
                   <Avatar name={whoName(c.other)} />
                 </span>
                 <span>
-                  <b className="text-body">{whoName(c.other)}</b>
-                  <small className="chat-last">
+                  <b className="text-sm">{whoName(c.other)}</b>
+                  <small className="truncate">
                     {c.last.from === me.id ? 'You: ' : ''}
                     {c.last.b}
                   </small>
@@ -93,13 +94,13 @@ export function NeedsYou({ me }: { me: Person }) {
                 <Chip kind={UPDKIND[u.kind] ?? 'n'}>{u.kind}</Chip>
               </span>
               <span>
-                <b className="text-body">{whoName(u.who)}</b>
+                <b className="text-sm">{whoName(u.who)}</b>
                 <small>{u.b}</small>
                 <small>{fmtDate(u.d)}</small>
               </span>
               <span className="flex items-center gap-2">
                 <UnreadDot n={unreadFrom(chats, me.id, u.who)} />
-                <span className="chat-go">Chat →</span>
+                <span className="text-13 font-semibold whitespace-nowrap text-primary">Chat →</span>
               </span>
             </Press>
           ))}
@@ -143,38 +144,38 @@ function Chat({
 
   return (
     <>
-      <div className="chat-head">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-border pb-3">
         <Btn variant="outline" size="sm" onClick={onBack}>
           ← Back
         </Btn>
         <Avatar name={person?.n ?? null} />
         <span className="min-w-0">
-          <b className="text-body">{person?.n ?? 'Unknown person'}</b>
-          <div className="chat-sub">{person?.dep.map(stageName).join(', ') || 'No department'}</div>
+          <b className="text-sm">{person?.n ?? 'Unknown person'}</b>
+          <div className="mt-0.5 text-13">{person?.dep.map(stageName).join(', ') || 'No department'}</div>
         </span>
       </div>
 
-      <div ref={log} className="chat-thread" role="log" aria-live="polite" aria-label={`Chat with ${first}`}>
+      <div ref={log} className="flex max-h-[min(46vh,380px)] min-h-40 flex-col gap-2 overflow-y-auto p-0.5 pb-2" role="log" aria-live="polite" aria-label={`Chat with ${first}`}>
         {context.map((u) => (
-          <div key={u.id} className="chat-context">
+          <div key={u.id} className="mb-1 flex items-start gap-2 rounded-md border border-dashed border-border bg-muted px-3 py-2.5 text-13">
             <Chip kind={UPDKIND[u.kind] ?? 'n'}>{u.kind}</Chip>
             <span>{u.b}</span>
           </div>
         ))}
         {thread.length ? (
           thread.map((m) => (
-            <div key={m.seq} className={`chat-msg ${m.from === me.id ? 'me' : 'them'}`}>
+            <div key={m.seq} className={cn('max-w-[80%] rounded-lg px-3 py-2 text-sm leading-[1.45] whitespace-pre-wrap wrap-anywhere', m.from === me.id ? 'self-end rounded-br-sm bg-tone-brand-soft' : 'self-start rounded-bl-sm border border-border bg-muted')}>
               {m.b}
             </div>
           ))
         ) : (
-          <p className="chat-empty">No messages yet. Say hello to {first}.</p>
+          <p className="my-auto text-center text-13">No messages yet. Say hello to {first}.</p>
         )}
       </div>
 
-      <div className="chat-compose">
+      <div className="mt-2.5 flex items-end gap-2 border-t border-border pt-3">
         <Textarea
-          className="resize-none"
+          className="resize-none text-sm"
           rows={2}
           label={`Message ${first}`}
           placeholder={`Message ${first}`}

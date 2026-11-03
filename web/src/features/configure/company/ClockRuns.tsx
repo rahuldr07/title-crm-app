@@ -164,7 +164,7 @@ export function ClockRuns() {
                           void save({ business_start: e.target.value })
                         }
                       />
-                      <span className="text-small">to</span>
+                      <span className="text-13">to</span>
                       <Input
                         field
                         type="time"
@@ -231,7 +231,7 @@ export function ClockRuns() {
                         void save({ buffer_bps: toBps(n) });
                     }}
                   />
-                  <span className="text-small">%</span>
+                  <span className="text-13">%</span>
                 </Inline>
               </Field>
               <Field
@@ -258,7 +258,7 @@ export function ClockRuns() {
                         void save({ at_risk_bps: toBps(n) });
                     }}
                   />
-                  <span className="text-small">%</span>
+                  <span className="text-13">%</span>
                 </Inline>
               </Field>
             </fieldset>
@@ -305,7 +305,7 @@ export function ClockRuns() {
             A paused order still shows on the board — it just stops burning the
             promise.{" "}
             {paused === 0 && !pauseUnreadable ? (
-              <b className="text-warn">
+              <b className="text-warning-strong">
                 Nothing is paused, so time spent waiting on the client counts
                 against you.
               </b>
@@ -325,7 +325,7 @@ export function ClockRuns() {
             ["Age in stage", `So an order sitting 11 hours in ${stageName("Doc Req")} is visible before it is late`],
             ["On-time reporting that means something", "Measured against a promise, not a feeling"],
           ].map(([t, d]) => (
-            <ListItem key={t} icon={<span className="text-ok">✓</span>} title={t} detail={d} />
+            <ListItem key={t} icon={<span className="text-success-strong">✓</span>} title={t} detail={d} />
           ))}
         </List>
       </Card>

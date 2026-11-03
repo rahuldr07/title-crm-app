@@ -167,7 +167,7 @@ export function StageBudgets() {
                   value={sh[st] ?? 0}
                   onChange={(e) => setStage(st, e.target.value)}
                 />
-                <span className="text-label">
+                <span className="text-13">
                   %
                 </span>
               </div>
@@ -197,7 +197,7 @@ export function StageBudgets() {
               <Btn variant="outline" size="sm" onClick={() => setDraft(({ [pr]: _gone, ...rest }) => rest)}>
                 Discard
               </Btn>
-              <span className="text-label self-center">
+              <span className="text-13 self-center">
                 {ok ? 'Unsaved change' : 'The server only saves a split that adds up to 100%'}
               </span>
             </Inline>
@@ -226,7 +226,7 @@ export function StageBudgets() {
                 key={`buf-${budget.buffer}`}
                 onBlur={(e) => (live ? void saveBuffer(e.target.value) : refuse(setBuffer(me, e.target.value)))}
               />
-              <span className="text-small">
+              <span className="text-13">
                 % · on a 24h order that is {hh((24 * budget.buffer) / 100)} of slack before the
                 client is let down
               </span>
@@ -264,7 +264,7 @@ export function StageBudgets() {
               >
                 Remove this override
               </Btn>
-              <span className="text-label self-center">
+              <span className="text-13 self-center">
                 {pr} orders would fall back to the default split
               </span>
             </Inline>
@@ -298,7 +298,7 @@ export function StageBudgets() {
               <tr>
                 <td>Buffer</td>
                 <td className="text-right font-mono tabular-nums">{hh((24 * budget.buffer) / 100)}</td>
-                <td className="bg-brandsoft text-right font-semibold text-brand">24h</td>
+                <td className="bg-tone-brand-soft text-right font-semibold text-primary">24h</td>
               </tr>
             </tbody>
           </MatrixTable>
@@ -325,7 +325,7 @@ export function StageBudgets() {
                     <td>
                       <b>{H}h</b>
                       {H === 4 ? (
-                        <span className="text-eyebrow">
+                        <span className="text-xs">
                           {' '}
                           rush
                         </span>
@@ -371,7 +371,7 @@ export function StageBudgets() {
             { v: stageName(stage ?? '—') },
             {
               raw: (
-                <div className={`${p.doomed ? 'text-bad' : 'text-warn'} text-small`}>
+                <div className={`${p.doomed ? 'text-destructive-strong' : 'text-warning-strong'} text-13`}>
                   {p.doomed
                     ? `The stages still to run need ${hh(p.needs)} and only ${
                         p.remaining > 0 ? hh(p.remaining) : '0h'

@@ -33,7 +33,7 @@ export function LineChart({
         accessibilityLayer
         margin={{ top: 14, right: 16, bottom: 0, left: 0 }}
       >
-        <CartesianGrid vertical={false} stroke="var(--hair)" />
+        <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis
           dataKey="tick"
           height={56}
@@ -54,7 +54,7 @@ export function LineChart({
           label={{ value: yLabel, angle: -90, position: 'insideLeft', offset: 9, textAnchor: 'middle' }}
         />
         <Tooltip
-          cursor={{ stroke: 'var(--hair)' }}
+          cursor={{ stroke: 'var(--border)' }}
           content={
             <ChartTooltipContent
               labelFormatter={(_, payload) => pointOf(payload[0])?.heading}
@@ -65,10 +65,10 @@ export function LineChart({
         <Line
           dataKey="value"
           name={yLabel}
-          stroke="var(--brand2)"
+          stroke="var(--primary-hover)"
           strokeWidth={2}
-          dot={{ r: 4, fill: 'var(--brand2)', strokeWidth: 0 }}
-          activeDot={{ r: 5, fill: 'var(--brand2)', strokeWidth: 0 }}
+          dot={{ r: 4, fill: 'var(--primary-hover)', strokeWidth: 0 }}
+          activeDot={{ r: 5, fill: 'var(--primary-hover)', strokeWidth: 0 }}
         />
       </Lines>
     </ChartContainer>

@@ -36,7 +36,7 @@ export interface LeadPill {
   urgent?: boolean
 }
 
-const TONE = { warn: 'text-warn', bad: 'text-bad' } as const
+const TONE = { warn: 'text-warning-strong', bad: 'text-destructive-strong' } as const
 
 function Board({ rows, stages, priced }: { rows: LeadRow[]; stages: readonly (readonly [string, string])[]; priced: boolean }) {
   return (
@@ -45,7 +45,7 @@ function Board({ rows, stages, priced }: { rows: LeadRow[]; stages: readonly (re
         const mine = rows.filter((r) => r.stage === key)
         return (
           <section className="tf-board__col" key={key} aria-label={`${label}, ${mine.length}`}>
-            <h2 className="tf-board__head text-small">
+            <h2 className="tf-board__head text-13">
               {label}
               <span className="font-mono tabular-nums">{mine.length}</span>
             </h2>
@@ -64,7 +64,7 @@ function Board({ rows, stages, priced }: { rows: LeadRow[]; stages: readonly (re
                 ) : null}
               </article>
             ))}
-            {mine.length ? null : <span className="text-muted-foreground text-small">None</span>}
+            {mine.length ? null : <span className="text-muted-foreground text-13">None</span>}
           </section>
         )
       })}

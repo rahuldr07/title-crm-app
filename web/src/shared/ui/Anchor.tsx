@@ -13,7 +13,7 @@ export function Anchor({ href, children, ...rest }: AnchorProps) {
 
 export function MailLink({ address }: { address: string }) {
   return (
-    <a className="br" href={`mailto:${address}`}>
+    <a className="text-primary" href={`mailto:${address}`}>
       {address}
     </a>
   )

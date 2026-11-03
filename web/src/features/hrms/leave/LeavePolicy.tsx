@@ -38,10 +38,10 @@ const OPTION: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 10,
-  fontSize: 'var(--t-body)',
+  fontSize: 'var(--text-sm)',
   padding: '11px 13px',
-  border: '1px solid var(--hair)',
-  borderRadius: 'var(--r-md)',
+  border: '1px solid var(--border)',
+  borderRadius: 'var(--radius-md)',
   marginTop: 12,
 }
 
@@ -191,7 +191,7 @@ export function LeavePolicy() {
             label={
               <span>
                 <b>Allow half days</b>
-                <div className="tf-muted text-small">Without them people take a whole day they did not need.</div>
+                <div className="tf-muted text-13">Without them people take a whole day they did not need.</div>
               </span>
             }
           >
@@ -219,18 +219,18 @@ export function LeavePolicy() {
                   label={
                     <span>
                       <b>{v[0]}</b>
-                      <div className="tf-muted text-small">{v[1]}</div>
+                      <div className="tf-muted text-13">{v[1]}</div>
                     </span>
                   }
                   style={{
                     display: 'flex',
                     alignItems: 'flex-start',
                     gap: 10,
-                    fontSize: 'var(--t-body)',
+                    fontSize: 'var(--text-sm)',
                     padding: '11px 13px',
-                    border: `1px solid ${on ? 'var(--brand)' : 'var(--hair)'}`,
-                    borderRadius: 'var(--r-md)',
-                    background: on ? 'var(--brandsoft)' : 'var(--card)',
+                    border: `1px solid ${on ? 'var(--primary)' : 'var(--border)'}`,
+                    borderRadius: 'var(--radius-md)',
+                    background: on ? 'var(--tone-brand-soft)' : 'var(--card)',
                   }}
                 >
                   <Radio
@@ -320,11 +320,11 @@ export function LeavePolicy() {
             label={
               <span>
                 <b>Overtime must be approved before it is paid</b>
-                <div className="tf-muted text-small">
+                <div className="tf-muted text-13">
                   {time.otNeedsApproval ? (
                     'A claim waits for a decision and reaches the payslip only once approved.'
                   ) : (
-                    <span className="text-warn">
+                    <span className="text-warning-strong">
                       Off — every claim is paid as submitted. That is a lot of trust to put in a form.
                     </span>
                   )}

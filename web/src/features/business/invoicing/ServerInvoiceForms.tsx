@@ -70,7 +70,7 @@ export function IssueForm({ invoice, onCancel, onDone }: { invoice: WireInvoice;
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
       <Fault text={fault} />
-      <Note plain size="body">
+      <Note size="body">
         {invoice.client_name} · {usd(invoice.total)} · {invoice.line_count} line{invoice.line_count === 1 ? '' : 's'}. Issuing gives it a number and fixes the client’s details on it.
       </Note>
       <Fields>
@@ -130,7 +130,7 @@ export function PayForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; o
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
       <Fault text={fault} />
-      <Note plain size="body">
+      <Note size="body">
         {invoice.client_name} owes {usd(invoice.outstanding)} on {invoiceName(invoice)}.
       </Note>
       <Fields>
@@ -168,7 +168,7 @@ export function CreditForm({ invoice, onCancel, onDone }: { invoice: WireInvoice
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
       <Fault text={fault} />
-      <Note plain size="body">
+      <Note size="body">
         {usd(invoice.outstanding)} is outstanding on {invoiceName(invoice)}. A credit note lowers it; leave the amount empty to credit all of it.
       </Note>
       <Fields>

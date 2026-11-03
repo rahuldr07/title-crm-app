@@ -98,7 +98,7 @@ function WinModal({ lead, onClose }: { lead: WireLeadDetail; onClose: (message: 
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
       <Fault text={fault} />
-      <p className="m-0 mb-3 text-body">Winning {lead.company_name} creates the client below. The lead is closed and keeps its history.</p>
+      <p className="m-0 mb-3 text-sm">Winning {lead.company_name} creates the client below. The lead is closed and keeps its history.</p>
       <Fields>
         <Field label="Client code" hint="2 to 8 capital letters or digits, what staff type.">
           <Input label="Client code" mono value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
@@ -279,7 +279,7 @@ export function ServerLeadDetail() {
             <CardHead
               title="Activity"
               actions={
-                <span className="text-small text-muted-foreground">
+                <span className="text-13 text-muted-foreground">
                   {lead.activities.length} · last {idleText(lead.days_idle)}
                 </span>
               }
@@ -293,7 +293,7 @@ export function ServerLeadDetail() {
                 <Btn size="sm" {...blockedBy(refused, !text.trim() && 'Write a note first.')} busy={busy} onClick={() => void addNote()}>
                   Add
                 </Btn>
-                <span className="text-label text-muted-foreground ml-auto">Adding resets the quiet clock</span>
+                <span className="text-13 text-muted-foreground ml-auto">Adding resets the quiet clock</span>
               </Inline>
             </CardBody>
             <CardBody>
@@ -316,17 +316,17 @@ export function ServerLeadDetail() {
           <Card padded>
             <Label>Contacts</Label>
             {lead.contacts.map((c, i) => (
-              <div key={c.id} className="py-3 px-0" style={{ borderTop: i ? '1px solid var(--hair)' : undefined }}>
+              <div key={c.id} className="py-3 px-0" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
                 <Inline gap={8}>
-                  <b className="text-body">{contactName(c)}</b>
+                  <b className="text-sm">{contactName(c)}</b>
                   {c.is_main ? <Chip kind="b">Main</Chip> : null}
                   <Btn variant="outline" size="sm" className="ml-auto py-1 px-2" {...blockedBy(refused)} onClick={() => modal('Edit contact', <ContactModal lead={lead.id} existing={c} onClose={done} />)}>
                     Edit
                   </Btn>
                 </Inline>
-                {c.role ? <div className="text-small text-muted-foreground mt-1">{c.role}</div> : null}
-                {c.email ? <div className="text-small mt-1"><MailLink address={c.email} /></div> : null}
-                {c.phone ? <div className="font-mono tabular-nums text-label text-muted-foreground mt-0.5">{c.phone}</div> : null}
+                {c.role ? <div className="text-13 text-muted-foreground mt-1">{c.role}</div> : null}
+                {c.email ? <div className="text-13 mt-1"><MailLink address={c.email} /></div> : null}
+                {c.phone ? <div className="font-mono tabular-nums text-13 text-muted-foreground mt-0.5">{c.phone}</div> : null}
               </div>
             ))}
             <Btn variant="outline" size="sm" className="w-full mt-3" {...blockedBy(refused)} onClick={() => modal(`Add a contact at ${lead.company_name}`, <ContactModal lead={lead.id} existing={undefined} onClose={done} />)}>

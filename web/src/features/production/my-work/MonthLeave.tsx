@@ -58,7 +58,7 @@ export function LeaveCard({ me, server }: { me: Pick<Person, 'id'>; server: bool
           const b = balances[t.k]
           if (!b) return null
           return (
-            <BarGrid key={t.k} cols="110px 1fr 70px" gap={10} padding="6px 0" fontSize="var(--t-body)">
+            <BarGrid key={t.k} cols="110px 1fr 70px" gap={10} padding="6px 0" fontSize="var(--text-sm)">
               <span>
                 <Chip kind={t.c}>{t.n}</Chip>
               </span>

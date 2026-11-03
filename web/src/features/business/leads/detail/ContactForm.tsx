@@ -38,7 +38,7 @@ export function ContactForm({ id, initial, onSave }: { id: string; initial: Cont
       </Fields>
       <Field
         layout="wrap"
-        style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 'var(--t-body)', marginTop: 14 }}
+        style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 'var(--text-sm)', marginTop: 14 }}
         label={<>{' '}Main contact for this company</>}
       >
         <Checkbox field checked={main} onChange={(e) => form.setValue('main', e.target.checked, { shouldDirty: true })} />

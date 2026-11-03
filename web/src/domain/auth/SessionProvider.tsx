@@ -181,10 +181,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     document.body.classList.toggle('dark', theme === 'dark')
   }, [theme])
 
-  useEffect(() => {
-    document.body.classList.toggle('navopen', navOpen)
-  }, [navOpen])
-
   useLayoutEffect(() => {
     setServerAuthority(serverCaps ? person.id : null, serverCaps ?? null)
   }, [serverCaps, person.id])

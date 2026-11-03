@@ -28,7 +28,7 @@ function Steps({ stage }: { stage: Stage }) {
   return (
     <ol className="si-steps" aria-label={`Step ${at} of 2`}>
       {['Password', 'Verify'].map((name, i) => (
-        <li key={name} className={i + 1 < at ? 'done' : i + 1 === at ? 'now' : ''} aria-current={i + 1 === at ? 'step' : undefined}>
+        <li key={name} className={i + 1 < at ? 'is-done' : i + 1 === at ? 'is-now' : undefined} aria-current={i + 1 === at ? 'step' : undefined}>
           <span className="si-step-dot" aria-hidden="true">
             {i + 1 < at ? '✓' : i + 1}
           </span>

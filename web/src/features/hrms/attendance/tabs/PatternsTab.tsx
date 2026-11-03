@@ -30,7 +30,7 @@ export function PatternsTab({
         {flagged.map(({ p, a }) => (
           <ListItem
             key={p.id}
-            icon={<span className="text-warn text-lead">◷</span>}
+            icon={<span className="text-warning-strong text-base">◷</span>}
             title={
               <>
                 {p.n}{' '}

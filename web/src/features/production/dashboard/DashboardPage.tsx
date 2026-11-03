@@ -4,7 +4,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
-import { Row, Rows } from '@/shared/ui/DetailList'
+import { List, ListItem } from '@/shared/ui/List'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -32,7 +32,7 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { ServerDashboard } from './ServerDashboard'
 
-const clickToSee = <span className="text-label"> · click to see</span>
+const clickToSee = <span className="text-13"> · click to see</span>
 
 function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
   if (ot.pct === null) {
@@ -46,40 +46,40 @@ function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
   const gap = ot.pct - ONTIMETARGET
   return (
     <>
-      <Rows>
-        <Row
+      <List>
+        <ListItem
           title="Delivered inside the promise"
           detail="over the last thirty days"
-          right={<span className="font-mono tabular-nums text-ok">{ot.total - ot.late}</span>}
+          right={<span className="font-mono tabular-nums text-success-strong">{ot.total - ot.late}</span>}
         />
-        <Row
+        <ListItem
           title="Delivered late"
           detail="the client was owed an explanation for each"
-          right={<span className={`font-mono tabular-nums ${ot.late ? 'text-bad' : 'text-ok'}`}>{ot.late}</span>}
+          right={<span className={`font-mono tabular-nums ${ot.late ? 'text-destructive-strong' : 'text-success-strong'}`}>{ot.late}</span>}
         />
-        <Row
+        <ListItem
           title="Against a target of"
           detail={`${ONTIMETARGET}%`}
-          right={<span className={`font-mono tabular-nums ${gap < 0 ? 'text-bad' : 'text-ok'}`}>{gap.toFixed(1)} pts</span>}
+          right={<span className={`font-mono tabular-nums ${gap < 0 ? 'text-destructive-strong' : 'text-success-strong'}`}>{gap.toFixed(1)} pts</span>}
         />
-      </Rows>
+      </List>
       {ranked.length ? (
         <>
           <SectionHead>Where the time went</SectionHead>
-          <Rows>
+          <List>
             {ranked.map(([stage, n]) => (
-              <Row
+              <ListItem
                 key={stage}
                 title={stageName(stage)}
                 detail="the stage that took longest on a late order"
                 right={
-                  <span className={`font-mono tabular-nums ${n > ot.late / 3 ? 'text-bad' : ''}`}>
+                  <span className={`font-mono tabular-nums ${n > ot.late / 3 ? 'text-destructive-strong' : ''}`}>
                     {n} order{n === 1 ? '' : 's'}
                   </span>
                 }
               />
             ))}
-          </Rows>
+          </List>
         </>
       ) : null}
       <Note top={12}>

@@ -54,24 +54,24 @@ export function RangeBar({
               Custom
             </Pill>
             <>
-              <Field layout="bare" label="From" id={`${id}f`} className="gr" style={{ fontSize: 'var(--t-label)' }}>
+              <Field layout="bare" label="From" id={`${id}f`} className="text-13">
                 <DatePicker
                   bar
                   field
                   zone={zone}
-                  className="w-[150px]"
+                  className="w-45"
                   value={r.from}
                   min={lo}
                   max={hi}
                   onChange={(d) => isDate(d) && onChange(setRangeEnd(value, 'from', iso(d)))}
                 />
               </Field>
-              <Field layout="bare" label="to" id={`${id}t`} className="gr" style={{ fontSize: 'var(--t-label)' }}>
+              <Field layout="bare" label="to" id={`${id}t`} className="text-13">
                 <DatePicker
                   bar
                   field
                   zone={zone}
-                  className="w-[150px]"
+                  className="w-45"
                   value={r.to}
                   min={lo}
                   max={hi}

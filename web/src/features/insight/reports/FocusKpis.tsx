@@ -39,7 +39,7 @@ export function FocusKpis({
               <>
                 {c.detail}
                 {live ? (
-                  <span className={cx(on ? 'text-primary' : 'text-muted-foreground', 'text-eyebrow')}>
+                  <span className={cx(on ? 'text-primary' : 'text-muted-foreground', 'text-xs')}>
                     {' '}
                     · {on ? 'showing these' : 'click to see'}
                   </span>
@@ -65,6 +65,6 @@ export function FocusHead({
   return (
     <Banner tone="info" className="mt-3.5" title={<>{title}</>} action={<><Btn variant="outline" size="sm" onClick={onBack}>
           Back to the report
-        </Btn></>}>{children ? <div className="mt-1 text-small">{children}</div> : null}</Banner>
+        </Btn></>}>{children ? <div className="mt-1 text-13">{children}</div> : null}</Banner>
   )
 }

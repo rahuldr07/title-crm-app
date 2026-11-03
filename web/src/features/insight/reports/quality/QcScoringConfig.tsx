@@ -31,11 +31,11 @@ export function QcScoringConfig() {
         </Note>
         <div className="grid gap-2">
           {QC_SCALE.map(([score, label, kind]) => (
-            <Inline key={score} gap={12} className="py-2.5 px-3 border border-hair rounded-md bg-tint">
+            <Inline key={score} gap={12} className="py-2.5 px-3 border border-border rounded-md bg-muted">
               <Chip kind={kind}>
                 {score} · {label}
               </Chip>
-              <span className="text-muted-foreground text-small ml-auto">
+              <span className="text-muted-foreground text-13 ml-auto">
                 {score === 1 ? 'blocks delivery until resolved' : score <= 3 ? 'logged as a defect' : 'passes'}
               </span>
             </Inline>
@@ -50,11 +50,11 @@ export function QcScoringConfig() {
         </Note>
         <div className="grid gap-2">
           {QC_CRITERIA.map(([name, , question]) => (
-            <Inline key={name} align="flex-start" gap={12} className="py-3 px-3.5 border border-hair rounded-md">
-              <span className="text-ok">✓</span>
+            <Inline key={name} align="flex-start" gap={12} className="py-3 px-3.5 border border-border rounded-md">
+              <span className="text-success-strong">✓</span>
               <span>
                 <b>{name}</b>
-                <div className="text-small">
+                <div className="text-13">
                   {question}
                 </div>
               </span>
@@ -74,16 +74,16 @@ export function QcScoringConfig() {
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: 11,
-                fontSize: 'var(--t-body)',
+                fontSize: 'var(--text-sm)',
                 padding: '12px 14px',
-                border: '1px solid var(--hair)',
-                borderRadius: 'var(--r-md)',
-                background: r.on ? 'var(--tint)' : 'var(--card)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-md)',
+                background: r.on ? 'var(--muted)' : 'var(--card)',
               }}
               label={
                 <span>
                   <b>{r.n}</b>
-                  <div className="text-small">
+                  <div className="text-13">
                     {r.d}
                   </div>
                 </span>

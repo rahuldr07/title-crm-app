@@ -4,7 +4,8 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from './Avatar'
 import { Banner } from './Banner'
 import { Card, Label } from './Card'
-import { Rows } from './DetailList'
+import { List, ListItem } from './List'
+import { cn } from '@/shared/lib/cn'
 import {
   aboutOther,
   whenWord,
@@ -61,45 +62,26 @@ export function TeamWishes({
       <Label>{title}</Label>
 
       {celebrations.length ? (
-        <Rows bare>
+        <List bare>
           {[...today, ...soon].map((c) => (
-            <button
+            <ListItem
               key={`${c.person.id}-${c.kind}`}
-              type="button"
-              className="rw"
-              style={{ width: '100%', textAlign: 'left' }}
-              title={`Open ${c.person.n}`}
-              onClick={() =>
-                navigate({ to: '/staff/$personId', params: { personId: c.person.id } })
-              }
-            >
-              <span>
-                <Avatar name={c.person.n} />
-              </span>
-              <span>
-                <b style={{ fontSize: 'var(--t-body)' }}>
-                  {wishIcon(c)} {aboutOther(c)}
-                </b>
-                <div className="sd gr">
-                  {c.person.dep.map(stageName).join(', ') || 'No department'} · {fmtDate(c.at)}
-                </div>
-              </span>
-              <span>
-                <span className={c.inDays === 0 ? 'ok' : 'gr'} style={{ fontSize: 'var(--t-small)' }}>
-                  {whenWord(c.inDays)}
-                </span>
-              </span>
-            </button>
+              icon={<Avatar name={c.person.n} />}
+              title={`${wishIcon(c)} ${aboutOther(c)}`}
+              detail={`${c.person.dep.map(stageName).join(', ') || 'No department'} · ${fmtDate(c.at)}`}
+              right={<span className={cn('text-13', c.inDays === 0 && 'text-success-strong')}>{whenWord(c.inDays)}</span>}
+              onClick={() => navigate({ to: '/staff/$personId', params: { personId: c.person.id } })}
+            />
           ))}
-        </Rows>
+        </List>
       ) : (
-        <p className="gr" style={{ fontSize: 'var(--t-small)', margin: 0 }}>
+        <p className="m-0 text-13">
           {empty}
         </p>
       )}
 
       {today.length ? (
-        <p className="gr" style={{ fontSize: 'var(--t-small)', marginTop: 12 }}>
+        <p className="mt-3 text-13">
           {today.length === 1 ? 'This one is today' : `${today.length} of these are today`} — worth a
           word before the day goes.
         </p>

@@ -175,7 +175,7 @@ function Scores({
       >
         {cover}% of the work in this range was rated at all, and the average is {averageText(overall)} out of 5
         {spread <= 2 ? ' with almost no spread' : ''}. A measure where everyone is near-perfect ranks nobody.
-        <div className="mt-1 text-small">
+        <div className="mt-1 text-13">
           Making a rating mandatory before delivery, and scoring three criteria instead of one, fixes both.
         </div>
       </Banner>
@@ -194,7 +194,7 @@ function Scores({
           {
             key: 'unrated',
             title: 'Rated',
-            value: <span className={cover < 90 ? 'text-warn' : 'text-ok'}>{cover}%</span>,
+            value: <span className={cover < 90 ? 'text-warning-strong' : 'text-success-strong'}>{cover}%</span>,
             tone: cover < 90 ? 'warn' : undefined,
             detail: `${rows.length.toLocaleString()} of ${opportunities.toLocaleString()} checks`,
             count: rows.length,
@@ -202,7 +202,7 @@ function Scores({
           {
             key: 'spread',
             title: 'Average score',
-            value: <span className={spread <= 2 ? 'text-warn' : ''}>{averageText(overall)}</span>,
+            value: <span className={spread <= 2 ? 'text-warning-strong' : ''}>{averageText(overall)}</span>,
             detail: spread <= 2 ? 'no spread' : `${spread} distinct levels`,
             count: rows.length,
           },
@@ -235,7 +235,7 @@ function Scores({
       {focus === 'all' ? (
         <>
           <Card top={18}>
-            <CardHead title="By person" actions={<span className="text-small">
+            <CardHead title="By person" actions={<span className="text-13">
                 {people.length} rated in this range · click a row for the detail
               </span>} />
             <MatrixTable label="Quality by person" min={860}>
@@ -281,16 +281,16 @@ function Scores({
                         )}
                       </td>
                       <td className="tf-cell-num">{p.c}</td>
-                      <td className={`tf-cell-num ${p.def ? 'text-warn' : 'text-muted-foreground'}`}>{p.def || '—'}</td>
+                      <td className={`tf-cell-num ${p.def ? 'text-warning-strong' : 'text-muted-foreground'}`}>{p.def || '—'}</td>
                       <td className="tf-cell-num">{p.o.toFixed(2)}</td>
                       <td className="tf-cell-num text-muted-foreground">{t ? t.c : '—'}</td>
                       <td
-                        className={`tf-cell-num ${t ? (t.vsPeers >= -5 ? 'text-ok' : t.vsPeers >= -15 ? 'text-warn' : 'text-bad') : 'text-muted-foreground'}`}
+                        className={`tf-cell-num ${t ? (t.vsPeers >= -5 ? 'text-success-strong' : t.vsPeers >= -15 ? 'text-warning-strong' : 'text-destructive-strong') : 'text-muted-foreground'}`}
                       >
                         {t ? `${t.onBudget}%` : '—'}
                         {t ? <div className="tf-cell-sub">peers {t.expected}%</div> : null}
                       </td>
-                      <td className={`tf-cell-num ${t ? (t.ratio <= 1 ? 'text-ok' : 'text-warn') : 'text-muted-foreground'}`}>
+                      <td className={`tf-cell-num ${t ? (t.ratio <= 1 ? 'text-success-strong' : 'text-warning-strong') : 'text-muted-foreground'}`}>
                         {t ? ratioText(t.ratio) : '—'}
                       </td>
                       <td>
@@ -347,7 +347,7 @@ function Scores({
             >
               When a whole department misses its budget this often, it is the budget or the staffing that is
               wrong — not the people in it. No amount of coaching moves a number that everyone shares.
-              <div className="mt-1 text-small">
+              <div className="mt-1 text-13">
                 Either widen {stageName(weakest[0])}'s share of the clock, or put more people in it.
               </div>
             </Banner>

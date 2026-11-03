@@ -113,7 +113,7 @@ export function PasswordStep({
             />
             <IconButton
               size="icon"
-              className="si-eye"
+              className="absolute right-1.5"
               label={showPassword ? 'Hide password' : 'Show password'}
               aria-pressed={showPassword}
               onClick={() => setShowPassword((v) => !v)}
@@ -126,13 +126,12 @@ export function PasswordStep({
           <Field layout="wrap" className="si-check" label="Keep me signed in on this device" name="remember">
             <Checkbox field className="data-[state=checked]:bg-primary" />
           </Field>
-          <Press className="si-link" onMouseDown={(event) => event.preventDefault()} onClick={() => go({ to: '/forgot-password' })}>
+          <Press className="tf-btn tf-btn--link min-h-6 text-13 font-semibold text-primary" onMouseDown={(event) => event.preventDefault()} onClick={() => go({ to: '/forgot-password' })}>
             Forgot password?
           </Press>
         </div>
         <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-        <Press submit className="si-submit" label={busy ? 'Signing in…' : 'Sign in'} busy={busy}>
-          {busy ? <span className="si-spin" aria-hidden="true" /> : null}
+        <Press submit className="tf-btn tf-btn--lg mt-1 h-13 w-full text-base font-bold" label={busy ? 'Signing in…' : 'Sign in'} busy={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
           {busy ? null : <ArrowIcon />}
         </Press>
@@ -188,13 +187,13 @@ export function CompanyStep({
                 <b>{companyLabel(company)}</b>
                 <span>{company}</span>
               </span>
-              {busy === company ? <span className="si-spin si-spin-ink" aria-hidden="true" /> : <ArrowIcon />}
+              {busy === company ? <span className="tf-spinner text-lg text-primary" aria-hidden="true" /> : <ArrowIcon />}
             </Press>
           </li>
         ))}
       </ul>
       <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-      <Press className="si-back" onClick={() => onBack()}>
+      <Press className="tf-btn tf-btn--ghost mx-auto mt-4.5 flex" onClick={() => onBack()}>
         ← Use a different email
       </Press>
     </>
@@ -282,8 +281,7 @@ export function CodeStep({
       >
         <CodeBoxes value={code} onChange={setCode} onComplete={(value) => void confirm(value)} disabled={busy} invalid={!!alert.fault} />
         <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-        <Press submit className="si-submit" label={busy ? 'Checking…' : 'Verify and sign in'} busy={busy} disabled={!isComplete(code)} why="Enter all six digits of the code.">
-          {busy ? <span className="si-spin" aria-hidden="true" /> : null}
+        <Press submit className="tf-btn tf-btn--lg mt-1 h-13 w-full text-base font-bold" label={busy ? 'Checking…' : 'Verify and sign in'} busy={busy} disabled={!isComplete(code)} why="Enter all six digits of the code.">
           {busy ? 'Checking…' : 'Verify and sign in'}
         </Press>
       </form>
@@ -294,14 +292,14 @@ export function CodeStep({
         ) : left > 0 ? (
           <span>send a new code in {left}s</span>
         ) : (
-          <Press className="si-link" onClick={handled(resend)}>
+          <Press className="tf-btn tf-btn--link min-h-6 text-13 font-semibold text-primary" onClick={handled(resend)}>
             send a new code
           </Press>
         )}
         .
       </p>
       <p className="si-hint">The code works once, for 10 minutes. You won’t be asked again on this browser.</p>
-      <Press className="si-back" onClick={() => onBack()}>
+      <Press className="tf-btn tf-btn--ghost mx-auto mt-4.5 flex" onClick={() => onBack()}>
         ← Back to sign in
       </Press>
     </>
@@ -319,7 +317,7 @@ export function FactorStep({ onBack }: { onBack: (notice?: string) => void }) {
         Your account uses an authenticator app or a passkey. Signing in with those comes to this screen
         soon; until then, ask your administrator to reset your second factors.
       </p>
-      <Press className="si-submit" onClick={() => onBack()}>
+      <Press className="tf-btn tf-btn--lg mt-1 h-13 w-full text-base font-bold" onClick={() => onBack()}>
         Back to sign in
       </Press>
     </>

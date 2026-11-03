@@ -222,7 +222,7 @@ function Invoicing() {
         facets={<>
         <Field
           layout="bare"
-          className="text-small font-semibold"
+          className="text-13 font-semibold"
           label="Issued"
         >
           <DatePicker
@@ -238,7 +238,7 @@ function Invoicing() {
             }}
           />
         </Field>
-        <span className="text-small">
+        <span className="text-13">
           to
         </span>
         <DatePicker
@@ -334,16 +334,16 @@ function Invoicing() {
 
       {rows.length ? (
         <Card padded top={14} className="flex gap-4 flex-wrap items-center">
-          <span className="text-small">
+          <span className="text-13">
             Total for {scope}
           </span>
-          <b className="font-mono tabular-nums text-h3">
+          <b className="font-mono tabular-nums text-lg">
             {money(invoiced)}
           </b>
           <span>·</span>
-          <span className="font-mono tabular-nums text-ok">{money(paid)} paid</span>
+          <span className="font-mono tabular-nums text-success-strong">{money(paid)} paid</span>
           <span>·</span>
-          <span className={`font-mono tabular-nums ${out > 0 ? 'text-warn' : ''}`}>{money(out)} outstanding</span>
+          <span className={`font-mono tabular-nums ${out > 0 ? 'text-warning-strong' : ''}`}>{money(out)} outstanding</span>
           <Btn variant="outline" size="sm" className="ml-auto" onClick={exportInvoices}>
             Export selection
           </Btn>

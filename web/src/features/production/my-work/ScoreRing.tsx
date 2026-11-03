@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { Chip } from '@/shared/ui/Chip'
 import type { ScoreBand } from '@/domain/quality/quality'
 import { Inline } from '@/shared/ui/Layout'
+import { toneColor, toneText } from '@/shared/ui/style'
 
 const SIZE = 172
 const STROKE = 15
@@ -39,8 +40,8 @@ export function ScoreRing({ band, label }: { band: ScoreBand | null; label: stri
       <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
         <defs>
           <linearGradient id={gradient} x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: `color-mix(in srgb, var(--${tone}) 45%, white)` }} />
-            <stop offset="1" style={{ stopColor: `var(--${tone})` }} />
+            <stop offset="0" style={{ stopColor: `color-mix(in srgb, ${toneColor[tone]} 45%, white)` }} />
+            <stop offset="1" style={{ stopColor: toneColor[tone] }} />
           </linearGradient>
         </defs>
         {Array.from({ length: TICKS }, (_, i) =>
@@ -71,13 +72,13 @@ export function ScoreRing({ band, label }: { band: ScoreBand | null; label: stri
             strokeDasharray={`${(LENGTH * pct) / 100} ${LENGTH}`}
             transform={`rotate(-90 ${C} ${C})`}
             style={{
-              filter: `drop-shadow(0 3px 6px color-mix(in srgb, var(--${tone}) 35%, transparent))`,
+              filter: `drop-shadow(0 3px 6px color-mix(in srgb, ${toneColor[tone]} 35%, transparent))`,
             }}
           />
         ) : null}
       </svg>
       <Inline justify="center" gap={4} className="absolute inset-0 flex-col">
-        <Bolt className={band ? tone : ''} />
+        <Bolt className={band ? (toneText[tone] ?? '') : ''} />
         <div
           className="text-display font-medium tracking-[-0.02em] tabular-nums leading-[1.1]"
         >

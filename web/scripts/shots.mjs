@@ -336,8 +336,15 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['orders-staff', '/orders', 1440, false, STAFF],
 ]
 
+const slug = (route) => route.replace(/^\//, '').replace(/[^\w]+/g, '-').replace(/-+$/, '') || 'root'
+const matrix = [...new Map(all.filter((s) => !s[5]).map((s) => [`${s[1]} ${s[4] ?? EMAIL}`, s])).values()].flatMap(([, route, , , email]) =>
+  [1440, 420].flatMap((width) =>
+    [false, true].map((dark) => [`${slug(route)}${email && email !== EMAIL ? `-${email.split('.')[0]}` : ''}-${width}${dark ? '-dark' : ''}`, route, width, dark, email]),
+  ),
+)
 const only = process.env.SHOTS_ONLY ? new RegExp(process.env.SHOTS_ONLY) : null
-const shots = only ? all.filter((s) => only.test(s[0])) : all
+const listed = process.env.SHOTS_MATRIX ? matrix : all
+const shots = only ? listed.filter((s) => only.test(s[0])) : listed
 
 const launchOptions = {
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--single-process'],

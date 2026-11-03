@@ -61,7 +61,7 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                     {clash ? (
                       <>
                         {' · '}
-                        <span className="text-bad">also assigned to the paired QC stage</span>
+                        <span className="text-destructive-strong">also assigned to the paired QC stage</span>
                       </>
                     ) : null}
                   </>
@@ -93,7 +93,7 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
 
       <Banner tone="info" title="Self-review is blocked" top={16}>
         A person cannot QC a stage they performed, so anyone who worked {stageName('Typing')} is filtered out of the {stageName('Typing QC')} list on that order, and the same for {stageName('Search')} and {stageName('Search QC')}.
-        <div className="mt-1 text-small">Configured under Quality → Segregation of duties.</div>
+        <div className="mt-1 text-13">Configured under Quality → Segregation of duties.</div>
       </Banner>
     </>
   )

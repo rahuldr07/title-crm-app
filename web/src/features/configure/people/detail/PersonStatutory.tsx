@@ -33,7 +33,7 @@ export function PersonStatutory({
               gap={14}
               label={r[0]}
               value={
-                r[1] ? <span className="font-mono tabular-nums">{r[1]}</span> : <span className="text-bad">not on record</span>
+                r[1] ? <span className="font-mono tabular-nums">{r[1]}</span> : <span className="text-destructive-strong">not on record</span>
               }
             />
           ))}
@@ -68,7 +68,7 @@ export function PersonStatutory({
                   {person.bank.acct} · {person.bank.ifsc}
                 </span>
               ) : (
-                <span className="text-bad">not on record</span>
+                <span className="text-destructive-strong">not on record</span>
               )
             }
           />

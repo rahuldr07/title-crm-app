@@ -83,7 +83,7 @@ export function InvoiceForm({
           <Input field mono type="number" step="0.01" min="0" />
         </Field>
       </Fields>
-      <Note size="body" plain top={14}>
+      <Note size="body" top={14}>
         {cl || 'No client'} · {isDate(day) ? monthLabel(day) : 'no month yet'} · {money(Number(amt) || 0)}
       </Note>
       <FormAlert alert={alert} margin="12px 0 0" />

@@ -16,9 +16,9 @@ const arcPath = (fromDeg: number, toDeg: number, radius: number) => {
 export function ScoreGauge({ value, max = 5 }: { value: number; max?: number }) {
   const angleOf = (v: number) => 180 * (1 - Math.min(Math.max(v, 0), max) / max)
   const bandEdges: [number, number, string][] = [
-    [0, max * 0.7, 'var(--bad)'],
-    [max * 0.7, max * 0.9, 'var(--warn)'],
-    [max * 0.9, max, 'var(--ok)'],
+    [0, max * 0.7, 'var(--destructive-strong)'],
+    [max * 0.7, max * 0.9, 'var(--warning-strong)'],
+    [max * 0.9, max, 'var(--success-strong)'],
   ]
   const needleAngle = angleOf(value)
   const needleTip = point(needleAngle, R - 10)

@@ -1,5 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
-import { Row } from '@/shared/ui/DetailList'
+import { ListItem } from '@/shared/ui/List'
 import { Card, Label } from '@/shared/ui/Card'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { QC_FIX } from '@/data/quality'
@@ -15,10 +15,10 @@ export function DepartmentFaults({ dept, top }: { dept: string; top: [reason: st
         <Label>What {stageName(dept)} keeps losing marks on</Label>
         {top.length ? (
           top.map(([reason, n]) => (
-            <Row
+            <ListItem
               key={reason}
-              icon={<span className={cx(n > 2 ? 'text-warn' : '', 'text-lead')}>{n > 2 ? '⚑' : '○'}</span>}
-              title={<span className="text-body">{reason}</span>}
+              icon={<span className={cx(n > 2 ? 'text-warning-strong' : '', 'text-base')}>{n > 2 ? '⚑' : '○'}</span>}
+              title={<span className="text-sm">{reason}</span>}
               detail={`${n} across the department${QC_FIX[reason] ? ` — ${QC_FIX[reason]}` : ''}`}
               right={<span className="font-mono tabular-nums">{n}</span>}
             />

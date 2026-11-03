@@ -189,7 +189,7 @@ export function ServerInvoicing() {
                       { v: day(i.issued_on), mono: true },
                       { v: day(i.due_on), mono: true },
                       { v: usd(i.total), mono: true, sort: Number(i.total) },
-                      { v: <span className={a.pay ? 'text-warn' : ''}>{a.pay ? usd(i.outstanding) : '—'}</span>, mono: true, sort: Number(i.outstanding) },
+                      { v: <span className={a.pay ? 'text-warning-strong' : ''}>{a.pay ? usd(i.outstanding) : '—'}</span>, mono: true, sort: Number(i.outstanding) },
                       { v: label, chip: kind },
                       {
                         raw: (
@@ -215,12 +215,12 @@ export function ServerInvoicing() {
           ) : groups.length ? (
             groups.map((g) => (
               <Card key={g.clientId} top={14}>
-                <CardHead title={g.name} actions={<span className="text-small">{g.code} · {g.everyOrder ? 'an invoice for every order' : 'one invoice a month'}</span>} />
+                <CardHead title={g.name} actions={<span className="text-13">{g.code} · {g.everyOrder ? 'an invoice for every order' : 'one invoice a month'}</span>} />
                 {g.months.map((m) => (
                   <div className="p-3" key={m.month}>
                     <div className="flex flex-wrap items-center gap-3">
                       <b>{m.month}</b>
-                      <span className="text-small">
+                      <span className="text-13">
                         {m.orders.length} order{m.orders.length === 1 ? '' : 's'} · <span className="font-mono tabular-nums">{usd(m.total)}</span>
                       </span>
                       {!g.everyOrder ? (
@@ -231,7 +231,7 @@ export function ServerInvoicing() {
                     </div>
                     <ul className="m-0 mt-2 list-none p-0">
                       {m.orders.map((o) => (
-                        <li className="flex flex-wrap items-center gap-3 py-1 text-small" key={o.order_id}>
+                        <li className="flex flex-wrap items-center gap-3 py-1 text-13" key={o.order_id}>
                           <span className="font-mono">{o.number}</span>
                           <span>{o.client_file_number ?? ''}</span>
                           <span className="ml-auto font-mono tabular-nums">{usd(o.fee)}</span>
@@ -303,7 +303,7 @@ export function ServerInvoicing() {
                           </td>
                         )
                       })}
-                      <td className="text-right font-mono font-bold tabular-nums bg-tint">{usd(c.total)}</td>
+                      <td className="text-right font-mono font-bold tabular-nums bg-muted">{usd(c.total)}</td>
                     </tr>
                   ))}
                 </tbody>

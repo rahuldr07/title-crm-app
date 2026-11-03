@@ -59,7 +59,7 @@ function Num({
           onBlur={(e) => refuse(setPayCfg(me, k, e.target.value))}
         />
         {suffix ? (
-          <span className="text-small">
+          <span className="text-13">
             {suffix}
           </span>
         ) : null}

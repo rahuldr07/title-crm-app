@@ -75,7 +75,7 @@ export function RuleEditor({
         </Field>
       </Fields>
 
-      <div className="mt-4.5 text-body font-semibold">When an order matches all of these</div>
+      <div className="mt-4.5 text-sm font-semibold">When an order matches all of these</div>
       <Note margin="0 0 10px">
         Leave one as <b>any</b> to ignore it. This is the condition the engine runs — not a
         description of one.
@@ -112,7 +112,7 @@ export function RuleEditor({
 
       {draft.k !== 'block' ? (
         <div className="mt-4.5">
-          <div className="text-body font-semibold">Who it routes to</div>
+          <div className="text-sm font-semibold">Who it routes to</div>
           <Note margin="0 0 10px">
             Tick the people this rule allows. Narrowing it to nobody is how an order ends up with
             nowhere to go.
