@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { createDb } from './connect'
+import { createDb } from './connect.js'
 
 const url = process.env.DATABASE_URL
 if (!url) throw new Error('DATABASE_URL is not set — the reset runs as the owning role.')

@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { sql } from 'drizzle-orm'
 import postgres from 'postgres'
-import * as schema from './schema'
+import * as schema from './schema.js'
 
 export type Db = ReturnType<typeof drizzle<typeof schema>>
 

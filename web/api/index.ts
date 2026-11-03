@@ -1,7 +1,7 @@
 import { handle } from 'hono/vercel'
-import app from '../server/index'
-import { assertServerRoleIsSafe, isConfigured } from '../server/db/client'
-import { assertAuthSecretIsSet } from '../server/auth'
+import app from '../server/index.js'
+import { assertServerRoleIsSafe, isConfigured } from '../server/db/client.js'
+import { assertAuthSecretIsSet } from '../server/auth.js'
 
 export const config = {
   runtime: 'nodejs',

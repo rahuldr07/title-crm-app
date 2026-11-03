@@ -1,8 +1,8 @@
 import { Hono } from 'hono'
 import { eq, sql } from 'drizzle-orm'
-import { db, withTenant } from '../db/client'
-import { people, tenantSettings, tenants } from '../db/schema'
-import type { Ctx, SessionCtx } from '../context'
+import { db, withTenant } from '../db/client.js'
+import { people, tenantSettings, tenants } from '../db/schema.js'
+import type { Ctx, SessionCtx } from '../context.js'
 
 export const sessionRoutes = new Hono<Ctx>()
 

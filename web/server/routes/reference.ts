@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { asc, eq } from 'drizzle-orm'
-import { withTenant } from '../db/client'
+import { withTenant } from '../db/client.js'
 import {
   counties,
   countyLinks,
@@ -10,8 +10,8 @@ import {
   peopleDepartments,
   products,
   roles,
-} from '../db/schema'
-import type { Ctx } from '../context'
+} from '../db/schema.js'
+import type { Ctx } from '../context.js'
 
 export const referenceRoutes = new Hono<Ctx>()
 

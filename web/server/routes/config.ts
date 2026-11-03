@@ -1,9 +1,9 @@
 import { Hono } from 'hono'
 import { asc, eq } from 'drizzle-orm'
-import { withTenant } from '../db/client'
-import { assignmentRules, departments, products, slaRules, stageBudgets, tenantSettings } from '../db/schema'
-import { needs, type Ctx } from '../context'
-import { readEnabled, readSettings } from './validate'
+import { withTenant } from '../db/client.js'
+import { assignmentRules, departments, products, slaRules, stageBudgets, tenantSettings } from '../db/schema.js'
+import { needs, type Ctx } from '../context.js'
+import { readEnabled, readSettings } from './validate.js'
 
 export const configRoutes = new Hono<Ctx>()
 

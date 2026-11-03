@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
-import { createDb, withTenantOn } from './connect'
-import { auth } from '../auth'
+import { createDb, withTenantOn } from './connect.js'
+import { auth } from '../auth.js'
 import {
   assignmentRules,
   clients,
@@ -15,12 +15,12 @@ import {
   roles,
   tenantSettings,
   tenants,
-} from './schema'
+} from './schema.js'
 
-import { TENANTS, DEPTLIST, ROLELIST, RULES, LEVELS } from '../../src/data/org'
-import { STAFF } from '../../src/data/people'
-import { PRODUCTS, COUNTIES, CLIENTS, LINKTYPES } from '../../src/data/catalog'
-import { BUDGET } from '../../src/data/budget'
+import { TENANTS, DEPTLIST, ROLELIST, RULES, LEVELS } from '../../src/data/org.js'
+import { STAFF } from '../../src/data/people.js'
+import { PRODUCTS, COUNTIES, CLIENTS, LINKTYPES } from '../../src/data/catalog.js'
+import { BUDGET } from '../../src/data/budget.js'
 
 const SEED_PASSWORD = process.env.SEED_PASSWORD ?? 'titlecrm-dev'
 

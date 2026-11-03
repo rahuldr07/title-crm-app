@@ -1,8 +1,8 @@
 import { createMiddleware } from 'hono/factory'
 import { and, eq } from 'drizzle-orm'
-import { auth } from './auth'
-import { withTenant } from './db/client'
-import { people, rolePermissions, roles } from './db/schema'
+import { auth } from './auth.js'
+import { withTenant } from './db/client.js'
+import { people, rolePermissions, roles } from './db/schema.js'
 
 export type SessionCtx = {
   Variables: {

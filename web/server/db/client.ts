@@ -1,4 +1,4 @@
-import { assertRlsApplies, createDb, withTenantOn, type Db } from './connect'
+import { assertRlsApplies, createDb, withTenantOn, type Db } from './connect.js'
 
 const MISSING_URL =
   'APP_DATABASE_URL is not set. The server connects as the non-owner application ' +

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { sql } from 'drizzle-orm'
-import { createDb } from './connect'
+import { createDb } from './connect.js'
 
 const ownerUrl = process.env.DATABASE_URL
 const appUrl = process.env.APP_DATABASE_URL

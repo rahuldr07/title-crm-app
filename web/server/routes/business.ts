@@ -1,8 +1,8 @@
 import { Hono } from 'hono'
 import { asc, desc, eq } from 'drizzle-orm'
-import { withTenant } from '../db/client'
-import { clients, invoices, leadNotes, leads, people } from '../db/schema'
-import { needs, type Ctx } from '../context'
+import { withTenant } from '../db/client.js'
+import { clients, invoices, leadNotes, leads, people } from '../db/schema.js'
+import { needs, type Ctx } from '../context.js'
 
 export const businessRoutes = new Hono<Ctx>()
 

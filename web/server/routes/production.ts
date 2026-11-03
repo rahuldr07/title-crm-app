@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { and, asc, desc, eq, exists, sql } from 'drizzle-orm'
-import { db, withTenant } from '../db/client'
+import { db, withTenant } from '../db/client.js'
 import {
   clients,
   departments,
@@ -9,9 +9,9 @@ import {
   orders,
   people,
   products,
-} from '../db/schema'
-import { needs, type Ctx } from '../context'
-import { readAssignee } from './validate'
+} from '../db/schema.js'
+import { needs, type Ctx } from '../context.js'
+import { readAssignee } from './validate.js'
 
 export const productionRoutes = new Hono<Ctx>()
 
