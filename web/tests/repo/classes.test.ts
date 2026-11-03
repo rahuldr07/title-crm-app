@@ -3,8 +3,15 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
-const SHEETS = ['tokens.css', 'kit.css', 'index.css'].map((f) => readFileSync(join(ROOT, 'src/styles', f), 'utf8')).join('\n')
-const OLD = new Set(['gr', 'ok', 'warn', 'bad', 'br', 'mono', 'sec', 'card', 'ch', 'cb', 'lb', 'kpis', 'kpi', 'cell', 'chip', 'pill', 'rows', 'rw', 'sd', 'mat', 'two', 'anim', 'lit', 'now', 'done', 'v', 's', 'n', 'bdg', 'tbl', 'trow', 'fbar', 'bnr', 'asm'])
+const SHEETS = ['styles/tokens.css', 'styles/kit.css', 'styles/index.css', 'app/sheet/gallery.css'].map((f) => readFileSync(join(ROOT, 'src', f), 'utf8')).join('\n')
+const OLD = new Set([
+  'dark', 'mono', 'gr', 'ok', 'warn', 'bad', 'br', 'app', 'side', 'logo', 'tenant', 'av', 'nm', 'cx', 'navlbl', 'me', 'lo', 'main', 'top', 'clock',
+  'ic', 'dot', 'wrap', 'pg', 'sub', 'hd', 'r', 'sec', 'card', 'ch', 'cb', 'lb', 'kpis', 'kpi', 't', 'i', 'v', 'd', 'alert', 'warnk', 'pipe', 'pchip',
+  'on', 'dt', 'n', 'tbl', 'tsc', 'trow', 'h', 'tb', 'cell', 's', 'empty', 'ei', 'chip', 'b', 'pl', 'due', 'late', 'asg', 'ava', 'none', 'self',
+  'fbar', 'pill', 'sp', 'cnt', 'frm', 'fld', 'hint', 'ro', 'bnr', 'bi', 'bt', 'bs', 'ba', 'asm', 'ai', 'rows', 'rw', 'sd', 'kv', 'bar', 'two', 'mat',
+  'skip', 'burger', 'who', 'corner', 'split', 'step', 'sh', 'sn', 'sd2', 'now', 'lit', 'sel', 'brand', 'clk', 'tot', 'stepn', 'anim', 'navopen',
+  'tl', 'tl-e', 'tl-when', 'tl-body', 'tl-who', 'tl-what', 'hbars', 'hbar', 'hbar-n', 'hbar-t', 'hbar-f', 'hbar-l'
+])
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -17,8 +24,17 @@ function walk(dir: string, out: string[] = []): string[] {
 
 const files = walk(join(ROOT, 'src')).map((f) => ({ f: f.slice(ROOT.length + 1), src: readFileSync(f, 'utf8') }))
 
+function braced(src: string, from: number): string {
+  let depth = 0
+  for (let i = from; i < src.length; i++) {
+    if (src[i] === '{') depth++
+    else if (src[i] === '}' && --depth === 0) return src.slice(from, i + 1)
+  }
+  return src.slice(from)
+}
+
 function classTokens(src: string): string[] {
-  const attrs = src.match(/className=(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})/g) ?? []
+  const attrs = [...src.matchAll(/\b(?:className|[a-z]\w*Class)=(?:"[^"]*"|'[^']*'|\{)/g)].map((m) => (m[0].endsWith('{') ? braced(src, m.index + m[0].length - 1) : m[0]))
   return attrs
     .map((a) => a.replace(/[!=]==\s*(["'`])[^"'`]*\1/g, ''))
     .flatMap((a) => (a.match(/"[^"]*"|'[^']*'|`[^`]*`/g) ?? []).flatMap((s) => s.slice(1, -1).split(/[\s'"]+/)))
@@ -41,9 +57,9 @@ describe('the stylesheets', () => {
     const set = new Set(
       [SHEETS, ...files.map((x) => x.src)].flatMap((s) => [...s.matchAll(/['"]?(--[a-z][\w-]*)['"]?\s*:/g)].map((m) => m[1]!)),
     )
-    const tailwind = (v: string) => /^--(tw-|radix-|color-|spacing$|default-|font-weight-)/.test(v)
+    const tailwind = (v: string) => /^--(tw-|radix-|spacing$|default-|font-weight-)/.test(v)
     const missing = [{ f: 'src/styles', src: SHEETS }, ...files].flatMap(({ f, src }) =>
-      [...src.matchAll(/var\((--[a-z][\w-]*)/g)]
+      [...src.matchAll(/(?:var|-)\((?:[a-z-]+:)?(--[a-z][\w-]*)/g)]
         .map((m) => m[1]!)
         .filter((v) => !v.endsWith('-') && !set.has(v) && !tailwind(v))
         .map((v) => `${f}: ${v}`),
