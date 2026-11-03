@@ -20,6 +20,7 @@ export function Pager({
   noun,
   selected,
   sizes,
+  spoken,
   onPage,
 }: {
   index: number
@@ -29,6 +30,7 @@ export function Pager({
   noun: string
   selected: number
   sizes: boolean
+  spoken: string
   onPage: (i: number) => void
 }) {
   const [said, setSaid] = useState('')
@@ -64,7 +66,7 @@ export function Pager({
         ) : null}
       </p>
       <span aria-live="polite" className="sr-only">
-        {said}
+        {spoken || said}
       </span>
       {sizes ? (
         <span className="flex items-center gap-2">

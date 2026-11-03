@@ -597,3 +597,5 @@ th:hover .tf-table__hmenu, .tf-table__hmenu:focus-visible, .tf-table__hmenu[aria
 .tf-bulk button:hover { background: var(--ink-line); }
 @media (prefers-reduced-motion: no-preference) { .tf-bulk { animation: tf-rise-in var(--duration-medium) var(--ease-out); } }
 .tf-table--fixed td, .tf-table--fixed th { overflow: hidden; text-overflow: ellipsis; }
+.tf-check:indeterminate { background: var(--primary); border-color: var(--primary); }
+.tf-check:indeterminate::after { content: ""; width: 0.5rem; height: 2px; border-radius: var(--radius-full); background: var(--primary-foreground); }

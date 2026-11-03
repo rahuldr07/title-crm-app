@@ -327,6 +327,7 @@ export default function Orders() {
 
       <DataTable
         noun="orders"
+        features={{ select: true }}
         min={1080}
         density="compact"
         total={scope.length}

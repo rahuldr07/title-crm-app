@@ -25,9 +25,11 @@ import { pressable } from './pressable'
 import { SkeletonText } from './Skeleton'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { filterSummary } from '@/shared/lib/filterSummary'
-import { resetWidths, setShown, setWidth, useTablePrefs, type Density } from './tablePrefs'
-import { featuresOf, fitWidth, type TableFeatures } from '@/shared/lib/tableGrid'
-import { HeadCell } from './TableHead'
+import { resetWidths, setShown, useTablePrefs, type Density } from './tablePrefs'
+import { cellText, featuresOf, type TableFeatures } from '@/shared/lib/tableGrid'
+import { useRowPick } from './useRowPick'
+import { BulkBar, TickAll, TickRow } from './BulkBar'
+import { HeadCell, useColumnWidths } from './TableHead'
 
 interface Col {
   l: string
@@ -228,35 +230,27 @@ export function DataTable({
   }, [pageIndex])
 
   const shownCols = table.getVisibleLeafColumns().map((c) => ({ c, i: columns.findIndex((x) => x.id === c.id) }))
-  const widths = (on.resize && prefs.widths[prefsKey]) || {}
-  const lead = numbered ? 1 : 0
-  const heads = () => [...(box.current?.querySelectorAll<HTMLElement>('thead th') ?? [])].slice(lead)
-  const widen = (id: string, px: number | undefined) => {
-    if (px !== undefined && !Object.keys(widths).length)
-      heads().forEach((th, n) => {
-        const other = shownCols[n]?.c.id
-        if (other && other !== id) setWidth(prefsKey, other, Math.round(th.getBoundingClientRect().width))
-      })
-    setWidth(prefsKey, id, px)
-  }
-  const fit = (n: number) => {
-    const cells = [...(box.current?.querySelectorAll<HTMLElement>(`tr > :nth-child(${n + 1 + lead}) > *`) ?? [])]
-    return fitWidth(
-      cells.map((el) => {
-        const was = el.style.width
-        el.style.width = 'max-content'
-        const w = el.getBoundingClientRect().width
-        el.style.width = was
-        return w
-      }),
-    )
-  }
-  const fixed = Object.keys(widths).length > 0
-  const tableWidth = fixed ? shownCols.reduce((sum, { c, i }) => sum + (widths[c.id] ?? cols[i]?.w ?? 160), lead * 44) : 0
+  const lead = (numbered ? 1 : 0) + (on.select ? 1 : 0)
+  const { widths, widen, fit, fixed, tableWidth } = useColumnWidths({
+    box,
+    lead,
+    saved: (on.resize && prefs.widths[prefsKey]) || {},
+    shown: shownCols.map(({ c, i }) => ({ id: c.id, w: cols[i]?.w })),
+    table: prefsKey,
+  })
 
   const pageRows = table.getRowModel().rows
   const matched = table.getFilteredRowModel().rows.length
   const compact = (prefs.density ?? density) === 'compact'
+  const { live, all, at, tick, setPicked, copy, keys, spoken, inOrder } = useRowPick({
+    on,
+    inOrder: table.getPrePaginatedRowModel().rows.map((r) => r.original),
+    pageRows: pageRows.map((r) => r.original),
+    box,
+    noun,
+    head: shownCols.map(({ i }) => cols[i]?.l ?? ''),
+    pickCells: (r) => shownCols.map(({ i }) => cellText(r.c[i])),
+  })
 
   const den =
     active === 'all' ? (total ?? rows.length) : (pills?.find((p) => p.key === active)?.count ?? byPill.length)
@@ -271,17 +265,21 @@ export function DataTable({
   const label = pills?.find((p) => p.key === active)?.label
   const said = [...(label && active !== 'all' ? [label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
 
-  const span = shownCols.length + (numbered ? 1 : 0)
+  const span = shownCols.length + lead
   const grid = (
-    <div ref={box} role="region" aria-label={`${noun}, scrolls sideways`} tabIndex={0} className={cn('tf-table-wrap max-h-[70vh] overflow-auto', !frame && 'tf-table-wrap--bare')}>
+    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap max-h-[70vh] overflow-auto', !frame && 'tf-table-wrap--bare')}>
       <table
-        className={cn('tf-table tf-table--sticky tf-table--pin', numbered && 'tf-table--num', compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
+        className={cn('tf-table tf-table--sticky tf-table--pin', numbered !== on.select && 'tf-table--num', compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
         aria-label={noun}
         aria-busy={loading || undefined}
+        aria-multiselectable={on.select || undefined}
         style={fixed ? { tableLayout: 'fixed', width: tableWidth, minWidth: '100%' } : { minWidth: min }}
       >
         <thead>
           <tr>
+            {on.select ? (
+              <TickAll label={`Select all ${matched} ${noun}`} all={all} some={live.size > 0} onChange={() => setPicked(all ? new Set() : new Set(inOrder.map((r) => r.id)))} />
+            ) : null}
             {numbered ? <th scope="col" className="tf-cell-num">#</th> : null}
             {shownCols.map(({ c, i }, n) => {
               const label = cols[i]?.l ?? ''
@@ -311,6 +309,7 @@ export function DataTable({
           {loading ? (
             Array.from({ length: 6 }, (_, r) => (
               <tr key={r} className="tf-skeleton-row">
+                {on.select ? <td /> : null}
                 {numbered ? <td /> : null}
                 {shownCols.map(({ c }, n) => (
                   <td key={c.id}>
@@ -325,10 +324,12 @@ export function DataTable({
               return (
                 <tr
                   key={r.id}
-                  className={cn(r.onClick && 'is-click', r.className)}
+                  className={cn(r.onClick && 'is-click', ri === at && 'is-focus', r.className)}
                   {...(r.onClick ? { ...pressable(r.onClick), 'aria-label': r.label } : {})}
                   role="row"
+                  aria-selected={on.select ? live.has(r.id) : undefined}
                 >
+                  {on.select ? <TickRow label={`Select ${r.label ?? r.id}`} on={live.has(r.id)} onTick={(range) => tick(r.id, range)} /> : null}
                   {numbered ? (
                     <td className="tf-cell-num">
                       <span className="tf-cell-sub">{pageIndex * size + ri + 1}</span>
@@ -364,6 +365,7 @@ export function DataTable({
         {footer && pageRows.length > 0 && !loading ? (
           <tfoot>
             <tr>
+              {on.select ? <td /> : null}
               {numbered ? <td /> : null}
               {shownCols.map(({ c, i }, n) => (
                 <td className={cn(n > 0 && 'font-mono')} key={c.id}>
@@ -418,7 +420,8 @@ export function DataTable({
 
       {grid}
 
-      <Pager index={pageIndex} size={size} count={table.getPageCount()} total={matched} noun={noun} selected={0} sizes={on.sizes} onPage={(i) => table.setPageIndex(i)} />
+      <Pager index={pageIndex} size={size} count={table.getPageCount()} total={matched} noun={noun} selected={live.size} sizes={on.sizes} spoken={spoken} onPage={(i) => table.setPageIndex(i)} />
+      {live.size > 0 ? <BulkBar count={live.size} noun={noun} onCopy={copy} onClear={() => setPicked(new Set())} /> : null}
     </>
   )
 }

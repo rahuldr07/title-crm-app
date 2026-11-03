@@ -64,6 +64,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
       </SectionHead>
       <DataTable
         noun="stages"
+        features={{ select: true }}
         density="compact"
         pipeline={
           open.length ? (

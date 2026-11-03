@@ -1,6 +1,7 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { clampWidth } from '@/shared/lib/tableGrid'
+import { clampWidth, fitWidth } from '@/shared/lib/tableGrid'
+import { setWidth } from './tablePrefs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './primitives/dropdown-menu'
 
 type Sort = false | 'asc' | 'desc' | 'none'
@@ -122,4 +123,40 @@ export function HeadCell({
       ) : null}
     </th>
   )
+}
+
+export function useColumnWidths({
+  box,
+  lead,
+  saved,
+  shown,
+  table,
+}: {
+  box: RefObject<HTMLDivElement | null>
+  lead: number
+  saved: Record<string, number>
+  shown: { id: string; w: number | undefined }[]
+  table: string
+}) {
+  const fixed = Object.keys(saved).length > 0
+  const widen = (id: string, px: number | undefined) => {
+    if (px !== undefined && !fixed)
+      [...(box.current?.querySelectorAll<HTMLElement>('thead th') ?? [])].slice(lead).forEach((th, n) => {
+        const other = shown[n]?.id
+        if (other && other !== id) setWidth(table, other, Math.round(th.getBoundingClientRect().width))
+      })
+    setWidth(table, id, px)
+  }
+  const fit = (n: number) =>
+    fitWidth(
+      [...(box.current?.querySelectorAll<HTMLElement>(`tr > :nth-child(${n + 1 + lead}) > *`) ?? [])].map((el) => {
+        const was = el.style.width
+        el.style.width = 'max-content'
+        const w = el.getBoundingClientRect().width
+        el.style.width = was
+        return w
+      }),
+    )
+  const tableWidth = fixed ? shown.reduce((sum, c) => sum + (saved[c.id] ?? c.w ?? 160), lead * 44) : 0
+  return { widths: saved, widen, fit, fixed, tableWidth }
 }
