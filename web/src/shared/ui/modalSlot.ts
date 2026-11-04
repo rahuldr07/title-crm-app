@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 export interface ModalSpec {
   title: string
+  description?: ReactNode
   body: ReactNode
   footer?: ReactNode
   intent?: 'check' | 'override' | 'loss'

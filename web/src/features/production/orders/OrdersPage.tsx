@@ -7,13 +7,19 @@ import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Owners } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn, LinkButton } from '@/shared/ui/Button'
+import { Btn, IconButton } from '@/shared/ui/Button'
+import { Glyph } from '@/shared/ui/IntentIcon'
+import { Seg } from '@/shared/ui/Tabs'
+import { FilterBar, StagePipeline } from '@/shared/ui/FilterBar'
+import { QuickViews } from '@/shared/ui/QuickViews'
+import { filterSummary } from '@/shared/lib/filterSummary'
+import { OrdersBoard } from './OrdersBoard'
+import { byDue } from './orderBoard'
 import { Due, Status } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Combobox } from '@/shared/ui/Combobox'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
-import { StagePipeline } from '@/shared/ui/FilterBar'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { DUE_WINDOWS, countyKey, facetOk, matchesQuery, searchText, stateOf, viewOk, type OrdersFilter, type Skip } from '@/domain/orders/ordersFilter'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -98,11 +104,13 @@ export default function Orders() {
     String(
       scope.filter((o) => (skip === 'co' ? countyKey(o) : o[skip === 'cl' ? 'cl' : 'pr']) === v && facetOk(o, filter, skip) && viewOk(o, filter)).length,
     )
+  const board = view.view === 'board'
   const peeked = view.peek ? scope.find((o) => o.id === view.peek) : undefined
   const open = (id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } })
 
-  const rows: DataRow[] = base.map((o) => {
+  const rows: DataRow[] = byDue(base).map((o) => {
     const plan = o.srv ? null : orderPlan(o)
+    const gaps = o.srv ? 0 : STAGES.filter((s) => !o.a[s]).length
     return {
       id: o.id,
       k: stateOf(o),
@@ -110,19 +118,12 @@ export default function Orders() {
       label: `Open order ${o.id}`,
       search: searchText(o),
       c: [
-        {
-          raw: (
-            <LinkButton className="font-mono tabular-nums" label={`Peek at order ${o.id}`} onClick={() => setView({ peek: o.id })}>
-              {o.id}
-            </LinkButton>
-          ),
-          sort: o.id,
-          s: o.cl,
-        },
+        { v: o.id, mono: true, s: o.cl },
         { v: o.pr },
         { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
         { raw: <Status code={o.stt} />, sort: st(o.stt) },
         {
+          sort: +o.due,
           raw: (
             <>
               <Due at={o.due} sent={deliveryOf(o)} standing={o.srv?.standing} zone="ET" />
@@ -139,9 +140,11 @@ export default function Orders() {
           ),
         },
         {
+          sort: o.srv ? undefined : gaps,
           raw: o.srv ? (
             <span className="tf-muted text-13">not on the server yet</span>
           ) : (
+            <>
             <Owners
               stages={STAGES.map((s) => {
                 const a = o.a[s]
@@ -149,11 +152,25 @@ export default function Orders() {
                 return {
                   name: a ? whoName(a) : null,
                   conflict: !!person?.conflict && (s === 'Typing' || s === 'Typing QC'),
-                  title: a ? `${stageName(s)}: ${whoName(a)} — open their profile` : `${stageName(s)}: unassigned`,
+                  title: a
+                    ? `${stageName(s)}: ${whoName(a)}${person?.conflict && (s === 'Typing' || s === 'Typing QC') ? ' — also set to QC their own typing (self-review, which assignment blocks)' : ''} — open their profile`
+                    : `${stageName(s)}: unassigned`,
                   onOpen: a ? () => navigate({ to: '/staff/$personId', params: { personId: a } }) : undefined,
                 }
               })}
             />
+            {gaps ? <div className="tf-cell-sub">{gaps} unassigned</div> : null}
+            </>
+          ),
+        },
+        {
+          raw: (
+            <IconButton size="icon" label={`Quick look at order ${o.id}`} onClick={() => setView({ peek: o.id })}>
+              <Glyph>
+                <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
+                <circle cx="8" cy="8" r="2" />
+              </Glyph>
+            </IconButton>
           ),
         },
       ],
@@ -203,6 +220,22 @@ export default function Orders() {
     ])
     toast({ title: 'Orders exported', rec: out.name, text: `${out.rows.length - 1} rows.` })
   }
+
+  const pills = [
+    { key: 'all', label: 'All', count: base.length },
+    { key: 'late', label: 'Late', count: inState('late'), urgent: true },
+    { key: 'soon', label: 'Due soon', count: inState('soon') },
+    { key: 'done', label: 'Delivered', count: inState('done') },
+  ]
+  const pipeline =
+    pill === 'done' ? undefined : (
+      <StagePipeline
+        counts={counts}
+        chosen={stages}
+        onToggle={(c) => setView({ stage: joined(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c]) })}
+        onClear={() => setView({ stage: '' })}
+      />
+    )
 
   const facets = (
     <>
@@ -274,7 +307,8 @@ export default function Orders() {
         sub={can('all') ? undefined : `Only the ${scope.length} order${scope.length === 1 ? '' : 's'} you're on`}
         actions={
           <>
-            <Btn variant="outline" onClick={exportOrders}>
+            <Seg label="View" value={board ? 'board' : 'list'} onChange={(v) => setView({ view: v === 'board' ? 'board' : '' })} options={[['list', 'List'], ['board', 'Board']]} />
+            <Btn variant="outline" className="max-[639px]:hidden" onClick={exportOrders}>
               Export
             </Btn>
             {mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn> : null}
@@ -300,10 +334,30 @@ export default function Orders() {
         </Banner>
       ) : null}
 
+      {board ? (
+        <div className="tf-fill">
+          <FilterBar
+            search={{ label: 'Search order #, property or client', value: query, onChange: askFor }}
+            pipeline={pipeline}
+            facets={
+              <>
+                <QuickViews views={pills.filter((p) => p.key !== 'done')} active={pill === 'done' ? 'all' : pill} onPick={setPill} />
+                {facets}
+              </>
+            }
+            summary={filterSummary(base.filter((o) => !o.done).length, scope.filter((o) => !o.done).length, 'open orders', parts)}
+            onClear={parts.length || query || pill !== 'all' ? clearFilters : undefined}
+          />
+          <OrdersBoard orders={byDue(base)} onOpen={open} />
+        </div>
+      ) : (
       <DataTable
+        fill
+        mobile="cards"
+        more={[{ label: 'Export', onSelect: exportOrders }]}
         noun="orders"
         features={{ select: true }}
-        min={1080}
+        min={1120}
         density="compact"
         total={scope.length}
         search="Search order #, property or client"
@@ -311,44 +365,29 @@ export default function Orders() {
         onQuery={askFor}
         activePill={pill}
         onPill={setPill}
-        pipeline={
-          pill === 'done' ? undefined : (
-            <StagePipeline
-              counts={counts}
-              chosen={stages}
-              onToggle={(c) => setView({ stage: joined(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c]) })}
-              onClear={() => setView({ stage: '' })}
-            />
-          )
-        }
+        pipeline={pipeline}
         facets={facets}
         parts={parts}
         onClear={parts.length ? clearFilters : undefined}
-        pills={[
-          { key: 'all', label: 'All', count: base.length },
-          { key: 'late', label: 'Late', count: inState('late'), urgent: true },
-          { key: 'soon', label: 'Due soon', count: inState('soon'), urgent: true },
-          { key: 'done', label: 'Delivered', count: inState('done') },
-        ]}
+        pills={pills}
         cols={[
-          { l: 'Order', w: 120 },
-          { l: 'Product', w: 95 },
-          { l: 'Property', w: 190, f: 1.4 },
-          { l: 'Stage', w: 120 },
-          { l: 'Due', w: 180 },
-          { l: `Stage owners, ${stageName('Search')} → ${stageName('RTS')}`, w: 190 },
+          { l: 'Order', w: 120, card: 'primary' },
+          { l: 'Product', w: 95, hideBelow: 'md' },
+          { l: 'Property', w: 190, f: 1.4, card: 'secondary' },
+          { l: 'Stage', w: 120, card: 'secondary' },
+          { l: 'Due', w: 180, card: 'secondary' },
+          { l: `Stage owners, ${stageName('Search')} → ${stageName('RTS')}`, w: 220, hideBelow: 'md' },
+          { l: 'Quick look', w: 56, pin: 'end', sort: false, card: 'hide' },
         ]}
         rows={rows}
         numbered
+        page={(Number(view.p) || 1) - 1}
+        onPage={(i) => setView({ p: i ? String(i + 1) : '' })}
         emptyText="No orders match this filter."
       />
+      )}
 
-      <OrderPeek order={peeked} onClose={() => setView({ peek: '' })} onOpen={open} />
-
-      <Note top={12}>
-        A red ring on an avatar means the same person is set to both type and QC that order —{' '}
-        <b>self-review</b>. Assignment blocks it; see Quality.
-      </Note>
+      <OrderPeek order={peeked} onClose={() => setView({ peek: '' })} onOpen={open} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
     </>
   )
 }

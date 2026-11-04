@@ -2,7 +2,8 @@ import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import type { ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { Note } from '@/shared/ui/Layout'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
@@ -74,12 +75,15 @@ export default function CommitmentReport() {
       />
       <Tabs tabs={[...TABS]} value={tab} onChange={(t) => setView({ tab: t })}>
         {tab === 'Capture' ? (
-          <Card padded>
+          <Card>
             <CardHead title="Which order" />
+            <CardBody>
+            {locked ? <Note bottom={12}>{locked}</Note> : null}
             <Fields>
               <Field
                 label="Order"
-                hint={can('all') ? undefined : `The ${orders.length} order${orders.length === 1 ? '' : 's'} you are on. Your account cannot see the rest.`}
+                wide
+                hint={`Product: ${product}.${can('all') ? '' : ` The ${orders.length} order${orders.length === 1 ? '' : 's'} you are on. Your account cannot see the rest.`}`}
               >
                 <Select
                   field
@@ -89,10 +93,7 @@ export default function CommitmentReport() {
                   options={orders.map((x) => [x.id, orderLabel(x)] as const)}
                 />
               </Field>
-              <Field label="Product">
-                <Input field readOnly value={product} />
-              </Field>
-              <Field label="Vesting" wide hint={locked ?? undefined}>
+              <Field label="Vesting" wide>
                 <Input
                   disabled={!!locked}
                   field
@@ -102,7 +103,7 @@ export default function CommitmentReport() {
                   onChange={(e) => refuse(setOrderField(me, o.id, 'vs', e.target.value))}
                 />
               </Field>
-              <Field label="Legal description" wide hint={locked ?? undefined}>
+              <Field label="Legal description" wide>
                 <Textarea
                   disabled={!!locked}
                   field
@@ -113,6 +114,7 @@ export default function CommitmentReport() {
                 />
               </Field>
             </Fields>
+            </CardBody>
           </Card>
         ) : null}
 

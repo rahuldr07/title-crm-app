@@ -7,7 +7,7 @@ import { RowActions, moveActions } from '@/shared/ui/RowActions'
 import { Card, CardHead, Label } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import { SecHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useGo } from '@/shared/hooks/useGo'
@@ -22,11 +22,12 @@ import { Note } from '@/shared/ui/Layout'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Input } from '@/shared/ui/Controls'
 import { useBook } from '@/domain/clients/clientBook'
+import { useDepartments } from '@/domain/company/departments'
+import { useClock } from '@/domain/assignment/turnaround'
+import { whereText, workflowLine } from '@/domain/company/workflowLine'
 
 const WTABS = ['Stages', 'Naming'] as const
 type WTab = (typeof WTABS)[number]
-
-const MAIN_LINE = 7
 
 export function WorkflowTab() {
   const { me } = useSession()
@@ -39,6 +40,9 @@ export function WorkflowTab() {
   const naming = useNaming()
   const [tab, setTab] = useState<WTab>('Stages')
   const { server } = useBook()
+  const depts = useDepartments()
+  const clock = useClock()
+  const where = workflowLine(statuses, depts, naming, clock)
 
   const editStatus = (k?: string) =>
     openModal({
@@ -75,10 +79,10 @@ export function WorkflowTab() {
   const exportStatuses = () =>
     downloadCSV(csvName('statuses'), [
       ['Status', 'Key', 'Where', 'Orders here now'],
-      ...statuses.map(([k, v], i) => [
+      ...statuses.map(([k, v]) => [
         v[0],
         k,
-        i < MAIN_LINE ? `Main line · position ${i + 1}` : 'Exception branch',
+        whereText(where[k]),
         orders.filter((o) => o.stt === k).length,
       ]),
     ])
@@ -100,8 +104,8 @@ export function WorkflowTab() {
           </Btn>
         }
       />
-      <Tabs tabs={[...WTABS]} value={tab} onChange={setTab}>
-        {tab === 'Stages' ? (
+      <Seg label="Workflow view" style={{ marginBottom: 18 }} value={tab} onChange={setTab} options={WTABS.map((x) => [x, x] as const)} />
+      {tab === 'Stages' ? (
           <>
             <Card>
               <CardHead
@@ -120,7 +124,7 @@ export function WorkflowTab() {
                       key={k}
                       icon={<span className="block h-3 w-3 rounded-sm" style={{ background: v[1] }} aria-hidden="true" />}
                       title={v[0]}
-                      detail={`${i < MAIN_LINE ? `Main line · position ${i + 1}` : 'Exception branch'}${used ? ` · ${used} order${used === 1 ? '' : 's'} here now` : ''}`}
+                      detail={`${whereText(where[k])}${used ? ` · ${used} order${used === 1 ? '' : 's'} here now` : ''}`}
                       right={
                         <RowActions
                           name={v[0]}
@@ -201,7 +205,6 @@ export function WorkflowTab() {
             </Banner>
           </Card>
         )}
-      </Tabs>
     </>
   )
 }

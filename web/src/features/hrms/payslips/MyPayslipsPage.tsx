@@ -69,7 +69,7 @@ function SeedMyPayslips() {
             onClick={() => openPayslip(newest)}
           />
           <Kpi
-            title="Gross that month"
+            title={`Gross · ${newest}`}
             value={inr(latest.gross)}
             valueSize="var(--text-page)"
             detail="before deductions"
@@ -103,9 +103,9 @@ function SeedMyPayslips() {
         min={760}
         cols={[
           { l: 'Month', w: 150, f: 0 },
-          { l: 'Gross', w: 140, f: 0 },
+          { l: 'Gross', w: 140, f: 0, num: true },
           { l: 'Deductions', w: 140, f: 0 },
-          { l: 'Net pay', w: 140, f: 0 },
+          { l: 'Net pay', w: 140, f: 0, num: true },
           { l: '', sort: false },
         ]}
         rows={published.map((m) => {
@@ -138,14 +138,14 @@ function SeedMyPayslips() {
             ],
           }
         })}
-        emptyText="Nothing published yet. A payslip appears here once payroll for its month is approved and released."
+        emptyText="Nothing published yet. A payslip appears here once payroll for its month is published."
       />
 
       {pending.length ? (
         <Note top={10}>
           {pending.join(', ')} {pending.length === 1 ? 'is' : 'are'} not published yet.{' '}
-          {pending.length === 1 ? 'It' : 'They'} will appear here once payroll is approved and
-          released — you are not missing anything.
+          {pending.length === 1 ? 'It' : 'They'} will appear here once payroll is
+          published — you are not missing anything.
         </Note>
       ) : null}
     </>

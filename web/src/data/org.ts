@@ -92,6 +92,7 @@ export const NAVPERM: Record<string, string | null> = {
   assign: "assign",
   intake: "all",
   billing: "pricing",
+  clients: "pricing",
   leads: "pricing",
   reports: "all",
   integ: "config",

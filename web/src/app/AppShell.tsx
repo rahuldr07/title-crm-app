@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
@@ -14,12 +14,11 @@ import { ImpersonationBanner } from './ImpersonationBanner'
 import { TenantScope } from './TenantScope'
 import { focusablesIn } from '@/shared/ui/focusTrap'
 import { useDrawer } from './useDrawer'
-import { IconButton } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { log, setLogContext } from '@/shared/lib/log'
-import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/primitives/dialog'
-import { IntentIcon } from '@/shared/ui/IntentIcon'
+import { Dialog, DialogContent } from '@/shared/ui/primitives/dialog'
+import { DialogTop } from '@/shared/ui/DialogParts'
 import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
 import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
 
@@ -35,9 +34,11 @@ const Toaster = lazy(() =>
 const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?? 'dash'
 
 function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClose: () => void }) {
+  const { busy } = useUi()
   const body = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement | null>(null)
   const shown = useRef(spec.title)
+  const describedBy = useId()
   useEffect(() => {
     if (shown.current === spec.title) return
     shown.current = spec.title
@@ -45,11 +46,15 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
     const content = box?.parentElement
     if (box && content) (focusablesIn(box)[0] ?? content).focus()
   }, [spec.title])
+  const close = () => !busy && onClose()
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={open} onOpenChange={close}>
       <DialogContent
         size={spec.size ?? 'md'}
-        aria-describedby={undefined}
+        aria-describedby={spec.description ? describedBy : undefined}
+        aria-busy={busy || undefined}
+        onEscapeKeyDown={(e) => busy && e.preventDefault()}
+        onInteractOutside={(e) => busy && e.preventDefault()}
         onOpenAutoFocus={(e) => {
           opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
           e.preventDefault()
@@ -62,14 +67,10 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
           back?.focus()
         }}
       >
-        <IconButton className="tf-dialog__close" size="icon" label="Close" onClick={onClose}>
-          ×
-        </IconButton>
-        <div className={spec.intent ? 'tf-dialog__head' : 'pr-8'}>
-          {spec.intent ? <IntentIcon intent={spec.intent} /> : null}
-          <DialogTitle>{spec.title}</DialogTitle>
+        <DialogTop intent={spec.intent} title={spec.title} description={spec.description} describedBy={describedBy} onClose={close} busy={busy} />
+        <div ref={body} className="tf-dialog__body">
+          {spec.body}
         </div>
-        <div ref={body}>{spec.body}</div>
         {spec.footer ? <div className="tf-dialog__footer">{spec.footer}</div> : null}
       </DialogContent>
     </Dialog>
@@ -100,7 +101,7 @@ function Modals() {
   )
 }
 
-const LINK_ROUTES = new Set(['/invite', '/reset-password', '/recover', '/forgot-password'])
+const LINK_ROUTES = new Set(['/platform', '/invite', '/reset-password', '/recover', '/forgot-password'])
 
 export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -207,7 +208,7 @@ export function AppShell() {
                 onNotices={setNotices}
               />
               <main
-                className={bottomNav ? 'tf-content is-entering pb-[calc(--spacing(27)+env(safe-area-inset-bottom))]' : 'tf-content is-entering'}
+                className={bottomNav ? 'tf-content is-entering pb-[calc(--spacing(27)+env(safe-area-inset-bottom))] has-[.tf-fill]:pb-[calc(--spacing(18)+env(safe-area-inset-bottom))]' : 'tf-content is-entering'}
                 id="main"
                 ref={main}
                 tabIndex={-1}

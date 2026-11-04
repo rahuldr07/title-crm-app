@@ -80,7 +80,7 @@ function ContactModal({ lead, existing, onClose }: { lead: string; existing: Wir
   )
 }
 
-function WinModal({ lead, onClose }: { lead: WireLeadDetail; onClose: (message: string | null) => void }) {
+export function WinModal({ lead, onClose }: { lead: Pick<WireLeadDetail, 'id' | 'company_name'>; onClose: (message: string | null) => void }) {
   const writes = useLeadWrites()
   const busy = useLeadWritesPending()
   const [code, setCode] = useState(codeFor(lead.company_name))
@@ -116,7 +116,7 @@ function WinModal({ lead, onClose }: { lead: WireLeadDetail; onClose: (message: 
   )
 }
 
-function LoseModal({ lead, onClose }: { lead: WireLeadDetail; onClose: (message: string | null) => void }) {
+export function LoseModal({ lead, onClose }: { lead: Pick<WireLeadDetail, 'id' | 'company_name'>; onClose: (message: string | null) => void }) {
   const writes = useLeadWrites()
   const busy = useLeadWritesPending()
   const [why, setWhy] = useState('')
@@ -168,7 +168,7 @@ function EditModal({ lead, onClose }: { lead: WireLeadDetail; onClose: (message:
         <Field label="Company" wide><Input label="Company" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
         <Field label="Location"><Input label="Location" value={v.loc} onChange={(e) => setV({ ...v, loc: e.target.value })} /></Field>
         <Field label="Follow up on" hint="YYYY-MM-DD, empty to clear."><Input label="Follow up on" mono value={v.follow} onChange={(e) => setV({ ...v, follow: e.target.value })} /></Field>
-        {book.caps.priced ? <Field label="Expected value (USD)"><Input label="Expected value" mono value={v.value} onChange={(e) => setV({ ...v, value: e.target.value })} /></Field> : null}
+        {book.caps.priced ? <Field label="Deal value (USD)"><Input label="Deal value" mono value={v.value} onChange={(e) => setV({ ...v, value: e.target.value })} /></Field> : null}
       </Fields>
       <FormActions>
         <Btn variant="outline" onClick={() => onClose(null)}>Cancel</Btn>
@@ -340,7 +340,7 @@ export function ServerLeadDetail() {
                 ['Status', <Chip kind={tone}>{label}</Chip>],
                 ['Owner', ownerName(lead.owner_id, staff, me)],
                 ['Location', lead.location_note ?? '—'],
-                ...(book.caps.priced ? [['Expected value', lead.expected_value ? <span className="font-mono tabular-nums">{usd(lead.expected_value)}</span> : '—'] as [React.ReactNode, React.ReactNode]] : []),
+                ...(book.caps.priced ? [['Deal value', lead.expected_value ? <span className="font-mono tabular-nums">{usd(lead.expected_value)}</span> : '—'] as [React.ReactNode, React.ReactNode]] : []),
                 ['Follow up on', lead.next_follow_up_on ?? '—'],
                 ['Notes', lead.notes ?? '—'],
               ]}

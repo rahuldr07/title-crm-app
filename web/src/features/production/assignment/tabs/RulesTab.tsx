@@ -139,11 +139,6 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
       <Banner
         tone="info"
         title="Applied in order, top to bottom — each one narrows what is left"
-        action={
-          <Btn size="sm" onClick={() => startEdit()}>
-            ＋ Add rule
-          </Btn>
-        }
       >
         {Object.entries(RULE_KIND).map(([k, v], i) => (
           <span key={k}>
@@ -157,9 +152,14 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
         <CardHead
           title="Rules"
           actions={
-            <span className="tf-muted text-13">
-              {on} of {rules.length} on
-            </span>
+            <>
+              <span className="tf-muted text-13">
+                {on} of {rules.length} on
+              </span>
+              <Btn size="sm" variant="outline" onClick={() => startEdit()}>
+                ＋ Add rule
+              </Btn>
+            </>
           }
         />
         <List bare>

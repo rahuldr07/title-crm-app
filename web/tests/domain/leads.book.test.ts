@@ -28,9 +28,9 @@ describe('the lead book', () => {
   })
 
   it('refuses someone without “pricing”, since a lead carries what a client is charged', () => {
-    expect(addLead(LEAD, fresh).refused).toMatch(/“pricing”/)
+    expect(addLead(LEAD, fresh).refused).toMatch(/needs permission to see pricing and invoices/)
     const first = must(LEADS[0], 'a lead')
-    expect(updateLead(LEAD, first.id, (l) => ({ ...l, flag: true }))).toMatch(/“pricing”/)
+    expect(updateLead(LEAD, first.id, (l) => ({ ...l, flag: true }))).toMatch(/needs permission to see pricing and invoices/)
   })
 
   it('edits a copy, so the seed record is untouched and the count follows', () => {
@@ -65,7 +65,7 @@ describe('turning a lead into a client', () => {
     const first = must(LEADS[0], 'a lead')
     won(first.id)
     const before = currentClients().length
-    expect(convertLead(LEAD, first.id, clientOf(first.co))).toMatch(/^Turning a lead into a client needs the “pricing” capability/)
+    expect(convertLead(LEAD, first.id, clientOf(first.co))).toMatch(/^Turning a lead into a client needs permission to see pricing and invoices/)
     expect(currentClients()).toHaveLength(before)
     expect(leadById(first.id)?.client).toBeUndefined()
   })

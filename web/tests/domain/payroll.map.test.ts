@@ -122,7 +122,7 @@ describe('payroll map', () => {
 describe('payroll refusals', () => {
   it('names the missing capability', () => {
     const caps = { ...NO_PAYROLL_CAPS, view: true }
-    expect(payrollRefusal({ caps, unread: [] }, 'Approving', 'approve')).toContain('payroll.approve')
+    expect(payrollRefusal({ caps, unread: [] }, 'Approving', 'approve')).toContain('approve payroll')
     expect(payrollRefusal({ caps: { ...caps, approve: true }, unread: [] }, 'Approving', 'approve')).toBeNull()
     expect(payrollRefusal({ caps: { ...caps, manage: true }, unread: ['runs'] }, 'Editing', 'manage', 'runs')).toMatch(/could not be read/)
   })

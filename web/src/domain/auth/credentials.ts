@@ -16,9 +16,6 @@ const active = () => currentStaff().filter((s) => s.active !== false)
 const adminAccount = (): Person | undefined =>
   active().find((s) => can(s, 'all') && can(s, 'people'))
 
-const staffAccount = (): Person | undefined =>
-  active().find((s) => s.dep.length > 0 && !can(s, 'all'))
-
 export interface CredentialOptions {
   passwordChecked: boolean
 }
@@ -52,8 +49,5 @@ export function checkCredentials(
     return { ok: true, person: known }
   }
 
-  const staff = staffAccount()
-  if (staff) return { ok: true, person: staff }
-
-  return { ok: false, error: 'There is nobody on the roster to sign in as.' }
+  return { ok: false, error: `That address is not on the roster. Check it, or sign in as ${ADMIN_EMAIL}.` }
 }

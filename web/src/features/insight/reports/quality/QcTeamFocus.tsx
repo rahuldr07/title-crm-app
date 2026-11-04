@@ -328,7 +328,7 @@ export function QcTeamFocus({
         emptyText="No defects were logged in this range — every mark was a 4 or 5. Pick a longer range above to look further back."
       />
       <Note top={10}>
-        Click a name to see everything about that person. A reason appearing more than once is a process
+        Open a name to see everything about that person. A reason appearing more than once is a process
         problem — the same mistake made by different people is not a coincidence.
       </Note>
     </>

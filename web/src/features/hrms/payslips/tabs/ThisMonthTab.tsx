@@ -96,7 +96,7 @@ export function ThisMonthTab({
           const r = runs[m]
           return (
             <Pill key={m} on={month === m} onClick={() => setMonth(m)}>
-              {m} <Chip kind={r?.published ? 'v' : 'n'}>{r?.published ? 'Published' : 'Not out'}</Chip>
+              {m} <Chip kind={runStateOf(r?.state ?? 'draft')[1]}>{runStateOf(r?.state ?? 'draft')[0]}</Chip>
             </Pill>
           )
         })}
@@ -110,7 +110,7 @@ export function ThisMonthTab({
             draft to anyone would be worse than showing nothing.
           </Note>
           <div className="mt-3.5">
-            <Btn onClick={() => navigate({ to: '/payroll' })}>Open the run</Btn>
+            <Btn onClick={() => navigate({ to: '/payroll', search: { m: month } })}>Open the run</Btn>
           </div>
         </Card>
       ) : (
@@ -158,7 +158,7 @@ export function ThisMonthTab({
               detail={run.at ? fmtUsDate(run.at) : ''}
               icon="›"
               hint="Open the run it was approved on"
-              onClick={() => navigate({ to: '/payroll' })}
+              onClick={() => navigate({ to: '/payroll', search: { m: month } })}
             />
           </Kpis>
 
@@ -178,9 +178,9 @@ export function ThisMonthTab({
               cols={[
                 { l: 'Name', w: 200, f: 0 },
                 { l: 'Department', w: 140, f: 0 },
-                { l: 'Gross', w: 130, f: 0 },
+                { l: 'Gross', w: 130, f: 0, num: true },
                 { l: 'Deductions', w: 130, f: 0 },
-                { l: 'Net', w: 130, f: 0 },
+                { l: 'Net', w: 130, f: 0, num: true },
                 { l: '', sort: false },
               ]}
               rows={rows.map((x) => ({
@@ -204,7 +204,7 @@ export function ThisMonthTab({
                     sort: x.gross,
                     s: x.unpaid ? `${x.unpaid} unpaid` : null,
                   },
-                  { v: inr(x.totalDed), mono: true, tone: 'warn', sort: x.totalDed },
+                  { v: inr(x.totalDed), mono: true, tone: x.unpaid ? 'warn' : undefined, sort: x.totalDed },
                   { v: inr(x.net), mono: true, tone: 'ok', sort: x.net },
                   {
                     raw: (

@@ -1,5 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireBalances, WireCompOff, WireCoverRule, WireEligible, WireLeavePolicy, WireLeaveType, WirePattern, WireRequest } from './leave.api'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export type LeaveSlice = 'types' | 'policy' | 'balances' | 'requests' | 'compOffs' | 'coverRules' | 'patterns'
 
@@ -56,7 +57,7 @@ const KEY: Record<keyof LeaveCaps, string> = { request: 'leave.request', view: '
 
 export function leaveRefusal(book: Pick<LeaveBook, 'caps' | 'unread' | 'noRecord'>, doing: string, needs: keyof LeaveCaps, slice?: LeaveSlice): string | null {
   if (!book.caps[needs]) {
-    return `${doing} needs the “${KEY[needs]}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+    return deniedByServer(doing, KEY[needs])
   }
   if (needs === 'request' && book.noRecord) return `${doing} is off. Your account has no staff record yet, so there is no leave book for it. A company admin can link one under Company, Staff.`
   if (slice && book.unread.includes(slice)) return `${doing} is off. That part of leave could not be read from the server, so changes to it are off. Reload to try again.`

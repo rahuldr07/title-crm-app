@@ -1,5 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireLoan, WireLoanSettings } from './loans.api'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export type LoanSlice = 'loans' | 'settings'
 
@@ -37,7 +38,7 @@ const KEY: Record<keyof LoanCaps, string> = { request: 'loans.request', view: 'l
 
 export function loanRefusal(book: Pick<LoansBook, 'caps' | 'unread' | 'noRecord'>, doing: string, needs: keyof LoanCaps, slice?: LoanSlice): string | null {
   if (!book.caps[needs]) {
-    return `${doing} needs the “${KEY[needs]}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+    return deniedByServer(doing, KEY[needs])
   }
   if (needs === 'request' && book.noRecord) return `${doing} is off. Your account has no staff record yet, so it has no loans. A company admin can link one under Company, Staff.`
   if (slice && book.unread.includes(slice)) return `${doing} is off. That part of loans could not be read from the server. Reload to try again.`

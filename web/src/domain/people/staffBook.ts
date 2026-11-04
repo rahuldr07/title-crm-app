@@ -2,6 +2,7 @@ import { companyStore, type CompanyState } from '@/domain/company/companyStore'
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireDepartment, WireRole } from './staff.api'
 import type { Dept, Perm, Person, Role } from '@/data/types'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export interface StaffCaps {
   viewStaff: boolean
@@ -79,7 +80,7 @@ export function leaveServerStaff(): void {
 }
 
 const DENIED = (doing: string, capability: string) =>
-  `${doing} needs the “${capability}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+  deniedByServer(doing, capability)
 
 const KEYS: Record<keyof StaffCaps, string> = {
   viewStaff: 'people.view',

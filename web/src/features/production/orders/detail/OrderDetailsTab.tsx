@@ -270,9 +270,15 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             title="This order cannot be delivered on time"
             margin="0 0 14px"
           >
-            The stages still to run need <b>{hh(plan.needs)}</b> of work and only{' '}
-            <b>{plan.remaining > 0 ? hh(plan.remaining) : 'no time'}</b> remains — short by{' '}
-            <b>{hh(plan.short)}</b>.
+            The stages still to run need <b>{hh(plan.needs)}</b> of work and{' '}
+            {plan.remaining > 0 ? (
+              <>
+                only <b>{hh(plan.remaining)}</b> remains
+              </>
+            ) : (
+              'the deadline has already passed'
+            )}{' '}
+            — short by <b>{hh(plan.short)}</b>.
             <div className="mt-1 text-13">
               Tell the client now, or move it to someone who can compress the remaining stages.
               Waiting does not make this better.
@@ -319,7 +325,13 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           <ListItem
             icon={<span className="text-base">◔</span>}
             title="Buffer"
-            detail={<>{hh((plan.slaH * plan.buffer) / 100)} of slack before the client deadline at {fmtDT(o.due)} <Zone z="ET" /></>}
+            detail={
+              plan.doomed || plan.remaining <= 0 ? (
+                <span className="text-destructive-strong">Buffer used up — the client deadline is {fmtDT(o.due)} <Zone z="ET" /></span>
+              ) : (
+                <>{hh((plan.slaH * plan.buffer) / 100)} of slack before the client deadline at {fmtDT(o.due)} <Zone z="ET" /></>
+              )
+            }
             right={<span className="font-mono tabular-nums text-13">{plan.buffer}%</span>}
           />
         </List>

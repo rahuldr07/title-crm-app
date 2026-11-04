@@ -168,8 +168,8 @@ export function ServerInvoicing() {
                   { l: 'Month', w: 100, f: 0 },
                   { l: 'Issued', w: 110, f: 0 },
                   { l: 'Due', w: 110, f: 0 },
-                  { l: 'Total', w: 120, f: 0 },
-                  { l: 'Outstanding', w: 120, f: 0 },
+                  { l: 'Total', w: 120, f: 0, num: true },
+                  { l: 'Outstanding', w: 120, f: 0, num: true },
                   { l: 'Status', w: 110, f: 0 },
                   { l: '', w: 90, f: 0 },
                 ]}

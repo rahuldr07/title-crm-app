@@ -10,7 +10,9 @@ import { bookRefusal, useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import { usd } from '@/domain/clients/clients.map'
 import type { WireRate } from '@/domain/clients/clients.api'
-import { fmtDate, parseIso } from '@/shared/lib/format'
+import { fmtDate, iso, parseIso } from '@/shared/lib/format'
+import { wallNow } from '@/shared/lib/clock'
+import { STANDING, standings } from './rateStanding'
 import { RateForm } from './RateForm'
 
 export function ClientRates({ clientId, clientName }: { clientId: string; clientName: string }) {
@@ -22,8 +24,13 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
 
   const mine = rates
     .filter((r) => r.client_id === clientId || r.client_id === null)
-    .sort((a, b) => b.effective_from.localeCompare(a.effective_from))
+    .sort((a, b) => Number(a.client_id === null) - Number(b.client_id === null) || b.effective_from.localeCompare(a.effective_from))
+  const standing = standings(mine, iso(wallNow()))
   const codeOf = (id: string | null) => (id ? (products.find((p) => p.id === id)?.code ?? id) : 'Any')
+  const nameOf = (id: string | null) => {
+    const p = id ? products.find((x) => x.id === id) : undefined
+    return p ? `${p.name} (${p.code})` : codeOf(id)
+  }
 
   const edit = (card?: WireRate) =>
     openModal({
@@ -69,12 +76,13 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
       <DataTable
         frame={false}
         noun="rates"
-        min={760}
+        min={890}
         cols={[
-          { l: 'Product', w: 110, f: 0 },
+          { l: 'Product', w: 180, f: 0 },
+          { l: 'Standing', w: 120, f: 0 },
           { l: 'Applies to', w: 150, f: 0 },
           { l: 'From', w: 110, f: 0 },
-          { l: 'Price', w: 100, f: 0 },
+          { l: 'Price', w: 100, f: 0, num: true },
           { l: 'Priority', w: 100, f: 0 },
           { l: 'Rush', w: 100, f: 0 },
           { l: '', w: 150, f: 0, sort: false },
@@ -82,7 +90,11 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
         rows={mine.map((r) => ({
           id: r.id,
           c: [
-            { v: codeOf(r.product_id), mono: true },
+            { v: nameOf(r.product_id), sort: codeOf(r.product_id) },
+            (() => {
+              const [label, kind] = STANDING[standing.get(r.id) ?? 'superseded']
+              return { v: label, chip: kind }
+            })(),
             { v: r.client_id ? clientName : 'Every client' },
             { v: fmtDate(parseIso(r.effective_from)), mono: true, sort: r.effective_from },
             { v: usd(r.amount), mono: true },
@@ -105,7 +117,7 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
         emptyText={`No rate card prices ${clientName} yet. Add one, or a card for every client.`}
       />
       <Note className="px-5 pb-4" top={10}>
-        The newest card whose day has come wins, and a card for this client beats one for every client. Amounts are exact
+        The newest card whose day has come is in force, and a card for this client beats one for every client. This client’s own cards are listed first, then the cards for every client. Amounts are exact
         dollars and cents from the server.
       </Note>
     </Card>

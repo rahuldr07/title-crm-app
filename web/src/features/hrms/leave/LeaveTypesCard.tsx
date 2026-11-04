@@ -15,7 +15,7 @@ export function LeaveTypesCard() {
             key={t.k}
             icon={<Chip kind={t.c}>{t.n}</Chip>}
             title={<span className="font-normal">{t.d}</span>}
-            right={<span className="font-mono tabular-nums text-13">{t.annual ? `${t.annual} a year` : 'earned'}</span>}
+            right={<span className="font-mono tabular-nums text-13">{t.annual ? `${t.annual} a year` : t.k === 'co' ? 'as earned' : 'no limit'}</span>}
           />
         ))}
       </List>

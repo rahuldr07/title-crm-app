@@ -4,7 +4,8 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { DetailList } from '@/shared/ui/DetailList'
+import { DetailList, DetailRow } from '@/shared/ui/DetailList'
+import { Anchor } from '@/shared/ui/Anchor'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Loading, Skeleton, SkeletonText, SkeletonValue } from '@/shared/ui/Skeleton'
 import type { Person } from '@/data/types'
@@ -35,8 +36,6 @@ export function PersonOverview({
   loading,
   withheld,
   maySeePersonal,
-  aadhaarShown,
-  onShowAadhaar,
   levelsApi,
   onOpenLevel,
   onTab,
@@ -54,8 +53,6 @@ export function PersonOverview({
   loading: boolean
   withheld: string | null
   maySeePersonal: boolean
-  aadhaarShown: boolean
-  onShowAadhaar: () => void
   levelsApi: ReturnType<typeof useLevels>
   onOpenLevel: ((levelId: string) => void) | undefined
   onTab: (tab: 'Work' | 'Quality') => void
@@ -145,11 +142,20 @@ export function PersonOverview({
             ])}
           />
           {emergency.kind === 'known' ? (
-            <Banner tone="danger" top={12} title={`${emergency.emg.n} — ${emergency.emg.rel}`}>
-              <span className="font-mono tabular-nums">{emergency.emg.mob}</span>
-              <br />
-              Called first if something happens here.
-            </Banner>
+            <DetailRow
+              gap={14}
+              last
+              label="Emergency contact"
+              value={
+                <span>
+                  {emergency.emg.n}, {emergency.emg.rel} ·{' '}
+                  <Anchor className="font-mono tabular-nums text-primary" href={`tel:${emergency.emg.mob.replace(/[^\d+]/g, '')}`}>
+                    {emergency.emg.mob}
+                  </Anchor>
+                  <span className="block text-13">Called first if something happens here.</span>
+                </span>
+              }
+            />
           ) : emergency.kind === 'none' ? (
             <Banner tone="warning" top={12}>
               <b>No emergency contact on record.</b> This is the field nobody misses until the day it
@@ -168,8 +174,6 @@ export function PersonOverview({
           <PersonStatutory
             person={person}
             maySeePersonal={maySeePersonal}
-            aadhaarShown={aadhaarShown}
-            onShowAadhaar={onShowAadhaar}
           />
         )}
       </div>
@@ -203,7 +207,7 @@ export function PersonOverview({
                   .
                 </>
               ) : (
-                'Someone with the “people” capability can add one.'
+                'Someone who can manage staff records can add one.'
               )}
             </Note>
           )}

@@ -7,8 +7,7 @@ import { Empty } from '@/shared/ui/Banner'
 import { turnaroundCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { FocusKpis } from '@/features/insight/reports/FocusKpis'
-import { RangeBar } from '@/shared/ui/RangeBar'
-import { DEFAULT_RANGE, inRange, resolveRange, type RangeState } from '@/shared/lib/range'
+import { inRange, resolveRange, type RangeState } from '@/shared/lib/range'
 import { ONTIMETARGET } from '@/domain/orders/metrics'
 import { median } from '@/shared/lib/stats'
 import { hh } from '@/domain/assignment/sla'
@@ -18,10 +17,19 @@ import { TurnaroundOutcomeFocus, TurnaroundSpreadFocus, TurnaroundWorstFocus } f
 import { TurnaroundOverview } from './TurnaroundOverview'
 import { ReportLoading } from '@/features/insight/reports/ReportLoading'
 
-export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; loading: boolean }) {
+export function Turnaround({
+  deliveries,
+  loading,
+  range,
+  onRange,
+}: {
+  deliveries: Delivery[]
+  loading: boolean
+  range: RangeState
+  onRange: (next: RangeState) => void
+}) {
   const navigate = useGo()
   const stageName = useStageName()
-  const [range, setRange] = useState<RangeState>(DEFAULT_RANGE)
   const [focus, setFocus] = useState('all')
 
   const toBudgets = () => navigate({ to: '/company', search: { tab: 'Turnaround & SLA' } })
@@ -36,7 +44,6 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
   if (loading) {
     return (
       <>
-        <RangeBar id="t" value={range} onChange={setRange} showCustom={false} />
         <ReportLoading
           titles={['On time', 'Late', 'Median turnaround', 'Worst stage']}
           lines={9}
@@ -49,12 +56,11 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
   if (!d.length) {
     return (
       <>
-        <RangeBar id="t" value={range} onChange={setRange} showCustom={false} />
         <Card>
           <Empty
             icon="◷"
             action={
-              <Btn size="sm" onClick={() => setRange({ preset: '30' })}>
+              <Btn size="sm" onClick={() => onRange({ preset: '30' })}>
                 Back to the last 30 days
               </Btn>
             }
@@ -78,8 +84,6 @@ export function Turnaround({ deliveries, loading }: { deliveries: Delivery[]; lo
 
   return (
     <>
-      <RangeBar id="t" value={range} onChange={setRange} showCustom={false} />
-
       <FocusKpis
         focus={focus}
         onFocus={setFocus}

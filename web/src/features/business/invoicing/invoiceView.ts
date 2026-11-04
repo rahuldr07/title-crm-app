@@ -1,7 +1,7 @@
 import { ISTATUS } from '@/data/business'
 import { fmtDate, labelOf, money } from '@/shared/lib/format'
-import { inRange, sumBy, type DateRange } from '@/domain/invoices/invoices'
-import type { Client, Invoice } from '@/data/types'
+import { EMPTY_RANGE, inRange, outstandingOf, RANGE_PRESETS, rangeForMonth, rangeMonth, sameRange, sumBy, type DateRange } from '@/domain/invoices/invoices'
+import type { Invoice } from '@/data/types'
 
 export const bare = (n: number) => money(n).replace('$', '')
 
@@ -15,48 +15,61 @@ export function scopeLabel(client: string, rangeLabel: string | null, status: st
   return (
     [client !== 'all' ? client : null, rangeLabel, status !== 'all' ? labelOf(ISTATUS, status)[0].toLowerCase() : null]
       .filter(Boolean)
-      .join(' · ') || 'everything'
+      .join(' · ') || 'all invoices'
   )
 }
 
 const shown = (i: Invoice, status: string, range: DateRange) =>
   (status === 'all' || i.st === status) && inRange(i, range)
 
-export function cellFor(all: Invoice[], name: string, m: string, status: string, range: DateRange) {
+export type Measure = 'amt' | 'out' | 'overdue'
+
+export const MEASURES: [Measure, string][] = [
+  ['amt', 'Invoiced'],
+  ['out', 'Outstanding'],
+  ['overdue', 'Overdue'],
+]
+
+const measured = (list: Invoice[], measure: Measure) =>
+  measure === 'amt' ? sumBy(list, 'amt') : outstandingOf(measure === 'overdue' ? list.filter((i) => i.st === 'overdue') : list)
+
+export function cellFor(all: Invoice[], name: string, m: string, status: string, range: DateRange, measure: Measure = 'amt') {
   const list = all.filter((i) => i.cl === name && i.m === m && shown(i, status, range))
-  return { amt: sumBy(list, 'amt'), n: list.length }
+  return { amt: measured(list, measure), n: list.length }
 }
 
-export const monthTotal = (all: Invoice[], m: string, status: string, range: DateRange) =>
-  sumBy(
-    all.filter((i) => i.m === m && shown(i, status, range)),
-    'amt',
-  )
+export const monthTotal = (all: Invoice[], m: string, status: string, range: DateRange, measure: Measure = 'amt') =>
+  measured(all.filter((i) => i.m === m && shown(i, status, range)), measure)
 
-export const grandTotal = (all: Invoice[], status: string, range: DateRange) =>
-  sumBy(
-    all.filter((i) => shown(i, status, range)),
-    'amt',
-  )
+export const grandTotal = (all: Invoice[], status: string, range: DateRange, measure: Measure = 'amt') =>
+  measured(all.filter((i) => shown(i, status, range)), measure)
 
 export function statusPills(inScope: Invoice[]): [key: string, label: string, count: number][] {
   return [
     ['all', 'All', inScope.length],
     ...Object.entries(ISTATUS).map(
-      ([k, v]) => [k, v[0], inScope.filter((i) => i.st === k).length] as [string, string, number],
+      ([k, v]) => [k, k === 'part' ? 'Part paid, not due' : v[0], inScope.filter((i) => i.st === k).length] as [string, string, number],
     ),
   ]
 }
 
-export function invoiceMail(i: Invoice, client: Client) {
-  const subject = `Invoice ${i.id} — ${i.m}`
-  const body = [
-    'Hello,',
-    '',
-    `Invoice ${i.id} covers ${i.orders.toLocaleString()} order${i.orders === 1 ? '' : 's'} in ${i.m}: ${money(i.amt)}, issued ${fmtDate(i.issued)}. Terms: ${client.terms}.`,
-    '',
-    'Thank you.',
-  ].join('\n')
-  const to = client.e.trim()
-  return { to, subject, body, href: `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` }
+const PRESETS = RANGE_PRESETS.filter(([, r]) => r.from || r.to)
+
+export const periodOptions = (months: readonly string[]): (readonly [string, string])[] => [
+  ['all', 'All time'],
+  ...PRESETS.map(([label]) => [`p:${label}`, label] as const),
+  ...months.map((m) => [m, m] as const),
+  ['custom', 'Custom dates'],
+]
+
+export function periodOf(range: DateRange, months: readonly string[], dates: boolean): string {
+  if (dates) return 'custom'
+  const preset = PRESETS.find(([, r]) => sameRange(r, range))
+  return preset ? `p:${preset[0]}` : rangeMonth(range, months)
+}
+
+export function rangeOfPeriod(period: string, current: DateRange): DateRange {
+  if (period === 'custom') return current
+  if (period.startsWith('p:')) return PRESETS.find(([label]) => `p:${label}` === period)?.[1] ?? EMPTY_RANGE
+  return rangeForMonth(period)
 }

@@ -4,7 +4,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Assumption } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
+import { DetailRow } from '@/shared/ui/DetailList'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { PAYMONTHS } from '@/data/hrms'
@@ -18,7 +18,7 @@ import { roleName } from '@/domain/auth/permissions'
 import { usePayslipDownloads } from '@/features/hrms/payslips/usePayslipDownloads'
 import { fmtUsDate, ordinal } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { Money, NetPay, Reasons, SPLIT, Total } from './PayslipParts'
+import { DraftMark, Money, NetPay, Reasons, SPLIT, Total } from './PayslipParts'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { ServerPayslipDetail } from '@/features/hrms/payslips/server/ServerPayslipDetail'
@@ -139,7 +139,6 @@ function SeedPayslipDetail() {
 
   const facts: [string, string | number][] = [
     ['Name', person.n],
-    ['Employee ID', person.id.toUpperCase()],
     ['Department', person.dep.map(stageName).join(', ') || '—'],
     ['Role', roleName(person.r)],
     ['Days in month', s.a.days],
@@ -151,8 +150,8 @@ function SeedPayslipDetail() {
   return (
     <>
       <PageHead
-        parent={mine ? { to: '/mypay', label: 'My payslips' } : { to: '/payroll', label: 'Payroll' }}
-        title="Payslip"
+        parent={mine ? { to: '/mypay', label: 'My payslips' } : { to: '/payslips', label: 'Payslips' }}
+        title={run.published ? 'Payslip' : 'Payslip (draft)'}
         sub={`${person.n} · ${month}`}
         actions={
           <>
@@ -164,12 +163,13 @@ function SeedPayslipDetail() {
         }
       />
 
-      <Card padded className="max-w-235">
+      <Card padded className="relative max-w-235">
+        {run.published ? null : <DraftMark state={runStateOf(run.state)[0].toLowerCase()} />}
         <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
           <div>
             <div className="text-lg font-bold">{tenant.name}</div>
             <div className="tf-muted text-13">
-              Payslip for {month}
+              {run.published ? '' : 'DRAFT · '}Payslip for {month}
               {run.at ? ` · approved ${fmtUsDate(run.at)}` : ''}
             </div>
           </div>
@@ -179,13 +179,11 @@ function SeedPayslipDetail() {
           </div>
         </Inline>
 
-        <Fields style={{ margin: '16px 0 4px' }}>
+        <div className="grid mt-4 mb-1 min-[1081px]:grid-cols-2" style={{ columnGap: 'var(--space-6)' }}>
           {facts.map(([label, v]) => (
-            <Field key={label} label={label} as="text">
-              <ReadOnly>{String(v)}</ReadOnly>
-            </Field>
+            <DetailRow key={label} label={label} value={<b>{String(v)}</b>} />
           ))}
-        </Fields>
+        </div>
 
         <div className={`${SPLIT} mt-4.5`}>
           <div>
@@ -227,7 +225,7 @@ function SeedPayslipDetail() {
 
         <NetPay
           title={`Net pay ${inr2(s.net)}`}
-          words={`Rupees ${words(s.net)} · credited to the account on file on the ${ordinal(cfg.payDay)}`}
+          words={`Rupees ${words(s.net)} · ${run.published ? `credited to the account on file on the ${ordinal(cfg.payDay)}` : 'not paid — the run is not approved and published yet'}`}
         />
 
         <div className={`${SPLIT} mt-4.5`}>

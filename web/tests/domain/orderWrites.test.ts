@@ -28,9 +28,9 @@ describe('writing to an order', () => {
 
   it('holds assigning to “assign”, costs to “pricing” and new orders to “all”', () => {
     const worker = person(onIt())
-    expect(setAssignee(worker, order.id, 'Typing', 'us')).toMatch(/“assign”/)
-    expect(addCost(LEAD, order.id, 'Copy fee', 5)).toMatch(/“pricing”/)
-    expect(addOrder(worker, { ...order, id: 'NEW-X' })).toMatch(/“all”/)
+    expect(setAssignee(worker, order.id, 'Typing', 'us')).toMatch(/needs permission to assign work/)
+    expect(addCost(LEAD, order.id, 'Copy fee', 5)).toMatch(/needs permission to see pricing and invoices/)
+    expect(addOrder(worker, { ...order, id: 'NEW-X' })).toMatch(/needs permission to see every order/)
     expect(addCost(ADMIN, order.id, 'Copy fee', 5)).toBeNull()
   })
 
@@ -60,10 +60,10 @@ describe('what a person on an order may change', () => {
 
   it('keeps the order’s header — product, borrower, address, loan amount — to someone who sees every order', () => {
     for (const actor of [UMA, JP]) {
-      expect(setOrderField(actor, ID, 'pr', 'FS+')).toMatch(/“all”/)
-      expect(setOrderField(actor, ID, 'bw', 'QA Borrower')).toMatch(/“all”/)
-      expect(setOrderField(actor, ID, 'ad', '1 Elsewhere')).toMatch(/“all”/)
-      expect(setOrderField(actor, ID, 'la', '1')).toMatch(/“all”/)
+      expect(setOrderField(actor, ID, 'pr', 'FS+')).toMatch(/needs permission to see every order/)
+      expect(setOrderField(actor, ID, 'bw', 'QA Borrower')).toMatch(/needs permission to see every order/)
+      expect(setOrderField(actor, ID, 'ad', '1 Elsewhere')).toMatch(/needs permission to see every order/)
+      expect(setOrderField(actor, ID, 'la', '1')).toMatch(/needs permission to see every order/)
     }
     expect(now().pr).toBe(seeded.pr)
     expect(now().due).toEqual(seeded.due)

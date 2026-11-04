@@ -71,7 +71,7 @@ function StageRow({ srv, order, stage, rating, defectAt }: { srv: ServerOrder; o
   const title = STAGE_TITLE[stage] ?? stage
   const person = chance.ratedId ?? rating?.rated_id ?? null
   const band = rating ? scoreBand(Number(rating.overall)) : null
-  const off = !caps.rate && !caps.rateOwn ? 'Your account cannot enter ratings. It needs the “quality.rate.own” capability.' : chance.ok ? null : chance.why
+  const off = !caps.rate && !caps.rateOwn ? 'Your account cannot enter ratings. Ask a company admin for permission to rate the stages you check.' : chance.ok ? null : chance.why
 
   const submit = async () => {
     const problem = draftProblem(draft)

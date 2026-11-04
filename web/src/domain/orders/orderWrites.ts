@@ -30,7 +30,7 @@ const FIELD: Record<keyof OrderEdits, string> = {
 
 const HEADER: readonly (keyof OrderEdits)[] = ['pr', 'bw', 'ad', 'la']
 
-const EVERY = 'someone who sees every order (the “all” capability)'
+const EVERY = 'someone who sees every order'
 
 const ON_SERVER = (doing: string) => `This order is on the server, which does not hold ${doing} yet, so it cannot be changed here.`
 
@@ -40,7 +40,7 @@ export function stageWorkRefusal(actor: OrderActor, id: string, doing: string): 
   if (base.srv) return ON_SERVER(doing)
   if (can(actor, 'all')) return null
   const o = orderAsEdited(base)
-  if (!mayOpenOrder(actor, o)) return `${id} is not assigned to you, so it is not yours to change. Someone who sees every order (the “all” capability) can.`
+  if (!mayOpenOrder(actor, o)) return `${id} is not assigned to you, so it is not yours to change. Someone who sees every order can.`
   const cur = o.done ? null : curStageOf(o)
   if (cur && o.a[cur] === actor.id) return null
   if (!cur) return `${id} has been sent, so ${doing} is closed to the people who worked it; ${EVERY} still can.`

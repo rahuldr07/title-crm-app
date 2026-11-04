@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { QuickViews } from '@/shared/ui/QuickViews'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
@@ -83,7 +84,7 @@ function MailCard({ m, kept, onHandle }: { m: MailItem; kept: boolean; onHandle:
             </Btn>
           ) : kept ? null : (
             <Btn variant="outline" onClick={() => onHandle('kept')}>
-              Keep as duplicate
+              Mark as duplicate
             </Btn>
           )}
           <Btn variant="outline" onClick={() => onHandle('dismissed')}>
@@ -101,12 +102,20 @@ function Intake() {
   const { toast } = useUi()
   const inbox = useMemo(() => MAILBOX(now()), [])
   const [handled, setHandled] = useState<Record<string, Handled>>({})
-  const mails = inbox.filter((m) => handled[m.s] !== 'dismissed')
+  const [kind, setKind] = useState('all')
+  const waiting = inbox.filter((m) => handled[m.s] !== 'dismissed')
+  const mails = waiting.filter((m) => kind === 'all' || m.st === kind)
+  const views = [
+    { key: 'all', label: 'All', count: waiting.length },
+    { key: 'ready', label: 'Ready', count: waiting.filter((m) => m.st === 'ready').length },
+    { key: 'dupe', label: 'Duplicate', count: waiting.filter((m) => m.st === 'dupe').length },
+    { key: 'attach', label: 'Matches an order', count: waiting.filter((m) => m.st === 'attach').length },
+  ]
 
   const handle = (m: MailItem, how: Handled) => {
     setHandled((h) => ({ ...h, [m.s]: how }))
     toast({
-      title: how === 'kept' ? 'Kept as a duplicate' : 'Dismissed',
+      title: how === 'kept' ? 'Marked as a duplicate' : 'Dismissed',
       rec: orderNoOf(m),
       text: how === 'kept' ? 'No order was created.' : 'It stays in the mailbox, not in the queue.',
       action: {
@@ -130,7 +139,7 @@ function Intake() {
           <>
             <Btn
               variant="outline"
-              {...blockedBy(!can('config') && 'Mailbox settings need the “config” capability. Ask a company admin to grant it.')}
+              {...blockedBy(!can('config') && 'Mailbox settings are for people who can change company settings. Ask a company admin for access.')}
               onClick={() => navigate({ to: '/integ' })}
             >
               Mailbox settings
@@ -146,12 +155,17 @@ function Intake() {
             An address misread from an email is the failure this step exists to prevent.
           </div></Banner>
 
+      {waiting.length ? (
+        <div className="mt-4 mb-3 flex flex-wrap gap-2">
+          <QuickViews views={views} active={kind} onPick={setKind} />
+        </div>
+      ) : null}
       {mails.length ? (
         mails.map((m) => <MailCard key={m.s} m={m} kept={handled[m.s] === 'kept'} onHandle={(how) => handle(m, how)} />)
       ) : (
         <Card>
           <Empty icon="✓" action={<Btn size="sm" onClick={() => navigate({ to: '/orders/new' })}>Manual order</Btn>}>
-            Nothing waiting. New mail to {mailboxAddress(tenant.name)} appears here.
+            {waiting.length ? 'Nothing of this kind is waiting. Pick All to see the rest.' : `Nothing waiting. New mail to ${mailboxAddress(tenant.name)} appears here.`}
           </Empty>
         </Card>
       )}

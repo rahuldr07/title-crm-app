@@ -1,0 +1,63 @@
+import type { ReactNode } from 'react'
+import type { ChipKind } from '@/data/types'
+import { cn } from '@/shared/lib/cn'
+import { toneText } from './style'
+import { Chip } from './Chip'
+import { Empty } from './Banner'
+import { Btn } from './Button'
+import { SkeletonText } from './Skeleton'
+
+export interface Cell {
+  v?: ReactNode
+  mono?: boolean
+  s?: ReactNode
+  bad?: boolean
+  chip?: ChipKind
+  raw?: ReactNode
+  sort?: string | number | undefined
+  tone?: 'ok' | 'warn' | 'bad' | 'gr' | undefined
+  small?: boolean
+}
+
+export const cellBody = (x: Cell) => (
+  <>
+    {x.raw ? x.raw : x.chip ? <Chip kind={x.chip}>{x.v}</Chip> : <div className={cn(x.mono && 'font-mono tabular-nums', x.small && 'text-13', x.tone && toneText[x.tone]) || undefined}>{x.v}</div>}
+    {x.s ? <div className={cn('tf-cell-sub', x.bad && 'text-destructive-strong')}>{x.s}</div> : null}
+  </>
+)
+
+export function SkeletonRows({ lead, ids }: { lead: number; ids: string[] }) {
+  return Array.from({ length: 6 }, (_, r) => (
+    <tr key={r} className="tf-skeleton-row">
+      {Array.from({ length: lead }, (_, n) => (
+        <td key={`lead${n}`} />
+      ))}
+      {ids.map((id, n) => (
+        <td key={id}>
+          <SkeletonText className={n === 0 ? 'w-3/5' : 'w-2/5'} />
+        </td>
+      ))}
+    </tr>
+  ))
+}
+
+export function EmptyRow({ span, text, action, onClear }: { span: number; text: string; action?: ReactNode; onClear?: (() => void) | undefined }) {
+  return (
+    <tr className="tf-table__none">
+      <td colSpan={span} style={{ position: 'static' }}>
+        <Empty
+          action={
+            action ??
+            (onClear ? (
+              <Btn size="sm" variant="outline" onClick={onClear}>
+                Clear filters
+              </Btn>
+            ) : undefined)
+          }
+        >
+          {text}
+        </Empty>
+      </td>
+    </tr>
+  )
+}

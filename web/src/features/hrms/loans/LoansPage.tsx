@@ -19,6 +19,7 @@ import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { useGo } from '@/shared/hooks/useGo'
 import { LOAN_POLICY, loanDeductionsFor, nextPayrollMonth, outstanding, recoveredInMonth } from '@/domain/loans/loans'
 import { useLoanConfirm } from './useLoanConfirm'
+import { runClosed, useRuns } from '@/domain/payroll/payruns'
 import { useLoans } from '@/domain/loans/loanStore'
 import type { LoanStatus } from '@/data/types'
 import { fmtDate, labelOf } from '@/shared/lib/format'
@@ -80,7 +81,8 @@ function Loans() {
   const activeCount = scope.filter((l) => l.st === 'active').length
   const requestedCount = scope.filter((l) => l.st === 'requested').length
 
-  const previewMonth = nextPayrollMonth()
+  const runs = useRuns()
+  const previewMonth = nextPayrollMonth((mn) => runClosed(runs[mn]?.state))
   const activeOwners = useMemo(
     () => [...new Set(loans.filter((l) => l.st === 'active').map((l) => l.who))],
     [loans],
@@ -106,12 +108,14 @@ function Loans() {
     toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} rows` })
   }
 
-  const [confirm, fault] = useLoanConfirm()
+  const [confirm, fault, approveAll] = useLoanConfirm()
+  const waiting = canAll ? scope.filter((l) => l.st === 'requested' && l.who !== me.id) : []
 
   return (
     <>
       <PageHead
         title="Loans & advances"
+        sub={`${canAll ? `${waiting.length} waiting on you · ` : ''}${inr(outstandingTotal)} outstanding`}
         actions={
           <>
             {canAll ? (
@@ -123,6 +127,37 @@ function Loans() {
           </>
         }
       />
+
+      {waiting.length ? (
+        <Card padded bottom={16}>
+          <Inline justify="space-between" wrap>
+            <Label>Waiting on you — {waiting.length}</Label>
+            {waiting.length > 1 ? (
+              <Btn variant="outline" size="sm" onClick={() => approveAll(waiting)}>
+                Approve all {waiting.length}
+              </Btn>
+            ) : null}
+          </Inline>
+          <div className="grid gap-2 mt-2">
+            {waiting.map((l) => (
+              <Inline key={l.id} justify="space-between" wrap gap={8}>
+                <span className="text-13">
+                  <b>{whoName(l.who)}</b> · {labelOf(LNKIND, l.kind)[0]} of <span className="font-mono tabular-nums">{inr(l.amt)}</span> at{' '}
+                  <span className="font-mono tabular-nums">{inr(l.emi)}</span> a month · {l.note}
+                </span>
+                <span className="flex gap-1.5">
+                  <Btn variant="outline" size="sm" onClick={() => confirm('reject', l)}>
+                    Reject
+                  </Btn>
+                  <Btn size="sm" onClick={() => confirm('approve', l)}>
+                    Approve
+                  </Btn>
+                </span>
+              </Inline>
+            ))}
+          </div>
+        </Card>
+      ) : null}
 
       <Kpis>
         <Kpi title="Outstanding" value={inr(outstandingTotal)} valueSize={23} detail={`${openCount} open`} />
@@ -148,15 +183,16 @@ function Loans() {
 
           <Card top={12}>
             <DataTable
+              fill={!canAll}
               frame={false}
               noun="loans"
               min={990}
               cols={[
                 { l: 'Person', w: 180, f: 1.6 },
                 { l: 'Type', w: 130, f: 0 },
-                { l: 'Principal', w: 100, f: 0 },
-                { l: 'EMI', w: 90, f: 0 },
-                { l: 'Balance', w: 100, f: 0 },
+                { l: 'Principal', w: 100, f: 0, num: true },
+                { l: 'EMI', w: 90, f: 0, num: true },
+                { l: 'Balance', w: 100, f: 0, num: true },
                 { l: 'Next', w: 90, f: 0 },
                 { l: 'Status', w: 110, f: 0 },
                 { l: '', w: 190, f: 0, sort: false },
@@ -181,8 +217,8 @@ function Loans() {
                   { v: labelOf(LNKIND, l.kind)[0], small: true },
                   { v: inr(l.amt), mono: true, sort: l.amt },
                   { v: inr(l.emi), mono: true, sort: l.emi },
-                  { v: inr(balance), mono: true, sort: balance },
-                  { v: next ?? '—', small: true, sort: month },
+                  { v: l.st === 'rejected' ? '—' : inr(balance), mono: true, sort: l.st === 'rejected' ? 0 : balance },
+                  { v: l.st === 'paused' ? 'Paused' : l.st === 'active' ? (next ?? '—') : '—', small: true, sort: month },
                   { v: labelOf(LNSTATUS, l.st)[0], chip: labelOf(LNSTATUS, l.st)[1] },
                   {
                     raw:
@@ -200,7 +236,7 @@ function Loans() {
                           Pause
                         </Btn>
                       ) : canAll && l.st === 'paused' ? (
-                        <Btn size="sm" onClick={() => confirm('resume', l)}>
+                        <Btn variant="outline" size="sm" onClick={() => confirm('resume', l)}>
                           Resume
                         </Btn>
                       ) : null,
@@ -210,7 +246,7 @@ function Loans() {
               emptyText={
                 q || tab !== 'all'
                   ? 'No loan or advance matches this filter. Choose All or clear the search.'
-                  : 'No loans or advances yet. A request made with + New request appears here for whoever holds pricing to decide.'
+                  : 'No loans or advances yet. A request made with + New request appears here for an admin who can see pay to decide.'
               }
               emptyAction={
                 <Btn size="sm" onClick={() => go({ to: '/loans/new' })}>
@@ -261,7 +297,7 @@ function Loans() {
               </Inline>
             </div>
             <Banner tone="warning" className="mt-3"><div className="text-13">
-                A request is decided by whoever holds pricing — never the person who asked for it.
+                A request is decided by an admin who can see pay — never the person who asked for it.
               </div></Banner>
           </Card>
         </Inline>

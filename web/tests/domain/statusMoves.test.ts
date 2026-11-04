@@ -24,7 +24,7 @@ const stt = (id: string) => orderAsEdited(must(orderById(id), 'the order')).stt
 describe('moving an order’s status', () => {
   it('refuses cancelling to someone on the order who does not see every order', () => {
     const id = order('search')
-    expect(setOrderField(staff('us'), id, 'stt', 'canc')).toMatch(/“all”/)
+    expect(setOrderField(staff('us'), id, 'stt', 'canc')).toMatch(/needs permission to see every order/)
     expect(stt(id)).toBe('search')
   })
 
@@ -66,7 +66,7 @@ describe('the statuses a person is offered', () => {
     const o = orderAsEdited(must(orderById(id), 'the order'))
     const mine = statusChoices(staff('us'), o)
     expect(mine.keys).toEqual(['search', 'sq'])
-    expect(mine.why).toMatch(/“all”/)
+    expect(mine.why).toMatch(/someone who sees every order/)
     const theirs = statusChoices(staff('kb'), o)
     expect(theirs.keys).toEqual(['search'])
     const lead = statusChoices(LEAD, o)

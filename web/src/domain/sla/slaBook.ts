@@ -1,6 +1,7 @@
 import { companyStore, type Budget, type ClockCfg } from '@/domain/company/companyStore'
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireHoliday, WireSettings } from './sla.api'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export interface SlaCaps {
   view: boolean
@@ -60,4 +61,4 @@ export function leaveServerSla(): void {
 export const slaRefusal = (capability: keyof SlaCaps, name: string, doing: string): string | null =>
   store.get().caps[capability]
     ? null
-    : `${doing} needs the “${name}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+    : deniedByServer(doing, name)

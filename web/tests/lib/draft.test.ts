@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import { commitDraft, draftChanges, unsavedLabel, withDraft } from '@/shared/lib/draft'
+
+const saved = { a: 1, b: 'x', c: true }
+
+describe('a settings draft', () => {
+  it('counts only the fields that differ from what is saved', () => {
+    expect(draftChanges(saved, { a: 1, b: 'y' })).toEqual(['b'])
+    expect(draftChanges(saved, {})).toEqual([])
+  })
+
+  it('shows the draft over what is saved', () => expect(withDraft(saved, { c: false })).toEqual({ a: 1, b: 'x', c: false }))
+
+  it('writes every change and leaves nothing when none is refused', () => {
+    const wrote: string[] = []
+    const out = commitDraft(saved, { a: 2, b: 'y' }, (k, v) => {
+      wrote.push(`${String(k)}=${String(v)}`)
+      return null
+    })
+    expect(wrote).toEqual(['a=2', 'b=y'])
+    expect(out).toEqual({ left: {}, refused: null })
+  })
+
+  it('stops at the first refusal and keeps it and the rest in the draft', () => {
+    const wrote: string[] = []
+    const out = commitDraft(saved, { a: 2, b: 'y', c: false }, (k) => {
+      wrote.push(String(k))
+      return k === 'b' ? 'Not allowed.' : null
+    })
+    expect(wrote).toEqual(['a', 'b'])
+    expect(out).toEqual({ left: { b: 'y', c: false }, refused: 'Not allowed.' })
+  })
+
+  it('names the count in words', () => {
+    expect(unsavedLabel(1)).toBe('1 unsaved change')
+    expect(unsavedLabel(3)).toBe('3 unsaved changes')
+  })
+})

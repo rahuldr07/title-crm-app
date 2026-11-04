@@ -4,6 +4,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import type { Person } from '@/data/types'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import type { Payslip } from '@/domain/payroll/payroll'
+import { runOf } from '@/domain/payroll/payruns'
 import {
   payslipFileStem,
   payslipRows,
@@ -23,9 +24,11 @@ export function usePayslipDownloads(): PayslipDownloads {
   return useMemo(
     () => ({
       payslip: (person: Person, month: string) => {
+        const draft = !runOf(month)?.published
+        const rows = payslipRows(person, month, tenant.name)
         const out = downloadCSV(
-          csvName(payslipFileStem(person, month)),
-          payslipRows(person, month, tenant.name),
+          csvName(`${payslipFileStem(person, month)}${draft ? '-DRAFT' : ''}`),
+          draft ? [['DRAFT — not final'], ...rows] : rows,
         )
         toast({ title: 'Payslip saved', rec: `${person.n}, ${month}`, text: out.name })
       },

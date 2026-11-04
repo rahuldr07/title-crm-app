@@ -36,8 +36,8 @@ export function rateRefusal(actor: OrderActor, o: Pick<EditedOrder, 'id' | 'a'>,
   if (own) return `${stageName(stage)} on ${o.id} is your own work, and nobody rates their own stage.`
   if (can(actor, 'all') || (qc && o.a[qc] === actor.id)) return null
   return qc
-    ? `${stageName(stage)} is rated by whoever holds ${stageName(qc)} on ${o.id}${o.a[qc] ? ` (${whoName(o.a[qc])})` : ''}, or by someone who sees every order (the “all” capability).`
-    : `${stageName(stage)} has no QC stage checking it, so it is rated by someone who sees every order (the “all” capability).`
+    ? `${stageName(stage)} is rated by whoever holds ${stageName(qc)} on ${o.id}${o.a[qc] ? ` (${whoName(o.a[qc])})` : ''}, or by someone who sees every order.`
+    : `${stageName(stage)} has no QC stage checking it, so it is rated by someone who sees every order.`
 }
 
 const counts = (o: Pick<EditedOrder, 'a'>, stage: string, r: StoredRating | undefined): boolean =>

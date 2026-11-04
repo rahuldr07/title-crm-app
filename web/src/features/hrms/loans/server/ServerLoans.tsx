@@ -150,7 +150,7 @@ export function ServerLoans() {
       <DataTable
         noun="loans"
         min={900}
-        cols={[{ l: 'Who', w: 160, f: 0 }, { l: 'Type', w: 130, f: 0 }, { l: 'Amount', w: 120, f: 0 }, { l: 'EMI', w: 110, f: 0 }, { l: 'Outstanding', w: 130, f: 0 }, { l: 'Status', w: 110, f: 0 }, { l: 'Action', w: 220, f: 0 }]}
+        cols={[{ l: 'Who', w: 160, f: 0 }, { l: 'Type', w: 130, f: 0 }, { l: 'Amount', w: 120, f: 0, num: true }, { l: 'EMI', w: 110, f: 0, num: true }, { l: 'Outstanding', w: 130, f: 0, num: true }, { l: 'Status', w: 110, f: 0 }, { l: 'Action', w: 220, f: 0 }]}
         rows={rows}
         emptyText="No loans or advances yet. New request starts one."
       />

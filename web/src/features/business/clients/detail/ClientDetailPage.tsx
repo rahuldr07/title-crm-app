@@ -5,7 +5,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { MailLink } from '@/shared/ui/Anchor'
-import { Card, CardHead, Label } from '@/shared/ui/Card'
+import { Card, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { List, ListItem } from '@/shared/ui/List'
@@ -30,6 +30,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useBook } from '@/domain/clients/clientBook'
 import { ClientRates } from './ClientRates'
+import { PRODUCTS } from '@/data/catalog'
 
 const TABS = ['Overview', 'Turnaround', 'Invoices', 'Order prefixes'] as const
 const RATES_TAB = 'Rates' as const
@@ -93,7 +94,7 @@ function ClientDetail() {
                     key={i.id}
                     title={i.m}
                     detail={`invoiced ${money(i.amt)}${
-                      i.paid ? `, ${money(i.paid)} received` : ', nothing received'
+                      i.paid ? `, ${money(i.paid)} paid` : ', nothing paid yet'
                     }`}
                     right={
                       <span className={`font-mono tabular-nums ${i.st === 'overdue' ? 'text-destructive-strong' : ''}`}>
@@ -105,7 +106,7 @@ function ClientDetail() {
             </List>
           ) : (
             <Note size="body" margin={0}>
-              Nothing outstanding — every invoice is settled.
+              Nothing outstanding — every invoice is paid.
             </Note>
           )}
           <Note top={12}>
@@ -160,6 +161,7 @@ function ClientDetail() {
         <Kpi
           title="Invoiced"
           value={figures ? money(total) : '—'}
+          valueSize="var(--text-3xl)"
           detail={figures ? 'lifetime' : 'not on the server yet'}
           hint="Every invoice"
           onClick={server ? undefined : () => setTab('Invoices')}
@@ -167,6 +169,7 @@ function ClientDetail() {
         <Kpi
           title="Paid"
           value={figures ? money(paid) : '—'}
+          valueSize="var(--text-3xl)"
           valueTone="ok"
           detail={figures ? `${collected}% collected` : 'not on the server yet'}
           hint="Every invoice"
@@ -175,13 +178,14 @@ function ClientDetail() {
         <Kpi
           title="Outstanding"
           value={figures ? money(outstanding) : '—'}
+          valueSize="var(--text-3xl)"
           tone={figures && outstanding > 0 ? 'warn' : undefined}
-          detail={!figures ? 'not on the server yet' : outstanding > 0 ? 'still to collect' : 'all settled'}
+          detail={!figures ? 'not on the server yet' : outstanding > 0 ? 'still to collect' : 'all paid'}
           hint="What is still owed"
           onClick={server ? undefined : openOutstanding}
         />
         {can('pricing') ? (
-          <Kpi title="Deal value" value={c.deal ? money(c.deal) : '—'} detail={c.deal ? 'agreed when won' : 'not recorded'} />
+          <Kpi title="Deal value" value={c.deal ? money(c.deal) : '—'} valueSize="var(--text-3xl)" detail={c.deal ? 'agreed when won' : 'not recorded'} />
         ) : null}
       </Kpis>
 
@@ -218,7 +222,7 @@ function ClientDetail() {
       ) : null}
 
       <Card padded top={16}>
-        <Label>Details</Label>
+        <h2 className="tf-eyebrow mb-2.5">Details</h2>
         <KeyValues
           rows={[
             ['Name', c.n],
@@ -240,7 +244,6 @@ function ClientDetail() {
           ]}
         />
         <Inline align={false} gap={9} wrap className="mt-4">
-          <Btn onClick={() => editClient(c.n)}>Edit client</Btn>
           <Btn variant="outline" onClick={() => setTab('Turnaround')}>
             Set turnaround
           </Btn>
@@ -254,36 +257,32 @@ function ClientDetail() {
       <CardHead
         title={`What you’ve promised ${c.n}`}
         actions={
-          <Btn size="sm" onClick={openSla}>
-            ＋ Add product
+          <Btn size="sm" variant="outline" onClick={openSla}>
+            Edit in Turnaround settings →
           </Btn>
         }
       />
+      <Note size="label" margin={0} className="px-4 pb-2">
+        The clock runs {(CLOCK_RUN[clock.run] ?? clock.run).toLowerCase()} for every client. Promises are set under Company › Turnaround &amp; SLA.
+      </Note>
       <DataTable
         frame={false}
         noun="products"
-        min={640}
+        min={360}
         cols={[
           { l: 'Product' },
           { l: 'Turnaround', w: 130, f: 0 },
-          { l: 'Clock', w: 150, f: 0 },
-          { l: '', w: 160, f: 0 },
         ]}
-        rows={theirSla.map((s, i) => ({
-          id: `${s.pr}-${i}`,
-          c: [
-            { v: s.pr },
-            { v: `${s.h}h`, mono: true, sort: s.h },
-            { v: CLOCK_RUN[clock.run] ?? clock.run, small: true },
-            {
-              raw: (
-                <Btn variant="outline" size="sm" onClick={openSla}>
-                  Edit
-                </Btn>
-              ),
-            },
-          ],
-        }))}
+        rows={theirSla.map((s, i) => {
+          const name = PRODUCTS.find((p) => p.id === s.pr)?.n
+          return {
+            id: `${s.pr}-${i}`,
+            c: [
+              { v: name ? `${name} (${s.pr})` : s.pr, sort: name ?? s.pr },
+              { v: `${s.h}h`, mono: true, sort: s.h },
+            ],
+          }
+        })}
         emptyText={`No SLA set — orders for ${c.n} fall back to the 24h default. Set a turnaround for each product you have promised them.`}
         emptyAction={
           <Btn size="sm" onClick={openSla}>
@@ -344,7 +343,7 @@ function ClientDetail() {
   return (
     <>
       <PageHead
-        parent={{ to: '/company', search: { tab: 'Clients' }, label: 'Clients' }}
+        parent={{ to: '/clients', label: 'Clients' }}
         title={c.n}
         sub={`Client code ${c.dn} · ${figures ? nOrders.toLocaleString() : '—'} orders · ${c.terms || 'Net 30'}`}
         actions={
@@ -357,10 +356,14 @@ function ClientDetail() {
         }
       />
 
-      <Tabs tabs={[...shown]} value={tab} onChange={setTab}>
+      <Tabs
+        tabs={shown.map((t): Tab | [Tab, number | null] => (t === 'Invoices' ? [t, mine.length] : t === 'Order prefixes' ? [t, prefixes.length] : t === 'Turnaround' ? [t, theirSla.length] : t))}
+        value={tab}
+        onChange={setTab}
+      >
         {tab === 'Overview' ? overview : null}
         {tab === 'Turnaround' ? turnaround : null}
-        {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} /> : null}
+        {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} onBilling={() => navigate({ to: '/billing' })} /> : null}
         {tab === 'Order prefixes' ? prefixTab : null}
         {tab === RATES_TAB && showRates && c.id ? <ClientRates clientId={c.id} clientName={c.n} /> : null}
       </Tabs>

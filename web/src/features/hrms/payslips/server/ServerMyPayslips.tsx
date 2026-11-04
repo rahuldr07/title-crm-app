@@ -74,7 +74,7 @@ export function ServerMyPayslips() {
       <DataTable
         noun="payslips"
         min={760}
-        cols={[{ l: 'Month', w: 150, f: 0 }, { l: 'Gross', w: 140, f: 0 }, { l: 'Deductions', w: 140, f: 0 }, { l: 'Net pay', w: 140, f: 0 }, { l: '', sort: false }]}
+        cols={[{ l: 'Month', w: 150, f: 0 }, { l: 'Gross', w: 140, f: 0, num: true }, { l: 'Deductions', w: 140, f: 0, num: true }, { l: 'Net pay', w: 140, f: 0, num: true }, { l: '', sort: false }]}
         rows={list.map((s) => ({
           id: s.payslip_id,
           onClick: () => open(s.month),

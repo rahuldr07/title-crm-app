@@ -9,8 +9,9 @@ import { now } from '@/shared/lib/clock'
 import { setPayCfg, usePayCfg } from '@/domain/company/company'
 import { useSession } from '@/domain/auth/SessionProvider'
 import type { PayConfig } from '@/data/types'
-import { useRefusal } from '@/shared/hooks/useRefusal'
-import { Fault } from '@/shared/ui/Fault'
+import { useDraft, type DraftState } from '@/shared/hooks/useDraft'
+import { DraftBar } from '@/shared/ui/DraftBar'
+import { useUi } from '@/shared/ui/UiProvider'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Input, Switch } from '@/shared/ui/Controls'
@@ -21,7 +22,10 @@ import { ServerPayrollSettings } from './ServerPayrollSettings'
 
 const WAGE_RULE = 50
 
+type PayDraft = { [K in keyof PayConfig]: PayConfig[K] | string }
+
 function Num({
+  draft,
   k,
   label,
   hint,
@@ -31,6 +35,7 @@ function Num({
   min,
   max,
 }: {
+  draft: DraftState<PayDraft>
   k: keyof PayConfig
   label: string
   hint: string
@@ -40,11 +45,9 @@ function Num({
   min?: number
   max?: number
 }) {
-  const { me } = useSession()
-  const [fault, refuse] = useRefusal()
+  const shown = draft.value[k]
   return (
     <Field label={label} id={`pc-${k}`} hint={hint}>
-      <Fault text={fault} />
       <Inline gap={8}>
         <Input
           field
@@ -54,9 +57,8 @@ function Num({
           min={min}
           max={max}
           style={{ width }}
-          defaultValue={value}
-          key={`${k}-${value}`}
-          onBlur={(e) => refuse(setPayCfg(me, k, e.target.value))}
+          value={String(shown)}
+          onChange={(e) => draft.set(k, e.target.value === String(value) ? value : e.target.value)}
         />
         {suffix ? (
           <span className="text-13">
@@ -79,9 +81,9 @@ function SeedPayrollTab({ can }: { can: (k: string) => boolean }) {
     return (
       <Card>
         <Empty icon="⊘">
-          Payroll settings decide every salary, and show what this month’s payroll comes to, so they
-          need the “pricing” capability — the same one the payroll register needs. Ask a company
-          admin to change your role if you should see them.
+          Payroll settings decide every salary, and show what this month’s payroll comes to, so only people
+          who can see pricing and invoices can open them, as with the payroll register. Ask a
+          company admin for access if you need them.
         </Empty>
       </Card>
     )
@@ -90,8 +92,9 @@ function SeedPayrollTab({ can }: { can: (k: string) => boolean }) {
 
 function PayrollSettings() {
   const { me } = useSession()
-  const [fault, refuse] = useRefusal()
+  const { toast } = useUi()
   const pay = usePayCfg()
+  const draft = useDraft<PayDraft>(pay, (k, v) => setPayCfg(me, k, typeof v === 'boolean' ? v : String(v)))
   const month = LATEST_PAY_MONTH
   const t = payTotals(month)
 
@@ -109,11 +112,16 @@ function PayrollSettings() {
 
   return (
     <>
-      <Fault text={fault} />
       <Note bottom={16}>
         One set of rules, applied to every payslip. Change a number here and the whole register
         moves — nothing is stored per person except the CTC.
       </Note>
+
+      <Assumption title={`Tax slabs are the new regime as notified for FY 2025-26 — it is now ${fyOf(now())}`}>
+        If the slabs changed for the current year, the TDS here is out by the difference. Real TDS
+        also depends on declarations, other income and prior employment. <b>Have your provider
+        confirm before anyone is paid on these figures.</b>
+      </Assumption>
 
       <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
         <div>
@@ -124,6 +132,7 @@ function PayrollSettings() {
                 k="basicPct"
                 label="Basic as a share of CTC"
                 suffix="%"
+                draft={draft}
                 value={pay.basicPct}
                 hint="The labour codes require at least 50%. Below that the structure is not compliant, and PF and gratuity are understated."
               />
@@ -131,6 +140,7 @@ function PayrollSettings() {
                 k="hraPctOfBasic"
                 label="House rent allowance"
                 suffix="% of basic"
+                draft={draft}
                 value={pay.hraPctOfBasic}
                 hint="A share of basic. The balance of the package becomes special allowance."
               />
@@ -138,6 +148,7 @@ function PayrollSettings() {
                 k="gratuityPct"
                 label="Gratuity provision"
                 suffix="% of basic"
+                draft={draft}
                 value={pay.gratuityPct}
                 hint="Set aside monthly against the eventual payout, rather than found at exit."
               />
@@ -169,6 +180,7 @@ function PayrollSettings() {
                 k="pfPct"
                 label="Provident fund"
                 suffix="% of wage"
+                draft={draft}
                 value={pay.pfPct}
                 hint="Employee contributes this; the company matches it."
               />
@@ -176,6 +188,7 @@ function PayrollSettings() {
                 k="pfWageCeiling"
                 label="PF wage ceiling"
                 suffix={pay.sym}
+                draft={draft}
                 value={pay.pfWageCeiling}
                 hint="PF is calculated on basic up to this figure unless you contribute on the full basic."
               />
@@ -183,6 +196,7 @@ function PayrollSettings() {
                 k="esiPct"
                 label="ESI — employee share"
                 suffix="%"
+                draft={draft}
                 value={pay.esiPct}
                 hint="Applies only below the gross limit beside it."
               />
@@ -190,6 +204,7 @@ function PayrollSettings() {
                 k="esiGrossLimit"
                 label="ESI gross limit"
                 suffix={pay.sym}
+                draft={draft}
                 value={pay.esiGrossLimit}
                 hint="Statutory. Anyone above it is out of ESI entirely."
               />
@@ -197,6 +212,7 @@ function PayrollSettings() {
                 k="ptAmount"
                 label="Professional tax"
                 suffix={`${pay.sym} a month`}
+                draft={draft}
                 value={pay.ptAmount}
                 hint="A state levy. Two offices in two states means two figures."
               />
@@ -211,8 +227,8 @@ function PayrollSettings() {
                 right={
                   <Switch
                     label="Contribute PF on the full basic"
-                    checked={pay.pfOnFullBasic}
-                    onChange={(on) => refuse(setPayCfg(me, 'pfOnFullBasic', on))}
+                    checked={draft.value.pfOnFullBasic === true}
+                    onChange={(on) => draft.set('pfOnFullBasic', on === pay.pfOnFullBasic ? pay.pfOnFullBasic : on)}
                   />
                 }
               />
@@ -229,14 +245,14 @@ function PayrollSettings() {
               <Input
                 field
                 id="pc-ptState"
-                defaultValue={pay.ptState}
-                key={`pt-${pay.ptState}`}
-                onBlur={(e) => refuse(setPayCfg(me, 'ptState', e.target.value))}
+                value={String(draft.value.ptState)}
+                onChange={(e) => draft.set('ptState', e.target.value)}
               />
             </Field>
             <Num
               k="payDay"
               label="Salary credited on"
+              draft={draft}
               value={pay.payDay}
               width={90}
               min={1}
@@ -252,17 +268,13 @@ function PayrollSettings() {
             <DetailRow key={label} label={label} value={<b className="font-mono tabular-nums">{inr(value)}</b>} />
           ))}
           <Note top={12}>
-            Recomputed as you change the settings above, across all {t.list.length} people. If a
+            Recomputed once you save the settings above, across all {t.list.length} people. If a
             change here looks wrong, it will look wrong on {t.list.length} payslips.
           </Note>
         </Card>
       </div>
 
-      <Assumption title={`Tax slabs are the new regime as notified for FY 2025-26 — it is now ${fyOf(now())}`}>
-        If the slabs changed for the current year, the TDS here is out by the difference. Real TDS
-        also depends on declarations, other income and prior employment. <b>Have your provider
-        confirm before anyone is paid on these figures.</b>
-      </Assumption>
+      <DraftBar drafts={[draft]} onSaved={() => toast({ title: 'Payroll settings saved' })} />
     </>
   )
 }

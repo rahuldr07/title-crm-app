@@ -236,9 +236,11 @@ function PettyCash() {
             <Btn variant="outline" onClick={exportLedger}>
               Export
             </Btn>
-            <Btn variant="outline" onClick={openCount}>
-              Count the box
-            </Btn>
+            {due ? null : (
+              <Btn variant="outline" onClick={openCount}>
+                Count the box
+              </Btn>
+            )}
             <Btn onClick={addEntry}>＋ Entry</Btn>
           </>
         }
@@ -288,37 +290,30 @@ function PettyCash() {
         />
       </Kpis>
 
-      {due ? (
+      {due || noReceipt.length || overLimit.length ? (
         <Banner
-          tone="warning"
-          title={`Nobody has counted the box for ${last ? daysSince(last.d) : '—'} days`}
+          tone={noReceipt.length ? 'danger' : 'warning'}
+          title="Needs attention"
           top={16}
-          action={<Btn onClick={openCount}>Count it</Btn>}
+          action={
+            due ? (
+              <Btn variant="outline" onClick={openCount}>
+                Count the box
+              </Btn>
+            ) : undefined
+          }
         >
-          The ledger says {inr(balance)}. Until someone independent has counted it and agreed, that
-          is a figure rather than a fact.
-        </Banner>
-      ) : null}
-
-      {noReceipt.length ? (
-        <Banner
-          tone="danger"
-          title={`${noReceipt.length} payment${noReceipt.length === 1 ? '' : 's'} with no receipt — ${inr(total(noReceipt))}`}
-          top={14}
-        >
-          {noReceipt.map((e) => `${e.what} (${e.by}, ${inr(e.amt)})`).join(' · ')}. Cash paid out
-          without a voucher is the entry an auditor asks about first, and the one nobody remembers.
-        </Banner>
-      ) : null}
-
-      {overLimit.length ? (
-        <Banner
-          tone="warning"
-          title={`${overLimit.length} payment${overLimit.length === 1 ? '' : 's'} above the ${inr(cfg.limit)} cash ceiling`}
-          top={14}
-        >
-          Anything larger should go through a bank transfer against an invoice, so there is a second
-          record of it.
+          {due ? <div>Nobody has counted the box for {last ? daysSince(last.d) : '—'} days, so the {inr(balance)} on paper is a figure rather than a fact.</div> : null}
+          {noReceipt.length ? (
+            <div>
+              {noReceipt.length} payment{noReceipt.length === 1 ? '' : 's'} with no receipt — {inr(total(noReceipt))}. Open “Without a receipt” above to see them.
+            </div>
+          ) : null}
+          {overLimit.length ? (
+            <div>
+              {overLimit.length} payment{overLimit.length === 1 ? '' : 's'} above the {inr(cfg.limit)} cash ceiling, which should have gone by bank transfer.
+            </div>
+          ) : null}
         </Banner>
       ) : null}
 

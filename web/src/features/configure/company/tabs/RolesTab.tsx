@@ -111,7 +111,7 @@ export function RolesTab({
               Export
             </Btn>
             <Btn variant="outline" onClick={onOpenStaff}>
-              Staff
+              Open staff list
             </Btn>
             <Btn onClick={() => editRole()}>＋ Add role</Btn>
           </>
@@ -168,7 +168,7 @@ export function RolesTab({
                     key={r.id}
                     className={cx(r.p.includes(p.k) ? 'text-success-strong' : '', 'text-center')}
                   >
-                    <span aria-hidden="true">{r.p.includes(p.k) ? '✓' : '·'}</span>
+                    <span aria-hidden="true">{r.p.includes(p.k) ? '✓' : '—'}</span>
                     <span className="sr-only">{r.p.includes(p.k) ? 'holds it' : 'does not hold it'}</span>
                   </td>
                 ))}
@@ -183,11 +183,9 @@ export function RolesTab({
                   <Btn variant="outline" size="sm" onClick={() => editRole(r.id)}>
                     Edit
                   </Btn>
-                  {r.lock ? (
-                    <div className="mt-1 text-xs">
-                      cannot be deleted
-                    </div>
-                  ) : null}
+                  <div className="mt-1 text-xs" aria-hidden={r.lock ? undefined : true}>
+                    {r.lock ? 'cannot be deleted' : '\u00a0'}
+                  </div>
                 </td>
               ))}
             </tr>

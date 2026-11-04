@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import { orderAsEdited, orderById } from '@/domain/orders/orders'
+import { setAssignments, setOrderField } from '@/domain/orders/orderWrites'
+import { boardColumns, boardMove, boardRefusal, byDue, moveOnBoard, nobodyOn } from '@/features/production/orders/orderBoard'
+import { trackSteps } from '@/features/production/orders/detail/trackSteps'
+import { ordersSearch } from '@/features/production/orders/ordersView'
+import { ORDERS } from '@/data/production'
+import { must } from './must'
+
+const ADMIN = { id: 'hw', r: 'admin', n: 'Harry Whitfield' }
+const staff = (id: string) => ({ id, r: 'staff', n: id })
+const HANDS = { Search: 'us', 'Search QC': 'kb', Typing: 'dk', 'Typing QC': 'md', RTS: 'gk' }
+
+const at = (stt: string, hands: Record<string, string> = HANDS) => {
+  const o = must(ORDERS[0], 'a seed order')
+  expect(setAssignments(ADMIN, o.id, hands)).toBeNull()
+  expect(setOrderField(ADMIN, o.id, 'stt', stt as never)).toBeNull()
+  return o.id
+}
+const edited = (id: string) => orderAsEdited(must(orderById(id), 'the order'))
+
+describe('moving an order on the board', () => {
+  it('finishes the stage when the card goes to the next one, as the Finish button does', () => {
+    const id = at('search')
+    expect(moveOnBoard(staff('us'), id, 'sq')).toBeNull()
+    expect(edited(id).stt).toBe('sq')
+  })
+
+  it('refuses a move the stage select would refuse, before and at the write', () => {
+    const id = at('search')
+    expect(boardRefusal(staff('us'), edited(id), 'typing')).toMatch(/Search/)
+    expect(moveOnBoard(staff('us'), id, 'typing')).toMatch(/Search/)
+    expect(edited(id).stt).toBe('search')
+  })
+
+  it('refuses finishing a stage nobody is on, naming it', () => {
+    const id = at('sq', { Search: 'us' })
+    expect(nobodyOn(edited(id), 'Search QC')).toMatch(/Nobody is on Search QC/)
+    expect(boardRefusal(ADMIN, edited(id), 'typing')).toMatch(/assign someone first/)
+  })
+
+  it('lets someone who sees every order move it anywhere the select allows', () => {
+    const id = at('search')
+    expect(moveOnBoard(ADMIN, id, 'hold')).toBeNull()
+    expect(edited(id).stt).toBe('hold')
+  })
+
+  it('shows every flow column, and a waiting one only when a card is in it', () => {
+    const rows = [['search', ['Search', '']], ['hold', ['Hold', '']], ['docreq', ['Doc Req', '']], ['sent', ['Sent', '']]] as never
+    expect(boardColumns(rows, ['hold']).map(([k]) => k)).toEqual(['search', 'hold'])
+  })
+})
+
+describe('undoing a move on the board', () => {
+  const undoOf = (out: ReturnType<typeof boardMove>) => (out && typeof out === 'object' && 'undo' in out ? out.undo : null)
+
+  it('offers Undo for a plain move the mover may reverse, and Undo puts it back', () => {
+    const id = at('search')
+    const undo = undoOf(boardMove(ADMIN, id, 'hold'))
+    expect(undo).not.toBeNull()
+    expect(undo?.()).toBeNull()
+    expect(edited(id).stt).toBe('search')
+  })
+
+  it('offers no Undo once the move finished a stage, as the finished event stays', () => {
+    const id = at('search')
+    expect(undoOf(boardMove(staff('us'), id, 'sq'))).toBeNull()
+    expect(edited(id).stt).toBe('sq')
+  })
+
+  it('passes a refusal through', () => {
+    const id = at('search')
+    expect(boardMove(staff('us'), id, 'typing')).toMatch(/Search/)
+  })
+})
+
+describe('the orders register', () => {
+  it('lists open orders soonest due first and delivered ones after, latest first', () => {
+    const o = (due: number, done = false) => ({ due: new Date(due), done })
+    expect(byDue([o(3), o(1, true), o(1), o(2, true)]).map((x) => [+x.due, !!x.done])).toEqual([[1, false], [3, false], [2, true], [1, true]])
+  })
+
+  it('keeps the view and the page in the address', () => {
+    expect(ordersSearch({ view: 'board', p: '3', pill: 'all', x: 'y' })).toEqual({ view: 'board', p: '3' })
+  })
+
+  it('takes the page only as a positive whole number', () => {
+    expect(ordersSearch({ p: 3 })).toEqual({ p: '3' })
+    for (const p of ['-2', '0', 'abc', '2.5', '', -2, 1.5]) expect(ordersSearch({ p })).toEqual({})
+  })
+})
+
+describe('the order track', () => {
+  it('says why the current step is blocked', () => {
+    const rows = [['search', ['Search', '#111111']], ['sq', ['Search QC', '#111111']]] as never
+    expect(trackSteps('search', false, 'late', rows, {}, (x) => x)[0]?.meta).toBe('late, nobody on it')
+  })
+})

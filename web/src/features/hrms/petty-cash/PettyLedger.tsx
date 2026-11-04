@@ -18,9 +18,9 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
           { l: 'Date', w: 105, f: 0 },
           { l: 'What for' },
           { l: 'Who', w: 150, f: 0 },
-          { l: 'Credit', w: 120, f: 0 },
-          { l: 'Debit', w: 120, f: 0 },
-          { l: 'Balance', w: 120, f: 0 },
+          { l: 'Credit', w: 120, f: 0, num: true },
+          { l: 'Debit', w: 120, f: 0, num: true },
+          { l: 'Balance', w: 120, f: 0, num: true },
           { l: 'Voucher', w: 130, f: 0 },
         ]}
         rows={rows.map((e) => {
@@ -36,8 +36,8 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
               },
               { v: e.by, small: true },
               { v: credit ? inr(e.amt) : '—', mono: true, tone: credit ? 'ok' : 'gr', sort: credit ? e.amt : undefined },
-              { v: credit ? '—' : inr(e.amt), mono: true, tone: credit ? 'gr' : 'warn', sort: credit ? undefined : e.amt },
-              { v: inr(e.after), mono: true, s: `was ${inr(e.before)}`, sort: e.after },
+              { v: credit ? '—' : inr(e.amt), mono: true, tone: 'gr', sort: credit ? undefined : e.amt },
+              { v: inr(e.after), mono: true, sort: e.after },
               {
                 raw: e.receipt ? (
                   <span className="text-success-strong text-13">✓ {e.ref}</span>

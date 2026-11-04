@@ -116,7 +116,7 @@ export function ByDepartment({
             },
             {
               key: 'exc',
-              title: 'Never placed',
+              title: 'Unplaced',
               value: tu,
               tone: tu ? 'bad' : undefined,
               detail: (
@@ -232,7 +232,7 @@ export function ByDepartment({
           detail={r.pend ? 'in the queue' : 'clear'} detailTone={r.pend ? 'warn' : 'ok'}
         />
         <Kpi
-          title="Never placed"
+          title="Unplaced"
           value={openIn(r.d)}
           tone={openIn(r.d) ? 'bad' : undefined}
           detail={

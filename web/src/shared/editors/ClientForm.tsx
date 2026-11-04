@@ -13,11 +13,12 @@ import { useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import { PER_ORDER } from '@/domain/clients/clients.map'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 const TERMS = ['Net 15', 'Net 30', 'Net 45', 'Per order', 'Prepaid']
 const SERVER_TERMS = ['Net 30', PER_ORDER]
 const SERVER_REFUSAL =
-  'Changing a client needs the “clients.manage” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.'
+  deniedByServer('Changing a client', 'clients.manage')
 export type ClientSave = (next: Client) => string | null
 
 export function ClientForm({

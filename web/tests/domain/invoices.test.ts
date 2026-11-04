@@ -237,7 +237,7 @@ describe('recording a payment', () => {
 
   it('refuses anyone without “pricing”, whatever screen they reached it from', () => {
     const before = balance(july())
-    expect(recordPayment({ id: 'sk', r: 'lead' }, 'INV-2026-0405', 100)).toMatch(/“pricing”/)
+    expect(recordPayment({ id: 'sk', r: 'lead' }, 'INV-2026-0405', 100)).toMatch(/needs permission to see pricing and invoices/)
     expect(balance(july())).toBe(before)
   })
 })

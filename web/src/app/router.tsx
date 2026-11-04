@@ -1,4 +1,4 @@
-import type { OrdersView } from '@/features/production/orders/ordersView'
+import { ordersSearch } from '@/features/production/orders/ordersView'
 import {
   createRootRoute,
   createRoute,
@@ -47,12 +47,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/orders',
-    validateSearch: (s: Record<string, unknown>): OrdersView =>
-      Object.fromEntries(
-        (['pill', 'pr', 'cl', 'dept', 'staff', 'due', 'stage', 'q', 'co', 'dw', 'own', 'peek'] as const)
-          .filter((k) => typeof s[k] === 'string' && s[k] !== 'all')
-          .map((k) => [k, s[k]]),
-      ) as OrdersView,
+    validateSearch: ordersSearch,
     component: page(() => import('@/features/production/orders/OrdersPage')),
   }),
   createRoute({
@@ -105,6 +100,7 @@ const routeTree = rootRoute.addChildren([
     validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
     component: page(() => import('@/features/business/invoicing/InvoicingPage')),
   }),
+  screen('/clients', () => import('@/features/business/clients/ClientsPage')),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/clients/$clientCode',
@@ -115,7 +111,11 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/attend',
-    validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
+    validateSearch: (s: Record<string, unknown>): { tab?: string; m?: string; late?: string } => ({
+      ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
+      ...(typeof s.m === 'string' ? { m: s.m } : {}),
+      ...(typeof s.late === 'string' ? { late: s.late } : {}),
+    }),
     component: page(() => import('@/features/hrms/attendance/AttendancePage')),
   }),
   createRoute({
@@ -196,8 +196,10 @@ const routeTree = rootRoute.addChildren([
     path: '/reports',
     validateSearch: (
       s: Record<string, unknown>,
-    ): { tab?: string; sw?: string; dw?: string; focus?: string } => ({
+    ): { tab?: string; sw?: string; dw?: string; focus?: string; range?: string; day?: string } => ({
       ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
+      ...(typeof s.range === 'string' ? { range: s.range } : {}),
+      ...(typeof s.day === 'string' ? { day: s.day } : {}),
       ...(typeof s.sw === 'string' ? { sw: s.sw } : {}),
       ...(typeof s.dw === 'string' ? { dw: s.dw } : {}),
       ...(typeof s.focus === 'string' ? { focus: s.focus } : {}),

@@ -16,7 +16,7 @@ import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { useUi } from '@/shared/ui/UiProvider'
 import { LSTATE, lastCheckAge, linkStats, nextLinkCheck, useBrokenLinks, type FlatLink } from '@/domain/counties/links'
-import { daysSince, fmtDT, fmtDate, TZ } from '@/shared/lib/format'
+import { daysSince, fmtDT, TZ } from '@/shared/lib/format'
 import { NOTIFY, everyText, notifyText } from '@/domain/counties/linkCheckText'
 import { WebLink } from '@/shared/ui/WebLink'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -176,7 +176,7 @@ function LinkMonitor() {
         <Kpi
           title="Next check"
           value={
-            <span className="text-xl">{due ? 'Due now' : fmtDate(nextLinkCheck())}</span>
+            <span className="text-xl">{due ? 'Due now' : `${fmtDT(nextLinkCheck())} ${TZ}`}</span>
           }
           tone={due ? 'warn' : undefined}
           detail={`every ${every}`}
@@ -205,6 +205,7 @@ function LinkMonitor() {
                 frame={false}
                 noun="links"
                 min={820}
+                paged={false}
                 cols={[
                   { l: 'County', w: 160, f: 0 },
                   { l: 'Link', w: 120, f: 0 },
@@ -323,7 +324,7 @@ function LinkMonitor() {
               <ListItem
                 icon={<span className={due ? 'text-warning-strong' : 'text-muted-foreground'}>·</span>}
                 title="Next run"
-                detail={fmtDate(nextLinkCheck())}
+                detail={`${fmtDT(nextLinkCheck())} ${TZ}`}
                 right={
                   <span className={`${due ? "text-warning-strong" : "text-muted-foreground"} font-mono tabular-nums text-13`}>
                     {due ? 'due now' : 'scheduled'}

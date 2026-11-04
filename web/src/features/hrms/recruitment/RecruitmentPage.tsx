@@ -2,9 +2,12 @@ import { Refusal } from '@/shared/lib/refusal'
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
-import { Btn, Pill, Press } from '@/shared/ui/Button'
+import { Btn, LinkButton, Pill } from '@/shared/ui/Button'
+import { Tabs } from '@/shared/ui/Tabs'
+import { HiringBoard } from './HiringBoard'
+import { HANDLED, type MoveResult } from '@/shared/lib/kanban'
 import { Card } from '@/shared/ui/Card'
-import { PageHead, SectionHead } from '@/shared/ui/PageHead'
+import { PageHead } from '@/shared/ui/PageHead'
 import { List, ListItem } from '@/shared/ui/List'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -17,62 +20,19 @@ import { HIRESTAGES } from '@/data/hrms'
 import { fmtDate } from '@/shared/lib/format'
 import { OpeningForm } from '@/features/hrms/recruitment/forms/OpeningForm'
 import { addOpening, joinCandidate, joinDraft, moveCandidate, nextStage, useBoard } from './hiring'
-import type { Candidate, HireStage, Opening } from '@/data/types'
+import type { Candidate, Opening } from '@/data/types'
 import { Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useHiringBook } from '@/domain/recruitment/hiringBook'
 import { ServerHiring } from './server/ServerHiring'
 import { FilterBar } from '@/shared/ui/FilterBar'
 
-const SHOWN_PER_STAGE = 5
+const cueOf = (c: Candidate) => (c.staff ? 'Open staff record' : c.stage === 'Verification' ? 'Mark joined' : nextStage(c.stage) ? `Move to ${nextStage(c.stage)}` : null)
 
-const cueOf = (c: Candidate) => (c.staff ? 'Open staff record' : c.stage === 'Verification' ? 'Mark joined' : null)
-
-function CandidateCard({ c, onOpen }: { c: Candidate; onOpen: (c: Candidate) => void }) {
-  const cue = cueOf(c)
-  const details = `${c.n}, ${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}${c.note ? ` — ${c.note}` : ''}`
-  return (
-    <Press
-      onClick={() => onOpen(c)}
-      label={cue ? `${details} · ${cue}` : details}
-      title={cue ? `${cue} — ${c.n}` : `Move ${c.n} on`}
-      className="tf-board__card text-left w-full"
-    >
-      <b className="text-13">{c.n}</b>
-      <span className="tf-muted text-13">
-        {c.exp} yr{c.exp === 1 ? '' : 's'} · {c.src}
-      </span>
-      {c.note ? <span className="tf-muted text-13">{c.note}</span> : null}
-      {cue ? <span className="text-primary text-13 font-semibold">{cue}</span> : null}
-    </Press>
-  )
-}
-
-function StageColumn({
-  stage,
-  list,
-  onOpen,
-}: {
-  stage: HireStage
-  list: Candidate[]
-  onOpen: (c: Candidate) => void
-}) {
-  const [all, setAll] = useState(false)
-  const shown = all ? list : list.slice(0, SHOWN_PER_STAGE)
-  return (
-    <section className="tf-board__col" aria-label={`${stage}, ${list.length}`}>
-      <h3 className="tf-board__head text-13">
-        {stage}
-        <span className="font-mono tabular-nums tf-muted text-13">{list.length}</span>
-      </h3>
-      {shown.length ? shown.map((c) => <CandidateCard key={c.id} c={c} onOpen={onOpen} />) : <span className="tf-muted text-13">nobody</span>}
-      {list.length > shown.length ? (
-        <Btn variant="outline" size="sm" onClick={() => setAll(true)}>
-          Show all {list.length}
-        </Btn>
-      ) : null}
-    </section>
-  )
+const dupesOf = (list: readonly Candidate[]) => {
+  const n = new Map<string, number>()
+  list.forEach((c) => n.set(c.n.trim().toLowerCase(), (n.get(c.n.trim().toLowerCase()) ?? 0) + 1))
+  return (c: Candidate) => n.get(c.n.trim().toLowerCase()) ?? 1
 }
 
 function Recruitment() {
@@ -89,6 +49,23 @@ function Recruitment() {
   const active = job === 'all' || openings.some((o) => o.id === job) ? job : 'all'
   const shown = candidates.filter((c) => active === 'all' || c.job === active)
   const seats = openings.reduce((a, o) => a + o.n, 0)
+
+  const [tab, setTabView] = useState<'Pipeline' | 'Open positions'>('Pipeline')
+  const timesOf = dupesOf(candidates)
+
+  const canMove = (c: Candidate, to: string): string | null => {
+    if (c.staff) return `${c.n} has joined and is on the staff roster.`
+    const next = nextStage(c.stage)
+    return to === next ? null : `Candidates move one stage at a time — ${c.n} is at ${c.stage}${next ? `, so the next stage is ${next}` : ''}.`
+  }
+
+  const onMove = (c: Candidate, to: string): MoveResult => {
+    if (to === 'Joined') {
+      editStaff(undefined, joinDraft(c, openings), (person) => joinCandidate(me, c.id, person))
+      return HANDLED
+    }
+    return moveCandidate(me, c.id)
+  }
 
   const pillLabel = (o: Opening) =>
     openings.filter((x) => x.dep === o.dep).length > 1 ? o.title : stageName(o.dep)
@@ -158,25 +135,46 @@ function Recruitment() {
         ))}
       </>} />
 
-      <SectionHead>The pipeline</SectionHead>
-      {shown.length ? (
-        <div className="tf-board tf-board--stack" role="region" aria-label="Candidates by stage" tabIndex={0}>
-          {HIRESTAGES.map((st) => (
-            <StageColumn key={st} stage={st} list={shown.filter((c) => c.stage === st)} onOpen={openCandidate} />
-          ))}
-        </div>
+      <Tabs tabs={[['Pipeline', shown.length || null], ['Open positions', openings.length || null]]} value={tab} onChange={setTabView}>
+      {tab === 'Pipeline' ? (
+        shown.length ? (
+          <HiringBoard
+            label="Candidates by stage"
+            columns={HIRESTAGES.map((st) => ({ key: st, label: st, empty: st === 'Applied' ? 'Nobody new.' : `Nobody at ${st}. Drag a card here from the stage before.` }))}
+            items={shown}
+            idOf={(c) => c.id}
+            columnOf={(c) => c.stage}
+            nameOf={(c) => c.n}
+            canMove={canMove}
+            onMove={onMove}
+            renderCard={(c) => {
+              const cue = cueOf(c)
+              const times = timesOf(c)
+              return (
+                <>
+                  <b className="text-13">{c.n}</b>
+                  <span className="text-13">
+                    {c.exp} yr{c.exp === 1 ? '' : 's'} · {c.src}
+                  </span>
+                  {c.note ? <span className="text-13">{c.note}</span> : null}
+                  {times > 1 ? <span className="text-13 text-warning-strong">Possible duplicate · {times} under this name</span> : null}
+                  {cue ? (
+                    <LinkButton className="justify-start text-left" label={`${c.n}, ${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}${c.note ? ` — ${c.note}` : ''} · ${cue}`} onClick={() => openCandidate(c)}>
+                      {cue}
+                    </LinkButton>
+                  ) : null}
+                </>
+              )
+            }}
+          />
+        ) : (
+          <Card padded>
+            <Note size="body" margin={0}>
+              Nobody has applied yet.
+            </Note>
+          </Card>
+        )
       ) : (
-        <Card padded>
-          <Note size="body" margin={0}>
-            Nobody has applied yet.
-          </Note>
-        </Card>
-      )}
-      <Note top={12}>
-        Click anyone to move them a stage on. Joined creates their staff record.
-      </Note>
-
-      <SectionHead>Open positions</SectionHead>
       <List>
         {openings.map((o) => {
           const mine = candidates.filter((c) => c.job === o.id)
@@ -184,7 +182,11 @@ function Recruitment() {
           return (
             <ListItem
               key={o.id}
-              icon={<span className="font-mono tabular-nums font-bold text-primary">{o.n}</span>}
+              onClick={() => {
+                setJob(o.id)
+                setTabView('Pipeline')
+              }}
+              icon={<span className="font-bold text-primary text-13 whitespace-nowrap">{o.n} seat{o.n === 1 ? '' : 's'}</span>}
               title={o.title}
               detail={
                 <>
@@ -195,7 +197,7 @@ function Recruitment() {
                 </>
               }
               right={
-                <span className="font-mono tabular-nums text-13">
+                <span className="text-13">
                   {mine.length} in pipeline
                   <br />
                   {atOffer} at offer
@@ -205,6 +207,8 @@ function Recruitment() {
           )
         })}
       </List>
+      )}
+      </Tabs>
     </>
   )
 }

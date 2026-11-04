@@ -6,7 +6,6 @@ import { Btn, Pill, Press } from '@/shared/ui/Button'
 import { WebLink } from '@/shared/ui/WebLink'
 import { Combobox } from '@/shared/ui/Combobox'
 import { LinkPill } from '@/shared/ui/LinkPill'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
@@ -27,6 +26,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { RowActions } from '@/shared/ui/RowActions'
 
 type Filter = 'all' | 'bad' | 'gap' | 'ok'
 
@@ -80,6 +80,13 @@ function Counties() {
 
   const stats = linkStats()
   const bad = brokenLinks()
+  const badCounties = [...new Set(bad.map((x) => x.c.n))]
+  const hidePhone = 'max-[639px]:hidden'
+  const more = [
+    ...(editsTypes ? [{ label: 'Link types', onSelect: () => manageTypes() }] : []),
+    { label: 'Link monitor', onSelect: () => navigate({ to: '/linkcheck' }) },
+    ...(isAdmin ? [{ label: 'Import CSV', onSelect: () => notBuilt('Importing a CSV', 'a file picker and a column mapper', exportCounties) }] : []),
+  ]
 
   const exportCounties = () =>
     downloadCSV(csvName('counties'), [
@@ -150,17 +157,18 @@ function Counties() {
         actions={
           <>
             {editsTypes ? (
-              <Btn variant="outline" onClick={() => manageTypes()}>
+              <Btn variant="outline" className={hidePhone} onClick={() => manageTypes()}>
                 Link types
               </Btn>
             ) : null}
-            <Btn variant="outline" onClick={() => navigate({ to: '/linkcheck' })}>
+            <Btn variant="outline" className={hidePhone} onClick={() => navigate({ to: '/linkcheck' })}>
               Link monitor
             </Btn>
             {isAdmin ? (
               <>
                 <Btn
                   variant="outline"
+                  className={hidePhone}
                   onClick={() => notBuilt('Importing a CSV', 'a file picker and a column mapper', exportCounties)}
                 >
                   Import CSV
@@ -176,63 +184,23 @@ function Counties() {
         <Banner
           tone="danger"
          
-          title={`${bad.length} link${bad.length === 1 ? '' : 's'} stopped working`}
+          title={`${bad.length} link${bad.length === 1 ? '' : 's'} stopped working in ${badCounties.length} count${badCounties.length === 1 ? 'y' : 'ies'}`}
           action={
             <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/linkcheck' })}>
               See them
             </Btn>
           }
         >
-          {[...new Set(bad.map((x) => x.c.n))].join(', ')}. Found by the check{' '}
+          {badCounties.join(', ')}. Found by the check{' '}
           {checkedAge ?? 'not yet'}.
         </Banner>
       ) : null}
 
-      <Kpis>
-        <Kpi
-          title="Counties on file"
-          value={counties.length}
-          detail="across every state we search"
-          icon="›"
-          hint="Show all counties"
-          onClick={() => setFilter('all')}
-        />
-        <Kpi
-          title="Links held"
-          value={
-            <>
-              {stats.covered}
-              <span className="text-muted-foreground text-base"> / {stats.total}</span>
-            </>
-          }
-          detail={`${linkTypes.length} per county`}
-          icon="›"
-          hint="Counties with every link working"
-          onClick={() => setFilter('ok')}
-        />
-        <Kpi
-          title="Not working"
-          value={stats.bad} valueTone={stats.bad ? 'bad' : 'ok'}
-          tone={stats.bad ? 'bad' : undefined}
-          detail={stats.bad ? 'needs attention' : 'all good'}
-          icon="›"
-          hint="Filter to broken links"
-          onClick={() => setFilter('bad')}
-        />
-        <Kpi
-          title="Missing"
-          value={stats.by.none} valueTone={stats.by.none ? 'warn' : undefined}
-          tone={stats.by.none ? 'warn' : undefined}
-          detail="no address on file"
-          icon="›"
-          hint="Filter to missing links"
-          onClick={() => setFilter('gap')}
-        />
-      </Kpis>
-
       <FilterBar
         className="mt-4"
         label="Which counties"
+        compact
+        more={<RowActions name="counties" actions={more} />}
         search={{ label: 'Search county or state', value: query, onChange: setQuery }}
         summary={filterSummary(rows.length, counties.length, 'counties', [
           ...(filter === 'all' ? [] : [`in “${PILLS.find(([k]) => k === filter)?.[1] ?? filter}”`]),
@@ -252,12 +220,13 @@ function Counties() {
       <DataTable
         noun="counties"
         min={1000}
+        mobile="cards"
         cols={[
-          { l: 'County', w: 150, f: 0 },
-          { l: 'State', w: 70, f: 0 },
-          { l: 'Index from', w: 120, f: 0 },
-          ...linkTypes.map((t) => ({ l: t.n, w: 120 })),
-          { l: '', w: 100, f: 0 },
+          { l: 'County', w: 150, f: 0, card: 'primary' },
+          { l: 'State', w: 70, f: 0, card: 'secondary' },
+          { l: 'Index from', w: 120, f: 0, hideBelow: 'xl', card: 'hide' },
+          ...linkTypes.map((t) => ({ l: t.n, w: 120, card: 'secondary' as const })),
+          { l: '', w: 100, f: 0, pin: 'end' },
         ]}
         rows={rows.map((c) => ({
           id: `${c.st}-${c.n}`,
@@ -347,7 +316,7 @@ function Counties() {
       />
 
       <Note top={12}>
-        {isAdmin ? 'Click any status to see the address and fix it. ' : ''}All {linkTypes.length} types are checked
+        {stats.covered} of {stats.total} links are on file. {isAdmin ? 'Select any status to see the address and fix it. ' : ''}All {linkTypes.length} types are checked
         automatically every {everyText(check.every)}
         {editsTypes ? (
           <>

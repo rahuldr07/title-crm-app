@@ -1,7 +1,7 @@
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { useGo } from '@/shared/hooks/useGo'
-import { Btn, Pill } from '@/shared/ui/Button'
+import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields, Form, FormAlert, SaveState } from '@/shared/ui/Form'
@@ -19,7 +19,7 @@ import { whoName, useStaff } from '@/domain/people/roster'
 import { useClients } from '@/domain/company/clients'
 import { labelOf, money, TZ } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
-import { addLead, leadAge, useLeads } from '@/domain/leads/leads'
+import { addLead, leadAge, sameCompany, useLeads } from '@/domain/leads/leads'
 import { useSession } from '@/domain/auth/SessionProvider'
 import type { Lead } from '@/data/types'
 import { ServerNewLead } from './ServerNewLead'
@@ -28,11 +28,11 @@ import { blankLead, newLeadSchema, type NewLeadInput } from './newLeadSchema'
 import { Banner } from '@/shared/ui/Banner'
 
 const NOTE_STARTERS = [
-  'Cold email sent — no reply yet.',
-  'Inbound enquiry through the website.',
+  'Cold email sent, no reply yet.',
+  'Enquired through the website.',
   'Referred by an existing client.',
-  'Met at a conference — asked us to follow up.',
-  'Called in. Spoke briefly, sending a sample.',
+  'Met at a conference, wants a call.',
+  'Called in, sending a sample.',
 ]
 
 function Check({ ok, warn, children }: { ok: boolean; warn?: boolean; children: string }) {
@@ -45,16 +45,28 @@ function Check({ ok, warn, children }: { ok: boolean; warn?: boolean; children: 
 }
 
 function FirstNote() {
-  const { register, setValue, formState } = useFormContext<NewLeadInput>()
+  const { register, setValue, getValues, formState } = useFormContext<NewLeadInput>()
+  const { toast } = useUi()
   const noteError = formState.errors.note?.message
+  const put = (text: string) => setValue('note', text, { shouldDirty: true, shouldValidate: true })
+  const start = (s: string) => {
+    const was = getValues('note')
+    const box = document.getElementById('nl-note')
+    const at = box instanceof HTMLTextAreaElement && document.activeElement === box ? box.selectionStart : was.length
+    const before = was.slice(0, at).trimEnd()
+    const after = was.slice(at).trimStart()
+    put([before, s, after].filter(Boolean).join(' '))
+    if (was.trim()) toast({ title: 'Starter added to your note', action: { label: 'Undo', undo: true, on: () => put(was) } })
+  }
   return (
     <Card padded top={16}>
       <Label>What you know so far</Label>
+      <div id="nl-note-hint" className="tf-help mb-2">Required. This becomes the first note.</div>
       <Textarea
         label="What you know so far"
         id="nl-note"
         aria-invalid={!!noteError}
-        aria-describedby={noteError ? 'nl-note-error' : undefined}
+        aria-describedby={noteError ? 'nl-note-hint nl-note-error' : 'nl-note-hint'}
         placeholder="How you came across them, what was said, what you promised"
         {...register('note')}
       />
@@ -65,18 +77,14 @@ function FirstNote() {
       ) : null}
       <Inline align={false} wrap gap={7} className="mt-2.5">
         {NOTE_STARTERS.map((s) => (
-          <Pill
-            key={s}
-            style={{ border: '1px solid var(--border)' }}
-            onClick={() => setValue('note', s, { shouldDirty: true, shouldValidate: true })}
-          >
-            {(s.split(/[—.]/)[0] ?? s).trim()}
-          </Pill>
+          <Btn key={s} variant="outline" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={() => start(s)}>
+            {s}
+          </Btn>
         ))}
       </Inline>
       <Note top={10}>
-        This becomes the first note. The follow-up clock runs from it, so a lead with nothing
-        recorded is a lead nobody will chase.
+        The follow-up clock runs from it, so a lead with nothing recorded is a lead nobody will
+        chase. A starter is added where your cursor is, after what you have typed.
       </Note>
     </Card>
   )
@@ -89,17 +97,12 @@ function NewLead() {
   const { toast } = useUi()
   const { me, can } = useSession()
   const leads = useLeads()
-  const form = useZodForm(newLeadSchema, blankLead())
+  const form = useZodForm(newLeadSchema, blankLead(me.id))
   const f = useWatch({ control: form.control, compute: (v) => v })
   const alert = useFormAlert()
 
-  const q = f.co.trim().toLowerCase()
-  const dupeClient = q
-    ? clients.find((c) => c.n.toLowerCase().includes(q) || q.includes(c.n.toLowerCase()))
-    : undefined
-  const dupeLead = q
-    ? leads.find((l) => l.co.toLowerCase().includes(q) || q.includes(l.co.toLowerCase()))
-    : undefined
+  const dupeClient = clients.find((c) => sameCompany(f.co, c.n))
+  const dupeLead = leads.find((l) => sameCompany(f.co, l.co))
   const mail = f.ce.trim().toLowerCase()
   const dupeMail = mail
     ? leads.find((l) => l.contacts.some((c) => (c.e || '').toLowerCase() === mail))
@@ -169,7 +172,7 @@ function NewLead() {
           <Card padded>
             <Label>Company</Label>
             <Fields>
-              <Field label="Company name" wide name="co">
+              <Field label="Company name" hint="Required." wide name="co">
                 <Input field id="nl-co" placeholder="e.g. Ridgeline Title Services" />
               </Field>
               <Field label="Location" name="loc">
@@ -186,7 +189,7 @@ function NewLead() {
               </Field>
               {can('pricing') ? (
                 <Field label="Deal value (USD)" name="deal">
-                  <Input field mono id="nl-deal" type="number" step="1" min="0" />
+                  <Input field mono id="nl-deal" inputMode="decimal" prefix="$" placeholder="0" />
                 </Field>
               ) : null}
             </Fields>
@@ -195,7 +198,7 @@ function NewLead() {
           <Card padded top={16}>
             <Label>Someone to contact</Label>
             <Fields>
-              <Field label="Contact name" name="cn">
+              <Field label="Contact name" hint="A name or an email is required." name="cn">
                 <Input field id="nl-cn" />
               </Field>
               <Field label="Role" name="crole">
@@ -274,8 +277,8 @@ function NewLead() {
               <Check ok={!!f.co.trim()}>Company named</Check>
               <Check ok={!!(f.cn.trim() || f.ce.trim())}>Someone to reach</Check>
               <Check ok={!!f.note.trim()}>First note written</Check>
-              <Check ok={!dupeClient && !dupeLead} warn={!!(dupeClient || dupeLead)}>
-                {dupeClient ? 'Already a client' : dupeLead ? 'Already a lead' : 'Not a duplicate'}
+              <Check ok={!!f.co.trim() && !dupeClient && !dupeLead} warn={!!(dupeClient || dupeLead)}>
+                {dupeClient ? 'Already a client' : dupeLead ? 'Already a lead' : f.co.trim() ? 'Not a duplicate' : 'Checked once named'}
               </Check>
             </div>
 
@@ -289,9 +292,9 @@ function NewLead() {
             >
               Cancel
             </Btn>
+            <SaveState zone={TZ} />
           </Card>
         </aside>
-        <SaveState zone={TZ} className="col-span-full" />
       </Form>
     </>
   )

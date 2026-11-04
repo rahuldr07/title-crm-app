@@ -3,11 +3,11 @@ import { canConfirm } from '@/shared/lib/confirmGate'
 import { log } from '@/shared/lib/log'
 import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from './Banner'
-import { Btn, IconButton } from './Button'
+import { Btn } from './Button'
 import type { ConfirmSpec } from './Confirm'
-import { Dialog, DialogContent, DialogTitle } from './primitives/dialog'
+import { Dialog, DialogContent } from './primitives/dialog'
+import { DialogTop } from './DialogParts'
 import { blockedBy } from '@/shared/lib/buttonProps'
-import { Glyph, IntentIcon } from './IntentIcon'
 
 export default function ConfirmDialog({ spec, opener, onClose }: { spec: ConfirmSpec; opener: HTMLElement | null; onClose: () => void }) {
   const id = useId()
@@ -59,25 +59,15 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
         }}
       >
         <form
-          className="grid gap-4"
+          className="contents"
           noValidate
           onSubmit={(e) => {
             e.preventDefault()
             void submit()
           }}
         >
-          <IconButton className="tf-dialog__close" size="icon" label="Close" onClick={() => !busy && onClose()}>
-            <Glyph>
-              <path d="m4 4 8 8M12 4l-8 8" />
-            </Glyph>
-          </IconButton>
-          <div className="tf-dialog__head">
-            <IntentIcon intent={spec.intent} />
-            <DialogTitle>{spec.title}</DialogTitle>
-            <div className="tf-dialog__description" id={`${id}-d`}>
-              {spec.body}
-            </div>
-          </div>
+          <DialogTop intent={spec.intent} title={spec.title} description={spec.body} describedBy={`${id}-d`} onClose={() => !busy && onClose()} busy={busy} />
+          <div className="tf-dialog__body empty:hidden">
           {fault ? (
             <div role="alert">
               <Banner tone="danger">
@@ -111,8 +101,9 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
               <input className="tf-input font-mono" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
             </label>
           ) : null}
+          </div>
           <div className="tf-dialog__footer">
-            <Btn variant="outline" data-safe onClick={() => !busy && onClose()}>
+            <Btn variant="outline" data-safe onClick={() => !busy && onClose()} {...blockedBy(busy && 'Wait for this to finish.')}>
               {spec.cancel}
             </Btn>
             <Btn submit variant={spec.intent === 'loss' ? 'destructive' : 'primary'} busy={busy} {...blockedBy(spec.blocked, gated && !ready && waiting)}>

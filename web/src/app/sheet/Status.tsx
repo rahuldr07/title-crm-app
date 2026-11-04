@@ -85,7 +85,7 @@ export function Messages() {
           Waiting on client. Time waiting on the client is not counted against the promise.
         </Banner>
         <Banner tone="success" title="All 4 links working as of the last check." />
-        <Refusal cap="all" what="change county records" who="A company admin can make the change, or give your role that capability." back={<Btn size="sm">Back to counties</Btn>} />
+        <Refusal cap="all" what="change county records" back={<Btn size="sm" variant="outline">Back to counties</Btn>} />
         <Assumption title="These are the right figures in the right shape, not portal-ready files">Check each one against the portal's current format, and with the CA, before filing.</Assumption>
       </Col>
     </Section>

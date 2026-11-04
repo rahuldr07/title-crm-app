@@ -106,7 +106,7 @@ const staff = async () => {
   const n = await tabs.count()
   report(n > 1, `the order shows its tabs (${n})`)
   for (let i = 0; i < n; i++) {
-    const name = (await tabs.nth(i).innerText()).trim()
+    const name = (await tabs.nth(i).innerText()).trim().split('\n')[0].trim()
     await tabs.nth(i).click()
     await expect(
       `the ${name} tab renders`,
@@ -415,21 +415,23 @@ const admin = async () => {
   await expect('a valid order saves and opens', async () => /^\/orders\/\d+-\d+$/.test(new URL(page.url()).pathname))
   const number = new URL(page.url()).pathname.split('/').pop()
   await expect(
-    'under the address it was given',
-    async () => (await page.getByRole('heading', { level: 1 }).innerText()) === '12 Journey St, Johnstown',
+    'under its number, with the address it was given',
+    async () =>
+      (await page.getByRole('heading', { level: 1 }).innerText()) === number && (await page.getByRole('main').innerText()).includes('12 Journey St, Johnstown'),
   )
   await page.getByRole('button', { name: '← Orders' }).click()
+  await page.getByRole('main').getByRole('searchbox').first().fill(number)
   await expect(
-    'and it heads the order register',
+    'and it is in the order register',
     async () =>
-      new RegExp(`^\\s*1\\s+${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
+      new RegExp(`^\\s*\\d+\\s+${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
         await page.getByRole('main').getByRole('row', { name: `Open order ${number}`, exact: true }).innerText({ timeout: 500 }),
       ),
   )
 
-  await page.getByRole('main').getByRole('button', { name: `Peek at order ${number}` }).click()
+  await page.getByRole('main').getByRole('button', { name: `Quick look at order ${number}` }).click()
   const peek = page.getByRole('dialog')
-  await expect('the order number opens a peek with the address', async () => (await peek.innerText()).includes('12 Journey St'))
+  await expect('the quick look shows the address', async () => (await peek.innerText()).includes('12 Journey St'))
   await peek.getByRole('button', { name: 'Open the order' }).click()
   await expect('and Open the order lands on the page', async () => new URL(page.url()).pathname === `/orders/${number}`)
 

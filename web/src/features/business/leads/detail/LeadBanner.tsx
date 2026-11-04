@@ -1,6 +1,7 @@
 import { Btn } from '@/shared/ui/Button'
 import type { Lead } from '@/data/types'
 import { Banner } from '@/shared/ui/Banner'
+import { STALE_WARN } from '@/data/business'
 
 export function LeadBanner({
   lead,
@@ -40,8 +41,9 @@ export function LeadBanner({
         ? `Someone marked this one to come back to.${stale ? ` It has also had no contact for ${age} days.` : ''}`
         : `No contact for ${age} days. Nothing is scheduled — it turned amber on its own.`}
       <div className="mt-1 text-13">
-        Adding a note below clears the quiet flag, because the clock runs from the last thing you
-        recorded.
+        {lead.flag
+          ? `Adding a note restarts the ${STALE_WARN}-day clock. The flag stays until you clear it.`
+          : `Adding a note restarts the ${STALE_WARN}-day clock and takes it off the follow-up list.`}
       </div>
     </Banner>
   ) : null

@@ -117,7 +117,7 @@ export function TurnaroundOverview({
         {stages.map((x) => (
           <BarRow
             key={x.st}
-            cols="118px 1fr 150px"
+            cols="118px 1fr 160px"
             padding="7px 0"
             label={stageName(x.st)}
             value={x.med}
@@ -126,8 +126,8 @@ export function TurnaroundOverview({
             tone={x.overPct > 25 ? 'warn' : undefined}
             right={
               <>
-                {hh(x.med)} <span className="text-muted-foreground">of {hh(x.budget)}</span>
-                <span className={x.overPct > 25 ? 'text-warning-strong' : 'text-muted-foreground'}> · over on {x.overPct}%</span>
+                <span className="block">{hh(x.med)} / {hh(x.budget)} budget</span>
+                <span className={`block text-xs ${x.overPct > 25 ? 'text-warning-strong' : 'text-muted-foreground'}`}>{x.overPct}% of orders over</span>
               </>
             }
           />

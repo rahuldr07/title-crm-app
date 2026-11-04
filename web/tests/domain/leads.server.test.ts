@@ -139,8 +139,8 @@ describe('import', () => {
 describe('refusals and the badge', () => {
   const book = { server: true, caps: { view: true, manage: true, clients: true, priced: true }, unread: [] as never[] }
   it('needs leads.manage, clients.manage to win, and a readable list', () => {
-    expect(leadRefusal({ ...book, caps: { ...book.caps, manage: false } }, 'Adding')).toMatch(/leads\.manage/)
-    expect(leadRefusal({ ...book, caps: { ...book.caps, clients: false } }, 'Winning', 'clients')).toMatch(/clients\.manage/)
+    expect(leadRefusal({ ...book, caps: { ...book.caps, manage: false } }, 'Adding')).toMatch(/manage leads/)
+    expect(leadRefusal({ ...book, caps: { ...book.caps, clients: false } }, 'Winning', 'clients')).toMatch(/manage clients/)
     expect(leadRefusal({ ...book, unread: ['leads'] }, 'Adding')).toMatch(/could not be read/)
     expect(leadRefusal(book, 'Adding')).toBeNull()
   })

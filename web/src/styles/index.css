@@ -1022,7 +1022,8 @@ body {
   .tf-sidebar,
   .tf-topbar,
   .tf-skip,
-  .tf-bottomnav {
+  .tf-bottomnav,
+  .tf-pagehead__actions {
     display: none !important;
   }
   .tf-panel {

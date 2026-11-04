@@ -13,7 +13,7 @@ describe('who holds a capability, with the seed roles in force', () => {
     expect(authorityFor(UMA)).toBe('seed')
     expect(can(UMA, 'all')).toBe(false)
     expect(can(HARRY, 'all')).toBe(true)
-    expect(setOrderField(UMA, ID, 'bw', 'X')).toMatch(/“all”/)
+    expect(setOrderField(UMA, ID, 'bw', 'X')).toMatch(/needs permission to see every order/)
   })
 })
 
@@ -30,7 +30,7 @@ describe('who holds a capability, once the server has answered for the signed-in
   it('takes a capability away that the seed role would have granted', () => {
     setServerAuthority(HARRY.id, ['own'])
     expect(can(HARRY, 'all')).toBe(false)
-    expect(addOrder(HARRY, { ...must(orderById(ID), ID), id: 'NEW-SERVER' })).toMatch(/“all”/)
+    expect(addOrder(HARRY, { ...must(orderById(ID), ID), id: 'NEW-SERVER' })).toMatch(/needs permission to see every order/)
     expect(refusal(HARRY, 'all', 'Taking in a new order')).toMatch(/server/)
   })
 

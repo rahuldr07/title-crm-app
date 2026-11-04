@@ -23,7 +23,7 @@ export function PunchStrip() {
   }
   const off = blockedBy(
     !mine && 'Your account has no staff record, so there is no time clock for it.',
-    !book.caps.punch && 'The time clock needs the “punch” capability. Ask an admin to grant it.',
+    !book.caps.punch && 'The time clock is for people who can clock in and out. Ask a company admin for access.',
   )
   return (
     <PunchCard

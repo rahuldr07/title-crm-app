@@ -182,6 +182,9 @@ export function FilterBar({
   onClear,
   onSave,
   view,
+  views,
+  compact,
+  more,
 }: {
   label?: string
   className?: string
@@ -192,9 +195,13 @@ export function FilterBar({
   onClear?: (() => void) | undefined
   onSave?: () => void
   view?: ReactNode
+  views?: ReactNode
+  compact?: boolean | undefined
+  more?: ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const [shown, setShown] = useState(false)
   const clearing = useRef(false)
   const [tuck, setTuck] = useState({ count: 0, set: 0 })
   useLayoutEffect(() => {
@@ -206,9 +213,9 @@ export function FilterBar({
   }, [facets, tuck.count, tuck.set, open])
   const tucked = tuck.count >= 3
   return (
-    <div className={cn('mb-3 grid gap-3', className)}>
-      {search || facets || pipeline ? (
-      <div ref={box} className="tf-filterbar" {...(label ? { role: 'group', 'aria-label': label } : {})}>
+    <div className={cn('mb-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3', className)}>
+      {search || facets || pipeline || views ? (
+      <div ref={box} className="tf-filterbar" data-compact={compact ? '' : undefined} data-shown={shown ? '' : undefined} {...(label ? { role: 'group', 'aria-label': label } : {})}>
         {search ? (
           <Input
             type="search"
@@ -224,12 +231,19 @@ export function FilterBar({
             onChange={(e) => search.onChange(e.target.value)}
           />
         ) : null}
-        {pipeline}
+        {compact && (pipeline || facets) ? (
+          <Btn variant="outline" className="min-[640px]:hidden" aria-expanded={shown} onClick={() => setShown(!shown)}>
+            {shown ? 'Hide filters' : `Filters${tuck.set ? ` · ${tuck.set}` : ''}`}
+          </Btn>
+        ) : null}
+        {more ? <span className="min-[640px]:hidden">{more}</span> : null}
+        {pipeline ? <span className="tf-filterbar__pipe">{pipeline}</span> : null}
         {tucked ? (
           <Btn variant="outline" className="tf-filterbar__more" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? 'Hide filters' : `+ Filter${tuck.set ? ` · ${tuck.set}` : ''}`}
           </Btn>
         ) : null}
+        {views ? <div className="tf-filterbar__views">{views}</div> : null}
         <div className="tf-filterbar__facets" data-tucked={tucked && !open ? '' : undefined}>
           {facets}
         </div>

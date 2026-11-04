@@ -28,6 +28,7 @@ export function MoneyTab() {
   const all = moneyTotal(inv)
   useReportExport(() => moneyCsv(months))
 
+  const totalCells = [money(all.billed), money(all.paid), all.owed ? money(all.owed) : '—', all.overdue ? money(all.overdue) : '—']
   const rate = all.billed ? Math.round((all.paid / all.billed) * 100) : 0
   const payrollCost = (m: string) => (PAYMONTHS.includes(m) ? inr(companyCost(payTotals(m))) : '—')
 
@@ -49,15 +50,17 @@ export function MoneyTab() {
       <DataTable
         noun="months"
         min={900}
+        paged={false}
+        footer={['All months', String(all.invoices), all.orders.toLocaleString(), ...totalCells, '']}
         cols={[
           { l: 'Month', w: 120, f: 0 },
-          { l: 'Invoices', w: 90, f: 0 },
-          { l: 'Orders', w: 90, f: 0 },
-          { l: 'Billed' },
-          { l: 'Paid against it' },
-          { l: 'Still owed' },
-          { l: 'Overdue' },
-          { l: 'Payroll cost' },
+          { l: 'Invoices', w: 90, f: 0, num: true },
+          { l: 'Orders', w: 90, f: 0, num: true },
+          { l: 'Billed', num: true },
+          { l: 'Paid against it', num: true },
+          { l: 'Still owed', num: true },
+          { l: 'Overdue', num: true },
+          { l: 'Payroll cost', num: true },
         ]}
         rows={months.map((x, i) => ({
           id: x.m,
@@ -81,14 +84,16 @@ export function MoneyTab() {
       <DataTable
         noun="clients"
         min={820}
+        paged={false}
+        footer={['All clients', String(all.invoices), all.orders.toLocaleString(), ...totalCells]}
         cols={[
           { l: 'Client', f: 1.2 },
-          { l: 'Invoices', w: 90, f: 0 },
-          { l: 'Orders', w: 90, f: 0 },
-          { l: 'Billed' },
-          { l: 'Paid' },
-          { l: 'Still owed' },
-          { l: 'Overdue' },
+          { l: 'Invoices', w: 90, f: 0, num: true },
+          { l: 'Orders', w: 90, f: 0, num: true },
+          { l: 'Billed', num: true },
+          { l: 'Paid', num: true },
+          { l: 'Still owed', num: true },
+          { l: 'Overdue', num: true },
         ]}
         rows={byClient.map((x) => ({
           id: x.cl,

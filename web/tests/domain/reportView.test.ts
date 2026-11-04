@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chosenTab, reportSearch, seedTab } from '@/features/insight/reports/reportView'
+import { chosenTab, rangeOf, rangeParam, reportSearch, seedTab } from '@/features/insight/reports/reportView'
 
 describe('the report tab in the address', () => {
   it('opens the tab named in the address', () => {
@@ -23,5 +23,20 @@ describe('the report tab in the address', () => {
   it('picks a server tab by its title, else the first one', () => {
     expect(chosenTab('Aging', ['Received', 'Aging'])).toBe('Aging')
     expect(chosenTab('Money', ['Received', 'Aging'])).toBe('Received')
+  })
+})
+
+describe('the report period in the address', () => {
+  it('reads a preset or a custom span, and falls back to the last 30 days', () => {
+    expect(rangeOf('7')).toEqual({ preset: '7' })
+    expect(rangeOf('2026-10-01..2026-10-15')).toEqual({ preset: 'custom', from: '2026-10-01', to: '2026-10-15' })
+    expect(rangeOf('nonsense')).toEqual({ preset: '30' })
+    expect(rangeOf(undefined)).toEqual({ preset: '30' })
+  })
+
+  it('writes the default as no parameter and round-trips the rest', () => {
+    expect(rangeParam({ preset: '30' })).toBeUndefined()
+    expect(rangeParam({ preset: 'mtd' })).toBe('mtd')
+    expect(rangeOf(rangeParam({ preset: 'custom', from: '2026-10-01', to: '2026-10-15' }))).toEqual({ preset: 'custom', from: '2026-10-01', to: '2026-10-15' })
   })
 })

@@ -6,7 +6,7 @@ import { PersonPicker } from '@/shared/ui/PersonPicker'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import type { Go } from '@/shared/hooks/useGo'
-import { PAIRS, STAGES } from '@/data/org'
+import { ASSIGN_STAGES, PAIRS, STAGES } from '@/data/org'
 import type { Assignments, Person } from '@/data/types'
 import { whoName, findPerson } from '@/domain/people/roster'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
@@ -19,17 +19,20 @@ interface Props {
   navigate: Go
   onAssignAll: () => void
   onPick: (stage: string, value: string) => void
+  urgent: boolean
 }
 
-export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssignAll, onPick }: Props) {
+export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssignAll, onPick, urgent }: Props) {
   const stageName = useStageName()
+  const open = ASSIGN_STAGES.filter((s) => !assign[s]).length
+  const filtered = Object.entries(PAIRS).some(([qc, worked]) => !!assign[worked] && !assign[qc])
   return (
     <>
       <Card>
         <CardHead
-          title="Who owns each stage"
+          title={open ? `Who owns each stage · ${open} unassigned` : 'Who owns each stage'}
           actions={
-            <Btn variant="outline" size="sm" {...blockedBy(locked)} onClick={onAssignAll}>
+            <Btn variant={urgent && !locked ? 'primary' : 'outline'} size="sm" {...blockedBy(locked, !open && 'Every stage already has an owner.')} onClick={onAssignAll}>
               Assign all
             </Btn>
           }
@@ -91,10 +94,12 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
         </List>
       </Card>
 
+      {filtered ? (
       <Banner tone="info" title="Self-review is blocked" top={16}>
         A person cannot QC a stage they performed, so anyone who worked {stageName('Typing')} is filtered out of the {stageName('Typing QC')} list on that order, and the same for {stageName('Search')} and {stageName('Search QC')}.
         <div className="mt-1 text-13">Configured under Quality → Segregation of duties.</div>
       </Banner>
+      ) : null}
     </>
   )
 }

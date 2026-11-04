@@ -2,6 +2,9 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Glyph } from './IntentIcon'
 import { spaced, type Space } from './style'
+import { Btn } from './Button'
+import { useRouter } from '@tanstack/react-router'
+import { ASK_ADMIN, capWords } from '@/domain/auth/capWords'
 
 export type Tone = 'danger' | 'warning' | 'info' | 'success'
 
@@ -65,13 +68,13 @@ export function Banner({
 export function Refusal({
   cap,
   what,
-  who,
+  who = ASK_ADMIN,
   back,
   role = 'status',
 }: {
   cap: string
   what: string
-  who: ReactNode
+  who?: ReactNode
   back?: ReactNode
   role?: 'status' | 'alert'
 }) {
@@ -80,10 +83,19 @@ export function Refusal({
       <Lock />
       <div className="tf-refusal__title">You can’t {what}</div>
       <div>
-        That needs the <span className="tf-refusal__cap">{cap}</span> capability. {who}
+        Only people who can {capWords(cap)} can do this. {who}
       </div>
-      {back ? <div className="tf-refusal__actions">{back}</div> : null}
+      <div className="tf-refusal__actions">{back ?? <GoBack />}</div>
     </div>
+  )
+}
+
+function GoBack() {
+  const router = useRouter()
+  return (
+    <Btn size="sm" variant="outline" onClick={() => (window.history.length > 1 ? router.history.back() : void router.navigate({ to: '/' }))}>
+      Go back
+    </Btn>
   )
 }
 

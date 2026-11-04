@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cellText, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, pageList, rangeIds, toTsv } from '@/shared/lib/tableGrid'
+import { cellText, clampPage, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, pageList, rangeIds, toTsv, cardLayout } from '@/shared/lib/tableGrid'
 import { readPrefs } from '@/shared/ui/tablePrefs'
 
 describe('pageList', () => {
@@ -92,4 +92,22 @@ describe('lead columns', () => {
 describe('freezing widths', () => {
   it('keeps every other column inside the limits', () =>
     expect(frozenWidths(['a', 'b', 'c'], [40.4, 900, 120.6], 'b')).toEqual({ a: 64, c: 121 }))
+})
+
+describe('phone cards', () => {
+  it('leads with the first column, shows the next three, and keeps the pinned column for actions', () =>
+    expect(cardLayout([{}, {}, {}, {}, {}, { pin: 'end' }])).toEqual({ primary: 0, secondary: [1, 2, 3], actions: 5 }))
+  it('follows the columns that name their part', () =>
+    expect(cardLayout([{ card: 'hide' }, { card: 'secondary' }, { card: 'primary' }, {}])).toEqual({ primary: 2, secondary: [1], actions: -1 }))
+  it('skips hidden columns when it picks the secondary fields', () =>
+    expect(cardLayout([{}, { card: 'hide' }, {}, {}], 2)).toEqual({ primary: 0, secondary: [2, 3], actions: -1 }))
+})
+
+describe('clampPage', () => {
+  it('keeps a page past the end on the last page and a negative one on the first', () => {
+    expect(clampPage(998, 45, 20)).toBe(2)
+    expect(clampPage(-3, 45, 20)).toBe(0)
+    expect(clampPage(1, 45, 20)).toBe(1)
+    expect(clampPage(4, 0, 20)).toBe(0)
+  })
 })

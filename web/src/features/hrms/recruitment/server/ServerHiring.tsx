@@ -16,7 +16,9 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { hiringRefusal, useHiringBook } from '@/domain/recruitment/hiringBook'
 import { useHiringWrites, useHiringWritesPending } from '@/domain/recruitment/useHiringServer'
-import { actionFor, EMPLOYMENT_LABEL, openingProblems, PIPELINE, STAGE_LABEL, unreadNames, years } from '@/domain/recruitment/hiring.map'
+import { actionFor, EMPLOYMENT_LABEL, nextStage, openingProblems, PIPELINE, STAGE_LABEL, unreadNames, years } from '@/domain/recruitment/hiring.map'
+import { HiringBoard } from '@/features/hrms/recruitment/HiringBoard'
+import { HANDLED } from '@/shared/lib/kanban'
 import type { EmploymentCode, WireCandidate } from '@/domain/recruitment/hiring.api'
 import { iso, parseIso, TZ2 } from '@/shared/lib/format'
 import { DatePicker } from '@/shared/ui/DatePicker'
@@ -151,6 +153,14 @@ function JoinModal({ c, onDone }: { c: WireCandidate; onDone: (m: ToastSpec) => 
   )
 }
 
+const moveRefusal = (c: WireCandidate, to: string): string | null => {
+  if (c.staff_member_id) return `${c.full_name} has joined and is on the staff roster.`
+  if (c.stage === 'rejected') return `${c.full_name} was rejected. Use Reopen to bring them back.`
+  if (to === 'rejected') return null
+  const next = nextStage(c.stage)
+  return to === next ? null : `Candidates move one stage at a time — the next stage for ${c.full_name} is ${next ? STAGE_LABEL[next] : 'none'}.`
+}
+
 export function ServerHiring() {
   const book = useHiringBook()
   const writes = useHiringWrites()
@@ -237,53 +247,58 @@ export function ServerHiring() {
           Could not read: {unreadNames(book.unread)}. Reload to try again.
         </Banner>
       ) : null}
-      <div className="tf-board tf-board--stack" role="region" aria-label="Candidates by stage" tabIndex={0}>
-        {[...PIPELINE, 'rejected' as const].map((stage) => {
-          const list = book.candidates.filter((c) => c.stage === stage)
+      <HiringBoard
+        fill={false}
+        label="Candidates by stage"
+        columns={[...PIPELINE, 'rejected' as const].map((stage) => ({ key: stage, label: STAGE_LABEL[stage], empty: 'Nobody here.' }))}
+        items={book.candidates}
+        idOf={(c) => c.id}
+        columnOf={(c) => c.stage}
+        nameOf={(c) => c.full_name}
+        canMove={(c, to) => manage ?? moveRefusal(c, to)}
+        onMove={async (c, to) => {
+          if (to === 'rejected') {
+            reject(c)
+            return HANDLED
+          }
+          if (to === 'joined') {
+            if (joinRefusal) return joinRefusal
+            act(c)
+            return HANDLED
+          }
+          return (await writes.advance(c.id)).error
+        }}
+        renderCard={(c) => {
+          const label = actionLabel(c)
           return (
-            <section className="tf-board__col" key={stage} aria-label={`${STAGE_LABEL[stage]}, ${list.length}`}>
-              <h3 className="tf-board__head text-13">
-                {STAGE_LABEL[stage]}
-                <span className="font-mono tabular-nums tf-muted text-13">{list.length}</span>
-              </h3>
-              {list.length ? (
-                list.map((c) => {
-                  const label = actionLabel(c)
-                  return (
-                    <article className="tf-board__card" key={c.id}>
-                      <b className="text-13">{c.full_name}</b>
-                      <span className="tf-muted text-13">
-                        {c.opening_title} · {years(c.experience_years)} yrs · {c.source}
-                      </span>
-                      {c.note ? <span className="tf-muted text-13">{c.note}</span> : null}
-                      {c.rejected_reason ? <span className="tf-muted text-13">{c.rejected_reason}</span> : null}
-                      {c.staff_member_id ? (
-                        <span>
-                          <Chip kind="v">On the roster</Chip>
-                        </span>
-                      ) : null}
-                      <span className="flex flex-wrap gap-2">
-                        {label ? (
-                          <Btn size="sm" {...blockedBy(manage)} busy={busy} onClick={() => act(c)}>
-                            {label}
-                          </Btn>
-                        ) : null}
-                        {c.stage !== 'rejected' && c.stage !== 'joined' ? (
-                          <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={busy} onClick={() => reject(c)}>
-                            Reject
-                          </Btn>
-                        ) : null}
-                      </span>
-                    </article>
-                  )
-                })
-              ) : (
-                <span className="tf-muted text-13">Nobody here.</span>
-              )}
-            </section>
+            <>
+              <b className="text-13">{c.full_name}</b>
+              <span className="text-13">
+                {c.opening_title} · {years(c.experience_years)} yrs · {c.source}
+              </span>
+              {c.note ? <span className="text-13">{c.note}</span> : null}
+              {c.rejected_reason ? <span className="text-13">{c.rejected_reason}</span> : null}
+              {c.staff_member_id ? (
+                <span>
+                  <Chip kind="v">On the roster</Chip>
+                </span>
+              ) : null}
+              <span className="flex flex-wrap gap-2">
+                {label ? (
+                  <Btn size="sm" {...blockedBy(manage)} busy={busy} onClick={() => act(c)}>
+                    {label}
+                  </Btn>
+                ) : null}
+                {c.stage !== 'rejected' && c.stage !== 'joined' ? (
+                  <Btn size="sm" variant="outline" {...blockedBy(manage)} busy={busy} onClick={() => reject(c)}>
+                    Reject
+                  </Btn>
+                ) : null}
+              </span>
+            </>
           )
-        })}
-      </div>
+        }}
+      />
       <Card top={14}>
         <CardHead title="Openings" />
         {book.openings.length ? (

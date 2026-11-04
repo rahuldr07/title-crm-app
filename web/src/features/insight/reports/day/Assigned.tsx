@@ -8,29 +8,23 @@ import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { DayPicker } from './DayPicker'
 import { assignedCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { board } from '@/domain/assignment/engine'
 import { ASSIGN_STAGES } from '@/data/org'
 import { AVAIL } from '@/data/people'
 import { PRODUCTS } from '@/data/catalog'
-import { fmtDate, iso, labelOf, parseIso } from '@/shared/lib/format'
-import { now } from '@/shared/lib/clock'
+import { fmtDate, labelOf, parseIso } from '@/shared/lib/format'
 import { useStaff } from '@/domain/people/roster'
-import { useOrders } from '@/domain/orders/orders'
-import { receivedDays } from '@/domain/orders/received'
 import { Note } from '@/shared/ui/Layout'
 
 const val = (n: number) => (n ? <b className="font-mono tabular-nums">{n}</b> : <span className="text-muted-foreground">—</span>)
 
-export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
+export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () => void }) {
   const everyone = useStaff()
   const stageName = useStageName()
   const { run } = board()
-  const orders = useOrders()
   const navigate = useGo()
-  const [day, setDay] = useState(() => iso(now()))
   const [dept, setDept] = useState('all')
 
   const as = day === 'all' ? run.assigns : run.assigns.filter((a) => a.dk === day)
@@ -43,8 +37,6 @@ export function Assigned({ onOpenStaff }: { onOpenStaff: () => void }) {
 
   return (
     <>
-      <DayPicker value={day} days={receivedDays(orders)} onChange={setDay} />
-
       <Banner
         tone="info"
        

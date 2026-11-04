@@ -2,7 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
+import { Card, Label } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { focusSection } from '@/shared/ui/focus'
@@ -43,7 +43,7 @@ import { useStaff, whoName } from '@/domain/people/roster'
 
 export default function MyWork() {
   const staff = useStaff()
-  const { me } = useSession()
+  const { me, can } = useSession()
   const stageName = useStageName()
   const { openModal, closeModal, toast } = useUi()
   const clock = useTimeclock()
@@ -216,6 +216,16 @@ export default function MyWork() {
     </>
   )
 
+  if (!me.dep.length && !open.length)
+    return (
+      <>
+        <PageHead title={`Good ${greeting(now().getHours())}, ${me.n.split(' ')[0]}`} sub="No department" />
+        <Banner tone="info" title="You are not in a department, so no stages come to you" action={can('people') ? <Btn onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>Open Staff</Btn> : undefined}>
+          The engine gives work only to people in a department. Add yourself to one under Company › Staff to get a queue and a daily target here.
+        </Banner>
+      </>
+    )
+
   return (
     <>
       <PageHead
@@ -228,6 +238,7 @@ export default function MyWork() {
               {deptUpdates.length + unread ? ` · ${deptUpdates.length + unread} new` : ''}
             </Btn>
             <Btn
+              variant="ghost"
               onClick={() =>
                 navigate({
                   to: '/staff/$personId',
@@ -254,7 +265,18 @@ export default function MyWork() {
             mark={mark}
             rest={rest}
             local={!attendance.server}
-            actions={attendance.server ? null : heroActions}
+            actions={
+              open[0] || !attendance.server ? (
+                <>
+                  {open[0] ? (
+                    <Btn variant="hero" onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: open[0]?.o.id ?? '' } })}>
+                      Open {open[0].o.id}
+                    </Btn>
+                  ) : null}
+                  {attendance.server ? null : heroActions}
+                </>
+              ) : null
+            }
           />
           {attendance.server ? <PunchStrip /> : null}
         </div>
@@ -276,7 +298,7 @@ export default function MyWork() {
               icon="check"
               value={wk.done}
               valueTone="ok"
-              detail={`${wk.pct}% of what you were given`}
+              detail={wk.given ? `${wk.pct}% of the ${wk.given} stage${wk.given === 1 ? '' : 's'} given to you today` : 'nothing given to you today'}
               hint="What you finished"
               onClick={myDone}
             />
@@ -294,7 +316,7 @@ export default function MyWork() {
               title="Room left today"
               icon="target"
               value={wk.room}
-              detail={`of a ${me.cap} target`}
+              detail={`of a ${me.cap} target, after ${wk.carried} carried in and ${wk.given} given today`}
               hint="How the target is set"
               onClick={myCapacity}
             />
@@ -325,6 +347,7 @@ export default function MyWork() {
 
           <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 max-[559px]:contents min-[760px]:grid-cols-2 min-[1500px]:grid-cols-[minmax(0,1fr)]">
             <Card padded className="grid place-items-center">
+              <Label>Quality score · {range.label}</Label>
               <ScoreRing
                 band={band}
                 label={band ? `Quality score ${band.pct}%, ${band.label}` : 'No quality score to show'}

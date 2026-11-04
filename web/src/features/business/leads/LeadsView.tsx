@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import type { ChipKind } from '@/data/types'
 import { LinkButton } from '@/shared/ui/Button'
 import { QuickViews } from '@/shared/ui/QuickViews'
 import { Chip } from '@/shared/ui/Chip'
@@ -8,6 +7,12 @@ import { FilterBar } from '@/shared/ui/FilterBar'
 import { Empty } from '@/shared/ui/Banner'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { cn } from '@/shared/lib/cn'
+import type { ChipKind } from '@/data/types'
+import { Kanban } from '@/shared/ui/Kanban'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { stageTotals } from '@/domain/leads/leads.map'
+import { usd } from '@/domain/clients/clients.map'
+import type { MoveResult } from '@/shared/lib/kanban'
 
 export interface LeadRow {
   id: string
@@ -18,13 +23,15 @@ export interface LeadRow {
   location: string
   contact: string
   email: string | undefined
-  sub: string
+  owner: string
+  next: string | null
   last: string
   idle: string
   lastSort: number
   tone: 'warn' | 'bad' | undefined
   flag: string | null
   deal: string | null
+  value: string | null
   keys: string[]
   search: string
   onOpen: () => void
@@ -39,37 +46,50 @@ export interface LeadPill {
 
 const TONE = { warn: 'text-warning-strong', bad: 'text-destructive-strong' } as const
 
-function Board({ rows, stages, priced }: { rows: LeadRow[]; stages: readonly (readonly [string, string])[]; priced: boolean }) {
+export interface LeadMoves {
+  onMove: (r: LeadRow, to: string) => MoveResult | Promise<MoveResult>
+  canMove?: (r: LeadRow, to: string) => string | null
+}
+
+function Board({ rows, stages, priced, moves }: { rows: LeadRow[]; stages: readonly (readonly [string, string])[]; priced: boolean; moves: LeadMoves }) {
+  const { can } = useSession()
+  const priceOn = priced && can('pricing')
+  const totals = priceOn ? stageTotals(rows) : {}
+  const label = (key: string) => stages.find(([k]) => k === key)?.[1] ?? key
   return (
-    <div className="tf-board" role="region" aria-label="Leads by stage, scrolls sideways" tabIndex={0}>
-      {stages.map(([key, label]) => {
-        const mine = rows.filter((r) => r.stage === key)
-        return (
-          <section className="tf-board__col" key={key} aria-label={`${label}, ${mine.length}`}>
-            <h2 className="tf-board__head text-13">
-              {label}
-              <span className="font-mono tabular-nums">{mine.length}</span>
-            </h2>
-            {mine.map((r) => (
-              <article className="tf-board__card" key={r.id}>
-                <LinkButton className="justify-start text-left font-bold" label={`Open the ${r.company} lead`} onClick={r.onOpen}>
-                  {r.company}
-                </LinkButton>
-                <span className="text-muted-foreground">{r.sub}</span>
-                <span className={cn('font-mono tabular-nums', r.tone && TONE[r.tone])}>{r.idle}</span>
-                {priced && r.deal ? <span className="font-mono tabular-nums">{r.deal}</span> : null}
-                {r.flag ? (
-                  <span>
-                    <Chip kind="r">{r.flag}</Chip>
-                  </span>
-                ) : null}
-              </article>
-            ))}
-            {mine.length ? null : <span className="text-muted-foreground text-13">None</span>}
-          </section>
-        )
-      })}
-    </div>
+    <Kanban
+      fill
+      label="Leads by stage, scrolls sideways"
+      columns={stages.map(([key, name]) => ({
+        key,
+        label: name,
+        empty: `No leads are ${name.toLowerCase()}. Drag one here to move it.`,
+        ...(totals[key] ? { total: usd(totals[key]) } : {}),
+      }))}
+      items={rows}
+      idOf={(r) => r.id}
+      columnOf={(r) => r.stage}
+      nameOf={(r) => r.company}
+      {...(moves.canMove ? { canMove: moves.canMove } : {})}
+      onMove={moves.onMove}
+      moved={(r, to) => ({ title: `${r.company} — ${label(to)}`, rec: r.company })}
+      renderCard={(r) => (
+        <>
+          <LinkButton className="justify-start text-left font-bold" label={`Open the ${r.company} lead`} onClick={r.onOpen}>
+            {r.company}
+          </LinkButton>
+          <span>{r.contact === '—' ? r.owner : `${r.contact} · ${r.owner}`}</span>
+          <span className={cn(r.tone && TONE[r.tone])}>Last contact {r.idle}</span>
+          {r.next && !r.flag ? <span>{r.next}</span> : null}
+          {priceOn && r.deal ? <span className="font-mono tabular-nums">{r.deal}</span> : null}
+          {r.flag ? (
+            <span>
+              <Chip kind="r">{r.flag}</Chip>
+            </span>
+          ) : null}
+        </>
+      )}
+    />
   )
 }
 
@@ -81,6 +101,7 @@ export function LeadsView({
   onPill,
   view,
   priced,
+  moves,
 }: {
   rows: LeadRow[]
   pills: LeadPill[]
@@ -89,6 +110,7 @@ export function LeadsView({
   onPill: (key: string) => void
   view: 'board' | 'list'
   priced: boolean
+  moves: LeadMoves
 }) {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
@@ -105,7 +127,7 @@ export function LeadsView({
       label: `Open the ${r.company} lead`,
       search: r.search,
       c: [
-        { v: <b>{r.company}</b>, sort: r.company, s: r.sub },
+        { v: <b>{r.company}</b>, sort: r.company, s: r.owner },
         { v: r.contact, s: r.email },
         { v: r.location, small: true },
         { v: r.label, chip: r.kind },
@@ -118,6 +140,8 @@ export function LeadsView({
     }))
     return (
       <DataTable
+        fill={rows.length > 12}
+        mobile="cards"
         noun="leads"
         min={priced ? 1060 : 960}
         search="Search company or contact"
@@ -127,13 +151,13 @@ export function LeadsView({
         onQuery={setQuery}
         pills={pills}
         cols={[
-          { l: 'Company', w: 210 },
-          { l: 'Main contact', w: 210 },
-          { l: 'Location', w: 130 },
-          { l: 'Status', w: 130 },
-          { l: 'Last contact', w: 150 },
-          ...(priced ? [{ l: 'Deal value', w: 120 }] : []),
-          { l: 'Follow up', w: 110 },
+          { l: 'Company', w: 210, card: 'primary' },
+          { l: 'Main contact', w: 210, hideBelow: 'md', card: 'hide' },
+          { l: 'Location', w: 130, hideBelow: 'lg', card: 'hide' },
+          { l: 'Status', w: 130, card: 'secondary' },
+          { l: 'Last contact', w: 150, card: 'secondary' },
+          ...(priced ? [{ l: 'Deal value', w: 120, hideBelow: 'md', card: 'hide', num: true } as const] : []),
+          { l: 'Follow-up', w: 110, card: 'secondary' },
         ]}
         rows={table}
         emptyText="No leads match this filter."
@@ -147,14 +171,14 @@ export function LeadsView({
     setQuery('')
   }
   return (
-    <>
+    <div className="tf-fill">
       <FilterBar
         search={{ label: 'Search company or contact', value: query, onChange: setQuery }}
         facets={<QuickViews views={pills} active={pill} onPick={onPill} />}
         summary={filterSummary(shown.length, rows.length, 'leads', pill === 'all' ? [] : [(pills.find((p) => p.key === pill)?.label ?? pill).toLowerCase()])}
         onClear={filtered ? clear : undefined}
       />
-      {shown.length ? <Board rows={shown} stages={stages} priced={priced} /> : <Empty>No leads match this filter.</Empty>}
-    </>
+      {shown.length || !filtered ? <Board rows={shown} stages={stages} priced={priced} moves={moves} /> : <Empty>No leads match this filter.</Empty>}
+    </div>
   )
 }

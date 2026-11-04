@@ -16,7 +16,7 @@ export interface Toast {
 }
 
 const WAITING = 20
-const REFUSAL = /needs the “[^”]+” capability/
+const REFUSAL = /needs (the “[^”]+” capability|permission to )/
 
 export const isRefusal = (spec: ToastSpec): boolean => REFUSAL.test(`${spec.title} ${spec.text ?? ''}`)
 

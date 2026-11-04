@@ -6,7 +6,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { PageHead } from '@/shared/ui/PageHead'
+import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -14,6 +14,9 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { cancelLeave, decideLeave, useLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLeaveBalance } from '@/domain/leave/balance'
 import { approvesFor, leaveCheck, managerOf } from '@/domain/leave/leave'
+import { decidesOwn } from '@/domain/auth/permissions'
+import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
+import { CorrectionForm } from '@/shared/ui/clock/RequestForms'
 import { fmtDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { LeaveForm } from '@/features/hrms/leave/forms/LeaveForm'
@@ -52,13 +55,14 @@ function LeaveScreen() {
   const policy = useLeavePolicy()
   const { tab: tabParam, pill } = useSearch({ from: '/leave' })
   const sub: View = can('people') && tabParam === 'Policy' ? 'Policy' : 'Requests'
-  const filter = FILTERS.some(([k]) => k === pill) ? (pill ?? 'pending') : 'pending'
+  const mine = !can('all')
+  const fallback = mine ? 'all' : 'pending'
+  const filter = FILTERS.some(([k]) => k === pill) ? (pill ?? fallback) : fallback
   const go = (view: View, f: string) =>
-    navigate({ to: '/leave', search: { ...(view === 'Requests' ? {} : { tab: view }), ...(f === 'pending' ? {} : { pill: f }) }, replace: true })
+    navigate({ to: '/leave', search: { ...(view === 'Requests' ? {} : { tab: view }), ...(f === fallback ? {} : { pill: f }) }, replace: true })
   const setSub = (v: View) => go(v, filter)
   const setFilter = (f: string) => go(sub, f)
 
-  const mine = !can('all')
   const scope = mine ? requests.filter((l) => l.who === me.id) : requests
   const rows = filter === 'all' ? scope : scope.filter((l) => l.st === filter)
 
@@ -69,6 +73,22 @@ function LeaveScreen() {
   const pendingAll = requests.filter((l) => l.st === 'pending')
 
   const [fault, refuse] = useRefusal()
+  const attendance = useAttendanceBook()
+
+  const mayApprove = can('assign') ? pendingAll.filter((l) => !l.clash && !decidesOwn([l.who], me.id)) : []
+  const approveAll = () =>
+    ask({
+      intent: 'check',
+      title: `Approve ${mayApprove.length} leave requests?`,
+      body: `${mayApprove.map((l) => whoName(l.who)).join(', ')}. Requests that would leave a department below cover are left for you to decide one by one.`,
+      confirm: `Approve ${mayApprove.length}`,
+      cancel: 'Cancel',
+      onConfirm: () => {
+        const refused = mayApprove.map((l) => decideLeave(me, l.id, 'approved')).find((x) => x)
+        if (refused) throw new Refusal(refused)
+        toast({ title: `${mayApprove.length} leave requests approved` })
+      },
+    })
 
   const decide = (id: string, st: 'approved' | 'rejected') => {
     const l = requests.find((x) => x.id === id)
@@ -103,8 +123,9 @@ function LeaveScreen() {
             been counted, and possibly a payslip that has already gone out.
           </Note>
           <Note>
-            Raise it as an attendance correction instead, so the change is recorded rather than silently
-            applied.
+            {can('all') || attendance.server
+              ? 'Raise it as an attendance correction instead, so the change is recorded rather than silently applied.'
+              : `Ask ${manager?.n ?? 'your manager'} to correct the day on Attendance, so the change is recorded rather than silently applied.`}
           </Note>
         </>
       ),
@@ -113,14 +134,35 @@ function LeaveScreen() {
           <Btn variant="outline" onClick={closeModal}>
             Close
           </Btn>
-          <Btn
-            onClick={() => {
-              closeModal()
-              navigate({ to: '/attend' })
-            }}
-          >
-            Attendance
-          </Btn>
+          {can('all') ? (
+            <Btn
+              onClick={() => {
+                closeModal()
+                navigate({ to: '/attend' })
+              }}
+            >
+              Open Attendance
+            </Btn>
+          ) : attendance.server ? (
+            <Btn
+              onClick={() =>
+                openModal({
+                  title: 'Correct a day',
+                  body: (
+                    <CorrectionForm
+                      onDone={(text) => {
+                        closeModal()
+                        toast({ title: text })
+                      }}
+                      onCancel={closeModal}
+                    />
+                  ),
+                })
+              }
+            >
+              Correct a day
+            </Btn>
+          ) : null}
         </>
       ),
     })
@@ -146,9 +188,8 @@ function LeaveScreen() {
     .map((l) => ({ l, c: leaveCheck(l.who, l.type, l.days, l.from, l.to).cover }))
     .filter((x) => x.c && x.c.left < policy.minCover)
 
-  const requestsView = (
-    <>
-      <Kpis>
+  const balances = (
+    <Kpis>
         {types.filter((t) => t.annual > 0 || t.k === 'co').map((t) => {
           const b = balance[t.k]
           if (!b) return null
@@ -163,7 +204,11 @@ function LeaveScreen() {
           )
         })}
       </Kpis>
-      {mine ? null : <Note top={10}>Shown for you; open a person to see theirs.</Note>}
+  )
+
+  const requestsView = (
+    <>
+      {mine ? balances : null}
 
       <LeaveAlerts
         mine={mine}
@@ -185,18 +230,24 @@ function LeaveScreen() {
             {label}
           </Pill>
         ))}
+        {mayApprove.length > 1 && filter === 'pending' ? (
+          <Btn variant="outline" size="sm" onClick={approveAll}>
+            Approve {mayApprove.length} without a cover clash
+          </Btn>
+        ) : null}
       </>} />
 
       <DataTable
         noun="requests"
         min={900}
+        mobile="cards"
         cols={[
-          { l: mine ? 'Type' : 'Who', w: 170, f: 0 },
-          { l: mine ? 'Dates' : 'Type', w: 140, f: 0 },
-          { l: mine ? 'Reason' : 'Dates', w: 190, f: 0 },
-          { l: 'Days', w: 70, f: 0 },
-          { l: mine ? 'Status' : 'Reason' },
-          { l: 'Decision', w: 210, f: 0 },
+          { l: mine ? 'Type' : 'Who', w: 170, f: 0, card: 'primary' },
+          { l: mine ? 'Dates' : 'Type', w: 140, f: 0, card: 'secondary' },
+          { l: mine ? 'Reason' : 'Dates', w: 190, f: 0, card: mine ? 'hide' : 'secondary' },
+          { l: 'Days', w: 70, f: 0, card: 'secondary', num: true },
+          { l: mine ? 'Status' : 'Reason', card: mine ? 'secondary' : 'hide' },
+          { l: 'Decision', w: 210, f: 0, pin: 'end' },
         ]}
         rows={rows.map((l) =>
           leaveRow(l, {
@@ -217,6 +268,12 @@ function LeaveScreen() {
         }
       />
 
+      {mine ? null : (
+        <>
+          <SectionHead>Your own balance</SectionHead>
+          {balances}
+        </>
+      )}
       <LeaveTypesCard />
     </>
   )
@@ -232,7 +289,7 @@ function LeaveScreen() {
               ? manager
                 ? `Your requests and balances · approved by ${manager.n}`
                 : 'Your requests and balances'
-              : `${waitingOnMe.length} waiting on you · ${pendingAll.length} across the company`
+              : `${pendingAll.length} waiting${waitingOnMe.length ? ` · ${waitingOnMe.length} from people who report to you` : ''}${can('assign') ? ' · you can decide every one' : ''}`
         }
         actions={
           <>

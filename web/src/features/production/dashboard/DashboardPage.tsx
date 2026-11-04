@@ -15,6 +15,8 @@ import { atRiskCount, openCount, pastDue } from '@/domain/orders/orderCounts'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { receivedOn } from '@/domain/orders/received'
 import { curStageOf } from '@/domain/assignment/sla'
+import { orderState } from '@/domain/orders/orderState'
+import { useClients } from '@/domain/company/clients'
 import { ONTIMETARGET, lateByDay, onTime30, whereTheTimeWent, type OnTime } from '@/domain/orders/metrics'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { celebrationsWithin } from '@/domain/people/celebrations'
@@ -31,7 +33,6 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { ServerDashboard } from './ServerDashboard'
 
-const clickToSee = <span className="text-13"> · click to see</span>
 
 function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
   if (ot.pct === null) {
@@ -93,6 +94,7 @@ function Dashboard() {
   const staff = useStaff()
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
+  const clients = useClients()
   const [board, setBoard] = useState<Board>('late')
   const [chosen, setChosen] = useState<string[]>([])
 
@@ -143,7 +145,7 @@ function Dashboard() {
   const received = receivedOn(orders, iso(now()))
   const delivered = received.filter((o) => !curStageOf(o)).length
   const moving = received.length - delivered
-  const unplaced = unassigned
+  const movingLate = received.filter((o) => curStageOf(o) && (orderState(o) === 'late' || orderState(o) === 'soon')).length
   const today = new Set(received.map((o) => o.id))
   const earlier = orders.filter((o) => !o.done && !today.has(o.id)).length
 
@@ -174,7 +176,7 @@ function Dashboard() {
         }
         text={
           overdue[0]
-            ? `${overdue[0].cl} is already owed an explanation on ${overdue[0].id}.`
+            ? `${clients.find((c) => c.n === overdue[0]?.cl)?.dn ?? overdue[0].cl} is already owed an explanation on ${overdue[0].id}.`
             : 'Every order is inside its deadline.'
         }
       />
@@ -215,9 +217,9 @@ function Dashboard() {
           title="Unassigned stages"
           icon="swap"
           value={unassigned}
-          detail="nobody picked them up"
-          hint="Where the engine could not place them"
-          onClick={() => navigate({ to: '/assign' })}
+          detail="waiting on a person"
+          hint="Open Assignment › Exceptions"
+          onClick={() => navigate({ to: '/assign', search: { tab: 'Exceptions' } })}
         />
         <Kpi
           title="On time · 30d"
@@ -240,7 +242,7 @@ function Dashboard() {
         onClear={() => setChosen([])}
       />
 
-      <SectionHead>Late by day</SectionHead>
+      <div className="mt-6" />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-2">
         {otLoading ? <Card padded><SkeletonValue /></Card> : <DeliveryColumns title="Late by day" days={lateDays} />}
         {wishes.length ? <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" /> : null}
@@ -253,7 +255,7 @@ function Dashboard() {
           value={received.length}
           detail={
             <>
-              {fmtDate(now())} · every client{clickToSee}
+              {fmtDate(now())} · every client
             </>
           }
           hint="Open the detail"
@@ -263,29 +265,17 @@ function Dashboard() {
           title="Delivered"
           value={delivered}
           valueTone="ok"
-          detail={<>through every department{clickToSee}</>}
+          detail={<>through every department</>}
           hint="Open the detail"
           onClick={() => navigate({ to: '/reports', search: { tab: 'Received', focus: 'done' } })}
         />
         <Kpi
           title="Still moving"
           value={moving}
-          valueTone="warn"
-          tone="warn"
-          detail={<>of today’s {received.length}, still in the pipeline{clickToSee}</>}
+          {...(movingLate ? { valueTone: 'warn' as const, tone: 'warn' as const } : {})}
+          detail={<>of today’s {received.length}, still in the pipeline{movingLate ? `, ${movingLate} late or due soon` : ''}</>}
           hint="Open the detail"
           onClick={() => navigate({ to: '/reports', search: { tab: 'Received', focus: 'wip' } })}
-        />
-        <Kpi
-          title="Could not be placed"
-          value={unplaced}
-          valueTone={unplaced ? 'bad' : 'ok'}
-          tone={unplaced ? 'bad' : undefined}
-          detail={<>waiting on a person{clickToSee}</>}
-          hint="Open the detail"
-          onClick={() =>
-            navigate({ to: '/reports', search: { tab: 'By department', focus: 'exc' } })
-          }
         />
       </Kpis>
     </>

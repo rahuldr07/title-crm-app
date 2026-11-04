@@ -21,7 +21,7 @@ beforeEach(() => setClock(() => SEP))
 describe('issuing an invoice', () => {
   it('refuses anyone without “pricing” and writes nothing', () => {
     const before = register()
-    expect(issueInvoice(LEAD, draft('NTC'))).toEqual({ id: null, refused: expect.stringMatching(/“pricing”/) })
+    expect(issueInvoice(LEAD, draft('NTC'))).toEqual({ id: null, refused: expect.stringMatching(/needs permission to see pricing and invoices/) })
     expect(register()).toEqual(before)
   })
 
@@ -96,7 +96,7 @@ describe('the month an invoice is for', () => {
 
 describe('sending an invoice', () => {
   it('refuses anyone without “pricing”', () => {
-    expect(sendInvoice(LEAD, 'INV-2026-0405')).toMatch(/“pricing”/)
+    expect(sendInvoice(LEAD, 'INV-2026-0405')).toMatch(/needs permission to see pricing and invoices/)
   })
 
   it('refuses one already sent', () => {

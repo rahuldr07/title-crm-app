@@ -28,12 +28,12 @@ export interface RunRecord extends PayRun {
   kept?: Kept
 }
 
-const closes = (state: RunState) => state === 'approved' || state === 'paid'
+export const runClosed = (state: RunState | undefined) => state === 'approved' || state === 'paid'
 
 const SEED_KEPT: Kept = { cfg: PAYCFG, staff: STAFF, ot: OT, loans: LOANS, payments: LOANPAYMENTS }
 
 const SEED: Record<string, RunRecord> = Object.fromEntries(
-  Object.entries(PAYRUNS).map(([mn, run]) => [mn, closes(run.state) ? { ...run, kept: SEED_KEPT } : { ...run }]),
+  Object.entries(PAYRUNS).map(([mn, run]) => [mn, runClosed(run.state) ? { ...run, kept: SEED_KEPT } : { ...run }]),
 )
 
 const store = createStore<Record<string, RunRecord>>(SEED)
@@ -49,8 +49,10 @@ export const LATEST_PAY_MONTH: string = PAYMONTHS.at(-1) ?? ''
 export const runIn = (runs: Record<string, RunRecord>, mn: string): RunRecord =>
   runs[mn] ?? { m: mn, state: 'draft', published: false, by: null, at: null }
 
+const PUBLISHED: [string, ChipKind, string] = ['Published', 'v', 'Payslips published and the bank file generated.']
+
 export const runStateOf = (state: RunState): [label: string, kind: ChipKind, note: string] =>
-  RUNSTATE[state] ?? [state, 'n', '']
+  state === 'paid' ? PUBLISHED : (RUNSTATE[state] ?? [state, 'n', ''])
 
 export function setRunState(actor: Pick<Person, 'id' | 'r' | 'n'>, mn: string, to: RunState): string | null {
   const refused = refusal(actor, PAYROLL_RUNNER, 'Moving a pay run on')
@@ -64,7 +66,7 @@ export function setRunState(actor: Pick<Person, 'id' | 'r' | 'n'>, mn: string, t
       next.by = by
       next.at = usDate(now())
     }
-    if (closes(to) && !run.kept) {
+    if (runClosed(to) && !run.kept) {
       next.kept = {
         cfg: currentPayCfg(),
         staff: currentStaff(),

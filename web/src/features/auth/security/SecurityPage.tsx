@@ -183,6 +183,7 @@ function History() {
 
 export default function SecurityPage() {
   const { account, can } = useSession()
+  const navigate = useGo()
   const [tab, setTab] = useState<Tab>('Devices')
   const held = account?.capabilities ?? []
   const tabs: Tab[] = [
@@ -198,9 +199,21 @@ export default function SecurityPage() {
       <>
         <PageHead title="Sign-in & security" />
         <Card>
-          <Empty icon="⚿">
-            Devices and sign-in history come from the sign-in service, which this build is not connected to.
-            Sign in through it to see where your account is open.
+          <Empty
+            icon={
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <rect x="5" y="10.5" width="14" height="10" rx="2" />
+                <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+              </svg>
+            }
+            action={
+              <Btn variant="outline" onClick={() => navigate({ to: '/signin' })}>
+                Sign out and sign in again
+              </Btn>
+            }
+          >
+            Devices and sign-in history come from the sign-in service, and this session did not come through it.
+            Sign in again through the service to see where your account is open.
           </Empty>
         </Card>
       </>

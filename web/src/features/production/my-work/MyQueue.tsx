@@ -64,10 +64,12 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
       </SectionHead>
       <DataTable
         noun="stages"
-        features={{ select: true }}
+        features={{ select: rows.length > 1, menu: rows.length > 1 }}
+        paged={rows.length > 25}
+        mobile="cards"
         density="compact"
         pipeline={
-          open.length ? (
+          open.length > 1 ? (
             <StagePipeline
               counts={counts}
               chosen={chosen}
@@ -79,12 +81,12 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
         numbered
         min={964}
         cols={[
-          { l: 'Order', w: 150, f: 0 },
-          { l: 'Client', w: 120, f: 0 },
-          { l: 'Your stage', w: 170, f: 0 },
-          { l: 'Property' },
-          { l: 'Due', w: 150, f: 0 },
-          { l: '', w: 110, f: 0 },
+          { l: 'Order', w: 150, f: 0, card: 'primary' },
+          { l: 'Client', w: 120, f: 0, hideBelow: 'md' },
+          { l: 'Your stage', w: 170, f: 0, card: 'secondary' },
+          { l: 'Property', hideBelow: 'sm' },
+          { l: 'Due', w: 150, f: 0, card: 'secondary' },
+          { l: 'Open', w: 110, f: 0, pin: 'end', sort: false },
         ]}
         rows={rows}
         emptyText={chosen.length ? 'Nothing of yours is at the stages you picked. Pick another, or press the same stage again to clear it.' : `Everything assigned to you today is done — ${done} stage${done === 1 ? '' : 's'} finished. New work appears here the moment it is assigned to you.`}

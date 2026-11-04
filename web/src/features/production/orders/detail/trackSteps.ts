@@ -23,6 +23,8 @@ export function trackSteps(
     const state: TrackState = done || i < at ? 'done' : i > at ? 'todo' : stuck ? 'blocked' : 'now'
     const stage = ASSIGN_STAGES.find((s) => STAGE_STATUS[s] === code)
     const owner = stage ? assign[stage] : null
-    return { label: name, state, ...(owner ? { meta: who(owner) } : {}) }
+    const why = state === 'blocked' ? (standing === 'late' ? (owner ? 'late' : 'late, nobody on it') : 'paused') : null
+    const meta = [owner ? who(owner) : null, why].filter(Boolean).join(' · ')
+    return { label: name, state, ...(meta ? { meta } : {}) }
   })
 }

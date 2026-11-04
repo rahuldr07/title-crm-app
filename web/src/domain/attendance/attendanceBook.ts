@@ -1,6 +1,7 @@
 import { setStaffZone } from '@/shared/lib/ist'
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireCorrection, WireOvertime, WireSettings, WireShift, WireSite, WireSwap, WireToday } from './attendance.api'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export type AttendanceSlice = 'today' | 'sites' | 'shifts' | 'settings' | 'corrections' | 'overtime' | 'swaps'
 
@@ -57,7 +58,7 @@ export function leaveServerAttendance(): void {
 }
 
 const DENIED = (doing: string, capability: string) =>
-  `${doing} needs the “${capability}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+  deniedByServer(doing, capability)
 
 export function attendanceRefusal(
   book: Pick<AttendanceBook, 'server' | 'caps' | 'unread' | 'noRecord'>,

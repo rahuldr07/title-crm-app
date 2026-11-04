@@ -63,7 +63,7 @@ export function MonthTab({
           tone={tot.lop ? 'warn' : undefined}
           detail="these become payslip deductions"
         />
-        <Kpi title="Punches logged" value={clock.punches.length} detail="with location" />
+        <Kpi title="People with unpaid days" value={list.filter((p) => (A[p.id]?.lop ?? 0) > 0).length} detail={`of ${list.length} on the team`} />
       </Kpis>
 
       <SectionHead>Person by person</SectionHead>

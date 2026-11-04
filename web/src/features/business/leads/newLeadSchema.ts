@@ -27,11 +27,11 @@ export const newLeadSchema = z
 
 export type NewLeadInput = z.input<typeof newLeadSchema>
 
-export const blankLead = (): NewLeadInput => ({
+export const blankLead = (own: string): NewLeadInput => ({
   co: '',
   loc: '',
   st: 'new',
-  own: 'hw',
+  own,
   deal: '',
   cn: '',
   crole: '',

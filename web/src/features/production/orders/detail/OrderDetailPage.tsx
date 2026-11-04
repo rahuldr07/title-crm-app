@@ -30,11 +30,13 @@ import { countyName, useCoverage } from '@/domain/counties/counties'
 import { curStageOf, orderPlan } from '@/domain/assignment/sla'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { useStageName } from '@/domain/company/naming'
-import { useStaff } from '@/domain/people/roster'
-import { STAGES } from '@/data/org'
+import { useStaff, whoName } from '@/domain/people/roster'
+import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import type { Order } from '@/data/types'
 import { lastOrdersView } from '@/features/production/orders/ordersView'
-import { OrderAside } from './OrderAside'
+import { OrderAside, OrderGlance } from './OrderAside'
+import { TabPicker } from './TabPicker'
+import { nobodyOn } from '@/features/production/orders/orderBoard'
 import { OrderAssignmentTab } from './OrderAssignmentTab'
 import { OrderCostsTab } from './OrderCostsTab'
 import { OrderCountyLinksTab } from './OrderCountyLinksTab'
@@ -77,6 +79,7 @@ function OrderView({ base }: { base: Order }) {
   const [fault, refuse] = useRefusal()
   const [noteFault, refuseNote] = useRefusal()
   const [scoring, setScoring] = useState<Record<string, StageRating>>({})
+  const shownTabs = TABS.filter((t) => t !== 'Costs' || can('pricing'))
   const asked = useSearch({ from: '/orders/$orderId' }).tab
   const tab: Tab = TABS.find((t) => t === asked && (t !== 'Costs' || can('pricing'))) ?? 'Details'
   const setTab = (t: Tab) =>
@@ -128,6 +131,10 @@ function OrderView({ base }: { base: Order }) {
   const stageNow = o.done ? null : curStageOf(o)
   const mine = !!stageNow && assign[stageNow] === me.id
   const mayFinish = !!stageNow && (mine || can('assign'))
+  const unowned = nobodyOn(o, stageNow)
+  const gaps = srv ? 0 : ASSIGN_STAGES.filter((s) => !assign[s]).length
+  const assignFirst = !!unowned && can('assign')
+  const edited = Object.keys(w.edits).length
 
   const openNext = () => {
     const next = nextInQueue(queue, o.id)
@@ -144,22 +151,23 @@ function OrderView({ base }: { base: Order }) {
     })
   }
 
-  const save = () => {
-    const n = Object.keys(w.edits).length
-    toast(
-      n
-        ? { title: `${n} change${n === 1 ? '' : 's'} held`, rec: o.id, text: 'This session, until the API accepts writes.' }
-        : { title: 'Nothing has changed on this order', rec: o.id, tone: 'info' },
-    )
-  }
+  const save = () => toast({ title: `${edited} change${edited === 1 ? '' : 's'} held`, rec: o.id, text: 'This session, until the API accepts writes.' })
+
+  const finishButton =
+    !srv && mayFinish && stageNow ? (
+      <Btn variant={assignFirst ? 'outline' : 'primary'} {...blockedBy(unowned)} onClick={() => flows.finish(stageNow)}>
+        {mine ? `Finish ${stageName(stageNow)}` : `Mark ${stageName(stageNow)} finished`}
+      </Btn>
+    ) : null
+  const assignButton = assignFirst ? <Btn onClick={flows.assignAll}>Assign all</Btn> : null
 
   return (
     <>
-      <OrderKeys {...(srv ? { n: openNext } : { n: openNext, f: () => stageNow && mayFinish && flows.finish(stageNow), r: rate })} />
+      <OrderKeys {...(srv ? { n: openNext } : { n: openNext, f: () => stageNow && mayFinish && !unowned && flows.finish(stageNow), r: rate })} />
       <PageHead
         parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
-        title={o.prop || o.id}
-        sub={`${o.id} · ${o.cl} · ${o.pr} · ${o.co ? `${countyName(o.co, o.st)}, ` : ''}${o.st}`}
+        title={o.id}
+        sub={`${o.prop ? `${o.prop} · ` : ''}${o.cl} · ${o.pr} · ${o.co ? `${countyName(o.co, o.st)}, ` : ''}${o.st}`}
         actions={
           <>
             <Status code={o.stt} />
@@ -181,23 +189,27 @@ function OrderView({ base }: { base: Order }) {
                   Move
                 </Btn>
               </>
-            ) : (
+            ) : edited ? (
               <Btn variant={mayFinish ? 'outline' : 'primary'} onClick={save}>
                 Save
               </Btn>
-            )}
-            {!srv && mayFinish && stageNow ? (
-              <Btn onClick={() => flows.finish(stageNow)}>{mine ? `Finish ${stageName(stageNow)}` : `Mark ${stageName(stageNow)} finished`}</Btn>
             ) : null}
+            <span className="contents max-[1079px]:hidden">
+              {finishButton}
+              {assignButton}
+            </span>
           </>
         }
       />
 
       <OrderTrack o={o} statuses={statuses} />
+      <OrderGlance o={o} className="mb-4 min-[1080px]:hidden" actions={finishButton || assignButton ? <>{finishButton}{assignButton}</> : null} />
 
       <div className="grid gap-6 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
-          <Tabs tabs={TABS.filter((t) => t !== 'Costs' || can('pricing'))} value={tab} onChange={setTab}>
+          <TabPicker tabs={shownTabs} value={tab} onChange={setTab} />
+          <div className="max-[639px]:[&>div>[role=tablist]]:hidden">
+          <Tabs tabs={shownTabs.map((t): Tab | [Tab, number | null] => (t === 'Notes' && w.notes.length ? [t, w.notes.length] : t === 'Assignment' && gaps ? [t, gaps] : t))} value={tab} onChange={setTab}>
             {tab === 'Details' || tab === 'Assignment' ? <Fault text={fault} /> : null}
             {tab === 'Details' ? (
               <OrderDetailsTab
@@ -223,6 +235,7 @@ function OrderView({ base }: { base: Order }) {
                 locked={refusal(me, 'assign', 'Assigning work')}
                 navigate={navigate}
                 onAssignAll={flows.assignAll}
+                urgent={gaps > 0 && (orderState(o) === 'late' || orderState(o) === 'soon')}
                 onPick={flows.setStage}
               />
             ) : null}
@@ -272,8 +285,9 @@ function OrderView({ base }: { base: Order }) {
 
             {tab === 'County links' ? <OrderCountyLinksTab co={o.co} st={o.st} county={county} navigate={navigate} /> : null}
           </Tabs>
+          </div>
         </div>
-        <OrderAside o={o} pricing={can('pricing')} />
+        <OrderAside o={o} pricing={can('pricing')} people={tab !== 'Assignment'} />
       </div>
     </>
   )
@@ -283,6 +297,7 @@ export default function OrderDetail() {
   const { orderId } = useParams({ from: '/orders/$orderId' })
   const navigate = useGo()
   const { me } = useSession()
+  const stageName = useStageName()
   useOrderState()
   const book = useOrderBook()
   const base = orderById(orderId)
@@ -294,6 +309,10 @@ export default function OrderDetail() {
   if (!base) return <NotFoundRecord what="order" backTo="/orders" backLabel="Orders" search={lastOrdersView()} />
 
   const o = orderAsEdited(base, workingOn(base.id))
-  if (!mayOpenOrder(me, o)) return <NotYourOrder who={me.n} orderId={o.id} onBack={() => navigate({ to: '/mywork' })} />
+  if (!mayOpenOrder(me, o)) {
+    const at = o.done ? null : curStageOf(o)
+    const holder = at && o.a[at] ? `${whoName(o.a[at])} (${stageName(at)})` : null
+    return <NotYourOrder who={me.n} orderId={o.id} holder={holder} onBack={() => navigate({ to: '/mywork' })} />
+  }
   return <OrderView base={base} />
 }

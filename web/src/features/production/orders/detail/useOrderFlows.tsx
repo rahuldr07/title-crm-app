@@ -93,25 +93,19 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged }: Flow) {
   const assignAll = () => {
     const p = planAssignAll(o, assign, rules)
     if (!p.open.length) return toast({ title: 'Every stage already has an owner', rec: o.id, tone: 'info' })
-    openModal({
+    const n = p.preview.filter((x) => x.person).length
+    ask({
+      intent: 'check',
       title: 'Assign the remaining stages',
       body: <AssignAllPreview orderId={o.id} plan={p} />,
-      footer: (
-        <>
-          <Btn variant="outline" onClick={closeModal}>
-            Cancel
-          </Btn>
-          <Btn
-            onClick={() => {
-              const n = p.preview.filter((x) => x.person).length
-              closeModal()
-              if (refuse(setAssignments(me, o.id, p.taken))) toast({ title: `${n} stage${n === 1 ? '' : 's'} assigned`, rec: o.id })
-            }}
-          >
-            Assign these
-          </Btn>
-        </>
-      ),
+      confirm: 'Assign these',
+      cancel: 'Cancel',
+      blocked: n ? undefined : 'Nobody is eligible for any of these stages, so there is nothing to assign.',
+      onConfirm: () => {
+        const refused = setAssignments(me, o.id, p.taken)
+        if (refused) throw new Refusal(refused)
+        toast({ title: `${n} stage${n === 1 ? '' : 's'} assigned`, rec: o.id })
+      },
     })
   }
 

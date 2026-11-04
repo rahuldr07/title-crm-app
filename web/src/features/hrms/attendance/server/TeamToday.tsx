@@ -17,7 +17,7 @@ export function TeamToday() {
   const names = new Map(staff.map((p) => [p.id, p.n]))
   const waiting = toDecide(book.corrections, book.overtime, book.swaps)
 
-  if (!book.caps.view) return <Note>The team view needs the “attendance.view” capability. Your own day is above.</Note>
+  if (!book.caps.view) return <Note>The team view is for people who can see attendance. Your own day is above.</Note>
   if (days.isPending) return <Note>Loading the team.</Note>
   if (days.isError) {
     return (

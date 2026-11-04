@@ -145,7 +145,7 @@ function MyPerformance() {
         title="How I’m doing"
         sub={`${me.dep.map(stageName).join(' · ') || 'no department'} · ${range.label}`}
         actions={
-          <Btn onClick={() => navigate({ to: '/staff/$personId', params: { personId: me.id } })}>
+          <Btn variant="ghost" onClick={() => navigate({ to: '/staff/$personId', params: { personId: me.id } })}>
             My profile
           </Btn>
         }
@@ -162,7 +162,7 @@ function MyPerformance() {
               {today.done} of {me.cap}
             </span>
           }
-          detail={today.onDesk ? `stages done · ${today.onDesk} still in your queue` : 'stages done · queue clear'}
+          detail={`stages finished today against a ${me.cap} daily target · ${today.onDesk ? `${today.onDesk} still in your queue` : 'queue clear'}`}
           hint="Your queue"
           onClick={() => navigate({ to: '/mywork' })}
         />
@@ -199,7 +199,7 @@ function MyPerformance() {
           onClick={() => showChecks('all')}
         />
         <Kpi
-          title="Work checked"
+          title="Checked"
           icon="eye"
           value={qcLog.isPending ? <SkeletonValue /> : rows.length}
           detail="pieces of your work a colleague reviewed"
@@ -207,7 +207,7 @@ function MyPerformance() {
           onClick={() => showChecks('all')}
         />
         <Kpi
-          title="No issues found"
+          title="No issues"
           icon="shield"
           value={qcLog.isPending ? <SkeletonValue /> : <span className="text-success-strong">{clean}</span>}
           detail={
@@ -247,13 +247,12 @@ function MyPerformance() {
           title="Finished in time"
           icon="clock"
           value={history.isPending ? <SkeletonValue /> : t ? `${t.onBudget}%` : '—'}
-          valueTone={t ? (t.vsPeers >= -5 ? 'ok' : 'warn') : undefined}
           tone={t && t.vsPeers < -5 ? 'warn' : undefined}
           detail={
             history.isPending ? (
               <SkeletonText className="w-4/5" />
             ) : t ? (
-              `of your work — others doing the same: ${t.expected}%`
+              `of your work — ${t.onBudget - t.expected >= 0 ? '+' : '−'}${Math.abs(t.onBudget - t.expected)} pts against others doing the same (${t.expected}%)`
             ) : (
               'no timed work in range'
             )

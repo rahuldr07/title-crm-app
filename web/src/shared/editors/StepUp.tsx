@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { blockedBy } from '@/shared/lib/buttonProps'
 import { useQueryClient } from '@tanstack/react-query'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
@@ -82,7 +83,7 @@ function StepUpForm({ why, action, onCancel, onConfirmed }: { why: string; actio
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
+        <Btn variant="outline" onClick={onCancel} {...blockedBy(busy && 'Wait for the check to finish.')}>
           Cancel
         </Btn>
         <Btn submit busy={busy}>

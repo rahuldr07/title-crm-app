@@ -99,7 +99,7 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
         {problem ? (
           <Note margin={0}>{problem}</Note>
         ) : !book.caps.manage ? (
-          <Note margin={0}>Previewing a change needs the “payroll.manage” capability.</Note>
+          <Note margin={0}>Previewing a change needs permission to run payroll.</Note>
         ) : preview.isError ? (
           <Note margin={0}>The server could not work the preview out. {preview.error instanceof Error ? preview.error.message : ''}</Note>
         ) : p ? (

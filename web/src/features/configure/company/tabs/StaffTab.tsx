@@ -51,6 +51,22 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
       ]),
     ])
 
+  const bulkImport = () =>
+    server
+      ? openModal({
+          title: 'Import staff',
+          body: (
+            <StaffImport
+              onCancel={closeModal}
+              onDone={(m) => {
+                closeModal()
+                toast(m)
+              }}
+            />
+          ),
+        })
+      : notBuilt('Bulk import', 'a file picker and a column mapper', exportStaff)
+
   const rows: DataRow[] = list.map((s) => ({
     id: s.id,
     onClick: () => navigate({ to: '/staff/$personId', params: { personId: s.id } }),
@@ -102,28 +118,10 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
             >
               <Checkbox field checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />
             </Field>
-            <Btn variant="outline" onClick={onOpenRoles}>
+            <Btn variant="outline" className="max-[639px]:hidden" onClick={onOpenRoles}>
               Roles
             </Btn>
-            <Btn
-              variant="outline"
-              onClick={() =>
-                server
-                  ? openModal({
-                      title: 'Import staff',
-                      body: (
-                        <StaffImport
-                          onCancel={closeModal}
-                          onDone={(m) => {
-                            closeModal()
-                            toast(m)
-                          }}
-                        />
-                      ),
-                    })
-                  : notBuilt('Bulk import', 'a file picker and a column mapper', exportStaff)
-              }
-            >
+            <Btn variant="outline" className="max-[639px]:hidden" onClick={bulkImport}>
               Bulk import
             </Btn>
             <Btn onClick={() => editStaff()}>＋ Add staff</Btn>
@@ -150,18 +148,24 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
       ) : null}
 
       <DataTable
+        fill
         noun="people"
         total={list.length}
-        min={1000}
+        min={800}
+        mobile="cards"
+        more={[
+          { label: 'Roles', onSelect: onOpenRoles },
+          { label: 'Bulk import', onSelect: bulkImport },
+        ]}
         search="Search name, email or department"
         cols={[
-          { l: 'Name', w: 180, f: 1.2 },
-          { l: 'Email', w: 210, f: 1.2 },
-          { l: 'Departments', w: 200, f: 1.2 },
-          { l: 'Role', w: 100 },
-          { l: 'Load / target', w: 110 },
-          { l: 'Today', w: 120 },
-          { l: '', w: 80 },
+          { l: 'Name', w: 180, f: 1.2, card: 'primary' },
+          { l: 'Email', w: 210, f: 1.2, hideBelow: 'xl', card: 'hide' },
+          { l: 'Departments', w: 200, f: 1.2, card: 'secondary' },
+          { l: 'Role', w: 100, card: 'secondary' },
+          { l: 'Load / target', w: 110, card: 'secondary' },
+          { l: 'Today', w: 120, card: 'secondary' },
+          { l: '', w: 80, pin: 'end' },
         ]}
         rows={rows}
         emptyText="Nobody matches that."

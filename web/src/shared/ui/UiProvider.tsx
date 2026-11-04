@@ -2,6 +2,7 @@ import {
   createContext,
   use,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import {
 import type { ConfirmSpec } from './Confirm'
 import { createModalSlot, type ModalSpec } from './modalSlot'
 import { toast, type Toast } from './toasts'
+import { createHolds } from '@/shared/lib/holds'
 
 export type { ModalSpec }
 
@@ -33,6 +35,8 @@ interface UiValue {
   ask: (spec: ConfirmSpec, onDismiss?: () => void) => void
   confirmLeave: () => Promise<boolean>
   toast: Toast
+  busy: boolean
+  hold: () => () => void
 }
 
 const UiContext = createContext<UiValue | null>(null)
@@ -45,6 +49,9 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<ModalSpec | null>(null)
   const [asks, setAsks] = useState<Ask[]>([])
   const guard = useRef<(() => boolean) | null>(null)
+  const [busy, setBusy] = useState(false)
+  const holds = useMemo(() => createHolds(setBusy), [])
+  const hold = holds.hold
   const slot = useMemo(() => createModalSlot(setModal), [])
 
   const ask = useCallback((spec: ConfirmSpec, onDismiss?: () => void) => {
@@ -87,16 +94,25 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
   const closeAll = useCallback(() => {
     guard.current = null
+    holds.reset()
     slot.close()
     for (const item of asks) item.close()
-  }, [asks, slot])
+  }, [asks, slot, holds])
 
   const value = useMemo<UiValue>(
-    () => ({ modal, asks, guard, openModal: slot.open, closeModal, closeAll, ask, confirmLeave, toast }),
-    [modal, asks, slot, closeModal, closeAll, ask, confirmLeave],
+    () => ({ modal, asks, guard, openModal: slot.open, closeModal, closeAll, ask, confirmLeave, toast, busy, hold }),
+    [modal, asks, slot, closeModal, closeAll, ask, confirmLeave, busy, hold],
   )
 
   return <UiContext value={value}>{children}</UiContext>
+}
+
+export function useModalHold(on: boolean | undefined): boolean {
+  const ui = use(UiContext)
+  const inModal = use(ModalGuard) !== null
+  const hold = ui?.hold
+  useEffect(() => (on && inModal && hold ? hold() : undefined), [on, inModal, hold])
+  return inModal && !on && !!ui?.busy
 }
 
 export function useUi(): UiValue {

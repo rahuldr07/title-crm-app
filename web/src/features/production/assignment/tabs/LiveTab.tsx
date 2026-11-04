@@ -11,7 +11,9 @@ import { focusSection } from '@/shared/ui/focus'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
 import { whoName } from '@/domain/people/roster'
-import { fmtHour, TZ } from '@/shared/lib/format'
+import { fmtHour12, TZ } from '@/shared/lib/format'
+
+const hour12 = (hr: number) => `${fmtHour12(hr)} ${TZ}`
 import { RULE_KIND } from '@/domain/assignment/ruleText'
 import { assigneeOn, pipelineToday } from '@/domain/orders/orders'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
@@ -50,7 +52,7 @@ export function LiveTab({
     onClick: () => showTrace(o),
     c: [
       { v: o.id, mono: true, s: o.cl },
-      { raw: <span className="font-mono tabular-nums">{o.hr}:00 <Zone z={TZ} /></span>, sort: o.hr },
+      { raw: <span className="font-mono tabular-nums">{fmtHour12(o.hr)} <Zone z={TZ} /></span>, sort: o.hr },
       { v: o.pr },
       { v: o.st, mono: true },
       ...stages.map(([, who]) => ({
@@ -66,7 +68,7 @@ export function LiveTab({
             <span className="text-13">{whoName(who).split(' ')[0]}</span>
           </Inline>
         ) : (
-          <Chip kind="d">unplaced</Chip>
+          <span className="text-13" title="Nobody placed yet — it waits in Exceptions">— unplaced</span>
         ),
       })),
     ],
@@ -80,7 +82,7 @@ export function LiveTab({
       body: (
         <>
           <Note bottom={15}>
-            {o.cl} · {o.pr} · {o.st} · arrived {fmtHour(o.hr)}. Each stage was decided independently, in
+            {o.cl} · {o.pr} · {o.st} · arrived {hour12(o.hr)}. Each stage was decided independently, in
             order.
           </Note>
           {ASSIGN_STAGES.map((s) => {
@@ -219,8 +221,8 @@ export function LiveTab({
                 className="flex min-w-9 flex-1 flex-col items-center justify-end gap-1 rounded-md border-0 bg-transparent p-0 cursor-pointer"
                 key={h.hr}
                 aria-pressed={on}
-                label={`${h.n} orders at ${fmtHour(h.hr)}`}
-                title={`${h.n} orders at ${fmtHour(h.hr)}`}
+                label={`${h.n} orders at ${hour12(h.hr)}`}
+                title={`${h.n} orders at ${hour12(h.hr)}`}
                 onClick={() => setHour(on ? null : h.hr)}
               >
                 <span className="font-mono tabular-nums text-xs">{h.n}</span>
@@ -238,7 +240,7 @@ export function LiveTab({
       </Card>
 
       <SectionHead>
-        {hour ? `Orders that arrived at ${fmtHour(hour)}` : 'Most recent orders'} — click one to see why it went where it
+        {hour ? `Orders that arrived at ${hour12(hour)}` : 'Most recent orders'} — click one to see why it went where it
         did
       </SectionHead>
       <DataTable
@@ -254,7 +256,7 @@ export function LiveTab({
         rows={rows}
         emptyText={
           hour
-            ? `No orders arrived at ${fmtHour(hour)}. Click another hour above, or click this one again to see the most recent orders.`
+            ? `No orders arrived at ${hour12(hour)}. Click another hour above, or click this one again to see the most recent orders.`
             : 'No orders have arrived today yet. Each one is placed across every stage the moment it lands, and shows here.'
         }
       />

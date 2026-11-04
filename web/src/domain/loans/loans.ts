@@ -4,7 +4,8 @@ import type { LoanEvent, LoanKind, LoanPayment, LoanRecord, LoanStatus } from '@
 
 const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1)
 
-export const nextPayrollMonth = (): string => monthLabel(addMonths(now(), 1))
+export const nextPayrollMonth = (closed: (mn: string) => boolean, at: Date = now()): string =>
+  closed(monthLabel(addMonths(at, 0))) ? monthLabel(addMonths(at, 1)) : monthLabel(addMonths(at, 0))
 
 export const outstanding = (loan: LoanRecord): number => Math.max(0, loan.amt - loan.paid)
 

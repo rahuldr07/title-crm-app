@@ -111,16 +111,12 @@ export function StageBudgets() {
         numbers.
       </Assumption>
 
-      <Banner
-        tone="info"
-       
-        title="A client promise of 24 hours is not a Search department promise of 24 hours"
-      >
-        If Search finishes in the 23rd hour, {stageName('Search QC')}, Typing, {stageName('Typing QC')} and {stageName('RTS')} have one hour
+      <Note top={14}>
+        <b>A client promise of 24 hours is not a Search department promise of 24 hours.</b> If Search finishes in the 23rd hour, {stageName('Search QC')}, Typing, {stageName('Typing QC')} and {stageName('RTS')} have one hour
         between them — which is not a schedule, it’s a hope. Splitting the clock gives each
         department its own checkpoint, and lets the system say an order is unrecoverable at hour 11
         instead of hour 23.
-      </Banner>
+      </Note>
 
       <div className="mt-4.5 grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
@@ -372,9 +368,9 @@ export function StageBudgets() {
               raw: (
                 <div className={`${p.doomed ? 'text-destructive-strong' : 'text-warning-strong'} text-13`}>
                   {p.doomed
-                    ? `The stages still to run need ${hh(p.needs)} and only ${
-                        p.remaining > 0 ? hh(p.remaining) : '0h'
-                      } remains — short by ${hh(p.short)}`
+                    ? p.remaining > 0
+                      ? `The stages still to run need ${hh(p.needs)} and only ${hh(p.remaining)} remains, so it is short by ${hh(p.short)}`
+                      : `${hh(-p.remaining)} past due, and the stages still to run need ${hh(p.needs)}`
                     : `Past its ${stageName(p.rows.find((r) => r.behind)?.stage ?? '')} checkpoint`}
                 </div>
               ),

@@ -1,4 +1,5 @@
 import type { ChipKind } from '@/data/types'
+import { sumMoney } from '@/domain/invoices/invoices.map'
 import type { ContactBody, LeadStatus, WireContact, WireImportReport, WireLead } from './leads.api'
 
 export const STATUS_LABEL: Record<LeadStatus, [string, ChipKind]> = {
@@ -133,4 +134,25 @@ export function visible(list: readonly WireLead[], pill: string): readonly WireL
   if (pill === 'follow') return list.filter((l) => l.needs_follow_up)
   if (pill === 'open') return list.filter((l) => !isClosed(l.status))
   return list.filter((l) => l.status === pill)
+}
+
+type OpenStatus = (typeof OPEN_STATUSES)[number]
+
+const isOpen = (s: LeadStatus): s is OpenStatus => !isClosed(s)
+
+export type BoardStep = { refused: string } | { open: 'win' | 'lose' } | { change: OpenStatus; from: OpenStatus }
+
+export function boardStep(from: LeadStatus, to: LeadStatus, refusals: { change: string | null; win: string | null }): BoardStep {
+  if (!isOpen(from)) return { refused: `A ${STATUS_LABEL[from][0].toLowerCase()} lead stays closed, so it cannot move back on the board.` }
+  const refused = to === 'won' ? refusals.win : refusals.change
+  if (refused) return { refused }
+  if (to === 'won') return { open: 'win' }
+  if (!isOpen(to)) return { open: 'lose' }
+  return { change: to, from }
+}
+
+export function stageTotals(rows: readonly { stage: string; value: string | null }[]): Record<string, string> {
+  const by = new Map<string, string[]>()
+  for (const r of rows) if (r.value) by.set(r.stage, [...(by.get(r.stage) ?? []), r.value])
+  return Object.fromEntries([...by].map(([k, v]) => [k, sumMoney(v)] as const).filter(([, v]) => v !== '0.00'))
 }

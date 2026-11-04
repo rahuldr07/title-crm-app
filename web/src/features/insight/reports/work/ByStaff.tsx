@@ -113,9 +113,9 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
             { l: 'Staff', w: 180, f: 0 },
             { l: 'Departments', w: 150, f: 0 },
             { l: 'Completed / pending' },
-            { l: 'Done', w: 90, f: 0 },
-            { l: 'Pending', w: 90, f: 0 },
-            { l: 'Total', w: 90, f: 0 },
+            { l: 'Done', w: 90, f: 0, num: true },
+            { l: 'Pending', w: 90, f: 0, num: true },
+            { l: 'Total', w: 90, f: 0, num: true },
           ]}
           rows={worked.map((x) => ({
             id: x.s.id,
@@ -155,7 +155,7 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
           emptyText="Nobody has stage work today. People appear here as soon as the engine assigns them an order."
         />
         <Note top={12}>
-          Green is completed, amber still pending. Click anyone for their orders.
+          Green is completed, amber still pending. Open anyone for their orders.
         </Note>
 
         <SectionHead>By department</SectionHead>

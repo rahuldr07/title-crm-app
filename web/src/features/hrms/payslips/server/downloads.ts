@@ -10,8 +10,8 @@ const cell = (v: string | number | null | undefined): string => {
 }
 
 export function downloadPayslip(p: WirePayslip, company: string): string {
-  const name = `payslip-${p.name.replace(/\s+/g, '-')}-${p.month}.csv`
-  const text = payslipCsv(p, company)
+  const name = `payslip-${p.name.replace(/\s+/g, '-')}-${p.month}${p.live ? '-DRAFT' : ''}.csv`
+  const text = [...(p.live ? [['DRAFT — not final']] : []), ...payslipCsv(p, company)]
     .map((r) => r.map(cell).join(','))
     .join('\r\n')
   downloadText(name, `\u{FEFF}${text}`)

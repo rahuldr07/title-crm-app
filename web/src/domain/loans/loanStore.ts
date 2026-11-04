@@ -91,6 +91,21 @@ export function decideLoan(actor: Actor, id: string, action: LoanAction): Decisi
   return result
 }
 
+export interface ApprovedMany {
+  approved: string[]
+  refused: { id: string; reason: string }[]
+}
+
+export function approveLoans(actor: Actor, ids: readonly string[]): ApprovedMany {
+  const out: ApprovedMany = { approved: [], refused: [] }
+  for (const id of ids) {
+    const done = decideLoan(actor, id, 'approve')
+    if (done.ok) out.approved.push(id)
+    else out.refused.push({ id, reason: done.reason })
+  }
+  return out
+}
+
 export function recoverForRun(actor: Actor, mn: string, personIds: string[]): string | null {
   const refused = refusal(actor, LOAN_DECIDER, 'Recovering loan instalments in a pay run')
   if (refused) return refused

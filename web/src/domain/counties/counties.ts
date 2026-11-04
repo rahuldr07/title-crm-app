@@ -4,6 +4,7 @@ import { createStore, useStore } from '@/shared/lib/store'
 import { refusal, type Actor } from '@/domain/auth/permissions'
 import { linkTypesFrom } from './counties.map'
 import type { County, CountyLink, LinkCheckConfig, LinkType } from '@/data/types'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 interface Coverage {
   counties: County[]
@@ -29,7 +30,7 @@ export const COUNTY_EDITOR = 'all'
 export const LINK_TYPE_EDITOR = 'config'
 
 const SERVER_REFUSAL = (doing: string) =>
-  `${doing} needs the “counties.manage” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+  deniedByServer(doing, 'counties.manage')
 
 const countyRefusal = (actor: Actor) =>
   store.get().server

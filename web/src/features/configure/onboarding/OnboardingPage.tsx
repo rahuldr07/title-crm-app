@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
-import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
@@ -61,12 +60,8 @@ function Onboarding() {
             <Select field value={plan} onChange={setPlan} options={PLANS.map((x) => [x, x] as const)} />
           </Field>
         </Fields>
-        <Banner tone="info" margin="16px 0 0">
-          A workspace is created on the server, which is not connected yet. Nothing typed here is
-          saved and no company is added.
-        </Banner>
         <div className="mt-4">
-          <Btn disabled why="A workspace is created on the server, which is not connected yet.">Create the workspace</Btn>
+          <Btn disabled why="A workspace is created on the server, which is not connected yet, so nothing typed here is saved and no company is added.">Create the workspace</Btn>
         </div>
         </CardBody>
       </Card>

@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
@@ -29,7 +31,7 @@ export function RunTab({
   noDoj,
   noCtc,
   setTab,
-  openPerson,
+  fix,
   openPayslip,
 }: {
   month: string
@@ -46,9 +48,12 @@ export function RunTab({
   noDoj: Person[]
   noCtc: Person[]
   setTab: (tab: PayrollTab) => void
-  openPerson: (id: string) => void
+  fix: (id: string, field: string) => void
   openPayslip: (id: string) => void
 }) {
+  const phone = useMediaQuery('(max-width: 639px)')
+  const steps = runSteps(step)
+  const now = steps[step]
   return (
     <>
       <Banner
@@ -57,12 +62,21 @@ export function RunTab({
         action={action ? <Btn onClick={advance}>{action[0]}</Btn> : undefined}
       >
         {stateNote}
-        {run.by && run.state !== 'draft' ? ` Approved by ${run.by}.` : ''}
+        {run.by && (run.state === 'approved' || run.state === 'paid') ? ` Approved by ${run.by}.` : ''}
       </Banner>
 
       <Card padded top={16}>
         <Label>The month, step by step</Label>
-        <Track label="Steps of the pay run" steps={runSteps(step)} />
+        {phone ? (
+          <Note margin={0}>
+            <b>
+              Step {Math.min(step + 1, steps.length)} of {steps.length} — {now?.label ?? 'Done'}
+            </b>
+            {now ? ` · ${now.meta}` : ''}
+          </Note>
+        ) : (
+          <Track label="Steps of the pay run" steps={steps} />
+        )}
       </Card>
 
       <Kpis style={{ marginTop: 16 }}>
@@ -77,12 +91,14 @@ export function RunTab({
         <Kpi
           title="Gross earnings"
           value={inr(totals.gross)}
+          valueSize="var(--text-3xl)"
           detail="before deductions"
           onClick={() => setTab('Register')}
         />
         <Kpi
           title="Deductions"
           value={inr(totals.ded)}
+          valueSize="var(--text-3xl)"
           valueTone="warn"
           detail={deductionParts(totals)
             .map(([k, v]) => `${k} ${inr(v)}`)
@@ -92,8 +108,9 @@ export function RunTab({
         <Kpi
           title="Net payable"
           value={inr(totals.net)}
+          valueSize="var(--text-3xl)"
           valueTone="ok"
-          detail={`to ${totals.list.length} bank accounts`}
+          detail={noBank.length ? `to ${totals.list.length - noBank.length} of ${totals.list.length} accounts — ${noBank.length} need bank details` : `to ${totals.list.length} bank accounts`}
           onClick={() => setTab('Register')}
         />
       </Kpis>
@@ -103,35 +120,35 @@ export function RunTab({
           <SectionHead>Check these before approving — {checks}</SectionHead>
           <Card>
             <List bare>
-              {noBank.map((p) => (
-                <Check
-                  key={`bank-${p.id}`}
+              {bankGroups(noBank).map(([problem, people]) => (
+                <Group
+                  key={`bank-${problem}`}
                   bad
-                  title={`${p.n} — ${bankProblem(p.bank)?.toLowerCase() ?? 'bank details'}`}
+                  people={people}
+                  one={(p) => `${p.n} — ${problem.toLowerCase()}`}
+                  many={(n) => `${n} people — ${problem.toLowerCase()}`}
                   detail="Their payslip is produced but a salary sent to this account would bounce. They are left out of the bank file until it is fixed."
                   action="Add account"
-                  onAction={() => openPerson(p.id)}
+                  onAction={(id) => fix(id, 'Bank account')}
                 />
               ))}
-              {noDoj.map((p) => (
-                <Check
-                  key={`doj-${p.id}`}
-                  title={`${p.n} has no joining date`}
-                  detail="They are paid a full month even if they joined halfway through it, and gratuity cannot be worked out at all."
-                  action="Set date"
-                  onAction={() => openPerson(p.id)}
-                />
-              ))}
-              {noCtc.map((p) => (
-                <Check
-                  key={`ctc-${p.id}`}
-                  bad
-                  title={`${p.n} has no salary on record`}
-                  detail="They are active and assigned work, but there is nothing to pay. They are left out of the run entirely, which is worse than being paid wrong."
-                  action="Set salary"
-                  onAction={() => openPerson(p.id)}
-                />
-              ))}
+              <Group
+                people={noDoj}
+                one={(p) => `${p.n} has no joining date`}
+                many={(n) => `${n} people have no joining date`}
+                detail="They are paid a full month even if they joined halfway through it, and gratuity cannot be worked out at all."
+                action="Set date"
+                onAction={(id) => fix(id, 'Date of joining')}
+              />
+              <Group
+                bad
+                people={noCtc}
+                one={(p) => `${p.n} has no salary on record`}
+                many={(n) => `${n} people have no salary on record`}
+                detail="They are active and assigned work, but there is nothing to pay. They are left out of the run entirely, which is worse than being paid wrong."
+                action="Set salary"
+                onAction={(id) => fix(id, 'Cost to company')}
+              />
               {totals.lop.map((x) => (
                 <Check
                   key={`lop-${x.p.id}`}
@@ -180,5 +197,70 @@ function Check({
         </Btn>
       }
     />
+  )
+}
+
+function bankGroups(people: Person[]): [string, Person[]][] {
+  const by = new Map<string, Person[]>()
+  people.forEach((p) => {
+    const k = bankProblem(p.bank) ?? 'Bank details'
+    by.set(k, [...(by.get(k) ?? []), p])
+  })
+  return [...by]
+}
+
+function Group({
+  bad,
+  people,
+  one,
+  many,
+  detail,
+  action,
+  onAction,
+}: {
+  bad?: boolean
+  people: Person[]
+  one: (p: Person) => string
+  many: (n: number) => string
+  detail: string
+  action: string
+  onAction: (id: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [first] = people
+  if (!first) return null
+  if (people.length === 1) return <Check bad={!!bad} title={one(first)} detail={detail} action={action} onAction={() => onAction(first.id)} />
+  return (
+    <>
+      <ListItem
+        wrap
+        icon={<span className={`${bad ? 'text-destructive-strong' : 'text-warning-strong'} text-base`}>{bad ? '⚑' : '◷'}</span>}
+        title={many(people.length)}
+        detail={detail}
+        right={
+          <span className="flex flex-wrap gap-1.5">
+            <Btn variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+              {open ? 'Hide the list' : 'Review the list'}
+            </Btn>
+            <Btn variant="outline" size="sm" onClick={() => onAction(first.id)}>
+              {action} for {first.n.split(' ')[0]}
+            </Btn>
+          </span>
+        }
+      />
+      {open
+        ? people.map((p) => (
+            <ListItem
+              key={p.id}
+              title={<span className="font-normal">{one(p)}</span>}
+              right={
+                <Btn variant="outline" size="sm" onClick={() => onAction(p.id)}>
+                  {action}
+                </Btn>
+              }
+            />
+          ))
+        : null}
+    </>
   )
 }

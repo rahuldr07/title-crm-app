@@ -145,9 +145,9 @@ export function OnePersonTab({
             min={760}
             cols={[
               { l: 'Month', w: 170, f: 0 },
-              { l: 'Gross', w: 130, f: 0 },
+              { l: 'Gross', w: 130, f: 0, num: true },
               { l: 'Deductions', w: 130, f: 0 },
-              { l: 'Net', w: 130, f: 0 },
+              { l: 'Net', w: 130, f: 0, num: true },
               { l: 'Unpaid', w: 110, f: 0 },
               { l: '', sort: false },
             ]}

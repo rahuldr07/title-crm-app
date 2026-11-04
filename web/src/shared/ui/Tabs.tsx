@@ -1,9 +1,10 @@
-import { createContext, use, type CSSProperties, type ReactNode } from 'react'
+import { createContext, use, useRef, type CSSProperties, type ReactNode } from 'react'
 import { FieldContext } from './fieldContext'
 import { nameOf, type Named } from './naming'
 import { RadioGroup, RadioGroupItem } from './primitives/radio-group'
 import { Tabs as Root, TabsContent, TabsList, TabsTrigger } from './primitives/tabs'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
+import { useMoreRight } from '@/shared/hooks/useMoreRight'
 
 const InsideTabs = createContext(false)
 
@@ -52,6 +53,8 @@ export function Tabs<T extends string>({
   useTitlePart('tab', value, !nested)
   const names = tabs.map((t) => (Array.isArray(t) ? t[0] : t))
   const current = String(names.indexOf(value))
+  const strip = useRef<HTMLDivElement>(null)
+  const more = useMoreRight(strip, names.length)
 
   return (
     <Root
@@ -61,7 +64,7 @@ export function Tabs<T extends string>({
         if (name !== undefined) onChange(name)
       }}
     >
-      <TabsList>
+      <TabsList ref={strip} data-edge={more ? '' : undefined}>
         {tabs.map((t, i) => {
           const [name, badge] = Array.isArray(t) ? t : [t, null]
           return (

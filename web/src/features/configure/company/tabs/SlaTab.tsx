@@ -1,5 +1,5 @@
 import { Refusal } from '@/shared/lib/refusal'
-import { Assumption, Banner } from '@/shared/ui/Banner'
+import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { SecHead } from '@/shared/ui/PageHead'
@@ -109,7 +109,7 @@ function ClientPromise() {
     <>
       <Fault text={fault} />
       <SecHead
-        sub="Where due dates come from."
+        sub="Where due dates come from. These hours are defaults, not your client commitments yet: replace them with what you have promised each client, because every due date is only as right as this table."
         actions={<Btn onClick={addRule}>＋ Add rule</Btn>}
       />
 
@@ -127,11 +127,6 @@ function ClientPromise() {
           title={`${under.length} product${under.length === 1 ? ' is' : 's are'} promised faster than ${
             under.length === 1 ? 'it takes' : 'they take'
           }`}
-          action={
-            <Btn variant="outline" size="sm" onClick={addRule}>
-              Add a rule
-            </Btn>
-          }
         >
           {under.map((p) => `${p.id} (${p.n}) needs about ${p.h}h`).join(', ')} — but{' '}
           {under.length === 1 ? 'it has' : 'they have'} no rule, so{' '}
@@ -143,11 +138,6 @@ function ClientPromise() {
         </Banner>
       ) : null}
 
-      <Assumption title="These hours are defaults">
-        They are not your client commitments yet.{' '}
-        <b>Replace them with what you have promised each client</b> — every due date is only as
-        right as this table.
-      </Assumption>
 
       <Card>
         <CardHead

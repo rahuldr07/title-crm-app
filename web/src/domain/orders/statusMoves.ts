@@ -10,7 +10,7 @@ import { sendingRefusal } from './ratings'
 
 const LAST = ASSIGN_STAGES[ASSIGN_STAGES.length - 1] ?? ''
 
-const EVERY = 'someone who sees every order (the “all” capability)'
+const EVERY = 'someone who sees every order'
 
 function ownMoves(actor: OrderActor, o: EditedOrder): string[] {
   const cur = curStageOf(o)

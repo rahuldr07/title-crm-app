@@ -3,6 +3,7 @@ import { companyStore } from '@/domain/company/companyStore'
 import type { Person, Role } from '@/data/types'
 import { NAV, type NavGroup } from '@/shared/lib/navMenu'
 import { createStore, useStore } from '@/shared/lib/store'
+import { denied } from '@/domain/auth/capWords'
 
 export type Actor = Pick<Person, 'id' | 'r'>
 
@@ -45,8 +46,7 @@ export function can(person: Holder | undefined, capability: string): boolean {
 
 export function refusal(actor: Actor, capability: string, doing: string): string | null {
   if (can(actor, capability)) return null
-  const lacking = serverFor(actor) ? 'the server has not given it to your account' : `the ${roleName(actor.r)} role does not have it`
-  return `${doing} needs the “${capability}” capability, and ${lacking}. A company admin can make the change, or give your role that capability.`
+  return denied(doing, capability, serverFor(actor) ? 'the server has not given it to your account' : `the ${roleName(actor.r)} role does not have it`)
 }
 
 export const STAFF_CAPABILITY = 'people'

@@ -1,14 +1,25 @@
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import type { LeadContact } from '@/data/types'
-import { MailLink } from '@/shared/ui/Anchor'
+import { Anchor, MailLink } from '@/shared/ui/Anchor'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { RowActions } from '@/shared/ui/RowActions'
 
-export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; onEdit: (index: number) => void }) {
+export function LeadContacts({
+  contacts,
+  onEdit,
+  onMain,
+  onRemove,
+}: {
+  contacts: LeadContact[]
+  onEdit: (index: number) => void
+  onMain: (index: number) => void
+  onRemove: (index: number) => void
+}) {
   return (
     <Card padded>
-      <Label>Contacts</Label>
+      <h2 className="tf-eyebrow mb-2.5">Contacts</h2>
       {contacts.map((c, i) => (
         <div
           key={`${c.n}-${c.e}-${i}`}
@@ -18,14 +29,21 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
           <Inline gap={8}>
             <b className="text-sm">{c.n}</b>
             {c.main ? <Chip kind="b">Main</Chip> : null}
-            <Btn
-              variant="outline"
-              size="sm"
-              className="ml-auto py-1 px-2"
-              onClick={() => onEdit(i)}
-            >
-              Edit
-            </Btn>
+            <span className="ml-auto">
+              <RowActions
+                name={c.n || c.e}
+                actions={[
+                  { label: 'Edit', onSelect: () => onEdit(i) },
+                  { label: 'Make main', refused: c.main ? `${c.n || c.e} is already the main contact.` : null, onSelect: () => onMain(i) },
+                  {
+                    label: 'Remove',
+                    danger: true,
+                    refused: contacts.length === 1 ? 'A lead keeps at least one contact. Add another first.' : null,
+                    onSelect: () => onRemove(i),
+                  },
+                ]}
+              />
+            </span>
           </Inline>
           <div className="text-13 text-muted-foreground mt-1">
             {c.role}
@@ -36,8 +54,8 @@ export function LeadContacts({ contacts, onEdit }: { contacts: LeadContact[]; on
             </div>
           ) : null}
           {c.p ? (
-            <div className="font-mono tabular-nums text-13 text-muted-foreground mt-0.5">
-              {c.p}
+            <div className="font-mono tabular-nums text-13 mt-0.5">
+              <Anchor href={`tel:${c.p.replace(/[^\d+]/g, '')}`}>{c.p}</Anchor>
             </div>
           ) : null}
         </div>

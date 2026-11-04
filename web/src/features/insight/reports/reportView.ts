@@ -1,3 +1,6 @@
+import { DEFAULT_RANGE, RANGE_PRESETS, type RangeState } from '@/shared/lib/range'
+import { dayParam } from '@/shared/lib/searchParams'
+
 export const SEED_TABS = ['Received', 'Assigned', 'Turnaround', 'By staff', 'By department', 'Quality', 'Money'] as const
 
 export type SeedTab = (typeof SEED_TABS)[number]
@@ -17,3 +20,12 @@ export const reportSearch = (
   ...(pick.sw ? { sw: pick.sw } : {}),
   ...(pick.dw ? { dw: pick.dw } : {}),
 })
+
+export const rangeOf = (param: string | undefined): RangeState => {
+  const [from, to] = (param?.split('..') ?? []).map(dayParam)
+  if (from && to) return from <= to ? { preset: 'custom', from, to } : DEFAULT_RANGE
+  return param && RANGE_PRESETS.some(([k]) => k === param) ? { preset: param } : DEFAULT_RANGE
+}
+
+export const rangeParam = (r: RangeState): string | undefined =>
+  r.preset === 'custom' && r.from && r.to ? `${r.from}..${r.to}` : r.preset === DEFAULT_RANGE.preset ? undefined : r.preset

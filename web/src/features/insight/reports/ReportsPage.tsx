@@ -1,5 +1,6 @@
 import { useGo } from '@/shared/hooks/useGo'
 import { useSearch } from '@tanstack/react-router'
+import { dayParam } from '@/shared/lib/searchParams'
 import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
@@ -20,11 +21,16 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useReportExporter } from './reportExport'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { ServerReports } from './server/ServerReports'
-import { SEED_TABS, reportSearch, seedTab, type SeedTab } from './reportView'
+import { SEED_TABS, rangeOf, rangeParam, reportSearch, seedTab, type SeedTab } from './reportView'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import type { RangeState } from '@/shared/lib/range'
+import { iso } from '@/shared/lib/format'
+import { now } from '@/shared/lib/clock'
+import { ReportPeriod } from './ReportPeriod'
 
 function Reports() {
-  const { tab: tabParam, sw, dw, focus } = useSearch({ from: '/reports' })
+  const search = useSearch({ from: '/reports' })
+  const { tab: tabParam, sw, dw, focus } = search
   const navigate = useGo()
   const { can } = useSession()
   const tabs = SEED_TABS.filter((t) => t !== 'Money' || can('pricing'))
@@ -32,9 +38,17 @@ function Reports() {
   const dept = dw === 'all' ? undefined : dw
   const person = sw === 'all' ? undefined : sw
   const { toast } = useUi()
+  const today = iso(now())
+  const given = dayParam(search.day)
+  const day = given ?? today
+  const range = rangeOf(search.range)
+  const kept = rangeParam(range)
+  const period = { ...(given ? { day: given } : {}), ...(kept ? { range: kept } : {}) }
+  const setDay = (d: string) => navigate({ to: '/reports', search: { ...search, day: d === today ? undefined : d }, replace: true })
+  const setRange = (r: RangeState) => navigate({ to: '/reports', search: { ...search, range: rangeParam(r) }, replace: true })
 
   const go = (next: SeedTab, pick: { sw?: string; dw?: string } = {}) =>
-    navigate({ to: '/reports', search: reportSearch(next, 'Received', pick) })
+    navigate({ to: '/reports', search: { ...reportSearch(next, 'Received', pick), ...period } })
   const openDept = (d: string) => go('By department', { dw: d })
   const openStaff = (id: string) => go('By staff', { sw: id })
 
@@ -80,8 +94,9 @@ function Reports() {
       />
 
       <Tabs tabs={tabs} value={tab} onChange={(t) => go(t)}>
-        {tab === 'Received' ? <Received initialFocus={tabParam === 'Received' ? focus : undefined} /> : null}
-        {tab === 'Assigned' ? <Assigned onOpenStaff={() => go('By staff')} /> : null}
+        <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} />
+        {tab === 'Received' ? <Received day={day} initialFocus={tabParam === 'Received' ? focus : undefined} /> : null}
+        {tab === 'Assigned' ? <Assigned day={day} onOpenStaff={() => go('By staff')} /> : null}
         {tab === 'By staff' ? (
           <ByStaff key={person ?? 'all'} initial={person} onOpenDept={openDept} />
         ) : null}
@@ -94,12 +109,12 @@ function Reports() {
           />
         ) : null}
 
-        {tab === 'Turnaround' ? <Turnaround deliveries={history.data ?? []} loading={loading} /> : null}
+        {tab === 'Turnaround' ? <Turnaround deliveries={history.data ?? []} loading={loading} range={range} onRange={setRange} /> : null}
 
         {tab === 'Money' && can('pricing') ? <MoneyTab /> : null}
 
         {tab === 'Quality' ? (
-          <Quality deliveries={history.data ?? []} log={qc.data ?? []} loading={loading} />
+          <Quality deliveries={history.data ?? []} log={qc.data ?? []} loading={loading} range={range} onRange={setRange} />
         ) : null}
       </Tabs>
     </>

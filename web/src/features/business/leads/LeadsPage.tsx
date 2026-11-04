@@ -8,27 +8,27 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Seg } from '@/shared/ui/Tabs'
 import { useSearch } from '@tanstack/react-router'
 import { LeadsView, type LeadRow } from './LeadsView'
-import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { STALE_BAD, STALE_WARN } from '@/data/business'
 import { LSTATUS } from '@/data/budget'
 import { fmtDate, labelOf, money } from '@/shared/lib/format'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { whoName } from '@/domain/people/roster'
-import { followUpCount, isStale, lastTouch, leadAge, needsFollowUp, staleness, useLeads } from '@/domain/leads/leads'
+import { followUpCount, isStale, lastTouch, leadAge, moveLeadOnBoard, needsFollowUp, nextFollowUp, staleness, useLeads } from '@/domain/leads/leads'
 import { Note } from '@/shared/ui/Layout'
 import { ServerLeads } from './ServerLeads'
+import type { Lead } from '@/data/types'
 import { useLeadBook } from '@/domain/leads/leadBook'
-import { Banner } from '@/shared/ui/Banner'
+import { useSession } from '@/domain/auth/SessionProvider'
 
 const STAGES = Object.entries(LSTATUS).map(([k, v]) => [k, v[0]] as const)
 
 function Leads() {
   const navigate = useGo()
-  const notBuilt = useNotBuilt()
   const { view: wanted } = useSearch({ from: '/leads' })
   const view = wanted === 'board' ? 'board' : 'list'
   const [pill, setPill] = useState('all')
   const leads = useLeads()
+  const { can, me } = useSession()
 
   const fu = followUpCount(leads)
   const flagged = leads.filter((l) => l.flag && !['won', 'lost'].includes(l.st)).length
@@ -55,7 +55,8 @@ function Leads() {
       }),
     ])
 
-  const rows: LeadRow[] = leads.map((l) => {
+  const order = [...leads].sort((a, b) => Number(needsFollowUp(b)) - Number(needsFollowUp(a)) || +lastTouch(a) - +lastTouch(b))
+  const rows: LeadRow[] = order.map((l) => {
     const main = l.contacts.find((c) => c.main) ?? l.contacts[0]
     const age = leadAge(l)
     const tone = staleness(l)
@@ -69,13 +70,15 @@ function Leads() {
       location: l.loc,
       contact: main?.n ?? '—',
       email: main?.e,
-      sub: `${l.contacts.length} contact${l.contacts.length === 1 ? '' : 's'} · ${l.notes.length} note${l.notes.length === 1 ? '' : 's'}`,
+      owner: whoName(l.own),
+      next: nextFollowUp(l),
       last: fmtDate(lastTouch(l)),
       idle: `${age} day${age === 1 ? '' : 's'} ago`,
       lastSort: +lastTouch(l),
       tone: tone === 'ok' ? undefined : tone,
       flag: l.flag ? 'Flagged' : isStale(l) ? 'Gone quiet' : null,
       deal: l.deal ? money(l.deal) : null,
+      value: l.deal ? l.deal.toFixed(2) : null,
       keys: [l.st, ...(needsFollowUp(l) ? ['follow'] : []), ...(['won', 'lost'].includes(l.st) ? [] : ['open'])],
       search: `${l.co} ${l.loc} ${l.contacts.map((c) => `${c.n} ${c.e}`).join(' ')}`,
       onOpen: () => navigate({ to: '/leads/$leadId', params: { leadId: l.id } }),
@@ -94,50 +97,34 @@ function Leads() {
               onChange={(v) => navigate({ to: '/leads', search: v === 'board' ? { view: 'board' } : {}, replace: true })}
               options={[['list', 'List'], ['board', 'Board']]}
             />
-            <Btn
-              variant="outline"
-              onClick={() =>
-                notBuilt(
-                  'Importing a CSV',
-                  'a file picker and a column mapper — the same one Bulk import uses',
-                  exportLeads,
-                )
-              }
-            >
-              Import
+            <Btn variant="outline" onClick={exportLeads}>
+              Export
             </Btn>
             <Btn onClick={() => navigate({ to: '/leads/new' })}>＋ Add lead</Btn>
           </>
         }
       />
 
-      {fu ? (
-        <Banner
-          tone="warning"
-          title={`${fu} lead${fu === 1 ? '' : 's'} need${fu === 1 ? 's' : ''} following up`}
-          action={
-            <Btn variant="outline" size="sm" onClick={() => setPill('follow')}>
-              Show them
-            </Btn>
-          }
-        >
-          {flagged} flagged by hand, and {quiet} that {quiet === 1 ? 'has' : 'have'} simply gone quiet — no contact in over {STALE_WARN} days.
-          <div className="mt-1 text-13">
-            There are no due dates to keep up to date. A lead goes amber on its own once it has been left long enough.
-          </div>
-        </Banner>
-      ) : null}
-
       <Kpis style={{ marginBottom: 16 }}>
         <Kpi title="Open leads" value={open.length} detail="New, Contacted, Interested or Not now" icon="target" />
-        <Kpi title="Need following up" value={fu} tone={fu ? 'warn' : undefined} detail="flagged or gone quiet" icon="clock" onClick={() => setPill('follow')} />
-        <Kpi title="Open pipeline" value={pipeline ? money(pipeline) : '—'} detail={pipeline ? 'a year of work, if every one is won' : 'no deal values recorded'} icon="star" />
+        <Kpi
+          title="Need following up"
+          value={fu}
+          tone={fu ? 'warn' : undefined}
+          detail={`${flagged} flagged, ${quiet} gone quiet`}
+          icon="clock"
+          hint={`Show them. A lead goes amber on its own after ${STALE_WARN} days with no note; there are no due dates to keep.`}
+          pressed={pill === 'follow'}
+          onClick={() => setPill(pill === 'follow' ? 'all' : 'follow')}
+        />
+        {pipeline && can('pricing') ? <Kpi title="Open pipeline" value={money(pipeline)} valueSize="var(--text-3xl)" detail="a year of work, if every one is won" icon="star" /> : null}
       </Kpis>
 
       <LeadsView
         rows={rows}
         view={view}
-        priced
+        priced={can('pricing') && leads.some((l) => !!l.deal)}
+        moves={{ onMove: (r, to) => moveLeadOnBoard(me, r.id, to as Lead['st']) }}
         stages={STAGES}
         pill={pill}
         onPill={setPill}
@@ -150,7 +137,7 @@ function Leads() {
       />
 
       <Note top={12}>
-        Amber after {STALE_WARN} days without contact, red after {STALE_BAD}. Won, lost and “not now” leads are left alone.
+        Amber after {STALE_WARN} days without contact, red after {STALE_BAD}. Nothing to schedule: a lead goes amber on its own once it has been left long enough. Won, lost and “not now” leads are left alone.
       </Note>
     </>
   )

@@ -29,7 +29,7 @@ describe('moving a candidate along the board', () => {
 describe('a recruit joining', () => {
   it('needs the people capability, as the rest of the board does', () => {
     const out = joinCandidate(LEAD, AT_VERIFICATION, recruit())
-    expect(out.refused).toMatch(/^Changing the hiring board needs the “people” capability/)
+    expect(out.refused).toMatch(/^Changing the hiring board needs permission to manage staff, roles and departments/)
     expect(candidate(AT_VERIFICATION).stage).toBe('Verification')
   })
 

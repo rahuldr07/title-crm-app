@@ -1,5 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireBox, WireCount, WireLedgerRow } from './petty.api'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export type PettySlice = 'boxes' | 'ledger' | 'counts'
 
@@ -37,7 +38,7 @@ const KEY: Record<keyof PettyCaps, string> = { view: 'petty_cash.view', record: 
 
 export function pettyRefusal(book: Pick<PettyBook, 'caps' | 'unread'>, doing: string, needs: keyof PettyCaps, slice?: PettySlice): string | null {
   if (!book.caps[needs]) {
-    return `${doing} needs the “${KEY[needs]}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+    return deniedByServer(doing, KEY[needs])
   }
   if (slice && book.unread.includes(slice)) return `${doing} is off. That part of petty cash could not be read from the server. Reload to try again.`
   return null

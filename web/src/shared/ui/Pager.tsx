@@ -35,6 +35,7 @@ export function Pager({
 }) {
   const [said, setSaid] = useState('')
   if (total === 0) return null
+  if (total <= Number(SIZES[0][0])) return <span aria-live="polite" className="sr-only">{spoken}</span>
   const Noun = noun.charAt(0).toUpperCase() + noun.slice(1)
   const at = (i: number) => `${i * size + 1}–${Math.min(total, (i + 1) * size)}`
   const go = (target: number) => {

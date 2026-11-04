@@ -80,7 +80,7 @@ export function ServerLoanDetail() {
         <DataTable
           noun="instalments"
           min={560}
-          cols={[{ l: '#', w: 50, f: 0 }, { l: 'Period', w: 110, f: 0 }, { l: 'Instalment', w: 120, f: 0 }, { l: 'Opening', w: 120, f: 0 }, { l: 'Perquisite', w: 110, f: 0 }, { l: 'Paid', w: 80, f: 0 }]}
+          cols={[{ l: '#', w: 50, f: 0 }, { l: 'Period', w: 110, f: 0 }, { l: 'Instalment', w: 120, f: 0, num: true }, { l: 'Opening', w: 120, f: 0, num: true }, { l: 'Perquisite', w: 110, f: 0, num: true }, { l: 'Paid', w: 80, f: 0 }]}
           rows={d.schedule.map((r) => ({
             id: String(r.seq),
             c: [{ v: r.seq, mono: true }, { v: r.period, mono: true }, { v: inr2(money(r.amount)), mono: true }, { v: inr2(money(r.opening_balance)), mono: true }, { v: inr2(money(r.perquisite)), mono: true }, { v: r.paid ? 'Paid' : 'Due' }],

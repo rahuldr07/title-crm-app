@@ -4,7 +4,7 @@ import { ServerLoanDetail } from '@/features/hrms/loans/server/ServerLoanDetail'
 import { useStageName } from '@/domain/company/naming'
 import { useState, type ReactNode } from 'react'
 import { useParams, useSearch } from '@tanstack/react-router'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { KeyValues, Timeline, type TimelineEntry } from '@/shared/ui/DetailList'
@@ -15,16 +15,19 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { LNKIND, LNSTATUS } from '@/data/loans'
 import { whoName, useStaff, findPerson } from '@/domain/people/roster'
 import { inr } from '@/domain/company/money'
-import { fmtDT, labelOf } from '@/shared/lib/format'
+import { fmtDate, fmtDT, labelOf } from '@/shared/lib/format'
 import { Zone } from '@/shared/ui/Zone'
 import { Fault } from '@/shared/ui/Fault'
 import { eventLabel } from '@/domain/loans/loans.map'
 
-const at = (d: Date) => (
-  <>
-    {fmtDT(d)} <Zone z="IST" />
-  </>
-)
+const at = (d: Date) =>
+  d.getHours() === 0 && d.getMinutes() === 0 ? (
+    fmtDate(d)
+  ) : (
+    <>
+      {fmtDT(d)} <Zone z="IST" />
+    </>
+  )
 import { useGo } from '@/shared/hooks/useGo'
 import { activityFor, outstanding, scheduleFor } from '@/domain/loans/loans'
 import { useLoanConfirm } from '@/features/hrms/loans/useLoanConfirm'
@@ -109,12 +112,21 @@ function LoanDetail() {
           <Card padded className="max-w-160" top={14}>
             <KeyValues
               rows={[
-                ['Person', person?.n ?? whoName(loan.who)],
+                [
+                  'Person',
+                  person ? (
+                    <LinkButton label={`Open ${person.n}`} onClick={() => go({ to: '/staff/$personId', params: { personId: person.id } })}>
+                      {person.n}
+                    </LinkButton>
+                  ) : (
+                    whoName(loan.who)
+                  ),
+                ],
                 ['Department', person?.dep.map(stageName).join(', ') ?? '—'],
                 ['Type', labelOf(LNKIND, loan.kind)[0]],
                 ['Principal', inr(loan.amt)],
                 ['EMI', inr(loan.emi)],
-                ['Paid so far', inr(loan.paid)],
+                ['Paid so far', `${inr(loan.paid)} · ${loan.amt ? Math.round((loan.paid / loan.amt) * 100) : 0}% repaid`],
                 ['Balance', inr(outstanding(loan))],
                 ['Requested', at(loan.reqAt)],
                 ...(loan.decidedBy
@@ -133,7 +145,7 @@ function LoanDetail() {
               frame={false}
               noun="instalments"
               min={500}
-              cols={[{ l: '#', w: 60, f: 0 }, { l: 'Due' }, { l: 'Amount', w: 140, f: 0 }, { l: 'Status', w: 120, f: 0 }]}
+              cols={[{ l: '#', w: 60, f: 0 }, { l: 'Due' }, { l: 'Amount', w: 140, f: 0, num: true }, { l: 'Status', w: 120, f: 0 }]}
               rows={schedule.map((r) => ({
                 id: String(r.seq),
                 c: [

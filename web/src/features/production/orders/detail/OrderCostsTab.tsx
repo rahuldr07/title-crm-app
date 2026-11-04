@@ -27,7 +27,7 @@ export function OrderCostsTab({ costs, fee, costTotal, onAdd }: Props) {
         frame={false}
         noun="costs"
         min={520}
-        cols={[{ l: 'Date', w: 110, f: 0 }, { l: 'Type' }, { l: 'Paid by', w: 150, f: 0 }, { l: 'Amount', w: 110, f: 0 }]}
+        cols={[{ l: 'Date', w: 110, f: 0 }, { l: 'Type' }, { l: 'Paid by', w: 150, f: 0 }, { l: 'Amount', w: 110, f: 0, num: true }]}
         rows={costs.map((c) => ({
           id: c.id,
           c: [
@@ -41,7 +41,7 @@ export function OrderCostsTab({ costs, fee, costTotal, onAdd }: Props) {
       />
       <Inline className="border-t border-t-border p-4" wrap gap={12} align={false}>
         <span className="tf-muted text-13">
-          Search fee {money(fee)} + costs {money(costTotal)} =
+          Product fee {money(fee)} + costs {money(costTotal)} =
         </span>
         <b className="font-mono tabular-nums">{money(r2(fee + costTotal))}</b>
         <span className="tf-muted text-13 ml-auto">

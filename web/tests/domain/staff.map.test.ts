@@ -185,7 +185,7 @@ describe('import report', () => {
 describe('staffRefusalOf', () => {
   const book = { server: true, caps: { ...NO_STAFF_CAPS, manageStaff: true }, unread: [] as never[] }
   it('names the missing capability', () => {
-    expect(staffRefusalOf({ ...book, caps: NO_STAFF_CAPS }, 'manageStaff', 'Adding staff')).toMatch(/people\.manage/)
+    expect(staffRefusalOf({ ...book, caps: NO_STAFF_CAPS }, 'manageStaff', 'Adding staff')).toMatch(/manage staff records/)
     expect(staffRefusalOf(book, 'manageStaff', 'Adding staff')).toBeNull()
   })
   it('turns writes off while a slice they depend on is unread', () => {

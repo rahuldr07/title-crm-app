@@ -1,7 +1,10 @@
 import { Field } from "@/shared/ui/Form";
 import { Checkbox, Input, Switch } from "@/shared/ui/Controls";
 import { List, ListItem } from "@/shared/ui/List";
-import { useStageName } from "@/domain/company/naming";
+import { useNaming, useStageName } from "@/domain/company/naming";
+import { useStatuses } from "@/domain/company/statuses";
+import { useDepartments } from "@/domain/company/departments";
+import { clockedStatuses, workflowLine } from "@/domain/company/workflowLine";
 import { Card, Label } from "@/shared/ui/Card";
 import { Seg } from "@/shared/ui/Tabs";
 import {
@@ -24,6 +27,8 @@ export function ClockRuns() {
   const { me } = useSession();
   const [fault, refuse] = useRefusal();
   const clock = useClock();
+  const statuses = useStatuses();
+  const seedPause = clockedStatuses(statuses, workflowLine(statuses, useDepartments(), useNaming(), clock));
   const stageName = useStageName();
   const sla = useSlaBook();
   const writes = useSlaWrites();
@@ -42,7 +47,7 @@ export function ClockRuns() {
     ? serverPause.map((s) => ({ key: s.id, name: s.name, on: s.on }))
     : settings
       ? []
-      : Object.entries(clock.pause).map(([k, v]) => ({ key: k, name: k, on: v }));
+      : seedPause.map((k) => ({ key: k, name: k, on: clock.pause[k] ?? false }));
   const togglePause = async (key: string, on: boolean) => {
     const row = serverPause?.find((s) => s.id === key);
     if (!row) return refuse(setPause(me, key, on));

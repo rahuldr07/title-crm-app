@@ -4,6 +4,7 @@ import { disabledWithWhy, type Gate } from '@/shared/lib/buttonProps'
 import { Button } from './primitives/button'
 import { Tip } from './Tip'
 import { Why } from './Why'
+import { useModalHold } from './UiProvider'
 
 function useGate(disabled: boolean | undefined, why: string | undefined) {
   const id = useId()
@@ -12,6 +13,8 @@ function useGate(disabled: boolean | undefined, why: string | undefined) {
     note: disabled && why ? <Why id={`${id}-why`}>{why}</Why> : null,
   }
 }
+
+const WAIT = { 'aria-disabled': true, onClick: (e: { preventDefault: () => void }) => e.preventDefault() } as const
 
 type BtnVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'hero' | 'inverse'
 
@@ -30,9 +33,10 @@ export function Btn({
     submit?: boolean
   }) {
   const gate = useGate(disabled, why)
+  const waiting = useModalHold(rest.busy)
   return (
     <>
-      <Button type={submit ? 'submit' : 'button'} variant={variant} size={size} {...gate.attrs} {...rest} />
+      <Button type={submit ? 'submit' : 'button'} variant={variant} size={size} {...gate.attrs} {...rest} {...(waiting ? WAIT : {})} />
       {gate.note}
     </>
   )
@@ -46,9 +50,10 @@ export const spoken = (label: string | undefined) => (label ? { 'aria-label': la
 
 export function Press({ submit, label, disabled, why, ...rest }: ButtonBase & Spoken & { submit?: boolean }) {
   const gate = useGate(disabled, why)
+  const waiting = useModalHold(rest.busy)
   return (
     <>
-      <Button type={submit ? 'submit' : 'button'} {...spoken(label)} {...gate.attrs} {...rest} />
+      <Button type={submit ? 'submit' : 'button'} {...spoken(label)} {...gate.attrs} {...rest} {...(waiting ? WAIT : {})} />
       {gate.note}
     </>
   )

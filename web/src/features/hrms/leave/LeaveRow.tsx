@@ -61,7 +61,7 @@ function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
       <span className="flex flex-wrap gap-1.5 items-center">
         <Chip kind="r">Awaiting approval</Chip>
         <Btn variant="outline" size="sm" onClick={() => x.onCancel(l)}>
-          Cancel
+          Withdraw
         </Btn>
       </span>
     )
@@ -71,7 +71,7 @@ function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
       <span className="flex flex-wrap gap-1.5 items-center">
         <Chip kind="v">Approved</Chip>
         <Btn variant="outline" size="sm" onClick={() => x.onCancel(l)}>
-          Cancel
+          Withdraw
         </Btn>
       </span>
     )

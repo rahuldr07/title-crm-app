@@ -79,7 +79,7 @@ export function CostTab({
         {withheld.length ? (
           <Note top={10}>
             {withheld.join(', ')} carry PAN, UAN or ESIC numbers, which are personal records: exporting
-            them needs the “people” capability as well as “pricing”, and your role does not have it.
+            them needs permission to manage staff as well as to see pricing, and your role does not have both.
           </Note>
         ) : null}
         <Assumption title="These are the right figures in the right shape, not portal-ready files">

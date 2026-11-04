@@ -2,7 +2,6 @@ import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { useStageName } from '@/domain/company/naming'
-import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
@@ -34,7 +33,6 @@ const REMEDY: Record<ExclusionReason, string> = {
   'no-dept': 'Nobody is a member of that department at all.',
 }
 
-const SHOWN_PER_CAUSE = 5
 
 function stagesIn(list: Exception[], name: (k: string) => string): string {
   const n = list.reduce<Record<string, number>>((acc, e) => ({ ...acc, [e.stage]: (acc[e.stage] ?? 0) + 1 }), {})
@@ -53,7 +51,6 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
   const { toast, openModal, closeModal } = useUi()
   const ask = useConfirm()
   const [fault, refuse] = useRefusal()
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   useOrderState()
 
   const { run } = board
@@ -178,7 +175,6 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
 
       {Object.entries(byWhy).map(([why, list]) => {
         const [label, tone] = EXCLUSION[why as ExclusionReason]
-        const shown = list.slice(0, expanded[why] ? list.length : SHOWN_PER_CAUSE)
         return (
           <Card key={why} bottom={13}>
             <CardHead
@@ -199,13 +195,15 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
               noun="stages"
               numbered
               min={700}
+              mobile="cards"
+              paged={list.length > 25}
               cols={[
-                { l: 'Order', w: 150, f: 0 },
-                { l: 'Stage', w: 120, f: 0 },
-                { l: 'Product', w: 130, f: 0 },
-                { l: 'What you can do' },
+                { l: 'Order', w: 150, f: 0, card: 'primary' },
+                { l: 'Stage', w: 120, f: 0, card: 'secondary' },
+                { l: 'Product', w: 130, f: 0, hideBelow: 'md' },
+                { l: 'What you can do', pin: 'end', sort: false },
               ]}
-              rows={exceptionRows(shown, everyone).map(({ e, id, people }) => ({
+              rows={exceptionRows(list, everyone).map(({ e, id, people }) => ({
                 id,
                 c: [
                   { v: e.o.id, mono: true, s: `${e.o.cl} · ${e.o.co ? `${e.o.co}, ${e.o.st}` : e.o.st}` },
@@ -235,20 +233,6 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
                 ],
               }))}
               emptyText="Every stage held for this reason has been placed. Nothing here needs a person."
-              below={
-                list.length > SHOWN_PER_CAUSE ? (
-                  <div className="py-1.5 px-0">
-                    <Btn
-                      variant="outline"
-                      size="sm"
-                      aria-expanded={!!expanded[why]}
-                      onClick={() => setExpanded((x) => ({ ...x, [why]: !x[why] }))}
-                    >
-                      {expanded[why] ? 'Show fewer' : `Show ${list.length - SHOWN_PER_CAUSE} more of the same kind`}
-                    </Btn>
-                  </div>
-                ) : null
-              }
             />
           </Card>
         )

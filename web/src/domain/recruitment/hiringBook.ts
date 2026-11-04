@@ -1,5 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireCandidate, WireOpening } from './hiring.api'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export type HiringSlice = 'openings' | 'candidates'
 
@@ -35,7 +36,7 @@ const KEY: Record<keyof HiringCaps, string> = { view: 'recruitment.view', manage
 
 export function hiringRefusal(book: Pick<HiringBook, 'caps' | 'unread'>, doing: string, needs: keyof HiringCaps, slice?: HiringSlice): string | null {
   if (!book.caps[needs]) {
-    return `${doing} needs the “${KEY[needs]}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+    return deniedByServer(doing, KEY[needs])
   }
   if (slice && book.unread.includes(slice)) return `${doing} is off. That part of recruitment could not be read from the server. Reload to try again.`
   return null

@@ -1,5 +1,3 @@
-import { Fault } from '@/shared/ui/Fault'
-import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import type { CSSProperties } from 'react'
 import { Btn } from '@/shared/ui/Button'
@@ -31,6 +29,8 @@ import { TypeForm } from './forms/TypeForm'
 import { lateSummary, overtimeSummary } from './lateAndOvertime'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
+import { useDraft } from '@/shared/hooks/useDraft'
+import { DraftBar } from '@/shared/ui/DraftBar'
 
 const TWO = 'grid items-start gap-5 min-[1081px]:grid-cols-2'
 
@@ -50,20 +50,14 @@ export function LeavePolicy() {
   const ask = useConfirm()
   const { me } = useSession()
   const clock = useTimeclock()
-  const policy = useLeavePolicy()
+  const policyDraft = useDraft<Policy>(useLeavePolicy(), (k, v) => setLeavePolicy(me, k, v))
+  const timeDraft = useDraft<TimeRules>(useTimeRules(), (k, v) => setTimeRule(me, k, v))
+  const policy = policyDraft.value
+  const time = timeDraft.value
   const types = useLeaveTypes()
-  const time = useTimeRules()
   const requests = useLeave()
-
-  const [fault, refuse] = useRefusal()
-
-  const setPolicy = <K extends keyof Policy>(k: K, v: Policy[K]) => {
-    refuse(setLeavePolicy(me, k, v))
-  }
-
-  const setTime = <K extends keyof TimeRules>(k: K, v: TimeRules[K]) => {
-    refuse(setTimeRule(me, k, v))
-  }
+  const setPolicy = policyDraft.set
+  const setTime = timeDraft.set
 
   const editType = (existing?: LeaveType) =>
     openModal({
@@ -112,7 +106,6 @@ export function LeavePolicy() {
 
   return (
     <>
-      <Fault text={fault} />
       <Card>
         <CardHead
           title="Leave types"
@@ -336,6 +329,7 @@ export function LeavePolicy() {
           <Note top={12}>Changing the rate moves overtime cost for everyone at once.</Note>
         </Card>
       </div>
+      <DraftBar drafts={[policyDraft, timeDraft]} onSaved={() => toast({ title: 'Leave and attendance rules saved' })} />
     </>
   )
 }

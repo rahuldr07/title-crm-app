@@ -6,6 +6,7 @@ import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
 import { currentLeadBook } from './leadBook'
 import { saveClient } from '@/domain/company/clients'
 import type { Client, Lead } from '@/data/types'
+import type { MoveResult } from '@/shared/lib/kanban'
 
 const store = createStore<Lead[]>(LEADS)
 
@@ -38,6 +39,13 @@ export function updateLead(actor: Actor, id: string, fn: (l: Lead) => Lead): str
   if (!leadById(id)) return 'That lead is no longer in the book.'
   store.update((all) => all.map((l) => (l.id === id ? fn(l) : l)))
   return null
+}
+
+export function moveLeadOnBoard(actor: Actor, id: string, st: Lead['st']): MoveResult {
+  const before = leadById(id)
+  const refused = updateLead(actor, id, (l) => ({ ...l, st, flag: ['won', 'lost'].includes(st) ? false : !!l.flag }))
+  if (refused || !before) return refused
+  return { undo: () => updateLead(actor, id, (l) => ({ ...l, st: before.st, flag: !!before.flag })) }
 }
 
 export function convertLead(actor: Actor, leadId: string, client: Client): string | null {
@@ -74,4 +82,24 @@ export const needsFollowUp = (l: Lead) => !['won', 'lost'].includes(l.st) && (l.
 export const followUpCount = (leads: readonly Lead[] = currentLeads()): number => {
   const book = currentLeadBook()
   return book.server && book.followUps !== null ? book.followUps : leads.filter(needsFollowUp).length
+}
+
+const SHARED_WORDS = new Set(['the', 'of', 'and', 'title', 'titles', 'abstract', 'abstracting', 'co', 'company', 'corp', 'corporation', 'inc', 'llc', 'llp', 'ltd', 'services', 'service', 'group', 'agency'])
+
+const nameWords = (s: string) =>
+  s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !SHARED_WORDS.has(w))
+
+export function sameCompany(typed: string, name: string): boolean {
+  if (typed.trim().length < 3) return false
+  const a = nameWords(typed)
+  const b = nameWords(name)
+  if (!a.length || !b.length) return false
+  if (a.join(' ') === b.join(' ')) return true
+  return a.length < b.length && a.every((w, i) => w.length >= 4 && w === b[i])
+}
+
+export function nextFollowUp(l: Lead): string | null {
+  if (['won', 'lost', 'notnow'].includes(l.st)) return null
+  if (needsFollowUp(l)) return 'Follow up now'
+  return `Follow up in ${STALE_WARN - leadAge(l)}d`
 }

@@ -154,6 +154,7 @@ body {
   --control-w-xl: 18rem;
   --control-w-2xl: 20rem;
   --sidebar-width: 16rem;
+  --table-min-height: 16rem;
   --topbar-height: 64px;
   --topbar-height-narrow: 65px;
   --content-max-width: 94.375rem;

@@ -2,7 +2,9 @@ import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Avatar } from '@/shared/ui/Avatar'
-import { Btn, Pill } from '@/shared/ui/Button'
+import { Btn, LinkButton, Pill } from '@/shared/ui/Button'
+import { Chip } from '@/shared/ui/Chip'
+import { useGo } from '@/shared/hooks/useGo'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -37,6 +39,7 @@ export function LateTab({
   const [fault, refuse] = useRefusal()
   const clock = useTimeclock()
   const { lateGraceMins } = useTimeRules()
+  const go = useGo()
 
   const open = clock.late.filter((x) => !x.waived)
   const waived = clock.late.filter((x) => x.waived)
@@ -86,16 +89,21 @@ export function LateTab({
           title="Time lost"
           value={hm(minsLost)}
           detail="against shift starts"
-          onClick={() => onFilter('unexplained')}
         />
       </Kpis>
 
       {repeat.length ? (
-        <Banner tone="warning" title={<>{repeat.length} {repeat.length === 1 ? 'person is' : 'people are'} late often enough to be
-              a pattern</>}>{repeat.map((x) => `${x.p.n} — ${x.n} times, worst ${x.worst} minutes`).join(' · ')}. A
-            pattern is usually a shift that does not fit someone’s commute or household, not a
-            discipline problem. The useful next step is asking, and moving them to a shift that works —
-            not a warning.</Banner>
+        <Banner
+          tone="warning"
+          title={`${repeat.length} ${repeat.length === 1 ? 'person is' : 'people are'} late often enough to be a pattern`}
+          action={
+            <Btn variant="outline" size="sm" onClick={() => onFilter('repeat')}>
+              Show them
+            </Btn>
+          }
+        >
+          A pattern is usually a shift that does not fit someone’s commute or household. The useful next step is asking, and moving them to a shift that works — not a warning.
+        </Banner>
       ) : (
         <Banner tone="success" title={<>Nobody is repeatedly late</>}>Every late mark in range is a one-off. Worth leaving alone.</Banner>
       )}
@@ -179,15 +187,14 @@ export function LateTab({
         cols={[
           { l: 'Date', w: 110, f: 0 },
           { l: 'Who', w: 180, f: 0 },
-          { l: 'Due in', w: 120, f: 0 },
-          { l: 'Punched', w: 100, f: 0 },
+          { l: 'Due in (IST)', w: 120, f: 0 },
+          { l: 'Punched (IST)', w: 110, f: 0 },
           { l: 'Late by', w: 90, f: 0 },
           { l: 'Reason given' },
           { l: '', w: 100, f: 0, sort: false },
         ]}
         rows={rows.map((x) => ({
           id: x.id,
-          className: x.waived ? 'opacity-55' : undefined,
           c: [
             { v: fmtDate(x.d), mono: true, sort: +x.d },
             {
@@ -202,7 +209,7 @@ export function LateTab({
             {
               v: (
                 <>
-                  {x.due} <Zone z="IST" />
+                  {x.due}
                   <span className="text-13"> · {x.shift}</span>
                 </>
               ),
@@ -211,15 +218,19 @@ export function LateTab({
               sort: x.due,
             },
             {
-              raw: (
-                <span className="font-mono tabular-nums">
-                  {x.at} <Zone z="IST" />
-                </span>
-              ),
+              v: x.at,
+              mono: true,
               sort: x.at,
             },
             { v: `${x.mins}m`, mono: true, tone: x.mins >= 45 ? 'bad' : 'warn', sort: x.mins },
-            { v: x.why ?? <span className="tf-muted">none</span>, small: true, sort: x.why ?? undefined },
+            {
+              raw: (
+                <span className="text-13">
+                  {x.waived ? <Chip kind="b">Waived</Chip> : null} {x.why ?? 'none'}
+                </span>
+              ),
+              sort: x.why ?? undefined,
+            },
             {
               raw: (
                 <Btn
@@ -254,7 +265,11 @@ export function LateTab({
         trusting</b>, so nothing here is deleted, only annotated.
       </Assumption>
       <Note top={12}>
-        Grace period: {lateGraceMins} minutes, set under <b>Leave → Policy</b>.
+        Grace period: {lateGraceMins} minutes, set under{' '}
+        <LinkButton label="Open Leave policy" onClick={() => go({ to: '/leave', search: { tab: 'Policy' } })}>
+          Leave → Policy
+        </LinkButton>
+        .
       </Note>
     </>
   )

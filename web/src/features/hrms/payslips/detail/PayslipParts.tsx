@@ -3,6 +3,7 @@ import { DetailRow } from '@/shared/ui/DetailList'
 import { List, ListItem } from '@/shared/ui/List'
 import { Inline } from '@/shared/ui/Layout'
 import { Label } from '@/shared/ui/Card'
+import { Banner } from '@/shared/ui/Banner'
 
 export const SPLIT = 'grid items-start gap-5 min-[1081px]:grid-cols-2'
 
@@ -48,6 +49,21 @@ export function Reasons({ rows }: { rows: { head: string; detail: string }[] }) 
           <ListItem key={w.head} title={w.head} detail={w.detail} />
         ))}
       </List>
+    </>
+  )
+}
+
+export function DraftMark({ state }: { state: string }) {
+  return (
+    <>
+      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet">
+        <text x="200" y="170" textAnchor="middle" transform="rotate(-28 200 150)" fill="var(--warning-strong)" fillOpacity="0.12" fontSize="110" fontWeight="800">
+          DRAFT
+        </text>
+      </svg>
+      <Banner tone="warning" title="DRAFT — not final">
+        This payroll run is {state}. The figures can still change, nothing has been paid on them, and the person cannot see this payslip yet.
+      </Banner>
     </>
   )
 }

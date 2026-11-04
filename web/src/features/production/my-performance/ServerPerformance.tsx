@@ -32,7 +32,7 @@ export function ServerPerformance() {
       <Seg label="Period" style={{ marginBottom: 14 }} value={span} onChange={setSpan} options={SPANS} />
       {!caps.own ? (
         <Card padded>
-          <Refusal cap="quality.own" what="see your ratings" who="The server has not given it to your account. A company admin can change that." />
+          <Refusal cap="quality.own" what="see your ratings" />
         </Card>
       ) : mine.isError || (mine.data && mine.data.unread.includes('people')) ? (
         <Card padded>

@@ -23,6 +23,9 @@ export const pageList = (index: number, count: number, slots = 7): (number | 'ga
   return [0, 'gap', ...run(index - near, index + near), 'gap', last]
 }
 
+export const clampPage = (index: number, count: number, size: number): number =>
+  Math.max(0, Math.min(index, Math.ceil(count / size) - 1))
+
 export const MIN_WIDTH = 64
 export const MAX_WIDTH = 640
 
@@ -60,3 +63,24 @@ export const leadClass = (numbered: boolean | undefined, select: boolean) =>
 
 export const frozenWidths = (ids: string[], px: number[], except: string): Record<string, number> =>
   Object.fromEntries(ids.flatMap((id, n) => (id === except || px[n] === undefined ? [] : [[id, clampWidth(px[n])]])))
+
+export interface CardRole {
+  pin?: 'end' | undefined
+  card?: 'primary' | 'secondary' | 'hide' | undefined
+}
+
+export interface CardLayout {
+  primary: number
+  secondary: number[]
+  actions: number
+}
+
+export function cardLayout(cols: readonly CardRole[], most = 3): CardLayout {
+  const actions = cols.findIndex((c) => c.pin === 'end')
+  const free = cols.map((_, i) => i).filter((i) => i !== actions && cols[i]?.card !== 'hide')
+  const named = free.find((i) => cols[i]?.card === 'primary')
+  const primary = named ?? free[0] ?? -1
+  const chosen = free.filter((i) => i !== primary && cols[i]?.card === 'secondary')
+  const secondary = chosen.length ? chosen : free.filter((i) => i !== primary).slice(0, most)
+  return { primary, secondary, actions }
+}

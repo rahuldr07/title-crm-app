@@ -5,13 +5,17 @@ import { fmtTime, initials, toIst, TZ, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { ROUTE_LABEL } from '@/shared/lib/navMenu'
+
 import { useNotifications } from './useNotifications'
 import { bellLabel } from '@/domain/notifications/notifications.map'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { Btn, IconButton, Press } from '@/shared/ui/Button'
+import { RowActions } from '@/shared/ui/RowActions'
 import { Peek } from '@/shared/ui/Peek'
 import { Zone } from '@/shared/ui/Zone'
 import { Icon } from './navIcons'
+
+const PAGE_LABEL: Record<string, string> = { staff: 'Staff', security: 'Security' }
 
 export function TopBar({
   current,
@@ -30,12 +34,11 @@ export function TopBar({
   notices: boolean
   onNotices: (open: boolean) => void
 }) {
-  const { me, tenant, theme, toggleTheme, roleLabel, can } = useSession()
+  const { me, tenant, theme, toggleTheme, roleLabel, can, account } = useSession()
   const navigate = useGo()
   const { list, unread, body } = useNotifications(() => onNotices(false))
 
-  const label = ROUTE_LABEL[current]
-  const crumb = label ? `${tenant.name} · ${label}` : tenant.name
+  const label = ROUTE_LABEL[current] ?? PAGE_LABEL[current]
 
   const hasDash = can('all')
   const target = hasDash ? '/dash' : '/mywork'
@@ -69,17 +72,11 @@ export function TopBar({
         </Btn>
       )}
 
-      <span className="tf-crumb" title={crumb}>
-        {label ? (
-          <>
-            {tenant.name} · <b>{label}</b>
-          </>
-        ) : (
-          tenant.name
-        )}
+      <span className="tf-crumb" title={label ?? tenant.name}>
+        {label ? <b>{label}</b> : tenant.name}
       </span>
 
-      <span className="tf-clock max-[820px]:hidden">
+      <span className="tf-clock max-[1279px]:hidden">
         <b>
           {fmtTime(now())} <Zone z={TZ} />
         </b>{' '}
@@ -88,14 +85,14 @@ export function TopBar({
 
       <Btn
         variant="outline"
-        className="tf-topbar__search"
+        className="tf-topbar__search max-[1199px]:min-w-0"
         aria-label="Search"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={onSearch}
       >
         <Icon name="search" />
-        <span className="max-[820px]:hidden">Search</span>
-        <kbd className="tf-kbd max-[820px]:hidden pointer-coarse:hidden" aria-hidden>
+        <span className="max-[1023px]:hidden">Search</span>
+        <kbd className="tf-kbd max-[1199px]:hidden pointer-coarse:hidden" aria-hidden>
           Ctrl K
         </kbd>
       </Btn>
@@ -105,26 +102,31 @@ export function TopBar({
         {list.length || unread ? <span className="tf-dot" data-tone={list.some((a) => a.sev === 'bad') ? 'danger' : 'warning'} /> : null}
       </IconButton>
 
-      <IconButton
-        size="icon"
-        label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        aria-pressed={theme === 'dark'}
-        onClick={toggleTheme}
-      >
-        <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-      </IconButton>
-
-      <Press
-        className="tf-who"
-        label={DEMO_IDENTITY ? 'Account — switch who you are signed in as' : 'Account'}
-        onClick={() => navigate({ to: '/signin' })}
-      >
-        <span className="tf-avatar tf-avatar--brand tf-avatar--sm">{initials(me.n)}</span>
-        <span className="tf-who__id max-[820px]:hidden">
-          <b>{me.n}</b>
-          <small>{roleLabel}</small>
-        </span>
-      </Press>
+      <RowActions
+        name="your account"
+        head={
+          <span className="grid gap-0.5 text-foreground">
+            <b className="text-sm">{me.n}</b>
+            <span>{roleLabel}</span>
+          </span>
+        }
+        trigger={
+          <Press className="tf-who" label={`Account menu for ${me.n}`}>
+            <span className="tf-avatar tf-avatar--brand tf-avatar--sm">{initials(me.n)}</span>
+            <span className="tf-who__id max-[1199px]:hidden">
+              <b>{me.n}</b>
+              <small>{roleLabel}</small>
+            </span>
+            <Icon name="down" />
+          </Press>
+        }
+        actions={[
+          { label: 'My profile', onSelect: () => navigate({ to: '/staff/$personId', params: { personId: me.id } }) },
+          ...(account ? [{ label: 'Security and devices', onSelect: () => navigate({ to: '/security' }) }] : []),
+          { label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', onSelect: toggleTheme },
+          { label: DEMO_IDENTITY ? 'Sign out or switch person…' : 'Sign out…', danger: true, onSelect: () => navigate({ to: '/signin' }) },
+        ]}
+      />
 
       <Peek title="Notifications" eyebrow="Inbox" open={notices} onOpenChange={onNotices}>
         {body}

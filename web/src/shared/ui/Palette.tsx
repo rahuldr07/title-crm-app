@@ -91,7 +91,7 @@ export function Palette({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         aria-describedby={undefined}
-        className="mt-[10vh] max-w-[560px] self-start overflow-hidden"
+        className="mt-[10vh] max-w-[560px] self-start overflow-hidden p-6"
         onOpenAutoFocus={() => {
           opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
         }}

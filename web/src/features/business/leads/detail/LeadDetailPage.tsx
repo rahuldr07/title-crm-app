@@ -6,7 +6,7 @@ import { useWatch } from 'react-hook-form'
 import { useParams } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { KeyValues, Timeline } from '@/shared/ui/DetailList'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
@@ -15,16 +15,17 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { LSTATUS } from '@/data/budget'
+import { STALE_WARN } from '@/data/business'
 import { whoName } from '@/domain/people/roster'
 import { daysSince, fmtDate, labelOf, money, TZ } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { convertLead, isStale, lastTouch, leadAge, leadById, updateLead, useLeads } from '@/domain/leads/leads'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
 import type { Lead } from '@/data/types'
-import { Field, Form, FormAlert, SaveState } from '@/shared/ui/Form'
+import { Form, FormAlert, SaveState } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
-import { Checkbox, Select, Textarea } from '@/shared/ui/Controls'
+import { Select, Textarea } from '@/shared/ui/Controls'
 import { Inline } from '@/shared/ui/Layout'
 import { ServerLeadDetail } from '@/features/business/leads/ServerLeadDetail'
 import { useLeadBook } from '@/domain/leads/leadBook'
@@ -61,14 +62,32 @@ function LeadDetail() {
   const notes = newestFirst(lead.notes)
   const [label, kind] = labelOf(LSTATUS, lead.st)
 
+  const undoTo = (was: Partial<Pick<Lead, 'st' | 'flag' | 'contacts'>>) => ({ label: 'Undo', undo: true, on: () => edit((l) => ({ ...l, ...was })) })
+
   const setStatus = (v: Lead['st']) => {
+    if (v === lead.st) return
     if (edit((l) => ({ ...l, st: v, flag: v === 'won' || v === 'lost' ? false : !!l.flag })))
-      toast({ title: `${lead.co} — ${labelOf(LSTATUS, v)[0]}`, rec: lead.co })
+      toast({ title: `Status changed to ${labelOf(LSTATUS, v)[0]}`, rec: lead.co, action: undoTo({ st: lead.st, flag: !!lead.flag }) })
   }
 
   const toggleFlag = () => {
     const on = !lead.flag
-    if (edit((l) => ({ ...l, flag: on }))) toast({ title: on ? 'Flagged for follow-up' : 'Flag cleared', rec: lead.co })
+    if (edit((l) => ({ ...l, flag: on }))) toast({ title: on ? 'Flagged for follow-up' : 'Flag cleared', rec: lead.co, action: undoTo({ flag: !!lead.flag }) })
+  }
+
+  const makeMain = (index: number) => {
+    if (edit((l) => ({ ...l, contacts: l.contacts.map((c, i) => ({ ...c, main: i === index })) })))
+      toast({ title: `${lead.contacts[index]?.n ?? 'Contact'} is the main contact`, rec: lead.co, action: undoTo({ contacts: lead.contacts }) })
+  }
+
+  const removeContact = (index: number) => {
+    if (lead.contacts.length < 2) return
+    const gone = lead.contacts[index]
+    if (edit((l) => {
+      const left = l.contacts.filter((_, i) => i !== index)
+      return { ...l, contacts: gone?.main && left[0] ? [{ ...left[0], main: true }, ...left.slice(1)] : left }
+    }))
+      toast({ title: `${gone?.n || gone?.e || 'Contact'} removed`, rec: lead.co, action: undoTo({ contacts: lead.contacts }) })
   }
 
   const addNote = ({ t }: { t: string }) => {
@@ -173,7 +192,7 @@ function LeadDetail() {
               onChange={setStatus}
               options={Object.entries(LSTATUS).map(([k, v]) => [k as Lead['st'], v[0]] as const)}
             />
-            <Btn variant={lead.flag ? 'primary' : 'outline'} onClick={toggleFlag}>
+            <Btn variant="outline" aria-pressed={!!lead.flag} onClick={toggleFlag}>
               {lead.flag ? '✓ Flagged for follow-up' : 'Flag for follow-up'}
             </Btn>
           </>
@@ -220,16 +239,8 @@ function LeadDetail() {
                   <Btn size="sm" submit disabled={!draft.trim()} why="Write a note first.">
                     Add note
                   </Btn>
-                  <Field
-                    layout="wrap"
-                    style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 'var(--text-13)' }}
-                    className="text-muted-foreground"
-                    label=" Keep flagged for follow-up"
-                  >
-                    <Checkbox field checked={!!lead.flag} onChange={toggleFlag} />
-                  </Field>
                   <span className="text-13 text-muted-foreground ml-auto">
-                    Adding a note resets the quiet clock
+                    Adding a note restarts the {STALE_WARN}-day clock
                   </span>
                 </Inline>
                 <SaveState zone={TZ} />
@@ -255,10 +266,10 @@ function LeadDetail() {
         </div>
 
         <aside>
-          <LeadContacts contacts={lead.contacts} onEdit={editContact} />
+          <LeadContacts contacts={lead.contacts} onEdit={editContact} onMain={makeMain} onRemove={removeContact} />
 
           <Card padded top={16}>
-            <Label>Lead</Label>
+            <h2 className="tf-eyebrow mb-2.5">Lead</h2>
             <KeyValues
               rows={[
                 ['Status', <Chip kind={kind}>{label}</Chip>],

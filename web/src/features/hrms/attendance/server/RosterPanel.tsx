@@ -29,7 +29,7 @@ export function RosterPanel() {
   const shifts = new Map(book.shifts.map((s) => [s.id, s]))
   const options = [[NONE, 'Off'] as const, ...book.shifts.map((s) => [s.id, `${s.name} ${s.starts_at}`] as const)]
 
-  if (!book.caps.view) return <Note>The roster needs the “attendance.view” capability. You see your own days on the Today tab.</Note>
+  if (!book.caps.view) return <Note>The roster is for people who can see attendance. You see your own days on the Today tab.</Note>
   if (roster.isPending) return <Note>Loading the roster.</Note>
   if (roster.isError) {
     return (

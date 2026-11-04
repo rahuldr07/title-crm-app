@@ -1,6 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn } from '@/shared/ui/Button'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
@@ -16,17 +15,13 @@ export function PersonHead({
   sd,
   dis,
   isMe,
-  showRoles,
-  onEdit,
-  onRoles,
+  mayEdit,
 }: {
   person: Person
   sd: ReturnType<typeof standing> | null
   dis: boolean
   isMe: boolean
-  showRoles: boolean
-  onEdit: (() => void) | undefined
-  onRoles: () => void
+  mayEdit: boolean
 }) {
   const stageName = useStageName()
   return (
@@ -36,7 +31,6 @@ export function PersonHead({
           <Avatar name={person.n} style={{ width: 52, height: 52, fontSize: 'var(--text-lg)' }} />
           <div className="min-w-0">
             <Inline wrap gap={9}>
-              <h2 className="m-0 text-xl">{person.n}</h2>
               <Chip kind={person.r === 'admin' ? 'b' : person.r === 'staff' ? 'n' : 'r'}>
                 {roleName(person.r)}
               </Chip>
@@ -71,20 +65,9 @@ export function PersonHead({
             </div>
           </div>
         </Inline>
-        <div className="ml-auto flex items-center gap-2">
-          {onEdit ? (
-            <Btn variant="outline" onClick={onEdit}>
-              Edit details
-            </Btn>
-          ) : (
-            <span className="text-13">Changing this record needs the “people” capability.</span>
-          )}
-          {showRoles ? (
-            <Btn variant="outline" onClick={onRoles}>
-              Roles
-            </Btn>
-          ) : null}
-        </div>
+        {mayEdit ? null : (
+          <span className="ml-auto text-13">Changing this record needs permission to manage staff. Ask a company admin for access.</span>
+        )}
       </div>
 
       {person.conflict ? (

@@ -173,7 +173,7 @@ export function ServerPetty() {
         <DataTable
           noun="entries"
           min={760}
-          cols={[{ l: 'Voucher', w: 90, f: 0 }, { l: 'Date', w: 110, f: 0 }, { l: 'What' }, { l: 'Party', w: 150, f: 0 }, { l: 'Amount', w: 120, f: 0 }, { l: 'Balance', w: 120, f: 0 }, { l: 'Receipt', w: 90, f: 0 }]}
+          cols={[{ l: 'Voucher', w: 90, f: 0 }, { l: 'Date', w: 110, f: 0 }, { l: 'What' }, { l: 'Party', w: 150, f: 0 }, { l: 'Amount', w: 120, f: 0, num: true }, { l: 'Balance', w: 120, f: 0, num: true }, { l: 'Receipt', w: 90, f: 0 }]}
           rows={book.ledger.map((r) => ({
             id: r.id,
             c: [
@@ -194,7 +194,7 @@ export function ServerPetty() {
         <DataTable
           noun="counts"
           min={560}
-          cols={[{ l: 'When', w: 200, f: 0 }, { l: 'Counted', w: 120, f: 0 }, { l: 'Expected', w: 120, f: 0 }, { l: 'Difference', w: 120, f: 0 }, { l: 'Note' }]}
+          cols={[{ l: 'When', w: 200, f: 0 }, { l: 'Counted', w: 120, f: 0, num: true }, { l: 'Expected', w: 120, f: 0, num: true }, { l: 'Difference', w: 120, f: 0, num: true }, { l: 'Note' }]}
           rows={book.counts.map((c) => ({
             id: c.id,
             c: [

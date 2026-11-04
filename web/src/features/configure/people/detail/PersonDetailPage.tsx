@@ -1,5 +1,3 @@
-import { useStageName } from '@/domain/company/naming'
-import { useState } from 'react'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
@@ -18,7 +16,7 @@ import { useOrders } from '@/domain/orders/orders'
 import { dayLoadOf } from '@/domain/orders/dayLoad'
 import { qcAverage, standing, type StageWork } from '@/domain/quality/quality'
 import { DEFAULT_RANGE, inRange, resolveRange } from '@/shared/lib/range'
-import { mayVisit, roleName, routeNeeds } from '@/domain/auth/permissions'
+import { mayVisit, routeNeeds } from '@/domain/auth/permissions'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { useQcLog } from '@/shared/hooks/useQcLog'
 import { useStageWork } from '@/shared/hooks/useStageWork'
@@ -51,7 +49,6 @@ function PersonDetail({ personId }: { personId: string }) {
   const { tab: asked } = useSearch({ from: '/staff/$personId' })
   const tab = TABS.find((x) => x === asked) ?? TABS[0]
   const setTab = (next: Tab) => navigate({ to: '/staff/$personId', params: { personId }, search: { tab: next } })
-  const [aadhaarShown, setAadhaarShown] = useState(false)
 
   const person = findPerson(staff, personId)
 
@@ -60,7 +57,6 @@ function PersonDetail({ personId }: { personId: string }) {
   const orders = useOrders()
   const range = resolveRange(DEFAULT_RANGE)
   const stageWork = useStageWork(range)
-  const stageName = useStageName()
 
   if (!person) {
     return <NotFoundRecord what="person" backTo="/company" backLabel="Staff" />
@@ -125,7 +121,6 @@ function PersonDetail({ personId }: { personId: string }) {
       <PageHead
         parent={parent}
         title={person.n}
-        sub={`${person.dep.map(stageName).join(', ') || 'no department'} · ${roleName(person.r)}`}
         actions={
           <>
             {mayVisit(me, 'reports') ? (
@@ -138,6 +133,11 @@ function PersonDetail({ personId }: { personId: string }) {
                 In workload
               </Btn>
             ) : null}
+            {access.edit ? (
+              <Btn variant="outline" onClick={toRoles}>
+                Roles
+              </Btn>
+            ) : null}
             {edit ? <Btn onClick={edit}>Edit details</Btn> : null}
           </>
         }
@@ -148,9 +148,7 @@ function PersonDetail({ personId }: { personId: string }) {
         sd={sd}
         dis={dis}
         isMe={isMe}
-        showRoles={access.edit}
-        onEdit={edit}
-        onRoles={toRoles}
+        mayEdit={!!edit}
       />
 
       <div className="mt-4">
@@ -170,8 +168,6 @@ function PersonDetail({ personId }: { personId: string }) {
               loading={loading}
               withheld={withheld}
               maySeePersonal={maySeePersonal}
-              aadhaarShown={aadhaarShown}
-              onShowAadhaar={() => setAadhaarShown(true)}
               levelsApi={levelsApi}
               onOpenLevel={
                 mayVisit(me, 'assign')

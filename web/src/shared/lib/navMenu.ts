@@ -23,6 +23,7 @@ export const NAV: NavGroup[] = [
     l: 'Business',
     t: [
       ['Leads', 'leads', '◎'],
+      ['Clients', 'clients', '◫'],
       ['Invoicing', 'billing', '$'],
     ],
   },

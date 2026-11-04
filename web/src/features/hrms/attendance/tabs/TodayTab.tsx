@@ -1,5 +1,8 @@
+import { useState, type ReactNode } from 'react'
 import { Fault } from '@/shared/ui/Fault'
+import { Refusal } from '@/shared/lib/refusal'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useStageName } from '@/domain/company/naming'
 import { whoName } from '@/domain/people/roster'
 import { Btn, Press } from '@/shared/ui/Button'
@@ -9,6 +12,8 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { List, ListItem } from '@/shared/ui/List'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { focusSection } from '@/shared/ui/focus'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { decidesOwn } from '@/domain/auth/permissions'
@@ -16,6 +21,82 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { fmtDate, fmtUsDate, pad, usDate } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
 import { Inline, Note } from '@/shared/ui/Layout'
+
+type Verdict = 'approved' | 'rejected'
+
+interface Ask {
+  id: string
+  parties: string[]
+  rec: string
+}
+
+function Queue({
+  title,
+  note,
+  noun,
+  asks,
+  decide,
+  children,
+}: {
+  title: string
+  note: string
+  noun: string
+  asks: Ask[]
+  decide: (a: Ask, st: Verdict) => string | null
+  children: ReactNode
+}) {
+  const { me } = useSession()
+  const ask = useConfirm()
+  const { toast } = useUi()
+  const mayDecide = asks.filter((a) => !decidesOwn(a.parties, me.id))
+  if (!asks.length) return null
+  const approveAll = () =>
+    ask({
+      intent: 'check',
+      title: `Approve all ${mayDecide.length} ${noun.toLowerCase()} requests?`,
+      body: mayDecide.map((a) => a.rec).join(', '),
+      confirm: `Approve ${mayDecide.length}`,
+      cancel: 'Cancel',
+      onConfirm: () => {
+        const refused = mayDecide.map((a) => decide(a, 'approved')).filter((x): x is string => !!x)
+        if (refused[0]) throw new Refusal(refused[0])
+        toast({ title: `${mayDecide.length} ${noun.toLowerCase()} requests approved` })
+      },
+    })
+  return (
+    <>
+      <Inline justify="space-between" wrap className="mt-6 mb-3">
+        <h2 className="tf-eyebrow mx-0.5">
+          {title} — {asks.length}
+        </h2>
+        {mayDecide.length > 1 ? (
+          <Btn variant="outline" size="sm" onClick={approveAll}>
+            Approve all {mayDecide.length}
+          </Btn>
+        ) : null}
+      </Inline>
+      <Note bottom={8}>{note}</Note>
+      <List>{children}</List>
+    </>
+  )
+}
+
+function Decide({ parties, onDecide }: { parties: string[]; onDecide: (st: Verdict) => void }) {
+  const { me } = useSession()
+  if (decidesOwn(parties, me.id)) {
+    return <span className="text-13">Yours — someone else decides</span>
+  }
+  return (
+    <span className="flex gap-1.5">
+      <Btn variant="outline" size="sm" onClick={() => onDecide('rejected')}>
+        Decline
+      </Btn>
+      <Btn size="sm" onClick={() => onDecide('approved')}>
+        Approve
+      </Btn>
+    </span>
+  )
+}
 
 export function TodayTab({
   list,
@@ -36,6 +117,8 @@ export function TodayTab({
   const [fault, refuse] = useRefusal()
   const stageName = useStageName()
   const clock = useTimeclock()
+  const phone = useMediaQuery('(max-width: 639px)')
+  const [open, setOpen] = useState<string[]>([])
 
   const groups = new Map<string, Person[]>()
   list.forEach((p) => {
@@ -50,25 +133,102 @@ export function TodayTab({
   const punchesToday = clock.punches.filter((l) => l.d === usDate(today)).length
 
   const decide =
-    (fn: (id: string, st: 'approved' | 'rejected') => string | null, id: string, noun: string, rec: string) =>
-    (st: 'approved' | 'rejected') => {
-      if (refuse(fn(id, st))) toast({ title: `${noun} ${st === 'approved' ? 'approved' : 'declined'}`, rec })
+    (fn: (id: string, st: Verdict) => string | null, noun: string) =>
+    (a: Ask, st: Verdict): string | null => {
+      const refused = fn(a.id, st)
+      if (refuse(refused)) toast({ title: `${noun} ${st === 'approved' ? 'approved' : 'declined'}`, rec: a.rec })
+      return refused
     }
+  const correction = decide(clock.decideCorrection, 'Correction')
+  const overtime = decide(clock.decideOvertime, 'Overtime')
+  const swap = decide(clock.decideSwap, 'Swap')
+
+  const corrAsks = pendingCorrections.map((r) => ({ id: r.id, parties: [r.who], rec: whoName(r.who) }))
+  const otAsks = pendingOt.map((o) => ({ id: o.id, parties: [o.who], rec: whoName(o.who) }))
+  const swapAsks = pendingSwaps.map((x) => ({ id: x.id, parties: [x.from, x.to], rec: `${whoName(x.from)} and ${whoName(x.to)}` }))
 
   return (
     <>
       <Kpis>
-        <Kpi title="Working now" value={inNow} valueTone="ok" detail={`of ${list.length} on the team`} />
-        <Kpi title="On leave today" value={awayToday} detail="approved and away" />
         <Kpi
           title="Waiting on you"
           value={clock.waiting}
           valueTone={clock.waiting ? 'bad' : 'ok'}
           tone={clock.waiting ? 'bad' : undefined}
           detail={`${pendingCorrections.length} correction${pendingCorrections.length === 1 ? '' : 's'} · ${pendingOt.length} overtime · ${pendingSwaps.length} swap${pendingSwaps.length === 1 ? '' : 's'}`}
+          hint="Go to the requests"
+          onClick={clock.waiting ? () => focusSection('attQueue') : undefined}
         />
+        <Kpi title="Working now" value={inNow} valueTone="ok" detail={`of ${list.length} on the team`} />
+        <Kpi title="On leave today" value={awayToday} detail="approved and away" />
         <Kpi title="Punches today" value={punchesToday} detail="in, out and breaks" />
       </Kpis>
+
+      <Fault text={fault} />
+      <div id="attQueue" tabIndex={-1}>
+        <Queue
+          title="Corrections waiting on you"
+          noun="Correction"
+          note="Approving a correction records their account of the day beside the punches. It does not change the month’s attendance totals, which are what the payslip is built from."
+          asks={corrAsks}
+          decide={correction}
+        >
+          {pendingCorrections.map((r, i) => (
+            <ListItem
+              wrap
+              key={r.id}
+              icon={<span className="text-warning-strong text-base">◷</span>}
+              title={`${whoName(r.who)} — ${fmtDate(r.d)}`}
+              detail={
+                <>
+                  System recorded: <i>{r.was}</i>. They say: <i>{r.ask}</i>.
+                </>
+              }
+              right={<Decide parties={[r.who]} onDecide={(st) => void correction(corrAsks[i] as Ask, st)} />}
+            />
+          ))}
+        </Queue>
+
+        <Queue
+          title="Overtime to approve"
+          noun="Overtime"
+          note="Approving overtime adds the hours to their next payslip at the ordinary rate."
+          asks={otAsks}
+          decide={overtime}
+        >
+          {pendingOt.map((o, i) => (
+            <ListItem
+              wrap
+              key={o.id}
+              icon={<span className="text-warning-strong text-base">◷</span>}
+              title={`${whoName(o.who)} — ${Math.floor(o.mins / 60)}h ${pad(o.mins % 60)}m on ${fmtUsDate(o.d)}`}
+              detail={o.why}
+              right={<Decide parties={[o.who]} onDecide={(st) => void overtime(otAsks[i] as Ask, st)} />}
+            />
+          ))}
+        </Queue>
+
+        <Queue
+          title="Shift swaps"
+          noun="Swap"
+          note="The colleague taking the shift has agreed. A swap needs you because it changes who is covering that day."
+          asks={swapAsks}
+          decide={swap}
+        >
+          {pendingSwaps.map((x, i) => (
+            <ListItem
+              wrap
+              key={x.id}
+              icon={<span className="text-warning-strong text-base">⇄</span>}
+              title={`${whoName(x.from)} wants ${whoName(x.to)} to take ${fmtUsDate(x.d)}`}
+              detail={x.why}
+              right={<Decide parties={[x.from, x.to]} onDecide={(st) => void swap(swapAsks[i] as Ask, st)} />}
+            />
+          ))}
+        </Queue>
+
+        {clock.waiting ? null : <Note top={14}>Nothing is waiting on you.</Note>}
+      </div>
 
       <SectionHead>Today — who is in</SectionHead>
       <Card padded>
@@ -76,150 +236,61 @@ export function TodayTab({
           {[...groups].map(([dept, people]) => {
             const din = people.filter((p) => stateOf(p)[1] === 'v').length
             const off = people.filter((p) => stateOf(p)[0] === 'On leave').length
+            const unmarked = people.some((p) => stateOf(p)[0] === 'Not marked')
+            const shown = !phone || open.includes(dept)
+            const head = (
+              <Inline justify="space-between" className="mb-2 w-full">
+                <b className="text-sm">{stageName(dept)}</b>
+                <span className={`font-mono tabular-nums ${din === 0 && unmarked ? 'text-destructive-strong' : off ? 'text-warning-strong' : 'tf-muted'} text-13`}>
+                  {din}/{people.length} in{off ? ` · ${off} on leave` : ''}
+                  {phone ? (shown ? ' ▴' : ' ▾') : ''}
+                </span>
+              </Inline>
+            )
             return (
               <div key={dept} className="min-w-0">
-                <Inline justify="space-between" className="mb-2">
-                  <b className="text-sm">{stageName(dept)}</b>
-                  <span className={`font-mono tabular-nums ${din === 0 ? 'text-destructive-strong' : off ? 'text-warning-strong' : 'tf-muted'} text-13`}>
-                    {din}/{people.length} in
-                  </span>
-                </Inline>
-                <Inline align={false} gap={6} className="flex-col">
-                  {people.map((p) => {
-                    const [label] = stateOf(p)
-                    const sh = shiftOf(p)
-                    return (
-                      <Press
-                        key={p.id}
-                        onClick={() => openPerson(p.id)}
-                        label={`${p.n}, ${label}`}
-                        title={`${sh.n} · ${shiftHours(sh)}`}
-                        className="flex items-center gap-2 text-left rounded-md p-2 w-full bg-muted border border-border"
-                      >
-                        <Avatar name={p.n} small />
-                        <span className="flex-1 min-w-0">
-                          <span
-                            className="text-13 font-semibold block whitespace-nowrap overflow-hidden text-ellipsis"
-                          >
-                            {p.n}
+                {phone ? (
+                  <Press
+                    label={`${stageName(dept)}, ${din} of ${people.length} in`}
+                    aria-expanded={shown}
+                    onClick={() => setOpen((o) => (o.includes(dept) ? o.filter((x) => x !== dept) : [...o, dept]))}
+                    className="w-full min-h-11 text-left"
+                  >
+                    {head}
+                  </Press>
+                ) : (
+                  head
+                )}
+                {shown ? (
+                  <Inline align={false} gap={6} className="flex-col">
+                    {people.map((p) => {
+                      const [label] = stateOf(p)
+                      const sh = shiftOf(p)
+                      return (
+                        <Press
+                          key={p.id}
+                          onClick={() => openPerson(p.id)}
+                          label={`${p.n}, ${label}`}
+                          title={`${sh.n} · ${shiftHours(sh)}`}
+                          className="flex items-center gap-2 text-left rounded-md p-2 w-full bg-muted border border-border"
+                        >
+                          <Avatar name={p.n} small />
+                          <span className="flex-1 min-w-0">
+                            <span className="text-13 font-semibold block whitespace-nowrap overflow-hidden text-ellipsis">{p.n}</span>
+                            <span className="tf-muted text-13">{label}</span>
                           </span>
-                          <span className="tf-muted text-13">{label}</span>
-                        </span>
-                      </Press>
-                    )
-                  })}
-                </Inline>
-                {din === 0 ? (
-                  <div className="text-destructive-strong text-13 mt-2">Nobody in yet</div>
+                        </Press>
+                      )
+                    })}
+                  </Inline>
                 ) : null}
+                {shown && din === 0 && unmarked ? <div className="text-destructive-strong text-13 mt-2">Nobody in yet</div> : null}
               </div>
             )
           })}
         </div>
-        <Note top={12}>
-          Live, by department. A department at 0 in needs cover.
-        </Note>
+        <Note top={12}>Live, by department. A department at 0 in, once its shift has started, needs cover.</Note>
       </Card>
-
-      <Fault text={fault} />
-      {pendingCorrections.length ? (
-        <>
-          <SectionHead>Corrections waiting on you — {pendingCorrections.length}</SectionHead>
-          <List>
-            {pendingCorrections.map((r) => (
-              <ListItem
-                wrap
-                key={r.id}
-                icon={<span className="text-warning-strong text-base">◷</span>}
-                title={`${whoName(r.who)} — ${fmtDate(r.d)}`}
-                detail={
-                  <>
-                    <span className="block">
-                      System recorded: <i>{r.was}</i>. They say: <i>{r.ask}</i>.
-                    </span>
-                    <span className="block">
-                      Approving this records their account of the day beside the punches. It does not
-                      change the month’s attendance totals, which are what the payslip is built from.
-                    </span>
-                  </>
-                }
-                right={<Decide parties={[r.who]} onDecide={decide(clock.decideCorrection, r.id, 'Correction', whoName(r.who))} />}
-              />
-            ))}
-          </List>
-        </>
-      ) : null}
-
-      {pendingOt.length ? (
-        <>
-          <SectionHead>Overtime to approve — {pendingOt.length}</SectionHead>
-          <List>
-            {pendingOt.map((o) => (
-              <ListItem
-                wrap
-                key={o.id}
-                icon={<span className="text-warning-strong text-base">◷</span>}
-                title={`${whoName(o.who)} — ${Math.floor(o.mins / 60)}h ${pad(o.mins % 60)}m on ${fmtUsDate(o.d)}`}
-                detail={
-                  <>
-                    <span className="block">{o.why}</span>
-                    <span className="block">Approving this adds the hours to their next payslip at the ordinary rate.</span>
-                  </>
-                }
-                right={<Decide parties={[o.who]} onDecide={decide(clock.decideOvertime, o.id, 'Overtime', whoName(o.who))} />}
-              />
-            ))}
-          </List>
-        </>
-      ) : null}
-
-      {pendingSwaps.length ? (
-        <>
-          <SectionHead>Shift swaps — {pendingSwaps.length}</SectionHead>
-          <List>
-            {pendingSwaps.map((x) => (
-              <ListItem
-                wrap
-                key={x.id}
-                icon={<span className="text-warning-strong text-base">⇄</span>}
-                title={`${whoName(x.from)} wants ${whoName(x.to)} to take ${fmtUsDate(x.d)}`}
-                detail={
-                  <>
-                    <span className="block">{x.why}</span>
-                    <span className="block">
-                      {whoName(x.to)} has agreed. It needs you because it changes who is covering that day.
-                    </span>
-                  </>
-                }
-                right={<Decide parties={[x.from, x.to]} onDecide={decide(clock.decideSwap, x.id, 'Swap', `${whoName(x.from)} and ${whoName(x.to)}`)} />}
-              />
-            ))}
-          </List>
-        </>
-      ) : null}
-
-      {clock.waiting ? null : (
-        <Note top={14}>
-          Nothing is waiting on you.
-        </Note>
-      )}
     </>
-  )
-}
-
-function Decide({ parties, onDecide }: { parties: string[]; onDecide: (st: 'approved' | 'rejected') => void }) {
-  const { me } = useSession()
-  if (decidesOwn(parties, me.id)) {
-    return <span className="text-13">Yours — someone else decides</span>
-  }
-  return (
-    <span className="flex gap-1.5">
-      <Btn variant="outline" size="sm" onClick={() => onDecide('rejected')}>
-        Decline
-      </Btn>
-      <Btn size="sm" onClick={() => onDecide('approved')}>
-        Approve
-      </Btn>
-    </span>
   )
 }

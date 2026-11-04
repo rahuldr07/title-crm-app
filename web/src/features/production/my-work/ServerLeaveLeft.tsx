@@ -18,7 +18,7 @@ export function ServerLeaveLeft() {
       {list.map((b) => (
         <BarGrid key={b.leave_type_id} cols="130px 1fr 78px" gap={11} padding="6px 0" fontSize="var(--text-sm)">
           <span>
-            <Chip kind="b">{b.name}</Chip>
+            <Chip kind="n">{b.name}</Chip>
           </span>
           <Meter value={Number(b.left)} max={Math.max(1, Number(b.earned))} />
           <span className="font-mono tabular-nums text-right">

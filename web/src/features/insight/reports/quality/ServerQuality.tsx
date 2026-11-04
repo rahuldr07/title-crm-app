@@ -65,7 +65,7 @@ export function ServerQuality() {
   if (!caps.view)
     return (
       <Card padded>
-        <Refusal cap="quality.view" what="see team quality" who="The server has not given it to your account. A company admin can change that." />
+        <Refusal cap="quality.view" what="see team quality" />
       </Card>
     )
 

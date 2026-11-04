@@ -752,9 +752,10 @@ A module imports only from its own layer or the ones below it.
   messages in `eslint.config.js` still name FlexTable: read DataTable). It pages
   at 25 rows by default, and each person can choose 25, 50 or 100 under the
   table (`tablePrefs.ts` keeps it); the line under it gives the count, the
-  selection and numbered pages, so a table neither caps its rows nor offers "Show
-  all", and its header is always sticky in the table's own scroll box (the
-  design sheet's N7 replaced the older "only past 15 rows" rule). A column sorts when its cells carry text or a number (`sort: false` on
+  selection and numbered pages (it is left out when every row fits on a 25-row
+  page), so a table neither caps its rows nor offers "Show all". A `fill` table's
+  header is sticky in its own scroll box; any other table takes its natural
+  height, so a table with more of the page after it never scrolls inside the page. A column sorts when its cells carry text or a number (`sort: false` on
   the column turns it off; `Cell.sort` gives a date or a rank its value).
   The `density` prop is the screen's default (`compact` on My work and Orders)
   and a person's own choice in the View menu overrides it; both it and column
@@ -766,7 +767,21 @@ A module imports only from its own layer or the ones below it.
   (a clickable row's accessible name) and `className`, `footer` (one node per
   column, a totals row on every page), `below` (a last row, such as "Show N
   more"), `frame={false}`
-  inside a card that already frames it, and `loading` (skeleton rows).
+  inside a card that already frames it, `loading` (skeleton rows), and `fill` on a
+  screen whose last piece is the table: the page stops scrolling, the rows scroll in a
+  box that takes the rest of the viewport (never under `--table-min-height`; below that
+  the page scrolls again), and the footer and the bulk bar stay in view. Pages with
+  sections or cards after the table keep `fill` off. On a phone a `fill` table's bar is compact:
+  search and a **Filters** button on one row, the pills as a sideways chip strip, and `more`
+  (`RowAction[]`) in a ⋯ menu for what the page head hides there, such as Export. A column takes
+  `pin: 'end'` (its cells stay at the right edge, for row actions), `hideBelow` (`sm`, `md`, `lg`,
+  `xl`: dropped below 640, 820, 1024 or 1280 px) and `card`; `mobile="cards"` shows each row below
+  640 px as a card with the primary column, up to three secondary ones and the pinned actions
+  (`cardLayout()` in `tableGrid.ts`). When the rows scroll sideways a "More columns →" cue shows
+  at the right edge. `num: true` on a money or count column right-aligns its header, cells and
+  footer with tabular figures, so no cell aligns itself by hand. `page` and `onPage` make the page
+  controlled, for a screen that keeps it in the address (Orders' `p`); a change of filter, search
+  or sort sends page 0 back through `onPage`.
   It is one component for every table: a screen switches parts on or off with
   `features` (`TableFeatures` in `src/shared/lib/tableGrid.ts`): `resize` (drag
   or ←/→ on a column edge, double-click to fit; widths per person and table in
@@ -791,6 +806,16 @@ A module imports only from its own layer or the ones below it.
   `useCappedList()` (over `src/shared/lib/cap.ts`) with `ShowAll`, which folds
   back when the list's items change. Anything a row needs worked out is worked
   out once for the list in a `.ts` helper, not per row in render.
+- A board is a `Kanban` (`src/shared/ui/Kanban.tsx`, on dnd-kit): the caller gives the columns,
+  the items, `renderCard` and an `onMove` that returns a refusal sentence (or throws a `Refusal`),
+  `HANDLED` when it handed the move to a dialog (the card goes back with no refusal), or `{ undo }`;
+  the card moves at once (each card's pending move kept on its own), goes back with the refusal shown
+  on it if the write refuses, and `moved` gives a toast with Undo only when the move returned its own
+  `undo`, which captures what it changed. `canMove` refuses before the write and shows on the column
+  under the pointer. Cards move by their grip, by mouse, touch or keyboard (Space, arrows, Space),
+  with every step announced; the lane logic is `src/shared/lib/kanban.ts`, tested. Leads' board is
+  the reference; the Orders board and the hiring boards use it too. When the columns scroll
+  sideways the right edge fades, as a tab strip's does.
 - A store module that sits beside the rules for the same thing is
   `<thing>Store.ts` (`company/companyStore.ts`, `leave/leaveStore.ts`,
   `loans/loanStore.ts`, `petty-cash/pettyStore.ts`); a module that is both the
@@ -837,10 +862,13 @@ typed. `<Field name>` binds its control through the form and shows the schema's
 message under it, so that control takes no `value` or `onChange`. What a schema
 cannot know — the sentence a domain writer refuses with — goes to
 `useFormAlert().fail()` and shows in `FormAlert` inside the form, never in a
-toast; a submit that drew no refusal counts as saved. Save-on-change panels (a
-`Field` with no `name` whose control writes as it changes, such as the leave
-policy and the company profile) stay off react-hook-form and get no
-unsaved-changes warning. Every `Form` blocks leaving while it is dirty
+toast; a submit that drew no refusal counts as saved. A settings panel that is not
+a `Form` keeps a draft instead of writing on every keystroke: `useDraft(saved, write)`
+(`src/shared/hooks/useDraft.ts`, over `src/shared/lib/draft.ts`) holds the changed
+fields, and `DraftBar` shows “N unsaved changes” with Discard and Save, writes field
+by field until one is refused (the refusal shows in the bar, the rest stay in the
+draft) and asks before leaving while a change is unsaved. Leave policy and Payroll
+settings use it; the company profile still saves as it changes. Every `Form` blocks leaving while it is dirty
 (`useUnsavedGuard`: a route change, a reload or closing its dialog asks first),
 except sign-in, which passes `guard={false}`, and a page form shows `SaveState`
 (“Unsaved changes”, then “Saved” with the time and zone) in a polite live
@@ -892,7 +920,26 @@ does: if the action cannot happen here (no server, no capability), `onConfirm`
 throws a `Refusal` (`src/shared/lib/refusal.ts`) and the dialog shows its
 sentence in place and stays open, rather than closing as though it worked.
 The inline `Refusal` panel (`src/shared/ui/Banner.tsx`) names what was refused,
-the capability it needs and who can grant it.
+what the permission lets someone do and who can grant it, and always offers a way
+back (Go back, unless `back` gives another). A refusal sentence never shows a
+capability code: `capWords()` in `src/domain/auth/capWords.ts` turns a key into
+words (“see every order”), and `denied()` / `deniedByServer()` build the sentence
+every book and `refusal()` return (“… needs permission to see pricing and
+invoices, and … Ask a company admin for access.”), which the toast guard
+recognises.
+
+Both dialog paths draw the same frame: `DialogTop` (`src/shared/ui/DialogParts.tsx`:
+intent icon, title, an optional description that becomes `aria-describedby`, and
+the one × button, `CloseX`), a `.tf-dialog__body` that alone scrolls, and a footer
+band that stays in view — `.tf-dialog__footer` for `ModalSpec.footer`, and a form's
+own `FormActions` inside a dialog get the same band. On a phone the dialog is a
+bottom sheet whose footer stacks full width (primary on top) above the safe area,
+and its checkboxes, switches and inputs get 44 px targets. A `Disabled` reason
+(`tf-why`) sits on its own line above the buttons. While a `Btn` or `Press` with
+`busy`, or a submitting `Form`, sits in an `openModal()` dialog, Escape, the
+backdrop, × and `closeModal()` do nothing (`useModalHold` in `UiProvider.tsx`).
+`Peek` returns focus to its opener, or to the same control or row (`data-row-id`)
+when the opener was re-rendered.
 
 **A listbox finds; it does not hide.** Choosing a client, county or person is a
 `Combobox` (`src/shared/ui/Combobox.tsx`, `tf-trigger` and `tf-listbox`, typed
@@ -931,7 +978,8 @@ key, and `tests/domain/shortcuts.test.ts` holds `shortcutAllowed()` to that
 list. A new popup that takes focus carries one of those roles, or `j`, `k`,
 `n`, `f` and `r` fire inside it.
 
-**Theme** is `body.dark`, kept per person (`titlecrm.theme.<personId>`) and
+**Theme** is switched from the top bar's account menu (with My profile, Security
+and Sign out; a `RowActions` with a `trigger` and a `head`). It is `body.dark`, kept per person (`titlecrm.theme.<personId>`) and
 falling back to the system's `prefers-color-scheme` until they choose
 (`SessionProvider`). A colour a component or a new rule needs is a token with
 a `body.dark` value, not a literal. Nothing checks that by itself: the kit
@@ -950,8 +998,8 @@ in light, dark and 420 px. A checkbox is an 18 px box in a 24 px hit area.
 `MatrixTable` scrolls in its own box with its first column pinned, so the
 first column is the row's name (the Assigned pivots carry no rank column for
 that reason), and a first column that would fill a phone's box is capped
-there (Roles' Permission column is `40vw` below 561 px); the hiring board
-stacks below 561 px.
+there (Roles' Permission column is `40vw` below 561 px); a `Kanban` shows one
+column at a time below 640 px, snapping as it scrolls.
 
 ## Logging
 

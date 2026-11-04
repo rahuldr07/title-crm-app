@@ -22,7 +22,9 @@ export function HeadCell({
   onWidth,
   onFit,
   onReset,
+  className,
 }: {
+  className?: string | undefined
   label: string
   name: string
   width: number | undefined
@@ -68,7 +70,7 @@ export function HeadCell({
   }
 
   return (
-    <th ref={cell} scope="col" aria-sort={sort ? ARIA_SORT[sort] : undefined} style={width ? { width, minWidth: width } : { minWidth }}>
+    <th ref={cell} scope="col" className={className} aria-sort={sort ? ARIA_SORT[sort] : undefined} style={width ? { width, minWidth: width } : { minWidth }}>
       <span className="tf-table__th">
         {sort ? (
           <button type="button" className="tf-sort" onClick={() => onSort('toggle')}>

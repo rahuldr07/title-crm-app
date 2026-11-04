@@ -115,7 +115,7 @@ export function LatePanel() {
         emptyText="Nobody was late in the last thirty days."
       />
       <Note top={12}>
-        Last 30 days{grace === undefined ? '' : `, ${grace} minutes of grace before a punch counts as late`}. Times are India time. Waiving a mark needs the approval capability and is never done on your own.
+        Last 30 days{grace === undefined ? '' : `, ${grace} minutes of grace before a punch counts as late`}. Times are India time. Waiving a mark needs permission to approve corrections and is never done on your own.
       </Note>
     </>
   )

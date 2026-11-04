@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardHead, Label } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Controls'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
@@ -34,8 +34,9 @@ function SignIn({ onDone }: { onDone: () => void }) {
   }
   return (
     <>
-      <PageHead title="Platform console" />
+      <PageHead title="Platform console" sub="For Title CRM operators only. Workspace users sign in at /signin, not here." />
       <Card padded>
+        <Label>Operator sign-in</Label>
         <Fault text={fault} />
         {passkeyUnavailable() ? <Note>This browser cannot use passkeys, so it cannot sign in here.</Note> : null}
         <form

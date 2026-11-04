@@ -8,7 +8,7 @@ import { LNKIND } from '@/data/loans'
 import { inr } from '@/domain/company/money'
 import { outstanding, statusAfter, type LoanAction } from '@/domain/loans/loans'
 import { whoName } from '@/domain/people/roster'
-import { decideLoan } from '@/domain/loans/loanStore'
+import { approveLoans, decideLoan } from '@/domain/loans/loanStore'
 import type { LoanRecord } from '@/data/types'
 import { labelOf } from '@/shared/lib/format'
 
@@ -43,9 +43,31 @@ export function useLoanConfirm() {
       onConfirm: () => {
         const outcome = decideLoan(me, loan.id, action)
         if (!outcome.ok) throw new Refusal(outcome.reason)
-        toast({ title: `Loan ${DECIDED[action]}`, rec: who })
+        const back: Partial<Record<LoanAction, LoanAction>> = { pause: 'resume', resume: 'pause' }
+        const undo = back[action]
+        toast({
+          title: `Loan ${DECIDED[action]}`,
+          rec: who,
+          ...(undo ? { action: { label: 'Undo', undo: true, on: () => void refuse(((o) => (o.ok ? null : o.reason))(decideLoan(me, loan.id, undo))) } } : {}),
+        })
       },
     })
   }
-  return [confirm, fault] as const
+  const approveAll = (loans: LoanRecord[]) =>
+    ask({
+      intent: 'check',
+      title: `Approve all ${loans.length} requests?`,
+      body: 'Each becomes active and starts recovering from the next payroll run.',
+      facts: loans.map((l) => [whoName(l.who), `${labelOf(LNKIND, l.kind)[0]} · ${inr(l.amt)}`] as [string, string]),
+      confirm: `Approve ${loans.length}`,
+      cancel: 'Cancel',
+      onConfirm: () => {
+        const out = approveLoans(me, loans.map((l) => l.id))
+        const why = out.refused.map((r) => `${whoName(loans.find((l) => l.id === r.id)?.who ?? '')}: ${r.reason}.`).join(' ')
+        if (!out.approved.length) throw new Refusal(`None were approved. ${why}`)
+        refuse(out.refused.length ? `Approved ${out.approved.length}; ${out.refused.length} not approved. ${why}` : null)
+        toast({ title: `Approved ${out.approved.length}` })
+      },
+    })
+  return [confirm, fault, approveAll] as const
 }

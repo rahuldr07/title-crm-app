@@ -10,8 +10,7 @@ import { Seg } from '@/shared/ui/Tabs'
 import { qualityCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { FocusKpis } from '@/features/insight/reports/FocusKpis'
-import { RangeBar } from '@/shared/ui/RangeBar'
-import { DEFAULT_RANGE, inRange, resolveRange, type RangeState } from '@/shared/lib/range'
+import { inRange, resolveRange, type RangeState } from '@/shared/lib/range'
 import { median } from '@/shared/lib/stats'
 import { averageText, ratedPeople, stageWorkOf, standing } from '@/domain/quality/quality'
 import { ServerQuality } from './ServerQuality'
@@ -32,10 +31,14 @@ export function Quality({
   deliveries,
   log,
   loading,
+  range,
+  onRange,
 }: {
   deliveries: Delivery[]
   log: QcEntry[]
   loading: boolean
+  range: RangeState
+  onRange: (next: RangeState) => void
 }) {
   const [sub, setSub] = useState<'The scores' | 'How scoring works'>('The scores')
   const server = useOrderBook().server
@@ -58,6 +61,8 @@ export function Quality({
           deliveries={deliveries}
           log={log}
           loading={loading}
+          range={range}
+          onRange={onRange}
           onOpenRules={() => setSub('How scoring works')}
         />
       )}
@@ -69,17 +74,20 @@ function Scores({
   deliveries,
   log,
   loading,
+  range,
+  onRange,
   onOpenRules,
 }: {
   deliveries: Delivery[]
   log: QcEntry[]
   loading: boolean
+  range: RangeState
+  onRange: (next: RangeState) => void
   onOpenRules: () => void
 }) {
   const everyone = useStaff()
   const navigate = useGo()
   const stageName = useStageName()
-  const [range, setRange] = useState<RangeState>(DEFAULT_RANGE)
   const [focus, setFocus] = useState('all')
   const [person, setPerson] = useState<string | null>(null)
 
@@ -100,7 +108,6 @@ function Scores({
   if (loading) {
     return (
       <>
-        <RangeBar id="q" value={range} onChange={setRange} />
         <ReportLoading
           banner
           titles={['Delivered', 'Rated', 'Average score', 'Defects logged']}
@@ -115,12 +122,11 @@ function Scores({
   if (!dels.length) {
     return (
       <>
-        <RangeBar id="q" value={range} onChange={setRange} />
         <Card>
           <Empty
             icon="★"
             action={
-              <Btn size="sm" onClick={() => setRange({ preset: '30' })}>
+              <Btn size="sm" onClick={() => onRange({ preset: '30' })}>
                 Back to the last 30 days
               </Btn>
             }
@@ -143,7 +149,6 @@ function Scores({
   if (person) {
     return (
       <>
-        <RangeBar id="q" value={range} onChange={setRange} />
         <QcStaffDetail
           name={person}
           rows={rows}
@@ -159,18 +164,11 @@ function Scores({
 
   return (
     <>
-      <RangeBar id="q" value={range} onChange={setRange} />
-
       <Banner
         tone="warning"
        
         title={
           spread <= 2 ? 'These scores are not separating anyone' : 'Coverage is the weak point, not the scale'
-        }
-        action={
-          <Btn variant="outline" size="sm" onClick={onOpenRules}>
-            How scoring works
-          </Btn>
         }
       >
         {cover}% of the work in this range was rated at all, and the average is {averageText(overall)} out of 5
@@ -236,7 +234,7 @@ function Scores({
         <>
           <Card top={18}>
             <CardHead title="By person" actions={<span className="text-13">
-                {people.length} rated in this range · click a row for the detail
+                {people.length} rated in this range · open a row for the detail
               </span>} />
             <MatrixTable label="Quality by person" min={860}>
               <thead>
@@ -319,8 +317,8 @@ function Scores({
           </Card>
 
           {people.length ? (
-            <Banner tone="warning" title="Neither column ranks people on its own" top={14}>
-              Quality runs {qlo.toFixed(2)} to {qhi.toFixed(2)} — a spread of {(qhi - qlo).toFixed(2)}, which
+            <Note top={14}>
+              <b>Neither column ranks people on its own.</b> Quality runs {qlo.toFixed(2)} to {qhi.toFixed(2)} — a spread of {(qhi - qlo).toFixed(2)}, which
               is noise. Against peers on the same stages, hit rates run {Math.min(...vs)} to +
               {Math.max(...vs)} points, and{' '}
               {outliers.length
@@ -329,7 +327,7 @@ function Scores({
               Raw on-budget percentages would have been unfair — somebody doing {stageName('Search')} is judged against a
               department that misses {100 - (tw.dept['Search']?.rate ?? 100)}% of the time, somebody on {stageName('RTS')}{' '}
               against one that almost never does. The peers figure corrects for that.
-            </Banner>
+            </Note>
           ) : null}
 
           {weakest ? (

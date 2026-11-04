@@ -4,7 +4,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
+import { DetailRow } from '@/shared/ui/DetailList'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -13,7 +13,7 @@ import { dayFacts, monthName, rupees, warningsText, whyFigures } from '@/domain/
 import { useMyPayslip, useRunPayslip } from '@/domain/payroll/usePayrollServer'
 import type { WireLine } from '@/domain/payroll/payroll.api'
 import { downloadPayslip } from './downloads'
-import { Money, NetPay, Reasons, SPLIT, Total } from '@/features/hrms/payslips/detail/PayslipParts'
+import { DraftMark, Money, NetPay, Reasons, SPLIT, Total } from '@/features/hrms/payslips/detail/PayslipParts'
 
 const Pay = ({ label, value, tone }: { label: string; value: string; tone?: 'warn' | 'ok' }) => <Money label={label} value={rupees(value)} tone={tone} />
 
@@ -83,22 +83,18 @@ export function ServerPayslipDetail() {
           </>
         }
       />
-      {p.live ? (
-        <Banner tone="warning" title="This run is not approved yet">
-          These figures are live and change until the run is approved. No one else can see this payslip yet.
-        </Banner>
-      ) : null}
       {p.warnings.length ? (
         <Banner tone="danger" title="Worth a look">
           {warningsText(p.warnings)}
         </Banner>
       ) : null}
 
-      <Card padded className="max-w-235">
+      <Card padded className="relative max-w-235">
+        {p.live ? <DraftMark state="not approved yet" /> : null}
         <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
           <div>
             <div className="text-lg font-bold">{tenant.name}</div>
-            <div className="tf-muted text-13">Payslip for {monthName(p.month)}</div>
+            <div className="tf-muted text-13">{p.live ? 'DRAFT · ' : ''}Payslip for {monthName(p.month)}</div>
           </div>
           <div className="text-right">
             <div className="tf-muted text-13">Net pay</div>
@@ -106,13 +102,11 @@ export function ServerPayslipDetail() {
           </div>
         </Inline>
 
-        <Fields style={{ margin: '16px 0 4px' }}>
+        <div className="grid mt-4 mb-1 min-[1081px]:grid-cols-2" style={{ columnGap: 'var(--space-6)' }}>
           {facts.map(([label, v]) => (
-            <Field key={label} label={label} as="text">
-              <ReadOnly>{v}</ReadOnly>
-            </Field>
+            <DetailRow key={label} label={label} value={<b>{v}</b>} />
           ))}
-        </Fields>
+        </div>
 
         <div className={`${SPLIT} mt-4.5`}>
           <div>

@@ -1,5 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireLead, WireLeadSettings } from './leads.api'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export interface LeadCaps {
   view: boolean
@@ -34,7 +35,7 @@ export function leaveServerLeads(): void {
 }
 
 const DENIED = (doing: string, capability: string) =>
-  `${doing} needs the “${capability}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+  deniedByServer(doing, capability)
 
 export function leadRefusal(book: Pick<Book, 'server' | 'caps' | 'unread'>, doing: string, extra?: 'clients'): string | null {
   if (!book.caps.manage) return DENIED(doing, 'leads.manage')

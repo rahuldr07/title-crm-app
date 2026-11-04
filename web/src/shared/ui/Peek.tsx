@@ -1,7 +1,26 @@
-import type { ReactNode } from 'react'
-import { IconButton } from './Button'
-import { Glyph } from './IntentIcon'
+import { useRef, type ReactNode } from 'react'
+import { CloseX } from './DialogParts'
 import { Sheet, SheetContent } from './primitives/sheet'
+
+interface Opener {
+  el: HTMLElement | null
+  label: string | null
+  row: string | null
+}
+
+const remember = (): Opener => {
+  const el = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
+  return { el, label: el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? null, row: el?.closest<HTMLElement>('[data-row-id]')?.dataset.rowId ?? null }
+}
+
+const find = ({ el, label, row }: Opener): HTMLElement | null => {
+  if (el?.isConnected) return el
+  const same = [...document.querySelectorAll<HTMLElement>('main button, main a, main [tabindex], header button')].find(
+    (x) => label && (x.getAttribute('aria-label') ?? x.textContent?.trim()) === label,
+  )
+  const inRow = row ? document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(row)}"]`) : null
+  return same ?? inRow ?? document.querySelector<HTMLElement>('main')
+}
 
 export function Peek({
   title,
@@ -20,20 +39,28 @@ export function Peek({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const opener = useRef<Opener>({ el: null, label: null, row: null })
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" title={title}>
+      <SheetContent
+        side="right"
+        title={title}
+        onOpenAutoFocus={() => {
+          opener.current = remember()
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault()
+          const back = opener.current
+          requestAnimationFrame(() => find(back)?.focus({ preventScroll: true }))
+        }}
+      >
         <div className="tf-sheet__header">
           <span className="tf-sheet__eyebrow">{eyebrow}</span>
           <h3 className="tf-sheet__title" aria-hidden>
             {title}
           </h3>
           {sub ? <span className="tf-sheet__sub">{sub}</span> : null}
-          <IconButton className="tf-sheet__close" size="icon" label="Close" onClick={() => onOpenChange(false)}>
-            <Glyph>
-              <path d="m4 4 8 8M12 4l-8 8" />
-            </Glyph>
-          </IconButton>
+          <CloseX className="tf-sheet__close" onClick={() => onOpenChange(false)} />
         </div>
         <div className="tf-sheet__body">{children}</div>
         {actions ? <div className="tf-sheet__footer">{actions}</div> : null}

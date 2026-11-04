@@ -9,15 +9,13 @@ import { List, ListItem } from '@/shared/ui/List'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { DataTable } from '@/shared/ui/DataTable'
 import { FocusHead, FocusKpis } from '@/features/insight/reports/FocusKpis'
-import { DayPicker } from './DayPicker'
 import { ReceivedOrders } from './ReceivedOrders'
 import { curStageOf } from '@/domain/assignment/sla'
 import { useOrders, type EditedOrder } from '@/domain/orders/orders'
 import { receivedDays, receivedOn } from '@/domain/orders/received'
 import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
-import { fmtDate, iso, parseIso } from '@/shared/lib/format'
-import { now } from '@/shared/lib/clock'
+import { fmtDate, parseIso } from '@/shared/lib/format'
 import { receivedCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -25,19 +23,19 @@ import { useClients } from '@/domain/company/clients'
 import { intakeByClient } from './intake'
 import { totalCents, totalLabel } from '@/domain/orders/orderFee'
 import { Note } from '@/shared/ui/Layout'
+import { Chip } from '@/shared/ui/Chip'
 
 const val = (n: number) => (n ? <b className="font-mono tabular-nums">{n}</b> : <span className="text-muted-foreground">—</span>)
 
 const FOCI = ['all', 'done', 'wip', 'clients']
 
-export function Received({ initialFocus }: { initialFocus?: string | undefined } = {}) {
+export function Received({ day, initialFocus }: { day: string; initialFocus?: string | undefined }) {
   const books = useClients()
   const stageName = useStageName()
   const navigate = useGo()
   const { can } = useSession()
   const pricing = can('pricing')
   const orders = useOrders()
-  const [day, setDay] = useState(() => iso(now()))
   const [focus, setFocus] = useState(initialFocus && FOCI.includes(initialFocus) ? initialFocus : 'all')
 
   const os = receivedOn(orders, day)
@@ -55,8 +53,6 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
 
   return (
     <>
-      <DayPicker value={day} days={receivedDays(orders)} onChange={setDay} />
-
       <FocusKpis
         focus={focus}
         onFocus={setFocus}
@@ -105,9 +101,9 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
             min={pricing ? 760 : 630}
             cols={[
               { l: 'Client', w: 190, f: 0 },
-              { l: 'Orders', w: 120, f: 0 },
+              { l: 'Orders', w: 120, f: 0, num: true },
               { l: 'Share of intake' },
-              ...(pricing ? [{ l: 'Value', w: 130, f: 0 }] : []),
+              ...(pricing ? [{ l: 'Value', w: 130, f: 0, num: true }] : []),
               { l: 'Terms', w: 140, f: 0 },
             ]}
             rows={intakeByClient(os, books).map((x) => ({
@@ -345,7 +341,9 @@ export function Received({ initialFocus }: { initialFocus?: string | undefined }
                     padding="5px 0"
                     label={
                       <>
-                        {r.p}{' '}
+                        <Chip kind="n" plain>
+                          <span className="font-mono">{r.p}</span>
+                        </Chip>{' '}
                         <span className="text-13">{PRODUCTS.find((x) => x.id === r.p)?.n}</span>
                       </>
                     }

@@ -145,7 +145,7 @@ export function PersonAccessTab({
         <Note top={12}>
           Disabling keeps every rating and every hour they worked. Removing a person from the staff
           form takes the record away, so disable them unless the record should never have existed.
-          {onEdit ? null : ' Changing this record needs the “people” capability.'}
+          {onEdit ? null : ' Changing this record needs permission to manage staff.'}
         </Note>
       </Card>
       )}

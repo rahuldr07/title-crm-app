@@ -18,7 +18,7 @@ export function RequireCap({ cap, children }: { cap: string; children: ReactNode
       <Refusal
         cap={cap}
         what="open this screen"
-        who={`The ${roleName(me.r)} role does not have it. A company admin can change your role if you should be able to see it.`}
+        who={`The ${roleName(me.r)} role does not include it. Ask a company admin for access if you need it.`}
         back={
           <Btn size="sm" variant="outline" onClick={() => navigate({ to: `/${home}` })}>
             Back to where you were

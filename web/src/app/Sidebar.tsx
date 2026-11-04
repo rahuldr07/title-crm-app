@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -39,6 +40,11 @@ export function Sidebar({
   const navigate = useGo()
 
   const groups = visibleNav(me)
+  const nav = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' })
+  }, [current, drawer.open])
 
   const go = (route: string) => {
     setNavOpen(false)
@@ -118,7 +124,7 @@ export function Sidebar({
         <Icon name="down" />
       </Press>
 
-      <nav className="tf-sidebar__nav" aria-label="Main navigation">
+      <nav ref={nav} className="tf-sidebar__nav" aria-label="Main navigation">
         {groups.map((g) => (
           <div key={g.l}>
             <div className="tf-sidebar__group">{g.l}</div>

@@ -29,10 +29,13 @@ export function OrderNotesTab({ note, notes, onNote, onPost, locked }: Props) {
           value={note}
           disabled={!!locked}
           onChange={(e) => onNote(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && note.trim() && !locked) onPost()
+          }}
         />
         {locked ? <Note top={8}>{locked}</Note> : null}
         <div className="mt-2.5">
-          <Btn size="sm" {...blockedBy(locked)} onClick={onPost}>
+          <Btn size="sm" {...blockedBy(locked, !note.trim() && 'Type the note first.')} onClick={onPost}>
             Add note
           </Btn>
         </div>

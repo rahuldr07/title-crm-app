@@ -8,7 +8,21 @@ import { Inline, Note } from '@/shared/ui/Layout'
 
 const AMOUNTS = ['Gross', 'PF', 'PT', 'ESI', 'TDS', 'Loans', 'Reimb.', 'Net pay']
 
-const dash = (n: number, text: string) => ({ v: n ? text : '—', mono: true, tone: n ? undefined : ('gr' as const), sort: n })
+const R = 'font-mono'
+
+const num = (n: number, text: string, sub?: string | null, tone?: string) => ({
+  raw: (
+    <div className={R}>
+      <div className={tone}>{text}</div>
+      {sub ? <div className="tf-cell-sub">{sub}</div> : null}
+    </div>
+  ),
+  sort: n,
+})
+
+const dash = (n: number, text: string) => num(n, n ? text : '—')
+
+const foot = (text: string, tone?: string) => <div className={`${R} ${tone ?? ''}`}>{text}</div>
 
 export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPayslip: (id: string) => void }) {
   const stageName = useStageName()
@@ -21,8 +35,8 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
         cols={[
           { l: 'Name', w: 150, f: 1.6 },
           { l: 'Department', w: 90, f: 1.2 },
-          { l: 'LOP', w: 40, f: 0 },
-          ...AMOUNTS.map((l) => ({ l, w: 64 })),
+          { l: 'LOP', w: 40, f: 0, num: true },
+          ...AMOUNTS.map((l) => ({ l, w: 64, num: true, ...(l === 'Net pay' ? { pin: 'end' as const } : {}) })),
         ]}
         rows={totals.list.map((x) => {
           const loans = x.loanDeds.reduce((a, d) => a + d.amount, 0)
@@ -41,35 +55,30 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
                 sort: x.p.n,
               },
               { v: stageName(x.p.dep[0] ?? '—'), tone: 'gr', small: true },
-              { v: x.lopDays || '—', mono: true, tone: x.lopDays ? 'warn' : 'gr', sort: x.lopDays },
-              {
-                v: inr(x.gross),
-                mono: true,
-                sort: x.gross,
-                s: x.lopDays ? `−${inr(x.lopAmt)}` : null,
-              },
-              { v: inr(x.epf), mono: true, sort: x.epf },
-              { v: inr(x.pt), mono: true, sort: x.pt },
+              num(x.lopDays, x.lopDays ? String(x.lopDays) : '—', null, x.lopDays ? 'text-warning-strong' : undefined),
+              num(x.gross, inr(x.gross), x.lopDays ? `−${inr(x.lopAmt)}` : null),
+              num(x.epf, inr(x.epf)),
+              num(x.pt, inr(x.pt)),
               dash(x.esi, inr(x.esi)),
               dash(x.tds, inr(x.tds)),
               dash(loans, inr(loans)),
               dash(x.claims, `+${inr(x.claims)}`),
-              { v: inr(x.net), mono: true, tone: 'ok', sort: x.net },
+              num(x.net, inr(x.net), null, 'text-success-strong'),
             ],
           }
         })}
         footer={[
           'Total',
           null,
-          totals.list.reduce((a, x) => a + x.lopDays, 0),
-          inr(totals.gross),
-          inr(totals.pf),
-          inr(totals.pt),
-          inr(totals.esi),
-          inr(totals.tds),
-          inr(totals.loans),
-          `+${inr(totals.claims)}`,
-          <span className="text-success-strong">{inr(totals.net)}</span>,
+          foot(String(totals.list.reduce((a, x) => a + x.lopDays, 0))),
+          foot(inr(totals.gross)),
+          foot(inr(totals.pf)),
+          foot(inr(totals.pt)),
+          foot(inr(totals.esi)),
+          foot(inr(totals.tds)),
+          foot(inr(totals.loans)),
+          foot(`+${inr(totals.claims)}`),
+          foot(inr(totals.net), 'text-success-strong'),
         ]}
         emptyText="Nobody has a salary on record, so there is no one to pay this month. Set a CTC on someone’s staff record and they appear in the register from the next run."
       />

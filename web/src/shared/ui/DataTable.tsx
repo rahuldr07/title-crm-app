@@ -1,56 +1,25 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import {
-  columnFilteringFeature,
-  columnVisibilityFeature,
-  createFilteredRowModel,
-  createPaginatedRowModel,
-  createSortedRowModel,
-  globalFilteringFeature,
-  rowPaginationFeature,
-  rowSortingFeature,
-  tableFeatures,
-  useTable,
-  type SortingState,
-  type Updater,
-} from '@tanstack/react-table'
-import type { ChipKind } from '@/data/types'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTable, type SortingState } from '@tanstack/react-table'
 import { cn } from '@/shared/lib/cn'
-import { toneText } from './style'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
-import { Chip, cellChips } from './Chip'
-import { Empty } from './Banner'
-import { Btn } from './Button'
+import { cellChips } from './Chip'
 import { Pager } from './Pager'
 import { QuickViews } from './QuickViews'
 import { pressable } from './pressable'
-import { SkeletonText } from './Skeleton'
+import { EmptyRow, SkeletonRows, cellBody, type Cell } from './TableCells'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { filterSummary } from '@/shared/lib/filterSummary'
-import { resetWidths, setShown, useTablePrefs, type Density } from './tablePrefs'
-import { cellText, featuresOf, leadClass, type TableFeatures } from '@/shared/lib/tableGrid'
+import { resetWidths, setShown, useTablePrefs } from './tablePrefs'
+import { cellText, clampPage, featuresOf, leadClass } from '@/shared/lib/tableGrid'
 import { useRowPick } from './useRowPick'
 import { BulkBar, TickAll, TickRow } from './BulkBar'
 import { HeadCell, useColumnWidths } from './TableHead'
-
-interface Col {
-  l: string
-  w?: number
-  f?: number
-  sort?: boolean
-  hide?: boolean
-}
-
-interface Cell {
-  v?: ReactNode
-  mono?: boolean
-  s?: ReactNode
-  bad?: boolean
-  chip?: ChipKind
-  raw?: ReactNode
-  sort?: string | number | undefined
-  tone?: 'ok' | 'warn' | 'bad' | 'gr' | undefined
-  small?: boolean
-}
+import { HIDE_BELOW, MoreRight, TableCards } from './TableCards'
+import { useMoreRight } from '@/shared/hooks/useMoreRight'
+import { useStickToPage } from '@/shared/hooks/useStickToPage'
+import { colId, resolve, stock, textOf, type DataTableProps } from './tableModel'
+import { RowActions } from './RowActions'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 
 export interface DataRow {
   id: string
@@ -61,77 +30,6 @@ export interface DataRow {
   search?: string
   className?: string | undefined
 }
-
-interface TablePill {
-  key: string
-  label: string
-  count?: number
-  urgent?: boolean
-}
-
-export interface DataTableProps {
-  cols: Col[]
-  rows: DataRow[]
-  pills?: TablePill[]
-  activePill?: string
-  onPill?: (key: string) => void
-  pipeline?: ReactNode
-  facets?: ReactNode
-  parts?: string[]
-  onClear?: (() => void) | undefined
-  search?: string
-  query?: string
-  onQuery?: (q: string) => void
-  noun?: string
-  total?: number
-  min?: number
-  emptyText: string
-  emptyAction?: ReactNode
-  numbered?: boolean
-  loading?: boolean
-  frame?: boolean
-  density?: Density
-  below?: ReactNode
-  footer?: ReactNode[]
-  paged?: boolean
-  features?: Partial<TableFeatures>
-}
-
-const stock = tableFeatures({
-  columnFilteringFeature,
-  globalFilteringFeature,
-  filteredRowModel: createFilteredRowModel(),
-  rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
-  rowPaginationFeature,
-  paginatedRowModel: createPaginatedRowModel(),
-  columnVisibilityFeature,
-})
-
-const texts = new WeakMap<DataRow, string>()
-
-const textOf = (r: DataRow): string => {
-  let t = texts.get(r)
-  if (t === undefined) {
-    t = [...r.c.flatMap((c) => [c.v, c.s]), r.search]
-      .filter((x) => typeof x === 'string' || typeof x === 'number')
-      .join(' ')
-      .toLowerCase()
-    texts.set(r, t)
-  }
-  return t
-}
-
-const resolve = <T,>(u: Updater<T>, prev: T): T => (typeof u === 'function' ? (u as (p: T) => T)(prev) : u)
-
-const colId = (c: Col, i: number) => c.l || `#${i}`
-
-const cellBody = (x: Cell) => (
-  <>
-    {x.raw ? x.raw : x.chip ? <Chip kind={x.chip}>{x.v}</Chip> : <div className={cn(x.mono && 'font-mono tabular-nums', x.small && 'text-13', x.tone && toneText[x.tone]) || undefined}>{x.v}</div>}
-    {x.s ? <div className={cn('tf-cell-sub', x.bad && 'text-destructive-strong')}>{x.s}</div> : null}
-  </>
-)
 
 export function DataTable({
   cols,
@@ -159,7 +57,14 @@ export function DataTable({
   footer,
   paged = true,
   features,
+  fill,
+  mobile,
+  more,
+  page: givenPage,
+  onPage,
 }: DataTableProps) {
+  const phone = useMediaQuery('(max-width: 639px)')
+  const cards = mobile === 'cards' && phone
   const [innerPill, setInnerPill] = useState('all')
   const [innerQuery, setInnerQuery] = useState('')
   const query = given ?? innerQuery
@@ -209,7 +114,18 @@ export function DataTable({
   const pageKey = `${size}\n${query}\n${JSON.stringify(sorting)}\n${byPill.map((r) => r.id).join(' ')}`
   const [page, setPage] = useState({ key: pageKey, index: 0 })
   if (page.key !== pageKey) setPage({ key: pageKey, index: 0 })
-  const pageIndex = page.key === pageKey ? page.index : 0
+  const q = query.trim().toLowerCase()
+  const count = q ? byPill.filter((r) => textOf(r).includes(q)).length : byPill.length
+  const pageIndex = clampPage(givenPage ?? (page.key === pageKey ? page.index : 0), count, size)
+  const keyed = useRef(pageKey)
+  useEffect(() => {
+    if (keyed.current === pageKey) return
+    keyed.current = pageKey
+    if (givenPage) onPage?.(0)
+  }, [pageKey, givenPage, onPage])
+  useEffect(() => {
+    if (count && !loading && givenPage !== undefined && givenPage !== pageIndex && keyed.current === pageKey) onPage?.(pageIndex)
+  }, [count, loading, givenPage, pageIndex, pageKey, onPage])
   const pagination = { pageIndex, pageSize: size }
 
   const table = useTable({
@@ -219,16 +135,22 @@ export function DataTable({
     getRowId: (r) => r.id,
     state: { sorting, globalFilter: query, pagination, columnVisibility },
     onSortingChange: (u) => setSorting(resolve(u, sorting)),
-    onPaginationChange: (u) => setPage({ key: pageKey, index: resolve(u, pagination).pageIndex }),
+    onPaginationChange: (u) => (onPage ?? ((index) => setPage({ key: pageKey, index })))(resolve(u, pagination).pageIndex),
     onColumnVisibilityChange: (u) => setShown(prefsKey, resolve(u, columnVisibility)),
     globalFilterFn: (row, _id, q: string) => textOf(row.original).includes(q.trim().toLowerCase()),
     autoResetPageIndex: false,
     enableMultiSort: false,
   })
 
+  const turned = useRef(`${pageIndex}:${size}`)
   useEffect(() => {
-    box.current?.scrollTo?.({ top: 0 })
-  }, [pageIndex])
+    const el = box.current
+    if (!el || turned.current === `${pageIndex}:${size}`) return
+    turned.current = `${pageIndex}:${size}`
+    el.scrollTo?.({ top: 0 })
+    const top = el.getBoundingClientRect().top
+    if (top < parseFloat(getComputedStyle(el).scrollMarginTop || '0') || top > window.innerHeight) el.scrollIntoView?.({ block: 'start' })
+  }, [pageIndex, size])
 
   const shownCols = table.getVisibleLeafColumns().map((c) => ({ c, i: columns.findIndex((x) => x.id === c.id) }))
   const lead = (numbered ? 1 : 0) + (on.select ? 1 : 0)
@@ -267,13 +189,20 @@ export function DataTable({
   const said = [...(label && active !== 'all' ? [label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
 
   const span = shownCols.length + lead
-  const grid = (
-    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap max-h-[70vh] overflow-auto', !frame && 'tf-table-wrap--bare')}>
+  const colClass = (i: number) => cn(cols[i]?.hideBelow && HIDE_BELOW[cols[i].hideBelow], cols[i]?.pin && 'tf-cell-pin', cols[i]?.num && 'tf-num') || undefined
+  const squeeze = phone && cols.some((c) => c.hideBelow)
+  const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
+  const pageSticky = useStickToPage(box, fill, `${cards}${span}${pageRows.length}`)
+  const grid = cards ? (
+    <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, c: shownCols.map(({ i }) => r.original.c[i] ?? {}) }))} noun={noun} emptyText={emptyText} empty={emptyAction} />
+  ) : (
+    <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
+    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap', fill ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
       <table
         className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(numbered, on.select), compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
         aria-label={noun}
         aria-busy={loading || undefined}
-        style={fixed ? { tableLayout: 'fixed', width: tableWidth, minWidth: '100%' } : { minWidth: min }}
+        style={fixed ? { tableLayout: 'fixed', width: tableWidth, minWidth: '100%' } : { minWidth: squeeze ? '100%' : min }}
       >
         <thead>
           <tr>
@@ -287,6 +216,7 @@ export function DataTable({
               return (
                 <HeadCell
                   key={c.id}
+                  className={colClass(i)}
                   label={label}
                   name={label || `Column ${n + 1}`}
                   width={widths[c.id]}
@@ -307,23 +237,14 @@ export function DataTable({
         </thead>
         <tbody>
           {loading ? (
-            Array.from({ length: 6 }, (_, r) => (
-              <tr key={r} className="tf-skeleton-row">
-                {on.select ? <td /> : null}
-                {numbered ? <td /> : null}
-                {shownCols.map(({ c }, n) => (
-                  <td key={c.id}>
-                    <SkeletonText className={n === 0 ? 'w-3/5' : 'w-2/5'} />
-                  </td>
-                ))}
-              </tr>
-            ))
+            <SkeletonRows lead={lead} ids={shownCols.map(({ c }) => c.id)} />
           ) : pageRows.length ? (
             pageRows.map((row, ri) => {
               const r = row.original
               return (
                 <tr
                   key={r.id}
+                  data-row-id={r.id}
                   className={cn(r.onClick && 'is-click', ri === at && 'is-focus', r.className)}
                   {...(r.onClick ? { ...pressable(r.onClick), 'aria-label': r.label } : {})}
                   role="row"
@@ -336,7 +257,7 @@ export function DataTable({
                     </td>
                   ) : null}
                   {shownCols.map(({ c, i }) => (
-                    <td className={cellChips} key={c.id}>
+                    <td className={cn(cellChips, colClass(i))} key={c.id}>
                       {cellBody(r.c[i] ?? {})}
                     </td>
                   ))}
@@ -344,22 +265,7 @@ export function DataTable({
               )
             })
           ) : (
-            <tr>
-              <td colSpan={span} style={{ position: 'static' }}>
-                <Empty
-                  action={
-                    emptyAction ??
-                    (filtered ? (
-                      <Btn size="sm" variant="outline" onClick={clear}>
-                        Clear filters
-                      </Btn>
-                    ) : undefined)
-                  }
-                >
-                  {emptyText}
-                </Empty>
-              </td>
-            </tr>
+            <EmptyRow span={span} text={emptyText} action={emptyAction} onClear={filtered ? clear : undefined} />
           )}
         </tbody>
         {footer && pageRows.length > 0 && !loading ? (
@@ -368,7 +274,7 @@ export function DataTable({
               {on.select ? <td /> : null}
               {numbered ? <td /> : null}
               {shownCols.map(({ c, i }, n) => (
-                <td className={cn(n > 0 && 'font-mono')} key={c.id}>
+                <td className={cn(n > 0 && 'font-mono', colClass(i))} key={c.id}>
                   {footer[i]}
                 </td>
               ))}
@@ -386,20 +292,20 @@ export function DataTable({
         ) : null}
       </table>
     </div>
+    {moreRight ? <MoreRight box={box} /> : null}
+    </div>
   )
 
-  return (
+  const body = (
     <>
       {hasBar ? (
         <FilterBar
           pipeline={pipeline}
           search={search ? { label: search, value: query, onChange: setQuery } : undefined}
-          facets={
-            <>
-              {pills ? <QuickViews views={pills} active={active} onPick={setActive} /> : null}
-              {facets}
-            </>
-          }
+          views={pills ? <QuickViews views={pills} active={active} onPick={setActive} /> : null}
+          facets={facets}
+          compact={fill}
+          more={more?.length ? <RowActions name={noun} actions={more} /> : null}
           summary={filterSummary(matched, den, noun, said)}
           onClear={filtered ? clear : undefined}
           view={
@@ -420,4 +326,5 @@ export function DataTable({
       {live.size > 0 ? <BulkBar count={live.size} noun={noun} onCopy={copy} onClear={() => setPicked(new Set())} /> : null}
     </>
   )
+  return fill ? <div className="tf-fill">{body}</div> : body
 }

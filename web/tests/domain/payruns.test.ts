@@ -116,7 +116,7 @@ describe('overtime', () => {
 
 describe('moving a pay run on', () => {
   it('refuses someone without “pricing”', () => {
-    expect(setRunState({ id: 'sk', r: 'lead', n: 'Ashok S' }, DRAFT, 'locked')).toMatch(/“pricing”/)
+    expect(setRunState({ id: 'sk', r: 'lead', n: 'Ashok S' }, DRAFT, 'locked')).toMatch(/needs permission to see pricing and invoices/)
     expect(runOf(DRAFT)?.state).toBe('draft')
   })
 })

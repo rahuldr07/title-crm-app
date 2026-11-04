@@ -14,6 +14,8 @@ import { exportEverything } from '@/features/configure/company/exportAll'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
+import { US_STATES } from '@/data/catalog'
+import { useGo } from '@/shared/hooks/useGo'
 
 const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 
@@ -28,6 +30,7 @@ export function CompanyTab({ plan }: { plan: string }) {
   const over = seats ? active - seats : 0
   const { toast } = useUi()
   const ask = useConfirm()
+  const navigate = useGo()
   const fmt = profile.dateFormat
   const { can } = useSession()
   const pricing = can('pricing')
@@ -41,7 +44,7 @@ export function CompanyTab({ plan }: { plan: string }) {
       rec: `${files.length} files`,
       text: pricing
         ? `Orders and clients with their fees, staff, ${files.some((f) => f.name.startsWith('invoices-')) ? 'invoices ' : ''}and county coverage, one CSV each.`
-        : 'Orders, clients, staff and county coverage, one CSV each, without fees: they need the “pricing” capability.',
+        : 'Orders, clients, staff and county coverage, one CSV each, without fees: those need permission to see pricing.',
     })
     return files
   }
@@ -76,12 +79,12 @@ export function CompanyTab({ plan }: { plan: string }) {
             />
           </Field>
           <Field label="Home state">
-            <Input
+            <Select
               field
               id="co-s"
-              defaultValue={profile.state}
-              key={`s-${profile.state}`}
-              onBlur={(e) => refuse(setProfile(me, 'state', e.target.value))}
+              value={profile.state}
+              onChange={(v) => refuse(setProfile(me, 'state', v))}
+              options={Object.entries(US_STATES).map(([k, v]) => [k, `${k} — ${v}`] as const)}
             />
           </Field>
           <Field label="Operating timezone" hint="Where your team sits. Client deadlines are set under Turnaround & SLA.">
@@ -116,7 +119,10 @@ export function CompanyTab({ plan }: { plan: string }) {
             <ReadOnly>{plan || 'Not on the server yet'}</ReadOnly>
             {over > 0 ? (
               <div className="tf-error">
-                {active} active people on a {seats}-seat plan — {over} over.
+                {active} active people on a {seats}-seat plan, {over} over.{' '}
+                <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>
+                  Review active staff
+                </Btn>
               </div>
             ) : null}
           </Field>
@@ -132,7 +138,7 @@ export function CompanyTab({ plan }: { plan: string }) {
             detail={
               pricing
                 ? 'One CSV each for orders and clients with their fees, staff and county coverage, plus invoices while they are kept on this device. Documents and quality history are not included.'
-                : 'One CSV each for orders, clients, staff and county coverage. Fees and invoices are left out: they need the “pricing” capability.'
+                : 'One CSV each for orders, clients, staff and county coverage. Fees and invoices are left out: those need permission to see pricing.'
             }
             right={
               <Btn variant="outline" size="sm" onClick={runExport}>

@@ -1,6 +1,7 @@
 import type { QcEntry } from '@/data/quality'
 import type { Person } from '@/data/types'
 import { STAFF_CAPABILITY } from '@/domain/auth/permissions'
+import { ASK_ADMIN, capWords } from '@/domain/auth/capWords'
 
 export type CheckKind = 'all' | 'defect' | 'clean' | 'gave'
 
@@ -12,6 +13,8 @@ export const CHECK_TITLE: Record<CheckKind, string> = {
 }
 
 export const maskAadhaar = (a: string) => (a ? `XXXX XXXX ${a.replace(/\s/g, '').slice(-4)}` : '')
+
+export const maskTail = (v: string | undefined) => (v ? `•••• ${v.replace(/\s/g, '').slice(-4)}` : '')
 
 export const checksOf = (kind: CheckKind, rated: QcEntry[], given: QcEntry[]): QcEntry[] =>
   kind === 'gave'
@@ -40,12 +43,11 @@ export const personAccess = (
   edit: can(STAFF_CAPABILITY),
 })
 
-const withheld = (what: string) =>
-  `${what} need the “${STAFF_CAPABILITY}” capability. Ask a company admin if you should be able to see them.`
+const withheld = (what: string) => `${what} are shown only to people with permission to ${capWords(STAFF_CAPABILITY)}. ${ASK_ADMIN}`
 
 export const STATUTORY_WITHHELD = withheld('Statutory identifiers and bank details')
 export const CONTACT_WITHHELD = withheld('Home address and emergency contact')
-export const PERFORMANCE_WITHHELD = `Quality scores, defects and stage timings are a personal record, shown to the person themselves and to whoever holds “${STAFF_CAPABILITY}” or “${WORK_MANAGER}” — the ones who manage people or give out the work. Ask a company admin if you should be able to see them.`
+export const PERFORMANCE_WITHHELD = `Quality scores, defects and stage timings are a personal record, shown to the person themselves and to people with permission to ${capWords(STAFF_CAPABILITY)} or to ${capWords(WORK_MANAGER)}. ${ASK_ADMIN}`
 
 export const contactRows = (
   person: Pick<Person, 'mob' | 'e' | 'addr'>,

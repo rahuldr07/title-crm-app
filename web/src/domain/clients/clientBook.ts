@@ -5,6 +5,7 @@ import { companyStore, type CompanyState, type StatusRow } from '@/domain/compan
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireProduct, WireRate, WireStatus } from './clients.api'
 import { productFrom } from './clients.map'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export interface BookCaps {
   viewClients: boolean
@@ -92,7 +93,7 @@ export function useProducts(): Product[] {
 }
 
 const DENIED = (doing: string, capability: string) =>
-  `${doing} needs the “${capability}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+  deniedByServer(doing, capability)
 
 const NEEDS: Record<keyof BookCaps, BookSlice[]> = {
   viewClients: [],

@@ -1,6 +1,6 @@
 import { useStageName } from '@/domain/company/naming'
-import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
+import { monthParam } from '@/shared/lib/searchParams'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -12,7 +12,7 @@ import { ATT } from '@/data/hrms'
 import { useTimeRules } from '@/domain/attendance/timeRules'
 import { LATEST_PAY_MONTH } from '@/domain/payroll/payruns'
 import { AVAIL } from '@/data/people'
-import { hm, ist, worked } from '@/domain/attendance/workingDay'
+import { clockNow, hm, ist, mins, shiftOf, worked } from '@/domain/attendance/workingDay'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { fmtDate, labelOf } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
@@ -29,9 +29,9 @@ import { LateTab } from './tabs/LateTab'
 import { PatternsTab } from './tabs/PatternsTab'
 import { HowTab } from './tabs/HowTab'
 
-type Tab = 'Today' | 'Roster' | 'This month' | 'Late logins' | 'Patterns' | 'How it works'
+type Tab = 'Today' | 'Roster' | 'By month' | 'Late logins' | 'Patterns' | 'How it works'
 
-const TABS: Tab[] = ['Today', 'Roster', 'This month', 'Late logins', 'Patterns', 'How it works']
+const TABS: Tab[] = ['Today', 'Roster', 'By month', 'Late logins', 'Patterns', 'How it works']
 const isTab = (t?: string): t is Tab => !!t && (TABS as string[]).includes(t)
 function Attendance() {
   const everyone = useStaff()
@@ -40,11 +40,13 @@ function Attendance() {
   const { toast } = useUi()
   const clock = useTimeclock()
 
-  const { tab: tabParam } = useSearch({ from: '/attend' })
-  const tab: Tab = isTab(tabParam) ? tabParam : 'Today'
+  const search = useSearch({ from: '/attend' })
+  const tab: Tab = isTab(search.tab) ? search.tab : 'Today'
   const setTab = (t: Tab) => navigate({ to: '/attend', search: t === 'Today' ? {} : { tab: t }, replace: true })
-  const [month, setMonth] = useState(LATEST_PAY_MONTH)
-  const [lateFilter, setLateFilter] = useState('all')
+  const month = monthParam(search.m, Object.keys(ATT)) ?? LATEST_PAY_MONTH
+  const lateFilter = search.late ?? 'all'
+  const setMonth = (m: string) => navigate({ to: '/attend', search: { ...search, m: m === LATEST_PAY_MONTH ? undefined : m }, replace: true })
+  const setLateFilter = (f: string) => navigate({ to: '/attend', search: { ...search, late: f === 'all' ? undefined : f }, replace: true })
 
   const list = everyone.filter((p) => p.dep.length && p.active !== false)
   const roll = ATT[month] ?? {}
@@ -64,7 +66,7 @@ function Attendance() {
   const tabs: [Tab, number | null][] = [
     ['Today', clock.waiting || null],
     ['Roster', null],
-    ['This month', null],
+    ['By month', null],
     ['Late logins', openLate.length || null],
     ['Patterns', null],
     ['How it works', null],
@@ -73,7 +75,7 @@ function Attendance() {
   const sub =
     tab === 'Today'
       ? `${fmtDate(today)} · ${inNow} of ${list.length} working right now`
-      : tab === 'This month'
+      : tab === 'By month'
         ? `${month} · ${list.length} people`
         : tab === 'Roster'
           ? 'The next seven days, with holidays, leave and swaps already in it'
@@ -81,7 +83,7 @@ function Attendance() {
             ? `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late`
             : tab === 'Patterns'
               ? 'Absence worth a conversation, rather than absence in total'
-              : 'Where a punch counts as on site, and what a face check can and cannot do'
+              : 'Where a punch counts as on site'
 
   const exportMonth = () => {
     const out = downloadCSV(csvName(`attendance-${month.replace(' ', '-')}`), [
@@ -117,6 +119,8 @@ function Attendance() {
     if (m && m.in && !m.out) return [`In — since ${ist(m.in)}`, 'v']
     if (m && m.out) return [`Done — ${hm(worked(m))}`, 'b']
     if (p.avail !== 'ok') return [labelOf(AVAIL, p.avail)[0], 'n']
+    const from = shiftOf(p).from
+    if (mins(clockNow()) < mins(from) + lateGraceMins) return [`Shift starts ${ist(from)}`, 'n']
     return ['Not marked', 'n']
   }
 
@@ -126,7 +130,7 @@ function Attendance() {
         title="Attendance and time"
         sub={sub}
         actions={
-          tab === 'This month' ? (
+          tab === 'By month' ? (
             <Btn variant="outline" onClick={exportMonth}>
               Export
             </Btn>
@@ -152,7 +156,7 @@ function Attendance() {
 
         {tab === 'Roster' ? <RosterTab list={list} today={today} /> : null}
 
-        {tab === 'This month' ? (
+        {tab === 'By month' ? (
           <MonthTab list={list} month={month} onMonth={setMonth} openPerson={openPerson} />
         ) : null}
 

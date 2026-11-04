@@ -62,10 +62,10 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                 size="sm"
                 onClick={() => notBuilt('Upload', 'somewhere to put the file')}
               >
-                Upload
+                Upload file
               </Btn>
               <Btn size="sm" {...blockedBy(locked)} onClick={() => refuse(addDoc(me, orderId))}>
-                ＋ Add
+                ＋ Add record by hand
               </Btn>
             </>
           }
@@ -143,7 +143,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                   extraction(d),
                 ],
           }))}
-          emptyText="No documents are in the package yet. Add one with ＋ Add as you read it off the county index."
+          emptyText="No documents are in the package yet. Add one with ＋ Add record by hand as you read it off the county index."
         />
       </Card>
       {locked ? <Note top={12}>{locked}</Note> : null}

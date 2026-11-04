@@ -182,7 +182,7 @@ describe('refusals', () => {
   const book = { server: true, caps: { ...NO_ATTENDANCE_CAPS, punch: true }, unread: [], noRecord: false }
 
   it('names the capability the server has not given', () => {
-    expect(attendanceRefusal(book, 'Changing the roster', 'manage')).toMatch(/attendance\.manage/)
+    expect(attendanceRefusal(book, 'Changing the roster', 'manage')).toMatch(/manage attendance/)
     expect(attendanceRefusal(book, 'Punching', 'punch')).toBeNull()
   })
 

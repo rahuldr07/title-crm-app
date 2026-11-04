@@ -61,15 +61,18 @@ export function DashboardBoard({
       <DataTable
         numbered
         min={975}
+        mobile="cards"
+        paged={rows.length > 25}
+        features={{ menu: false }}
         noun="orders"
         pipeline={<StagePipeline counts={counts} chosen={chosen} onToggle={onToggle} onClear={onClear} />}
         cols={[
-          { l: 'Order', w: 130, f: 0 },
-          { l: 'Product', w: 110, f: 0 },
-          { l: 'Property', f: 1.4 },
-          { l: 'Stage', w: 150, f: 0 },
-          { l: 'Due', w: 190, f: 0 },
-          { l: 'Age in stage', w: 130, f: 0 },
+          { l: 'Order', w: 130, f: 0, card: 'primary' },
+          { l: 'Product', w: 110, f: 0, hideBelow: 'md' },
+          { l: 'Property', f: 1.4, card: 'secondary' },
+          { l: 'Stage', w: 150, f: 0, card: 'secondary' },
+          { l: 'Due', w: 190, f: 0, card: 'secondary' },
+          { l: 'Age in stage', w: 130, f: 0, hideBelow: 'lg' },
         ]}
         rows={rows}
         emptyText={

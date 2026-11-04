@@ -59,10 +59,10 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
               <div
                 key={h.hr}
                 className="flex-1 flex flex-col justify-end h-full gap-1"
-                title={`${fmtHour(h.hr)} — ${pct}% of total capacity used`}
+                title={pct > 100 ? `${fmtHour(h.hr)} — past total capacity; what did not fit waits as exceptions` : `${fmtHour(h.hr)} — ${pct}% of total capacity used`}
               >
                 <span className="font-mono tabular-nums tf-muted text-xs text-center">
-                  {pct}%
+                  {pct > 100 ? '100%+' : `${pct}%`}
                 </span>
                 <span
                   style={{
@@ -86,8 +86,8 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
       </Card>
 
       <Card padded top={18}>
-        <Label>Per person — target against today’s load</Label>
-        {rostered.map((s) => {
+        <Label>Per person — today’s load (carried in + placed today) against target</Label>
+        {[...rostered].sort((a, b) => a.cap - loadOf(loads, a.id) - (b.cap - loadOf(loads, b.id))).map((s) => {
           const added = plan.filter((p) => p.who === s.id).length
           const total = loadOf(loads, s.id)
           const before = total - added
@@ -125,8 +125,8 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
           )
         })}
         <Note size="label" top={10}>
-          The first segment is what they already carried in and the second is what this batch added. Both turn red at
-          target.
+          Most loaded first. The first segment is the work they carried in and the second, “+N”, is what today’s
+          automatic placement added to them. Both turn red at target.
         </Note>
       </Card>
 
@@ -150,8 +150,8 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
             { l: 'Staff', w: 170 },
             { l: 'Departments' },
             { l: 'Target', w: 80, f: 0 },
-            { l: 'Load', w: 80, f: 0 },
-            { l: 'Room', w: 80, f: 0 },
+            { l: 'Load today', w: 100, f: 0 },
+            { l: 'Room left', w: 90, f: 0 },
             { l: 'Status', w: 130, f: 0 },
           ]}
           rows={rostered.map((s) => {

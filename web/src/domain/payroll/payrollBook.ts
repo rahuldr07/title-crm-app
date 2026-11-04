@@ -1,5 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store'
 import type { WireMine, WireRun } from './payroll.api'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export type PayrollSlice = 'runs' | 'mine'
 
@@ -45,7 +46,7 @@ const KEY: Record<keyof PayrollCaps, string> = {
 
 export function payrollRefusal(book: Pick<PayrollBook, 'caps' | 'unread'>, doing: string, needs: keyof PayrollCaps, slice?: PayrollSlice): string | null {
   if (!book.caps[needs]) {
-    return `${doing} needs the “${KEY[needs]}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+    return deniedByServer(doing, KEY[needs])
   }
   if (slice && book.unread.includes(slice)) return `${doing} is off. That part of payroll could not be read from the server, so changes to it are off. Reload to try again.`
   return null

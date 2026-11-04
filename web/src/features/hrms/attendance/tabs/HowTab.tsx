@@ -1,4 +1,3 @@
-import { Assumption } from '@/shared/ui/Banner'
 import { Card, Label } from '@/shared/ui/Card'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { SITES } from '@/data/people'
@@ -28,15 +27,10 @@ export function HowTab() {
         <Note top={10}>A check-in outside every radius is marked away from site, not refused.</Note>
       </Card>
       <Card padded>
-        <Label>Face recognition</Label>
-        <Assumption title="Not built, and not something to fake">
-          A browser can ask where a device is, and that is real above. It cannot tell you{' '}
-          <b>whose face</b> this is without a camera, a model and somewhere to keep a biometric
-          template. Biometrics are also a different legal category from a punch time — under India’s
-          data protection law they need explicit consent, a stated purpose and a retention limit.{' '}
-          <b>This is worth building properly with someone who knows that Act, or buying from a vendor
-          who has.</b> A mock here would suggest a control that does not exist.
-        </Assumption>
+        <Label>Face check</Label>
+        <Note size="body" margin={0}>
+          Face check is not available. A punch records the time and, when the device allows it, the location — not who is holding the device.
+        </Note>
       </Card>
     </div>
   )

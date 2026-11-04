@@ -26,13 +26,23 @@ const found = <T>(
 export const searchScope = (person: Person | undefined) =>
   can(person, CLIENT_CAPABILITY) ? 'pages, orders, people and clients' : 'pages, orders and people'
 
+let recent: PaletteItem[] = []
+
+export const rememberPick = (item: PaletteItem | undefined) => {
+  if (!item || item.key === SHORTCUT_HELP) return
+  recent = [item, ...recent.filter((x) => x.key !== item.key)].slice(0, 5)
+}
+
 export function paletteGroups(person: Person | undefined, query: string): PaletteGroup[] {
   const pages = [
     ...visibleNav(person).flatMap((g) => g.t.map(([label, route]) => ({ key: `/${route}`, label, hint: g.l }))),
     { key: SHORTCUT_HELP, label: 'Keyboard shortcuts', hint: 'Help' },
   ]
   const terms = words(query).split(' ').filter(Boolean)
-  if (!person || !terms.length) return [{ heading: 'Pages', total: pages.length, items: pages }]
+  if (!person || !terms.length) {
+    const seen = recent.filter((r) => !pages.some((p) => p.key === r.key))
+    return [...(seen.length ? [{ heading: 'Recent', total: seen.length, items: seen }] : []), { heading: 'Pages', total: pages.length, items: pages }]
+  }
   const hit = (text: string) => terms.every((t) => text.includes(` ${t}`))
   const may = (k: string) => can(person, k)
   return [

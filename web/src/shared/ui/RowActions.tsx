@@ -1,7 +1,7 @@
-import { Fragment, useId, useRef } from 'react'
+import { Fragment, useId, useRef, type ReactElement, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { IconButton } from './Button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './primitives/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './primitives/dropdown-menu'
 
 export interface RowAction {
   label: string
@@ -41,15 +41,17 @@ function Item({ action, pick }: { action: RowAction; pick: (run: () => void) => 
   )
 }
 
-export function RowActions({ name, actions }: { name: string; actions: RowAction[] }) {
+export function RowActions({ name, actions, trigger, head }: { name: string; actions: RowAction[]; trigger?: ReactElement; head?: ReactNode }) {
   const picked = useRef<(() => void) | null>(null)
   const ordered = [...actions.filter((a) => !a.danger), ...actions.filter((a) => a.danger)]
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton variant="outline" size="sm" label={`Actions for ${name}`}>
-          ⋯
-        </IconButton>
+        {trigger ?? (
+          <IconButton variant="outline" size="sm" label={`Actions for ${name}`}>
+            ⋯
+          </IconButton>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         onCloseAutoFocus={() => {
@@ -58,6 +60,12 @@ export function RowActions({ name, actions }: { name: string; actions: RowAction
           run?.()
         }}
       >
+        {head ? (
+          <>
+            <DropdownMenuLabel>{head}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
         {ordered.map((a, i) => (
           <Fragment key={a.label}>
             {a.danger && i > 0 && !ordered[i - 1]?.danger ? <DropdownMenuSeparator /> : null}

@@ -26,7 +26,7 @@ export function MonthCard({ me, server }: { me: Pick<Person, 'id'>; server: bool
       <Label>Your {LATEST_PAY_MONTH}</Label>
       {(
         [
-          ['Days present', `${att.present} of ${att.working}`],
+          ['Days present', `${att.present} of ${att.working} working days`],
           ['Paid leave taken', att.paidLeave],
           ['Unpaid days', att.lop],
           ['Holidays in the month', att.hol],
@@ -60,7 +60,7 @@ export function LeaveCard({ me, server }: { me: Pick<Person, 'id'>; server: bool
           return (
             <BarGrid key={t.k} cols="110px 1fr 70px" gap={10} padding="6px 0" fontSize="var(--text-sm)">
               <span>
-                <Chip kind={t.c}>{t.n}</Chip>
+                <Chip kind="n">{t.n}</Chip>
               </span>
               <Meter value={b.left} max={Math.max(1, b.earned)} />
               <span className="font-mono tabular-nums text-right">

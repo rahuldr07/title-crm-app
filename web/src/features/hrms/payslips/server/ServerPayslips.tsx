@@ -123,7 +123,7 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
           <DataTable
             noun="payslips"
             min={860}
-            cols={[{ l: 'Name', w: 200, f: 0 }, { l: 'Department', w: 140, f: 0 }, { l: 'Gross', w: 130, f: 0 }, { l: 'Deductions', w: 130, f: 0 }, { l: 'Net', w: 130, f: 0 }, { l: '', sort: false }]}
+            cols={[{ l: 'Name', w: 200, f: 0 }, { l: 'Department', w: 140, f: 0 }, { l: 'Gross', w: 130, f: 0, num: true }, { l: 'Deductions', w: 130, f: 0, num: true }, { l: 'Net', w: 130, f: 0, num: true }, { l: '', sort: false }]}
             rows={rows.map((x) => ({
               id: x.staff_member_id,
               onClick: () => open(x.staff_member_id),
@@ -186,7 +186,7 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
           <DataTable
             noun="payslips"
             min={760}
-            cols={[{ l: 'Month', w: 170, f: 0 }, { l: 'Gross', w: 130, f: 0 }, { l: 'Deductions', w: 130, f: 0 }, { l: 'Net', w: 130, f: 0 }, { l: 'Unpaid', w: 110, f: 0 }, { l: '', sort: false }]}
+            cols={[{ l: 'Month', w: 170, f: 0 }, { l: 'Gross', w: 130, f: 0, num: true }, { l: 'Deductions', w: 130, f: 0, num: true }, { l: 'Net', w: 130, f: 0, num: true }, { l: 'Unpaid', w: 110, f: 0, num: true }, { l: '', sort: false }]}
             rows={rows.map((r) => ({
               id: r.run.month,
               onClick: () => open(r.run.month),

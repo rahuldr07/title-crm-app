@@ -236,7 +236,7 @@ describe('adjustments and refusals', () => {
 
   it('names the capability, the missing staff record and an unread slice', () => {
     const book = { caps: { ...NO_LEAVE_CAPS, request: true, manage: true }, unread: [] as never[], noRecord: false }
-    expect(leaveRefusal(book, 'Approving', 'approve')).toMatch(/leave\.approve/)
+    expect(leaveRefusal(book, 'Approving', 'approve')).toMatch(/approve leave/)
     expect(leaveRefusal({ ...book, noRecord: true }, 'Applying', 'request')).toMatch(/no staff record/)
     expect(leaveRefusal({ ...book, unread: ['policy'] }, 'Changing the policy', 'manage', 'policy')).toMatch(/could not be read/)
     expect(leaveRefusal(book, 'Changing the policy', 'manage', 'policy')).toBeNull()

@@ -1,5 +1,6 @@
 import type { Order } from '@/data/types'
 import { createStore, useStore } from '@/shared/lib/store'
+import { deniedByServer } from '@/domain/auth/capWords'
 
 export interface OrderCaps {
   view: boolean
@@ -61,7 +62,7 @@ export function leaveServerOrders(): void {
 }
 
 const DENIED = (doing: string, capability: string) =>
-  `${doing} needs the “${capability}” capability, and the server has not given it to your account. A company admin can make the change, or give your role that capability.`
+  deniedByServer(doing, capability)
 
 const KEYS: Record<keyof OrderCaps, string> = {
   view: 'orders.view',

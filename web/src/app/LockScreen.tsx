@@ -5,6 +5,7 @@ import { unlock } from '@/domain/auth/auth.api'
 import { Btn } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Controls'
 import { initials } from '@/shared/lib/format'
+import { Icon } from './navIcons'
 import { AppError } from '@/shared/lib/errors'
 import { useGo } from '@/shared/hooks/useGo'
 
@@ -50,9 +51,9 @@ export function LockScreen() {
         }}
       >
         <span className="tf-avatar tf-avatar--brand tf-avatar--lg" aria-hidden="true">
-          {name ? initials(name) : '⚿'}
+          {name ? initials(name) : <Icon name="users" />}
         </span>
-        <h2 id="lk-title">{first ? `Welcome back, ${first}` : 'Welcome back'}</h2>
+        <h1 id="lk-title">{first ? `Welcome back, ${first}` : 'Welcome back'}</h1>
         <p>You were away for a while, so we locked your session. Your work is still here.</p>
         <Input
           label="Password"

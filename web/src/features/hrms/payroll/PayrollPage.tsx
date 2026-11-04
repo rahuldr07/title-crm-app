@@ -33,6 +33,8 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { ServerPayroll } from './server/ServerPayroll'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { useStaffEditor } from '@/shared/editors/useStaffEditor'
+import { focusField } from './fixField'
 
 function Payroll() {
   const navigate = useGo()
@@ -77,6 +79,11 @@ function Payroll() {
           : `Full and final settlement for anyone whose last day falls in ${month}`
 
   const openPerson = (id: string) => navigate({ to: '/staff/$personId', params: { personId: id } })
+  const { editStaff } = useStaffEditor()
+  const fix = (id: string, field: string) => {
+    editStaff(id)
+    focusField(field)
+  }
 
   const openPayslip = (id: string) =>
     navigate({ to: '/payslips/$personId', params: { personId: id }, search: { m: month } })
@@ -179,7 +186,7 @@ function Payroll() {
         sub={sub}
         actions={
           <>
-            <Btn variant="outline" onClick={() => navigate({ to: '/company' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/company', search: { tab: 'Payroll' } })}>
               Settings
             </Btn>
             {tab === 'Register' ? (
@@ -223,7 +230,7 @@ function Payroll() {
             noDoj={noDoj}
             noCtc={noCtc}
             setTab={setTab}
-            openPerson={openPerson}
+            fix={fix}
             openPayslip={openPayslip}
           />
         ) : null}

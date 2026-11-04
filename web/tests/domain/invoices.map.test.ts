@@ -129,7 +129,7 @@ describe('invoiceRefusal', () => {
   const book = { server: true, caps: { view: true, manage: true, record: true, priced: true }, unread: [] as never[] }
   it('needs pricing, then the capability, then a readable register', () => {
     expect(invoiceRefusal({ ...book, caps: { ...book.caps, priced: false } }, 'manage', 'Issuing')).toMatch(/pricing/)
-    expect(invoiceRefusal({ ...book, caps: { ...book.caps, record: false } }, 'record', 'Recording a payment')).toMatch(/payments\.record/)
+    expect(invoiceRefusal({ ...book, caps: { ...book.caps, record: false } }, 'record', 'Recording a payment')).toMatch(/record payments/)
     expect(invoiceRefusal({ ...book, unread: ['invoices'] }, 'manage', 'Issuing')).toMatch(/could not be read/)
     expect(invoiceRefusal(book, 'manage', 'Issuing')).toBeNull()
   })

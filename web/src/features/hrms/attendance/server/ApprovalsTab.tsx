@@ -162,7 +162,7 @@ export function ApprovalsTab() {
       )}
       <Note top={10}>
         A request is decided by the lead of the person’s department, or an admin. Nobody decides their own.
-        {book.caps.corrections || book.caps.overtime || book.caps.swaps ? '' : ' You hold no approval capability, so you see your own requests.'}
+        {book.caps.corrections || book.caps.overtime || book.caps.swaps ? '' : ' You cannot approve requests, so you see your own.'}
       </Note>
     </>
   )

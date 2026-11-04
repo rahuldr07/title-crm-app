@@ -92,7 +92,7 @@ try {
   if (!n) problems.push(`${route} showed no tabs`)
   await admin.locator('main [role="tab"]', { hasText: /^Payroll$/ }).click()
   const payroll = await admin.locator('main').innerText()
-  if (!payroll.includes('“pricing” capability'))
+  if (!payroll.includes('see pricing and invoices'))
     problems.push(`${route} › Payroll did not say it needs “pricing”, so the role edit did not take`)
 } catch (e) {
   problems.push(`run failed :: ${e.message.split('\n')[0]}`)

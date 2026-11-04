@@ -5,6 +5,7 @@ import { Tabs } from '@/shared/ui/Tabs'
 import { useGo } from '@/shared/hooks/useGo'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useLevels } from '@/domain/assignment/levels'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { LiveTab } from '@/features/production/assignment/tabs/LiveTab'
@@ -29,6 +30,7 @@ function Assignment() {
   const setTab = (t: AssignTab) =>
     navigate({ to: '/assign', search: t === 'Live' ? {} : { tab: t }, replace: true })
   const { toast } = useUi()
+  const ask = useConfirm()
   const { me } = useSession()
   const { coverageGaps } = useLevels(me)
   const book = useRules()
@@ -46,7 +48,14 @@ function Assignment() {
         actions={
           <Btn
             variant="outline"
-            onClick={() => {
+            onClick={() =>
+              ask({
+                intent: 'check',
+                title: 'Re-run today’s placement?',
+                body: 'The engine places today’s arrivals again from the start, with the rules as they stand now. The counts on every tab follow the new result.',
+                confirm: 'Re-run placement',
+                cancel: 'Not now',
+                onConfirm: () => {
               book.rerun()
               toast({
                 tone: 'info',
@@ -54,9 +63,11 @@ function Assignment() {
                 rec: 'Re-run',
                 text: `${book.board.run.assigns.filter((a) => a.today).length} placed, ${openExceptions().length} need a person.`,
               })
-            }}
+                },
+              })
+            }
           >
-            Re-run
+            Re-run today’s placement
           </Btn>
         }
       />
