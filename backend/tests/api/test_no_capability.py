@@ -10,6 +10,7 @@ from titlecrm.core.dependencies import Identity, identity
 
 __all__ = ["served", "staff"]
 PARAM = re.compile(r"\{[^}]+\}")
+MEMBER_READS = ["GET /api/permissions/catalogue -> 200"]
 
 
 def test_a_signed_in_person_without_capabilities_gets_nothing_from_any_route(
@@ -32,7 +33,7 @@ def test_a_signed_in_person_without_capabilities_gets_nothing_from_any_route(
             tried += 1
             if 200 <= status < 300:
                 answered.append(f"{label} -> {status}")
-    assert answered == []
+    assert answered == MEMBER_READS
     assert tried > 250
     everything = Identity(tenant, UserActor(PEOPLE[tenant]), frozenset(ALL))
     app.dependency_overrides[identity] = lambda: everything

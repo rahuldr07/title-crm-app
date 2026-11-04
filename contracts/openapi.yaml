@@ -5779,6 +5779,1233 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/catalogue:
+    get:
+      tags:
+      - permissions
+      summary: Catalogue
+      operationId: permissions_catalogue
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+      x-catalogue:
+        permissions:
+        - key: orders.view
+          area: orders
+          label: See orders, stages and history
+          scopes:
+          - own
+          - department
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: orders.work
+          area: orders
+          label: Add notes, documents and findings on the current stage
+          scopes:
+          - own
+          - department
+          - company
+          level: work
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: orders.move
+          area: orders
+          label: Move orders between statuses
+          scopes:
+          - own
+          - department
+          - company
+          level: work
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: orders.edit
+          area: orders
+          label: Change an order's details
+          scopes:
+          - department
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: orders.cancel
+          area: orders
+          label: Cancel orders
+          scopes:
+          - department
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: orders.reopen
+          area: orders
+          label: Reopen sent orders
+          scopes:
+          - department
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: orders.create
+          area: orders
+          label: Take in new orders
+          scopes:
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: orders.backdate
+          area: orders
+          label: Create an order received over a week ago
+          scopes:
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: orders.fees
+          area: orders
+          label: See order fees and price build-ups, and add costs
+          scopes:
+          - department
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: orders.override
+          area: orders
+          label: Lift a soft block on an order, with a reason
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: true
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: orders.export
+          area: orders
+          label: Download the orders list
+          scopes:
+          - own
+          - department
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: quality.view
+          area: quality
+          label: See colleagues' ratings and quality statistics
+          scopes:
+          - department
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: quality.rate
+          area: quality
+          label: Rate stages
+          scopes:
+          - own
+          - department
+          - company
+          level: work
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-04'
+        - key: quality.settings
+          area: quality
+          label: Change how QC is scored
+          scopes:
+          - company
+          level: settings
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: quality.view
+          added_in: '2026-11-04'
+        - key: assign.view
+          area: assignment
+          label: See the assignment board, exceptions and capacity
+          scopes:
+          - department
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: assign.manage
+          area: assignment
+          label: Place and reassign work
+          scopes:
+          - department
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: assign.view
+          added_in: '2026-11-04'
+        - key: assign.settings
+          area: assignment
+          label: Change assignment rules, levels and coverage
+          scopes:
+          - company
+          level: settings
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: assign.view
+          added_in: '2026-11-04'
+        - key: reports.view
+          area: reports
+          label: See the dashboard and reports
+          scopes:
+          - department
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: reports.export
+          area: reports
+          label: Download reports
+          scopes:
+          - department
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: reports.view
+          added_in: '2026-11-04'
+        - key: leads.view
+          area: leads
+          label: See leads, contacts and activity
+          scopes:
+          - own
+          - department
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: leads.manage
+          area: leads
+          label: Create, change, win and lose leads
+          scopes:
+          - own
+          - department
+          - company
+          level: work
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: leads.view
+          added_in: '2026-11-04'
+        - key: leads.value
+          area: leads
+          label: See and set deal values
+          scopes:
+          - own
+          - department
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: leads.view
+          added_in: '2026-11-04'
+        - key: leads.export
+          area: leads
+          label: Download leads
+          scopes:
+          - own
+          - department
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: leads.view
+          added_in: '2026-11-04'
+        - key: clients.view
+          area: clients
+          label: See clients and products
+          scopes:
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: clients.manage
+          area: clients
+          label: Create and change clients, products and prefixes
+          scopes:
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: clients.view
+          added_in: '2026-11-04'
+        - key: clients.rates
+          area: clients
+          label: See client rate cards and look up prices
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: clients.view
+          added_in: '2026-11-04'
+        - key: clients.rates_edit
+          area: clients
+          label: Change client rate cards
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: clients.view
+          added_in: '2026-11-04'
+        - key: invoices.view
+          area: invoices
+          label: See invoices and unbilled orders
+          scopes:
+          - company
+          level: view
+          sensitive: true
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: invoices.payments
+          area: invoices
+          label: Record payments
+          scopes:
+          - company
+          level: work
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: invoices.view
+          added_in: '2026-11-04'
+        - key: invoices.manage
+          area: invoices
+          label: Draft, issue, send and void invoices
+          scopes:
+          - company
+          level: manage
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: invoices.view
+          added_in: '2026-11-04'
+        - key: invoices.export
+          area: invoices
+          label: Download invoices
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: invoices.view
+          added_in: '2026-11-04'
+        - key: attendance.view
+          area: attendance
+          label: See colleagues' attendance and rosters
+          scopes:
+          - department
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: attendance.approve
+          area: attendance
+          label: Decide corrections, overtime and swaps
+          scopes:
+          - department
+          - company
+          level: work
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: attendance.view
+          added_in: '2026-11-04'
+        - key: attendance.roster
+          area: attendance
+          label: Edit rosters
+          scopes:
+          - department
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: attendance.view
+          added_in: '2026-11-04'
+        - key: attendance.settings
+          area: attendance
+          label: Change sites, shifts and attendance rules
+          scopes:
+          - company
+          level: settings
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: attendance.view
+          added_in: '2026-11-04'
+        - key: leave.view
+          area: leave
+          label: See colleagues' leave
+          scopes:
+          - department
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: leave.approve
+          area: leave
+          label: Decide leave
+          scopes:
+          - department
+          - company
+          level: work
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: leave.view
+          added_in: '2026-11-04'
+        - key: leave.manage
+          area: leave
+          label: Adjust balances and file leave for someone else
+          scopes:
+          - department
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: leave.view
+          added_in: '2026-11-04'
+        - key: leave.settings
+          area: leave
+          label: Change the leave policy and kinds
+          scopes:
+          - company
+          level: settings
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: leave.view
+          added_in: '2026-11-04'
+        - key: pay.view
+          area: payroll
+          label: See everyone's pay and payslips
+          scopes:
+          - company
+          level: view
+          sensitive: true
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: payroll.prepare
+          area: payroll
+          label: Prepare pay runs and pay settings
+          scopes:
+          - company
+          level: work
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: pay.view
+          added_in: '2026-11-04'
+        - key: pay.edit
+          area: payroll
+          label: Set pay, pay details and tax regime
+          scopes:
+          - company
+          level: work
+          sensitive: true
+          step_up: true
+          passkey: false
+          implies: pay.view
+          added_in: '2026-11-04'
+        - key: payroll.publish
+          area: payroll
+          label: Publish payslips and mark settlements paid
+          scopes:
+          - company
+          level: manage
+          sensitive: true
+          step_up: true
+          passkey: true
+          implies: pay.view
+          added_in: '2026-11-04'
+        - key: payroll.approve
+          area: payroll
+          label: Approve pay runs and settlements
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: true
+          passkey: true
+          implies: pay.view
+          added_in: '2026-11-04'
+        - key: payroll.export
+          area: payroll
+          label: Download payroll and statutory files
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: pay.view
+          added_in: '2026-11-04'
+        - key: loans.view
+          area: loans
+          label: See everyone's loans and recovery
+          scopes:
+          - company
+          level: view
+          sensitive: true
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: loans.approve
+          area: loans
+          label: Decide loans and pause recovery
+          scopes:
+          - company
+          level: manage
+          sensitive: true
+          step_up: true
+          passkey: true
+          implies: loans.view
+          added_in: '2026-11-04'
+        - key: loans.settings
+          area: loans
+          label: Change the loan and advance policy
+          scopes:
+          - company
+          level: settings
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: loans.view
+          added_in: '2026-11-04'
+        - key: petty.view
+          area: petty_cash
+          label: See petty-cash boxes, ledgers and counts
+          scopes:
+          - own
+          - company
+          level: view
+          sensitive: true
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: petty.record
+          area: petty_cash
+          label: Record vouchers and top-ups
+          scopes:
+          - own
+          - company
+          level: work
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: petty.view
+          added_in: '2026-11-04'
+        - key: petty.count
+          area: petty_cash
+          label: Count petty-cash boxes
+          scopes:
+          - company
+          level: manage
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: petty.view
+          added_in: '2026-11-04'
+        - key: petty.manage
+          area: petty_cash
+          label: Open, change and retire petty-cash boxes
+          scopes:
+          - company
+          level: manage
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: petty.view
+          added_in: '2026-11-04'
+        - key: hiring.view
+          area: hiring
+          label: See openings and candidates
+          scopes:
+          - department
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: hiring.manage
+          area: hiring
+          label: Manage openings and move candidates
+          scopes:
+          - department
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: hiring.view
+          added_in: '2026-11-04'
+        - key: people.view
+          area: people
+          label: See staff records
+          scopes:
+          - department
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: people.manage
+          area: people
+          label: Add, change, invite and disable staff
+          scopes:
+          - department
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: people.view
+          added_in: '2026-11-04'
+        - key: departments.manage
+          area: people
+          label: Manage departments
+          scopes:
+          - company
+          level: settings
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: people.view
+          added_in: '2026-11-04'
+        - key: people.personal
+          area: people
+          label: See staff personal details
+          scopes:
+          - department
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: people.view
+          added_in: '2026-11-04'
+        - key: people.reveal_ids
+          area: people
+          label: Reveal PAN, Aadhaar, UAN, ESIC and bank numbers
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: true
+          passkey: false
+          implies: people.view
+          added_in: '2026-11-04'
+        - key: counties.manage
+          area: company
+          label: Change counties, links and the link check
+          scopes:
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: settings.edit
+          area: company
+          label: Change statuses, stage names, SLA and integrations
+          scopes:
+          - company
+          level: settings
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: company.edit
+          area: company
+          label: Change the company profile and holidays
+          scopes:
+          - company
+          level: settings
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: company.export
+          area: company
+          label: Export all company data
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: true
+          passkey: true
+          added_in: '2026-11-04'
+        - key: roles.view
+          area: access
+          label: See roles and who holds them
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: roles.manage
+          area: access
+          label: Create and change roles, and give people roles
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: true
+          passkey: true
+          implies: roles.view
+          added_in: '2026-11-04'
+        - key: audit.view
+          area: access
+          label: Read the audit log and security alerts
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: privacy.manage
+          area: access
+          label: Process data requests and retention
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: security.sessions
+          area: access
+          label: Sign out someone else's sessions
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          added_in: '2026-11-04'
+        - key: security.factors
+          area: access
+          label: Reset someone's second factors
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: true
+          passkey: true
+          added_in: '2026-11-04'
+        - key: security.sign_in
+          area: access
+          label: Change the company sign-in policy
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: true
+          passkey: true
+          added_in: '2026-11-04'
+        - key: security.support
+          area: access
+          label: Allow platform support access
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: true
+          passkey: true
+          added_in: '2026-11-04'
+        areas:
+        - key: orders
+          label: Orders
+          sensitive: false
+        - key: quality
+          label: Quality
+          sensitive: false
+        - key: assignment
+          label: Assignment
+          sensitive: false
+        - key: reports
+          label: Reports
+          sensitive: false
+        - key: leads
+          label: Leads
+          sensitive: false
+        - key: clients
+          label: Clients
+          sensitive: false
+        - key: invoices
+          label: Invoices
+          sensitive: true
+        - key: attendance
+          label: Attendance
+          sensitive: false
+        - key: leave
+          label: Leave
+          sensitive: false
+        - key: payroll
+          label: Payroll
+          sensitive: true
+        - key: loans
+          label: Loans
+          sensitive: true
+        - key: petty_cash
+          label: Petty cash
+          sensitive: true
+        - key: hiring
+          label: Hiring
+          sensitive: false
+        - key: people
+          label: People
+          sensitive: false
+        - key: company
+          label: Company
+          sensitive: false
+        - key: access
+          label: Access and security
+          sensitive: false
+        legacy:
+        - key: assign.manage
+          grants:
+          - permission: assign.manage
+            scope: company
+        - key: assign.own
+          grants: []
+        - key: assign.rules.manage
+          grants:
+          - permission: assign.settings
+            scope: company
+        - key: assign.view
+          grants:
+          - permission: assign.view
+            scope: company
+        - key: attendance.approve_corrections
+          grants:
+          - permission: attendance.approve
+            scope: department
+        - key: attendance.approve_overtime
+          grants:
+          - permission: attendance.approve
+            scope: department
+        - key: attendance.approve_swaps
+          grants:
+          - permission: attendance.approve
+            scope: department
+        - key: attendance.manage
+          grants:
+          - permission: attendance.roster
+            scope: company
+          - permission: attendance.settings
+            scope: company
+        - key: attendance.punch
+          grants: []
+        - key: attendance.view
+          grants:
+          - permission: attendance.view
+            scope: department
+        - key: audit.view
+          grants:
+          - permission: audit.view
+            scope: company
+        - key: auth.accounts.invite
+          grants:
+          - permission: people.manage
+            scope: company
+        - key: auth.second_factors.reset
+          grants:
+          - permission: security.factors
+            scope: company
+        - key: auth.sessions.revoke
+          grants:
+          - permission: security.sessions
+            scope: company
+        - key: auth.sign_in_policy.manage
+          grants:
+          - permission: security.sign_in
+            scope: company
+        - key: auth.support_access.manage
+          grants:
+          - permission: security.support
+            scope: company
+        - key: badges.view
+          grants: []
+        - key: clients.manage
+          grants:
+          - permission: clients.manage
+            scope: company
+        - key: clients.view
+          grants:
+          - permission: clients.view
+            scope: company
+        - key: company.export
+          grants:
+          - permission: company.export
+            scope: company
+        - key: company.manage
+          grants:
+          - permission: company.edit
+            scope: company
+        - key: company.view
+          grants: []
+        - key: counties.manage
+          grants:
+          - permission: counties.manage
+            scope: company
+        - key: counties.view
+          grants: []
+        - key: dashboard.view
+          grants:
+          - permission: reports.view
+            scope: company
+        - key: departments.manage
+          grants:
+          - permission: departments.manage
+            scope: company
+        - key: departments.view
+          grants: []
+        - key: invoices.manage
+          grants:
+          - permission: invoices.manage
+            scope: company
+        - key: invoices.view
+          grants:
+          - permission: invoices.view
+            scope: company
+        - key: leads.manage
+          grants:
+          - permission: leads.manage
+            scope: company
+        - key: leads.view
+          grants:
+          - permission: leads.view
+            scope: company
+        - key: leave.approve
+          grants:
+          - permission: leave.approve
+            scope: department
+        - key: leave.manage
+          grants:
+          - permission: leave.manage
+            scope: company
+          - permission: leave.settings
+            scope: company
+        - key: leave.request
+          grants: []
+        - key: leave.view
+          grants:
+          - permission: leave.view
+            scope: department
+        - key: loans.approve
+          grants:
+          - permission: loans.approve
+            scope: company
+        - key: loans.manage
+          grants:
+          - permission: loans.settings
+            scope: company
+        - key: loans.request
+          grants: []
+        - key: loans.view
+          grants:
+          - permission: loans.view
+            scope: company
+        - key: notifications.own
+          grants: []
+        - key: orders.backdate
+          grants:
+          - permission: orders.backdate
+            scope: company
+        - key: orders.cancel
+          grants:
+          - permission: orders.cancel
+            scope: company
+        - key: orders.create
+          grants:
+          - permission: orders.create
+            scope: company
+        - key: orders.edit
+          grants:
+          - permission: orders.edit
+            scope: company
+        - key: orders.move
+          grants:
+          - permission: orders.move
+            scope: company
+        - key: orders.move.own
+          grants:
+          - permission: orders.move
+            scope: own
+        - key: orders.reopen
+          grants:
+          - permission: orders.reopen
+            scope: company
+        - key: orders.view
+          grants:
+          - permission: orders.view
+            scope: own
+        - key: orders.view.all
+          grants:
+          - permission: orders.view
+            scope: company
+        - key: payments.record
+          grants:
+          - permission: invoices.payments
+            scope: company
+        - key: payroll.approve
+          grants:
+          - permission: payroll.approve
+            scope: company
+        - key: payroll.manage
+          grants:
+          - permission: payroll.prepare
+            scope: company
+        - key: payroll.publish
+          grants:
+          - permission: payroll.publish
+            scope: company
+        - key: payroll.view
+          grants:
+          - permission: pay.view
+            scope: company
+        - key: payslips.own
+          grants: []
+        - key: people.manage
+          grants:
+          - permission: people.manage
+            scope: company
+        - key: people.pay.manage
+          grants:
+          - permission: pay.edit
+            scope: company
+        - key: people.pay.view
+          grants:
+          - permission: pay.view
+            scope: company
+          - permission: people.reveal_ids
+            scope: company
+        - key: people.view
+          grants:
+          - permission: people.view
+            scope: company
+        - key: permissions.manage
+          grants:
+          - permission: roles.manage
+            scope: company
+        - key: permissions.view
+          grants:
+          - permission: roles.view
+            scope: company
+        - key: petty_cash.count
+          grants:
+          - permission: petty.count
+            scope: company
+        - key: petty_cash.manage
+          grants:
+          - permission: petty.manage
+            scope: company
+        - key: petty_cash.record
+          grants:
+          - permission: petty.record
+            scope: company
+        - key: petty_cash.view
+          grants:
+          - permission: petty.view
+            scope: company
+        - key: platform.impersonate
+          grants: []
+        - key: pricing
+          grants:
+          - permission: orders.fees
+            scope: company
+          - permission: clients.rates
+            scope: company
+          - permission: leads.value
+            scope: company
+        - key: privacy.request
+          grants: []
+        - key: privacy.requests.manage
+          grants:
+          - permission: privacy.manage
+            scope: company
+        - key: quality.own
+          grants: []
+        - key: quality.rate
+          grants:
+          - permission: quality.rate
+            scope: company
+        - key: quality.rate.own
+          grants:
+          - permission: quality.rate
+            scope: own
+        - key: quality.view
+          grants:
+          - permission: quality.view
+            scope: company
+        - key: rates.manage
+          grants:
+          - permission: clients.rates_edit
+            scope: company
+        - key: rates.view
+          grants:
+          - permission: clients.rates
+            scope: company
+        - key: recruitment.manage
+          grants:
+          - permission: hiring.manage
+            scope: company
+        - key: recruitment.view
+          grants:
+          - permission: hiring.view
+            scope: company
+        - key: reports.export
+          grants:
+          - permission: reports.export
+            scope: company
+        - key: reports.view
+          grants:
+          - permission: reports.view
+            scope: company
+        - key: settings.workflow.manage
+          grants:
+          - permission: settings.edit
+            scope: company
+        - key: settings.workflow.view
+          grants: []
   /api/permissions/capabilities:
     get:
       tags:
@@ -31523,6 +32750,23 @@ components:
       - names
       - target
       title: AlertOut
+    AreaOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+        sensitive:
+          type: boolean
+          title: Sensitive
+      type: object
+      required:
+      - key
+      - label
+      - sensitive
+      title: AreaOut
     AuditEntryOut:
       properties:
         id:
@@ -32218,6 +33462,29 @@ components:
       - room
       - available
       title: CapacityRow
+    CatalogueOut:
+      properties:
+        permissions:
+          items:
+            $ref: '#/components/schemas/PermissionOut'
+          type: array
+          title: Permissions
+        areas:
+          items:
+            $ref: '#/components/schemas/AreaOut'
+          type: array
+          title: Areas
+        legacy:
+          items:
+            $ref: '#/components/schemas/LegacyOut'
+          type: array
+          title: Legacy
+      type: object
+      required:
+      - permissions
+      - areas
+      - legacy
+      title: CatalogueOut
     ChallengeOut:
       properties:
         next:
@@ -35858,6 +37125,42 @@ components:
       - balance_after
       - recorded_by_id
       title: LedgerRowOut
+    LegacyGrantOut:
+      properties:
+        permission:
+          type: string
+          title: Permission
+        scope:
+          $ref: '#/components/schemas/PermissionScope'
+      type: object
+      required:
+      - permission
+      - scope
+      title: LegacyGrantOut
+    LegacyOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        grants:
+          items:
+            $ref: '#/components/schemas/LegacyGrantOut'
+          type: array
+          title: Grants
+      type: object
+      required:
+      - key
+      - grants
+      title: LegacyOut
+    Level:
+      type: string
+      enum:
+      - view
+      - work
+      - manage
+      - settings
+      - switch
+      title: Level
     LevelCreate:
       properties:
         name:
@@ -36447,6 +37750,11 @@ components:
             type: string
           type: array
           title: Capabilities
+        grants:
+          additionalProperties:
+            $ref: '#/components/schemas/PermissionScope'
+          type: object
+          title: Grants
         withheld:
           items:
             type: string
@@ -36469,6 +37777,7 @@ components:
       - expires_at
       - idle_minutes
       - capabilities
+      - grants
       - withheld
       - impersonation
       title: MeOut
@@ -38500,6 +39809,61 @@ components:
       - gained
       - lost
       title: PermissionImpactPreview
+    PermissionOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        area:
+          type: string
+          title: Area
+        label:
+          type: string
+          title: Label
+        scopes:
+          items:
+            $ref: '#/components/schemas/PermissionScope'
+          type: array
+          title: Scopes
+        level:
+          $ref: '#/components/schemas/Level'
+        sensitive:
+          type: boolean
+          title: Sensitive
+        step_up:
+          type: boolean
+          title: Step Up
+        passkey:
+          type: boolean
+          title: Passkey
+        implies:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Implies
+        added_in:
+          type: string
+          format: date
+          title: Added In
+      type: object
+      required:
+      - key
+      - area
+      - label
+      - scopes
+      - level
+      - sensitive
+      - step_up
+      - passkey
+      - added_in
+      title: PermissionOut
+    PermissionScope:
+      type: string
+      enum:
+      - own
+      - department
+      - company
+      title: PermissionScope
     PersonQuality:
       properties:
         count:

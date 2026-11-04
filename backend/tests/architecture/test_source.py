@@ -34,7 +34,7 @@ def missing_require(source: str, exported: set[str] | None = None) -> list[str]:
             and isinstance(call.func, ast.Attribute)
             and isinstance(call.func.value, ast.Name)
             and call.func.value.id == "ctx"
-            and call.func.attr in {"require", "require_platform"}
+            and call.func.attr in {"require", "require_platform", "require_member"}
         ):
             found.append(node.name)
     return found
@@ -183,6 +183,7 @@ def test_no_comments_or_docstrings() -> None:
 def test_the_require_check_catches_a_late_or_missing_require() -> None:
     source = (
         "async def good(ctx):\n    ctx.require('orders.work')\n"
+        "async def member(ctx):\n    ctx.require_member()\n"
         "async def late(ctx):\n    x = 1\n    ctx.require('orders.work')\n"
         "def missing(ctx):\n    return 1\n"
         "def _private(ctx):\n    return 1\n"

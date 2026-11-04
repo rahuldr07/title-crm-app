@@ -114,6 +114,10 @@ class RequestContext:
             capability
         )
 
+    def require_member(self) -> None:
+        if self.scope is not Scope.TENANT or self.user_id is None:
+            raise Forbidden("permissions.members_only", "This is for company members only.")
+
     def require_platform(self) -> None:
         if self.scope is not Scope.PLATFORM:
             raise Forbidden("platform.only", "This is for platform staff only.")

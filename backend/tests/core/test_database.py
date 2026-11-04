@@ -151,3 +151,13 @@ async def test_a_member_of_the_owner_role_is_refused_at_startup(
             await refuse_privileged_role(engine)
     finally:
         await engine.dispose()
+
+
+def test_require_member_wants_a_signed_in_company_member() -> None:
+    RequestContext(scope=Scope.TENANT, actor=UserActor(uuid7()), tenant_id=uuid7()).require_member()
+    for outside in (
+        RequestContext(scope=Scope.TENANT, actor=SystemActor("x"), tenant_id=uuid7()),
+        RequestContext(scope=Scope.PLATFORM, actor=UserActor(uuid7())),
+    ):
+        with pytest.raises(Forbidden, match="member"):
+            outside.require_member()

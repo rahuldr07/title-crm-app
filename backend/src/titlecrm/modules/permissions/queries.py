@@ -2,6 +2,7 @@ from uuid import UUID
 
 from sqlalchemy import func, literal, select, tuple_
 
+from titlecrm.core.catalogue import AREAS, LEGACY, PERMISSIONS
 from titlecrm.core.context import RequestContext, Resolved
 from titlecrm.core.errors import NotFound
 from titlecrm.modules.permissions.models import (
@@ -17,12 +18,45 @@ from titlecrm.modules.permissions.models import (
 )
 from titlecrm.modules.permissions.schemas import (
     AccountPermissionsOut,
+    AreaOut,
     CapabilityOut,
+    CatalogueOut,
     ChangeEntryOut,
     ChangeFilter,
     GrantSourceOut,
     HolderOut,
+    LegacyGrantOut,
+    LegacyOut,
+    PermissionOut,
     RoleOut,
+)
+
+CATALOGUE = CatalogueOut(
+    permissions=[
+        PermissionOut(
+            key=key,
+            area=row.area,
+            label=row.label,
+            scopes=list(row.scopes),
+            level=row.level,
+            sensitive=row.sensitive,
+            step_up=row.step_up,
+            passkey=row.passkey,
+            implies=row.implies,
+            added_in=row.added_in,
+        )
+        for key, row in PERMISSIONS.items()
+    ],
+    areas=[
+        AreaOut(key=key, label=row.label, sensitive=row.sensitive) for key, row in AREAS.items()
+    ],
+    legacy=[
+        LegacyOut(
+            key=key,
+            grants=[LegacyGrantOut(permission=new, scope=scope) for new, scope in targets],
+        )
+        for key, targets in sorted(LEGACY.items())
+    ],
 )
 
 
@@ -136,6 +170,11 @@ async def _role_rows(ctx: RequestContext, only: UUID | None = None) -> list[Role
         )
         for row in found
     ]
+
+
+async def catalogue(ctx: RequestContext) -> CatalogueOut:
+    ctx.require_member()
+    return CATALOGUE
 
 
 async def capabilities(ctx: RequestContext) -> list[CapabilityOut]:

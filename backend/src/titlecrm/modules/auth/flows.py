@@ -7,6 +7,7 @@ from uuid import UUID, uuid7
 from sqlalchemy import ColumnElement, Row, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from titlecrm.core.catalogue import grants_of
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor, blocked
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Resolve
@@ -417,6 +418,7 @@ async def own_account(ctx: RequestContext) -> MeOut:
         expires_at=session.expires_at,
         idle_minutes=int(IDLE.total_seconds() // 60),
         capabilities=sorted(ctx.capabilities),
+        grants=grants_of(ctx.capabilities),
         withheld=sorted(ctx.withheld),
         impersonation=None
         if ctx.impersonation is None

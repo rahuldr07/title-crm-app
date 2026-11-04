@@ -259,3 +259,18 @@ async def test_add_capabilities_marks_new_ones_passkey_only_when_asked(owner: En
         )
         assert marked == {"tests.admin_only": True, "tests.floor": False}
         db.rollback()
+
+
+async def test_the_session_carries_scoped_grants_beside_the_old_keys(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    await member(client, company_engine, tenant, "password+passkey", role=BuiltinRole.STAFF)
+    found = me(client)
+    assert "orders.view" in found["capabilities"]
+    assert found["grants"] == {"orders.view": "own", "orders.move": "own", "quality.rate": "own"}
+    await member(client, company_engine, tenant, "password+passkey", role=BuiltinRole.LEAD)
+    found = me(client)
+    assert (found["grants"]["orders.view"], found["grants"]["leave.approve"]) == (
+        "company",
+        "department",
+    )

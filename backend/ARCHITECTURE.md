@@ -86,7 +86,8 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | --- | --- |
 | `config.py` | `Settings` (pydantic-settings), read once at startup; secrets come from the secret store through the environment |
 | `database.py` | `create_engine()` (UTC sessions, `lock_timeout` 5 s, `statement_timeout` 30 s), `transaction(engine, ctx, read_only=)` which opens a `CompanySession` whose `after_begin` listener sets the scope, `lock_assignment()`, `refuse_privileged_role()`, `outside_transaction(system)`; every connection's `search_path` is `public, procrastinate` |
-| `context.py` | `RequestContext`: scope, tenant, actor (`UserActor` or `SystemActor`), capabilities, `now`, request id, `db`, `require()`, `require_step_up()` (5 minutes), `await set_command()` |
+| `context.py` | `RequestContext`: scope, tenant, actor (`UserActor` or `SystemActor`), capabilities, `now`, request id, `db`, `require()`, `require_member()` (a signed-in member of the company), `require_step_up()` (5 minutes), `await set_command()` |
+| `catalogue.py` | the permission catalogue of `plans/rbac.md` (71 permissions with area, level, scopes, sensitive, step-up, passkey, implied view, `added_in`; the 16 areas), `LEGACY` (each `capabilities` key to the permissions and scopes it stands for) and `grants_of()`; standard library only; in `core` because `auth` and `permissions` both read it and foundation modules cannot import each other |
 | `dependencies.py` | `identity` (BE-08 fills it from the session through `app.state.identify`, and BE-09's `app.state.resolve` replaces its capabilities with the resolved set), and the `Command` and `Query` request dependencies, which open the write and the read-only transaction with `scope="function"` |
 | `middleware.py` | pure-ASGI middleware: the request id and the security headers, the body limit (1 MiB, 413) and the flood limit (600 a minute per client, 429); the cross-site check on unsafe `/api/` requests (`Sec-Fetch-Site` and the `Origin` allowlist) |
 | `observability.py` | `configure_logging(json=)` (structlog over the standard library, with redaction), `configure_sentry(dsn, environment)`, `scrub()` |
@@ -1446,6 +1447,15 @@ Permissions:
 - `GET /api/permissions/capabilities/{capability}/holders` answers who holds a capability and why
   (every source, denies included); `GET /api/permissions/accounts/{id}` lists one account's roles,
   departments, capabilities and sources. Both need `permissions.view`.
+- The permission catalogue (`core/catalogue.py`) is the role model `plans/rbac.md` moves to. Until
+  its phase 2 renames the keys, it sits beside `capabilities` and enforces nothing: the old keys
+  share names with new ones of a different meaning (`orders.view`, `leave.manage`), so both cannot be
+  rows of one table. `GET /api/permissions/catalogue` (any member, `ctx.require_member()`) returns
+  it, and the same data is the operation's `x-catalogue` in the contract, from which the front end
+  generates its registry. `MeOut.grants` maps each permission to the widest scope (own, department,
+  company) the account's held capabilities stand for through `LEGACY`, each action adding its
+  implied view at the same scope; `MeOut.capabilities` keeps the old keys. A test pins that
+  `LEGACY` names exactly the `capabilities` table, so a new capability needs its mapping.
 - Visibility inside a company ("which orders may this person open") is a query filter in
   `queries.py` (`visible_orders(ctx)`), used by the list, the detail, the badge count and every
   write's `lock_order`. Row-level security keeps companies apart; it does not encode roles.
@@ -1797,7 +1807,7 @@ A rule that only lives in this file will be broken. Each rule below has a check 
 | `core` imports no module; `infrastructure` imports only `core`; rules import no ORM, Pydantic, web framework or outside client | import-linter contracts in `pyproject.toml` |
 | Group directions; other modules reached only through `__init__.py` (`reports` may also read `models.py`); `infrastructure` only from `jobs.py` and outbound modules, plus the one synchronous call from `auth.passwords` to `infrastructure.pwned` (a password cannot be queued); business modules import exactly what they declare; no cycles | `tests/architecture/test_modules.py`, reading the import graph with grimp against `dependencies.py` |
 | No clock, random or id generation in rules | ruff banned-API settings scoped to `**/rules.py` and `**/rules/` |
-| Every public service or query function calls `ctx.require()` first, except those other modules call through `__init__.py`; every `ctx.require()` names a catalog capability as a literal; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` (the capability check also reads `capabilities`) |
+| Every public service or query function calls `ctx.require()` (or `require_member()`) first, except those other modules call through `__init__.py`; every `ctx.require()` names a catalog capability as a literal; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` (the capability check also reads `capabilities`) |
 | Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` (from BE-05, which writes `defer`) and a runtime check in `defer` |
 | Row-level security enabled (not forced) on every company table with exactly the tenant policy, `USING` and `WITH CHECK` alike; views run with the caller's rights; every function pins its `search_path` with `pg_temp` last; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/test_catalog.py`, reading the models and the PostgreSQL catalog |
 | `reports` never writes | its transactions are read-only; PostgreSQL refuses the write |

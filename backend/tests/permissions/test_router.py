@@ -120,3 +120,30 @@ async def test_permission_reads_need_permissions_view(
     for path in (HOLDERS.format("permissions.view"), f"/api/permissions/accounts/{uuid7()}"):
         response = client.get(path)
         assert (response.status_code, response.json()["code"]) == (403, "permissions.missing")
+
+
+async def test_any_member_reads_the_catalogue_the_contract_publishes(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    app, client = served
+    act_as(app, tenant)
+    found = client.get("/api/permissions/catalogue").json()
+    assert len(found["permissions"]) == 71
+    assert found["permissions"][0] == {
+        "key": "orders.view",
+        "area": "orders",
+        "label": "See orders, stages and history",
+        "scopes": ["own", "department", "company"],
+        "level": "view",
+        "sensitive": False,
+        "step_up": False,
+        "passkey": False,
+        "added_in": "2026-11-04",
+    }
+    assert {"key": "payroll", "label": "Payroll", "sensitive": True} in found["areas"]
+    assert {
+        "key": "orders.view.all",
+        "grants": [{"permission": "orders.view", "scope": "company"}],
+    } in found["legacy"]
+    published = app.openapi()["paths"]["/api/permissions/catalogue"]["get"]["x-catalogue"]
+    assert published == found

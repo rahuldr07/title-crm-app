@@ -1,9 +1,11 @@
+from datetime import date
 from enum import StrEnum
 from typing import Annotated, Any, Self
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, StrictBool, model_validator
 
+from titlecrm.core.catalogue import Level, PermissionScope
 from titlecrm.core.schemas import Instant, Text
 from titlecrm.modules.permissions.models import GrantEffect
 
@@ -124,3 +126,38 @@ class ChangeEntryOut(BaseModel):
     reason: str
     detail: dict[str, Any]
     at: Instant
+
+
+class PermissionOut(BaseModel):
+    key: str
+    area: str
+    label: str
+    scopes: list[PermissionScope]
+    level: Level
+    sensitive: bool
+    step_up: bool
+    passkey: bool
+    implies: str | None = None
+    added_in: date
+
+
+class AreaOut(BaseModel):
+    key: str
+    label: str
+    sensitive: bool
+
+
+class LegacyGrantOut(BaseModel):
+    permission: str
+    scope: PermissionScope
+
+
+class LegacyOut(BaseModel):
+    key: str
+    grants: list[LegacyGrantOut]
+
+
+class CatalogueOut(BaseModel):
+    permissions: list[PermissionOut]
+    areas: list[AreaOut]
+    legacy: list[LegacyOut]

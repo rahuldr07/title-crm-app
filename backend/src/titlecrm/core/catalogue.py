@@ -1,0 +1,274 @@
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date
+from enum import StrEnum
+
+
+class PermissionScope(StrEnum):
+    OWN = "own"
+    DEPARTMENT = "department"
+    COMPANY = "company"
+
+
+class Level(StrEnum):
+    VIEW = "view"
+    WORK = "work"
+    MANAGE = "manage"
+    SETTINGS = "settings"
+    SWITCH = "switch"
+
+
+@dataclass(frozen=True, slots=True)
+class Area:
+    label: str
+    sensitive: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Permission:
+    area: str
+    label: str
+    scopes: tuple[PermissionScope, ...]
+    level: Level
+    sensitive: bool = False
+    step_up: bool = False
+    passkey: bool = False
+    implies: str | None = None
+    added_in: date = date(2026, 11, 4)
+
+
+OWN, DEPT, COMP = PermissionScope
+ODC, DC, OC, CO = (OWN, DEPT, COMP), (DEPT, COMP), (OWN, COMP), (COMP,)
+V, W, M, ST, SW = Level
+
+AREAS = {
+    "orders": Area("Orders"),
+    "quality": Area("Quality"),
+    "assignment": Area("Assignment"),
+    "reports": Area("Reports"),
+    "leads": Area("Leads"),
+    "clients": Area("Clients"),
+    "invoices": Area("Invoices", sensitive=True),
+    "attendance": Area("Attendance"),
+    "leave": Area("Leave"),
+    "payroll": Area("Payroll", sensitive=True),
+    "loans": Area("Loans", sensitive=True),
+    "petty_cash": Area("Petty cash", sensitive=True),
+    "hiring": Area("Hiring"),
+    "people": Area("People"),
+    "company": Area("Company"),
+    "access": Area("Access and security"),
+}
+
+ROWS: tuple[tuple[str, str, str, tuple[PermissionScope, ...], Level, str], ...] = (
+    ("orders.view", "orders", "See orders, stages and history", ODC, V, ""),
+    ("orders.work", "orders", "Add notes, documents and findings on the current stage", ODC, W, ""),
+    ("orders.move", "orders", "Move orders between statuses", ODC, W, ""),
+    ("orders.edit", "orders", "Change an order's details", DC, M, ""),
+    ("orders.cancel", "orders", "Cancel orders", DC, M, ""),
+    ("orders.reopen", "orders", "Reopen sent orders", DC, M, ""),
+    ("orders.create", "orders", "Take in new orders", CO, M, ""),
+    ("orders.backdate", "orders", "Create an order received over a week ago", CO, M, ""),
+    ("orders.fees", "orders", "See order fees and price build-ups, and add costs", DC, SW, "S"),
+    ("orders.override", "orders", "Lift a soft block on an order, with a reason", CO, SW, "S!"),
+    ("orders.export", "orders", "Download the orders list", ODC, SW, "S"),
+    ("quality.view", "quality", "See colleagues' ratings and quality statistics", DC, V, ""),
+    ("quality.rate", "quality", "Rate stages", ODC, W, ""),
+    ("quality.settings", "quality", "Change how QC is scored", CO, ST, ""),
+    ("assign.view", "assignment", "See the assignment board, exceptions and capacity", DC, V, ""),
+    ("assign.manage", "assignment", "Place and reassign work", DC, M, ""),
+    ("assign.settings", "assignment", "Change assignment rules, levels and coverage", CO, ST, ""),
+    ("reports.view", "reports", "See the dashboard and reports", DC, V, ""),
+    ("reports.export", "reports", "Download reports", DC, SW, "S"),
+    ("leads.view", "leads", "See leads, contacts and activity", ODC, V, ""),
+    ("leads.manage", "leads", "Create, change, win and lose leads", ODC, W, ""),
+    ("leads.value", "leads", "See and set deal values", ODC, SW, "S"),
+    ("leads.export", "leads", "Download leads", ODC, SW, "S"),
+    ("clients.view", "clients", "See clients and products", CO, V, ""),
+    ("clients.manage", "clients", "Create and change clients, products and prefixes", CO, M, ""),
+    ("clients.rates", "clients", "See client rate cards and look up prices", CO, SW, "S"),
+    ("clients.rates_edit", "clients", "Change client rate cards", CO, SW, "S"),
+    ("invoices.view", "invoices", "See invoices and unbilled orders", CO, V, "S"),
+    ("invoices.payments", "invoices", "Record payments", CO, W, "S"),
+    ("invoices.manage", "invoices", "Draft, issue, send and void invoices", CO, M, "S"),
+    ("invoices.export", "invoices", "Download invoices", CO, SW, "S"),
+    ("attendance.view", "attendance", "See colleagues' attendance and rosters", DC, V, ""),
+    ("attendance.approve", "attendance", "Decide corrections, overtime and swaps", DC, W, ""),
+    ("attendance.roster", "attendance", "Edit rosters", DC, M, ""),
+    ("attendance.settings", "attendance", "Change sites, shifts and attendance rules", CO, ST, ""),
+    ("leave.view", "leave", "See colleagues' leave", DC, V, ""),
+    ("leave.approve", "leave", "Decide leave", DC, W, ""),
+    ("leave.manage", "leave", "Adjust balances and file leave for someone else", DC, M, ""),
+    ("leave.settings", "leave", "Change the leave policy and kinds", CO, ST, ""),
+    ("pay.view", "payroll", "See everyone's pay and payslips", CO, V, "S"),
+    ("payroll.prepare", "payroll", "Prepare pay runs and pay settings", CO, W, "S"),
+    ("pay.edit", "payroll", "Set pay, pay details and tax regime", CO, W, "S!"),
+    ("payroll.publish", "payroll", "Publish payslips and mark settlements paid", CO, M, "S!P"),
+    ("payroll.approve", "payroll", "Approve pay runs and settlements", CO, SW, "S!P"),
+    ("payroll.export", "payroll", "Download payroll and statutory files", CO, SW, "S"),
+    ("loans.view", "loans", "See everyone's loans and recovery", CO, V, "S"),
+    ("loans.approve", "loans", "Decide loans and pause recovery", CO, M, "S!P"),
+    ("loans.settings", "loans", "Change the loan and advance policy", CO, ST, "S"),
+    ("petty.view", "petty_cash", "See petty-cash boxes, ledgers and counts", OC, V, "S"),
+    ("petty.record", "petty_cash", "Record vouchers and top-ups", OC, W, "S"),
+    ("petty.count", "petty_cash", "Count petty-cash boxes", CO, M, "S"),
+    ("petty.manage", "petty_cash", "Open, change and retire petty-cash boxes", CO, M, "S"),
+    ("hiring.view", "hiring", "See openings and candidates", DC, V, ""),
+    ("hiring.manage", "hiring", "Manage openings and move candidates", DC, M, ""),
+    ("people.view", "people", "See staff records", DC, V, ""),
+    ("people.manage", "people", "Add, change, invite and disable staff", DC, M, ""),
+    ("departments.manage", "people", "Manage departments", CO, ST, ""),
+    ("people.personal", "people", "See staff personal details", DC, SW, "S"),
+    (
+        "people.reveal_ids",
+        "people",
+        "Reveal PAN, Aadhaar, UAN, ESIC and bank numbers",
+        CO,
+        SW,
+        "S!",
+    ),
+    ("counties.manage", "company", "Change counties, links and the link check", CO, M, ""),
+    ("settings.edit", "company", "Change statuses, stage names, SLA and integrations", CO, ST, ""),
+    ("company.edit", "company", "Change the company profile and holidays", CO, ST, ""),
+    ("company.export", "company", "Export all company data", CO, SW, "S!P"),
+    ("roles.view", "access", "See roles and who holds them", CO, SW, "S"),
+    ("roles.manage", "access", "Create and change roles, and give people roles", CO, SW, "S!P"),
+    ("audit.view", "access", "Read the audit log and security alerts", CO, SW, "S"),
+    ("privacy.manage", "access", "Process data requests and retention", CO, SW, "S"),
+    ("security.sessions", "access", "Sign out someone else's sessions", CO, SW, "S"),
+    ("security.factors", "access", "Reset someone's second factors", CO, SW, "S!P"),
+    ("security.sign_in", "access", "Change the company sign-in policy", CO, SW, "S!P"),
+    ("security.support", "access", "Allow platform support access", CO, SW, "S!P"),
+)
+
+AREA_VIEW = {
+    area: next((key for key, of, _, _, level, _ in ROWS if of == area and level is V), None)
+    for area in AREAS
+}
+IMPLIES = {"quality.rate": "orders.view", "roles.manage": "roles.view"}
+
+
+def _implied(key: str, area: str, level: Level) -> str | None:
+    if key in IMPLIES:
+        return IMPLIES[key]
+    if level is V or area == "access":
+        return None
+    return AREA_VIEW[area]
+
+
+PERMISSIONS = {
+    key: Permission(
+        area=area,
+        label=label,
+        scopes=scopes,
+        level=level,
+        sensitive="S" in flags,
+        step_up="!" in flags,
+        passkey="P" in flags,
+        implies=_implied(key, area, level),
+    )
+    for key, area, label, scopes, level, flags in ROWS
+}
+
+SELF: tuple[tuple[str, PermissionScope], ...] = ()
+LEGACY: dict[str, tuple[tuple[str, PermissionScope], ...]] = {
+    "orders.view": (("orders.view", OWN),),
+    "orders.view.all": (("orders.view", COMP),),
+    "orders.move.own": (("orders.move", OWN),),
+    "orders.move": (("orders.move", COMP),),
+    "orders.edit": (("orders.edit", COMP),),
+    "orders.cancel": (("orders.cancel", COMP),),
+    "orders.reopen": (("orders.reopen", COMP),),
+    "orders.create": (("orders.create", COMP),),
+    "orders.backdate": (("orders.backdate", COMP),),
+    "quality.view": (("quality.view", COMP),),
+    "quality.rate.own": (("quality.rate", OWN),),
+    "quality.rate": (("quality.rate", COMP),),
+    "quality.own": SELF,
+    "assign.view": (("assign.view", COMP),),
+    "assign.manage": (("assign.manage", COMP),),
+    "assign.rules.manage": (("assign.settings", COMP),),
+    "assign.own": SELF,
+    "dashboard.view": (("reports.view", COMP),),
+    "reports.view": (("reports.view", COMP),),
+    "reports.export": (("reports.export", COMP),),
+    "pricing": (("orders.fees", COMP), ("clients.rates", COMP), ("leads.value", COMP)),
+    "leads.view": (("leads.view", COMP),),
+    "leads.manage": (("leads.manage", COMP),),
+    "clients.view": (("clients.view", COMP),),
+    "clients.manage": (("clients.manage", COMP),),
+    "rates.view": (("clients.rates", COMP),),
+    "rates.manage": (("clients.rates_edit", COMP),),
+    "invoices.view": (("invoices.view", COMP),),
+    "invoices.manage": (("invoices.manage", COMP),),
+    "payments.record": (("invoices.payments", COMP),),
+    "attendance.view": (("attendance.view", DEPT),),
+    "attendance.approve_corrections": (("attendance.approve", DEPT),),
+    "attendance.approve_overtime": (("attendance.approve", DEPT),),
+    "attendance.approve_swaps": (("attendance.approve", DEPT),),
+    "attendance.manage": (("attendance.roster", COMP), ("attendance.settings", COMP)),
+    "attendance.punch": SELF,
+    "leave.view": (("leave.view", DEPT),),
+    "leave.approve": (("leave.approve", DEPT),),
+    "leave.manage": (("leave.manage", COMP), ("leave.settings", COMP)),
+    "leave.request": SELF,
+    "payroll.view": (("pay.view", COMP),),
+    "payroll.manage": (("payroll.prepare", COMP),),
+    "payroll.approve": (("payroll.approve", COMP),),
+    "payroll.publish": (("payroll.publish", COMP),),
+    "payslips.own": SELF,
+    "people.pay.view": (("pay.view", COMP), ("people.reveal_ids", COMP)),
+    "people.pay.manage": (("pay.edit", COMP),),
+    "loans.view": (("loans.view", COMP),),
+    "loans.approve": (("loans.approve", COMP),),
+    "loans.manage": (("loans.settings", COMP),),
+    "loans.request": SELF,
+    "petty_cash.view": (("petty.view", COMP),),
+    "petty_cash.record": (("petty.record", COMP),),
+    "petty_cash.count": (("petty.count", COMP),),
+    "petty_cash.manage": (("petty.manage", COMP),),
+    "recruitment.view": (("hiring.view", COMP),),
+    "recruitment.manage": (("hiring.manage", COMP),),
+    "people.view": (("people.view", COMP),),
+    "people.manage": (("people.manage", COMP),),
+    "auth.accounts.invite": (("people.manage", COMP),),
+    "departments.manage": (("departments.manage", COMP),),
+    "departments.view": SELF,
+    "counties.manage": (("counties.manage", COMP),),
+    "counties.view": SELF,
+    "settings.workflow.manage": (("settings.edit", COMP),),
+    "settings.workflow.view": SELF,
+    "company.manage": (("company.edit", COMP),),
+    "company.view": SELF,
+    "company.export": (("company.export", COMP),),
+    "permissions.view": (("roles.view", COMP),),
+    "permissions.manage": (("roles.manage", COMP),),
+    "audit.view": (("audit.view", COMP),),
+    "privacy.requests.manage": (("privacy.manage", COMP),),
+    "privacy.request": SELF,
+    "auth.sessions.revoke": (("security.sessions", COMP),),
+    "auth.second_factors.reset": (("security.factors", COMP),),
+    "auth.sign_in_policy.manage": (("security.sign_in", COMP),),
+    "auth.support_access.manage": (("security.support", COMP),),
+    "notifications.own": SELF,
+    "badges.view": SELF,
+    "platform.impersonate": SELF,
+}
+
+WIDTH = {scope: rank for rank, scope in enumerate(PermissionScope)}
+
+
+def _widest(scopes: Iterable[PermissionScope]) -> PermissionScope:
+    return max(scopes, key=WIDTH.__getitem__)
+
+
+def grants_of(capabilities: Iterable[str]) -> dict[str, PermissionScope]:
+    found: dict[str, list[PermissionScope]] = {}
+    for old in capabilities:
+        for key, scope in LEGACY.get(old, SELF):
+            found.setdefault(key, []).append(scope)
+            implied = PERMISSIONS[key].implies
+            if implied is not None:
+                fitting = [s for s in PERMISSIONS[implied].scopes if WIDTH[s] <= WIDTH[scope]]
+                found.setdefault(implied, []).extend(fitting[-1:])
+    return {key: _widest(scopes) for key, scopes in sorted(found.items()) if scopes}

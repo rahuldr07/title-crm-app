@@ -3,6 +3,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, StrictBool, model_validator
 
+from titlecrm.core.catalogue import PermissionScope
 from titlecrm.core.schemas import Instant, NotBool, Text
 
 EMAIL = r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"
@@ -38,6 +39,7 @@ class MeOut(BaseModel):
     expires_at: Instant
     idle_minutes: int
     capabilities: list[str]
+    grants: dict[str, PermissionScope]
     withheld: list[str]
     impersonation: ImpersonationBannerOut | None
 

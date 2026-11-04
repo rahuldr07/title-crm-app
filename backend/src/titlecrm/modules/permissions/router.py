@@ -10,6 +10,7 @@ from titlecrm.modules.permissions import queries, service
 from titlecrm.modules.permissions.schemas import (
     AccountPermissionsOut,
     CapabilityOut,
+    CatalogueOut,
     ChangeEntryOut,
     ChangeFilter,
     HolderOut,
@@ -62,6 +63,15 @@ async def change_role(role_id: UUID, body: RoleUpdate, ctx: Command) -> RoleOut:
 @router.post("/roles/{role_id:uuid}/remove", status_code=204)
 async def remove_role(role_id: UUID, ctx: Command) -> None:
     await service.remove_role(ctx, role_id)
+
+
+@router.get(
+    "/catalogue",
+    response_model_exclude_none=True,
+    openapi_extra={"x-catalogue": queries.CATALOGUE.model_dump(mode="json", exclude_none=True)},
+)
+async def catalogue(ctx: Query) -> CatalogueOut:
+    return await queries.catalogue(ctx)
 
 
 @router.get("/capabilities")
