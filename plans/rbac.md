@@ -1,7 +1,8 @@
 # Plan: roles and permissions (RBAC) v2
 
-Status: **revised after the owner's review of 4 Nov 2026 (answers A–D).** Plan only; nothing is
-built. The questions still open are in section 12 and in `docs/open-decisions.md` (31–40).
+Status: **revised after the owner's review of 4 Nov 2026 (answers A–D); every recommended answer
+in section 12 taken the same day.** P1 is built (the catalogue in `backend/src/titlecrm/core/catalogue.py`,
+the generated `web/src/domain/auth/registry.ts`, the Lead fix); P2 onwards is not.
 
 ---
 

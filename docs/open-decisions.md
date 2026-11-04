@@ -16,7 +16,7 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 6. **Exception statuses.** May an admin turn off "pauses the clock" or "needs a reason" on Hold,
    Doc Req and the others?
 18. **Orders Export.** Should Orders Export require the `export` capability? Today anyone who
-    sees Orders can export; Leads would lose it.
+    sees Orders can export; Leads would lose it. Settled 4 Nov 2026 by 32; not yet built.
 27. **Finishing a stage nobody holds.** The order page and the board refuse to finish a stage with
     nobody assigned, but `finishStage()` itself still lets an `assign` holder finish it. Block it in
     the domain too? Today the domain allows it.
@@ -24,7 +24,7 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 ## Leads
 
 19. **Leads CSV.** Should the leads export (the seed Import fallback) require the `export`
-    capability? Today anyone with `pricing` can download it.
+    capability? Today anyone with `pricing` can download it. Settled 4 Nov 2026 by 32; not yet built.
 24. **Who sees Leads.** The Leads screens need `pricing` only because of the deal value. Should
     Leads get its own capability (as the server's `leads.view` already is), so a lead or sales
     person sees the pipeline without money, with `pricing` kept for the deal value column, KPI
@@ -46,13 +46,13 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
    them as not billable?
 20. **Invoice CSV.** Should the invoice export (the seed Export and the server Export CSV) require
     the `export` capability? Today the seed export needs `pricing`, and the server one needs
-    `pricing` and `invoices.view`.
+    `pricing` and `invoices.view`. Settled 4 Nov 2026 by 32; not yet built.
 
 ## Reports
 
 21. **Reports export.** Should Reports Export require the `export` capability? Today anyone who can
     open Reports (`all`) can download any tab as CSV. The server export already needs
-    `reports.export`.
+    `reports.export`. Settled 4 Nov 2026 by 32; not yet built.
 
 ## HR and payroll
 
@@ -73,16 +73,16 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 
 22. **Company export.** Should Company › Your data › Export everything require the `export`
     capability? Today anyone who can open Company (`people`) can download it, with fees and
-    invoices only when they also hold `pricing`.
+    invoices only when they also hold `pricing`. Settled 4 Nov 2026 by 32; not yet built.
 
 ## Accounts and security
 
 14. **Suspended companies** still get breach and follow-up emails. Stop them?
 15. **Leads see every staff member's personal details** (personal email, address, date of birth,
     emergency contacts), not only their own departments'. Limit leads to their departments, or put
-    those fields behind a separate permission?
+    those fields behind a separate permission? Settled 4 Nov 2026 by 36; not yet built.
 16. **Support staff viewing a company's account can read payroll** (payslips, the register, salary
-    history); approving and publishing are already blocked. Block reading too?
+    history); approving and publishing are already blocked. Block reading too? Settled 4 Nov 2026 by 37; not yet built.
 
 ## Hosting
 
@@ -91,37 +91,40 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 
 ## Roles and permissions (`plans/rbac.md`)
 
-Each has a recommended answer in `plans/rbac.md` section 12. Answering 32, 36 and 37 also settles
-18–22, 15 and 16.
+The owner took every recommended answer of `plans/rbac.md` section 12 on 4 Nov 2026. Phase 1
+(the shared catalogue) records them as permissions but enforces none yet, so each stays here until
+the phase that builds it. 32, 36 and 37 also settle 18–22, 15 and 16.
 
 28. **Roles per person.** Decided 4 Nov 2026: self-service (own profile, punch, requests, own
     payslips and notifications) is built in for every active person; each person has one job
     role; a second role may be added, optionally until an end date, combined as union with the
     widest scope, and the person page shows effective access.
-29. **Per-person exceptions.** Decided 4 Nov 2026 (follows from 28): no grants or denies on one
-    person or one department; roles only, allow only.
+29. **Per-person exceptions.** Decided 4 Nov 2026 (follows from 28), not yet built: no grants or
+    denies on one person or one department; roles only, allow only.
 30. **Teams.** Decided 4 Nov 2026: no teams. Scopes are own, department and company.
-31. **Order fees.** Should order fees, price build-ups and costs have their own permission
-    (`orders.fees`), separate from invoices and client rates? Recommended: yes (Owner, Accounts).
-32. **Exports.** One export permission per area (Orders, Leads, Invoices, Reports, Payroll,
-    Company), limited to what the person can see? Recommended: yes, with the template defaults in
-    `plans/rbac.md` section 6.5; Company export for the Owner only.
-33. **Payroll approver.** Must the person approving a pay run differ from the one who prepared it?
-    Recommended: yes. Invoice issuer and payment recorder may be the same person.
-34. **Overriding a blocking rule.** Who holds `orders.override`? Recommended: the Owner by
-    default, grantable to others; a reason of at least 10 characters, a step-up and a log entry;
-    it never lifts self-review, own-request or own-box.
-35. **Admin and money.** Should the Admin template hold no money permissions (invoices, rates,
-    deal values, fees, petty cash, loans)? Recommended: yes; Accounts and HR hold them.
-36. **Personal details.** A separate permission for personal email, phone, address, date of birth
-    and emergency contacts? Recommended: yes, Owner and HR only; team leads do not see them.
-37. **Support sessions and pay.** Block support sessions from reading pay, ID numbers, personal
-    details and exports? Recommended: block.
-38. **Moving today's roles.** Company admin becomes Owner, Lead becomes Team lead (department
-    scope), Staff becomes Processor. Approve the list of who loses what
-    (`plans/rbac.md` section 8.4)? Recommended: yes.
-39. **Free-text permissions.** Remove the company-made permissions that nothing checks (custom
-    roles stay)? Recommended: yes.
-40. **Doc Req and department scope.** Doc Req has no pipeline stage, so at department scope it
-    would see no orders. Which should it see? Recommended: orders currently in a status Doc Req
-    handles, plus those its members moved out of it.
+31. **Order fees.** Decided 4 Nov 2026, not yet built: order fees, price build-ups and costs have
+    their own permission (`orders.fees`), separate from invoices and client rates; Owner and
+    Accounts hold it.
+32. **Exports.** Decided 4 Nov 2026, not yet built: one export permission per area (Orders, Leads,
+    Invoices, Reports, Payroll, Company), limited to what the person can see, with the template
+    defaults in `plans/rbac.md` section 6.5; Company export for the Owner only. Settles 18–22.
+33. **Payroll approver.** Decided 4 Nov 2026, not yet built: the person approving a pay run must
+    differ from the one who prepared it (an `own_work` floor). Invoice issuer and payment recorder
+    may be the same person.
+34. **Overriding a blocking rule.** Decided 4 Nov 2026, not yet built: the Owner holds
+    `orders.override` by default, grantable to others; a reason of at least 10 characters, a
+    step-up and a log entry; it never lifts self-review, own-request or own-box.
+35. **Admin and money.** Decided 4 Nov 2026, not yet built: the Admin template holds no money
+    permissions (invoices, rates, deal values, fees, petty cash, loans); Accounts and HR hold them.
+36. **Personal details.** Decided 4 Nov 2026, not yet built: personal email, phone, address, date
+    of birth and emergency contacts are a separate permission (`people.personal`), Owner and HR
+    only; team leads do not see them. Settles 15.
+37. **Support sessions and pay.** Decided 4 Nov 2026, not yet built: support sessions are blocked
+    from reading pay, ID numbers, personal details and exports. Settles 16.
+38. **Moving today's roles.** Decided 4 Nov 2026, not yet built: Company admin becomes Owner, Lead
+    becomes Team lead (department scope), Staff becomes Processor; the list of who loses what
+    (`plans/rbac.md` section 8.4) is approved.
+39. **Free-text permissions.** Decided 4 Nov 2026, not yet built: the company-made permissions
+    that nothing checks are removed; custom roles stay.
+40. **Doc Req and department scope.** Decided 4 Nov 2026, not yet built: at department scope Doc
+    Req sees orders currently in a status it handles, plus those its members moved out of it.
