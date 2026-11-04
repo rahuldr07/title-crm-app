@@ -1,7 +1,7 @@
 import { visitable } from './permissions'
 
 const DERIVED: Readonly<Record<string, readonly string[]>> = {
-  all: ['orders.view'],
+  all: ['orders.view.all'],
   assign: ['assign.view'],
   qc: ['quality.rate', 'quality.rate.own'],
   config: ['settings.workflow.manage', 'company.manage'],

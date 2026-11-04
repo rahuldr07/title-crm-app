@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { capabilitiesFor, landingFor, roleKindFor, roleLabelFor, routeOf } from '@/domain/auth/serverCaps'
 import { visitable } from '@/domain/auth/permissions'
 
-const OWNER = ['orders.view', 'orders.create', 'orders.move', 'assign.view', 'quality.rate', 'pricing', 'clients.view', 'permissions.manage', 'company.view', 'company.manage', 'settings.workflow.manage']
+const OWNER = ['orders.view', 'orders.view.all', 'orders.create', 'orders.move', 'assign.view', 'quality.rate', 'pricing', 'clients.view', 'permissions.manage', 'company.view', 'company.manage', 'settings.workflow.manage']
 const READER = ['counties.view', 'clients.view']
+const STAFF = ['orders.view', 'orders.move.own', 'quality.rate.own', 'quality.own', 'assign.own', 'attendance.punch', 'leave.request', 'loans.request', 'payslips.own', 'notifications.own', 'badges.view', 'privacy.request']
+const LEAD = [...STAFF, 'orders.view.all', 'orders.move', 'quality.rate', 'assign.view', 'assign.manage', 'dashboard.view', 'reports.view', 'leave.approve']
 
 describe('capabilitiesFor', () => {
   it('maps the server keys onto the keys the screens ask for', () => {
@@ -23,6 +25,11 @@ describe('capabilitiesFor', () => {
     expect(caps).toContain('own')
     for (const k of ['all', 'pricing', 'people', 'config', 'assign']) expect(caps).not.toContain(k)
   })
+  it('gives every order only to an account that sees all of them, not to one that sees its own', () => {
+    expect(capabilitiesFor(STAFF)).not.toContain('all')
+    expect(capabilitiesFor(['orders.view'])).not.toContain('all')
+    expect(capabilitiesFor(LEAD)).toContain('all')
+  })
   it('does not invent pricing', () => {
     expect(capabilitiesFor(['orders.view', 'orders.move'])).not.toContain('pricing')
   })
@@ -31,8 +38,13 @@ describe('capabilitiesFor', () => {
 describe('roleKindFor and roleLabelFor', () => {
   it('names the account from what it holds', () => {
     expect(roleLabelFor(capabilitiesFor(OWNER))).toBe('Company admin')
-    expect(roleKindFor(capabilitiesFor(['orders.view']))).toBe('lead')
+    expect(roleKindFor(capabilitiesFor(LEAD))).toBe('lead')
+    expect(roleLabelFor(capabilitiesFor(LEAD))).toBe('Lead')
     expect(roleLabelFor(capabilitiesFor(READER))).toBe('Staff')
+  })
+  it('names a server Staff account Staff, though every role holds orders.view', () => {
+    expect(roleKindFor(capabilitiesFor(STAFF))).toBe('staff')
+    expect(roleLabelFor(capabilitiesFor(['orders.view']))).toBe('Staff')
   })
 })
 
@@ -43,8 +55,13 @@ describe('landingFor', () => {
   })
   it('falls back to the role landing when they do not', () => {
     expect(landingFor(has(READER), '/billing')).toBe('/mywork')
-    expect(landingFor(has(['orders.view']), '/billing')).toBe('/dash')
+    expect(landingFor(has(LEAD), '/billing')).toBe('/dash')
     expect(landingFor(has(OWNER), undefined)).toBe('/dash')
+  })
+  it('lands a server Staff account on My work, and keeps it off the lead screens', () => {
+    expect(landingFor(has(STAFF), undefined)).toBe('/mywork')
+    expect(landingFor(has(['orders.view']), '/dash')).toBe('/mywork')
+    for (const route of ['dash', 'intake', 'reports']) expect(visitable((k) => has(STAFF).includes(k), route)).toBe(false)
   })
   it('reads the route from a path with a query or fragment', () => {
     expect(routeOf('/orders/4?tab=a#x')).toBe('orders')
