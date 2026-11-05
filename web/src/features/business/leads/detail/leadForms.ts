@@ -20,4 +20,4 @@ export const contactSchema = z
     p: z.string(),
     main: z.boolean(),
   })
-  .check(z.refine((d) => !!(d.n.trim() || d.e.trim()), { path: ['n'], error: 'A name or an email — one of the two.' }))
+  .check(z.refine((d) => !!(d.n.trim() || d.e.trim()), { path: ['n'], error: 'Give a name or an email, at least one of the two.' }))

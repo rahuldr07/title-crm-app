@@ -86,14 +86,16 @@ export const followUpCount = (leads: readonly Lead[] = currentLeads()): number =
 
 const SHARED_WORDS = new Set(['the', 'of', 'and', 'title', 'titles', 'abstract', 'abstracting', 'co', 'company', 'corp', 'corporation', 'inc', 'llc', 'llp', 'ltd', 'services', 'service', 'group', 'agency'])
 
-const nameWords = (s: string) =>
-  s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !SHARED_WORDS.has(w))
+const allWords = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+
+const nameWords = (s: string) => allWords(s).filter((w) => !SHARED_WORDS.has(w))
 
 export function sameCompany(typed: string, name: string): boolean {
   if (typed.trim().length < 3) return false
   const a = nameWords(typed)
   const b = nameWords(name)
   if (!a.length || !b.length) return false
+  if (Math.min(a.join('').length, b.join('').length) < 3) return allWords(typed).join(' ') === allWords(name).join(' ')
   if (a.join(' ') === b.join(' ')) return true
   return a.length < b.length && a.every((w, i) => w.length >= 4 && w === b[i])
 }

@@ -13,6 +13,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { stageTotals } from '@/domain/leads/leads.map'
 import { usd } from '@/domain/clients/clients.map'
 import type { MoveResult } from '@/shared/lib/kanban'
+import { ReachLink } from '@/shared/editors/ReachLink'
 
 export interface LeadRow {
   id: string
@@ -23,6 +24,7 @@ export interface LeadRow {
   location: string
   contact: string
   email: string | undefined
+  phone: { text: string; href: string } | undefined
   owner: string
   next: string | null
   last: string
@@ -58,7 +60,7 @@ function Board({ rows, stages, priced, moves }: { rows: LeadRow[]; stages: reado
   const label = (key: string) => stages.find(([k]) => k === key)?.[1] ?? key
   return (
     <Kanban
-      fill
+      fill={rows.length > 12}
       label="Leads by stage, scrolls sideways"
       columns={stages.map(([key, name]) => ({
         key,
@@ -72,7 +74,7 @@ function Board({ rows, stages, priced, moves }: { rows: LeadRow[]; stages: reado
       nameOf={(r) => r.company}
       {...(moves.canMove ? { canMove: moves.canMove } : {})}
       onMove={moves.onMove}
-      moved={(r, to) => ({ title: `${r.company} — ${label(to)}`, rec: r.company })}
+      moved={(r, to) => ({ title: `${r.company} moved to ${label(to)}`, rec: r.company, ...(to === 'won' ? { text: 'Open the lead to create the client.', link: { label: 'Open lead', on: r.onOpen } } : {}) })}
       renderCard={(r) => (
         <>
           <LinkButton className="justify-start text-left font-bold" label={`Open the ${r.company} lead`} onClick={r.onOpen}>
@@ -120,6 +122,7 @@ export function LeadsView({
   )
 
   if (view === 'list') {
+    const oneOwner = new Set(rows.map((r) => r.owner)).size < 2
     const table: DataRow[] = rows.map((r) => ({
       id: r.id,
       k: r.keys,
@@ -127,8 +130,22 @@ export function LeadsView({
       label: `Open the ${r.company} lead`,
       search: r.search,
       c: [
-        { v: <b>{r.company}</b>, sort: r.company, s: r.owner },
-        { v: r.contact, s: r.email },
+        { v: <b>{r.company}</b>, sort: r.company, s: oneOwner ? undefined : <span className="font-normal">{r.owner}</span> },
+        {
+          v: r.contact,
+          s: (
+            <>
+              {r.email ? <span className="[.tf-cards_&]:hidden">{r.email}</span> : null}
+              {r.phone ? (
+                <span className="hidden [.tf-cards_&]:block">
+                  <ReachLink href={r.phone.href} icon="phone" mono>
+                    {r.phone.text}
+                  </ReachLink>
+                </span>
+              ) : null}
+            </>
+          ),
+        },
         { v: r.location, small: true },
         { v: r.label, chip: r.kind },
         r.last
@@ -152,7 +169,7 @@ export function LeadsView({
         pills={pills}
         cols={[
           { l: 'Company', w: 210, card: 'primary' },
-          { l: 'Main contact', w: 210, hideBelow: 'md', card: 'hide' },
+          { l: 'Main contact', w: 210, hideBelow: 'md', card: 'secondary' },
           { l: 'Location', w: 130, hideBelow: 'lg', card: 'hide' },
           { l: 'Status', w: 130, card: 'secondary' },
           { l: 'Last contact', w: 150, card: 'secondary' },

@@ -1,17 +1,17 @@
-import { Fault } from '@/shared/ui/Fault'
-import { useRefusal } from '@/shared/hooks/useRefusal'
+import type { ReactNode } from 'react'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
-import { Banner, Empty } from '@/shared/ui/Banner'
+import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { MailLink } from '@/shared/ui/Anchor'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { ReachLink, telOf } from '@/shared/editors/ReachLink'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { List, ListItem } from '@/shared/ui/List'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
+import { RowActions } from '@/shared/ui/RowActions'
 import { Tabs } from '@/shared/ui/Tabs'
 import { DataTable } from '@/shared/ui/DataTable'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -22,8 +22,8 @@ import { useClock, useSla } from '@/domain/assignment/turnaround'
 import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
 import { ClientInvoices } from './ClientInvoices'
-import { PrefixForm } from './PrefixForm'
-import { addPrefix, removePrefix, usePrefixes } from './prefixes'
+import { ClientPrefixes } from './ClientPrefixes'
+import { usePrefixes } from './prefixes'
 import { balance, invoicesNow, outstandingOf, unbilledOrders } from '@/domain/invoices/invoices'
 import { money, r2 } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -42,18 +42,17 @@ const CLOCK_RUN: Record<string, string> = {
 }
 
 function ClientDetail() {
-  const { me, can } = useSession()
+  const { can } = useSession()
   const { clientCode } = useParams({ from: '/clients/$clientCode' })
   const navigate = useGo()
-  const { openModal, closeModal, toast } = useUi()
+  const { openModal, closeModal } = useUi()
   const notBuilt = useNotBuilt()
-  const { editClient } = useClientEditor()
+  const { editClient, confirmRemove } = useClientEditor()
   const clients = useClients()
   useInvoiceStore()
   const sla = useSla()
   const clock = useClock()
   const prefixMap = usePrefixes()
-  const [fault, refuse] = useRefusal()
   const { tab: tabParam } = useSearch({ from: '/clients/$clientCode' })
   const { server, caps } = useBook()
   const showRates = server && caps.viewRates && can('pricing')
@@ -64,7 +63,7 @@ function ClientDetail() {
   const client = clients.find((c) => c.n === clientCode)
 
   if (!client) {
-    return <NotFoundRecord what="client" backTo="/company" backLabel="Clients" />
+    return <NotFoundRecord what="client" backTo="/clients" backLabel="Clients" />
   }
 
   const c = client
@@ -82,7 +81,7 @@ function ClientDetail() {
 
   const openOutstanding = () =>
     openModal({
-      title: `${c.n} — ${money(outstandingOf(mine))} outstanding`,
+      title: `${c.n}: ${money(outstandingOf(mine))} outstanding`,
       body: (
         <>
           {mine.some((i) => balance(i) > 0) ? (
@@ -106,7 +105,7 @@ function ClientDetail() {
             </List>
           ) : (
             <Note size="body" margin={0}>
-              Nothing outstanding — every invoice is paid.
+              Nothing outstanding. Every invoice is paid.
             </Note>
           )}
           <Note top={12}>
@@ -131,29 +130,15 @@ function ClientDetail() {
       ),
     })
 
-  const addPrefixModal = () =>
-    openModal({
-      title: `Add a prefix for ${c.n}`,
-      body: (
-        <PrefixForm
-          client={c}
-          onCancel={closeModal}
-          onDone={(m) => {
-            closeModal()
-            toast({ title: m, rec: c.n })
-          }}
-        />
-      ),
-    })
-
   const openSla = () => navigate({ to: '/company', search: { tab: 'Turnaround & SLA', sub: 'Client promise' } })
 
   const overview = (
     <>
-      <Kpis>
+      <div className="mb-4"><Kpis>
         <Kpi
           title="Orders"
           value={figures ? nOrders.toLocaleString() : '—'}
+          valueSize="var(--text-3xl)"
           detail={figures ? 'lifetime' : 'not on the server yet'}
           hint="How this client is served"
           onClick={() => setTab('Turnaround')}
@@ -170,7 +155,6 @@ function ClientDetail() {
           title="Paid"
           value={figures ? money(paid) : '—'}
           valueSize="var(--text-3xl)"
-          valueTone="ok"
           detail={figures ? `${collected}% collected` : 'not on the server yet'}
           hint="Every invoice"
           onClick={server ? undefined : () => setTab('Invoices')}
@@ -184,10 +168,8 @@ function ClientDetail() {
           hint="What is still owed"
           onClick={server ? undefined : openOutstanding}
         />
-        {can('pricing') ? (
-          <Kpi title="Deal value" value={c.deal ? money(c.deal) : '—'} valueSize="var(--text-3xl)" detail={c.deal ? 'agreed when won' : 'not recorded'} />
-        ) : null}
-      </Kpis>
+        {can('pricing') && c.deal ? <Kpi title="Deal value" value={money(c.deal)} valueSize="var(--text-3xl)" detail="agreed when won" /> : null}
+      </Kpis></div>
 
       {server ? (
         <Note top={12}>
@@ -221,8 +203,9 @@ function ClientDetail() {
         </Banner>
       ) : null}
 
-      <Card padded top={16}>
-        <h2 className="tf-eyebrow mb-2.5">Details</h2>
+      <Card top={16}>
+        <CardHead title="Details" />
+        <CardBody>
         <KeyValues
           rows={[
             ['Name', c.n],
@@ -230,13 +213,14 @@ function ClientDetail() {
             [
               'Email',
               c.e ? (
-                <MailLink address={c.e} />
+                <ReachLink href={`mailto:${c.e}`} icon="mail">{c.e}</ReachLink>
               ) : (
                 <span>not recorded</span>
               ),
             ],
-            ['Phone', c.p ? c.p : <span>not recorded</span>],
+            ['Phone', c.p ? <ReachLink href={telOf(c.p)} icon="phone" mono>{c.p}</ReachLink> : <span>not recorded</span>],
             ['Payment terms', c.terms || 'Net 30'],
+            ...(can('pricing') ? [['Deal value', c.deal ? <span className="font-mono tabular-nums">{money(c.deal)}</span> : <span>not recorded</span>] satisfies [string, ReactNode]] : []),
             [
               'Status',
               c.active === false ? <Chip kind="n">Inactive</Chip> : <Chip kind="v">Active</Chip>,
@@ -248,6 +232,7 @@ function ClientDetail() {
             Set turnaround
           </Btn>
         </Inline>
+        </CardBody>
       </Card>
     </>
   )
@@ -262,7 +247,7 @@ function ClientDetail() {
           </Btn>
         }
       />
-      <Note size="label" margin={0} className="px-4 pb-2">
+      <Note size="label" margin={0} className="px-4 pt-3 pb-2">
         The clock runs {(CLOCK_RUN[clock.run] ?? clock.run).toLowerCase()} for every client. Promises are set under Company › Turnaround &amp; SLA.
       </Note>
       <DataTable
@@ -283,60 +268,13 @@ function ClientDetail() {
             ],
           }
         })}
-        emptyText={`No SLA set — orders for ${c.n} fall back to the 24h default. Set a turnaround for each product you have promised them.`}
+        emptyText={`No SLA set. Orders for ${c.n} fall back to the 24h default. Set a turnaround for each product you have promised them.`}
         emptyAction={
           <Btn size="sm" onClick={openSla}>
             Set turnaround
           </Btn>
         }
       />
-    </Card>
-  )
-
-  const prefixTab = (
-    <Card>
-      <CardHead
-        title={`Order number prefixes that belong to ${c.n}`}
-        actions={
-          <Btn size="sm" onClick={addPrefixModal}>
-            ＋ Add
-          </Btn>
-        }
-      />
-      <Fault text={fault} />
-      {prefixes.length ? (
-        <List bare>
-          {prefixes.map((p) => (
-            <ListItem
-              key={p}
-              icon="↳"
-              title={<span className="font-mono">{p}…</span>}
-              detail={`Incoming mail carrying this prefix resolves to ${c.n}`}
-              right={
-                <Btn
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (!refuse(removePrefix(me, c.n, p))) return
-                    toast({
-                      title: `${p} removed`,
-                      rec: c.n,
-                      text: 'Mail with that prefix now needs matching by hand.',
-                      action: { label: 'Undo', undo: true, on: () => void refuse(addPrefix(me, c.n, p)) },
-                    })
-                  }}
-                >
-                  Remove
-                </Btn>
-              }
-            />
-          ))}
-        </List>
-      ) : (
-        <Empty icon="↳" action={<Btn size="sm" onClick={addPrefixModal}>Add one</Btn>}>
-          No prefixes — mail for {c.n} has to be matched by hand.
-        </Empty>
-      )}
     </Card>
   )
 
@@ -352,6 +290,17 @@ function ClientDetail() {
             <Btn variant="outline" onClick={() => editClient(c.n)}>
               Edit client
             </Btn>
+            <RowActions
+              name={c.n}
+              actions={[
+                {
+                  label: 'Remove client',
+                  danger: true,
+                  refused: server ? 'Removing a client is not on the server yet. Mark it inactive instead.' : null,
+                  onSelect: () => confirmRemove(c.n),
+                },
+              ]}
+            />
           </>
         }
       />
@@ -364,7 +313,7 @@ function ClientDetail() {
         {tab === 'Overview' ? overview : null}
         {tab === 'Turnaround' ? turnaround : null}
         {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} onBilling={() => navigate({ to: '/billing' })} /> : null}
-        {tab === 'Order prefixes' ? prefixTab : null}
+        {tab === 'Order prefixes' ? <ClientPrefixes client={c} prefixes={prefixes} /> : null}
         {tab === RATES_TAB && showRates && c.id ? <ClientRates clientId={c.id} clientName={c.n} /> : null}
       </Tabs>
     </>

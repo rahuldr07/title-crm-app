@@ -5,8 +5,9 @@ interface Kept {
   issued: Invoice[]
   sent: Record<string, Date>
   paid: Record<string, number>
+  received: Record<string, Date>
 }
 
-export const invoiceStore = createStore<Kept>({ issued: [], sent: {}, paid: {} })
+export const invoiceStore = createStore<Kept>({ issued: [], sent: {}, paid: {}, received: {} })
 
 export const useInvoiceStore = (): Kept => useStore(invoiceStore)

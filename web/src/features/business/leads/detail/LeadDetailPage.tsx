@@ -7,7 +7,6 @@ import { useParams } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { KeyValues, Timeline } from '@/shared/ui/DetailList'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -33,7 +32,7 @@ import { ContactForm } from './ContactForm'
 import { LeadBanner } from './LeadBanner'
 import { LeadContacts } from './LeadContacts'
 import { LeadForm } from './LeadForm'
-import { clientDraft, firstContact as firstOf, newestFirst } from './leadDetail'
+import { agoText, clientDraft, firstContact as firstOf, newestFirst } from './leadDetail'
 import { noteSchema } from './leadForms'
 
 function LeadDetail() {
@@ -60,7 +59,6 @@ function LeadDetail() {
   const age = leadAge(lead)
   const stale = isStale(lead)
   const notes = newestFirst(lead.notes)
-  const [label, kind] = labelOf(LSTATUS, lead.st)
 
   const undoTo = (was: Partial<Pick<Lead, 'st' | 'flag' | 'contacts'>>) => ({ label: 'Undo', undo: true, on: () => edit((l) => ({ ...l, ...was })) })
 
@@ -187,7 +185,7 @@ function LeadDetail() {
           <>
             <Select
               label="Status"
-              style={{ minWidth: 150 }}
+              className="w-fit min-w-36"
               value={lead.st}
               onChange={setStatus}
               options={Object.entries(LSTATUS).map(([k, v]) => [k as Lead['st'], v[0]] as const)}
@@ -208,14 +206,17 @@ function LeadDetail() {
         onToggleFlag={toggleFlag}
       />
 
-      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
-        <div>
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px] min-[1081px]:grid-rows-[auto_1fr]">
+        <div className="min-[1081px]:col-start-2 min-[1081px]:row-start-1">
+          <LeadContacts contacts={lead.contacts} onEdit={editContact} onMain={makeMain} onRemove={removeContact} />
+        </div>
+        <div className="min-w-0 min-[1081px]:col-start-1 min-[1081px]:row-span-2 min-[1081px]:row-start-1">
           <Card>
             <CardHead
               title="Notes"
               actions={
                 <span className="text-13 text-muted-foreground">
-                  {lead.notes.length} · last {age} day{age === 1 ? '' : 's'} ago
+                  {lead.notes.length} · last {agoText(age)}
                 </span>
               }
             />
@@ -225,7 +226,7 @@ function LeadDetail() {
                 <Textarea
                   label="Add a note"
                   id="lead-note"
-                  placeholder="What happened — what they said, what you quoted, what you agreed"
+                  placeholder="What happened: what they said, what you quoted, what you agreed"
                   value={draft}
                   onChange={(e) => note.setValue('t', e.target.value, { shouldDirty: true })}
                   onKeyDown={(e) => {
@@ -254,7 +255,7 @@ function LeadDetail() {
                     <>
                       {fmtDate(n.at)}
                       <br />
-                      {daysSince(n.at)} day{daysSince(n.at) === 1 ? '' : 's'} ago
+                      {agoText(daysSince(n.at))}
                     </>
                   ),
                   who: whoName(n.w ?? n.who ?? ''),
@@ -265,14 +266,12 @@ function LeadDetail() {
           </Card>
         </div>
 
-        <aside>
-          <LeadContacts contacts={lead.contacts} onEdit={editContact} onMain={makeMain} onRemove={removeContact} />
-
-          <Card padded top={16}>
-            <h2 className="tf-eyebrow mb-2.5">Lead</h2>
+        <aside className="min-[1081px]:col-start-2 min-[1081px]:row-start-2">
+          <Card>
+            <CardHead title="Details" />
+            <CardBody>
             <KeyValues
               rows={[
-                ['Status', <Chip kind={kind}>{label}</Chip>],
                 ['Owner', whoName(lead.own)],
                 ['Location', lead.loc],
                 ...(can('pricing') ? [['Deal value', lead.deal ? <span className="font-mono tabular-nums">{money(lead.deal)}</span> : '—'] satisfies [ReactNode, ReactNode]] : []),
@@ -284,6 +283,7 @@ function LeadDetail() {
             <Btn variant="outline" size="sm" className="w-full mt-3" onClick={editLead}>
               Edit details
             </Btn>
+            </CardBody>
           </Card>
         </aside>
       </div>

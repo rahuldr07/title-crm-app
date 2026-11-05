@@ -1,5 +1,5 @@
 import { now } from '@/shared/lib/clock'
-import { fmtDT, isDate, iso, monthLabel, r2, TZ } from '@/shared/lib/format'
+import { fmtDate, fmtDT, isDate, iso, money, monthLabel, r2, TZ } from '@/shared/lib/format'
 import { nextId } from '@/shared/lib/ids'
 import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
 import { currentClients } from '@/domain/company/clients'
@@ -9,15 +9,23 @@ import type { Client, Invoice } from '@/data/types'
 
 const INVOICE_CAPABILITY = 'pricing'
 
-export function recordPayment(actor: Actor, invoiceId: string, amount: number): string | null {
+const dayOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+
+export function recordPayment(actor: Actor, invoiceId: string, amount: number, on?: Date): string | null {
   const refused = refusal(actor, INVOICE_CAPABILITY, 'Recording a payment')
   if (refused) return refused
   const inv = invoicesNow().find((i) => i.id === invoiceId)
   if (!inv) return 'That invoice is not in the register.'
   if (!(amount > 0)) return 'A payment has to be above zero.'
   const owed = balance(inv)
-  if (r2(amount) > owed) return `That is more than the ${owed.toFixed(2)} still owed on ${invoiceId}.`
-  invoiceStore.update((s) => ({ ...s, paid: { ...s.paid, [invoiceId]: r2((s.paid[invoiceId] ?? 0) + amount) } }))
+  if (r2(amount) > owed) return `That is more than the ${money(owed)} still owed on ${invoiceId}.`
+  if (on && dayOf(on) > dayOf(now())) return `A payment cannot be received after today, ${fmtDate(now())}.`
+  if (on && dayOf(on) < dayOf(inv.issued)) return `A payment cannot be received before ${invoiceId} was issued on ${fmtDate(inv.issued)}.`
+  invoiceStore.update((s) => ({
+    ...s,
+    paid: { ...s.paid, [invoiceId]: r2((s.paid[invoiceId] ?? 0) + amount) },
+    received: on ? { ...s.received, [invoiceId]: on } : s.received,
+  }))
   return null
 }
 

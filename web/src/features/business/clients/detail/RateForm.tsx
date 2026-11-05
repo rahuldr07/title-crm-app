@@ -80,7 +80,7 @@ export function RateForm({
             why={card ? 'Fixed once the card exists. Add a new card to change it.' : undefined}
             options={[
               [ANY, 'Any product'] as const,
-              ...products.filter((p) => p.active || p.id === card?.product_id).map((p) => [p.id, `${p.code} — ${p.name}`] as const),
+              ...products.filter((p) => p.active || p.id === card?.product_id).map((p) => [p.id, `${p.name} (${p.code})`] as const),
             ]}
           />
         </Field>

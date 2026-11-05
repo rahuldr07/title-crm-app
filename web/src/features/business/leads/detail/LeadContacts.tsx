@@ -1,10 +1,10 @@
 import { Btn } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import type { LeadContact } from '@/data/types'
-import { Anchor, MailLink } from '@/shared/ui/Anchor'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { RowActions } from '@/shared/ui/RowActions'
+import { ReachLink, telOf } from '@/shared/editors/ReachLink'
 
 export function LeadContacts({
   contacts,
@@ -18,13 +18,13 @@ export function LeadContacts({
   onRemove: (index: number) => void
 }) {
   return (
-    <Card padded>
-      <h2 className="tf-eyebrow mb-2.5">Contacts</h2>
+    <Card>
+      <CardHead title="Contacts" />
+      <CardBody>
       {contacts.map((c, i) => (
         <div
           key={`${c.n}-${c.e}-${i}`}
-          className="py-3 px-0"
-          style={{ borderTop: i ? '1px solid var(--border)' : undefined }}
+          className={i ? 'border-t border-border py-3' : 'pb-3'}
         >
           <Inline gap={8}>
             <b className="text-sm">{c.n}</b>
@@ -48,16 +48,10 @@ export function LeadContacts({
           <div className="text-13 text-muted-foreground mt-1">
             {c.role}
           </div>
-          {c.e ? (
-            <div className="text-13 mt-1">
-              <MailLink address={c.e} />
-            </div>
-          ) : null}
-          {c.p ? (
-            <div className="font-mono tabular-nums text-13 mt-0.5">
-              <Anchor href={`tel:${c.p.replace(/[^\d+]/g, '')}`}>{c.p}</Anchor>
-            </div>
-          ) : null}
+          <div className="mt-1 grid justify-items-start">
+            {c.e ? <ReachLink href={`mailto:${c.e}`} icon="mail">{c.e}</ReachLink> : null}
+            {c.p ? <ReachLink href={telOf(c.p)} icon="phone" mono>{c.p}</ReachLink> : null}
+          </div>
         </div>
       ))}
       <Btn
@@ -71,6 +65,7 @@ export function LeadContacts({
       <Note size="label" top={10}>
         A firm usually has an orders desk, a manager and someone who signs. Keep them separate.
       </Note>
+      </CardBody>
     </Card>
   )
 }

@@ -10,7 +10,7 @@ import { KeyValues, Timeline } from '@/shared/ui/DetailList'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { Checkbox, Input, Select, Textarea } from '@/shared/ui/Controls'
 import { Inline } from '@/shared/ui/Layout'
-import { MailLink } from '@/shared/ui/Anchor'
+import { ReachLink, telOf } from '@/shared/editors/ReachLink'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -21,7 +21,7 @@ import { usd } from '@/domain/clients/clients.map'
 import { fmtDT, TZ } from '@/shared/lib/format'
 import { AppError } from '@/shared/lib/errors'
 import { etWall } from '@/domain/orders/orders.map'
-import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { leadRefusal, useLeadBook } from '@/domain/leads/leadBook'
 import { useLeadDetail, useLeadWrites, useLeadWritesPending } from '@/domain/leads/useLeadsServer'
 import { STATUS_LABEL, codeFor, codeProblem, contactBody, contactName, contactProblem, idleText, isClosed, ownerName, valueProblem } from '@/domain/leads/leads.map'
@@ -254,7 +254,7 @@ export function ServerLeadDetail() {
       <Fault text={fault} />
 
       {lead.status === 'won' ? (
-        <Banner tone="success" title="Won — this lead is now a client">
+        <Banner tone="success" title="Won: this lead is now a client">
           {client ? (
             <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/clients/$clientCode', params: { clientCode: client.n } })}>
               Open {client.n}
@@ -273,8 +273,8 @@ export function ServerLeadDetail() {
         </Banner>
       ) : null}
 
-      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
-        <div>
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px] min-[1081px]:grid-rows-[auto_1fr]">
+        <div className="min-w-0 min-[1081px]:col-start-1 min-[1081px]:row-span-2 min-[1081px]:row-start-1">
           <Card>
             <CardHead
               title="Activity"
@@ -288,7 +288,7 @@ export function ServerLeadDetail() {
               <Inline wrap gap={9} className="mb-2">
                 <Select label="Kind" style={{ minWidth: 120 }} value={kind} onChange={setKind} options={KINDS.map((k) => [k, k[0]?.toUpperCase() + k.slice(1)] as const)} />
               </Inline>
-              <Textarea label="Add to the activity" placeholder="What happened — what they said, what you quoted, what you agreed" value={text} onChange={(e) => setText(e.target.value)} />
+              <Textarea label="Add to the activity" placeholder="What happened: what they said, what you quoted, what you agreed" value={text} onChange={(e) => setText(e.target.value)} />
               <Inline wrap gap={9} className="mt-2.5">
                 <Btn size="sm" {...blockedBy(refused, !text.trim() && 'Write a note first.')} busy={busy} onClick={() => void addNote()}>
                   Add
@@ -312,11 +312,12 @@ export function ServerLeadDetail() {
             </CardBody>
           </Card>
         </div>
-        <aside>
-          <Card padded>
-            <Label>Contacts</Label>
+        <div className="min-[1081px]:col-start-2 min-[1081px]:row-start-1">
+          <Card>
+            <CardHead title="Contacts" />
+            <CardBody>
             {lead.contacts.map((c, i) => (
-              <div key={c.id} className="py-3 px-0" style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
+              <div key={c.id} className={i ? 'border-t border-border py-3' : 'pb-3'}>
                 <Inline gap={8}>
                   <b className="text-sm">{contactName(c)}</b>
                   {c.is_main ? <Chip kind="b">Main</Chip> : null}
@@ -325,16 +326,21 @@ export function ServerLeadDetail() {
                   </Btn>
                 </Inline>
                 {c.role ? <div className="text-13 text-muted-foreground mt-1">{c.role}</div> : null}
-                {c.email ? <div className="text-13 mt-1"><MailLink address={c.email} /></div> : null}
-                {c.phone ? <div className="font-mono tabular-nums text-13 text-muted-foreground mt-0.5">{c.phone}</div> : null}
+                <div className="mt-1 grid justify-items-start">
+                  {c.email ? <ReachLink href={`mailto:${c.email}`} icon="mail">{c.email}</ReachLink> : null}
+                  {c.phone ? <ReachLink href={telOf(c.phone)} icon="phone" mono>{c.phone}</ReachLink> : null}
+                </div>
               </div>
             ))}
             <Btn variant="outline" size="sm" className="w-full mt-3" {...blockedBy(refused)} onClick={() => modal(`Add a contact at ${lead.company_name}`, <ContactModal lead={lead.id} existing={undefined} onClose={done} />)}>
               ＋ Add a contact
             </Btn>
+            </CardBody>
           </Card>
-          <Card padded top={16}>
-            <Label>Lead</Label>
+        </div>
+        <aside className="min-[1081px]:col-start-2 min-[1081px]:row-start-2">
+          <Card padded>
+            <h2 className="mb-2.5 text-base font-semibold">Details</h2>
             <KeyValues
               rows={[
                 ['Status', <Chip kind={tone}>{label}</Chip>],

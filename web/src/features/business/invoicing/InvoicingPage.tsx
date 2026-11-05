@@ -128,7 +128,7 @@ function Invoicing() {
   const showOutstanding = () => {
     const owing = inScope.filter((i) => balance(i) > 0)
     openModal({
-      title: `Still to collect — ${money(outstandingOf(owing))}`,
+      title: `Still to collect: ${money(outstandingOf(owing))}`,
       body: <OutstandingList owing={owing} />,
       footer: (
         <>
@@ -223,19 +223,18 @@ function Invoicing() {
           onClear={filtered ? clear : undefined}
         />
 
-        <Kpis style={{ marginBottom: 16 }}>
+        <div className="mb-4"><Kpis>
           <Kpi
             title="Invoiced"
             value={money(invoiced)}
             valueSize="var(--text-3xl)"
-            detail={`${rows.length} invoice${rows.length === 1 ? '' : 's'} · ${scope}`}
+            detail={filtered ? `${rows.length} invoice${rows.length === 1 ? '' : 's'} · ${scope}` : `${rows.length} invoice${rows.length === 1 ? '' : 's'}`}
             onClick={() => setStatus('all')}
           />
           <Kpi
             title="Paid"
             value={money(paid)}
             valueSize="var(--text-3xl)"
-            valueTone="ok"
             detail={`${invoiced ? Math.round((paid / invoiced) * 100) : 0}% collected`}
             onClick={() => setStatus('paid')}
           />
@@ -243,9 +242,7 @@ function Invoicing() {
             title="Outstanding"
             value={money(out)}
             valueSize="var(--text-3xl)"
-            tone={out > 0 ? 'warn' : undefined}
             detail={out > 0 ? 'still to collect' : 'all paid'}
-            detailTone={out > 0 ? 'warn' : 'ok'}
             onClick={showOutstanding}
           />
           <Kpi
@@ -254,30 +251,33 @@ function Invoicing() {
             valueSize="var(--text-3xl)"
             tone={overdue.length ? 'bad' : undefined}
             detail={`${overdue.length} invoice${overdue.length === 1 ? '' : 's'}`}
-            detailTone={overdue.length ? 'bad' : 'ok'}
+            detailTone={overdue.length ? 'bad' : undefined}
             onClick={() => setStatus('overdue')}
           />
-        </Kpis>
+        </Kpis></div>
 
         {tab === 'Invoices' ? (
           <>
             <InvoiceTable
               rows={rows}
-              scope={scope}
+              oneClient={client !== 'all'}
               onPay={takePayment}
               onSend={send}
               onOpen={(i) => setOpenId(i.id)}
-              onClear={clear}
               onClient={openClient}
               clients={clients}
+              emptyText={`No invoices match ${scope}. Clear the filters, or pick another client or month in the grid.`}
+              emptyAction={
+                <Btn size="sm" variant="outline" onClick={clear}>
+                  Clear filters
+                </Btn>
+              }
             />
             {rows.length ? (
-              <Card padded top={14} className="flex gap-4 flex-wrap items-center">
+              <Card padded top={14} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 max-[639px]:grid">
                 <span className="text-13">Total for {scope}</span>
                 <b className="font-mono tabular-nums text-lg">{money(invoiced)}</b>
-                <span>·</span>
-                <span className="font-mono tabular-nums text-success-strong">{money(paid)} paid</span>
-                <span>·</span>
+                <span className="font-mono tabular-nums">{money(paid)} paid</span>
                 <span className={`font-mono tabular-nums ${out > 0 ? 'text-warning-strong' : ''}`}>{money(out)} outstanding</span>
               </Card>
             ) : null}

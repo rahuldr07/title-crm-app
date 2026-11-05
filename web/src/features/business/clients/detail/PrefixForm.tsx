@@ -27,14 +27,14 @@ export function PrefixForm({
       onSubmit={({ prefix }) => {
         const refused = addPrefix(me, client.n, prefix)
         if (refused) return alert.fail(refused)
-        onDone(`${prefix} added — mail carrying it now resolves to ${client.n}`)
+        onDone(`${prefix} added. Mail carrying it now resolves to ${client.n}`)
       }}
     >
       <FormAlert alert={alert} margin="0 0 14px" />
 
       <Field
         label="Prefix"
-        hint={`Any incoming order number starting with this resolves to ${client.n}. Keep them distinct — an ambiguous prefix routes mail to the wrong client silently.`}
+        hint={`Any incoming order number starting with this resolves to ${client.n}. Keep them distinct: an ambiguous prefix routes mail to the wrong client silently.`}
         name="prefix"
       >
         <Input field mono placeholder={`${client.dn}OH-`} />

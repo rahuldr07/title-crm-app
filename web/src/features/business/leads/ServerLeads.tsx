@@ -5,6 +5,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Seg } from '@/shared/ui/Tabs'
 import { useSearch } from '@tanstack/react-router'
+import { telOf } from '@/shared/editors/ReachLink'
 import { LeadsView, type LeadMoves, type LeadRow } from './LeadsView'
 import { LoseModal, WinModal } from './ServerLeadDetail'
 import { useLeadWrites } from '@/domain/leads/useLeadsServer'
@@ -51,6 +52,7 @@ export function ServerLeads() {
       location: l.location_note ?? '—',
       contact: main ? contactName(main) : '—',
       email: main?.email ?? undefined,
+      phone: main?.phone ? { text: main.phone, href: telOf(main.phone) } : undefined,
       owner: ownerName(l.owner_id, staff, me),
       next: isClosed(l.status) || l.status === 'not_now' ? null : l.needs_follow_up ? 'Follow up now' : warn ? `Follow up in ${Math.max(0, warn - l.days_idle)}d` : null,
       last: '',

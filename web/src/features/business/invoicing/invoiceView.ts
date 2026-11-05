@@ -3,7 +3,9 @@ import { fmtDate, labelOf, money } from '@/shared/lib/format'
 import { EMPTY_RANGE, inRange, outstandingOf, RANGE_PRESETS, rangeForMonth, rangeMonth, sameRange, sumBy, type DateRange } from '@/domain/invoices/invoices'
 import type { Invoice } from '@/data/types'
 
-export const bare = (n: number) => money(n).replace('$', '')
+const bare = (n: number) => money(n).replace('$', '')
+
+export const figure = (n: number) => (n ? bare(n) : '—')
 
 export function rangeLabelOf(range: DateRange, month: string): string | null {
   if (month === 'all') return null

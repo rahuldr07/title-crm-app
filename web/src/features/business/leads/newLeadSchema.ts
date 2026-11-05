@@ -15,13 +15,13 @@ export const newLeadSchema = z
     crole: text(),
     ce: text().check(z.refine((v) => !v || isEmail(v), EMAIL_ERROR)),
     cp: text(),
-    note: filled('Write a first note — it is what the follow-up clock runs from.'),
+    note: filled('Write a first note. The follow-up clock runs from it.'),
     flag: z.boolean(),
   })
   .check(
     z.refine((d) => !!(d.cn || d.ce), {
       path: ['cn'],
-      error: 'Give at least a name or an email — otherwise there is nobody to contact.',
+      error: 'Give at least a name or an email, or there is nobody to contact.',
     }),
   )
 

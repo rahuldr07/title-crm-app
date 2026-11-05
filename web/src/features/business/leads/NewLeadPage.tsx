@@ -2,7 +2,7 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields, Form, FormAlert, SaveState } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
@@ -35,6 +35,10 @@ const NOTE_STARTERS = [
   'Called in, sending a sample.',
 ]
 
+const Heading = ({ children }: { children: string }) => <h2 className="mb-3 text-base font-semibold">{children}</h2>
+
+const Side = ({ children }: { children: string }) => <h2 className="mb-2 text-sm font-semibold">{children}</h2>
+
 function Check({ ok, warn, children }: { ok: boolean; warn?: boolean; children: string }) {
   return (
     <Inline align={false} gap={8}>
@@ -60,7 +64,7 @@ function FirstNote() {
   }
   return (
     <Card padded top={16}>
-      <Label>What you know so far</Label>
+      <Heading>What you know so far</Heading>
       <div id="nl-note-hint" className="tf-help mb-2">Required. This becomes the first note.</div>
       <Textarea
         label="What you know so far"
@@ -170,7 +174,7 @@ function NewLead() {
       >
         <div>
           <Card padded>
-            <Label>Company</Label>
+            <Heading>Company</Heading>
             <Fields>
               <Field label="Company name" hint="Required." wide name="co">
                 <Input field id="nl-co" placeholder="e.g. Ridgeline Title Services" />
@@ -196,7 +200,7 @@ function NewLead() {
           </Card>
 
           <Card padded top={16}>
-            <Label>Someone to contact</Label>
+            <Heading>Someone to contact</Heading>
             <Fields>
               <Field label="Contact name" hint="A name or an email is required." name="cn">
                 <Input field id="nl-cn" />
@@ -212,7 +216,7 @@ function NewLead() {
               </Field>
             </Fields>
             <Note top={10}>
-              One is enough to start. You can add the rest — the orders desk, whoever signs — once you
+              One is enough to start. Add the rest, such as the orders desk or whoever signs, once you
               know who they are.
             </Note>
           </Card>
@@ -222,7 +226,7 @@ function NewLead() {
 
         <aside>
           <Card padded className="sticky top-19">
-            <Label>Owner</Label>
+            <Side>Owner</Side>
             <Combobox
               label="Lead owner"
               id="nl-own"
@@ -235,7 +239,7 @@ function NewLead() {
             </Note>
 
             <div className="mt-5">
-              <Label>Follow-up</Label>
+              <Side>Follow-up</Side>
             </div>
             <Field
               layout="wrap"
@@ -271,7 +275,7 @@ function NewLead() {
             </Note>
 
             <div className="mt-5">
-              <Label>Check</Label>
+              <Side>Check</Side>
             </div>
             <div className="grid gap-1.5 text-13">
               <Check ok={!!f.co.trim()}>Company named</Check>

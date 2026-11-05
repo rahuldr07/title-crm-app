@@ -1,14 +1,14 @@
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Seg } from '@/shared/ui/Tabs'
 import { useSearch } from '@tanstack/react-router'
 import { LeadsView, type LeadRow } from './LeadsView'
 import { STALE_BAD, STALE_WARN } from '@/data/business'
+import { telOf } from '@/shared/editors/ReachLink'
 import { LSTATUS } from '@/data/budget'
 import { fmtDate, labelOf, money } from '@/shared/lib/format'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -70,6 +70,7 @@ function Leads() {
       location: l.loc,
       contact: main?.n ?? '—',
       email: main?.e,
+      phone: main?.p ? { text: main.p, href: telOf(main.p) } : undefined,
       owner: whoName(l.own),
       next: nextFollowUp(l),
       last: fmtDate(lastTouch(l)),
@@ -105,20 +106,30 @@ function Leads() {
         }
       />
 
-      <Kpis style={{ marginBottom: 16 }}>
-        <Kpi title="Open leads" value={open.length} detail="New, Contacted, Interested or Not now" icon="target" />
-        <Kpi
-          title="Need following up"
-          value={fu}
-          tone={fu ? 'warn' : undefined}
-          detail={`${flagged} flagged, ${quiet} gone quiet`}
-          icon="clock"
-          hint={`Show them. A lead goes amber on its own after ${STALE_WARN} days with no note; there are no due dates to keep.`}
-          pressed={pill === 'follow'}
-          onClick={() => setPill(pill === 'follow' ? 'all' : 'follow')}
-        />
-        {pipeline && can('pricing') ? <Kpi title="Open pipeline" value={money(pipeline)} valueSize="var(--text-3xl)" detail="a year of work, if every one is won" icon="star" /> : null}
-      </Kpis>
+      <p className="mb-3 flex flex-wrap items-baseline gap-x-1.5 text-sm">
+        <span>
+          <b className="tabular-nums">{open.length}</b> open
+        </span>
+        <span aria-hidden="true">·</span>
+        {fu ? (
+          <span className="text-warning-strong">
+            <LinkButton className="h-auto p-0 align-baseline font-bold" aria-pressed={pill === 'follow'} onClick={() => setPill(pill === 'follow' ? 'all' : 'follow')}>
+              {`${fu} need${fu === 1 ? 's' : ''} follow-up`}
+            </LinkButton>
+            : {flagged} flagged, {quiet} gone quiet
+          </span>
+        ) : (
+          <span>none need follow-up</span>
+        )}
+        {pipeline && can('pricing') ? (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>
+              <b className="font-mono tabular-nums">{money(pipeline)}</b> open pipeline
+            </span>
+          </>
+        ) : null}
+      </p>
 
       <LeadsView
         rows={rows}
