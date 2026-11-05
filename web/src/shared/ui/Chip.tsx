@@ -62,7 +62,7 @@ export function Due({
   return (
     <span className={`tf-due tf-due--${tone}`}>
       <span className="tf-due__when">
-        {fmtDate(shown)} {fmtTime(shown)}
+        {fmtDate(shown)} {fmtTime(shown)}{' '}
         <Zone z={zone} />
       </span>
       <span className="tf-due__rel">{rel}</span>

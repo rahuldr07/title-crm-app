@@ -73,7 +73,7 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
     <Popover open={open} onOpenChange={setOpen} modal>
       <PopoverAnchor asChild>
         <span className={cn('flex items-center gap-2', bar && 'max-[820px]:flex-[1_1_190px] max-[560px]:basis-full')}>
-          <span className={cn('relative min-w-0 flex-1', className)}>
+          <span className={cn('relative min-w-0 flex-1', bar && 'min-w-(--control-w-sm)', className)}>
             <InputBox
               ref={bound?.ref}
               className={cn(monoFace, 'pr-[5rem]')}
@@ -96,7 +96,7 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
                 aria-label={label ? `Open calendar for ${label}` : labelId ? 'Open calendar for' : 'Open calendar'}
                 aria-labelledby={labelId && `${buttonId} ${labelId}`}
                 disabled={disabled}
-                className="absolute inset-y-1 right-1 inline-flex w-[32px] items-center justify-center rounded-sm text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40"
+                className="absolute inset-y-1 right-1 inline-flex w-8 items-center pointer-coarse:inset-y-0 pointer-coarse:right-0 pointer-coarse:w-11 justify-center rounded-sm text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40"
               >
                 <CalendarIcon />
               </button>

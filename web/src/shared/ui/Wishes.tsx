@@ -10,7 +10,6 @@ import {
   aboutOther,
   whenWord,
   wishFor,
-  wishIcon,
   wishNote,
   type Celebration,
 } from '@/domain/people/celebrations'
@@ -67,7 +66,7 @@ export function TeamWishes({
             <ListItem
               key={`${c.person.id}-${c.kind}`}
               icon={<Avatar name={c.person.n} />}
-              title={`${wishIcon(c)} ${aboutOther(c)}`}
+              title={aboutOther(c)}
               detail={`${c.person.dep.map(stageName).join(', ') || 'No department'} · ${fmtDate(c.at)}`}
               right={<span className={cn('text-13', c.inDays === 0 && 'text-success-strong')}>{whenWord(c.inDays)}</span>}
               onClick={() => navigate({ to: '/staff/$personId', params: { personId: c.person.id } })}
@@ -80,12 +79,6 @@ export function TeamWishes({
         </p>
       )}
 
-      {today.length ? (
-        <p className="mt-3 text-13">
-          {today.length === 1 ? 'This one is today' : `${today.length} of these are today`} — worth a
-          word before the day goes.
-        </p>
-      ) : null}
     </Card>
   )
 }

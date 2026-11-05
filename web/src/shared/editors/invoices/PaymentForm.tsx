@@ -5,7 +5,9 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input } from '@/shared/ui/Controls'
 import { Note } from '@/shared/ui/Layout'
-import { money, r2 } from '@/shared/lib/format'
+import { DatePicker } from '@/shared/ui/DatePicker'
+import { fmtDate, money, r2, TZ } from '@/shared/lib/format'
+import { now } from '@/shared/lib/clock'
 import { recordPayment } from '@/domain/invoices/invoiceWrites'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { balance } from '@/domain/invoices/invoices'
@@ -21,30 +23,33 @@ export function PaymentForm({
   onCancel: () => void
   onDone: (toast: ToastSpec) => void
 }) {
-  const form = useZodForm(paymentSchema, { amount: balance(invoice).toFixed(2) })
+  const form = useZodForm(paymentSchema, { amount: balance(invoice).toFixed(2), on: fmtDate(now()) })
   const alert = useFormAlert()
   const { me } = useSession()
 
   return (
     <Form
       form={form}
-      onSubmit={({ amount }) => {
-        const refused = recordPayment(me, invoice.id, amount)
+      onSubmit={({ amount, on }) => {
+        const refused = recordPayment(me, invoice.id, amount, on)
         if (refused) return alert.fail(refused)
         const left = r2(balance(invoice) - amount)
         onDone(
           left > 0
-            ? { title: `${money(amount)} recorded`, rec: invoice.id, text: `${money(left)} still owed on ${invoice.id}.` }
-            : { title: `${invoice.id} is paid in full`, rec: invoice.id, text: `${money(amount)} recorded.` },
+            ? { title: `${money(amount)} recorded`, rec: invoice.id, text: `Received ${fmtDate(on)} ${TZ}. ${money(left)} still owed.` }
+            : { title: `${invoice.id} is paid in full`, rec: invoice.id, text: `${money(amount)} received ${fmtDate(on)} ${TZ}.` },
         )
       }}
     >
-      <Note size="body">
+      <Note size="body" bottom={14}>
         {invoice.cl} · {invoice.m} · {money(balance(invoice))} owed of {money(invoice.amt)}.
       </Note>
       <Fields>
         <Field label="Amount received" hint="Held for this session until the server accepts writes." name="amount">
-          <Input field mono type="number" step="0.01" min="0" />
+          <Input field mono inputMode="decimal" prefix="$" autoComplete="off" />
+        </Field>
+        <Field label="Received on" name="on">
+          <DatePicker field zone={TZ} />
         </Field>
       </Fields>
       <FormAlert alert={alert} margin="12px 0 0" />

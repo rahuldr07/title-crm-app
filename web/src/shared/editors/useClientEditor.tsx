@@ -26,7 +26,6 @@ export function useClientEditor() {
             closeModal()
             toast(m)
           }}
-          onRemove={(x) => confirmRemove(x)}
         />
       ),
     })

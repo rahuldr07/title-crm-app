@@ -22,7 +22,7 @@ export function QuickViews({ views, active, onPick }: { views: QuickView[]; acti
       ))}
       {rest.length ? (
         <Combobox
-          facet
+          facet="pill"
           label="More"
           options={rest.map((p) => ({ v: p.key, label: p.label, ...(p.count === undefined ? {} : { meta: String(p.count) }) }))}
           value={rest.some((p) => p.key === active) ? active : ''}

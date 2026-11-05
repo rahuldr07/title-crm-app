@@ -6,7 +6,7 @@ import { Refusal } from './Banner'
 import { PageHead } from './PageHead'
 import { roleName } from '@/domain/auth/permissions'
 
-export function RequireCap({ cap, children }: { cap: string; children: ReactNode }) {
+export function RequireCap({ cap, words, children }: { cap: string; words?: string; children: ReactNode }) {
   const { me, can } = useSession()
   const navigate = useGo()
   if (can(cap)) return <>{children}</>
@@ -14,9 +14,10 @@ export function RequireCap({ cap, children }: { cap: string; children: ReactNode
   const home = can('all') ? 'dash' : 'mywork'
   return (
     <>
-      <PageHead title="You do not have access to this" sub={`Signed in as ${me.n} — ${roleName(me.r)}.`} />
+      <PageHead title={`Not open to the ${roleName(me.r)} role`} />
       <Refusal
         cap={cap}
+        words={words}
         what="open this screen"
         who={`The ${roleName(me.r)} role does not include it. Ask a company admin for access if you need it.`}
         back={

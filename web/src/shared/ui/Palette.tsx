@@ -44,7 +44,12 @@ function Choose({ label, placeholder, groups, onPick }: Choices) {
 
   return (
     <Command ref={root} label={label} shouldFilter={false} loop>
-      <CommandInput value={search} onValueChange={setSearch} placeholder={placeholder} className="px-4.5 py-3.5 text-base" />
+      <div className="flex items-center gap-3 border-b border-border px-4.5">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="size-4.5 flex-none">
+          <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35" />
+        </svg>
+        <CommandInput value={search} onValueChange={setSearch} placeholder={placeholder} className="border-0 px-0 py-3.5 text-base" />
+      </div>
       <CommandList>
         <CommandEmpty>Nothing matches “{search}”.</CommandEmpty>
         {groups(search).map((g) => (
@@ -56,7 +61,7 @@ function Choose({ label, placeholder, groups, onPick }: Choices) {
               <CommandItem
                 key={item.key}
                 value={item.key}
-                className="flex items-center gap-3"
+                className="flex items-center gap-3 pointer-coarse:min-h-11"
                 onSelect={() => onPick(item.key)}
               >
                 <span className="min-w-0 whitespace-normal">{item.label}</span>
@@ -66,6 +71,17 @@ function Choose({ label, placeholder, groups, onPick }: Choices) {
           </CommandGroup>
         ))}
       </CommandList>
+      <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border bg-muted px-4.5 py-2.5 text-xs pointer-coarse:hidden" aria-hidden>
+        <span>
+          <kbd className="tf-kbd">↑</kbd> <kbd className="tf-kbd">↓</kbd> to move
+        </span>
+        <span>
+          <kbd className="tf-kbd">Enter</kbd> to open
+        </span>
+        <span>
+          <kbd className="tf-kbd">Esc</kbd> to close
+        </span>
+      </p>
     </Command>
   )
 }
@@ -91,7 +107,7 @@ export function Palette({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         aria-describedby={undefined}
-        className="mt-[10vh] max-w-[560px] self-start overflow-hidden p-6"
+        className="mt-[10vh] max-w-[560px] self-start overflow-hidden max-[639px]:mt-0 max-[639px]:rounded-t-none max-[639px]:rounded-b-2xl max-[639px]:[animation-name:tf-fade-in] max-[639px]:before:hidden"
         onOpenAutoFocus={() => {
           opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
         }}

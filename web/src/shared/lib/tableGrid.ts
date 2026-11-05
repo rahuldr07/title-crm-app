@@ -84,3 +84,15 @@ export function cardLayout(cols: readonly CardRole[], most = 3): CardLayout {
   const secondary = chosen.length ? chosen : free.filter((i) => i !== primary).slice(0, most)
   return { primary, secondary, actions }
 }
+
+interface Sibling<T> {
+  nextElementSibling: T | null
+  parentElement: T | null
+}
+
+export function contentAfter<T extends Sibling<T>>(el: T, stop: (n: T) => boolean, shows: (n: T) => boolean): boolean {
+  for (let n: T | null = el; n && !stop(n); n = n.parentElement) {
+    for (let s = n.nextElementSibling; s; s = s.nextElementSibling) if (shows(s)) return true
+  }
+  return false
+}

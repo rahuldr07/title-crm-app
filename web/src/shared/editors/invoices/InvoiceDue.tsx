@@ -7,7 +7,7 @@ export function InvoiceDue({ due, owing }: { due: Date; owing: boolean }) {
   return (
     <span className={`tf-due tf-due--${owing ? tone : 'done'}`}>
       <span className="tf-due__when">
-        {fmtDate(due)}
+        {fmtDate(due)}{' '}
         <Zone z="ET" />
       </span>
       {owing ? <span className="tf-due__rel">{rel}</span> : null}

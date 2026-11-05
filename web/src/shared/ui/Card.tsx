@@ -41,5 +41,5 @@ export function CardBody({ children, style }: { children: ReactNode; style?: CSS
 }
 
 export function Label({ children }: { children: ReactNode }) {
-  return <div className="tf-eyebrow mb-2.5">{children}</div>
+  return <div className="tf-heading mb-2.5">{children}</div>
 }

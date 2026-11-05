@@ -1,5 +1,6 @@
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { useWatch } from 'react-hook-form'
+import { blockedBy } from '@/shared/lib/buttonProps'
 import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Input } from '@/shared/ui/Controls'
@@ -14,6 +15,7 @@ import { draftFor, invoicesNow, perOrderRate, unbilledOrders } from '@/domain/in
 import { issueInvoice } from '@/domain/invoices/invoiceWrites'
 import { fmtDate, isDate, money, monthLabel, parseDate, TZ } from '@/shared/lib/format'
 import type { Client, Invoice } from '@/data/types'
+import { billableFirst, dateFix, dateWhy, issueWhy } from './billableFirst'
 import { invoiceSchema } from './invoiceSchema'
 
 const typedDraft = (client: Client, all: Invoice[]) => {
@@ -33,9 +35,12 @@ export function InvoiceForm({
   const { me } = useSession()
   const clients = useClients()
   const all = invoicesNow(clients)
-  const first =
-    clients.find((c) => c.n === wanted) ?? clients.find((c) => unbilledOrders(c, all) > 0) ?? clients[0]
-  const form = useZodForm(invoiceSchema, first ? typedDraft(first, all) : { cl: '', issued: '', orders: '', amt: '' })
+  const first = billableFirst(clients, all, wanted)
+  const emptyDay = (name: string) => {
+    const c = clients.find((x) => x.n === name)
+    return c ? dateFix(c, all) : null
+  }
+  const form = useZodForm(invoiceSchema(emptyDay), first ? typedDraft(first, all) : { cl: '', issued: '', orders: '', amt: '' })
   const alert = useFormAlert()
   const [cl, issued, amt] = useWatch({ control: form.control, name: ['cl', 'issued', 'amt'] })
   const client = clients.find((c) => c.n === cl)
@@ -64,7 +69,7 @@ export function InvoiceForm({
         <Field
           label="Issued"
           name="issued"
-          hint={(client && draftFor(client, all).why) ?? 'One invoice a month per client; the day sets the month.'}
+          hint={(client && dateWhy(client, all)) ?? 'One invoice a month per client; the day sets the month.'}
         >
           <DatePicker field zone={TZ} />
         </Field>
@@ -80,7 +85,7 @@ export function InvoiceForm({
           name="amt"
           hint={client ? `${money(perOrderRate(client.n, all))} an order on past invoices` : undefined}
         >
-          <Input field mono type="number" step="0.01" min="0" />
+          <Input field mono inputMode="decimal" prefix="$" autoComplete="off" />
         </Field>
       </Fields>
       <Note size="body" top={14}>
@@ -91,7 +96,9 @@ export function InvoiceForm({
         <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit>Issue invoice</Btn>
+        <Btn submit {...blockedBy(client && issueWhy(client, all))}>
+          Issue invoice
+        </Btn>
       </FormActions>
     </Form>
   )

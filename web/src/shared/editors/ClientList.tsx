@@ -49,9 +49,8 @@ export function ClientList() {
     search: `${c.n} ${c.dn} ${c.e ?? ''}`,
     label: `Open ${c.n}`,
     c: [
-      { v: <span className="text-primary font-semibold">{c.n}</span>, sort: c.n },
-      { v: c.dn, mono: true },
-      { v: c.e || '—', mono: !!c.e, s: c.p || '' },
+      { v: <span className="text-primary font-semibold">{c.n}</span>, sort: c.n, s: c.dn && c.dn !== c.n ? <span className="font-mono">{c.dn}</span> : undefined },
+      { v: c.e || '—', s: c.p ? <span className="font-mono tabular-nums">{c.p}</span> : undefined },
       { v: c.orders === undefined ? '—' : c.orders.toLocaleString(), mono: true },
       ...(pricing
         ? c.total === undefined || c.paid === undefined
@@ -97,11 +96,10 @@ export function ClientList() {
       <DataTable
         noun="clients"
         total={list.length}
-        min={pricing ? 1020 : 780}
+        min={pricing ? 960 : 720}
         search="Search name, code or email"
         cols={[
-          { l: 'Client', w: 170, f: 1.2 },
-          { l: 'Code', w: 80 },
+          { l: 'Client', w: 190, f: 1.2 },
           { l: 'Contact', w: 200, f: 1.1 },
           { l: 'Orders', w: 90, num: true },
           ...(pricing
@@ -122,7 +120,7 @@ export function ClientList() {
         {pricing
           ? server
             ? 'Orders, invoiced and outstanding are not on the server yet, so they show a dash and are left out of the export.'
-            : 'Outstanding is invoiced minus paid, computed — never stored, so the list and the client page can’t disagree.'
+            : 'Outstanding is invoiced minus paid, computed and never stored, so the list and the client page can’t disagree.'
           : 'What each client has been invoiced and still owes needs permission to see pricing and invoices, so those columns are left out here and in the export.'}
       </Note>
     </>

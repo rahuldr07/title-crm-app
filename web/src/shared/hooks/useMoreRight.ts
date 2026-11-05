@@ -5,7 +5,11 @@ export function useMoreRight(box: RefObject<HTMLElement | null>, watch: unknown)
   useEffect(() => {
     const el = box.current
     if (!el) return
-    const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 2)
+    const check = () => {
+      const pin = el.querySelector<HTMLElement>(':scope > table > thead .tf-cell-pin')
+      if (pin) el.parentElement?.style.setProperty('--pin-w', `${pin.offsetWidth}px`)
+      setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 2)
+    }
     check()
     el.addEventListener('scroll', check, { passive: true })
     const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check)

@@ -45,8 +45,10 @@ export function Peek({
       <SheetContent
         side="right"
         title={title}
-        onOpenAutoFocus={() => {
+        onOpenAutoFocus={(e) => {
           opener.current = remember()
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement | null)?.focus()
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault()

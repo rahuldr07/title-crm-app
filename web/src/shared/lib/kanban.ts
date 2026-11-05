@@ -80,3 +80,6 @@ export function outcomeOf(said: MoveResult): Outcome {
   if (said && 'handled' in said) return HANDLED
   return { undo: said?.undo ?? null }
 }
+
+export const laneAt = (scrollLeft: number, step: number, count: number) =>
+  step > 0 && count > 0 ? Math.max(0, Math.min(count - 1, Math.round(scrollLeft / step))) : 0

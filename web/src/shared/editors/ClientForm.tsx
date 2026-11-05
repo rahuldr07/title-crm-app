@@ -27,14 +27,12 @@ export function ClientForm({
   save,
   onCancel,
   onDone,
-  onRemove,
 }: {
   name?: string | undefined
   draft?: Partial<Client> | undefined
   save?: ClientSave | undefined
   onCancel: () => void
   onDone: (spec: ToastSpec) => void
-  onRemove: (name: string) => void
 }) {
   const { me, can } = useSession()
   const clients = useClients()
@@ -79,7 +77,7 @@ export function ClientForm({
         <Field
           label="Client name"
           name="n"
-          hint={c ? 'Fixed once the client exists — invoices, turnaround promises and order prefixes are filed under it.' : undefined}
+          hint={c ? 'Fixed once the client exists: invoices, turnaround promises and order prefixes are filed under it.' : undefined}
         >
           <Input field id="c-n" placeholder="e.g. Ridgeline Title" autoComplete="off" readOnly={!!c} />
         </Field>
@@ -109,13 +107,13 @@ export function ClientForm({
             id="c-a"
             options={[
               ['1', 'Active'],
-              ['0', 'Inactive — no new orders'],
+              ['0', 'Inactive, no new orders'],
             ]}
           />
         </Field>
         {can('pricing') ? (
           <Field label="Deal value (USD)" name="deal">
-            <Input field mono id="c-deal" type="number" step="1" min="0" autoComplete="off" disabled={onServer} />
+            <Input field mono id="c-deal" inputMode="decimal" prefix="$" autoComplete="off" disabled={onServer} />
           </Field>
         ) : null}
       </Fields>
@@ -154,11 +152,6 @@ export function ClientForm({
         <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        {name && !onServer ? (
-          <Btn variant="destructive" onClick={() => onRemove(name)}>
-            Remove
-          </Btn>
-        ) : null}
         <Btn submit>{name ? 'Save changes' : 'Add client'}</Btn>
       </FormActions>
     </Form>

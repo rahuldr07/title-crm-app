@@ -1,9 +1,9 @@
 import type { LabelMap, LoanEvent, LoanPayment, LoanRecord } from './types'
 
 export const LNSTATUS: LabelMap = {
-  requested: ['Requested', 'b'],
+  requested: ['Requested', 'r'],
   active: ['Active', 'v'],
-  paused: ['Paused', 'r'],
+  paused: ['Paused', 'b'],
   closed: ['Closed', 'n'],
   rejected: ['Rejected', 'd'],
 }

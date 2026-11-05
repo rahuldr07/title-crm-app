@@ -97,7 +97,7 @@ export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec })
       )}
       {progress != null ? (
         <div className="tf-toast__prog" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-          <i style={{ '--p': `${progress * 100}%` } as CSSProperties} />
+          <i style={{ '--p': progress } as CSSProperties} />
         </div>
       ) : null}
       {close}

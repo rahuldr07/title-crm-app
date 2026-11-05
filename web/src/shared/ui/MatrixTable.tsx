@@ -21,7 +21,7 @@ export function MatrixTable({
   children: ReactNode
 }) {
   return (
-    <div className="tf-table-wrap max-h-[70vh] overflow-auto" role="region" aria-label={`${label}, scrolls sideways`} tabIndex={0}>
+    <div className="tf-table-wrap overflow-auto" role="region" aria-label={`${label}, scrolls sideways`} tabIndex={0}>
       <table
         className={cx('tf-table tf-table--matrix tf-table--sticky tf-table--pin', density === 'compact' && 'tf-table--compact', className)}
         aria-label={label}

@@ -14,13 +14,15 @@ import {
   type DragOverEvent,
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { applyMove, applyMoves, dropTarget, guardMove, isNoMove, keepOrder, laneHolding, lanesOf, outcomeOf, place, withMove, withoutMove, type Lanes, type MoveResult, type Pending } from '@/shared/lib/kanban'
+import { applyMove, applyMoves, dropTarget, guardMove, isNoMove, keepOrder, laneAt, laneHolding, lanesOf, outcomeOf, place, withMove, withoutMove, type Lanes, type MoveResult, type Pending } from '@/shared/lib/kanban'
 import { cn } from '@/shared/lib/cn'
 import { log } from '@/shared/lib/log'
 import { Refusal } from '@/shared/lib/refusal'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { useUi } from './UiProvider'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
+import { Seg } from './Tabs'
 import { Card, Lane, type KanbanColumn } from './KanbanParts'
 
 export interface KanbanProps<T> {
@@ -50,6 +52,17 @@ export function Kanban<T>({ label, columns, items, idOf, columnOf, nameOf, rende
   const [active, setActive] = useState<string | null>(null)
   const board = useRef<HTMLDivElement>(null)
   const more = useMoreRight(board, keys)
+  const phone = useMediaQuery('(max-width: 639px)')
+  const [at, setAt] = useState(0)
+  const step = () => {
+    const [a, b] = [...(board.current?.children ?? [])] as HTMLElement[]
+    return a && b ? b.offsetLeft - a.offsetLeft : 0
+  }
+  const show = (key: string) => {
+    const i = Math.max(0, columns.findIndex((c) => c.key === key))
+    board.current?.scrollTo({ left: i * step(), behavior: 'smooth' })
+    setAt(i)
+  }
   const lanes = applyMoves(keepOrder(fresh, order), Object.values(pending))
   const byId = useMemo(() => new Map(items.map((t) => [idOf(t), t])), [items, idOf])
   const labelOf = (key: string | null) => columns.find((c) => c.key === key)?.label ?? 'this column'
@@ -137,7 +150,20 @@ export function Kanban<T>({ label, columns, items, idOf, columnOf, nameOf, rende
         setHover(null)
       }}
     >
-      <div ref={board} data-edge={more ? '' : undefined} className={cn('tf-board', fill && 'tf-board--fill')} role="region" aria-label={label} tabIndex={0}>
+      {phone ? (
+        <div className="mb-3">
+          <Seg label={`${label}: show a column`} options={columns.map((c) => [c.key, c.label, lanes[c.key]?.length ?? 0] as const)} value={columns[at]?.key ?? ''} onChange={show} />
+        </div>
+      ) : null}
+      <div
+        ref={board}
+        data-edge={more ? '' : undefined}
+        className={cn('tf-board', fill && 'tf-board--fill')}
+        role="region"
+        aria-label={label}
+        tabIndex={0}
+        onScroll={phone ? (e) => setAt(laneAt(e.currentTarget.scrollLeft, step(), columns.length)) : undefined}
+      >
         {columns.map((c) => (
           <Lane key={c.key} column={c} ids={lanes[c.key] ?? []} refused={hover?.lane === c.key ? hover.text : null}>
             {(lanes[c.key] ?? []).map((id) => {

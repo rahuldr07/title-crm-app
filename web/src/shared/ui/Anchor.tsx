@@ -11,14 +11,6 @@ export function Anchor({ href, children, ...rest }: AnchorProps) {
   )
 }
 
-export function MailLink({ address }: { address: string }) {
-  return (
-    <a className="text-primary" href={`mailto:${address}`}>
-      {address}
-    </a>
-  )
-}
-
 export function MailButton({ href, onClick, children }: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void; children: ReactNode }) {
   return (
     <a className={buttonVariants({ variant: 'primary' })} href={href} onClick={onClick}>

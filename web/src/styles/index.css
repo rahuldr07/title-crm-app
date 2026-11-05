@@ -94,14 +94,12 @@
   --radius-full: var(--radius-full);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --text-2xs: var(--text-2xs);
   --text-xs: var(--text-xs);
   --text-13: var(--text-13);
   --text-sm: var(--text-sm);
   --text-base: var(--text-base);
   --text-lg: var(--text-lg);
   --text-xl: var(--text-xl);
-  --text-2xl: var(--text-2xl);
   --text-3xl: var(--text-3xl);
   --text-display: var(--text-display);
   --text-page: var(--text-page);
@@ -321,103 +319,9 @@ button {
 
 .si {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   min-height: 100vh;
 }
 
-.si-hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  isolation: isolate;
-  background: var(--hero-gradient);
-  color: var(--hero-foreground);
-}
-.si-glow {
-  position: absolute;
-  z-index: -1;
-  top: -18%;
-  right: -22%;
-  width: 70%;
-  aspect-ratio: 1;
-  border-radius: var(--radius-full);
-  background: radial-gradient(circle, color-mix(in oklab, var(--sidebar-primary) 38%, transparent), transparent 68%);
-  filter: blur(8px);
-}
-.si-hero-in {
-  padding: clamp(36px, 7.5vh, 80px) 48px 8px clamp(32px, 11vw, 168px);
-}
-.si-kicker {
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  gap: 8px;
-  margin: 28px 0 0;
-  padding: 5px 12px;
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-full);
-  background: var(--ink-line);
-  color: var(--hero-foreground);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.si-kicker::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--sidebar-primary);
-}
-.si-title {
-  margin: 16px 0 14px;
-  font-size: clamp(var(--text-display), 3vw, 40px);
-  font-weight: 700;
-  line-height: 1.14;
-  letter-spacing: -0.025em;
-  color: var(--hero-foreground);
-}
-.si-title-accent {
-  color: var(--sidebar-primary);
-}
-.si-lede {
-  max-width: 460px;
-  color: var(--ink-text);
-  margin: 0;
-  font-size: var(--text-base);
-  line-height: 1.6;
-}
-.si-feats {
-  list-style: none;
-  margin: 32px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  max-width: 560px;
-}
-.si-feats li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px;
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-lg);
-  background: var(--ink-line);
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease;
-}
-.si-feats li:hover {
-  transform: translateY(-2px);
-  border-color: var(--sidebar-primary);
-}
-.si-feats .si-tile {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-primary);
-}
 .si-tile {
   flex: none;
   display: grid;
@@ -427,73 +331,6 @@ button {
   border-radius: var(--radius-md);
   background: var(--tone-brand-fill);
   color: var(--primary);
-}
-.si-feats b {
-  display: block;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--hero-foreground);
-}
-.si-feats b + span {
-  display: block;
-  color: var(--ink-text);
-  margin-top: 2px;
-  font-size: var(--text-13);
-}
-.si-scene {
-  position: relative;
-  flex: 1;
-  min-height: 230px;
-}
-.si-street {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40%);
-  mask-image: linear-gradient(to bottom, transparent, #000 40%);
-}
-.si-slant {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 38%;
-  height: 82%;
-  background: linear-gradient(165deg, color-mix(in oklab, var(--sidebar-primary) 30%, transparent), var(--sidebar));
-  clip-path: polygon(0 0, 100% 100%, 0 100%);
-}
-.si-float {
-  position: absolute;
-  top: 18%;
-  right: clamp(24px, 8vw, 96px);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 300px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  color: var(--foreground);
-  box-shadow: var(--shadow-lg);
-  animation: si-bob 6s ease-in-out infinite;
-}
-.si-float b {
-  display: block;
-  font-size: var(--text-13);
-  color: var(--foreground);
-}
-.si-float b + span {
-  display: block;
-  font-size: var(--text-2xs);
-}
-.si-float-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-full);
-  background: var(--success-strong);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--success-strong) 22%, transparent);
 }
 
 .si-side {
@@ -518,46 +355,20 @@ button {
   box-shadow: var(--shadow-lg);
   animation: si-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-.si-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--primary);
-}
 .si-card-mark {
   text-align: center;
 }
 
-.si .si-logo,
-.so .si-logo {
+.si-logo {
   display: inline-block;
-  vertical-align: top;
-}
-.si-logo-crop {
-  display: inline-block;
+  width: auto;
   max-width: 100%;
-  overflow: hidden;
   vertical-align: top;
-  mix-blend-mode: multiply;
 }
-.si-logo-crop .si-logo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 46%;
+body.dark .si-logo {
+  filter: brightness(1.7) saturate(0.65);
 }
 
-.si-hero-in .si-logo-crop,
-body.dark .si-logo-crop {
-  mix-blend-mode: normal;
-  background: var(--hero-foreground);
-  border-radius: var(--radius-lg);
-}
-.si-hero .si-wordmark {
-  color: var(--hero-foreground);
-}
 .si-wordmark {
   font-size: var(--text-page);
   font-weight: 650;
@@ -646,7 +457,7 @@ body.dark .si-logo-crop {
   margin: 26px 0 0;
   padding-top: 18px;
   border-top: 1px solid var(--border);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   text-align: center;
 }
 .si-foot svg {
@@ -666,7 +477,7 @@ body.dark .si-logo-crop {
   margin: 18px 0 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 .si-steps li {
@@ -698,7 +509,7 @@ body.dark .si-logo-crop {
   height: 22px;
   border: 2px solid var(--border);
   border-radius: var(--radius-full);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
 }
 .si-steps .is-now .si-step-dot {
   border-color: var(--primary);
@@ -766,7 +577,7 @@ body.dark .si-logo-crop {
 }
 .si-hint {
   margin-top: 6px;
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
 }
 
 .si-pick {
@@ -816,7 +627,7 @@ body.dark .si-logo-crop {
 }
 .si-pick-name span {
   display: block;
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
 }
 
 @keyframes si-rise {
@@ -829,11 +640,6 @@ body.dark .si-logo-crop {
   from {
     opacity: 0;
     transform: translateX(10px);
-  }
-}
-@keyframes si-bob {
-  50% {
-    transform: translateY(-6px);
   }
 }
 @keyframes si-shake {
@@ -854,12 +660,6 @@ body.dark .si-logo-crop {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
 }
-.so-art {
-  position: relative;
-  height: 170px;
-  background: linear-gradient(180deg, var(--tone-brand-soft), var(--background) 72%);
-  border-bottom: 1px solid var(--border);
-}
 .so-body {
   padding: 24px clamp(20px, 5vw, 36px) 28px;
 }
@@ -868,22 +668,6 @@ body.dark .si-logo-crop {
   margin-top: 22px;
 }
 
-@media (max-width: 1180px) {
-  .si-feats {
-    grid-template-columns: 1fr;
-  }
-  .si-float {
-    display: none;
-  }
-}
-@media (max-width: 980px) {
-  .si {
-    grid-template-columns: 1fr;
-  }
-  .si-hero {
-    display: none;
-  }
-}
 @media (max-width: 520px) {
   .si-side {
     justify-content: flex-start;

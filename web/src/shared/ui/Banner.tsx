@@ -67,12 +67,14 @@ export function Banner({
 
 export function Refusal({
   cap,
+  words,
   what,
   who = ASK_ADMIN,
   back,
   role = 'status',
 }: {
   cap: string
+  words?: string | undefined
   what: string
   who?: ReactNode
   back?: ReactNode
@@ -83,7 +85,7 @@ export function Refusal({
       <Lock />
       <div className="tf-refusal__title">You can’t {what}</div>
       <div>
-        Only people who can {capWords(cap)} can do this. {who}
+        Only people who can {words ?? capWords(cap)} can do this. {who}
       </div>
       <div className="tf-refusal__actions">{back ?? <GoBack />}</div>
     </div>

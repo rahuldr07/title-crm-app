@@ -5,6 +5,7 @@ import { filterOpts, needsSearch, step, summarise, type Opt } from '@/shared/lib
 import { monoFace, useBound, useFieldRef, useName, type Own } from './binding'
 import { Btn } from './Button'
 import type { Named } from './naming'
+import { buttonVariants } from './primitives/button'
 import { Popover, PopoverPanel, PopoverTrigger } from './primitives/popover'
 import { Check, Chevron } from './primitives/select'
 import { Why } from './Why'
@@ -22,10 +23,12 @@ export type ComboboxProps<T extends string> = Own<Omit<ComponentProps<'button'>,
     placeholder?: string
     search?: boolean
     why?: string | undefined
-    facet?: boolean
+    facet?: boolean | 'pill'
     mono?: boolean
     className?: string
   } & (Single<T> | Multi<T>)
+
+const PILL = buttonVariants({ variant: 'pill' })
 
 const plain = <T extends string>(o: Entry<T>): ListOpt<T> => ('v' in o ? o : { v: o[0], label: o[1] })
 
@@ -168,6 +171,7 @@ export function Combobox<T extends string>({
   }
 
   let group: string | undefined
+  const asPill = facet === 'pill'
   const button = (
     <button
       ref={(el) => {
@@ -179,7 +183,7 @@ export function Combobox<T extends string>({
       aria-haspopup="listbox"
       aria-expanded={open}
       aria-controls={open ? lbId : undefined}
-      className={cn(facet ? 'tf-facet' : 'tf-trigger', mono && monoFace, className)}
+      className={cn(asPill ? PILL : facet ? 'tf-facet' : 'tf-trigger', mono && monoFace, className)}
       data-on={chosen.length > 0 ? '' : undefined}
       onKeyDown={onTriggerKey}
       {...rest}
@@ -188,7 +192,12 @@ export function Combobox<T extends string>({
       {...gate}
       id={name.id ?? auto}
     >
-      {facet ? (
+      {asPill ? (
+        <>
+          {chosen.length ? text : label}
+          <Chevron />
+        </>
+      ) : facet ? (
         <>
           {chosen.length ? <Chevron /> : <Plus />}
           {label}

@@ -23,18 +23,18 @@ export interface TimelineEntry {
 
 export function Timeline({ entries }: { entries: TimelineEntry[] }) {
   return (
-    <div className="tf-timeline">
+    <ol className="tf-timeline">
       {entries.map((e) => (
-        <div className={`tf-timeline__ev${e.current ? ' is-now' : ''}`} key={e.id}>
+        <li className={`tf-timeline__ev${e.current ? ' is-now' : ''}`} key={e.id}>
           <span className="tf-timeline__t">{e.when}</span>
           <span className="tf-timeline__rail" />
           <div className="tf-timeline__body">
             <b>{e.who}</b>
             {e.what}
           </div>
-        </div>
+        </li>
       ))}
-    </div>
+    </ol>
   )
 }
 

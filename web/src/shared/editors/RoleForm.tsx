@@ -83,7 +83,7 @@ export function RoleForm({
           const why = block
             ? 'Not available to any role, by design.'
             : floor
-              ? 'The admin role keeps this — someone has to be able to administer.'
+              ? 'The admin role keeps this. Someone has to be able to administer.'
               : withheld
                 ? 'Your role does not hold this, so you cannot grant it or take it away. A company admin can.'
                 : null
@@ -127,7 +127,7 @@ export function RoleForm({
           margin="16px 0 0"
         >
           <span className="text-13">
-            Staff is the floor and Company admin the ceiling — every workspace needs both. You can
+            Staff is the floor and Company admin the ceiling, and every workspace needs both. You can
             rename them and adjust what they can do, within reason.
           </span>
         </Banner>

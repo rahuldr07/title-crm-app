@@ -40,13 +40,13 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent
-        size={spec.reason ? 'md' : 'sm'}
         aria-describedby={`${id}-d`}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
           const box = e.currentTarget as HTMLElement | null
-          const first = box?.querySelector<HTMLElement>('textarea, input') ?? box?.querySelector<HTMLElement>('[data-safe]')
-          first?.focus()
+          const go = spec.intent === 'loss' ? '[data-safe]' : '[data-go]:not([aria-disabled="true"])'
+          const first = box?.querySelector<HTMLElement>('textarea, input') ?? box?.querySelector<HTMLElement>(go) ?? box
+          first?.focus({ preventScroll: true })
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault()
@@ -66,8 +66,11 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
             void submit()
           }}
         >
-          <DialogTop intent={spec.intent} title={spec.title} description={spec.body} describedBy={`${id}-d`} onClose={() => !busy && onClose()} busy={busy} />
-          <div className="tf-dialog__body empty:hidden">
+          <DialogTop intent={spec.intent} title={spec.title} onClose={() => !busy && onClose()} busy={busy} />
+          <div className="tf-dialog__body">
+          <div className="tf-dialog__description" id={`${id}-d`}>
+            {spec.body}
+          </div>
           {fault ? (
             <div role="alert">
               <Banner tone="danger">
@@ -106,7 +109,7 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
             <Btn variant="outline" data-safe onClick={() => !busy && onClose()} {...blockedBy(busy && 'Wait for this to finish.')}>
               {spec.cancel}
             </Btn>
-            <Btn submit variant={spec.intent === 'loss' ? 'destructive' : 'primary'} busy={busy} {...blockedBy(spec.blocked, gated && !ready && waiting)}>
+            <Btn submit data-go variant={spec.intent === 'loss' ? 'destructive' : 'primary'} busy={busy} {...blockedBy(spec.blocked, gated && !ready && waiting)}>
               {spec.confirm}
             </Btn>
           </div>

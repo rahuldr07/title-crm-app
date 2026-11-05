@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTable, type SortingState } from '@tanstack/react-table'
 import { cn } from '@/shared/lib/cn'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
@@ -10,7 +10,7 @@ import { EmptyRow, SkeletonRows, cellBody, type Cell } from './TableCells'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { resetWidths, setShown, useTablePrefs } from './tablePrefs'
-import { cellText, clampPage, featuresOf, leadClass } from '@/shared/lib/tableGrid'
+import { cellText, clampPage, contentAfter, featuresOf, leadClass } from '@/shared/lib/tableGrid'
 import { useRowPick } from './useRowPick'
 import { BulkBar, TickAll, TickRow } from './BulkBar'
 import { HeadCell, useColumnWidths } from './TableHead'
@@ -65,6 +65,14 @@ export function DataTable({
 }: DataTableProps) {
   const phone = useMediaQuery('(max-width: 639px)')
   const cards = mobile === 'cards' && phone
+  const holder = useRef<HTMLDivElement>(null)
+  const [followed, setFollowed] = useState(false)
+  useLayoutEffect(() => {
+    const el = holder.current
+    const next = !!el && contentAfter<Element>(el, (n) => n.matches('.tf-content, main'), shows)
+    if (next !== followed) setFollowed(next)
+  }, [followed, rows, loading, phone])
+  const filling = !!fill && !phone && !followed
   const [innerPill, setInnerPill] = useState('all')
   const [innerQuery, setInnerQuery] = useState('')
   const query = given ?? innerQuery
@@ -192,12 +200,12 @@ export function DataTable({
   const colClass = (i: number) => cn(cols[i]?.hideBelow && HIDE_BELOW[cols[i].hideBelow], cols[i]?.pin && 'tf-cell-pin', cols[i]?.num && 'tf-num') || undefined
   const squeeze = phone && cols.some((c) => c.hideBelow)
   const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
-  const pageSticky = useStickToPage(box, fill, `${cards}${span}${pageRows.length}`)
+  const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
   const grid = cards ? (
     <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, c: shownCols.map(({ i }) => r.original.c[i] ?? {}) }))} noun={noun} emptyText={emptyText} empty={emptyAction} />
   ) : (
     <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
-    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap', fill ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
+    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
       <table
         className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(numbered, on.select), compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
         aria-label={noun}
@@ -304,7 +312,7 @@ export function DataTable({
           search={search ? { label: search, value: query, onChange: setQuery } : undefined}
           views={pills ? <QuickViews views={pills} active={active} onPick={setActive} /> : null}
           facets={facets}
-          compact={fill}
+          compact={fill || phone}
           more={more?.length ? <RowActions name={noun} actions={more} /> : null}
           summary={filterSummary(matched, den, noun, said)}
           onClear={filtered ? clear : undefined}
@@ -326,5 +334,17 @@ export function DataTable({
       {live.size > 0 ? <BulkBar count={live.size} noun={noun} onCopy={copy} onClear={() => setPicked(new Set())} /> : null}
     </>
   )
-  return fill ? <div className="tf-fill">{body}</div> : body
+  return fill ? (
+    <div ref={holder} className={filling ? 'tf-fill' : 'contents'}>
+      {body}
+    </div>
+  ) : (
+    body
+  )
+}
+
+function shows(n: Element): boolean {
+  const style = getComputedStyle(n)
+  if (style.display === 'contents') return [...n.children].some(shows)
+  return style.position !== 'fixed' && style.position !== 'absolute' && n.getBoundingClientRect().height > 1
 }

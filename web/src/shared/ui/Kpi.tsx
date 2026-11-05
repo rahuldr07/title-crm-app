@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { Children, type CSSProperties, type ReactNode } from 'react'
 import { Glyph } from './IntentIcon'
 import { Tip } from './Tip'
 import { cx, toneText } from './style'
@@ -41,10 +41,25 @@ export type KpiIcon = keyof typeof ICONS
 
 const drawn = (icon: string) => (icon in ICONS ? <Glyph>{ICONS[icon as KpiIcon]}</Glyph> : icon)
 
+const ODD = '[&>*:last-child]:col-span-2'
+
+const GRID = [
+  'grid-cols-1',
+  'grid-cols-1',
+  'grid-cols-2',
+  `grid-cols-2 ${ODD} @2xl:grid-cols-3 @2xl:[&>*:last-child]:col-span-1`,
+  'grid-cols-2 @3xl:grid-cols-4',
+  `grid-cols-2 ${ODD} @2xl:grid-cols-3 @2xl:[&>*:last-child]:col-span-1 @4xl:grid-cols-5`,
+  'grid-cols-2 @2xl:grid-cols-3',
+] as const
+
 export function Kpis({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  const n = Children.toArray(children).length
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(168px,1fr))] gap-3 max-[560px]:grid-cols-2" style={style}>
-      {children}
+    <div className="@container">
+      <div className={`grid gap-3 ${GRID[n] ?? 'grid-cols-2 @3xl:grid-cols-4'}`} style={style}>
+        {children}
+      </div>
     </div>
   )
 }
@@ -118,9 +133,9 @@ export function Hero({
 }) {
   return (
     <section className="tf-hero mb-4">
-      <span className="tf-hero__eyebrow">{eyebrow}</span>
+      <span className="tf-eyebrow opacity-85">{eyebrow}</span>
       <h2 className="tf-hero__title">{title}</h2>
-      <p className="tf-hero__text">{text}</p>
+      <p className="m-0 opacity-85">{text}</p>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </section>
   )

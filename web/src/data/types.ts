@@ -586,6 +586,14 @@ export interface Candidate {
   at: Date
   note: string
   staff?: string
+  out?: CandidateOut
+}
+
+export interface CandidateOut {
+  k: 'rejected' | 'withdrew'
+  why: string
+  by: string
+  at: Date
 }
 
 export interface Site {

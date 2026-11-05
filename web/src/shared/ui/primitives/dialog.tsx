@@ -4,10 +4,10 @@ import { cn } from '@/shared/lib/cn'
 
 export const Dialog = DialogPrimitive.Root
 
-export function DialogTitle({ className, ...props }: ComponentProps<'h3'>) {
+export function DialogTitle({ className, ...props }: ComponentProps<'h2'>) {
   return (
     <DialogPrimitive.Title asChild>
-      <h3 className={cn('tf-dialog__title', className)} {...props} />
+      <h2 className={cn('tf-dialog__title', className)} {...props} />
     </DialogPrimitive.Title>
   )
 }

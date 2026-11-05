@@ -119,7 +119,9 @@ export function Parent({
   const navigate = useGo()
   return (
     <Button variant="eyebrow" onClick={() => navigate({ to, search })}>
-      <i className="text-13 not-italic leading-none">←</i>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M10 3 5 8l5 5" />
+      </svg>
       {children}
     </Button>
   )

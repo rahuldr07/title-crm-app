@@ -250,14 +250,14 @@ export function StaffForm({
       </Fields>
 
       <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
-          Cancel
-        </Btn>
         {id ? (
-          <Btn variant="destructive" onClick={() => onRemove(id)}>
+          <Btn variant="destructive" className="mr-auto" onClick={() => onRemove(id)}>
             Remove
           </Btn>
         ) : null}
+        <Btn variant="outline" onClick={onCancel}>
+          Cancel
+        </Btn>
         <Btn submit>{id ? 'Save changes' : 'Add staff'}</Btn>
       </FormActions>
     </Form>

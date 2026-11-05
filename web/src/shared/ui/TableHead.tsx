@@ -8,6 +8,8 @@ type Sort = false | 'asc' | 'desc' | 'none'
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending', none: 'none' } as const
 
+const ARROW = { asc: 'M8 13V3M4 7l4-4 4 4', desc: 'M8 3v10M4 9l4 4 4-4', none: 'M5 6l3-3 3 3M5 10l3 3 3-3' } as const
+
 export function HeadCell({
   label,
   name,
@@ -73,11 +75,11 @@ export function HeadCell({
     <th ref={cell} scope="col" className={className} aria-sort={sort ? ARIA_SORT[sort] : undefined} style={width ? { width, minWidth: width } : { minWidth }}>
       <span className="tf-table__th">
         {sort ? (
-          <button type="button" className="tf-sort" onClick={() => onSort('toggle')}>
+          <button type="button" className="tf-sort group/sort" onClick={() => onSort('toggle')}>
             {label}
-            <span aria-hidden className={cn(sort === 'none' && 'opacity-50')}>
-              {sort === 'asc' ? '↑' : sort === 'desc' ? '↓' : '↕'}
-            </span>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn(sort === 'none' && 'opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100 pointer-coarse:opacity-100')}>
+              <path d={ARROW[sort]} />
+            </svg>
           </button>
         ) : (
           label

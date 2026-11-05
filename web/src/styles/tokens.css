@@ -10,6 +10,7 @@ body {
   --popover-foreground: #142236;
   --muted: #eff3f8;
   --muted-foreground: #142236;
+  --placeholder: #5c6b80;
   --overlay: rgb(10 22 44 / 0.36);
 
   --primary: #1f4e8c;
@@ -73,10 +74,8 @@ body {
 
   --font-sans: "Manrope", "Manrope Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
-  --font-secondary: var(--font-sans);
   --font-mono: "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, monospace;
 
-  --text-2xs: 0.75rem;
   --text-xs: 0.75rem;
   --text-13: 0.8125rem;
   --text-sm: 0.875rem;
@@ -84,13 +83,9 @@ body {
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
   --text-page: 1.5rem;
-  --text-2xl: 1.5rem;
   --text-3xl: 1.875rem;
   --text-display: 2.0625rem;
-
-  --leading-none: 1;
   --leading-tight: 1.2;
-  --leading-snug: 1.375;
   --leading-normal: 1.5;
   --leading-relaxed: 1.625;
 
@@ -104,7 +99,6 @@ body {
   --tracking-tight: -0.01em;
   --tracking-wide: 0.025em;
   --tracking-eyebrow: 0.16em;
-  --tracking-label: 0.17em;
 
   --space-0: 0;
   --space-0-5: 0.125rem;
@@ -143,28 +137,22 @@ body {
   --control-h: 2.25rem;
   --control-h-lg: 2.5rem;
   --touch-target: 2.75rem;
-  --icon-xs: 0.75rem;
   --icon-sm: 0.875rem;
   --icon: 1rem;
   --icon-lg: 1.1875rem;
-  --control-w-xs: 7rem;
   --control-w-sm: 10rem;
-  --control-w-md: 13rem;
-  --control-w-lg: 16rem;
-  --control-w-xl: 18rem;
-  --control-w-2xl: 20rem;
   --sidebar-width: 16rem;
   --table-min-height: 16rem;
   --topbar-height: 64px;
-  --topbar-height-narrow: 65px;
+  --topbar-height-narrow: 64px;
   --content-max-width: 94.375rem;
-  --page-gutter: 46px;
+  --page-gutter: 48px;
   --page-gutter-narrow: 1rem;
 
   --focus-outline: 3px solid var(--ring);
   --focus-offset: 2px;
   --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent);
-  --focus-ring-input: 0 0 0 3px color-mix(in oklab, var(--ring) 20%, transparent);
+  --focus-ring-input: 0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent);
   --focus-ring-danger: 0 0 0 3px color-mix(in oklab, var(--destructive) 15%, transparent);
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -172,8 +160,6 @@ body {
   --duration-base: 160ms;
   --duration-medium: 200ms;
   --duration-slow: 240ms;
-  --duration-rise: 260ms;
-  --stagger-step: 40ms;
 
   --z-sticky: 10;
   --z-sidebar: 30;
@@ -196,7 +182,6 @@ body {
 
   --disabled-opacity: 0.5;
   --scrollbar-thumb: color-mix(in oklab, var(--foreground) 18%, transparent);
-  --scrollbar-thumb-hover: color-mix(in oklab, var(--foreground) 34%, transparent);
   --selection: color-mix(in oklab, var(--primary) 22%, transparent);
 }
 
@@ -210,6 +195,7 @@ body.dark {
   --popover-foreground: #e3e9f3;
   --muted: #172235;
   --muted-foreground: #e3e9f3;
+  --placeholder: #8693a8;
   --overlay: rgb(0 0 0 / 0.62);
   --primary: #86aceb;
   --primary-hover: #9bbaf0;
@@ -247,13 +233,13 @@ body.dark {
   --sidebar-border: #18263d;
   --sidebar-ring: #9cbcf2;
   --hero-gradient: linear-gradient(125deg, #132a4d, #1d4479);
-  --alert-surface: #2a1f10;
-  --alert-surface-border: #6b4a1c;
-  --chart-1: #86aceb;
+  --alert-surface: #231d18;
+  --alert-surface-border: #5c4526;
+  --chart-1: #6e98df;
   --chart-2: #2dd4bf;
   --chart-3: #fbbf47;
   --chart-4: #a78bfa;
-  --chart-5: #fb7185;
+  --chart-5: #f05d77;
   --shadow-xs: 0 6px 24px rgb(0 0 0 / 0.3);
   --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.35), 0 1px 2px -1px rgb(0 0 0 / 0.3);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.3);

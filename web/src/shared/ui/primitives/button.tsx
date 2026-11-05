@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/shared/lib/cn'
 
 const pill =
-  'flex items-center gap-2 rounded-md px-3 py-1.5 text-13 font-medium text-foreground transition-[background,color] duration-130 ease-[ease] hover:bg-background aria-pressed:bg-tone-brand-soft aria-pressed:font-semibold aria-pressed:text-primary'
+  'flex items-center gap-2 rounded-md px-3 py-1.5 pointer-coarse:min-h-11 max-[639px]:min-h-11 text-13 font-medium text-foreground transition-[background,color] duration-130 ease-[ease] hover:bg-background aria-pressed:bg-tone-brand-soft aria-pressed:font-semibold aria-pressed:text-primary'
 
 export const buttonVariants = cva('', {
   variants: {
@@ -19,7 +19,7 @@ export const buttonVariants = cva('', {
       pill,
       urgent: `${pill} text-destructive-strong aria-pressed:bg-tone-danger-soft aria-pressed:text-destructive-strong`,
       eyebrow:
-        'inline-flex items-center gap-1 pb-1 font-mono text-xs font-semibold tracking-[0.09em] text-foreground uppercase transition-[color] duration-150 ease-[ease] hover:text-primary print:hidden',
+        'inline-flex min-h-8 items-center gap-1.5 self-start rounded-md text-13 font-semibold text-foreground transition-[color] duration-150 ease-[ease] hover:text-primary pointer-coarse:min-h-11 max-[639px]:min-h-11 min-[821px]:hidden print:hidden',
     },
     size: {
       sm: 'tf-btn--sm',
