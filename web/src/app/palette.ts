@@ -10,6 +10,35 @@ const CAP = 8
 
 export const SHORTCUT_HELP = '?'
 
+export const THEME = 'theme'
+
+interface Go {
+  to: string
+  search?: Record<string, string>
+}
+
+const GOES: Record<string, Go> = {
+  'act:order': { to: '/orders/new' },
+  'act:lead': { to: '/leads/new' },
+  'act:staff': { to: '/company', search: { tab: 'Staff', add: 'staff' } },
+  'act:leave': { to: '/leave', search: { apply: 'leave' } },
+}
+
+export const actionOf = (key: string): Go | undefined => GOES[key]
+
+const actionsFor = (person: Person): PaletteItem[] => {
+  const has = (k: string) => can(person, k)
+  const shown = new Set(visibleNav(person).flatMap((g) => g.t.map((t) => t[1])))
+  return [
+    ...(has('all') && shown.has('orders') ? [{ key: 'act:order', label: 'New order', hint: 'Orders' }] : []),
+    ...(has('pricing') && shown.has('leads') ? [{ key: 'act:lead', label: 'Add lead', hint: 'Leads' }] : []),
+    ...(has('people') && shown.has('company') ? [{ key: 'act:staff', label: 'Add staff', hint: 'Company' }] : []),
+    ...(shown.has('leave') ? [{ key: 'act:leave', label: 'Apply for leave', hint: 'Leave' }] : []),
+    { key: THEME, label: 'Switch light or dark theme', hint: 'Appearance' },
+    { key: SHORTCUT_HELP, label: 'Keyboard shortcuts', hint: 'Help' },
+  ]
+}
+
 const words = (text: string) => ` ${text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join(' ')}`
 
 const found = <T>(
@@ -29,23 +58,26 @@ export const searchScope = (person: Person | undefined) =>
 let recent: PaletteItem[] = []
 
 export const rememberPick = (item: PaletteItem | undefined) => {
-  if (!item || item.key === SHORTCUT_HELP) return
+  if (!item || item.key === SHORTCUT_HELP || item.key === THEME) return
   recent = [item, ...recent.filter((x) => x.key !== item.key)].slice(0, 5)
 }
 
 export function paletteGroups(person: Person | undefined, query: string): PaletteGroup[] {
-  const pages = [
-    ...visibleNav(person).flatMap((g) => g.t.map(([label, route]) => ({ key: `/${route}`, label, hint: g.l }))),
-    { key: SHORTCUT_HELP, label: 'Keyboard shortcuts', hint: 'Help' },
-  ]
+  const pages = visibleNav(person).flatMap((g) => g.t.map(([label, route]) => ({ key: `/${route}`, label, hint: g.l })))
+  const actions = person ? actionsFor(person) : []
   const terms = words(query).split(' ').filter(Boolean)
   if (!person || !terms.length) {
     const seen = recent.filter((r) => !pages.some((p) => p.key === r.key))
-    return [...(seen.length ? [{ heading: 'Recent', total: seen.length, items: seen }] : []), { heading: 'Pages', total: pages.length, items: pages }]
+    return [
+      ...(seen.length ? [{ heading: 'Recent', total: seen.length, items: seen }] : []),
+      ...(actions.length ? [{ heading: 'Actions', total: actions.length, items: actions }] : []),
+      { heading: 'Pages', total: pages.length, items: pages },
+    ]
   }
   const hit = (text: string) => terms.every((t) => text.includes(` ${t}`))
   const may = (k: string) => can(person, k)
   return [
+    found('Actions', actions, (a) => `${a.label} ${a.hint}`, (a) => a, hit),
     found('Pages', pages, (p) => `${p.label} ${p.hint}`, (p) => p, hit),
     found(
       'Orders',
@@ -70,6 +102,3 @@ export function paletteGroups(person: Person | undefined, query: string): Palett
     ),
   ].filter((g) => g.total > 0)
 }
-
-export const isPaletteKey = (e: KeyboardEvent) =>
-  (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k'

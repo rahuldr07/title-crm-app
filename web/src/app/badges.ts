@@ -4,9 +4,9 @@ export interface NavCounts {
   brokenLinks: number
 }
 
-export function navBadge(route: string, counts: NavCounts): { n: number; warn: boolean } | null {
+export function navBadge(route: string, counts: NavCounts, mayFix = true): { n: number; warn: boolean; quiet?: true } | null {
   if (route === 'dash' && counts.overdue) return { n: counts.overdue, warn: false }
   if (route === 'leads' && counts.followUps) return { n: counts.followUps, warn: true }
-  if (route === 'linkcheck' && counts.brokenLinks) return { n: counts.brokenLinks, warn: false }
+  if (route === 'linkcheck' && counts.brokenLinks) return mayFix ? { n: counts.brokenLinks, warn: false } : { n: counts.brokenLinks, warn: false, quiet: true }
   return null
 }

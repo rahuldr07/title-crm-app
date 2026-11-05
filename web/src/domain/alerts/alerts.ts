@@ -21,6 +21,7 @@ export interface Alert {
   t: string
   d: string
   go: string
+  at?: Date
 }
 
 export function alerts(): Alert[] {
@@ -34,8 +35,9 @@ export function alerts(): Alert[] {
       k: 'broken-links',
       sev: 'bad',
       t: `${bl.length} county link${bl.length === 1 ? '' : 's'} not working`,
-      d: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and others' : ''} — found by the check ${lastCheckAge() ?? 'not yet run'}`,
+      d: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and others' : ''}, found by the check ${lastCheckAge() ?? 'not yet run'}`,
       go: 'linkcheck',
+      ...(CHECK_OF().last ? { at: CHECK_OF().last as Date } : {}),
     })
   }
   if (now() >= nextLinkCheck()) {
@@ -45,6 +47,7 @@ export function alerts(): Alert[] {
       t: 'Link check is due',
       d: `Every ${CHECK_OF().every} days · last ran ${CHECK_OF().last ? fmtDate(CHECK_OF().last as Date) : 'never'}`,
       go: 'linkcheck',
+      at: nextLinkCheck(),
     })
   }
   const overdue = pastDueCount()

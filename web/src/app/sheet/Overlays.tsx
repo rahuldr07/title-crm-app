@@ -98,7 +98,7 @@ export function Dialogs() {
         <Peek
           open={peeking}
           onOpenChange={setPeeking}
-          eyebrow="Order · peek"
+          eyebrow="Order"
           title={order.prop}
           sub={`${order.id} · ${order.cl} · ${order.pr} · ${order.co}`}
           actions={

@@ -14,6 +14,7 @@ import { ImpersonationBanner } from './ImpersonationBanner'
 import { TenantScope } from './TenantScope'
 import { focusablesIn } from '@/shared/ui/focusTrap'
 import { useDrawer } from './useDrawer'
+import { BAR_ROUTES } from './drawer'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { log, setLogContext } from '@/shared/lib/log'
@@ -59,7 +60,7 @@ function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClos
           opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
           e.preventDefault()
           const box = body.current
-          if (box) (focusablesIn(box)[0] ?? box.parentElement)?.focus()
+          if (box) (focusablesIn(box).find((el) => !el.matches('[readonly]')) ?? box.parentElement)?.focus()
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault()
@@ -112,6 +113,7 @@ export function AppShell() {
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)
   const [notices, setNotices] = useState(false)
+  const [moreOnly, setMoreOnly] = useState(false)
   const more = useRef<HTMLButtonElement | null>(null)
 
   const shown = useRef(pathname)
@@ -160,7 +162,7 @@ export function AppShell() {
   useShortcuts(signedIn && !locked ? { '?': help } : {})
   useTitlePart('workspace', signedIn ? tenant.name : undefined)
   const bottomNav = drawer.offCanvas && !can('all')
-  const side = <Sidebar current={current} drawer={drawer} onClose={() => setOpen(false)} />
+  const side = <Sidebar current={current} drawer={drawer} hide={bottomNav && moreOnly ? BAR_ROUTES : undefined} onClose={() => setOpen(false)} />
 
   return (
     <TooltipProvider>
@@ -183,7 +185,7 @@ export function AppShell() {
             {drawer.offCanvas ? (
               <Sheet open={drawer.open} onOpenChange={setOpen}>
                 <SheetContent
-                  title="Navigation"
+                  title={bottomNav && moreOnly ? 'More' : 'Navigation'}
                   onCloseAutoFocus={(e) => {
                     e.preventDefault()
                     if (document.activeElement === document.body) (more.current ?? burger.current)?.focus()
@@ -199,11 +201,14 @@ export function AppShell() {
             <div className="tf-main" inert={drawer.open}>
               <ImpersonationBanner />
               <TopBar
-                current={current}
                 drawer={drawer}
                 burger={burger}
-                onToggle={() => setOpen(!drawer.open)}
+                onToggle={() => {
+                  setMoreOnly(false)
+                  setOpen(!drawer.open)
+                }}
                 onSearch={() => setPalette(true)}
+                onHelp={help}
                 notices={notices && !locked}
                 onNotices={setNotices}
               />
@@ -221,6 +226,7 @@ export function AppShell() {
                   current={current}
                   onMore={(el) => {
                     more.current = el
+                    setMoreOnly(true)
                     setOpen(true)
                   }}
                 /> : null}

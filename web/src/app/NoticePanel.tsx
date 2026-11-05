@@ -7,8 +7,20 @@ import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
 import { cx } from '@/shared/ui/style'
 import type { Alert } from '@/domain/alerts/alerts'
-import { KIND_ICON, noticeFrom, preferenceChange } from '@/domain/notifications/notifications.map'
+import type { InboxItem } from '@/domain/notifications/seedInbox'
+import type { NotificationKind } from '@/domain/notifications/notifications.api'
+import { noticeFrom, preferenceChange } from '@/domain/notifications/notifications.map'
 import { useNoticeList, useNoticeWrites, useNoticeWritesPending, usePreferences } from '@/domain/notifications/useNotificationsServer'
+import { Icon, type IconName } from './navIcons'
+import { AlertRow } from './AlertRow'
+
+const KIND: Record<NotificationKind, IconName> = { link_check_failed: 'link', order_breached: 'clock', lead_follow_up: 'target', security_alert: 'lock' }
+
+const kindIcon = (kind: NotificationKind, className?: string) => (
+  <span className={cx('flex [&>svg]:size-4.5', className)}>
+    <Icon name={KIND[kind]} />
+  </span>
+)
 
 type View = 'Messages' | 'Preferences'
 
@@ -48,7 +60,7 @@ function Preferences() {
         {list.map((p) => (
           <ListItem
             key={p.kind}
-            icon={KIND_ICON[p.kind]}
+            icon={kindIcon(p.kind)}
             title={p.label}
             right={
               <span className="flex gap-4">
@@ -105,10 +117,10 @@ function Messages({ go }: { go: (route: string) => void }) {
             {items.map((n) => (
               <ListItem
                 key={n.id}
-                icon={<span className={cx(n.unread && 'text-destructive-strong', 'text-base')}>{KIND_ICON[n.kind]}</span>}
+                icon={kindIcon(n.kind, n.unread ? 'text-destructive-strong' : undefined)}
                 title={n.title}
                 detail={`${n.body.split('\n')[0] ?? ''} · ${n.when}${n.unread ? ' · unread' : ''}`}
-                right={n.go ? '→' : null}
+                right={n.go ? <span className="flex [&>svg]:size-4"><Icon name="right" /></span> : null}
                 onClick={() => void open(n)}
               />
             ))}
@@ -128,13 +140,13 @@ function Messages({ go }: { go: (route: string) => void }) {
           </Note>
         </>
       ) : (
-        <Empty icon="✓">No messages yet.</Empty>
+        <Empty icon={<Icon name="check" />}>No messages yet.</Empty>
       )}
     </>
   )
 }
 
-export function NoticePanel({ alerts, go }: { alerts: Alert[]; go: (route: string) => void }) {
+export function NoticePanel({ alerts, when, visit, go }: { alerts: InboxItem[]; when: (d: Date) => string; visit: (a: Alert) => void; go: (route: string) => void }) {
   const [view, setView] = useState<View>('Messages')
   return (
     <>
@@ -159,14 +171,7 @@ export function NoticePanel({ alerts, go }: { alerts: Alert[]; go: (route: strin
               </Note>
               <List>
                 {alerts.map((a) => (
-                  <ListItem
-                    key={a.k}
-                    icon={<span className={cx(a.sev === 'bad' ? 'text-destructive-strong' : 'text-warning-strong', 'text-base')}>{a.sev === 'bad' ? '⚑' : '◷'}</span>}
-                    title={a.t}
-                    detail={a.d}
-                    right="→"
-                    onClick={() => go(a.go)}
-                  />
+                  <AlertRow key={a.k} a={a} when={when} open={() => visit(a)} />
                 ))}
               </List>
               <Note size="body" top={14}>

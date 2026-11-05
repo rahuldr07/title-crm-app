@@ -4,14 +4,13 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Anchor } from '@/shared/ui/Anchor'
 import { Press } from '@/shared/ui/Button'
 import { Icon, RouteIcon } from './navIcons'
-
-const ROUTES = ['mywork', 'orders', 'leave', 'mypay']
+import { BAR_ROUTES } from './drawer'
 
 export function BottomNav({ current, onMore }: { current: string; onMore: (el: HTMLButtonElement) => void }) {
   const { me } = useSession()
   const navigate = useGo()
   const items = visibleNav(me).flatMap((g) => g.t)
-  const shown = ROUTES.flatMap((r) => items.filter((t) => t[1] === r))
+  const shown = BAR_ROUTES.flatMap((r) => items.filter((t) => t[1] === r))
   return (
     <nav aria-label="Quick navigation" className="tf-bottomnav">
       {shown.map(([label, route]) => (

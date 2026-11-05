@@ -1,9 +1,8 @@
-import { useEffect, useRef, type RefObject } from 'react'
-import { useSession } from '@/domain/auth/SessionProvider'
-import { useGo } from '@/shared/hooks/useGo'
+import { lazy, Suspense, useEffect, useState, type RefObject } from 'react'
 import { otherDialogOpen } from '@/shared/lib/shortcuts'
-import { Palette, type PaletteGroup } from '@/shared/ui/Palette'
-import { isPaletteKey, paletteGroups, rememberPick, searchScope, SHORTCUT_HELP } from './palette'
+import { isPaletteKey } from './paletteKey'
+
+const SearchPalette = lazy(() => import('./SearchPalette'))
 
 export function CommandPalette({
   open,
@@ -18,10 +17,8 @@ export function CommandPalette({
   onHelp: () => void
   enabled: boolean
 }) {
-  const { me } = useSession()
-  const navigate = useGo()
-  const helpNext = useRef(false)
-  const shown = useRef<PaletteGroup[]>([])
+  const [used, setUsed] = useState(false)
+  if (open && !used) setUsed(true)
 
   useEffect(() => {
     if (!enabled) return
@@ -35,25 +32,9 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onOpenChange, enabled])
 
-  return (
-    <Palette
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Search"
-      label={`Search ${searchScope(me)}`}
-      placeholder={`Search ${searchScope(me)}`}
-      groups={(search) => (shown.current = paletteGroups(me, search))}
-      onPick={(to) => {
-        rememberPick(shown.current.flatMap((g) => g.items).find((i) => i.key === to))
-        if (to === SHORTCUT_HELP) helpNext.current = true
-        else navigate({ to })
-      }}
-      onClosed={() => {
-        if (!helpNext.current) return
-        helpNext.current = false
-        onHelp()
-      }}
-      landing={landing}
-    />
-  )
+  return used ? (
+    <Suspense fallback={null}>
+      <SearchPalette open={open} onOpenChange={onOpenChange} landing={landing} onHelp={onHelp} />
+    </Suspense>
+  ) : null
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Card, CardHead, Label } from '@/shared/ui/Card'
+import { Card, CardHead } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Controls'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
@@ -33,32 +33,31 @@ function SignIn({ onDone }: { onDone: () => void }) {
     }
   }
   return (
-    <>
-      <PageHead title="Platform console" sub="For Title CRM operators only. Workspace users sign in at /signin, not here." />
-      <Card padded>
-        <Label>Operator sign-in</Label>
-        <Fault text={fault} />
-        {passkeyUnavailable() ? <Note>This browser cannot use passkeys, so it cannot sign in here.</Note> : null}
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault()
-            void go()
-          }}
-        >
-          <Fields>
+    <div className="si">
+      <section className="si-side">
+        <div className="si-card">
+          <h1 className="si-welcome">Platform console</h1>
+          <p className="si-sub">For Title CRM operators only. Workspace users sign in at /signin, not here.</p>
+          <Fault text={fault} />
+          {passkeyUnavailable() ? <Note>This browser cannot use passkeys, so it cannot sign in here.</Note> : null}
+          <form
+            noValidate
+            className="si-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void go()
+            }}
+          >
             <Field label="Platform email">
               <Input field type="email" autoComplete="username webauthn" value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>
-          </Fields>
-          <div className="pt-3">
-            <Btn submit busy={busy} disabled={passkeyUnavailable()} why="This browser cannot use passkeys.">
+            <Btn submit size="lg" className="w-full" busy={busy} disabled={passkeyUnavailable()} why="This browser cannot use passkeys.">
               {busy ? 'Waiting for your passkey…' : 'Sign in with a passkey'}
             </Btn>
-          </div>
-        </form>
-      </Card>
-    </>
+          </form>
+        </div>
+      </section>
+    </div>
   )
 }
 
@@ -134,7 +133,7 @@ function Console({ onOut }: { onOut: () => void }) {
     ],
   }))
   return (
-    <>
+    <div className="tf-content">
       <PageHead
         title="Platform console"
         sub={me.data ? `${me.data.name} · ${me.data.email}` : ''}
@@ -163,14 +162,19 @@ function Console({ onOut }: { onOut: () => void }) {
         />
       </Card>
       <Provision onDone={() => void queryClient.invalidateQueries({ queryKey: ['platform', 'tenants'] })} />
-    </>
+    </div>
   )
 }
 
 export default function PlatformPage() {
   const queryClient = useQueryClient()
   const me = useQuery({ queryKey: ['platform', 'me'], queryFn: fetchPlatformMe, retry: false })
-  if (me.isPending) return <Note>Opening the platform area…</Note>
+  if (me.isPending)
+    return (
+      <div className="tf-content">
+        <Note>Opening the platform area…</Note>
+      </div>
+    )
   if (me.isError) return <SignIn onDone={() => void queryClient.invalidateQueries({ queryKey: ['platform'] })} />
   return <Console onOut={() => void queryClient.resetQueries({ queryKey: ['platform'] })} />
 }

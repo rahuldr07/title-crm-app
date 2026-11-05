@@ -7,7 +7,7 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { confirmEmailCode, resendEmailCode, signIn } from '@/domain/auth/auth.api'
 import { log } from '@/shared/lib/log'
-import { ArrowIcon, EyeIcon, LockIcon, MailIcon } from './SignInArt'
+import { ArrowIcon, BackIcon, EyeIcon, LockIcon, MailIcon } from './SignInArt'
 import { CodeBoxes } from './CodeBoxes'
 import { signInSchema } from './signInSchema'
 import {
@@ -193,8 +193,9 @@ export function CompanyStep({
         ))}
       </ul>
       <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-      <Press className="tf-btn tf-btn--ghost mx-auto mt-4.5 flex" onClick={() => onBack()}>
-        ← Use a different email
+      <Press className="tf-btn tf-btn--ghost mx-auto mt-4.5 flex" label="Use a different email" onClick={() => onBack()}>
+        <BackIcon />
+        Use a different email
       </Press>
     </>
   )
@@ -299,8 +300,9 @@ export function CodeStep({
         .
       </p>
       <p className="si-hint">The code works once, for 10 minutes. You won’t be asked again on this browser.</p>
-      <Press className="tf-btn tf-btn--ghost mx-auto mt-4.5 flex" onClick={() => onBack()}>
-        ← Back to sign in
+      <Press className="tf-btn tf-btn--ghost mx-auto mt-4.5 flex" label="Back to sign in" onClick={() => onBack()}>
+        <BackIcon />
+        Back to sign in
       </Press>
     </>
   )

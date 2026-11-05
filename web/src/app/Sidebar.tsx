@@ -13,7 +13,7 @@ import { Chip } from '@/shared/ui/Chip'
 import { List, ListItem } from '@/shared/ui/List'
 import { IconButton, Press } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
-import { SIDENAV_ID, type Drawer } from './drawer'
+import { SIDENAV_ID, withoutBar, type Drawer } from './drawer'
 import { navBadge } from './badges'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { navCountsFrom } from '@/domain/reports/reports.map'
@@ -23,13 +23,15 @@ import { Icon, RouteIcon } from './navIcons'
 export function Sidebar({
   current,
   drawer,
+  hide,
   onClose,
 }: {
   current: string
   drawer: Drawer
+  hide?: readonly string[] | undefined
   onClose: () => void
 }) {
-  const { me, tenant, switchTenant, roleLabel, setNavOpen, memberships, identity } = useSession()
+  const { me, tenant, switchTenant, roleLabel, setNavOpen, memberships, identity, can } = useSession()
   const seeded = useWorkspaces()
   const leads = useLeads()
   useLeadBook()
@@ -39,7 +41,7 @@ export function Sidebar({
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
 
-  const groups = visibleNav(me)
+  const groups = withoutBar(visibleNav(me), hide ?? [])
   const nav = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -64,14 +66,18 @@ export function Sidebar({
         <>
           <Note bottom={14}>
             Each company is a separate workspace. Staff, orders, clients, counties and quality data are
-            private to it — nothing is shared between companies.
+            private to it: nothing is shared between companies.
           </Note>
           <List>
             {workspaces.map((t) =>
               t.id === 'new' ? (
                 <ListItem
                   key={t.id}
-                  icon={<span className="tf-avatar tf-avatar--sm">＋</span>}
+                  icon={
+                    <span className="tf-avatar tf-avatar--sm">
+                      <Icon name="plus" />
+                    </span>
+                  }
                   title="Add a company"
                   detail="Set up a new workspace"
                   onClick={() => {
@@ -129,7 +135,7 @@ export function Sidebar({
           <div key={g.l}>
             <div className="tf-sidebar__group">{g.l}</div>
             {g.t.map(([label, route]) => {
-              const badge = navBadge(route, counts)
+              const badge = navBadge(route, counts, can('all'))
               return (
                 <Anchor
                   key={route}
@@ -145,7 +151,7 @@ export function Sidebar({
                   <RouteIcon route={route} />
                   <span>{label}</span>
                   {badge ? (
-                    <span className="tf-nav-item__badge" data-tone={badge.warn ? 'warning' : 'danger'}>
+                    <span className="tf-nav-item__badge" data-tone={badge.quiet ? undefined : badge.warn ? 'warning' : 'danger'}>
                       {badge.n}
                     </span>
                   ) : null}
@@ -156,7 +162,7 @@ export function Sidebar({
         ))}
       </nav>
 
-      <div className="tf-sidebar__me">
+      {drawer.offCanvas ? <div className="tf-sidebar__me">
         <span className="tf-avatar tf-avatar--brand">{initials(me.n)}</span>
         <span>
           <b>{me.n}</b>
@@ -165,7 +171,7 @@ export function Sidebar({
         <IconButton size="icon" variant="inverse" label="Sign out" onClick={() => go('signin')}>
           <Icon name="logout" />
         </IconButton>
-      </div>
+      </div> : null}
     </aside>
   )
 }

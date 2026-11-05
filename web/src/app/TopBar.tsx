@@ -1,49 +1,90 @@
-import type { RefObject } from 'react'
+import { lazy, Suspense, useState, type RefObject } from 'react'
+import { useRouterState } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { mayVisit, routeNeeds } from '@/domain/auth/permissions'
+import { personById } from '@/domain/people/roster'
+import { leadById } from '@/domain/leads/leads'
 import { fmtTime, initials, toIst, TZ, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
-import { ROUTE_LABEL } from '@/shared/lib/navMenu'
-
-import { useNotifications } from './useNotifications'
-import { bellLabel } from '@/domain/notifications/notifications.map'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { Btn, IconButton, Press } from '@/shared/ui/Button'
+import { Anchor } from '@/shared/ui/Anchor'
 import { RowActions } from '@/shared/ui/RowActions'
-import { Peek } from '@/shared/ui/Peek'
 import { Zone } from '@/shared/ui/Zone'
 import { Icon } from './navIcons'
+import { useBell } from './useBell'
+import { onApple } from './paletteKey'
+import { trailOf, type Crumb } from './trail'
 
-const PAGE_LABEL: Record<string, string> = { staff: 'Staff', security: 'Security' }
+const Notices = lazy(() => import('./Notices'))
+
+const KEY = typeof navigator !== 'undefined' && onApple(navigator.platform) ? '⌘K' : 'Ctrl K'
+
+function Trail({ crumbs }: { crumbs: Crumb[] }) {
+  const navigate = useGo()
+  return (
+    <nav className="tf-crumb" aria-label="Breadcrumb">
+      {crumbs.length ? (
+        <ol>
+          {crumbs.map((c) => (
+            <li key={c.label} aria-current={c.to ? undefined : 'page'}>
+              {c.to ? (
+                <Anchor
+                  href={c.to}
+                  onClick={(e) => {
+                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                    e.preventDefault()
+                    navigate({ to: c.to ?? '/', search: c.search })
+                  }}
+                >
+                  {c.label}
+                </Anchor>
+              ) : (
+                <b>{c.label}</b>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </nav>
+  )
+}
 
 export function TopBar({
-  current,
   drawer,
   burger,
   onToggle,
   onSearch,
+  onHelp,
   notices,
   onNotices,
 }: {
-  current: string
   drawer: Drawer
   burger: RefObject<HTMLButtonElement | null>
   onToggle: () => void
   onSearch: () => void
+  onHelp: () => void
   notices: boolean
   onNotices: (open: boolean) => void
 }) {
-  const { me, tenant, theme, toggleTheme, roleLabel, can, account } = useSession()
+  const { me, theme, toggleTheme, roleLabel, can, account } = useSession()
   const navigate = useGo()
-  const { list, unread, body } = useNotifications(() => onNotices(false))
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const bell = useBell()
+  const [bellUsed, setBellUsed] = useState(false)
+  if (notices && !bellUsed) setBellUsed(true)
 
-  const label = ROUTE_LABEL[current] ?? PAGE_LABEL[current]
-
-  const hasDash = can('all')
-  const target = hasDash ? '/dash' : '/mywork'
-  const targetLabel = hasDash ? 'dashboard' : 'my work'
-  const atTarget = target === `/${current}`
+  const roster = routeNeeds('company')
+  const crumbs = trailOf(pathname, {
+    may: (route) => mayVisit(me, route),
+    name: (id) => personById(id)?.n,
+    mine: (id) => id === me.id,
+    lead: (id) => leadById(id)?.co,
+    staffParent: !roster || can(roster),
+  })
+  const shown = crumbs.length > 1 || drawer.offCanvas ? crumbs : []
 
   return (
     <header className="tf-topbar">
@@ -60,21 +101,7 @@ export function TopBar({
         </IconButton>
       ) : null}
 
-      {atTarget ? null : (
-        <Btn
-          variant="outline"
-          size="sm"
-          aria-label={`Back to ${targetLabel}`}
-          title={`Back to ${targetLabel}`}
-          onClick={() => navigate({ to: target })}
-        >
-          ←<span className="max-[820px]:hidden">{hasDash ? 'Dashboard' : 'My work'}</span>
-        </Btn>
-      )}
-
-      <span className="tf-crumb" title={label ?? tenant.name}>
-        {label ? <b>{label}</b> : tenant.name}
-      </span>
+      <Trail crumbs={shown} />
 
       <span className="tf-clock max-[1279px]:hidden">
         <b>
@@ -93,13 +120,17 @@ export function TopBar({
         <Icon name="search" />
         <span className="max-[1023px]:hidden">Search</span>
         <kbd className="tf-kbd max-[1199px]:hidden pointer-coarse:hidden" aria-hidden>
-          Ctrl K
+          {KEY}
         </kbd>
       </Btn>
 
-      <IconButton size="icon" label={bellLabel(unread, list.length)} onClick={() => onNotices(true)}>
+      <IconButton size="icon" label={bell.label} onClick={() => onNotices(true)}>
         <Icon name="bell" />
-        {list.length || unread ? <span className="tf-dot" data-tone={list.some((a) => a.sev === 'bad') ? 'danger' : 'warning'} /> : null}
+        {bell.count ? (
+          <span className="tf-dot" data-tone={bell.tone} aria-hidden>
+            {bell.count > 9 ? '9+' : bell.count}
+          </span>
+        ) : null}
       </IconButton>
 
       <RowActions
@@ -124,13 +155,16 @@ export function TopBar({
           { label: 'My profile', onSelect: () => navigate({ to: '/staff/$personId', params: { personId: me.id } }) },
           ...(account ? [{ label: 'Security and devices', onSelect: () => navigate({ to: '/security' }) }] : []),
           { label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', onSelect: toggleTheme },
+          { label: 'Keyboard shortcuts', onSelect: onHelp },
           { label: DEMO_IDENTITY ? 'Sign out or switch person…' : 'Sign out…', danger: true, onSelect: () => navigate({ to: '/signin' }) },
         ]}
       />
 
-      <Peek title="Notifications" eyebrow="Inbox" open={notices} onOpenChange={onNotices}>
-        {body}
-      </Peek>
+      {bellUsed ? (
+        <Suspense fallback={null}>
+          <Notices open={notices} onOpenChange={onNotices} items={bell.inbox.items} unread={bell.count} server={bell.server} />
+        </Suspense>
+      ) : null}
     </header>
   )
 }

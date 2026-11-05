@@ -6,7 +6,7 @@
 .gal-el { display: grid; gap: var(--space-5); scroll-margin-top: 5rem; min-width: 0; }
 .gal-el > header { display: grid; gap: var(--space-1-5); }
 .gal-el > header .tf-eyebrow { color: var(--secondary-foreground); }
-.gal-el > header h2 { font: var(--weight-extrabold) var(--text-2xl)/1.2 var(--font-heading); margin: 0; letter-spacing: var(--tracking-tight); }
+.gal-el > header h2 { font: var(--weight-extrabold) var(--text-page)/1.2 var(--font-heading); margin: 0; letter-spacing: var(--tracking-tight); }
 .gal-el > header p { margin: 0; max-width: 72ch; }
 .gal-stage { padding: var(--space-5); border-radius: var(--radius-xl); background: var(--card); box-shadow: var(--hairline); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .gal-stage > * { min-width: 0; }

@@ -121,9 +121,10 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/leave',
-    validateSearch: (s: Record<string, unknown>): { tab?: string; pill?: string } => ({
+    validateSearch: (s: Record<string, unknown>): { tab?: string; pill?: string; apply?: string } => ({
       ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
       ...(typeof s.pill === 'string' ? { pill: s.pill } : {}),
+      ...(typeof s.apply === 'string' ? { apply: s.apply } : {}),
     }),
     component: page(() => import('@/features/hrms/leave/LeavePage')),
   }),
@@ -196,14 +197,18 @@ const routeTree = rootRoute.addChildren([
     path: '/reports',
     validateSearch: (
       s: Record<string, unknown>,
-    ): { tab?: string; sw?: string; dw?: string; focus?: string; range?: string; day?: string } => ({
-      ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
-      ...(typeof s.range === 'string' ? { range: s.range } : {}),
-      ...(typeof s.day === 'string' ? { day: s.day } : {}),
-      ...(typeof s.sw === 'string' ? { sw: s.sw } : {}),
-      ...(typeof s.dw === 'string' ? { dw: s.dw } : {}),
-      ...(typeof s.focus === 'string' ? { focus: s.focus } : {}),
-    }),
+    ): {
+      tab?: string | undefined
+      sw?: string | undefined
+      dw?: string | undefined
+      focus?: string | undefined
+      range?: string | number | undefined
+      day?: string | undefined
+    } => {
+      const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
+      const range = typeof s.range === 'number' ? s.range : text(s.range)
+      return { tab: text(s.tab), range, day: text(s.day), sw: text(s.sw), dw: text(s.dw), focus: text(s.focus) }
+    },
     component: page(() => import('@/features/insight/reports/ReportsPage')),
   }),
 
@@ -218,9 +223,10 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/company',
-    validateSearch: (s: Record<string, unknown>): { tab?: string; sub?: string } => ({
+    validateSearch: (s: Record<string, unknown>): { tab?: string; sub?: string; add?: string } => ({
       ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
       ...(typeof s.sub === 'string' ? { sub: s.sub } : {}),
+      ...(typeof s.add === 'string' ? { add: s.add } : {}),
     }),
     component: page(() => import('@/features/configure/company/CompanyPage')),
   }),
@@ -253,6 +259,7 @@ const routeTree = rootRoute.addChildren([
 export const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
+  defaultErrorComponent: RouteError,
   defaultPendingComponent: RoutePending,
   defaultPendingMs: 300,
   scrollRestoration: false,

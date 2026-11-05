@@ -4,9 +4,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useGo } from '@/shared/hooks/useGo'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { useUi } from '@/shared/ui/UiProvider'
 import { COMPANY_NAME } from '@/data/brand'
-import { can as capabilityOf, mayVisit, roleName } from '@/domain/auth/permissions'
+import { can as capabilityOf, mayVisit } from '@/domain/auth/permissions'
 import { fetchAccount } from '@/domain/auth/auth.api'
 import { capabilitiesFor, landingFor } from '@/domain/auth/serverCaps'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
@@ -14,7 +13,6 @@ import { ADMIN_EMAIL } from '@/domain/auth/credentials'
 import { signInOnSeed } from '@/domain/auth/seedSession'
 import { personById } from '@/domain/people/roster'
 import { LockIcon } from './SignInArt'
-import { Hero } from './Hero'
 import { CodeStep, CompanyStep, FactorStep, PasswordStep, type Values } from './SignInSteps'
 import { SignOutCard } from './SignOutCard'
 import { Mark } from './Mark'
@@ -30,7 +28,13 @@ function Steps({ stage }: { stage: Stage }) {
       {['Password', 'Verify'].map((name, i) => (
         <li key={name} className={i + 1 < at ? 'is-done' : i + 1 === at ? 'is-now' : undefined} aria-current={i + 1 === at ? 'step' : undefined}>
           <span className="si-step-dot" aria-hidden="true">
-            {i + 1 < at ? '✓' : i + 1}
+            {i + 1 < at ? (
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            ) : (
+              i + 1
+            )}
           </span>
           {name}
         </li>
@@ -42,7 +46,6 @@ function Steps({ stage }: { stage: Stage }) {
 export default function SignIn() {
   const { authState, serverAnswered, signInAs } = useSession()
   useTitlePart('page', authState === 'anonymous' || authState === 'locked' ? 'Sign in' : 'Sign out')
-  const { toast } = useUi()
   const navigate = useGo()
   const queryClient = useQueryClient()
   const next = useRouterState({ select: (s) => (s.location.search as { next?: string }).next })
@@ -75,7 +78,6 @@ export default function SignIn() {
     const check = signInOnSeed(email, password)
     if (!check.ok) return check.error
     signInAs(check.person.id)
-    toast(`Signed in as ${check.person.n} — ${roleName(check.person.r)}`)
     navigate({ to: landing(check.person.id), replace: true })
     return null
   }
@@ -86,11 +88,10 @@ export default function SignIn() {
 
   return (
     <div className="si">
-      <Hero />
       <section className="si-side">
         <div className="si-card">
           <div className="si-card-mark">
-            <Mark height={88} crop={220} />
+            <Mark />
           </div>
           <Steps stage={stage} />
           <div className="si-stage" key={stage.kind} ref={heading}>

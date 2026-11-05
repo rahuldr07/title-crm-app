@@ -6,7 +6,7 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { useGo } from '@/shared/hooks/useGo'
 import { log } from '@/shared/lib/log'
-import { ArrowIcon, EyeIcon, LockIcon, MailIcon } from './SignInArt'
+import { ArrowIcon, BackIcon, EyeIcon, LockIcon, MailIcon } from './SignInArt'
 import { sentence } from './signInFlow'
 import { PASSWORD_MIN, newPasswordSchema, recoverySchema, strengthOf, type LinkState } from './linkFlow'
 
@@ -34,8 +34,9 @@ export function Checking() {
 export function BackToSignIn() {
   const go = useGo()
   return (
-    <Press className="tf-btn tf-btn--ghost mx-auto mt-4.5 flex" onClick={() => go({ to: '/signin' })}>
-      ← Back to sign in
+    <Press className="tf-btn tf-btn--ghost mx-auto mt-4.5 flex" label="Back to sign in" onClick={() => go({ to: '/signin' })}>
+      <BackIcon />
+      Back to sign in
     </Press>
   )
 }

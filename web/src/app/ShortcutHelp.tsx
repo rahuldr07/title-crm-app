@@ -11,6 +11,21 @@ export function ShortcutHelp() {
   const [on, setOn] = useState(() => singleKeysOn(me.id))
   return (
     <>
+      <Field layout="wrap" label="Single-key shortcuts" className="flex items-center gap-2.5 font-semibold">
+        <Switch
+          field
+          checked={on}
+          onChange={(v) => {
+            setSingleKeys(me.id, v)
+            setOn(v)
+          }}
+        />
+      </Field>
+      <Note top={6}>
+        {on
+          ? 'j, k, n, f, r and ? act only while you are not typing in a field. Turn them off if they get in the way of a screen reader or speech input.'
+          : 'Off for you on this browser: j, k, n, f, r and ? do nothing. Enter and Ctrl K still work, and this list stays in Search and in your account menu.'}
+      </Note>
       <MatrixTable label="Keyboard shortcuts">
         <thead>
           <tr>
@@ -33,21 +48,6 @@ export function ShortcutHelp() {
           ))}
         </tbody>
       </MatrixTable>
-      <Field layout="wrap" label="Single-key shortcuts" className="mt-4 flex items-center gap-2.5 font-semibold">
-        <Switch
-          field
-          checked={on}
-          onChange={(v) => {
-            setSingleKeys(me.id, v)
-            setOn(v)
-          }}
-        />
-      </Field>
-      <Note top={6}>
-        {on
-          ? 'j, k, n, f, r and ? act only while you are not typing in a field. Turn them off if they get in the way of a screen reader or speech input.'
-          : 'Off for you on this browser: j, k, n, f, r and ? do nothing. Enter and Ctrl K still work, and this list stays in Search under Keyboard shortcuts.'}
-      </Note>
     </>
   )
 }

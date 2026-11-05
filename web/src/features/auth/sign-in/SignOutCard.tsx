@@ -4,13 +4,13 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
 import { roleName } from '@/domain/auth/permissions'
-import { COMPANY_NAME, LOGO_HEIGHT } from '@/data/brand'
+import { COMPANY_NAME } from '@/data/brand'
 import { initials } from '@/shared/lib/format'
 import { log } from '@/shared/lib/log'
 import { AppError } from '@/shared/lib/errors'
 import { FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
-import { ArrowIcon, LockIcon, Street } from './SignInArt'
+import { ArrowIcon, LockIcon } from './SignInArt'
 import { Mark } from './Mark'
 
 export function SignOutCard() {
@@ -35,13 +35,9 @@ export function SignOutCard() {
 
   return (
     <div className="so">
-      <div className="so-art" aria-hidden="true">
-        <Street />
-        <div className="si-slant" />
-      </div>
       <div className="so-body">
         <div className="si-card-mark">
-          <Mark height={LOGO_HEIGHT + 28} crop={200} />
+          <Mark />
         </div>
         <h2 className="mt-3.5 mb-4.5 text-center text-page font-bold tracking-tight">Ready to sign out?</h2>
         <div className="flex items-center gap-4 rounded-md border border-border bg-muted p-3.5">
