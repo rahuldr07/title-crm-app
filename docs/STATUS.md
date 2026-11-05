@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 4 Nov 2026.
+Last updated: 5 Nov 2026.
 
 ## In one line
 
@@ -19,8 +19,8 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Initial JS is at 252 of 260 KB and CSS at 22.3 of 24 KB (the budget rose from 22 KB for the
-  shared table); a new stylesheet rule should still pay for itself by removing one.
+- Initial JS is at 252 of 260 KB and CSS at 23.8 of 24 KB (the budget rose from 22 KB for the
+  shared table); a new stylesheet rule must pay for itself by removing one.
 
 ## Recent work (local commits, not pushed)
 
@@ -83,17 +83,37 @@ is live.
 
 - 4 Nov: RBAC phase 1 (`plans/rbac.md`): the backend publishes the 71-permission catalogue (`GET /api/permissions/catalogue`, `x-catalogue` in the contract) with the old-key map, `/auth/me` adds `grants` with scope beside `capabilities`, the web generates `registry.ts` from the contract, and a server Staff account is no longer shown as a Lead (`all` comes from `orders.view.all`). Decisions 29 and 31–40 decided, not yet built.
 
+- 5 Nov: UI fix pass for the 5 Nov audit (0 P0, 10 P1, 124 P2, 167 P3; findings were in the
+  session's audit folder, not in the repo). All ten P1s fixed: Assign all applies the daily-target
+  rule with a reason (decision U1), New invoice starts on a client with unbilled work, phone tables
+  scroll as a page (fill off below 640 px), Stage budgets fits at 390 px, Recruitment has Reject,
+  Withdraw, move-back and a candidate panel (U3), staff Leave shows the full date range and one
+  status, the person page speaks to you on your own record, `/reports?range=7` no longer crashes
+  and a route error keeps the shell, Platform has its layout back, the page title is 24 px again.
+  Shared: section and card heads are sentence-case 16 px headings (one eyebrow per view), a
+  placeholder token, Confirm dialogs scroll only their body, 44 px touch floor on phones, count-aware
+  `Kpis`, boards with a phone stage switcher, the top bar shows a real trail (the record's name on
+  detail pages) and Ctrl K offers actions (New order, Add lead, Add staff, Apply for leave). Staff now see "My
+  attendance" in the nav (U4); the demo hides a colleague's phone (U2). Decisions U1–U4 are in
+  `backend/decisions/decisions-2026-11-05.md`; 41–46 added to `docs/open-decisions.md`. Gates: lint,
+  typecheck, tests, knip, build, budget, journeys, smoke (demo) and the pricing check all pass.
+  Left: FixLink "Check again" needs a re-check write path; Seg has no disabled-with-reason yet (Rules
+  › "If a rule changes" stays read-only text); a pinned last matrix column on phones.
+
 ## Next
 
 1. Owner walks through the navy rebuild on `redesign-navy` (every screen, light and dark, desktop and
    phone), then says whether to merge. Things to notice on the walk-through: "Refuse" is now
    "Decline" on attendance, comp-off and the decide buttons; the sheet and the tooltip close without
    an exit animation; table sub-lines are 12 px; Safari loses the thin scrollbar.
-2. RBAC phase 2 (`plans/rbac.md` section 11), then build the remaining answers in
+2. Owner answers 41–46 in `docs/open-decisions.md` (secondary text colour D2, a colleague's day
+   load and target, one brand name across Firstkey Title / Title CRM / Keystone Abstract, the admin
+   bottom nav, per-screen bulk actions, em-dashes in copy) and the still-open 24–27.
+3. RBAC phase 2 (`plans/rbac.md` section 11), then build the remaining answers in
    `docs/open-decisions.md`.
-3. Owner picks hosting, which unblocks BE-11, then BE-19, BE-24 and BE-35.
-4. Front end D1–D4: move the remaining screens onto the backend, then BE-33 deletes `web/server`.
-5. Owner reviews the 31 tasks in review.
+4. Owner picks hosting, which unblocks BE-11, then BE-19, BE-24 and BE-35.
+5. Front end D1–D4: move the remaining screens onto the backend, then BE-33 deletes `web/server`.
+6. Owner reviews the 31 tasks in review.
 
 ## How work is done here
 

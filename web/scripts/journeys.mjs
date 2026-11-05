@@ -295,7 +295,7 @@ const admin = async () => {
   await orders.fill('1')
   await draft.getByRole('button', { name: 'Issue invoice' }).click()
   await expect('a valid invoice is issued', async () => (await page.getByRole('dialog').count()) === 0)
-  const issued = page.getByRole('main').getByRole('row', { name: /^INV-2026-0201 / })
+  const issued = page.getByRole('main').getByRole('row', { name: 'Open INV-2026-0201', exact: true })
   await expect('and heads the register, not yet sent', async () => /not sent/i.test(await issued.innerText()))
   await issued.getByRole('button', { name: 'Send', exact: true }).click()
   const sending = page.getByRole('dialog', { name: /^Send INV-2026-0201/ })
@@ -350,7 +350,7 @@ const admin = async () => {
   await expect('the client form starts from the lead', async () =>
     (await convert.getByRole('textbox', { name: 'Client name' }).inputValue()) === 'Vanderbilt American Title' &&
     (await convert.getByRole('textbox', { name: 'Email' }).inputValue()) === 'orders@vandytitle.com' &&
-    (await convert.getByRole('spinbutton', { name: 'Deal value (USD)' }).inputValue()) === '12000',
+    (await convert.getByRole('textbox', { name: 'Deal value (USD)' }).inputValue()) === '12000',
   )
   await convert.getByRole('textbox', { name: 'Code on orders' }).fill('VAT')
   await convert.getByRole('button', { name: 'Add client' }).click()
@@ -361,7 +361,8 @@ const admin = async () => {
 
   console.log('\nrecruit joins: the staff record is created and linked')
   await open(page, '/hiring')
-  await page.getByRole('button', { name: /^Anitha Shetty, .* Mark joined$/ }).click()
+  await page.getByRole('button', { name: /^Open Anitha Shetty, / }).click()
+  await page.getByRole('dialog', { name: 'Anitha Shetty' }).getByRole('button', { name: 'Mark joined' }).click()
   const join = page.getByRole('dialog', { name: 'Add staff' })
   await expect('the staff form starts from the candidate, the opening and today', async () =>
     (await join.getByRole('textbox', { name: 'Full name' }).inputValue()) === 'Anitha Shetty' &&
@@ -370,8 +371,10 @@ const admin = async () => {
   )
   await join.getByRole('button', { name: 'Add staff' }).click()
   await expect('the recruit joins and the dialog closes', async () => (await join.count()) === 0)
-  await page.getByRole('button', { name: /^Anitha Shetty, .* Open staff record$/ }).click()
-  await expect('the card opens the new staff record', async () => /^\/staff\/[^/]+$/.test(new URL(page.url()).pathname))
+  await page.getByRole('tab', { name: /^Joined and out/ }).click()
+  await page.getByRole('tabpanel').getByRole('button', { name: /Anitha Shetty/ }).click()
+  await page.getByRole('dialog', { name: 'Anitha Shetty' }).getByRole('button', { name: 'Open staff record' }).click()
+  await expect('the record opens the new staff record', async () => /^\/staff\/[^/]+$/.test(new URL(page.url()).pathname))
   await expect('under the recruit’s name', async () => (await page.getByRole('heading', { level: 1 }).innerText()) === 'Anitha Shetty')
 
   console.log('\nnew lead')
@@ -419,7 +422,7 @@ const admin = async () => {
     async () =>
       (await page.getByRole('heading', { level: 1 }).innerText()) === number && (await page.getByRole('main').innerText()).includes('12 Journey St, Johnstown'),
   )
-  await page.getByRole('button', { name: '← Orders' }).click()
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Orders', exact: true }).click()
   await page.getByRole('main').getByRole('searchbox').first().fill(number)
   await expect(
     'and it is in the order register',

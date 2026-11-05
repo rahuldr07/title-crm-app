@@ -89,6 +89,24 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 17. **Provider.** Needs managed PostgreSQL 16 in the US, containers and a key service (AWS, GCP,
     Fly.io, Render). This unblocks BE-11, BE-19, BE-24 and BE-35.
 
+## Look and copy (5 Nov 2026 UI pass)
+
+41. **One secondary text colour (D2).** The "no grey text" rule is kept (every label prints in full
+    ink, which is why section labels read loud). Allow one secondary colour at 7:1 or more for
+    sub-lines and labels? Today only placeholders have their own quieter token.
+42. **A colleague's day load and target.** Staff opening a colleague's page see that person's load
+    and daily target (the phone is now hidden, as the server hides it). Keep the load and target
+    visible to colleagues, or show them only to the person, `assign` and `people`? Fold into RBAC.
+43. **One brand name.** The app says "Title CRM" (sidebar, platform console), the company is
+    "Keystone Abstract" (workspace, emails) and the sign-in logo is Firstkey Title. Which name goes
+    where?
+44. **Admin bottom nav on phones.** Admins get the same bar as staff with the rest under More.
+    Should an admin's bar carry Dashboard, Orders, Assignment and Reports instead?
+45. **Per-screen bulk actions.** The table bar offers Copy and Clear only. Add Assign, Move stage
+    and Export on Orders and My work?
+46. **Em-dashes in copy.** About 200 sentences across the screens use an em-dash. Rewrite them as
+    commas, colons or full stops app-wide, or keep them?
+
 ## Roles and permissions (`plans/rbac.md`)
 
 The owner took every recommended answer of `plans/rbac.md` section 12 on 4 Nov 2026. Phase 1

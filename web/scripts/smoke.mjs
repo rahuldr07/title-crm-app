@@ -151,7 +151,7 @@ for (const route of routes) {
     if (route === '/reports') {
       await page.goto(`${BASE}/reports?tab=Turnaround`, { waitUntil: 'domcontentloaded' })
       await page.getByRole('button', { name: 'Last 90 days' }).first().click()
-      const chart = page.getByRole('img', { name: /Orders delivered each day/ })
+      const chart = page.getByRole('group', { name: /^Orders delivered each day/ })
       await chart.waitFor()
       const wide = await chart.evaluate((el) => el.scrollWidth - el.clientWidth)
       const bars = await chart.evaluate((el) => Math.min(...[...el.querySelectorAll('i')].map((i) => i.getBoundingClientRect().width)))
