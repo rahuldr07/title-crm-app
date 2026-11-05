@@ -28,15 +28,15 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
   const stageName = useStageName()
   return (
     <>
-      <SectionHead>The register — {totals.list.length} people</SectionHead>
+      <SectionHead>The register · {totals.list.length} people</SectionHead>
       <DataTable
         noun="people"
-        min={960}
+        min={1080}
         cols={[
-          { l: 'Name', w: 150, f: 1.6 },
-          { l: 'Department', w: 90, f: 1.2 },
-          { l: 'LOP', w: 40, f: 0, num: true },
-          ...AMOUNTS.map((l) => ({ l, w: 64, num: true, ...(l === 'Net pay' ? { pin: 'end' as const } : {}) })),
+          { l: 'Name', w: 190, f: 0 },
+          { l: 'Department', w: 110, f: 0 },
+          { l: 'LOP', w: 52, f: 0, num: true },
+          ...AMOUNTS.map((l) => ({ l, w: l === 'Gross' || l === 'Net pay' ? 104 : 88, f: 0, num: true, ...(l === 'Net pay' ? { pin: 'end' as const } : {}) })),
         ]}
         rows={totals.list.map((x) => {
           const loans = x.loanDeds.reduce((a, d) => a + d.amount, 0)
@@ -49,7 +49,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
                 raw: (
                   <Inline gap={8}>
                     <Avatar name={x.p.n} />
-                    <b>{x.p.n}</b>
+                    <b className="whitespace-nowrap">{x.p.n}</b>
                   </Inline>
                 ),
                 sort: x.p.n,
@@ -63,12 +63,12 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
               dash(x.tds, inr(x.tds)),
               dash(loans, inr(loans)),
               dash(x.claims, `+${inr(x.claims)}`),
-              num(x.net, inr(x.net), null, 'text-success-strong'),
+              num(x.net, inr(x.net)),
             ],
           }
         })}
         footer={[
-          'Total',
+          totals.list.length > 25 ? `Total, all ${totals.list.length}` : 'Total',
           null,
           foot(String(totals.list.reduce((a, x) => a + x.lopDays, 0))),
           foot(inr(totals.gross)),
@@ -78,7 +78,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
           foot(inr(totals.tds)),
           foot(inr(totals.loans)),
           foot(`+${inr(totals.claims)}`),
-          foot(inr(totals.net), 'text-success-strong'),
+          foot(inr(totals.net)),
         ]}
         emptyText="Nobody has a salary on record, so there is no one to pay this month. Set a CTC on someone’s staff record and they appear in the register from the next run."
       />

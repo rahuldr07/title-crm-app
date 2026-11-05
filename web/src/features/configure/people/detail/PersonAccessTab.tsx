@@ -13,6 +13,15 @@ import { useDepartments } from '@/domain/company/departments'
 import { PersonLifecycle } from './PersonLifecycle'
 import { useStaffBook } from '@/domain/people/staffBook'
 
+function Mark({ on, yes, no }: { on?: boolean; yes?: string; no?: string }) {
+  return (
+    <span className={`inline-block w-4 text-center ${on ? 'text-success-strong' : ''}`}>
+      <span aria-hidden="true">{on ? '✓' : '·'}</span>
+      {yes && no ? <span className="sr-only">{on ? yes : no}</span> : null}
+    </span>
+  )
+}
+
 export function PersonAccessTab({
   person,
   role,
@@ -60,7 +69,7 @@ export function PersonAccessTab({
                 return (
                   <ListItem
                     key={x.k}
-                    icon={<span className={has ? 'text-success-strong' : ''}>{has ? '✓' : '·'}</span>}
+                    icon={<Mark on={has} yes="held" no="not held" />}
                     title={x.n}
                     detail={x.never ? 'nobody holds this' : undefined}
                   />
@@ -83,7 +92,7 @@ export function PersonAccessTab({
         </Card>
 
         <Card padded>
-          <Label>Departments — what they can be assigned</Label>
+          <Label>Departments: what they can be assigned</Label>
           <div className="mt-2.5">
             <List>
               {(serverStaff ? depts.map((x) => x.n) : STAGES).map((d) => {
@@ -91,7 +100,7 @@ export function PersonAccessTab({
                 return (
                   <ListItem
                     key={d}
-                    icon={<span className={inIt ? 'text-success-strong' : ''}>{inIt ? '✓' : '·'}</span>}
+                    icon={<Mark on={inIt} yes="in this department" no="not in it" />}
                     title={stageName(d)}
                     detail={
                       inIt
@@ -118,16 +127,16 @@ export function PersonAccessTab({
         <Label>Account</Label>
         <List>
           <ListItem
-            icon={<span>·</span>}
+            icon={<Mark />}
             title="Daily target"
-            detail={`${person.cap} stages — the engine stops offering work at this number`}
+            detail={`${person.cap} stages. The engine stops offering work at this number.`}
             right={change('Change')}
           />
           <ListItem
-            icon={<span>·</span>}
+            icon={<Mark />}
             title="Availability"
             detail={`${labelOf(AVAIL, person.avail)[0]}${
-              person.avail !== 'ok' ? ' — the engine skips them entirely' : ''
+              person.avail !== 'ok' ? ', so the engine skips them entirely' : ''
             }`}
             right={change('Change')}
           />

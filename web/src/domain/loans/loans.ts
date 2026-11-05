@@ -9,6 +9,11 @@ export const nextPayrollMonth = (closed: (mn: string) => boolean, at: Date = now
 
 export const outstanding = (loan: LoanRecord): number => Math.max(0, loan.amt - loan.paid)
 
+export const loanProgress = (l: Pick<LoanRecord, 'amt' | 'paid' | 'emi'>) => {
+  const left = Math.max(0, l.amt - l.paid)
+  return { pct: l.amt ? Math.round((Math.min(l.paid, l.amt) / l.amt) * 100) : 0, left, instalments: l.emi > 0 ? Math.ceil(left / l.emi) : 0 }
+}
+
 export const isRepaid = (loan: LoanRecord): boolean => loan.paid >= loan.amt
 
 export const openLoansFor = (personId: string, loans: LoanRecord[]): LoanRecord[] =>

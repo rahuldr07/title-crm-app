@@ -5,6 +5,7 @@ import { isRepaid, loanDeductionsFor, statusAfter, type LoanAction, type Decisio
 import { now } from '@/shared/lib/clock'
 import type { LoanEvent, LoanKind, LoanPayment, LoanRecord } from '@/data/types'
 import { refusal, type Actor } from '@/domain/auth/permissions'
+import { inr } from '@/domain/company/money'
 
 const LOAN_DECIDER = 'pricing'
 
@@ -147,6 +148,31 @@ export function recoverForRun(actor: Actor, mn: string, personIds: string[]): st
     loans: updated,
     payments: [...b.payments, ...newPayments],
     events: [...b.events, ...newEvents],
+  }))
+  return null
+}
+
+export const MANUAL = 'manual'
+
+export function recordRepayment(actor: Actor, id: string, amt: number): string | null {
+  const refused = refusal(actor, LOAN_DECIDER, 'Recording a loan repayment')
+  if (refused) return refused
+  const loan = store.get().loans.find((l) => l.id === id)
+  if (!loan) return 'No such loan'
+  if (loan.st === 'closed' || isRepaid(loan)) return 'This loan is closed. Nothing is left to repay.'
+  if (loan.st !== 'active' && loan.st !== 'paused') return 'Only an approved loan is repaid.'
+  if (!(amt > 0)) return 'An amount above zero.'
+  const left = loan.amt - loan.paid
+  if (amt > left) return `Only ${inr(left)} is left on this loan.`
+  const paid = loan.paid + amt
+  const closes = paid >= loan.amt
+  store.update((b) => ({
+    ...b,
+    loans: b.loans.map((l) => (l.id === id ? { ...l, paid, ...(closes ? { st: 'closed' as const } : {}) } : l)),
+    payments: [...b.payments, { id: nextId('PM', b.payments.map((p) => p.id)), loanId: id, mn: MANUAL, amt, at: now() }],
+    events: closes
+      ? [...b.events, { id: nextId('E', b.events.map((e) => e.id)), loanId: id, at: now(), by: actor.id, action: 'closed' as const, note: 'Repaid outside payroll' }]
+      : b.events,
   }))
   return null
 }

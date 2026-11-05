@@ -4,7 +4,10 @@ import { currentStaff, personById } from '@/domain/people/roster'
 import { leaveBalance } from './balance'
 import { now } from '@/shared/lib/clock'
 import type { Leave, Person } from '@/data/types'
-import { dayGap, fmtDate, midnight, r2 } from '@/shared/lib/format'
+import { dayGap, fmtDate, iso, midnight, r2 } from '@/shared/lib/format'
+
+export const leaveSpan = (l: Pick<Leave, 'from' | 'to'>): string =>
+  iso(l.from) === iso(l.to) ? fmtDate(l.from) : `${fmtDate(l.from)} → ${fmtDate(l.to)}`
 
 export function onLeaveOn(id: string, d: Date): boolean {
   const day = midnight(d).getTime()

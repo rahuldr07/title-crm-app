@@ -26,14 +26,14 @@ export function Total({ label, value, tone }: { label: string; value: string; to
   )
 }
 
-export function NetPay({ title, words }: { title: string; words: ReactNode }) {
+export function NetPay({ title, words, paid }: { title: string; words: ReactNode; paid: boolean }) {
   return (
-    <div className="mt-4.5 rounded-md bg-tone-success-soft px-4 py-3.5">
+    <div className={`mt-4.5 rounded-md px-4 py-3.5 ${paid ? 'bg-tone-success-soft' : 'bg-muted'}`}>
       <Inline gap={12} align="flex-start">
-        <span className="text-success-strong text-base">✓</span>
+        <span className={`text-base ${paid ? 'text-success-strong' : ''}`} aria-hidden="true">{paid ? '✓' : '○'}</span>
         <div>
           <b className="text-base">{title}</b>
-          <div className="tf-muted text-13">{words}</div>
+          <div className="text-13">{words}</div>
         </div>
       </Inline>
     </div>

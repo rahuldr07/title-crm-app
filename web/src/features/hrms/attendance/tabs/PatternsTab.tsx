@@ -12,7 +12,11 @@ export function PatternsTab({
   list: Person[]
   openPerson: (id: string) => void
 }) {
-  const flagged = list.map((p) => ({ p, a: absencePattern(p.id) })).filter((x) => x.a.flags.length)
+  const flagged = list
+    .map((p) => ({ p, a: absencePattern(p.id) }))
+    .filter((x) => x.a.flags.length)
+    .sort((x, y) => y.a.lop - x.a.lop || y.a.total - x.a.total)
+  const readings = [...new Set(flagged.flatMap(({ a }) => a.flags.map(([, why]) => why)))]
 
   if (!flagged.length) {
     return (
@@ -34,14 +38,12 @@ export function PatternsTab({
             title={
               <>
                 {p.n}{' '}
-                <span className="tf-muted font-normal">
-                  · {a.total} days taken, {a.lop} unpaid
-                </span>
+                <span className="font-normal">· {a.total} days taken</span>
               </>
             }
-            detail={a.flags.map(([head, why]) => (
+            detail={a.flags.map(([head]) => (
               <span className="block" key={head}>
-                <b className="inline">{head}</b> — {why}
+                {head}
               </span>
             ))}
             right={
@@ -52,6 +54,14 @@ export function PatternsTab({
           />
         ))}
       </List>
+      <Card padded top={16}>
+        <b>How to read these</b>
+        <ul className="mt-2 grid list-disc gap-1.5 pl-5 text-13">
+          {readings.map((why) => (
+            <li key={why}>{why}</li>
+          ))}
+        </ul>
+      </Card>
     </>
   )
 }

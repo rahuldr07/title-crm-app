@@ -4,7 +4,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
-import { Input, Select } from '@/shared/ui/Controls'
+import { Input, Select, Textarea } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { fileLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLeaveBalance } from '@/domain/leave/balance'
@@ -129,8 +129,8 @@ export function LeaveForm({
         <Field label="Starting" name="from">
           <DatePicker field id="lvFrom" zone={TZ2} min={midnight(toIst(today))} />
         </Field>
-        <Field label="Reason" name="reason" wide>
-          <Input field id="lvR" placeholder="Enough that whoever approves it does not have to ask" />
+        <Field label="Reason" name="reason" wide hint="Enough that whoever approves it does not have to ask.">
+          <Textarea field id="lvR" rows={2} />
         </Field>
       </Fields>
 

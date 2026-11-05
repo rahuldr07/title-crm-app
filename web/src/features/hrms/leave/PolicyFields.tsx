@@ -1,4 +1,3 @@
-import { DetailRow } from '@/shared/ui/DetailList'
 import { Field } from '@/shared/ui/Form'
 import { Input } from '@/shared/ui/Controls'
 import { Inline } from '@/shared/ui/Layout'
@@ -42,7 +41,4 @@ export function NumberField({
       </Inline>
     </Field>
   )
-}
-export function Outcome({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {
-  return <DetailRow label={label} value={<b className={`font-mono tabular-nums ${warn ? 'text-warning-strong' : ''}`}>{value}</b>} />
 }

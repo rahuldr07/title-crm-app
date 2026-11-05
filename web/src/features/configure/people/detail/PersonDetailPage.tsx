@@ -20,7 +20,7 @@ import { mayVisit, routeNeeds } from '@/domain/auth/permissions'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { useQcLog } from '@/shared/hooks/useQcLog'
 import { useStageWork } from '@/shared/hooks/useStageWork'
-import { CHECK_TITLE, checksOf, PERFORMANCE_WITHHELD, personAccess, type CheckKind } from './personDetail'
+import { CHECK_TITLE, checksOf, ownStanding, PERFORMANCE_WITHHELD, personAccess, type CheckKind } from './personDetail'
 import { PersonHead } from './PersonHead'
 import { PersonOverview } from './PersonOverview'
 import { PersonWorkTab } from './PersonWorkTab'
@@ -145,10 +145,11 @@ function PersonDetail({ personId }: { personId: string }) {
 
       <PersonHead
         person={person}
-        sd={sd}
+        sd={sd && isMe ? ownStanding(sd) : sd}
         dis={dis}
         isMe={isMe}
         mayEdit={!!edit}
+        maySeePersonal={maySeePersonal}
       />
 
       <div className="mt-4">
@@ -168,6 +169,7 @@ function PersonDetail({ personId }: { personId: string }) {
               loading={loading}
               withheld={withheld}
               maySeePersonal={maySeePersonal}
+              isMe={isMe}
               levelsApi={levelsApi}
               onOpenLevel={
                 mayVisit(me, 'assign')

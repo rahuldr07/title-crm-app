@@ -130,7 +130,7 @@ export function ServerPayslipDetail() {
           </Card>
         ) : null}
 
-        <NetPay title={`Net pay ${rupees(p.net)}`} words={p.net_in_words} />
+        <NetPay paid={run?.status === 'published'} title={`Net pay ${rupees(p.net)}`} words={p.net_in_words} />
 
         <div className={`${SPLIT} mt-4.5`}>
           <Card padded className="bg-muted">

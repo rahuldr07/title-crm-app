@@ -16,12 +16,14 @@ export function PersonHead({
   dis,
   isMe,
   mayEdit,
+  maySeePersonal,
 }: {
   person: Person
   sd: ReturnType<typeof standing> | null
   dis: boolean
   isMe: boolean
   mayEdit: boolean
+  maySeePersonal: boolean
 }) {
   const stageName = useStageName()
   return (
@@ -46,27 +48,19 @@ export function PersonHead({
               {person.dep.length ? (
                 person.dep.map(stageName).join(' · ')
               ) : (
-                <span className="text-warning-strong">in no department — cannot be assigned anything</span>
+                <span className="text-warning-strong">in no department, so nothing can be assigned to them</span>
               )}
-              {person.e ? (
-                <>
-                  {' · '}
-                  <span className="font-mono tabular-nums wrap-anywhere">
-                    {person.e}
-                  </span>
-                </>
-              ) : null}
-              {person.mob ? (
-                <>
-                  {' · '}
-                  <span className="font-mono tabular-nums">{person.mob}</span>
-                </>
-              ) : null}
             </div>
+            {person.e || (maySeePersonal && person.mob) ? (
+              <div className="text-13 mt-0.5 flex flex-wrap gap-x-3 font-mono tabular-nums">
+                {person.e ? <span className="min-w-0 truncate" title={person.e}>{person.e}</span> : null}
+                {maySeePersonal && person.mob ? <span className="whitespace-nowrap">{person.mob}</span> : null}
+              </div>
+            ) : null}
           </div>
         </Inline>
         {mayEdit ? null : (
-          <span className="ml-auto text-13">Changing this record needs permission to manage staff. Ask a company admin for access.</span>
+          <span className="ml-auto text-13">{isMe ? 'To change your details, ask a company admin.' : 'Changing this record needs permission to manage staff. Ask a company admin for access.'}</span>
         )}
       </div>
 
@@ -78,7 +72,7 @@ export function PersonHead({
       ) : null}
 
       {dis ? (
-        <Banner tone="danger" title="Disabled — takes no new work" margin="14px 0 0">
+        <Banner tone="danger" title="Disabled, takes no new work" margin="14px 0 0">
           Their history stays exactly as it is. Everything below still counts the work they did.
         </Banner>
       ) : null}

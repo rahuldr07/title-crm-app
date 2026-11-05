@@ -117,7 +117,7 @@ export default function PayslipsRoute() {
         connected={book.server}
         server={<ServerPayslips />}
         seed={
-          <RequireCap cap="pricing">
+          <RequireCap cap="pricing" words="see everyone’s pay and payslips">
             <Payslips />
           </RequireCap>
         }

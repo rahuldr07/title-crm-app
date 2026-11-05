@@ -1,6 +1,7 @@
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
+import { useEffect, useRef } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
@@ -53,7 +54,7 @@ function LeaveScreen() {
   const requests = useLeave()
   const types = useLeaveTypes()
   const policy = useLeavePolicy()
-  const { tab: tabParam, pill } = useSearch({ from: '/leave' })
+  const { tab: tabParam, pill, apply: applyParam } = useSearch({ from: '/leave' })
   const sub: View = can('people') && tabParam === 'Policy' ? 'Policy' : 'Requests'
   const mine = !can('all')
   const fallback = mine ? 'all' : 'pending'
@@ -183,6 +184,14 @@ function LeaveScreen() {
       ),
     })
 
+  const opened = useRef(false)
+  useEffect(() => {
+    if (applyParam !== 'leave' || opened.current) return
+    opened.current = true
+    apply()
+    navigate({ to: '/leave', search: { ...(tabParam ? { tab: tabParam } : {}), ...(pill ? { pill } : {}) }, replace: true })
+  })
+
   const risky = requests.filter((l) => l.st === 'pending' && l.clash)
   const approvedSoon = requests.filter((l) => l.st === 'approved' && l.from > now())
     .map((l) => ({ l, c: leaveCheck(l.who, l.type, l.days, l.from, l.to).cover }))
@@ -219,7 +228,7 @@ function LeaveScreen() {
         onPolicy={() => setSub('Policy')}
       />
 
-      <FilterBar className="mt-4" facets={<>
+      <FilterBar className="mt-4" compact views={<>
         {FILTERS.map(([key, label]) => (
           <Pill
             key={key}
@@ -230,11 +239,6 @@ function LeaveScreen() {
             {label}
           </Pill>
         ))}
-        {mayApprove.length > 1 && filter === 'pending' ? (
-          <Btn variant="outline" size="sm" onClick={approveAll}>
-            Approve {mayApprove.length} without a cover clash
-          </Btn>
-        ) : null}
       </>} />
 
       <DataTable
@@ -243,11 +247,11 @@ function LeaveScreen() {
         mobile="cards"
         cols={[
           { l: mine ? 'Type' : 'Who', w: 170, f: 0, card: 'primary' },
-          { l: mine ? 'Dates' : 'Type', w: 140, f: 0, card: 'secondary' },
+          { l: mine ? 'Dates' : 'Type', w: mine ? 200 : 140, f: 0, card: 'secondary' },
           { l: mine ? 'Reason' : 'Dates', w: 190, f: 0, card: mine ? 'hide' : 'secondary' },
           { l: 'Days', w: 70, f: 0, card: 'secondary', num: true },
           { l: mine ? 'Status' : 'Reason', card: mine ? 'secondary' : 'hide' },
-          { l: 'Decision', w: 210, f: 0, pin: 'end' },
+          { l: mine ? 'Action' : 'Decision', w: 230, f: 0, pin: 'end' },
         ]}
         rows={rows.map((l) =>
           leaveRow(l, {
@@ -293,6 +297,11 @@ function LeaveScreen() {
         }
         actions={
           <>
+            {sub === 'Requests' && mayApprove.length > 1 && filter === 'pending' ? (
+              <Btn variant="outline" onClick={approveAll}>
+                Approve {mayApprove.length} without a cover clash
+              </Btn>
+            ) : null}
             <Btn variant="outline" onClick={() => navigate({ to: '/leave/calendar' })}>
               Leave calendar
             </Btn>

@@ -1,5 +1,7 @@
 import { Press } from '@/shared/ui/Button'
 import { cn } from '@/shared/lib/cn'
+import { Chip } from '@/shared/ui/Chip'
+import type { ChipKind } from '@/data/types'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -13,6 +15,8 @@ export interface CalCell {
   label: string
   holiday?: string | undefined
   text?: string | undefined
+  events?: { key: string; name: string; kind: ChipKind }[]
+  more?: number
   dots: { key: string; colour: string }[]
 }
 
@@ -38,15 +42,25 @@ export function MonthCalendar({ cells, onPick }: { cells: CalCell[]; onPick: (ke
               {c.holiday}
             </span>
           ) : null}
-          {c.dots.length ? (
-            <>
-              <span className="tf-cal__dots">
-                {c.dots.map((d) => (
-                  <i key={d.key} style={{ background: d.colour }} />
-                ))}
-              </span>
-              <span className="tf-cal__ev">{c.text}</span>
-            </>
+          {c.dots.length || c.holiday ? (
+            <span className="tf-cal__dots" aria-hidden="true">
+              {c.holiday ? <i className="rounded-xs bg-warning-strong" /> : null}
+              {c.dots.map((d) => (
+                <i key={d.key} style={{ background: d.colour }} />
+              ))}
+            </span>
+          ) : null}
+          {c.events ? (
+            <span className="tf-cal__chips grid w-full gap-1 [&_.tf-badge]:max-w-full [&_.tf-badge]:min-w-0">
+              {c.events.map((e) => (
+                <Chip key={e.key} kind={e.kind}>
+                  <span className="min-w-0 truncate">{e.name}</span>
+                </Chip>
+              ))}
+              {c.more ? <span className="text-xs font-semibold">+{c.more} more</span> : null}
+            </span>
+          ) : c.dots.length ? (
+            <span className="tf-cal__ev">{c.text}</span>
           ) : null}
         </Press>
       ))}

@@ -131,7 +131,7 @@ function Loans() {
       {waiting.length ? (
         <Card padded bottom={16}>
           <Inline justify="space-between" wrap>
-            <Label>Waiting on you — {waiting.length}</Label>
+            <Label>Waiting on you · {waiting.length}</Label>
             {waiting.length > 1 ? (
               <Btn variant="outline" size="sm" onClick={() => approveAll(waiting)}>
                 Approve all {waiting.length}
@@ -142,16 +142,14 @@ function Loans() {
             {waiting.map((l) => (
               <Inline key={l.id} justify="space-between" wrap gap={8}>
                 <span className="text-13">
-                  <b>{whoName(l.who)}</b> · {labelOf(LNKIND, l.kind)[0]} of <span className="font-mono tabular-nums">{inr(l.amt)}</span> at{' '}
-                  <span className="font-mono tabular-nums">{inr(l.emi)}</span> a month · {l.note}
+                  <b>{whoName(l.who)}</b> · {labelOf(LNKIND, l.kind)[0]} of <span className="tabular-nums">{inr(l.amt)}</span> at{' '}
+                  <span className="tabular-nums">{inr(l.emi)}</span> a month · {l.note}
                 </span>
                 <span className="flex gap-1.5">
-                  <Btn variant="outline" size="sm" onClick={() => confirm('reject', l)}>
+                  <Btn variant="outline" onClick={() => confirm('reject', l)}>
                     Reject
                   </Btn>
-                  <Btn size="sm" onClick={() => confirm('approve', l)}>
-                    Approve
-                  </Btn>
+                  <Btn onClick={() => confirm('approve', l)}>Approve</Btn>
                 </span>
               </Inline>
             ))}
@@ -159,6 +157,7 @@ function Loans() {
         </Card>
       ) : null}
 
+ {canAll ? (
       <Kpis>
         <Kpi title="Outstanding" value={inr(outstandingTotal)} valueSize={23} detail={`${openCount} open`} />
         <Kpi title="Active" value={activeCount} />
@@ -170,9 +169,19 @@ function Loans() {
           valueTone="ok"
         />
       </Kpis>
+      ) : null}
 
       <div className="mt-4">
         <Fault text={fault} />
+          {!canAll && !scope.length ? (
+            <Card padded>
+              <b className="text-base">No loans or advances</b>
+              <Note top={6}>
+                Ask for a salary advance or a staff loan with New request. An admin who can see pay decides it, and the instalments come off your payslip from the next run.
+              </Note>
+            </Card>
+          ) : null}
+          {canAll ? (
           <FilterBar search={{ label: 'Search by person', value: q, onChange: setQ }} facets={
             <QuickViews
               views={TABS.map(([key, label]) => ({ key, label, count: key === 'all' ? scope.length : scope.filter((l) => l.st === key).length }))}
@@ -180,7 +189,9 @@ function Loans() {
               onPick={(k) => setTab(k as typeof tab)}
             />
           } />
+          ) : null}
 
+          {canAll || scope.length ? (
           <Card top={12}>
             <DataTable
               fill={!canAll}
@@ -223,14 +234,7 @@ function Loans() {
                   {
                     raw:
                       canAll && l.st === 'requested' && l.who !== me.id ? (
-                        <span className="flex gap-1.5">
-                          <Btn variant="outline" size="sm" onClick={() => confirm('reject', l)}>
-                            Reject
-                          </Btn>
-                          <Btn size="sm" onClick={() => confirm('approve', l)}>
-                            Approve
-                          </Btn>
-                        </span>
+                        <span className="text-13">Decide it above</span>
                       ) : canAll && l.st === 'active' ? (
                         <Btn variant="outline" size="sm" onClick={() => confirm('pause', l)}>
                           Pause
@@ -248,19 +252,15 @@ function Loans() {
                   ? 'No loan or advance matches this filter. Choose All or clear the search.'
                   : 'No loans or advances yet. A request made with + New request appears here for an admin who can see pay to decide.'
               }
-              emptyAction={
-                <Btn size="sm" onClick={() => go({ to: '/loans/new' })}>
-                  + New request
-                </Btn>
-              }
             />
           </Card>
+          ) : null}
       </div>
 
-      {canAll ? (
-        <Inline className="mt-4" align="start" wrap gap={16}>
+      <Inline className="mt-4" align="start" wrap gap={16}>
+          {canAll ? (
           <Card padded className="flex-[1_1_280px]">
-            <Label>Payroll — {previewMonth} preview</Label>
+            <Label>Payroll · {previewMonth} preview</Label>
             {previewRows.length ? (
               <div className="grid gap-2 mt-3">
                 {previewRows.map((d) => (
@@ -279,6 +279,7 @@ function Loans() {
             )}
             <Banner tone="success" className="text-13 mt-3">Injected automatically when the run advances.</Banner>
           </Card>
+          ) : null}
 
           <Card padded className="flex-[1_1_280px]">
             <Label>Policy limits</Label>
@@ -297,11 +298,10 @@ function Loans() {
               </Inline>
             </div>
             <Banner tone="warning" className="mt-3"><div className="text-13">
-                A request is decided by an admin who can see pay — never the person who asked for it.
+                A request is decided by an admin who can see pay, never the person who asked for it.
               </div></Banner>
           </Card>
         </Inline>
-      ) : null}
     </>
   )
 }

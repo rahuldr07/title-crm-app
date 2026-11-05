@@ -18,7 +18,11 @@ import { PersonStatutory } from './PersonStatutory'
 import { PersonPay } from './PersonPay'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { PersonLevelCard } from './PersonLevelCard'
-import { CONTACT_WITHHELD, contactRows, emergencyView } from './personDetail'
+import { CONTACT_WITHHELD, capacityNote, contactRows, emergencyView, ownStanding } from './personDetail'
+import { availOn } from '@/domain/leave/leave'
+import { now } from '@/shared/lib/clock'
+import { AVAIL } from '@/data/people'
+import { labelOf } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 
 const STANDING_TONE = { v: 'success', d: 'danger', r: 'warning', b: 'info', n: 'info' } as const
@@ -36,6 +40,7 @@ export function PersonOverview({
   loading,
   withheld,
   maySeePersonal,
+  isMe,
   levelsApi,
   onOpenLevel,
   onTab,
@@ -53,6 +58,7 @@ export function PersonOverview({
   loading: boolean
   withheld: string | null
   maySeePersonal: boolean
+  isMe: boolean
   levelsApi: ReturnType<typeof useLevels>
   onOpenLevel: ((levelId: string) => void) | undefined
   onTab: (tab: 'Work' | 'Quality') => void
@@ -61,25 +67,29 @@ export function PersonOverview({
   const stageName = useStageName()
   const serverStaff = useStaffBook().server
   const emergency = emergencyView(person, maySeePersonal)
+  const avail = availOn(person, now())
+  const away = avail !== 'ok'
+  const shownSd = sd && isMe ? ownStanding(sd) : sd
+  const their = isMe ? 'Your' : 'Their'
   return (
     <>
       <Kpis style={{ marginTop: 16 }}>
         <Kpi
           title="Today"
           value={work.given}
-          detail={work.carried ? `given today, with ${work.carried} carried in — ${work.load} of a ${work.cap} target` : `of a ${work.cap} target`}
-          hint="Their day, stage by stage"
+          detail={away ? `${labelOf(AVAIL, avail)[0].toLowerCase()} today${work.carried ? ` · ${work.carried} carried in wait` : ''}` : work.carried ? `given today, with ${work.carried} carried in · ${work.load} of a ${work.cap} target` : `of a ${work.cap} target`}
+          hint={`${their} day, stage by stage`}
           onClick={() => onTab('Work')}
         />
         <Kpi
           title="Completed"
           value={<span className="text-success-strong">{work.done}</span>}
-          detail={`${work.pct}% of their day`}
-          hint="Their day, stage by stage"
+          detail={`${work.pct}% of ${isMe ? 'your' : 'their'} day`}
+          hint={`${their} day, stage by stage`}
           onClick={() => onTab('Work')}
         />
         <Kpi
-          title="On their desk"
+          title={isMe ? 'On your desk' : 'On their desk'}
           value={<span className={work.onDesk ? 'text-warning-strong' : 'text-success-strong'}>{work.onDesk}</span>}
           tone={work.onDesk ? 'warn' : undefined}
           detail="still to finish"
@@ -109,13 +119,13 @@ export function PersonOverview({
             <Skeleton className="h-[69px] rounded-md" />
           </Loading>
         </Card>
-      ) : sd && qavg !== null && t ? (
+      ) : shownSd && qavg !== null && t ? (
         <>
           <Banner
-            tone={STANDING_TONE[sd[1]]}
+            tone={STANDING_TONE[shownSd[1]]}
             title={
               <>
-                <Chip kind={sd[1]}>{sd[0]}</Chip> {sd[2]}
+                <Chip kind={shownSd[1]}>{shownSd[0]}</Chip> {shownSd[2]}
               </>
             }
             action={
@@ -125,8 +135,8 @@ export function PersonOverview({
             }
             top={16}
           >
-            Quality {qavg.toFixed(2)} against a team {averageText(teamAvg)}; inside budget on {t.onBudget}% of {t.c}{' '}
-            stages where peers on the same stages manage {t.expected}%.
+            {isMe ? 'Your quality' : 'Quality'} {qavg.toFixed(2)} against a team {averageText(teamAvg)}; inside budget on {t.onBudget}% of {t.c}{' '}
+            stages where others on the same stages manage {t.expected}%.
           </Banner>
         </>
       ) : null}
@@ -158,8 +168,7 @@ export function PersonOverview({
             />
           ) : emergency.kind === 'none' ? (
             <Banner tone="warning" top={12}>
-              <b>No emergency contact on record.</b> This is the field nobody misses until the day it
-              is needed.
+              <b>No emergency contact on record.</b> {isMe ? 'Ask a company admin to add one, so somebody is called if something happens here.' : 'This is the field nobody misses until the day it is needed.'}
             </Banner>
           ) : (
             <Note margin="10px 0 0">
@@ -180,7 +189,7 @@ export function PersonOverview({
 
       <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
-          <Label>Where they work</Label>
+          <Label>{isMe ? 'Where you work' : 'Where they work'}</Label>
           {person.dep.length ? (
             person.dep.map((d) => {
               const st = work.stages[d] ?? { done: 0, pend: 0 }
@@ -211,10 +220,11 @@ export function PersonOverview({
               )}
             </Note>
           )}
-          <Note top={12}>
-            A person in one department is a single point of failure for that stage on the day they
-            are away.
-          </Note>
+          {person.dep.length === 1 ? (
+            <Note top={12}>
+              In one department only, so {stageName(person.dep[0] ?? '')} is a person short on the days {isMe ? 'you are' : 'they are'} away.
+            </Note>
+          ) : null}
         </Card>
 
         <Card padded>
@@ -228,21 +238,14 @@ export function PersonOverview({
           <Meter
             value={work.load}
             max={work.cap}
-            tone={work.room ? 'ok' : 'warn'}
+            tone={work.room && !away ? 'ok' : 'warn'}
           />
-          <Note top={12}>
-            {work.carried} carried in from earlier days and {work.given} given today.{' '}
-            {work.room
-              ? `${work.room} more before the engine stops offering them work.`
-              : 'At target, so the engine will not give them anything else today. Anything that needed them became an exception.'}
-          </Note>
-          <Note>
-            Their target is set on their record, not by the department.
-          </Note>
+          <Note top={12}>{capacityNote(work, avail, isMe)}</Note>
+          <Note>{their} target is set on {isMe ? 'your' : 'their'} record, not by the department.</Note>
         </Card>
 
         {person.dep.some((d) => COVSTAGES.includes(d)) ? (
-          <PersonLevelCard person={person} levelsApi={levelsApi} onOpenLevel={onOpenLevel} />
+          <PersonLevelCard person={person} isMe={isMe} levelsApi={levelsApi} onOpenLevel={onOpenLevel} />
         ) : null}
       </div>
     </>

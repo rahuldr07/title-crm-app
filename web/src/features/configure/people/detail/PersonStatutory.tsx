@@ -3,7 +3,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { DetailRow } from '@/shared/ui/DetailList'
 import type { Person } from '@/data/types'
-import { maskAadhaar, maskTail, STATUTORY_WITHHELD } from './personDetail'
+import { maskTail, STATUTORY_WITHHELD } from './personDetail'
 import { Note } from '@/shared/ui/Layout'
 
 export function PersonStatutory({ person, maySeePersonal }: { person: Person; maySeePersonal: boolean }) {
@@ -11,9 +11,9 @@ export function PersonStatutory({ person, maySeePersonal }: { person: Person; ma
   const bank = person.bank?.acct ? `${person.bank.acct} · ${person.bank.ifsc}` : ''
   const rows: [string, string, string][] = [
     ['PAN', person.pan, maskTail(person.pan)],
-    ['UAN — provident fund', person.uan, maskTail(person.uan)],
+    ['UAN (provident fund)', person.uan, maskTail(person.uan)],
     ['ESIC number', person.esicNo, maskTail(person.esicNo)],
-    ['Aadhaar', person.aadhaar, maskAadhaar(person.aadhaar)],
+    ['Aadhaar', person.aadhaar, maskTail(person.aadhaar)],
     ['Bank', bank, person.bank?.acct ? `${maskTail(person.bank.acct)} · ${person.bank.ifsc}` : ''],
   ]
   return (
@@ -50,10 +50,7 @@ export function PersonStatutory({ person, maySeePersonal }: { person: Person; ma
               />
             )
           })}
-          <Note top={10}>
-            Every identifier shows its last four by default. Anything more should be a deliberate act, and in a real
-            deployment a logged one.
-          </Note>
+          <Note top={10}>Each number shows its last four. Show reveals one number at a time.</Note>
         </>
       ) : (
         <Note margin="10px 0 0">{STATUTORY_WITHHELD}</Note>

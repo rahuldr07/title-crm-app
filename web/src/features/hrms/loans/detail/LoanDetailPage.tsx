@@ -29,9 +29,14 @@ const at = (d: Date) =>
     </>
   )
 import { useGo } from '@/shared/hooks/useGo'
-import { activityFor, outstanding, scheduleFor } from '@/domain/loans/loans'
+import { activityFor, loanProgress, outstanding, scheduleFor } from '@/domain/loans/loans'
 import { useLoanConfirm } from '@/features/hrms/loans/useLoanConfirm'
-import { useLoans } from '@/domain/loans/loanStore'
+import { MANUAL, recordRepayment, useLoans } from '@/domain/loans/loanStore'
+import { useUi } from '@/shared/ui/UiProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { Refusal } from '@/shared/lib/refusal'
+import { Meter } from '@/shared/ui/Bar'
+import { RepayForm } from './RepayForm'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 
@@ -49,6 +54,8 @@ function LoanDetail() {
   const { loans, payments, events } = useLoans()
   const everyone = useStaff()
   const [confirm, fault] = useLoanConfirm()
+  const { openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
 
   const [tab, setTab] = useState<Tab>(isTab(tabParam) ? tabParam : 'Overview')
 
@@ -67,12 +74,50 @@ function LoanDetail() {
   const timeline: TimelineEntry[] = activity.map((a, i) => ({
     id: `${a.kind}-${i}`,
     when: at(a.at),
-    who: a.kind === 'event' ? whoName(a.event!.by) : `Payroll — ${a.payment!.mn}`,
+    who: a.kind === 'event' ? whoName(a.event!.by) : a.payment!.mn === MANUAL ? 'Outside payroll' : `Payroll · ${a.payment!.mn}`,
     what:
       a.kind === 'event'
-        ? `${eventLabel(a.event!.action)}${a.event!.note ? ` — ${a.event!.note}` : ''}`
-        : `${inr(a.payment!.amt)} recovered`,
+        ? `${eventLabel(a.event!.action)}${a.event!.note ? ` · ${a.event!.note}` : ''}`
+        : `${inr(a.payment!.amt)} ${a.payment!.mn === MANUAL ? 'repaid' : 'recovered'}`,
   }))
+  const progress = loanProgress(loan)
+  const open = loan.st === 'active' || loan.st === 'paused'
+  const repay = () =>
+    openModal({
+      title: 'Record a repayment',
+      body: (
+        <RepayForm
+          left={progress.left}
+          onCancel={closeModal}
+          onSave={(amt) => {
+            const refused = recordRepayment(me, loan.id, amt)
+            if (refused) return refused
+            closeModal()
+            toast({ title: 'Repayment recorded', rec: loan.id, text: `${inr(amt)} outside payroll.` })
+            return null
+          }}
+        />
+      ),
+    })
+  const closeEarly = () =>
+    ask({
+      intent: 'check',
+      title: `Close ${loan.id} early?`,
+      body: `Records ${inr(progress.left)} repaid outside payroll and closes the loan. Payroll stops recovering instalments from the next run.`,
+      confirm: `Record ${inr(progress.left)} and close`,
+      cancel: 'Keep it open',
+      onConfirm: () => {
+        const refused = recordRepayment(me, loan.id, progress.left)
+        if (refused) throw new Refusal(refused)
+        toast({ title: 'Loan closed', rec: loan.id })
+      },
+    })
+  const money = canAll && open ? (
+    <>
+      <Btn variant="outline" onClick={repay}>Record a repayment</Btn>
+      <Btn variant="outline" onClick={closeEarly}>Close early</Btn>
+    </>
+  ) : null
 
   const actions =
     canAll && loan.st === 'requested' && loan.who !== me.id ? (
@@ -83,18 +128,24 @@ function LoanDetail() {
         <Btn onClick={() => confirm('approve', loan)}>Approve</Btn>
       </>
     ) : canAll && loan.st === 'active' ? (
-      <Btn variant="outline" onClick={() => confirm('pause', loan)}>
-        Pause
-      </Btn>
+      <>
+        {money}
+        <Btn variant="outline" onClick={() => confirm('pause', loan)}>
+          Pause
+        </Btn>
+      </>
     ) : canAll && loan.st === 'paused' ? (
-      <Btn onClick={() => confirm('resume', loan)}>Resume</Btn>
+      <>
+        {money}
+        <Btn onClick={() => confirm('resume', loan)}>Resume</Btn>
+      </>
     ) : undefined
 
   return (
     <>
       <PageHead
         parent={{ to: '/loans', label: 'Loans & advances' }}
-        title={`${person?.n ?? whoName(loan.who)} — ${labelOf(LNKIND, loan.kind)[0]}`}
+        title={`${person?.n ?? whoName(loan.who)} · ${labelOf(LNKIND, loan.kind)[0]}`}
         sub={<Chip kind={labelOf(LNSTATUS, loan.st)[1]}>{labelOf(LNSTATUS, loan.st)[0]}</Chip>}
         actions={actions}
       />
@@ -109,7 +160,22 @@ function LoanDetail() {
         }}
       >
         {tab === 'Overview' ? (
-          <Card padded className="max-w-160" top={14}>
+          <div className="mt-3.5 grid items-start gap-4 min-[1081px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          {loan.takenOn ? (
+            <Card padded className="min-[1081px]:col-span-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <b className="text-base">{progress.pct}% repaid</b>
+                <span className="font-mono tabular-nums text-13">
+                  {inr(loan.paid)} of {inr(loan.amt)} · {inr(progress.left)} left
+                  {progress.instalments ? ` · ${progress.instalments} instalment${progress.instalments === 1 ? '' : 's'} to go` : ''}
+                </span>
+              </div>
+              <div className="mt-2">
+                <Meter value={loan.paid} max={loan.amt} tone={progress.left ? undefined : 'ok'} />
+              </div>
+            </Card>
+          ) : null}
+          <Card padded>
             <KeyValues
               rows={[
                 [
@@ -126,17 +192,24 @@ function LoanDetail() {
                 ['Type', labelOf(LNKIND, loan.kind)[0]],
                 ['Principal', inr(loan.amt)],
                 ['EMI', inr(loan.emi)],
-                ['Paid so far', `${inr(loan.paid)} · ${loan.amt ? Math.round((loan.paid / loan.amt) * 100) : 0}% repaid`],
+                ['Paid so far', inr(loan.paid)],
                 ['Balance', inr(outstanding(loan))],
+                ['Purpose', loan.note],
+              ]}
+            />
+          </Card>
+          <Card padded>
+            <KeyValues
+              rows={[
                 ['Requested', at(loan.reqAt)],
                 ...(loan.decidedBy
                   ? ([['Decided by', <>{whoName(loan.decidedBy)} · {loan.decidedAt ? at(loan.decidedAt) : '—'}</>]] as [string, ReactNode][])
                   : []),
                 ...(loan.takenOn ? ([['Disbursed', at(loan.takenOn)]] as [string, ReactNode][]) : []),
-                ['Purpose', loan.note],
               ]}
             />
           </Card>
+          </div>
         ) : null}
 
         {tab === 'Schedule' ? (

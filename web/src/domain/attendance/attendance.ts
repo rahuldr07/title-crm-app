@@ -134,7 +134,7 @@ export function absencePattern(id: string): AbsencePattern {
   if (fridays >= 3) {
     flags.push([
       `${fridays} absences began on a Friday`,
-      'Same reading as Mondays — look at what Friday is like before treating it as attendance.',
+      'Same reading as Mondays: look at what Friday is like before treating it as attendance.',
     ])
   }
   if (single >= 5) {

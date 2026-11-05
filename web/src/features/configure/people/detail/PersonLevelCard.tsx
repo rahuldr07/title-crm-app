@@ -12,10 +12,12 @@ import { List, ListItem } from '@/shared/ui/List'
 
 export function PersonLevelCard({
   person,
+  isMe,
   levelsApi,
   onOpenLevel,
 }: {
   person: Person
+  isMe: boolean
   levelsApi: ReturnType<typeof useLevels>
   onOpenLevel: ((levelId: string) => void) | undefined
 }) {
@@ -24,7 +26,7 @@ export function PersonLevelCard({
   const levelId = levelsApi.personLevel(person.id)
   return (
     <Card padded>
-      <Label>What they can be given</Label>
+      <Label>{isMe ? 'What you can be given' : 'What they can be given'}</Label>
       <div className="mt-2.5">
         <Field
           label="Level"

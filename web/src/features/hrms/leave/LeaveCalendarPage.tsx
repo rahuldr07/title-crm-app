@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
+import { useStageName } from '@/domain/company/naming'
+import { Select } from '@/shared/ui/Controls'
 import { useGo } from '@/shared/hooks/useGo'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
 import { Banner } from '@/shared/ui/Banner'
 import { List, ListItem } from '@/shared/ui/List'
@@ -38,7 +41,7 @@ const TINT: Record<ChipKind, string> = {
 const shortName = (n: string) => {
   const [first, ...rest] = n.split(' ')
   const last = rest[rest.length - 1]
-  return last ? `${first} ${last[0]}` : first
+  return last ? `${first} ${last[0]}` : (first ?? n)
 }
 
 const sameDay = (a: Date, b: Date) => midnight(a).getTime() === midnight(b).getTime()
@@ -66,6 +69,7 @@ function SeedCalendar() {
   const { me, can } = useSession()
   const { openModal, closeModal, toast } = useUi()
   const navigate = useGo()
+  const stageName = useStageName()
   const { d } = useSearch({ from: '/leave/calendar' })
   const staff = useStaff()
   const requests = useLeave()
@@ -79,11 +83,15 @@ function SeedCalendar() {
   const selected = Number.isNaN(picked.getTime()) ? today : picked
   const month = new Date(selected.getFullYear(), selected.getMonth(), 1)
 
-  const team: Person[] = can('all')
+  const [dep, setDep] = useState('all')
+  const [allUpcoming, setAllUpcoming] = useState(false)
+  const reach: Person[] = can('all')
     ? staff.filter((p) => p.active !== false)
     : staff.filter(
         (p) => p.active !== false && (p.id === me.id || p.dep.some((x) => me.dep.includes(x))),
       )
+  const deps = [...new Set(reach.flatMap((p) => p.dep))]
+  const team = dep === 'all' ? reach : reach.filter((p) => p.dep.includes(dep))
   const ids = new Set(team.map((p) => p.id))
   const taken = requests.filter((l) => l.st === 'approved' && ids.has(l.who))
 
@@ -97,10 +105,8 @@ function SeedCalendar() {
   const mineThatDay = selectedLeave.some((l) => l.who === me.id)
   const holiday = holidayOn(selected)
 
-  const upcoming = taken
-    .filter((l) => midnight(l.from).getTime() > today.getTime())
-    .sort((a, b) => +a.from - +b.from)
-    .slice(0, UPCOMING_SHOWN)
+  const ahead = taken.filter((l) => midnight(l.from).getTime() > today.getTime()).sort((a, b) => +a.from - +b.from)
+  const upcoming = allUpcoming ? ahead : ahead.slice(0, UPCOMING_SHOWN)
 
   const apply = (start?: Date) =>
     openModal({
@@ -130,7 +136,7 @@ function SeedCalendar() {
         key={l.id}
         icon={<Avatar name={name} />}
         title={`${name}${l.who === me.id ? ' · you' : ''}`}
-        detail={`${span(l)}${who?.dep.length ? ` · ${who.dep.join(', ')}` : ''}`}
+        detail={`${span(l)}${who?.dep.length ? ` · ${who.dep.map(stageName).join(', ')}` : ''}`}
         right={<Chip kind={t?.c ?? 'n'}>{t?.n ?? l.type}</Chip>}
         onClick={() => select(l.from)}
       />
@@ -140,7 +146,7 @@ function SeedCalendar() {
   const cells: CalCell[] = monthGrid(month).map((date) => {
     const off = onDay(date)
     const hol = holidayOn(date)
-    const names = [...new Set(off.map((l) => shortName(whoName(l.who))))]
+    const events = off.map((l) => ({ key: l.id, name: shortName(whoName(l.who)), kind: typeOf(l.type)?.c ?? ('n' as const) }))
     const weekend = date.getDay() === 0 || date.getDay() === 6
     return {
       key: iso(date),
@@ -149,9 +155,10 @@ function SeedCalendar() {
       off: weekend,
       today: sameDay(date, today),
       selected: sameDay(date, selected),
-      label: `${fmtDate(date)} — ${off.length ? `${off.length} on leave` : 'nobody on leave'}${hol ? `, ${hol.n}` : ''}`,
+      label: `${fmtDate(date)}: ${off.length ? off.map((l) => `${whoName(l.who)}, ${(typeOf(l.type)?.n ?? l.type).toLowerCase()}`).join('; ') : 'nobody on leave'}${hol ? `; ${hol.n}` : ''}`,
       holiday: hol?.n,
-      text: names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} +1` : `${names.length} people`,
+      events: events.slice(0, 2),
+      more: Math.max(0, events.length - 2),
       dots: off.slice(0, DOTS_SHOWN).map((l) => ({ key: l.id, colour: colourOf(l.type) })),
     }
   })
@@ -164,7 +171,7 @@ function SeedCalendar() {
         sub={
           can('all')
             ? `Who is off, across the company · ${taken.length} approved`
-            : `Who is off in ${me.dep.join(' · ') || 'your department'} · ${taken.length} approved`
+            : `Who is off in ${me.dep.map(stageName).join(' · ') || 'your department'} · ${taken.length} approved`
         }
         actions={<Btn onClick={() => apply()}>Apply for leave</Btn>}
       />
@@ -193,7 +200,21 @@ function SeedCalendar() {
                   {t.n}
                 </span>
               ))}
+              <span className="inline-flex items-center gap-1.5">
+                <i className="size-2 rounded-xs bg-warning-strong" />
+                Holiday
+              </span>
             </div>
+            {deps.length > 1 ? (
+              <div className="w-full min-[640px]:w-56">
+              <Select
+                label="Department"
+                value={dep}
+                onChange={setDep}
+                options={[['all', can('all') ? 'Every department' : 'All my departments'] as const, ...deps.map((x) => [x, stageName(x)] as const)]}
+              />
+              </div>
+            ) : null}
           </div>
 
           <MonthCalendar cells={cells} onPick={(key) => select(parseIso(key))} />
@@ -247,6 +268,13 @@ function SeedCalendar() {
               }
             />
             {upcoming.length ? <List bare>{upcoming.map(personItem)}</List> : <CardBody><Note>Nothing approved ahead of today.</Note></CardBody>}
+            {ahead.length > UPCOMING_SHOWN ? (
+              <CardBody>
+                <LinkButton onClick={() => setAllUpcoming(!allUpcoming)}>
+                  {allUpcoming ? 'Show fewer' : `Show ${ahead.length - UPCOMING_SHOWN} more`}
+                </LinkButton>
+              </CardBody>
+            ) : null}
           </Card>
         </div>
       </div>

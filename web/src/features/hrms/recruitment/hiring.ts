@@ -1,6 +1,6 @@
 import { CANDIDATES, HIRESTAGES, OPENINGS } from '@/data/hrms'
 import { createStore, useStore } from '@/shared/lib/store'
-import type { Candidate, HireStage, Opening, Person } from '@/data/types'
+import type { Candidate, CandidateOut, HireStage, Opening, Person } from '@/data/types'
 import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
 import { saveStaff, whoName } from '@/domain/people/roster'
 import { nextId } from '@/shared/lib/ids'
@@ -24,30 +24,88 @@ export const currentBoard = (): Board => store.get()
 export const nextStage = (stage: HireStage): HireStage | null =>
   HIRESTAGES[HIRESTAGES.indexOf(stage) + 1] ?? null
 
+export const prevStage = (stage: HireStage): HireStage | null => HIRESTAGES[HIRESTAGES.indexOf(stage) - 1] ?? null
+
+const outProblem = (c: Candidate): string | null =>
+  c.out ? `${c.n} ${c.out.k === 'rejected' ? 'was rejected' : 'withdrew'}. Reopen them first.` : null
+
+export function stageMoveRefusal(c: Candidate, to: string): string | null {
+  if (c.staff) return `${c.n} has joined and is on the staff roster.`
+  const out = outProblem(c)
+  if (out) return out
+  const near = [prevStage(c.stage), nextStage(c.stage)]
+  if (near.includes(to as HireStage)) return null
+  const named = near.filter(Boolean).join(' and ')
+  return `Candidates move one stage at a time. ${c.n} is at ${c.stage}, so the stage${near.every(Boolean) ? 's' : ''} next to it ${near.every(Boolean) ? 'are' : 'is'} ${named}.`
+}
+
+const setStage = (id: string, stage: HireStage) =>
+  store.update((board) => ({ ...board, candidates: board.candidates.map((c) => (c.id === id ? { ...c, stage } : c)) }))
+
+const patch = (id: string, change: (c: Candidate) => Candidate) =>
+  store.update((board) => ({ ...board, candidates: board.candidates.map((c) => (c.id === id ? change(c) : c)) }))
+
+const findCandidate = (id: string) => currentBoard().candidates.find((x) => x.id === id)
+const GONE = 'That candidate is no longer on the board.'
+
 export function moveCandidate(actor: Actor, id: string): string | null {
   const refused = hiringRefusal(actor)
   if (refused) return refused
-  const c = currentBoard().candidates.find((x) => x.id === id)
-  if (c && nextStage(c.stage) === 'Joined') return 'Joining creates a staff record — use Mark joined.'
-  store.update((board) => ({
-    ...board,
-    candidates: board.candidates.map((c) => {
-      if (c.id !== id) return c
-      const next = nextStage(c.stage)
-      return next ? { ...c, stage: next } : c
-    }),
-  }))
+  const c = findCandidate(id)
+  if (!c) return GONE
+  const out = outProblem(c)
+  if (out) return out
+  const next = nextStage(c.stage)
+  if (next === 'Joined') return 'Joining creates a staff record — use Mark joined.'
+  if (next) setStage(id, next)
+  return null
+}
+
+export function moveBack(actor: Actor, id: string): string | null {
+  const refused = hiringRefusal(actor)
+  if (refused) return refused
+  const c = findCandidate(id)
+  if (!c) return GONE
+  if (c.staff) return `${c.n} has joined and is on the staff roster.`
+  const out = outProblem(c)
+  if (out) return out
+  const prev = prevStage(c.stage)
+  if (!prev) return `${c.n} is at ${c.stage}, the first stage.`
+  setStage(id, prev)
+  return null
+}
+
+export function closeCandidate(actor: Actor, id: string, k: CandidateOut['k'], why: string): string | null {
+  const refused = hiringRefusal(actor)
+  if (refused) return refused
+  const c = findCandidate(id)
+  if (!c) return GONE
+  if (c.staff) return `${c.n} has joined and is on the staff roster.`
+  const out = outProblem(c)
+  if (out) return out
+  if (!why.trim()) return 'A reason. It stays on the candidate’s record.'
+  patch(id, (x) => ({ ...x, out: { k, why: why.trim(), by: whoName(actor.id), at: now() } }))
+  return null
+}
+
+export function reopenCandidate(actor: Actor, id: string): string | null {
+  const refused = hiringRefusal(actor)
+  if (refused) return refused
+  const c = findCandidate(id)
+  if (!c) return GONE
+  if (!c.out) return `${c.n} is still in the pipeline.`
+  patch(id, ({ out: _out, ...rest }) => rest)
   return null
 }
 
 const joinProblem = (c: Candidate | undefined): string | null =>
   !c
-    ? 'That candidate is no longer on the board.'
-    : c.staff
+    ? GONE
+    : outProblem(c) ?? (c.staff
       ? `${c.n} already joined as ${whoName(c.staff)}.`
       : c.stage === 'Verification'
         ? null
-        : `Only a candidate past Verification can join — ${c.n} is at ${c.stage}.`
+        : `Only a candidate past Verification can join — ${c.n} is at ${c.stage}.`)
 
 export function joinCandidate(actor: Actor, id: string, person: Person): Saved {
   const refused = hiringRefusal(actor) ?? joinProblem(currentBoard().candidates.find((c) => c.id === id))
@@ -55,10 +113,7 @@ export function joinCandidate(actor: Actor, id: string, person: Person): Saved {
   const saved = saveStaff(actor, person)
   if (saved.id === null) return saved
   const staff = saved.id
-  store.update((board) => ({
-    ...board,
-    candidates: board.candidates.map((c) => (c.id === id ? { ...c, stage: 'Joined', staff } : c)),
-  }))
+  patch(id, (c) => ({ ...c, stage: 'Joined', staff }))
   return saved
 }
 

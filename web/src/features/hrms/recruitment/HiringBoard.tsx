@@ -29,7 +29,7 @@ export function HiringBoard<T>({ label, columns, items, idOf, columnOf, nameOf, 
     <div className={fill ? 'tf-fill' : undefined} ref={box}>
       <Inline justify="space-between" wrap gap={8} className="mb-2">
         <Note margin={0}>Drag a card by its grip to move it on a stage. The board scrolls sideways through to {last}.</Note>
-        <span className="flex gap-1.5">
+        <span className="flex gap-1.5 max-[639px]:hidden">
           <Btn variant="outline" size="sm" onClick={() => slide('start')}>
             ← First stage
           </Btn>

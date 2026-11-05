@@ -5,6 +5,7 @@ import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useStageName } from '@/domain/company/naming'
 import { whoName } from '@/domain/people/roster'
+import { Chip } from '@/shared/ui/Chip'
 import { Btn, Press } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -66,11 +67,11 @@ function Queue({
   return (
     <>
       <Inline justify="space-between" wrap className="mt-6 mb-3">
-        <h2 className="tf-eyebrow mx-0.5">
-          {title} — {asks.length}
+        <h2 className="flex items-center gap-2 text-base font-bold">
+          {title} <Chip kind="n" plain>{asks.length}</Chip>
         </h2>
         {mayDecide.length > 1 ? (
-          <Btn variant="outline" size="sm" onClick={approveAll}>
+          <Btn variant="outline" onClick={approveAll}>
             Approve all {mayDecide.length}
           </Btn>
         ) : null}
@@ -84,14 +85,14 @@ function Queue({
 function Decide({ parties, onDecide }: { parties: string[]; onDecide: (st: Verdict) => void }) {
   const { me } = useSession()
   if (decidesOwn(parties, me.id)) {
-    return <span className="text-13">Yours — someone else decides</span>
+    return <span className="text-13">Yours, so someone else decides</span>
   }
   return (
     <span className="flex gap-1.5">
-      <Btn variant="outline" size="sm" onClick={() => onDecide('rejected')}>
+      <Btn variant="outline" onClick={() => onDecide('rejected')}>
         Decline
       </Btn>
-      <Btn size="sm" onClick={() => onDecide('approved')}>
+      <Btn onClick={() => onDecide('approved')}>
         Approve
       </Btn>
     </span>
@@ -159,7 +160,7 @@ export function TodayTab({
           hint="Go to the requests"
           onClick={clock.waiting ? () => focusSection('attQueue') : undefined}
         />
-        <Kpi title="Working now" value={inNow} valueTone="ok" detail={`of ${list.length} on the team`} />
+        <Kpi title="Working now" value={inNow} valueTone={inNow ? 'ok' : undefined} detail={`of ${list.length} on the team`} />
         <Kpi title="On leave today" value={awayToday} detail="approved and away" />
         <Kpi title="Punches today" value={punchesToday} detail="in, out and breaks" />
       </Kpis>
@@ -178,7 +179,7 @@ export function TodayTab({
               wrap
               key={r.id}
               icon={<span className="text-warning-strong text-base">◷</span>}
-              title={`${whoName(r.who)} — ${fmtDate(r.d)}`}
+              title={`${whoName(r.who)} · ${fmtDate(r.d)}`}
               detail={
                 <>
                   System recorded: <i>{r.was}</i>. They say: <i>{r.ask}</i>.
@@ -201,7 +202,7 @@ export function TodayTab({
               wrap
               key={o.id}
               icon={<span className="text-warning-strong text-base">◷</span>}
-              title={`${whoName(o.who)} — ${Math.floor(o.mins / 60)}h ${pad(o.mins % 60)}m on ${fmtUsDate(o.d)}`}
+              title={`${whoName(o.who)} · ${Math.floor(o.mins / 60)}h ${pad(o.mins % 60)}m on ${fmtUsDate(o.d)}`}
               detail={o.why}
               right={<Decide parties={[o.who]} onDecide={(st) => void overtime(otAsks[i] as Ask, st)} />}
             />
@@ -230,7 +231,7 @@ export function TodayTab({
         {clock.waiting ? null : <Note top={14}>Nothing is waiting on you.</Note>}
       </div>
 
-      <SectionHead>Today — who is in</SectionHead>
+      <SectionHead>Who is in today</SectionHead>
       <Card padded>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
           {[...groups].map(([dept, people]) => {
@@ -238,14 +239,17 @@ export function TodayTab({
             const off = people.filter((p) => stateOf(p)[0] === 'On leave').length
             const unmarked = people.some((p) => stateOf(p)[0] === 'Not marked')
             const shown = !phone || open.includes(dept)
+            const starts = [...new Set(people.map((p) => stateOf(p)[0]).filter((l) => l.startsWith('Shift starts')))]
+            const common = starts.length === 1 ? starts[0] : null
             const head = (
-              <Inline justify="space-between" className="mb-2 w-full">
+              <span className="mb-2 grid w-full min-w-0 gap-0.5">
                 <b className="text-sm">{stageName(dept)}</b>
-                <span className={`font-mono tabular-nums ${din === 0 && unmarked ? 'text-destructive-strong' : off ? 'text-warning-strong' : 'tf-muted'} text-13`}>
+                <span className={`font-mono tabular-nums ${din === 0 && unmarked ? 'text-destructive-strong' : ''} text-13`}>
                   {din}/{people.length} in{off ? ` · ${off} on leave` : ''}
                   {phone ? (shown ? ' ▴' : ' ▾') : ''}
                 </span>
-              </Inline>
+                {common ? <span className="text-13">{common}</span> : null}
+              </span>
             )
             return (
               <div key={dept} className="min-w-0">
@@ -277,7 +281,7 @@ export function TodayTab({
                           <Avatar name={p.n} small />
                           <span className="flex-1 min-w-0">
                             <span className="text-13 font-semibold block whitespace-nowrap overflow-hidden text-ellipsis">{p.n}</span>
-                            <span className="tf-muted text-13">{label}</span>
+                            {label === common ? null : <span className="text-13">{label}</span>}
                           </span>
                         </Press>
                       )

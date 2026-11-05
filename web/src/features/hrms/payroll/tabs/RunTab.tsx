@@ -58,7 +58,7 @@ export function RunTab({
     <>
       <Banner
         tone={run.state === 'paid' ? 'success' : run.state === 'approved' ? 'info' : 'warning'}
-        title={`${month} — ${stateLabel}`}
+        title={`${month} · ${stateLabel}`}
         action={action ? <Btn onClick={advance}>{action[0]}</Btn> : undefined}
       >
         {stateNote}
@@ -70,7 +70,7 @@ export function RunTab({
         {phone ? (
           <Note margin={0}>
             <b>
-              Step {Math.min(step + 1, steps.length)} of {steps.length} — {now?.label ?? 'Done'}
+              Step {Math.min(step + 1, steps.length)} of {steps.length}: {now?.label ?? 'Done'}
             </b>
             {now ? ` · ${now.meta}` : ''}
           </Note>
@@ -83,9 +83,7 @@ export function RunTab({
         <Kpi
           title="On the payroll"
           value={totals.list.length}
-          tone={blockers ? 'bad' : undefined}
-          detail={blockers ? `${blockers} cannot be paid yet` : 'all payable'}
-          detailTone={blockers ? 'bad' : undefined}
+          detail={blockers ? `${blockers} to fix before paying, listed below` : 'all payable'}
           onClick={() => setTab('Register')}
         />
         <Kpi
@@ -99,7 +97,6 @@ export function RunTab({
           title="Deductions"
           value={inr(totals.ded)}
           valueSize="var(--text-3xl)"
-          valueTone="warn"
           detail={deductionParts(totals)
             .map(([k, v]) => `${k} ${inr(v)}`)
             .join(' · ')}
@@ -110,14 +107,14 @@ export function RunTab({
           value={inr(totals.net)}
           valueSize="var(--text-3xl)"
           valueTone="ok"
-          detail={noBank.length ? `to ${totals.list.length - noBank.length} of ${totals.list.length} accounts — ${noBank.length} need bank details` : `to ${totals.list.length} bank accounts`}
+          detail={noBank.length ? `to ${totals.list.length - noBank.length} of ${totals.list.length} accounts · ${noBank.length} need bank details` : `to ${totals.list.length} bank accounts`}
           onClick={() => setTab('Register')}
         />
       </Kpis>
 
       {checks ? (
         <>
-          <SectionHead>Check these before approving — {checks}</SectionHead>
+          <SectionHead>Check these before approving · {checks}</SectionHead>
           <Card>
             <List bare>
               {bankGroups(noBank).map(([problem, people]) => (
@@ -125,8 +122,8 @@ export function RunTab({
                   key={`bank-${problem}`}
                   bad
                   people={people}
-                  one={(p) => `${p.n} — ${problem.toLowerCase()}`}
-                  many={(n) => `${n} people — ${problem.toLowerCase()}`}
+                  one={(p) => `${p.n} · ${problem.toLowerCase()}`}
+                  many={(n) => `${n} people · ${problem.toLowerCase()}`}
                   detail="Their payslip is produced but a salary sent to this account would bounce. They are left out of the bank file until it is fixed."
                   action="Add account"
                   onAction={(id) => fix(id, 'Bank account')}
@@ -152,7 +149,7 @@ export function RunTab({
               {totals.lop.map((x) => (
                 <Check
                   key={`lop-${x.p.id}`}
-                  title={`${x.p.n} — ${x.lopDays} unpaid day${x.lopDays === 1 ? '' : 's'}`}
+                  title={`${x.p.n} · ${x.lopDays} unpaid day${x.lopDays === 1 ? '' : 's'}`}
                   detail={`${inr(x.lopAmt)} withheld from a gross of ${inr(x.st.gross)}. Confirm the days are right before this becomes a payslip.`}
                   action="Payslip"
                   onAction={() => openPayslip(x.p.id)}

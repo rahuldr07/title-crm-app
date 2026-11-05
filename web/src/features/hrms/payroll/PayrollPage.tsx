@@ -5,7 +5,6 @@ import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -201,12 +200,12 @@ function Payroll() {
         }
       />
 
-      <FilterBar label="Payroll month" facets={<>
+      <FilterBar label="Payroll month" compact views={<>
         {PAYMONTHS.map((m) => {
-          const [label, kind] = runStateOf(runIn(runs, m).state)
+          const [label] = runStateOf(runIn(runs, m).state)
           return (
             <Pill key={m} on={month === m} onClick={() => setMonth(m)}>
-              {m} <Chip kind={kind}>{label}</Chip>
+              {m} <span className="font-normal">· {label}</span>
             </Pill>
           )
         })}
@@ -264,7 +263,7 @@ export default function PayrollRoute() {
       connected={book.server}
       server={<ServerPayroll />}
       seed={
-        <RequireCap cap="pricing">
+        <RequireCap cap="pricing" words="see pay and payroll">
           <Payroll />
         </RequireCap>
       }

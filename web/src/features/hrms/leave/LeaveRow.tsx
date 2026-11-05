@@ -4,9 +4,9 @@ import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import type { DataRow } from '@/shared/ui/DataTable'
 import { LVSTATUS } from '@/data/hrms'
-import { managerOf } from '@/domain/leave/leave'
+import { leaveSpan, managerOf } from '@/domain/leave/leave'
 import { decidesOwn } from '@/domain/auth/permissions'
-import { fmtDate, labelOf, r2 } from '@/shared/lib/format'
+import { labelOf, r2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import type { Leave, LeaveType, Person } from '@/data/types'
 import { Inline } from '@/shared/ui/Layout'
@@ -39,50 +39,42 @@ function Notes({ l, stageName }: { l: Leave; stageName: (k: string) => string })
           {l.shortNotice === 0 ? 'starting today' : `${l.shortNotice} days notice`}
         </div>
       ) : null}
-      {l.overBalance ? <div className="tf-cell-sub text-warning-strong">{r2(l.overBalance)} beyond balance — unpaid</div> : null}
+      {l.overBalance ? <div className="tf-cell-sub text-warning-strong">{r2(l.overBalance)} beyond balance, unpaid</div> : null}
     </>
   )
 }
 
+function Withdraw({ l, x }: { l: Leave; x: LeaveRowContext }) {
+  return (
+    <Btn variant="outline" onClick={() => x.onCancel(l)}>
+      Withdraw
+    </Btn>
+  )
+}
+
 function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
-  if (l.st === 'pending') {
+  const status = labelOf(LVSTATUS, l.st)
+  const withdrawable = l.who === x.meId && (l.st === 'pending' || (l.st === 'approved' && l.from > now()))
+  if (x.mine) return withdrawable ? <Withdraw l={l} x={x} /> : l.by ? <div className="text-13">Decided by {l.by}</div> : null
+  if (l.st === 'pending' && x.canAssign && !decidesOwn([l.who], x.meId)) {
     const approver = managerOf(findPerson(x.staff, l.who))
-    return x.canAssign && !decidesOwn([l.who], x.meId) ? (
-      <span className="flex flex-wrap gap-1.5 items-center">
-        {approver?.id === x.meId ? null : <span className="tf-muted text-13">{approver?.n ?? '—'}</span>}
-        <Btn variant="outline" size="sm" onClick={() => x.onDecide(l.id, 'rejected')}>
-          Decline
-        </Btn>
-        <Btn size="sm" onClick={() => x.onDecide(l.id, 'approved')}>
-          Approve
-        </Btn>
-      </span>
-    ) : (
-      <span className="flex flex-wrap gap-1.5 items-center">
-        <Chip kind="r">Awaiting approval</Chip>
-        <Btn variant="outline" size="sm" onClick={() => x.onCancel(l)}>
-          Withdraw
-        </Btn>
-      </span>
-    )
-  }
-  if (l.st === 'approved' && l.who === x.meId && l.from > now()) {
     return (
-      <span className="flex flex-wrap gap-1.5 items-center">
-        <Chip kind="v">Approved</Chip>
-        <Btn variant="outline" size="sm" onClick={() => x.onCancel(l)}>
-          Withdraw
-        </Btn>
-      </span>
+      <div className="grid gap-1">
+        <span className="flex flex-wrap gap-1.5 items-center">
+          <Btn variant="outline" onClick={() => x.onDecide(l.id, 'rejected')}>
+            Decline
+          </Btn>
+          <Btn onClick={() => x.onDecide(l.id, 'approved')}>Approve</Btn>
+        </span>
+        {approver && approver.id !== x.meId ? <span className="tf-cell-sub">{approver.n} usually approves</span> : null}
+      </div>
     )
   }
   return (
-    <>
-      <div className="text-13">
-        <Chip kind={labelOf(LVSTATUS, l.st)[1]}>{labelOf(LVSTATUS, l.st)[0]}</Chip>
-      </div>
-      {l.by ? <div className="tf-cell-sub">{l.by}</div> : null}
-    </>
+    <span className="flex flex-wrap gap-1.5 items-center">
+      <Chip kind={status[1]}>{l.st === 'pending' ? 'Awaiting approval' : status[0]}</Chip>
+      {withdrawable ? <Withdraw l={l} x={x} /> : l.by ? <span className="tf-cell-sub">{l.by}</span> : null}
+    </span>
   )
 }
 
@@ -97,7 +89,7 @@ export function leaveRow(l: Leave, x: LeaveRowContext): DataRow {
     c: x.mine
       ? [
           type,
-          { v: fmtDate(l.from), mono: true, small: true, sort: +l.from },
+          { v: leaveSpan(l), mono: true, small: true, sort: +l.from },
           { v: l.reason, small: true },
           { v: l.days, mono: true },
           {
@@ -122,7 +114,7 @@ export function leaveRow(l: Leave, x: LeaveRowContext): DataRow {
             sort: whoName(l.who),
           },
           type,
-          { v: `${fmtDate(l.from)} → ${fmtDate(l.to)}`, small: true, sort: +l.from },
+          { v: leaveSpan(l), small: true, sort: +l.from },
           { v: l.days, mono: true },
           {
             raw: (

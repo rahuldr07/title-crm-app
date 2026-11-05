@@ -1,5 +1,8 @@
 import type { QcEntry } from '@/data/quality'
-import type { Person } from '@/data/types'
+import type { ChipKind, Person } from '@/data/types'
+import { AVAIL } from '@/data/people'
+import { labelOf } from '@/shared/lib/format'
+import type { DayLoad } from '@/domain/orders/dayLoad'
 import { STAFF_CAPABILITY } from '@/domain/auth/permissions'
 import { ASK_ADMIN, capWords } from '@/domain/auth/capWords'
 
@@ -11,8 +14,6 @@ export const CHECK_TITLE: Record<CheckKind, string> = {
   clean: 'Nothing raised',
   gave: 'Checks they carried out',
 }
-
-export const maskAadhaar = (a: string) => (a ? `XXXX XXXX ${a.replace(/\s/g, '').slice(-4)}` : '')
 
 export const maskTail = (v: string | undefined) => (v ? `•••• ${v.replace(/\s/g, '').slice(-4)}` : '')
 
@@ -55,7 +56,7 @@ export const contactRows = (
 ): [string, string][] =>
   (
     [
-      ['Mobile', person.mob],
+      ...(personal ? [['Mobile', person.mob] as [string, string]] : []),
       ['Email', person.e],
       ...(personal ? [['Address', person.addr] as [string, string]] : []),
     ] as [string, string][]
@@ -65,3 +66,22 @@ export type EmergencyView = { kind: 'withheld' } | { kind: 'none' } | { kind: 'k
 
 export const emergencyView = (person: Pick<Person, 'emg'>, personal: boolean): EmergencyView =>
   !personal ? { kind: 'withheld' } : person.emg?.n ? { kind: 'known', emg: person.emg } : { kind: 'none' }
+
+type Standing = [string, ChipKind, string]
+
+const OWN: Record<string, Standing> = {
+  'Fast and clean': ['Fast and clean', 'v', 'You hit the time budget and the quality bar.'],
+  'Careful but slow': ['Careful, a little slow', 'r', 'Your quality holds up, and your stages take longer than others doing the same ones. Your lead can show you where the time goes.'],
+  'Quick, but marks come off': ['Quick, quality to watch', 'r', 'Your stages finish faster than others doing the same ones, and your quality is under the team’s. Slowing down on the checks usually closes the gap.'],
+  'Behind on both': ['Room to grow', 'r', 'Your quality and your time are both behind the team’s. Your lead can go through the detail with you.'],
+}
+
+export const ownStanding = (sd: Standing): Standing => OWN[sd[0]] ?? sd
+
+export function capacityNote(work: Pick<DayLoad, 'carried' | 'given' | 'room'>, avail: Person['avail'], isMe: boolean): string {
+  if (avail !== 'ok') return `${labelOf(AVAIL, avail)[0]} today, so the engine passes ${isMe ? 'you' : 'them'} over. The ${work.carried} carried in from earlier days wait for ${isMe ? 'you' : 'them'}.`
+  const head = `${work.carried} carried in from earlier days and ${work.given} given today.`
+  return work.room
+    ? `${head} ${work.room} more before the engine stops offering ${isMe ? 'you' : 'them'} work.`
+    : `${head} At target, so the engine will not give ${isMe ? 'you' : 'them'} anything else today.`
+}

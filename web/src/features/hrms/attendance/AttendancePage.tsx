@@ -28,10 +28,13 @@ import { MonthTab } from './tabs/MonthTab'
 import { LateTab } from './tabs/LateTab'
 import { PatternsTab } from './tabs/PatternsTab'
 import { HowTab } from './tabs/HowTab'
+import { RulesTab } from './tabs/RulesTab'
+import { MyAttendance } from './MyAttendance'
+import { useSession } from '@/domain/auth/SessionProvider'
 
-type Tab = 'Today' | 'Roster' | 'By month' | 'Late logins' | 'Patterns' | 'How it works'
+type Tab = 'Today' | 'Roster' | 'By month' | 'Late logins' | 'Patterns' | 'Rules' | 'How it works'
 
-const TABS: Tab[] = ['Today', 'Roster', 'By month', 'Late logins', 'Patterns', 'How it works']
+const TABS: Tab[] = ['Today', 'Roster', 'By month', 'Late logins', 'Patterns', 'Rules', 'How it works']
 const isTab = (t?: string): t is Tab => !!t && (TABS as string[]).includes(t)
 function Attendance() {
   const everyone = useStaff()
@@ -40,8 +43,9 @@ function Attendance() {
   const { toast } = useUi()
   const clock = useTimeclock()
 
+  const { can } = useSession()
   const search = useSearch({ from: '/attend' })
-  const tab: Tab = isTab(search.tab) ? search.tab : 'Today'
+  const tab: Tab = isTab(search.tab) && (search.tab !== 'Rules' || can('people')) ? search.tab : 'Today'
   const setTab = (t: Tab) => navigate({ to: '/attend', search: t === 'Today' ? {} : { tab: t }, replace: true })
   const month = monthParam(search.m, Object.keys(ATT)) ?? LATEST_PAY_MONTH
   const lateFilter = search.late ?? 'all'
@@ -69,6 +73,7 @@ function Attendance() {
     ['By month', null],
     ['Late logins', openLate.length || null],
     ['Patterns', null],
+    ...(can('people') ? [['Rules', null] as [Tab, null]] : []),
     ['How it works', null],
   ]
 
@@ -78,12 +83,14 @@ function Attendance() {
       : tab === 'By month'
         ? `${month} · ${list.length} people`
         : tab === 'Roster'
-          ? 'The next seven days, with holidays, leave and swaps already in it'
+          ? 'A week at a time, four weeks ahead, with holidays, leave and swaps already in it'
           : tab === 'Late logins'
             ? `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late`
             : tab === 'Patterns'
               ? 'Absence worth a conversation, rather than absence in total'
-              : 'Where a punch counts as on site'
+              : tab === 'Rules'
+                ? 'Late logins and overtime: what counts, and what it produces now'
+                : 'Where a punch counts as on site'
 
   const exportMonth = () => {
     const out = downloadCSV(csvName(`attendance-${month.replace(' ', '-')}`), [
@@ -172,6 +179,8 @@ function Attendance() {
 
         {tab === 'Patterns' ? <PatternsTab list={list} openPerson={openPerson} /> : null}
 
+        {tab === 'Rules' ? <RulesTab /> : null}
+
         {tab === 'How it works' ? <HowTab /> : null}
       </Tabs>
     </>
@@ -180,6 +189,8 @@ function Attendance() {
 
 export default function AttendanceRoute() {
   const book = useAttendanceBook()
+  const { can } = useSession()
+  if (!book.server && !can('all')) return <MyAttendance />
   return (
     <RequireCap cap="all">
       <ServerScreen title="Attendance and time" needs={['attendance.punch']} connected={book.server} server={<ServerAttendance />} seed={<Attendance />} />

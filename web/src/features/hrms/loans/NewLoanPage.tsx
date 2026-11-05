@@ -76,11 +76,15 @@ function NewLoan() {
                     ]}
                   />
                 </Field>
-                <Field label="Amount" name="amt">
-                  <Input field id="ln-amt" type="number" min={0} />
+                <Field
+                  label="Amount"
+                  name="amt"
+                  hint={`Up to ${inr(kind === 'advance' ? Math.floor((monthlyNet * LOAN_POLICY.advancePctOfNet) / 100) : monthlyGross * LOAN_POLICY.loanMultipleOfGross)} (${kind === 'advance' ? `${LOAN_POLICY.advancePctOfNet}% of your monthly net` : `${LOAN_POLICY.loanMultipleOfGross}× your monthly gross`})`}
+                >
+                  <Input field id="ln-amt" type="number" min={0} prefix="₹" />
                 </Field>
                 <Field label="Monthly instalment (EMI)" name="emi">
-                  <Input field id="ln-emi" type="number" min={0} />
+                  <Input field id="ln-emi" type="number" min={0} prefix="₹" />
                 </Field>
               </Fields>
               {instalments ? (

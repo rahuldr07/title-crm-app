@@ -4,6 +4,7 @@ import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn, LinkButton, Pill } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { useGo } from '@/shared/hooks/useGo'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
@@ -18,7 +19,9 @@ import { lateByPerson } from '@/features/hrms/attendance/attendance'
 import { fmtDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { FilterBar } from '@/shared/ui/FilterBar'
-import { Zone } from '@/shared/ui/Zone'
+import { Seg } from '@/shared/ui/Tabs'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
+import { useState } from 'react'
 
 const REPEAT_AT = 3
 
@@ -40,6 +43,11 @@ export function LateTab({
   const clock = useTimeclock()
   const { lateGraceMins } = useTimeRules()
   const go = useGo()
+  const { can } = useSession()
+  const phone = useMediaQuery('(max-width: 639px)')
+  const [part, setPart] = useState<'people' | 'punches'>('people')
+  const showPeople = !phone || part === 'people'
+  const showPunches = !phone || part === 'punches'
 
   const open = clock.late.filter((x) => !x.waived)
   const waived = clock.late.filter((x) => x.waived)
@@ -69,11 +77,11 @@ export function LateTab({
     <>
       <Kpis>
         <Kpi
-          title="Late this month"
-          value={thisMonth.length}
-          valueTone={thisMonth.length ? 'warn' : 'ok'}
-          tone={thisMonth.length ? 'warn' : undefined}
-          detail={`${open.length} across the last 30 days`}
+          title="Late, last 30 days"
+          value={open.length}
+          valueTone={open.length ? 'warn' : 'ok'}
+          tone={open.length ? 'warn' : undefined}
+          detail={`${thisMonth.length} of them this month`}
           onClick={() => onFilter('all')}
         />
         <Kpi title="People affected" value={byPerson.length} detail={`of ${list.length} on the team`} />
@@ -102,24 +110,35 @@ export function LateTab({
             </Btn>
           }
         >
-          A pattern is usually a shift that does not fit someone’s commute or household. The useful next step is asking, and moving them to a shift that works — not a warning.
+          A pattern is usually a shift that does not fit someone’s commute or household. The useful next step is asking, and moving them to a shift that works, not a warning.
         </Banner>
       ) : (
         <Banner tone="success" title={<>Nobody is repeatedly late</>}>Every late mark in range is a one-off. Worth leaving alone.</Banner>
       )}
 
-      <SectionHead>Person by person</SectionHead>
+      {phone ? (
+        <Seg
+          label="Show"
+          value={part}
+          onChange={setPart}
+          style={{ marginTop: 16 }}
+          options={[['people', 'Person by person', byPerson.length], ['punches', 'Every late punch', rows.length]]}
+        />
+      ) : null}
       <Fault text={fault} />
+      {showPeople ? (
+      <>
+      <SectionHead>Person by person</SectionHead>
       <DataTable
         noun="people"
         min={880}
         cols={[
           { l: 'Name', w: 200, f: 0 },
-          { l: 'Shift', w: 130, f: 0 },
+          { l: 'Shift (IST)', w: 130, f: 0 },
           { l: 'Times', w: 90, f: 0 },
           { l: 'Total late', w: 100, f: 0 },
           { l: 'Worst', w: 110, f: 0 },
-          { l: 'Most recent' },
+          { l: 'Most recent (IST)' },
         ]}
         rows={byPerson.map((x) => {
           const sh = shiftOf(x.p)
@@ -140,9 +159,7 @@ export function LateTab({
                 v: (
                   <>
                     {sh.n}
-                    <div className="font-mono tabular-nums text-13">
-                      from {sh.from} <Zone z="IST" />
-                    </div>
+                    <div className="font-mono tabular-nums text-13">from {sh.from}</div>
                   </>
                 ),
                 tone: 'gr', small: true,
@@ -150,13 +167,13 @@ export function LateTab({
               },
               { v: x.n, mono: true, tone: x.n >= REPEAT_AT ? 'bad' : undefined },
               { v: hm(x.mins), mono: true, sort: x.mins },
-              { v: `${x.worst}m`, mono: true, tone: x.worst >= 45 ? 'warn' : 'gr', sort: x.worst },
+              { v: `${x.worst}m`, mono: true, tone: x.worst >= 45 ? 'warn' : undefined, sort: x.worst },
               {
                 v: (
                   <>
                     {x.last ? (
                       <>
-                        {fmtDate(x.last.d)} · in at {x.last.at} <Zone z="IST" />
+                        {fmtDate(x.last.d)} · in at {x.last.at}
                       </>
                     ) : (
                       '—'
@@ -172,7 +189,11 @@ export function LateTab({
         })}
         emptyText="Nobody has been late in this range. A punch after the shift start and its grace period shows up here."
       />
+      </>
+      ) : null}
 
+      {showPunches ? (
+      <>
       <SectionHead>Every late punch</SectionHead>
       <FilterBar label="Filter late logins" facets={<>
         {filters.map(([k, label, n]) => (
@@ -222,7 +243,7 @@ export function LateTab({
               mono: true,
               sort: x.at,
             },
-            { v: `${x.mins}m`, mono: true, tone: x.mins >= 45 ? 'bad' : 'warn', sort: x.mins },
+            { v: `${x.mins}m`, mono: true, tone: x.mins >= 45 ? 'warn' : undefined, sort: x.mins },
             {
               raw: (
                 <span className="text-13">
@@ -259,17 +280,26 @@ export function LateTab({
             : 'No late punch fits this filter. Choose All to see every one.'
         }
       />
+      </>
+      ) : null}
       <Assumption title="Waiving is a record, not an erasure">
-        A waived mark stays in the log and in the export — it simply stops counting towards the
+        A waived mark stays in the log and in the export; it simply stops counting towards the
         pattern. <b>Attendance figures people cannot see the workings of are the ones they stop
         trusting</b>, so nothing here is deleted, only annotated.
       </Assumption>
       <Note top={12}>
-        Grace period: {lateGraceMins} minutes, set under{' '}
-        <LinkButton label="Open Leave policy" onClick={() => go({ to: '/leave', search: { tab: 'Policy' } })}>
-          Leave → Policy
-        </LinkButton>
-        .
+        Grace period: {lateGraceMins} minutes,{' '}
+        {can('people') ? (
+          <>
+            set under{' '}
+            <LinkButton label="Open attendance rules" onClick={() => go({ to: '/attend', search: { tab: 'Rules' } })}>
+              Rules
+            </LinkButton>
+            .
+          </>
+        ) : (
+          'set by a company admin.'
+        )}
       </Note>
     </>
   )

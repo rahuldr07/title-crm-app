@@ -120,7 +120,6 @@ export function ThisMonthTab({
               title="Payslips out"
               value={totals.list.length}
               detail="visible to each person"
-              icon="›"
               hint="Show everyone, filters cleared"
               onClick={() => {
                 setOnly('all')
@@ -155,8 +154,7 @@ export function ThisMonthTab({
               title="Approved by"
               value={(run.by ?? '—').split(' ')[0]}
               valueSize="var(--text-lg)"
-              detail={run.at ? fmtUsDate(run.at) : ''}
-              icon="›"
+              detail={run.at ? `${fmtUsDate(run.at)} · open the run` : 'open the run'}
               hint="Open the run it was approved on"
               onClick={() => navigate({ to: '/payroll', search: { m: month } })}
             />
@@ -167,7 +165,7 @@ export function ThisMonthTab({
               Everyone
             </Pill>
             <Pill on={only === 'lop'} onClick={() => setOnly('lop')}>
-              With a deduction — {totals.lop.length}
+              With a deduction · {totals.lop.length}
             </Pill>
           </>} />
 
@@ -179,7 +177,7 @@ export function ThisMonthTab({
                 { l: 'Name', w: 200, f: 0 },
                 { l: 'Department', w: 140, f: 0 },
                 { l: 'Gross', w: 130, f: 0, num: true },
-                { l: 'Deductions', w: 130, f: 0 },
+                { l: 'Deductions', w: 130, f: 0, num: true },
                 { l: 'Net', w: 130, f: 0, num: true },
                 { l: '', sort: false },
               ]}
@@ -205,7 +203,7 @@ export function ThisMonthTab({
                     s: x.unpaid ? `${x.unpaid} unpaid` : null,
                   },
                   { v: inr(x.totalDed), mono: true, tone: x.unpaid ? 'warn' : undefined, sort: x.totalDed },
-                  { v: inr(x.net), mono: true, tone: 'ok', sort: x.net },
+                  { v: inr(x.net), mono: true, sort: x.net },
                   {
                     raw: (
                       <Btn

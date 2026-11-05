@@ -292,7 +292,7 @@ function PettyCash() {
 
       {due || noReceipt.length || overLimit.length ? (
         <Banner
-          tone={noReceipt.length ? 'danger' : 'warning'}
+          tone="warning"
           title="Needs attention"
           top={16}
           action={
@@ -330,7 +330,7 @@ function PettyCash() {
 export default function PettyCashRoute() {
   const book = usePettyBook()
   const seed = (
-    <RequireCap cap="pricing">
+    <RequireCap cap="pricing" words="see petty cash">
       <ErrorBoundary what="Petty cash">
         <PettyCash />
       </ErrorBoundary>

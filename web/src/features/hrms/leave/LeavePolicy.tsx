@@ -1,15 +1,14 @@
 import { Refusal } from '@/shared/lib/refusal'
 import type { CSSProperties } from 'react'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { RowActions } from '@/shared/ui/RowActions'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Checkbox, Radio } from '@/shared/ui/Controls'
 import { Card, CardHead, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
-import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
+import { useGo } from '@/shared/hooks/useGo'
 import {
   removeLeaveType,
   saveLeaveType,
@@ -19,20 +18,16 @@ import {
   useLeavePolicy,
   useLeaveTypes,
 } from '@/domain/leave/leaveStore'
-import { setTimeRule, useTimeRules, type TimeRules } from '@/domain/attendance/timeRules'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { CLASHRULES } from '@/domain/leave/leave'
 import type { LeavePolicy as Policy, LeaveType } from '@/data/types'
 import { r2 } from '@/shared/lib/format'
-import { NumberField, Outcome } from './PolicyFields'
+import { NumberField } from './PolicyFields'
 import { TypeForm } from './forms/TypeForm'
-import { lateSummary, overtimeSummary } from './lateAndOvertime'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 import { useDraft } from '@/shared/hooks/useDraft'
 import { DraftBar } from '@/shared/ui/DraftBar'
-
-const TWO = 'grid items-start gap-5 min-[1081px]:grid-cols-2'
 
 const OPTION: CSSProperties = {
   display: 'flex',
@@ -49,15 +44,12 @@ export function LeavePolicy() {
   const { toast, openModal, closeModal } = useUi()
   const ask = useConfirm()
   const { me } = useSession()
-  const clock = useTimeclock()
+  const go = useGo()
   const policyDraft = useDraft<Policy>(useLeavePolicy(), (k, v) => setLeavePolicy(me, k, v))
-  const timeDraft = useDraft<TimeRules>(useTimeRules(), (k, v) => setTimeRule(me, k, v))
   const policy = policyDraft.value
-  const time = timeDraft.value
   const types = useLeaveTypes()
   const requests = useLeave()
   const setPolicy = policyDraft.set
-  const setTime = timeDraft.set
 
   const editType = (existing?: LeaveType) =>
     openModal({
@@ -101,9 +93,6 @@ export function LeavePolicy() {
       },
     })
 
-  const late = lateSummary(clock.late)
-  const ot = overtimeSummary(clock.overtime)
-
   return (
     <>
       <Card>
@@ -131,7 +120,7 @@ export function LeavePolicy() {
             id: t.k,
             c: [
               { v: t.n, chip: t.c },
-              { v: t.annual || '—', mono: true, s: t.annual ? `${r2(t.annual / 12)} a month` : 'earned', sort: t.annual },
+              { v: t.annual || (t.k === 'co' ? 'as earned' : 'no limit'), mono: !!t.annual, s: t.annual ? `${r2(t.annual / 12)} a month` : undefined, sort: t.annual },
               { v: t.carry || 'none', mono: true, tone: t.carry ? undefined : 'gr', sort: t.carry },
               { raw: t.enc ? <Chip kind="v">Yes</Chip> : <span className="tf-muted">No</span>, sort: t.enc ? 1 : 0 },
               { v: t.d, tone: 'gr', small: true },
@@ -153,7 +142,7 @@ export function LeavePolicy() {
       </Card>
       <Note top={10}>A quota change moves everyone’s balance from now. A type already used cannot be removed.</Note>
 
-      <div className={`${TWO} mt-4.5`}>
+      <div className="mt-4.5 grid gap-4">
         <Card padded>
           <Label>When somebody applies</Label>
           <Fields>
@@ -237,99 +226,11 @@ export function LeavePolicy() {
         </Card>
       </div>
 
-      <SectionHead>Late logins</SectionHead>
-      <div className={TWO}>
-        <Card padded>
-          <Label>When a punch counts as late</Label>
-          <Fields>
-            <NumberField
-              id="late-grace"
-              label="Grace after the shift start"
-              value={time.lateGraceMins}
-              suffix="minutes"
-              step={5}
-              hint="A punch inside the grace period is not recorded as late at all. Zero is allowed, and it is a harsher rule than most people expect — a commute is not a decision."
-              onChange={(v) => setTime('lateGraceMins', v)}
-            />
-          </Fields>
-        </Card>
-        <Card padded>
-          <Label>What that rule produces right now</Label>
-          <Outcome label="Late marks in the last 30 days" value={late.open} />
-          <Outcome label="People affected" value={late.people} />
-          <Outcome label="Repeatedly late" value={late.repeat} warn={!!late.repeat} />
-          <Outcome label="Waived" value={late.waived} />
-          <Note top={12}>A wider grace period changes only future records. Log: <b>Attendance → Late logins</b>.</Note>
-        </Card>
-      </div>
-
-      <SectionHead>Overtime</SectionHead>
-      <div className={TWO}>
-        <Card padded>
-          <Label>How it is paid</Label>
-          <Fields>
-            <NumberField
-              id="ot-rate"
-              label="Rate"
-              value={time.otRate}
-              suffix="× the ordinary hourly rate"
-              step={0.25}
-              hint="Worked out from each person's own salary, so it follows a raise without anyone updating a table."
-              onChange={(v) => setTime('otRate', v)}
-            />
-            <NumberField
-              id="ot-after"
-              label="Counts as overtime after"
-              value={time.otAfterMins}
-              suffix={`minutes in a day — ${r2(time.otAfterMins / 60)} hours`}
-              step={30}
-              hint="Measured on the punches, after breaks are taken off."
-              onChange={(v) => setTime('otAfterMins', v)}
-            />
-            <NumberField
-              id="ot-cap"
-              label="Most in a month"
-              value={time.otMonthlyCapMins}
-              suffix={`minutes — ${r2(time.otMonthlyCapMins / 60)} hours`}
-              step={60}
-              hint="A cap protects the person as much as the budget. Beyond it the claim is flagged rather than refused, because the work was still done."
-              onChange={(v) => setTime('otMonthlyCapMins', v)}
-            />
-          </Fields>
-          <Field
-            layout="wrap"
-            style={OPTION}
-            label={
-              <span>
-                <b>Overtime must be approved before it is paid</b>
-                <div className="tf-muted text-13">
-                  {time.otNeedsApproval ? (
-                    'A claim waits for a decision and reaches the payslip only once approved.'
-                  ) : (
-                    <span className="text-warning-strong">
-                      Off — every claim is paid as submitted. That is a lot of trust to put in a form.
-                    </span>
-                  )}
-                </div>
-              </span>
-            }
-          >
-            <Checkbox
-              field
-              checked={time.otNeedsApproval}
-              onChange={(e) => setTime('otNeedsApproval', e.target.checked)}
-            />
-          </Field>
-        </Card>
-        <Card padded>
-          <Label>What the rules produce right now</Label>
-          <Outcome label="Claims this year" value={ot.claims} />
-          <Outcome label="Awaiting a decision" value={ot.pending} warn={!!ot.pending} />
-          <Outcome label="Approved so far" value={ot.approved} />
-          <Note top={12}>Changing the rate moves overtime cost for everyone at once.</Note>
-        </Card>
-      </div>
-      <DraftBar drafts={[policyDraft, timeDraft]} onSaved={() => toast({ title: 'Leave and attendance rules saved' })} />
+      <Note top={16}>
+        Late logins and overtime rules are under{' '}
+        <LinkButton onClick={() => go({ to: '/attend', search: { tab: 'Rules' } })}>Attendance › Rules</LinkButton>.
+      </Note>
+      <DraftBar drafts={[policyDraft]} onSaved={() => toast({ title: 'Leave policy saved' })} />
     </>
   )
 }

@@ -79,7 +79,6 @@ function SeedMyPayslips() {
           <Kpi
             title="Deducted this year"
             value={inr(year.ded)}
-            valueTone="warn"
             valueSize="var(--text-page)"
             detail={`of which ${inr(year.tds)} tax`}
           />
@@ -101,12 +100,13 @@ function SeedMyPayslips() {
       <DataTable
         noun="payslips"
         min={760}
+        mobile="cards"
         cols={[
-          { l: 'Month', w: 150, f: 0 },
-          { l: 'Gross', w: 140, f: 0, num: true },
-          { l: 'Deductions', w: 140, f: 0 },
-          { l: 'Net pay', w: 140, f: 0, num: true },
-          { l: '', sort: false },
+          { l: 'Month', w: 150, f: 0, card: 'primary' },
+          { l: 'Gross', w: 140, f: 0, num: true, card: 'hide' },
+          { l: 'Deductions', w: 140, f: 0, num: true, card: 'secondary' },
+          { l: 'Net pay', w: 140, f: 0, num: true, card: 'secondary' },
+          { l: '', sort: false, pin: 'end' },
         ]}
         rows={published.map((m) => {
           const s = payslipOf(me, m)
@@ -121,8 +121,8 @@ function SeedMyPayslips() {
                 s: s.a.lop ? `${s.a.lop} unpaid day${s.a.lop === 1 ? '' : 's'}` : null,
               },
               { v: inr(s.gross), mono: true, sort: s.gross },
-              { v: inr(s.totalDed), mono: true, tone: 'warn', sort: s.totalDed },
-              { v: inr(s.net), mono: true, tone: 'ok', sort: s.net },
+              { v: inr(s.totalDed), mono: true, tone: s.a.lop ? 'warn' : undefined, sort: s.totalDed },
+              { v: inr(s.net), mono: true, sort: s.net },
               {
                 raw: (
                   <Btn
@@ -143,9 +143,7 @@ function SeedMyPayslips() {
 
       {pending.length ? (
         <Note top={10}>
-          {pending.join(', ')} {pending.length === 1 ? 'is' : 'are'} not published yet.{' '}
-          {pending.length === 1 ? 'It' : 'They'} will appear here once payroll is
-          published — you are not missing anything.
+          {pending.join(', ')} {pending.length === 1 ? 'is' : 'are'} not published yet. A payslip is published after payroll approves the month.
         </Note>
       ) : null}
     </>

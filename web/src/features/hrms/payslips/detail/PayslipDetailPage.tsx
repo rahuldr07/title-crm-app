@@ -42,8 +42,9 @@ function SeedPayslipDetail() {
   const staff = useStaff()
 
   const person = findPerson(staff, personId)
-  const month = m && PAYMONTHS.includes(m) ? m : LATEST_PAY_MONTH
   const mine = person?.id === me.id
+  const lastOut = PAYMONTHS.filter((x) => runs[x]?.published).at(-1)
+  const month = m && PAYMONTHS.includes(m) ? m : mine && lastOut ? lastOut : LATEST_PAY_MONTH
 
   if (!person) {
     return (
@@ -100,9 +101,13 @@ function SeedPayslipDetail() {
         <PageHead parent={{ to: '/mypay', label: 'My payslips' }} title={`${month} is not out yet`} />
         <Card padded className="max-w-140">
           <Note size="body" margin={0}>
-            {month} payroll is <b>{runStateOf(run.state)[0].toLowerCase()}</b>. Payslips appear here the
-            moment it is published — nothing is hidden from you, it simply is not final.
+            {month} payroll is <b>{runStateOf(run.state)[0].toLowerCase()}</b>. Its payslip appears here once payroll is approved and published.
           </Note>
+          {lastOut ? (
+            <div className="mt-3.5">
+              <Btn onClick={() => navigate({ to: '/payslips/$personId', params: { personId: me.id }, search: { m: lastOut } })}>Open {lastOut}</Btn>
+            </div>
+          ) : null}
         </Card>
       </>
     )
@@ -175,7 +180,7 @@ function SeedPayslipDetail() {
           </div>
           <div className="text-right">
             <div className="tf-muted text-13">Net pay</div>
-            <div className="font-mono tabular-nums whitespace-nowrap text-display font-bold">{inr(s.net)}</div>
+            <div className="font-mono tabular-nums whitespace-nowrap text-display font-bold">{inr2(s.net)}</div>
           </div>
         </Inline>
 
@@ -224,8 +229,9 @@ function SeedPayslipDetail() {
         ) : null}
 
         <NetPay
+          paid={!!run.published}
           title={`Net pay ${inr2(s.net)}`}
-          words={`Rupees ${words(s.net)} · ${run.published ? `credited to the account on file on the ${ordinal(cfg.payDay)}` : 'not paid — the run is not approved and published yet'}`}
+          words={`Rupees ${words(s.net)} · ${run.published ? `credited to the account on file on the ${ordinal(cfg.payDay)}` : 'not paid: the run is not approved and published yet'}`}
         />
 
         <div className={`${SPLIT} mt-4.5`}>
