@@ -68,7 +68,7 @@ export function QcTeamFocus({
       <>
         {head}
         <SectionHead>
-          Delivered — {dels.length}, of which {late.length} late
+          Delivered: {dels.length}, of which {late.length} late
         </SectionHead>
         <DataTable
           noun="deliveries"
@@ -228,7 +228,7 @@ export function QcTeamFocus({
             raters are willing to give a 3.
           </Note>
         </Card>
-        <SectionHead>Everyone, best to worst — and how little separates them</SectionHead>
+        <SectionHead>Everyone, best to worst</SectionHead>
         <Card padded>
           {sorted.map((p) => {
             const pos = hi === lo ? 50 : ((p.o - lo) / (hi - lo)) * 100

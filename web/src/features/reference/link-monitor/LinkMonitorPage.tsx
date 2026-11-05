@@ -16,7 +16,7 @@ import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { useUi } from '@/shared/ui/UiProvider'
 import { LSTATE, lastCheckAge, linkStats, nextLinkCheck, useBrokenLinks, type FlatLink } from '@/domain/counties/links'
-import { daysSince, fmtDT, TZ } from '@/shared/lib/format'
+import { daysSince, fmtDate, fmtDT, fmtTime, TZ } from '@/shared/lib/format'
 import { NOTIFY, everyText, notifyText } from '@/domain/counties/linkCheckText'
 import { WebLink } from '@/shared/ui/WebLink'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -28,6 +28,8 @@ import type { LinkStatus } from '@/data/types'
 import { useStaff } from '@/domain/people/roster'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 const EVERY = [1, 2, 3, 7, 14]
 
@@ -175,11 +177,9 @@ function LinkMonitor() {
         />
         <Kpi
           title="Next check"
-          value={
-            <span className="text-xl">{due ? 'Due now' : `${fmtDT(nextLinkCheck())} ${TZ}`}</span>
-          }
+          value={due ? 'Due now' : `${DAYS[nextLinkCheck().getDay()] ?? ''} ${fmtTime(nextLinkCheck())} ${TZ}`}
           tone={due ? 'warn' : undefined}
-          detail={`every ${every}`}
+          detail={`${fmtDate(nextLinkCheck())} · every ${every}`}
           icon="›"
           hint="How the check runs"
           onClick={() => focusElement(schedule.current)}
@@ -189,7 +189,7 @@ function LinkMonitor() {
       {bad.length ? (
         <>
           <div ref={broken}>
-            <SectionHead>What is broken, grouped by what went wrong</SectionHead>
+            <SectionHead>What is broken, by what went wrong</SectionHead>
           </div>
           {byCause.map(([s, list]) => (
             <Card key={s} bottom={13}>
@@ -316,13 +316,11 @@ function LinkMonitor() {
           <div className="mt-4">
             <List>
               <ListItem
-                icon={<span className="text-muted-foreground">·</span>}
                 title="Last run"
                 detail={check.last ? `${fmtDT(check.last)} ${TZ}` : 'Not yet run'}
                 right={<span className="font-mono tabular-nums text-13">{lastRun}</span>}
               />
               <ListItem
-                icon={<span className={due ? 'text-warning-strong' : 'text-muted-foreground'}>·</span>}
                 title="Next run"
                 detail={`${fmtDT(nextLinkCheck())} ${TZ}`}
                 right={

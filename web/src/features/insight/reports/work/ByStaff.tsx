@@ -41,8 +41,8 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
       value={sel}
       onChange={setSel}
       options={[
-        ['all', `All staff — ${worked.length} people`],
-        ...worked.map((x) => [x.s.id, `${x.s.n} — ${x.done} done, ${x.pend} pending`] as const),
+        ['all', `All staff (${worked.length})`],
+        ...worked.map((x) => [x.s.id, `${x.s.n}: ${x.done} done, ${x.pend} pending`] as const),
       ]}
     />
   )
@@ -93,9 +93,9 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
             },
             {
               key: 'idle',
-              title: 'Nobody idle',
+              title: 'People with work',
               value: worked.filter((x) => x.pend > 0).length,
-              detail: 'people with work in hand',
+              detail: `of ${worked.length} have work in hand`,
               count: everyone.filter((x) => x.dep.length).length,
             },
           ]}
@@ -105,16 +105,14 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
           <WorkFocus focus={focus} mode="staff" onBack={() => setFocus('all')} />
         ) : (
           <>
-        <SectionHead>Everyone — completed against pending</SectionHead>
+        <SectionHead>Everyone, completed against pending</SectionHead>
         <DataTable
           noun="people"
-          min={900}
+          min={720}
           cols={[
             { l: 'Staff', w: 180, f: 0 },
             { l: 'Departments', w: 150, f: 0 },
             { l: 'Completed / pending' },
-            { l: 'Done', w: 90, f: 0, num: true },
-            { l: 'Pending', w: 90, f: 0, num: true },
             { l: 'Total', w: 90, f: 0, num: true },
           ]}
           rows={worked.map((x) => ({
@@ -142,20 +140,20 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
                 raw: (
                   <>
                     <Split pct={x.pct} />
-                    <div className="tf-cell-sub">{x.pct}% complete</div>
+                    <div className="tf-cell-sub font-mono tabular-nums">
+                      {x.done} done · {x.pend} to go · {x.pct}%
+                    </div>
                   </>
                 ),
                 sort: x.pct,
               },
-              { v: x.done, mono: true, tone: 'ok' },
-              { v: x.pend, mono: true, tone: x.pend ? 'warn' : 'gr' },
               { v: x.tot, mono: true },
             ],
           }))}
           emptyText="Nobody has stage work today. People appear here as soon as the engine assigns them an order."
         />
         <Note top={12}>
-          Green is completed, amber still pending. Open anyone for their orders.
+          The filled part of each bar is completed, the rest still pending. Open anyone for their orders.
         </Note>
 
         <SectionHead>By department</SectionHead>

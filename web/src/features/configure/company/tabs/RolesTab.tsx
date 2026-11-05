@@ -159,7 +159,7 @@ export function RolesTab({
                     </div>
                   ) : p.sys ? null : (
                     <div className="text-13">
-                      Added here — a label, not yet wired to anything
+                      Added here: a label, not yet wired to anything
                     </div>
                   )}
                 </td>
@@ -174,21 +174,6 @@ export function RolesTab({
                 ))}
               </tr>
             ))}
-            <tr>
-              <td className="text-13">
-                —
-              </td>
-              {ROLELIST.map((r) => (
-                <td key={r.id} className="text-center">
-                  <Btn variant="outline" size="sm" onClick={() => editRole(r.id)}>
-                    Edit
-                  </Btn>
-                  <div className="mt-1 text-xs" aria-hidden={r.lock ? undefined : true}>
-                    {r.lock ? 'cannot be deleted' : '\u00a0'}
-                  </div>
-                </td>
-              ))}
-            </tr>
           </tbody>
         </MatrixTable>
       </Card>
@@ -208,6 +193,7 @@ export function RolesTab({
                     {r.desc}
                     <br />
                     {list.length ? list.map((s) => s.n).join(', ') : 'nobody holds this role'}
+                    {r.lock ? ' · cannot be deleted' : ''}
                   </>
                 }
                 right={

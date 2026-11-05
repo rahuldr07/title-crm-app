@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import { Refusal } from '@/shared/lib/refusal'
+import { now } from '@/shared/lib/clock'
+import { fmtTime } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
@@ -72,14 +75,20 @@ function ClientPromise() {
   const mayManage = (): string | null =>
     server ? bookRefusal('manageWorkflow', 'settings.workflow.manage', 'Changing turnaround and SLA settings') : null
 
+  const [savedAt, setSavedAt] = useState<Date | null>(null)
+  const settle = (refused: string | null) => {
+    refuse(refused)
+    if (!refused) setSavedAt(now())
+  }
+
   const setHours = async (i: number, typed: string) => {
     const rule = sla[i]
-    if (!server) return refuse(setSlaHours(me, i, typed))
+    if (rule && String(rule.h) === typed.trim()) return
+    if (!server) return settle(setSlaHours(me, i, typed))
     if (!rule?.id) return refuse(mayManage() ?? 'That rule is not on the server, so it cannot be changed here.')
     const h = parseInt(typed, 10)
     if (!(h >= 1 && h <= 720)) return refuse('A promise is between 1 and 720 hours.')
-    if (h === rule.h) return
-    refuse(mayManage() ?? (await writes.setRuleHours(rule.id, h)))
+    settle(mayManage() ?? (await writes.setRuleHours(rule.id, h)))
   }
 
   const addRule = () =>
@@ -122,13 +131,12 @@ function ClientPromise() {
 
       {under.length ? (
         <Banner
-          tone="danger"
-         
+          tone="warning"
           title={`${under.length} product${under.length === 1 ? ' is' : 's are'} promised faster than ${
             under.length === 1 ? 'it takes' : 'they take'
           }`}
         >
-          {under.map((p) => `${p.id} (${p.n}) needs about ${p.h}h`).join(', ')} — but{' '}
+          {under.map((p) => `${p.id} (${p.n}) needs about ${p.h}h`).join(', ')}, but{' '}
           {under.length === 1 ? 'it has' : 'they have'} no rule, so{' '}
           {under.length === 1 ? 'it inherits' : 'they inherit'} the {fb.h}h fallback.
           <div className="mt-1 text-13">
@@ -143,8 +151,8 @@ function ClientPromise() {
         <CardHead
           title="Turnaround by client and product"
           actions={
-            <span className="text-13">
-              most specific rule wins
+            <span className="text-13" role="status">
+              {savedAt ? `Saved · ${fmtTime(savedAt)} ET` : 'Hours save when you leave the field'}
             </span>
           }
         />
@@ -155,15 +163,14 @@ function ClientPromise() {
           cols={[
             { l: 'Client', w: 170, f: 0, sort: false },
             { l: 'Product', w: 150, f: 0, sort: false },
-            { l: 'Turnaround', w: 150, f: 0, sort: false },
-            { l: 'Applies to', sort: false },
+            { l: 'Turnaround', sort: false },
             { l: '', w: 110, f: 0 },
           ]}
           rows={sla.map((s, i) => ({
             id: `${s.cl}-${s.pr}-${i}`,
             c: [
-              { v: isDefaultRule(s) ? <span>{s.cl}</span> : s.cl },
-              { v: s.pr },
+              isDefaultRule(s) ? { v: 'Every other order', s: 'no specific rule' } : { v: s.cl },
+              { v: isDefaultRule(s) ? '—' : s.pr },
               {
                 raw: (
                   <>
@@ -183,13 +190,6 @@ function ClientPromise() {
                 ),
               },
               {
-                raw: (
-                  <div className="text-13">
-                    {isDefaultRule(s) ? 'anything without a specific rule' : `${s.cl} orders for ${s.pr}`}
-                  </div>
-                ),
-              },
-              {
                 raw: isDefaultRule(s) ? (
                   <span className="text-13">the fallback</span>
                 ) : (
@@ -205,8 +205,8 @@ function ClientPromise() {
       </Card>
 
       <Note top={10}>
-        The last row is the fallback and cannot be removed — every order needs a turnaround, even
-        one from a client you have no rule for.
+        The most specific rule wins. The last row is the fallback and cannot be removed: every order needs a
+        turnaround, even one from a client you have no rule for.
       </Note>
     </>
   )

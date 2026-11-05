@@ -99,12 +99,12 @@ export function TurnaroundOverview({
   return (
     <>
       <div className="mt-4.5">
-        <DeliveryColumns title={`Delivered by day — ${window.label}`} days={days} />
+        <DeliveryColumns title={`Delivered by day, ${window.label}`} days={days} />
       </div>
       <Card padded top={18}>
-        <Label>Where the time goes — median hours per department, against the budget it was given</Label>
+        <Label>Where the time goes</Label>
         <Note margin="6px 0 14px">
-          The pale bar is the budget from{' '}
+          Median hours per department against the budget it was given. The pale bar is the budget from{' '}
           {mayOpenCompany ? (
             <Press className="text-primary font-semibold" onClick={onBudgets}>
               Company → Stage budgets
@@ -123,7 +123,7 @@ export function TurnaroundOverview({
             value={x.med}
             max={Math.max(totMed, 1)}
             budget={{ value: x.budget, max: Math.max(totMed, 1) }}
-            tone={x.overPct > 25 ? 'warn' : undefined}
+            tone={x.med > x.budget ? 'warn' : undefined}
             right={
               <>
                 <span className="block">{hh(x.med)} / {hh(x.budget)} budget</span>
@@ -142,7 +142,7 @@ export function TurnaroundOverview({
         ) : null}
       </Card>
 
-      <div className="pair mt-4.5">
+      <div className="mt-4.5 grid grid-cols-1 gap-4.5">
         <TurnaroundGroup d={d} by="cl" label="client" pct={pct} late={late.length} med={med} />
         <TurnaroundGroup d={d} by="pr" label="product" pct={pct} late={late.length} med={med} />
       </div>

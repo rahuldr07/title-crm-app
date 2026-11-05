@@ -12,3 +12,8 @@ export const deptLoadRows = (
     used: teamLoad(loads, x.free),
     unplaced: open.filter((e) => e.stage === x.d).length,
   }))
+
+export const capacityWarn = (pct: number, unplaced: number): 'bad' | undefined => (pct > 100 || unplaced > 0 ? 'bad' : undefined)
+
+export const thinDepartments = <T extends { auto: boolean; avail: number }>(depts: readonly T[]) =>
+  depts.filter((x) => x.auto && x.avail <= 1)

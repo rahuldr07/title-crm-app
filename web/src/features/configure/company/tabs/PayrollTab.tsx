@@ -14,7 +14,8 @@ import { DraftBar } from '@/shared/ui/DraftBar'
 import { useUi } from '@/shared/ui/UiProvider'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Field, Fields } from '@/shared/ui/Form'
-import { Input, Switch } from '@/shared/ui/Controls'
+import { Input, Select, Switch } from '@/shared/ui/Controls'
+import { stateOptions } from '@/features/configure/company/indianStates'
 import { List, ListItem } from '@/shared/ui/List'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
@@ -158,7 +159,6 @@ function PayrollSettings() {
           {pay.basicPct < WAGE_RULE ? (
             <Banner
               tone="danger"
-             
               title={`Basic is below the ${WAGE_RULE}% the labour codes require`}
               top={12}
             >
@@ -194,7 +194,7 @@ function PayrollSettings() {
               />
               <Num
                 k="esiPct"
-                label="ESI — employee share"
+                label="ESI employee share"
                 suffix="%"
                 draft={draft}
                 value={pay.esiPct}
@@ -242,11 +242,12 @@ function PayrollSettings() {
           <Label>Where the state levy applies</Label>
           <Fields>
             <Field label="Professional tax state" hint="Shown on every payslip, so it should say the state you actually pay in.">
-              <Input
+              <Select
                 field
                 id="pc-ptState"
                 value={String(draft.value.ptState)}
-                onChange={(e) => draft.set('ptState', e.target.value)}
+                onChange={(v) => draft.set('ptState', v)}
+                options={stateOptions(String(draft.value.ptState))}
               />
             </Field>
             <Num

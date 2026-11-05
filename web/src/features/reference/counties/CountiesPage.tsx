@@ -145,8 +145,8 @@ function Counties() {
 
   const PILLS: [Filter, string, number][] = [
     ['all', 'All', counts.all],
-    ['bad', 'Broken links', counts.bad],
-    ['gap', 'Missing links', counts.gap],
+    ['bad', 'With broken links', counts.bad],
+    ['gap', 'With missing links', counts.gap],
     ['ok', 'All working', counts.ok],
   ]
 
@@ -183,7 +183,6 @@ function Counties() {
       {bad.length ? (
         <Banner
           tone="danger"
-         
           title={`${bad.length} link${bad.length === 1 ? '' : 's'} stopped working in ${badCounties.length} count${badCounties.length === 1 ? 'y' : 'ies'}`}
           action={
             <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/linkcheck' })}>
@@ -226,7 +225,7 @@ function Counties() {
           { l: 'State', w: 70, f: 0, card: 'secondary' },
           { l: 'Index from', w: 120, f: 0, hideBelow: 'xl', card: 'hide' },
           ...linkTypes.map((t) => ({ l: t.n, w: 120, card: 'secondary' as const })),
-          { l: '', w: 100, f: 0, pin: 'end' },
+          ...(isAdmin ? [{ l: '', w: 100, f: 0, pin: 'end' as const }] : []),
         ]}
         rows={rows.map((c) => ({
           id: `${c.st}-${c.n}`,
@@ -236,54 +235,48 @@ function Counties() {
             { v: c.idx ?? <span className="text-warning-strong">manual</span>, mono: true, sort: c.idx ?? 'manual' },
             ...linkTypes.map((t) => {
               const l = linkOf(c, t.k)
-              const status = (
-                <>
-                  <LinkPill status={l.s} />
-                  {l.since ? <div className="tf-cell-sub text-destructive-strong">{daysSince(l.since)}d</div> : null}
-                  {l.at ? (
-                    <div className="tf-cell-sub text-2xs">
-                      {fmtDT(l.at)} {TZ}
-                      {l.ms !== undefined ? ` · ${l.ms} ms` : ''}
-                    </div>
-                  ) : null}
-                  {l.err ? <div className="tf-cell-sub text-destructive-strong text-2xs">{l.err}</div> : null}
-                </>
-              )
+              const href = webHref(l.u)
+              const about = `${LSTATE[l.s][0]}: ${t.n} for ${c.n}`
+              const tip = [l.u || 'no link on file', l.at ? `checked ${fmtDT(l.at)} ${TZ}${l.ms !== undefined ? `, ${l.ms} ms` : ''}` : '']
+                .filter(Boolean)
+                .join(' · ')
+              const cause = l.s !== 'ok' && (l.err || l.since) ? [l.err, l.since ? `${daysSince(l.since)}d` : ''].filter(Boolean).join(' · ') : ''
               return {
                 sort: LSTATE[l.s][0],
                 raw: (
                   <>
                     {isAdmin ? (
-                      <Press
-                        className="text-left"
-                        style={{ font: 'inherit' }}
-                        title={l.err || l.u || 'no link on file'}
-                        label={`${LSTATE[l.s][0]} — ${t.n} for ${c.n}`}
-                        onClick={() => fixLink(c, t.k)}
-                      >
-                        {status}
+                      <Press className="text-left" style={{ font: 'inherit' }} title={tip} label={`${about}. Open to see the address and fix it`} onClick={() => fixLink(c, t.k)}>
+                        <LinkPill status={l.s} />
                       </Press>
                     ) : (
-                      status
+                      <span className="inline-flex flex-wrap items-center gap-x-2" title={tip}>
+                        <LinkPill status={l.s} />
+                        {href ? (
+                          <span className="text-13">
+                            <WebLink address={l.u} about={`${t.n} for ${c.n}`}>
+                              Open
+                            </WebLink>
+                          </span>
+                        ) : null}
+                      </span>
                     )}
-                    {webHref(l.u) ? (
-                      <div className="tf-cell-sub mt-1.5">
-                        <WebLink address={l.u} about={`${t.n} for ${c.n}`}>
-                          Open
-                        </WebLink>
-                      </div>
-                    ) : null}
+                    {cause ? <div className="tf-cell-sub text-destructive-strong">{cause}</div> : null}
                   </>
                 ),
               }
             }),
-            {
-              raw: isAdmin ? (
-                <Btn variant="outline" size="sm" aria-label={`Edit ${c.n}, ${c.st}`} onClick={() => editCounty(c)}>
-                  Edit
-                </Btn>
-              ) : null,
-            },
+            ...(isAdmin
+              ? [
+                  {
+                    raw: (
+                      <Btn variant="outline" size="sm" aria-label={`Edit ${c.n}, ${c.st}`} onClick={() => editCounty(c)}>
+                        Edit
+                      </Btn>
+                    ),
+                  },
+                ]
+              : []),
           ],
         }))}
         emptyText={
@@ -316,7 +309,8 @@ function Counties() {
       />
 
       <Note top={12}>
-        {stats.covered} of {stats.total} links are on file. {isAdmin ? 'Select any status to see the address and fix it. ' : ''}All {linkTypes.length} types are checked
+        {stats.covered} of {stats.total} links are on file.{' '}
+        {isAdmin ? 'Select any status to see the address, open it or fix it. ' : 'Select a status to open the county’s site. '}All {linkTypes.length} types are checked
         automatically every {everyText(check.every)}
         {editsTypes ? (
           <>

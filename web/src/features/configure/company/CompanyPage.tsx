@@ -1,4 +1,7 @@
-import { useSearch } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useStaffEditor } from '@/shared/editors/useStaffEditor'
+import { log } from '@/shared/lib/log'
 import { useGo } from '@/shared/hooks/useGo'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
@@ -26,6 +29,19 @@ function Company() {
   const go = useGo()
   const tab = search.tab && COTABS.includes(search.tab) ? search.tab : COTABS[0]
   const setTab = (next: string) => go({ to: '/company', search: { tab: next } })
+  const navigate = useNavigate()
+  const { editStaff } = useStaffEditor()
+  const adding = useRef(false)
+  useEffect(() => {
+    if (search.add !== 'staff' || adding.current) return
+    adding.current = true
+    navigate({ to: '/company', search: { tab: 'Staff' }, replace: true })
+      .then(() => editStaff())
+      .catch((error: unknown) => log.error('Navigation failed', error))
+      .finally(() => {
+        adding.current = false
+      })
+  }, [search.add, navigate, editStaff])
 
   return (
     <>

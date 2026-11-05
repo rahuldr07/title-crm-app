@@ -32,7 +32,7 @@ export const LINK_TYPE_EDITOR = 'config'
 const SERVER_REFUSAL = (doing: string) =>
   deniedByServer(doing, 'counties.manage')
 
-const countyRefusal = (actor: Actor) =>
+export const countyRefusal = (actor: Actor) =>
   store.get().server
     ? store.get().manage
       ? null

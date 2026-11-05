@@ -9,7 +9,8 @@ import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
-import { Input } from '@/shared/ui/Controls'
+import { Input, Select } from '@/shared/ui/Controls'
+import { US_STATES } from '@/data/catalog'
 import { Label } from '@/shared/ui/Card'
 import { isBrokenLink } from '@/domain/counties/links'
 import type { County, CountyLink } from '@/data/types'
@@ -115,7 +116,16 @@ export function CountyForm({
           deps={['n']}
           hint={server && county ? 'The state of a county on the server cannot be changed. Remove it and add it again under the right state.' : undefined}
         >
-          <Input field id="cy-s" maxLength={2} placeholder="PA" autoComplete="off" readOnly={server && county !== null} />
+          <Select
+            field
+            id="cy-s"
+            disabled={server && county !== null}
+            why="The state of a county on the server cannot be changed."
+            options={[
+              ...(county ? [] : [['', 'Choose a state'] as const]),
+              ...Object.entries(US_STATES).map(([k, v]) => [k, `${k} · ${v}`] as const),
+            ]}
+          />
         </Field>
         <Field
           label="Recorder index starts"
@@ -161,7 +171,7 @@ export function CountyForm({
               />
               {l.err ? (
                 <div className="tf-error">
-                  {l.err} — first seen {l.since ? daysSince(l.since) : '—'} days ago
+                  {l.err}, first seen {l.since ? daysSince(l.since) : '—'} days ago
                 </div>
               ) : null}
             </Field>
@@ -177,14 +187,14 @@ export function CountyForm({
       </Banner>
 
       <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
-          Cancel
-        </Btn>
         {county ? (
-          <Btn variant="destructive" onClick={() => county && confirmRemove(county)}>
+          <Btn variant="destructive" className="sm:mr-auto" onClick={() => confirmRemove(county)}>
             Remove
           </Btn>
         ) : null}
+        <Btn variant="outline" onClick={onCancel}>
+          Cancel
+        </Btn>
         <Btn submit>{county ? 'Save county' : 'Add county'}</Btn>
       </FormActions>
     </Form>

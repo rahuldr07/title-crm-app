@@ -14,8 +14,8 @@ import { Note } from '@/shared/ui/Layout'
 
 const moneyCells = (x: MoneyRow): DataRow['c'] => [
   { v: money(x.billed), mono: true, sort: x.billed },
-  { v: money(x.paid), mono: true, tone: x.paid ? 'ok' : undefined, sort: x.paid },
-  { v: x.owed ? money(x.owed) : '—', mono: true, tone: x.owed ? 'warn' : undefined, sort: x.owed },
+  { v: money(x.paid), mono: true, sort: x.paid },
+  { v: x.owed ? money(x.owed) : '—', mono: true, sort: x.owed },
   { v: x.overdue ? money(x.overdue) : '—', mono: true, tone: x.overdue ? 'bad' : undefined, sort: x.overdue },
 ]
 
@@ -30,7 +30,12 @@ export function MoneyTab() {
 
   const totalCells = [money(all.billed), money(all.paid), all.owed ? money(all.owed) : '—', all.overdue ? money(all.overdue) : '—']
   const rate = all.billed ? Math.round((all.paid / all.billed) * 100) : 0
-  const payrollCost = (m: string) => (PAYMONTHS.includes(m) ? inr(companyCost(payTotals(m))) : '—')
+  const costOf = (m: string) => (PAYMONTHS.includes(m) ? companyCost(payTotals(m)) : null)
+  const payrollCost = (m: string) => {
+    const c = costOf(m)
+    return c === null ? '—' : inr(c)
+  }
+  const payrollTotal = months.reduce((a, x) => a + (costOf(x.m) ?? 0), 0)
 
   return (
     <>
@@ -51,7 +56,7 @@ export function MoneyTab() {
         noun="months"
         min={900}
         paged={false}
-        footer={['All months', String(all.invoices), all.orders.toLocaleString(), ...totalCells, '']}
+        footer={['All months', String(all.invoices), all.orders.toLocaleString(), ...totalCells, payrollTotal ? inr(payrollTotal) : '—']}
         cols={[
           { l: 'Month', w: 120, f: 0 },
           { l: 'Invoices', w: 90, f: 0, num: true },
@@ -60,7 +65,7 @@ export function MoneyTab() {
           { l: 'Paid against it', num: true },
           { l: 'Still owed', num: true },
           { l: 'Overdue', num: true },
-          { l: 'Payroll cost', num: true },
+          { l: 'Payroll cost (₹)', num: true },
         ]}
         rows={months.map((x, i) => ({
           id: x.m,
@@ -69,14 +74,15 @@ export function MoneyTab() {
             { v: x.invoices, mono: true },
             { v: x.orders.toLocaleString(), mono: true },
             ...moneyCells(x),
-            { v: payrollCost(x.m), mono: true },
+            { v: payrollCost(x.m), mono: true, sort: costOf(x.m) ?? undefined },
           ],
         }))}
         emptyText="No invoices have been raised yet, so there is nothing to total by month. Invoices raised on the Billing screen appear here."
       />
       <Note top={10}>
-        “Paid against it” is what has been paid on that month’s invoices, whenever it arrived — the register
-        records how much of an invoice is paid, not the day the money came in. Payroll cost is in rupees and
+        “Paid against it” is what has been paid on that month’s invoices, whenever it arrived: the register
+        records how much of an invoice is paid, not the day the money came in. A month’s invoice is issued on its
+        first day, so a client on short terms can be overdue before the month ends. Payroll cost is in rupees and
         billing in dollars, so there is no margin here until an exchange rate is set.
       </Note>
 

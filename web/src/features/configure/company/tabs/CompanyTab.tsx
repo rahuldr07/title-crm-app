@@ -118,8 +118,10 @@ export function CompanyTab({ plan }: { plan: string }) {
           <Field label="Plan" as="text">
             <ReadOnly>{plan || 'Not on the server yet'}</ReadOnly>
             {over > 0 ? (
-              <div className="tf-error">
-                {active} active people on a {seats}-seat plan, {over} over.{' '}
+              <div className="grid justify-items-start gap-2">
+                <div className="tf-error">
+                  {active} active people on a {seats}-seat plan, {over} over.
+                </div>
                 <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>
                   Review active staff
                 </Btn>
@@ -149,7 +151,7 @@ export function CompanyTab({ plan }: { plan: string }) {
           <ListItem
             icon={<span className="text-destructive-strong">⚠</span>}
             title="Close this workspace"
-            detail="Export first — this removes access for everyone."
+            detail="This removes access for everyone. Export first."
             right={
               <Btn variant="destructive" size="sm" onClick={confirmClose}>
                 Close

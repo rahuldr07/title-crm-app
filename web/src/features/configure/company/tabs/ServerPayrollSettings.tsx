@@ -95,7 +95,7 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
       </div>
 
       <Card padded top={16}>
-        <Label>What these settings would change{p ? ` — ${monthName(p.month)}` : ''}</Label>
+        <Label>What these settings would change{p ? `, ${monthName(p.month)}` : ''}</Label>
         {problem ? (
           <Note margin={0}>{problem}</Note>
         ) : !book.caps.manage ? (

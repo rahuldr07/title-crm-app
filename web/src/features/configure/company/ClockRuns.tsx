@@ -1,7 +1,7 @@
 import { Field } from "@/shared/ui/Form";
 import { Checkbox, Input, Switch } from "@/shared/ui/Controls";
 import { List, ListItem } from "@/shared/ui/List";
-import { useNaming, useStageName } from "@/domain/company/naming";
+import { useNaming } from "@/domain/company/naming";
 import { useStatuses } from "@/domain/company/statuses";
 import { useDepartments } from "@/domain/company/departments";
 import { clockedStatuses, workflowLine } from "@/domain/company/workflowLine";
@@ -29,7 +29,6 @@ export function ClockRuns() {
   const clock = useClock();
   const statuses = useStatuses();
   const seedPause = clockedStatuses(statuses, workflowLine(statuses, useDepartments(), useNaming(), clock));
-  const stageName = useStageName();
   const sla = useSlaBook();
   const writes = useSlaWrites();
   const settings = sla.server ? sla.settings : null;
@@ -319,19 +318,6 @@ export function ClockRuns() {
 
       <Holidays />
 
-      <Card padded top={18}>
-        <Label>What this produces</Label>
-        <List>
-          {[
-            ["A due date on every order", "Computed at creation from client, product and arrival time — never typed by hand"],
-            ["Past due and due-within-4h counts", "On the dashboard and in the sidebar badge"],
-            ["Age in stage", `So an order sitting 11 hours in ${stageName("Doc Req")} is visible before it is late`],
-            ["On-time reporting that means something", "Measured against a promise, not a feeling"],
-          ].map(([t, d]) => (
-            <ListItem key={t} icon={<span className="text-success-strong">✓</span>} title={t} detail={d} />
-          ))}
-        </List>
-      </Card>
     </>
   );
 }

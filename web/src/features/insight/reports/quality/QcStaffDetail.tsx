@@ -272,7 +272,7 @@ export function QcStaffDetail({
 
       {topReasons.length ? (
         <>
-          <SectionHead>Why the marks came off — most common first</SectionHead>
+          <SectionHead>Why the marks came off, most common first</SectionHead>
           <Card>
             <List bare>
               {topReasons.map(([why, n]) => (

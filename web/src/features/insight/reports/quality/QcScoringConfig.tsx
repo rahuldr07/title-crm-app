@@ -101,13 +101,23 @@ export function QcScoringConfig() {
         {off.length ? (
           <Banner
             tone="warning"
-           
             title={`${off.length} rule${off.length === 1 ? ' is' : 's are'} off, and each has a cost`}
             top={14}
           >
             {off.map((r) => r.cost).join(' ')}
           </Banner>
         ) : null}
+      </Card>
+
+      <Card padded top={18}>
+        <Label>Reading the scores</Label>
+        <Note>
+          Neither quality nor on-budget ranks people on its own. Quality scores sit close together, so a small gap is
+          noise. On-budget is read against peers doing the same stages, because a department that misses its budget
+          most of the time would make everyone in it look slow: when a whole department misses, the fix is its budget
+          or its staffing, not the people in it. Somebody who has left still appears against the work they did, since
+          the name is kept on the rating.
+        </Note>
       </Card>
 
       <Banner tone="warning" title="Worth deciding what a rating is for" top={18}>

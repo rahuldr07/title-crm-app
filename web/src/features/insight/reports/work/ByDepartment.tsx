@@ -19,11 +19,10 @@ import { useLiveWork } from '@/domain/orders/liveWork'
 import { useStaff } from '@/domain/people/roster'
 import { openExceptions, pipelineToday, useOrderState } from '@/domain/orders/orders'
 import { AVAIL } from '@/data/people'
-import { capacityTone } from '@/domain/orders/metrics'
 import { labelOf } from '@/shared/lib/format'
 import { loadOf, teamLoad, useDayLoads } from '@/domain/orders/dayLoad'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { deptLoadRows } from './workload'
+import { capacityWarn, deptLoadRows, thinDepartments } from './workload'
 
 const FOCI = ['all', 'done', 'pend', 'exc']
 
@@ -55,8 +54,8 @@ export function ByDepartment({
       value={sel}
       onChange={setSel}
       options={[
-        ['all', `All departments — ${depts.length}`],
-        ...depts.map((x) => [x.d, `${stageName(x.d)} — ${x.done} done, ${x.pend} pending`] as const),
+        ['all', `All departments (${depts.length})`],
+        ...depts.map((x) => [x.d, `${stageName(x.d)}: ${x.done} done, ${x.pend} pending`] as const),
       ]}
     />
   )
@@ -67,24 +66,24 @@ export function ByDepartment({
     const td = depts.reduce((a, x) => a + x.done, 0)
     const tp = depts.reduce((a, x) => a + x.pend, 0)
     const tu = open.length
-    const thin = depts.filter((x) => x.avail <= 1)
+    const thin = thinDepartments(depts)
 
     return (
       <>
         <EmbedHead
           title="Department workload"
-          sub={`${pipelineToday().orders.length} orders across ${depts.length} departments`}
+          sub={`${pipelineToday().orders.length} orders · ${depts.filter((x) => x.auto).length} departments assigned automatically`}
           actions={picker}
         />
 
         {thin.length ? (
           <Banner
-            tone="danger"
-           
+            tone="warning"
             title={`${thin.map((x) => stageName(x.d)).join(' and ')} ${thin.length === 1 ? 'has' : 'have'} one person or none available`}
           >
             {thin.map((x) => `${stageName(x.d)}: ${x.staff.length} member${x.staff.length === 1 ? '' : 's'}, ${x.avail} available today.`).join(' ')}{' '}
-            A department this thin stops the moment that person is away.
+            A department this thin stops the moment that person is away. Decide whether to train a second person or
+            accept the risk.
           </Banner>
         ) : null}
 
@@ -96,7 +95,7 @@ export function ByDepartment({
               key: 'all',
               title: 'Stage tasks today',
               value: td + tp,
-              detail: `across ${depts.filter((x) => x.tot).length} active departments`,
+              detail: `on ${pipelineToday().orders.length} orders`,
               count: td + tp,
             },
             {
@@ -131,7 +130,7 @@ export function ByDepartment({
           <WorkFocus focus={focus} mode="dept" onBack={() => setFocus('all')} />
         ) : (
           <>
-        <SectionHead>Every department — completed against pending</SectionHead>
+        <SectionHead>Every department, completed against pending</SectionHead>
         <DataTable
           noun="departments"
           min={1000}
@@ -177,7 +176,7 @@ export function ByDepartment({
               {
                 raw: (
                   <>
-                    <Meter value={used} max={x.cap} tone={capacityTone(x.cap ? Math.round((used / x.cap) * 100) : 0).meter} />
+                    <Meter value={used} max={x.cap} tone={capacityWarn(x.cap ? Math.round((used / x.cap) * 100) : 0, unplaced)} />
                     <div className="tf-cell-sub">
                       {used} of {x.cap}
                     </div>
@@ -190,8 +189,8 @@ export function ByDepartment({
           emptyText="No department has been set up yet. Add departments under Company, and their work appears here."
         />
         <Note top={12}>
-          {stageName('Doc Req')} shows no tasks because it is an exception branch — work only enters it when an order needs a
-          document, so it is never part of the automatic pass.
+          {stageName('Doc Req')} shows no tasks because it is an exception branch: work only enters it when an order needs a
+          document, so it is never part of the automatic pass, and its staffing is not counted above.
         </Note>
           </>
         )}
@@ -215,8 +214,8 @@ export function ByDepartment({
         actions={picker}
       />
 
-      {r.avail <= 1 ? (
-        <Banner tone="danger" title={`${r.avail ? 'One person' : 'Nobody'} available in ${stageName(r.d)}`}>
+      {r.auto && r.avail <= 1 ? (
+        <Banner tone="warning" title={`${r.avail ? 'One person' : 'Nobody'} available in ${stageName(r.d)}`}>
           {r.staff.map((s) => `${s.n} — ${labelOf(AVAIL, s.avail)[0].toLowerCase()}`).join(', ')}.{' '}
           {r.avail ? 'If they are away, this stage stops.' : 'Anything needing this stage today has nowhere to go.'}
         </Banner>
@@ -245,7 +244,7 @@ export function ByDepartment({
           title="Capacity used"
           value={`${cu}%`}
           detail={
-            <span className={toneText[capacityTone(cu).text]}>
+            <span className={capacityWarn(cu, openIn(r.d)) ? toneText.bad : undefined}>
               {used} of {r.cap}
             </span>
           }

@@ -3,9 +3,10 @@ import { useMemo, useState } from 'react'
 import { useGo, useMayOpen } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
+import { DataTable } from '@/shared/ui/DataTable'
+import { SectionHead } from '@/shared/ui/PageHead'
 import { Seg } from '@/shared/ui/Tabs'
 import { qualityCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
@@ -20,7 +21,6 @@ import { QcStaffDetail } from './QcStaffDetail'
 import type { Delivery } from '@/data/deliveries'
 import type { QcEntry } from '@/data/quality'
 import { useStaff } from '@/domain/people/roster'
-import { pressable } from '@/shared/ui/pressable'
 import { QcScoringConfig } from './QcScoringConfig'
 import { ReportLoading } from '@/features/insight/reports/ReportLoading'
 import { teamSummary, weakDepartments } from './qcStats'
@@ -162,19 +162,36 @@ function Scores({
     )
   }
 
+  const evenScores = spread <= 2
   return (
     <>
       <Banner
         tone="warning"
-       
         title={
-          spread <= 2 ? 'These scores are not separating anyone' : 'Coverage is the weak point, not the scale'
+          weakest
+            ? weak.map(([k, v]) => `${stageName(k)} is missed by everyone ${100 - v.rate}% of the time`).join(' · ')
+            : evenScores
+              ? 'These scores are not separating anyone'
+              : 'Coverage is the weak point, not the scale'
+        }
+        action={
+          weakest && mayOpenCompany ? (
+            <Btn variant="outline" size="sm" onClick={toBudgets}>
+              Stage budgets
+            </Btn>
+          ) : undefined
         }
       >
-        {cover}% of the work in this range was rated at all, and the average is {averageText(overall)} out of 5
-        {spread <= 2 ? ' with almost no spread' : ''}. A measure where everyone is near-perfect ranks nobody.
-        <div className="mt-1 text-13">
-          Making a rating mandatory before delivery, and scoring three criteria instead of one, fixes both.
+        {weakest ? (
+          <div>
+            A miss rate the whole department shares points at the budget or the staffing, not the people. Widen{' '}
+            {stageName(weakest[0])}'s share of the clock, or put more people in it.
+          </div>
+        ) : null}
+        <div className={weakest ? 'mt-1 text-13' : undefined}>
+          {cover}% of the work in this range was rated, averaging {averageText(overall)} out of 5
+          {evenScores ? ' with almost no spread, so the scores rank nobody' : ''}. Making a rating mandatory before
+          delivery raises coverage.
         </div>
       </Banner>
 
@@ -200,8 +217,8 @@ function Scores({
           {
             key: 'spread',
             title: 'Average score',
-            value: <span className={spread <= 2 ? 'text-warning-strong' : ''}>{averageText(overall)}</span>,
-            detail: spread <= 2 ? 'no spread' : `${spread} distinct levels`,
+            value: <span className={evenScores ? 'text-warning-strong' : ''}>{averageText(overall)}</span>,
+            detail: evenScores ? 'no spread' : `${spread} distinct levels`,
             count: rows.length,
           },
           {
@@ -232,44 +249,35 @@ function Scores({
 
       {focus === 'all' ? (
         <>
-          <Card top={18}>
-            <CardHead title="By person" actions={<span className="text-13">
-                {people.length} rated in this range · open a row for the detail
-              </span>} />
-            <MatrixTable label="Quality by person" min={860}>
-              <thead>
-                <tr>
-                  <Th>Staff</Th>
-                  <Th num>Rated</Th>
-                  <Th num>Defects</Th>
-                  <Th num>Quality</Th>
-                  <Th num title="Stages of work they did in this range">
-                    Stages
-                  </Th>
-                  <Th
-                    num
-                    title="How often they finished inside budget, next to what others doing the same stages manage"
-                  >
-                    On budget
-                  </Th>
-                  <Th num title="Median time taken as a multiple of the budget">
-                    vs budget
-                  </Th>
-                  <Th>Standing</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {people.map((p) => {
-                  const t = p.tw
-                  const sd = t && overall !== null ? standing(p.o, t.vsPeers, overall) : null
-                  return (
-                    <tr
-                      key={p.n}
-                      className="is-click"
-                      {...pressable(() => setPerson(p.n))}
-                      title={`Open ${p.n} — ratings, reasons and time against budget`}
-                    >
-                      <td>
+          <SectionHead>By person</SectionHead>
+          <Note bottom={10}>
+            {people.length} rated in this range. Open a row for their ratings, reasons and time against budget.
+          </Note>
+          <DataTable
+            noun="people"
+            min={860}
+            paged={false}
+            cols={[
+              { l: 'Staff', w: 190, f: 0 },
+              { l: 'Rated', w: 80, f: 0, num: true },
+              { l: 'Defects', w: 90, f: 0, num: true },
+              { l: 'Quality', w: 90, f: 0, num: true },
+              { l: 'Stages', w: 90, f: 0, num: true },
+              { l: 'On budget', w: 120, f: 0, num: true },
+              { l: 'vs budget', w: 110, f: 0, num: true },
+              { l: 'Standing' },
+            ]}
+            rows={people.map((p) => {
+              const t = p.tw
+              const sd = t && overall !== null ? standing(p.o, t.vsPeers, overall) : null
+              return {
+                id: p.n,
+                label: `Open ${p.n}`,
+                onClick: () => setPerson(p.n),
+                c: [
+                  {
+                    raw: (
+                      <>
                         <b>{p.n}</b>
                         {everyone.some((x) => x.n === p.n) ? null : (
                           <>
@@ -277,85 +285,49 @@ function Scores({
                             <Chip kind="n">no longer here</Chip>
                           </>
                         )}
-                      </td>
-                      <td className="tf-cell-num">{p.c}</td>
-                      <td className={`tf-cell-num ${p.def ? 'text-warning-strong' : 'text-muted-foreground'}`}>{p.def || '—'}</td>
-                      <td className="tf-cell-num">{p.o.toFixed(2)}</td>
-                      <td className="tf-cell-num text-muted-foreground">{t ? t.c : '—'}</td>
-                      <td
-                        className={`tf-cell-num ${t ? (t.vsPeers >= -5 ? 'text-success-strong' : t.vsPeers >= -15 ? 'text-warning-strong' : 'text-destructive-strong') : 'text-muted-foreground'}`}
-                      >
-                        {t ? `${t.onBudget}%` : '—'}
-                        {t ? <div className="tf-cell-sub">peers {t.expected}%</div> : null}
-                      </td>
-                      <td className={`tf-cell-num ${t ? (t.ratio <= 1 ? 'text-success-strong' : 'text-warning-strong') : 'text-muted-foreground'}`}>
-                        {t ? ratioText(t.ratio) : '—'}
-                      </td>
-                      <td>
-                        {sd ? <Chip kind={sd[1]}>{sd[0]}</Chip> : <span className="text-muted-foreground">—</span>}{' '}
-                        <span className="text-muted-foreground">›</span>
-                      </td>
-                    </tr>
-                  )
-                })}
-                <tr>
-                  <td className="font-bold">Everyone</td>
-                  <td className="tf-cell-num font-bold bg-muted">{rows.length}</td>
-                  <td className="tf-cell-num font-bold bg-muted">{defects.length}</td>
-                  <td className="tf-cell-num font-bold bg-muted">{averageText(overall)}</td>
-                  <td className="tf-cell-num font-bold bg-muted">{stageTotal}</td>
-                  <td className="tf-cell-num font-bold bg-muted">
-                    {stageTotal
-                      ? `${Math.round(((stageTotal - twp.reduce((a, x) => a + x.over, 0)) / stageTotal) * 100)}%`
-                      : '—'}
-                  </td>
-                  <td className="tf-cell-num font-bold bg-muted">{ratioText(median(twp.map((x) => x.ratio)))}</td>
-                  <td />
-                </tr>
-              </tbody>
-            </MatrixTable>
-          </Card>
+                      </>
+                    ),
+                    sort: p.n,
+                  },
+                  { v: p.c, mono: true },
+                  { v: p.def || '—', mono: true, tone: p.def ? 'warn' : undefined, sort: p.def },
+                  { v: p.o.toFixed(2), mono: true, sort: p.o },
+                  { v: t ? t.c : '—', mono: true, sort: t?.c },
+                  {
+                    v: t ? `${t.onBudget}%` : '—',
+                    s: t ? `peers ${t.expected}%` : undefined,
+                    mono: true,
+                    tone: t ? (t.vsPeers >= -5 ? 'ok' : t.vsPeers >= -15 ? 'warn' : 'bad') : undefined,
+                    sort: t?.vsPeers,
+                  },
+                  { v: t ? ratioText(t.ratio) : '—', mono: true, tone: t && t.ratio > 1 ? 'warn' : undefined, sort: t?.ratio },
+                  sd ? { v: sd[0], chip: sd[1] } : { v: '—' },
+                ],
+              }
+            })}
+            footer={[
+              <b key="n">Everyone</b>,
+              rows.length,
+              defects.length,
+              averageText(overall),
+              stageTotal,
+              stageTotal ? `${Math.round(((stageTotal - twp.reduce((a, x) => a + x.over, 0)) / stageTotal) * 100)}%` : '—',
+              ratioText(median(twp.map((x) => x.ratio))),
+              '',
+            ]}
+            emptyText="Nobody was rated in this range. Pick a longer range above, or rate stages from an order's QC tab."
+          />
 
           {people.length ? (
-            <Note top={14}>
-              <b>Neither column ranks people on its own.</b> Quality runs {qlo.toFixed(2)} to {qhi.toFixed(2)} — a spread of {(qhi - qlo).toFixed(2)}, which
-              is noise. Against peers on the same stages, hit rates run {Math.min(...vs)} to +
-              {Math.max(...vs)} points, and{' '}
+            <Note top={12}>
+              Quality runs {qlo.toFixed(2)} to {qhi.toFixed(2)}, a spread of {(qhi - qlo).toFixed(2)}. Against peers on
+              the same stages, hit rates run {Math.min(...vs)} to +{Math.max(...vs)} points, and{' '}
               {outliers.length
-                ? `only ${outliers.map((p) => p.n).join(' and ')} sit${outliers.length === 1 ? 's' : ''} meaningfully below.`
+                ? `${outliers.map((p) => p.n).join(' and ')} sit${outliers.length === 1 ? 's' : ''} meaningfully below.`
                 : 'nobody sits meaningfully below.'}{' '}
-              Raw on-budget percentages would have been unfair — somebody doing {stageName('Search')} is judged against a
-              department that misses {100 - (tw.dept['Search']?.rate ?? 100)}% of the time, somebody on {stageName('RTS')}{' '}
-              against one that almost never does. The peers figure corrects for that.
+              How scoring works explains why on-budget is read against peers.
             </Note>
           ) : null}
-
-          {weakest ? (
-            <Banner
-              tone="danger"
-             
-              title={weak.map(([k, v]) => `${stageName(k)} is missed by everyone ${100 - v.rate}% of the time`).join(' · ')}
-              action={
-                mayOpenCompany ? (
-                  <Btn variant="outline" size="sm" onClick={toBudgets}>
-                    Stage budgets
-                  </Btn>
-                ) : undefined
-              }
-            >
-              When a whole department misses its budget this often, it is the budget or the staffing that is
-              wrong — not the people in it. No amount of coaching moves a number that everyone shares.
-              <div className="mt-1 text-13">
-                Either widen {stageName(weakest[0])}'s share of the clock, or put more people in it.
-              </div>
-            </Banner>
-          ) : null}
-
-          <Note top={10}>
-            Every figure is computed from the {rows.length.toLocaleString()} ratings in range, so the table
-            and the four cards above cannot disagree. Somebody who has left the company still appears against
-            the work they did — the name is recorded on the rating, not looked up afterwards.
-          </Note>
         </>
       ) : null}
     </>

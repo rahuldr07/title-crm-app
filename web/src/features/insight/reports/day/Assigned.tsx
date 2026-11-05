@@ -39,23 +39,26 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
     <>
       <Banner
         tone="info"
-       
-        title={`${as.length} assignments across ${ASSIGN_STAGES.length} departments — ${scope}`}
-        action={<Btn onClick={onOpenStaff}>Per-person detail</Btn>}
+        title={`${as.length} assignments across ${ASSIGN_STAGES.length} departments, ${scope}`}
+        action={
+          <Btn variant="outline" onClick={onOpenStaff}>
+            Per-person detail
+          </Btn>
+        }
       >
         Every order passes through each department, so one order appears once per row of stages. A person
         listed with no orders was eligible but not needed.
       </Banner>
 
-      <div className="mt-4 mb-1 mx-0">
+      <div className="mt-4 mb-1 flex">
         <Select
           label="Filter by department"
-          style={{ minWidth: 250 }}
+          style={{ minWidth: 250, width: 'auto' }}
           value={dept}
           onChange={setDept}
           options={[
             ['all', 'All departments'] as const,
-            ...ASSIGN_STAGES.map((d) => [d, `${stageName(d)} — ${as.filter((a) => a.stage === d).length}`] as const),
+            ...ASSIGN_STAGES.map((d) => [d, `${stageName(d)} (${as.filter((a) => a.stage === d).length})`] as const),
           ]}
         />
       </div>
@@ -66,10 +69,21 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
         return (
           <div key={d}>
             <SectionHead>
-              {stageName(d)} — {mine.length} assigned
+              {stageName(d)}: {mine.length} assigned
             </SectionHead>
             <Card>
-              <MatrixTable label={`${stageName(d)} assignments by person and product`} min={296 + products.length * 68}>
+              <MatrixTable
+                label={`${stageName(d)} assignments by person and product`}
+                min={296 + products.length * 68}
+                style={{ tableLayout: 'fixed' }}
+              >
+                <colgroup>
+                  <col style={{ width: '16rem' }} />
+                  {products.map((p) => (
+                    <col key={p} />
+                  ))}
+                  <col style={{ width: '5rem' }} />
+                </colgroup>
                 <thead>
                   <tr>
                     <Th>{stageName(d)}</Th>
@@ -85,7 +99,7 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
                   {ppl.map((s) => {
                     const his = mine.filter((a) => a.who === s.id)
                     return (
-                      <tr key={s.id} style={his.length ? undefined : { opacity: 0.62 }}>
+                      <tr key={s.id}>
                         <td>
                           <Press
                             className="font-[650]"
@@ -117,7 +131,7 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
                         {mine.filter((a) => a.o.pr === p).length || '—'}
                       </td>
                     ))}
-                    <td className="tf-cell-num font-bold bg-tone-brand-soft text-primary">{mine.length}</td>
+                    <td className="tf-cell-num font-bold bg-muted">{mine.length}</td>
                   </tr>
                 </tbody>
               </MatrixTable>

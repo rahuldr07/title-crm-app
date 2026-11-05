@@ -75,9 +75,11 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
     c: [
       {
         v: s.n,
-        s: s.active === false ? 'disabled' : s.conflict ? 'in a stage and its own QC' : '',
+        s: [s.e, s.active === false ? 'disabled' : s.conflict ? 'in a stage and its own QC' : '']
+          .filter(Boolean)
+          .join(' · '),
+        sort: s.n,
       },
-      { v: s.e || '—', mono: true },
       { v: s.dep.map(stageName).join(', ') || '—' },
       { v: roleName(s.r), chip: s.r === 'admin' ? 'b' : s.r === 'staff' ? 'n' : 'r' },
       { v: s.cap ? `${loadOf(loads, s.id)} / ${s.cap}` : '—', mono: true },
@@ -132,7 +134,6 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
       {clash.length ? (
         <Banner
           tone="warning"
-         
           title={`${
             clash.length === 1 && clash[0] ? `${clash[0].n} sits` : `${clash.length} people sit`
           } in both Typing and ${stageName('Typing QC')}`}
@@ -148,7 +149,6 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
       ) : null}
 
       <DataTable
-        fill
         noun="people"
         total={list.length}
         min={800}
@@ -159,12 +159,11 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
         ]}
         search="Search name, email or department"
         cols={[
-          { l: 'Name', w: 180, f: 1.2, card: 'primary' },
-          { l: 'Email', w: 210, f: 1.2, hideBelow: 'xl', card: 'hide' },
+          { l: 'Name', w: 240, f: 1.4, card: 'primary' },
           { l: 'Departments', w: 200, f: 1.2, card: 'secondary' },
-          { l: 'Role', w: 100, card: 'secondary' },
-          { l: 'Load / target', w: 110, card: 'secondary' },
-          { l: 'Today', w: 120, card: 'secondary' },
+          { l: 'Role', w: 110, f: 0, card: 'secondary' },
+          { l: 'Load / target', w: 120, f: 0, card: 'secondary' },
+          { l: 'Today', w: 150, f: 0, card: 'secondary' },
           { l: '', w: 80, pin: 'end' },
         ]}
         rows={rows}

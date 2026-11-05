@@ -42,9 +42,9 @@ export function PermsManager({
   return (
     <>
       <Note bottom={14}>
-        The built-in ones are wired to real behaviour — turning one off actually stops the thing
-        happening. You can reword a built-in one you hold yourself, and any of your own, and add
-        your own on top. Your own are descriptive: nothing in the product checks them.
+        Every permission without a tag is built in and wired to real behaviour: turning one off stops the
+        thing happening. You can reword a built-in one you hold yourself. Ones tagged Yours were added by the
+        company and are descriptive: nothing in the product checks them.
       </Note>
       <List>
         {perms.map((p) => {
@@ -55,7 +55,7 @@ export function PermsManager({
               key={p.k}
               title={
                 <>
-                  {p.n} {p.sys ? <Chip kind="n">Built in</Chip> : <Chip kind="b">Yours</Chip>}{' '}
+                  {p.n} {p.sys ? null : <Chip kind="b">Yours</Chip>}{' '}
                   {p.never ? <Chip kind="d">Never granted</Chip> : null}
                 </>
               }
@@ -132,7 +132,6 @@ function EditPerm({
       {p?.never ? (
         <Banner
           tone="warning"
-         
           title={<span className="text-13">This one can never be granted</span>}
           margin="16px 0 0"
         >
@@ -143,7 +142,6 @@ function EditPerm({
       ) : p?.sys ? (
         <Banner
           tone="info"
-         
           title={<span className="text-13">Built in</span>}
           margin="16px 0 0"
         >
@@ -155,7 +153,6 @@ function EditPerm({
       ) : (
         <Banner
           tone="info"
-         
           title={<span className="text-13">Your own permission</span>}
           margin="16px 0 0"
         >

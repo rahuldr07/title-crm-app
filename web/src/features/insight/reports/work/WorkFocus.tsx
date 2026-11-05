@@ -74,7 +74,7 @@ export function WorkFocus({
             return (
               <div key={why}>
                 <SectionHead>
-                  {c[0]} — {list.length}
+                  {c[0]}: {list.length}
                 </SectionHead>
                 <Banner tone="warning" title="What would clear these">
                   {c[1]}
@@ -124,7 +124,7 @@ export function WorkFocus({
             : 'Nobody is sitting without work.'}
         </FocusHead>
 
-        <SectionHead>Nothing on their desk — {idle.length}</SectionHead>
+        <SectionHead>Nothing on their desk: {idle.length}</SectionHead>
         <DataTable
           noun="people"
           min={720}
@@ -160,7 +160,7 @@ export function WorkFocus({
           emptyText="Everyone has something in hand. Anyone who clears their queue or is never given work shows up here."
         />
 
-        <SectionHead>Working now — {busy.length}</SectionHead>
+        <SectionHead>Working now: {busy.length}</SectionHead>
         <DataTable
           noun="people"
           min={680}
@@ -247,7 +247,7 @@ function TaskGroup({ group, mode, tasks }: { group: string; mode: 'dept' | 'staf
   return (
     <div>
       <SectionHead>
-        {mode === 'dept' ? stageName(group) : whoName(group)} — {tasks.length}
+        {mode === 'dept' ? stageName(group) : whoName(group)}: {tasks.length}
       </SectionHead>
       <DataTable
         noun="stage tasks"

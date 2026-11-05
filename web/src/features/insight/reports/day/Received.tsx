@@ -207,20 +207,21 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
 
       {focus === 'all' ? (
         <>
-          <SectionHead>By client and stage — where every order is sitting right now</SectionHead>
+          <SectionHead>By client and stage</SectionHead>
+          <Note bottom={10}>Where every order received is sitting right now.</Note>
           <Card>
             <MatrixTable label="Orders by client and current stage" min={880}>
               <thead>
                 <tr>
                   <Th>Client</Th>
                   <Th num>Received</Th>
+                  <Th num>Completed</Th>
+                  <Th num>WIP</Th>
                   {STAGES.map((c) => (
                     <Th key={c} num>
                       {stageName(c)}
                     </Th>
                   ))}
-                  <Th num>Completed</Th>
-                  <Th num>WIP</Th>
                 </tr>
               </thead>
               <tbody>
@@ -234,15 +235,13 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                           <b>{c}</b>
                         </td>
                         <td className="tf-cell-num">{val(mine.length)}</td>
+                        <td className="tf-cell-num">{val(cd)}</td>
+                        <td className="tf-cell-num font-bold bg-muted">{mine.length - cd || '—'}</td>
                         {STAGES.map((st) => (
-                          <td className="tf-cell-num" key={st} title={`${c} — ${cell(c, st)} in ${stageName(st)}`}>
+                          <td className="tf-cell-num" key={st} title={`${c}: ${cell(c, st)} in ${stageName(st)}`}>
                             {val(cell(c, st))}
                           </td>
                         ))}
-                        <td className="tf-cell-num">
-                          {cd ? <b className="font-mono tabular-nums text-success-strong">{cd}</b> : <span className="text-muted-foreground">—</span>}
-                        </td>
-                        <td className="tf-cell-num font-bold bg-muted">{mine.length - cd || '—'}</td>
                       </tr>
                     )
                   })
@@ -260,25 +259,26 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                   <tr>
                     <td className="font-bold">All clients</td>
                     <td className="tf-cell-num font-bold bg-muted">{os.length}</td>
+                    <td className="tf-cell-num font-bold bg-muted">{done || '—'}</td>
+                    <td className="tf-cell-num font-bold bg-muted">{wip || '—'}</td>
                     {STAGES.map((st) => (
                       <td className="tf-cell-num font-bold bg-muted" key={st}>
                         {os.filter((o) => stageOf(o) === st).length || '—'}
                       </td>
                     ))}
-                    <td className="tf-cell-num font-bold bg-muted">{done || '—'}</td>
-                    <td className="tf-cell-num font-bold bg-tone-brand-soft text-primary">{wip || '—'}</td>
                   </tr>
                 ) : null}
               </tbody>
             </MatrixTable>
           </Card>
           <Note top={10}>
-            A stage column counts orders <i>currently</i> in that stage, so the stage columns plus Completed
-            equal Received. {stageName('Doc Req')} is raised by hand when a document is missing, which is why it is usually
+            A stage column counts orders <i>currently</i> in that stage, so the stage columns add up to WIP, and
+            WIP plus Completed equals Received. {stageName('Doc Req')} is raised by hand when a document is missing, which is why it is usually
             empty.
           </Note>
 
-          <SectionHead>By client and product — what kind of work came in</SectionHead>
+          <SectionHead>By client and product</SectionHead>
+          <Note bottom={10}>What kind of work came in.</Note>
           <Card>
             <MatrixTable label="Orders by client and product" min={260 + products.length * 72}>
               <thead>
@@ -321,7 +321,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                         {os.filter((o) => o.pr === p).length || '—'}
                       </td>
                     ))}
-                    <td className="tf-cell-num font-bold bg-tone-brand-soft text-primary">{os.length}</td>
+                    <td className="tf-cell-num font-bold bg-muted">{os.length}</td>
                   </tr>
                 ) : null}
               </tbody>
@@ -330,14 +330,14 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
 
           {products.length ? (
             <Card padded top={14}>
-              <Label>Product mix — {scope}</Label>
+              <Label>Product mix, {scope}</Label>
               {products
                 .map((p) => ({ p, n: os.filter((o) => o.pr === p).length }))
                 .sort((a, b) => b.n - a.n)
                 .map((r) => (
                   <BarRow
                     key={r.p}
-                    cols="170px 1fr 74px"
+                    cols="minmax(14rem, max-content) 1fr 74px"
                     padding="5px 0"
                     label={
                       <>

@@ -64,7 +64,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
     }
   }
 
-  const thin = depts.filter((d) => head(d.n).n <= 1)
+  const thin = auto.filter((d) => head(d.n).n <= 1)
 
   const exportDepts = () =>
     downloadCSV(csvName('departments'), [
@@ -186,7 +186,6 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
       {thin.length ? (
         <Banner
           tone="warning"
-         
           title="Some departments rest on one person"
           top={16}
           action={

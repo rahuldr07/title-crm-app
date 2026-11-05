@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
@@ -20,17 +19,12 @@ const STEPS: [string, string][] = [
 ]
 
 function Onboarding() {
-  const navigate = useGo()
   const [name, setName] = useState('')
   const [state, setState] = useState('PA')
   const [plan, setPlan] = useState('Starter · 4 seats')
 
   return (
     <>
-      <Btn variant="outline" size="sm" className="mb-3.5" onClick={() => navigate({ to: '/dash' })}>
-        ← Back
-      </Btn>
-
       <PageHead
         title="Add a company"
         sub="Separate workspace. Its data stays private to it."
@@ -44,7 +38,7 @@ function Onboarding() {
             <Input
               field
               value={name}
-              placeholder="Cascade Abstract"
+              placeholder="For example, Cascade Abstract"
               onChange={(e) => setName(e.target.value)}
             />
           </Field>
@@ -53,7 +47,7 @@ function Onboarding() {
               field
               value={state}
               onChange={setState}
-              options={Object.entries(US_STATES).map(([k, v]) => [k, `${k} — ${v}`] as const)}
+              options={Object.entries(US_STATES).map(([k, v]) => [k, `${k} · ${v}`] as const)}
             />
           </Field>
           <Field label="Plan" hint="Seats can change later; the plan sets the ceiling.">

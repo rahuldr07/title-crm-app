@@ -112,13 +112,12 @@ export function StageBudgets() {
       </Assumption>
 
       <Note top={14}>
-        <b>A client promise of 24 hours is not a Search department promise of 24 hours.</b> If Search finishes in the 23rd hour, {stageName('Search QC')}, Typing, {stageName('Typing QC')} and {stageName('RTS')} have one hour
-        between them — which is not a schedule, it’s a hope. Splitting the clock gives each
-        department its own checkpoint, and lets the system say an order is unrecoverable at hour 11
-        instead of hour 23.
+        Each department gets its own share of the client promise and a checkpoint to hit. If {stageName('Search')}{' '}
+        finishes in the 23rd hour of a 24-hour order, the four stages after it share one hour; with checkpoints the
+        order is flagged at hour 11 instead.
       </Note>
 
-      <div className="mt-4.5 grid items-start gap-5 min-[1081px]:grid-cols-2">
+      <div className="mt-4.5 grid grid-cols-1 items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
           <Label>Share of the clock</Label>
           <div className="mt-2.5 mb-3.5 mx-0">
@@ -128,8 +127,8 @@ export function StageBudgets() {
               value={pr}
               onChange={setPr}
               options={[
-                ['base', 'Default — every product without its own split'] as const,
-                ...budget.over.map((o) => [o.pr, `${o.pr} — its own split`] as const),
+                ['base', 'Default: products without their own split'] as const,
+                ...budget.over.map((o) => [o.pr, `${o.pr}: its own split`] as const),
               ]}
             />
           </div>
@@ -170,19 +169,17 @@ export function StageBudgets() {
             </div>
           ))}
 
-          <Banner
-            tone={ok ? 'success' : 'warning'}
-            top={12}
-            title={`${
-              ok ? 'The split accounts for the whole clock' : diff > 0 ? `${diff}% unallocated` : `${Math.abs(diff)}% over`
-            } · ${r2(tot)}%`}
-          >
-            {ok
-              ? 'Every hour of the working window belongs to a department.'
-              : diff > 0
-                ? 'Unallocated time is time nobody owns — the checkpoints will be looser than they look.'
-                : 'The stages promise more time than the clock has. Checkpoints past the deadline are meaningless.'}
-          </Banner>
+          {ok ? (
+            <p className="mt-3 flex items-baseline gap-1.5 text-13 font-semibold text-success-strong">
+              <span aria-hidden="true">✓</span> The shares add up to {r2(tot)}%, so every hour belongs to a department.
+            </p>
+          ) : (
+            <Banner tone="warning" top={12} title={`${diff > 0 ? `${diff}% unallocated` : `${Math.abs(diff)}% over`} · ${r2(tot)}%`}>
+              {diff > 0
+                ? 'Unallocated time is time nobody owns, so the checkpoints will be looser than they look.'
+                : 'The stages promise more time than the clock has, so some checkpoints fall past the deadline.'}
+            </Banner>
+          )}
 
           {live && draft[pr] ? (
             <Inline align={false} gap={8} className="mt-3">
@@ -355,7 +352,7 @@ export function StageBudgets() {
           { l: 'Client', w: 130, f: 0 },
           { l: 'Stage', w: 150, f: 0 },
           { l: 'Why it is flagged' },
-          { l: 'Deadline', w: 150, f: 0 },
+          { l: 'Client deadline', w: 160, f: 0 },
         ]}
         rows={risky.map(({ o, p, stage, sent }) => ({
           id: o.id,
@@ -378,12 +375,12 @@ export function StageBudgets() {
             { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} zone="ET" />, sort: +o.due },
           ],
         }))}
-        emptyText="No open order has missed a departmental checkpoint. Raise a share above and this list will fill — it is computed, not stored."
+        emptyText="No open order has missed a departmental checkpoint. Change a share above and this list updates, because it is computed, not stored."
       />
       {risky.length ? (
         <Note top={10}>
-          Every one of these was knowable hours ago. Without stage budgets none of them is visible
-          until the client deadline itself passes.
+          A flagged order can still be on time for the client: the deadline column is the client's, and the flag is
+          the department checkpoint it has already missed.
         </Note>
       ) : null}
     </>

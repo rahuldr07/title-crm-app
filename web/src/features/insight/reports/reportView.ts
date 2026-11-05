@@ -21,11 +21,18 @@ export const reportSearch = (
   ...(pick.dw ? { dw: pick.dw } : {}),
 })
 
-export const rangeOf = (param: string | undefined): RangeState => {
+export const rangeOf = (raw: unknown): RangeState => {
+  const param = typeof raw === 'number' ? String(raw) : typeof raw === 'string' ? raw : undefined
   const [from, to] = (param?.split('..') ?? []).map(dayParam)
   if (from && to) return from <= to ? { preset: 'custom', from, to } : DEFAULT_RANGE
   return param && RANGE_PRESETS.some(([k]) => k === param) ? { preset: param } : DEFAULT_RANGE
 }
 
-export const rangeParam = (r: RangeState): string | undefined =>
-  r.preset === 'custom' && r.from && r.to ? `${r.from}..${r.to}` : r.preset === DEFAULT_RANGE.preset ? undefined : r.preset
+export const rangeParam = (r: RangeState): string | number | undefined =>
+  r.preset === 'custom' && r.from && r.to
+    ? `${r.from}..${r.to}`
+    : r.preset === DEFAULT_RANGE.preset
+      ? undefined
+      : /^\d+$/.test(r.preset)
+        ? Number(r.preset)
+        : r.preset

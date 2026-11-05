@@ -14,7 +14,7 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
   const stageName = useStageName()
   return (
     <>
-      <SectionHead>Time against the budget, department by department</SectionHead>
+      <SectionHead>Time against the budget, by department</SectionHead>
       <Card padded>
         <Note margin="0 0 14px">
           Their own stages only. The budget is whatever Stage budgets allows that department on that

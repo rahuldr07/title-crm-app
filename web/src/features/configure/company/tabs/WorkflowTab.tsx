@@ -25,6 +25,7 @@ import { useBook } from '@/domain/clients/clientBook'
 import { useDepartments } from '@/domain/company/departments'
 import { useClock } from '@/domain/assignment/turnaround'
 import { whereText, workflowLine } from '@/domain/company/workflowLine'
+import { LINE_GROUPS, lineDetail, lineGroup } from '@/features/configure/company/workflowGroups'
 
 const WTABS = ['Stages', 'Naming'] as const
 type WTab = (typeof WTABS)[number]
@@ -116,33 +117,45 @@ export function WorkflowTab() {
                   </Btn>
                 }
               />
-              <List bare>
-                {statuses.map(([k, v], i) => {
-                  const used = orders.filter((o) => o.stt === k).length
-                  return (
-                    <ListItem
-                      key={k}
-                      icon={<span className="block h-3 w-3 rounded-sm" style={{ background: v[1] }} aria-hidden="true" />}
-                      title={v[0]}
-                      detail={`${whereText(where[k])}${used ? ` · ${used} order${used === 1 ? '' : 's'} here now` : ''}`}
-                      right={
-                        <RowActions
-                          name={v[0]}
-                          actions={
-                            server
-                              ? [{ label: 'Edit', onSelect: () => editStatus(k) }]
-                              : [
-                                  ...moveActions(v[0], i, statuses.length, (dir) => refuse(moveStatus(me, k, dir))),
-                                  { label: 'Edit', onSelect: () => editStatus(k) },
-                                  { label: 'Delete', danger: true, onSelect: () => deleteStatus(k, v[0], used) },
-                                ]
-                          }
-                        />
-                      }
-                    />
-                  )
-                })}
-              </List>
+              {LINE_GROUPS.map(([g, heading]) => {
+                const rows = statuses.map((row, i) => ({ row, i })).filter(({ row: [k] }) => lineGroup(where[k]) === g)
+                if (!rows.length) return null
+                return (
+                  <section key={g} aria-label={heading}>
+                    <h3 className="border-t border-border bg-muted px-4 py-2 text-13 font-semibold">{heading}</h3>
+                    <List bare>
+                      {rows.map(({ row: [k, v], i }) => {
+                        const used = orders.filter((o) => o.stt === k).length
+                        const detail = [lineDetail(where[k]), used ? `${used} order${used === 1 ? '' : 's'} here now` : '']
+                          .filter(Boolean)
+                          .join(' · ')
+                        return (
+                          <ListItem
+                            key={k}
+                            icon={<span className="block h-3 w-3 rounded-sm" style={{ background: v[1] }} aria-hidden="true" />}
+                            title={v[0]}
+                            detail={detail || undefined}
+                            right={
+                              <RowActions
+                                name={v[0]}
+                                actions={
+                                  server
+                                    ? [{ label: 'Edit', onSelect: () => editStatus(k) }]
+                                    : [
+                                        ...moveActions(v[0], i, statuses.length, (dir) => refuse(moveStatus(me, k, dir))),
+                                        { label: 'Edit', onSelect: () => editStatus(k) },
+                                        { label: 'Delete', danger: true, onSelect: () => deleteStatus(k, v[0], used) },
+                                      ]
+                                }
+                              />
+                            }
+                          />
+                        )
+                      })}
+                    </List>
+                  </section>
+                )
+              })}
             </Card>
 
             {server ? (
@@ -196,7 +209,6 @@ export function WorkflowTab() {
             </MatrixTable>
             <Banner
               tone="warning"
-             
               title={'“Sent” and “Completed” were two names for one thing'}
               top={16}
             >

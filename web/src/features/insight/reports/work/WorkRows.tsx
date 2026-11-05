@@ -66,7 +66,7 @@ export function WorkTable({
                       <Avatar
                         name={owner}
                         title={`Open ${owner}`}
-                        style={{ width: 21, height: 21, fontSize: 'var(--text-2xs)' }}
+                        style={{ width: 21, height: 21, fontSize: 'var(--text-xs)' }}
                         onClick={() => item.who && navigate({ to: '/staff/$personId', params: { personId: item.who } })}
                       />
                       <div className="text-13">{owner}</div>
