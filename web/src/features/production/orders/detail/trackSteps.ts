@@ -7,6 +7,8 @@ import { stageKind } from '@/domain/orders/statusGlyph'
 
 import type { TrackState } from '@/shared/ui/Track'
 
+const ALIAS: Record<string, string> = { wip: 'search' }
+
 export function trackSteps(
   stt: string,
   done: boolean,
@@ -15,16 +17,19 @@ export function trackSteps(
   assign: Assignments,
   who: (id: string) => string,
 ): { label: string; state: TrackState; meta?: string }[] {
-  const flow = statuses.filter(([code]) => stageKind(code) === 'flow')
-  const at = flow.findIndex(([code]) => code === stt)
-  if (!done && at < 0) return []
-  const stuck = standing === 'paused' || standing === 'late'
-  return flow.map(([code, [name]], i) => {
-    const state: TrackState = done || i < at ? 'done' : i > at ? 'todo' : stuck ? 'blocked' : 'now'
-    const stage = ASSIGN_STAGES.find((s) => STAGE_STATUS[s] === code)
-    const owner = stage ? assign[stage] : null
-    const why = state === 'blocked' ? (standing === 'late' ? (owner ? 'late' : 'late, nobody on it') : 'paused') : null
+  const name = (code: string) => statuses.find(([c]) => c === code)?.[1][0] ?? code
+  if (stt === 'canc' || stt === 'canceled') return []
+  const kind = stageKind(stt)
+  const on = ASSIGN_STAGES.findIndex((g) => STAGE_STATUS[g] === (ALIAS[stt] ?? stt))
+  const last = ASSIGN_STAGES.reduce((n, g, i) => (assign[g] ? i : n), 0)
+  const at = done || kind === 'end' || stt === 'upload' ? ASSIGN_STAGES.length : on >= 0 ? on : last
+  const side = kind === 'waiting' ? name(stt) : stt in ALIAS ? name(stt) : null
+  const stuck = kind === 'waiting' || standing === 'paused' || standing === 'late'
+  return ASSIGN_STAGES.map((stage, i) => {
+    const state: TrackState = i < at ? 'done' : i > at ? 'todo' : stuck ? 'blocked' : 'now'
+    const owner = assign[stage]
+    const why = i !== at ? null : side ?? (state === 'blocked' ? (standing === 'late' ? (owner ? 'late' : 'late, nobody on it') : 'paused') : null)
     const meta = [owner ? who(owner) : null, why].filter(Boolean).join(' · ')
-    return { label: name, state, ...(meta ? { meta } : {}) }
+    return { label: name(STAGE_STATUS[stage] ?? stage), state, ...(meta ? { meta } : {}) }
   })
 }

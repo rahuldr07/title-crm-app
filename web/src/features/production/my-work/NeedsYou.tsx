@@ -22,7 +22,7 @@ import { cn } from '@/shared/lib/cn'
 
 function UnreadDot({ n }: { n: number }) {
   return n ? (
-    <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1.5 text-2xs font-bold text-destructive-foreground" aria-label={`${n} unread`}>
+    <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1.5 text-xs font-bold text-destructive-foreground" aria-label={`${n} unread`}>
       {n}
     </span>
   ) : null
@@ -51,7 +51,7 @@ export function NeedsYou({ me }: { me: Person }) {
     <>
       {talks.length ? (
         <>
-          <div className="tf-eyebrow mb-2">Messages</div>
+          <h3 className="m-0 mb-2 text-sm font-semibold">Messages</h3>
           <div className="tf-list mb-4">
             {talks.map((c) => (
               <Press
@@ -79,7 +79,7 @@ export function NeedsYou({ me }: { me: Person }) {
         </>
       ) : null}
 
-      <div className="tf-eyebrow mb-2">From your department</div>
+      <h3 className="m-0 mb-2 text-sm font-semibold">From your department</h3>
       {updates.length ? (
         <div className="tf-list">
           {updates.map((u) => (

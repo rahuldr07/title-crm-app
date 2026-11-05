@@ -146,16 +146,21 @@ function selectLevel(id: string): void {
   store.update((b) => ({ ...b, selected: id }))
 }
 
-function addLevel(actor: Actor): Saved {
+export const currentLevels = (): Level[] => store.get().levels
+
+export function addLevel(actor: Actor, name: string): Saved {
   const refused = levelRefusal(actor)
   if (refused) return { id: null, refused }
   const { levels } = store.get()
+  const n = name.trim()
+  if (!n) return { id: null, refused: 'Name the level first.' }
+  if (levels.some((l) => l.n.toLowerCase() === n.toLowerCase())) return { id: null, refused: `A level called ${n} already exists.` }
   let i = levels.length + 1
   while (levels.some((l) => l.id === `lv${i}`)) i++
   const id = `lv${i}`
   store.update((b) => ({
     ...b,
-    levels: [...b.levels, { id, n: `Level ${b.levels.length + 1}`, note: '', states: [], counties: {}, products: [] }],
+    levels: [...b.levels, { id, n, note: '', states: [], counties: {}, products: [] }],
     selected: id,
   }))
   return { id, refused: null }
@@ -207,7 +212,7 @@ export function useLevels(me: Actor) {
     setCounty: (lid: string, st: string, co: string) => setCounty(me, lid, st, co),
     addCounty: (st: string, name: string) => addCounty(me, st, name),
     setPersonLevel: (id: string, lid: string) => setPersonLevel(me, id, lid),
-    addLevel: () => addLevel(me),
+    addLevel: (name: string) => addLevel(me, name),
     rename: (lid: string, v: string) => renameLevel(me, lid, v),
     setNote: (lid: string, v: string) => setLevelNote(me, lid, v),
     remove: (lid: string) => removeLevel(me, lid),

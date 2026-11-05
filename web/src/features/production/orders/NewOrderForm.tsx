@@ -59,10 +59,10 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
             />
           </Field>
           <Field label="State" name="st">
-            <Select field id="n-st" options={STATES.map((s) => [s, s] as const)} />
+            <Select field id="n-st" options={[['', 'Set by the county'], ...STATES.map((s) => [s, s] as const)]} />
           </Field>
-          <Field label="Parcel ID" name="parcel">
-            <Input field mono id="n-pi" placeholder="optional" disabled={server} />
+          <Field label="Parcel ID (optional)" name="parcel">
+            <Input field mono id="n-pi" disabled={server} />
           </Field>
         </Fields>
       </Card>
@@ -77,8 +77,8 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
               options={clients.filter((c) => c.active !== false).map((c) => [c.n, c.n] as const)}
             />
           </Field>
-          <Field label="Their file number" name="ref">
-            <Input field mono id="n-rf" placeholder="optional" />
+          <Field label="Their file number (optional)" name="ref">
+            <Input field mono id="n-rf" />
           </Field>
           <Field label="Product" name="product">
             <Select field id="n-pr" options={products.map((p) => [p.id, `${p.id} — ${p.n}`] as const)} />

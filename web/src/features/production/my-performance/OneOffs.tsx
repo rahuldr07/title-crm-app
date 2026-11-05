@@ -7,7 +7,7 @@ import { fmtDate } from '@/shared/lib/format'
 export function OneOffs({ oneOffs, below }: { oneOffs: [reason: string, count: number][]; below: QcEntry[] }) {
   return (
     <>
-      <SectionHead>Worth knowing — these came up once</SectionHead>
+      <SectionHead>Worth knowing: these came up once</SectionHead>
       <Card className="overflow-hidden">
         <List bare>
           {oneOffs.map(([reason]) => {

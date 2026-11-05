@@ -73,38 +73,47 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
         <DataTable
           frame={false}
           noun="documents"
-          min={840}
+          min={720}
           cols={[
-            { l: 'Doc type', f: 1.1 },
-            { l: 'Recorded', w: 120, f: 0 },
-            { l: 'Book/Page', w: 130, f: 0 },
-            { l: 'Instrument no', w: 150, f: 0 },
-            { l: 'Image', w: 130, f: 0 },
+            { l: 'Doc type · book/page', f: 1.1 },
             { l: 'Extraction', w: 150, f: 0 },
+            { l: 'Recorded', w: 130, f: 0 },
+            { l: 'Instrument no', w: 150, f: 0 },
+            { l: 'Image', w: 110, f: 0 },
           ]}
           rows={docs.map((d) => ({
             id: d.id,
             c: d.kind
               ? [
-                  { v: d.kind },
+                  { v: d.kind, s: <span className="font-mono tabular-nums">{d.bookPage || 'no book/page'}</span> },
+                  extraction(d),
                   { v: d.recorded ? fmtUsDate(d.recorded) : '—', mono: true, sort: recordedSort(d.recorded) },
-                  { v: d.bookPage || '—', mono: true },
                   { v: d.instrument || '—', mono: true },
                   image(d),
-                  extraction(d),
                 ]
               : [
                   {
                     raw: (
-                      <Select<string>
-                        label="Document type"
-                        {...blockedBy(locked)}
-                        value=""
-                        onChange={(v) => refuse(setDoc(me, orderId, d.id, 'kind', v))}
-                        options={[['', '— choose type —'], ...DOC_KINDS.map((k) => [k, k] as const)]}
-                      />
+                      <div className="grid gap-2">
+                        <Select<string>
+                          label="Document type"
+                          {...blockedBy(locked)}
+                          value=""
+                          onChange={(v) => refuse(setDoc(me, orderId, d.id, 'kind', v))}
+                          options={[['', 'Choose a type'], ...DOC_KINDS.map((k) => [k, k] as const)]}
+                        />
+                        <Input
+                          mono
+                          label="Book and page"
+                          placeholder="Book/page"
+                          {...blockedBy(locked)}
+                          value={d.bookPage}
+                          onChange={(e) => refuse(setDoc(me, orderId, d.id, 'bookPage', e.target.value))}
+                        />
+                      </div>
                     ),
                   },
+                  extraction(d),
                   {
                     raw: (
                       <Input
@@ -121,17 +130,6 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                     raw: (
                       <Input
                         mono
-                        label="Book and page"
-                        {...blockedBy(locked)}
-                        value={d.bookPage}
-                        onChange={(e) => refuse(setDoc(me, orderId, d.id, 'bookPage', e.target.value))}
-                      />
-                    ),
-                  },
-                  {
-                    raw: (
-                      <Input
-                        mono
                         label="Instrument number"
                         {...blockedBy(locked)}
                         value={d.instrument}
@@ -140,7 +138,6 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                     ),
                   },
                   image(d),
-                  extraction(d),
                 ],
           }))}
           emptyText="No documents are in the package yet. Add one with ＋ Add record by hand as you read it off the county index."

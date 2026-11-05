@@ -34,9 +34,10 @@ interface Props {
   field: <K extends keyof OrderEdits>(key: K, value: OrderEdits[K]) => void
   locks: { header: string | null; findings: string | null }
   statusNote?: string | null
+  mayMove: boolean
 }
 
-export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusWhy, mayOpenCompany, navigate, field, locks, statusNote = null }: Props) {
+export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusWhy, mayOpenCompany, navigate, field, locks, statusNote = null, mayMove }: Props) {
   const sla = plan.rule
   const srv = o.srv
   const products = useProducts()
@@ -83,6 +84,10 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             <Field label="Stage" hint={statusNote ?? 'Use Move at the top of the page; the server checks the move.'}>
               <ReadOnly>{statusName(o.stt, statuses)}</ReadOnly>
             </Field>
+          ) : !mayMove ? (
+            <Field label="Stage" as="text" hint="Finish the stage at the top of the page to move the order on.">
+              <ReadOnly>{statusName(o.stt, statuses)}</ReadOnly>
+            </Field>
           ) : (
             <Field label="Stage" hint={statusWhy ?? undefined}>
               <Select<string>
@@ -117,7 +122,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           <Field label="Borrower">
               <Input
                 field
-                placeholder="not captured"
+                placeholder="Not captured yet"
                 value={parties.borrower}
                 disabled={!!locks.header}
                 onChange={(e) => field('bw', e.target.value)}
@@ -127,7 +132,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               <DatePicker
                 field
                 zone={TZ}
-                placeholder="not captured"
+                placeholder="Not captured yet"
                 value={parties.effective ? parseUsDate(parties.effective) : null}
                 disabled={!!locks.findings}
                 onChange={(d) => {
@@ -139,7 +144,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               <DatePicker
                 field
                 zone={TZ}
-                placeholder="not captured"
+                placeholder="Not captured yet"
                 value={parties.priorEffective ? parseUsDate(parties.priorEffective) : null}
                 disabled={!!locks.findings}
                 onChange={(d) => {
@@ -151,7 +156,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               <Input
                 field
                 mono
-                placeholder="not captured"
+                placeholder="Not captured yet"
                 value={parties.parcel}
                 disabled={!!locks.findings}
                 onChange={(e) => field('pi', e.target.value)}
@@ -164,7 +169,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               <Input
                 field
                 mono
-                placeholder="not captured"
+                placeholder="Not captured yet"
                 value={parties.loanAmount}
                 disabled={!!locks.header}
               onChange={(e) => field('la', e.target.value)}

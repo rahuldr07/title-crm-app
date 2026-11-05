@@ -2,11 +2,28 @@ import type { Order } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { orderAsEdited, orderById } from '@/domain/orders/orders'
-import { deliveryOf } from '@/domain/orders/orderState'
+import { deliveryOf, dueMeta } from '@/domain/orders/orderState'
+import { now } from '@/shared/lib/clock'
+import { fmtTime } from '@/shared/lib/format'
+import { Zone } from '@/shared/ui/Zone'
+import { ProductCode } from './ProductCode'
 import { Kanban } from '@/shared/ui/Kanban'
 import { LinkButton } from '@/shared/ui/Button'
-import { Due } from '@/shared/ui/Chip'
-import { boardColumns, boardMove, boardRefusal } from './orderBoard'
+import { boardColumns, boardMove, boardRefusal, cardDay } from './orderBoard'
+
+function CardDue({ o }: { o: Order }) {
+  const { tone, rel } = dueMeta(o.due, deliveryOf(o), o.srv?.standing)
+  return (
+    <span className={`tf-due tf-due--${tone}`}>
+      <span className="flex flex-wrap items-center gap-x-1 font-mono tabular-nums">
+        <span>{cardDay(o.due, now())}</span>
+        <span>{fmtTime(o.due)}</span>
+        <Zone z="ET" />
+      </span>
+      <span className="tf-due__rel">{rel}</span>
+    </span>
+  )
+}
 
 export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOpen: (id: string) => void }) {
   const { me } = useSession()
@@ -35,9 +52,9 @@ export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOp
           </LinkButton>
           <span className="text-13">{o.prop || 'No address on file'}</span>
           <span className="text-13">
-            {o.cl} · {o.pr}
+            {o.cl} · <ProductCode code={o.pr} spelled />
           </span>
-          <Due at={o.due} sent={deliveryOf(o)} standing={o.srv?.standing} zone="ET" />
+          <CardDue o={o} />
         </>
       )}
     />

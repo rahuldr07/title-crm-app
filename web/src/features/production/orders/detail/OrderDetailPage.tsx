@@ -90,7 +90,7 @@ function OrderView({ base }: { base: Order }) {
   const server = useServerMoves(orderAsEdited(base))
   const w = workingOn(base.id)
   const o = orderAsEdited(base, w)
-  const flows = useOrderFlows({ o, w, refuse, onDefectLogged: () => setTab('Notes') })
+  const flows = useOrderFlows({ o, w, refuse, onDefectLogged: () => setTab('Notes'), onAssignTab: () => setTab('Assignment') })
   const assign = o.a
 
   const plan = orderPlan(o)
@@ -151,7 +151,7 @@ function OrderView({ base }: { base: Order }) {
     })
   }
 
-  const save = () => toast({ title: `${edited} change${edited === 1 ? '' : 's'} held`, rec: o.id, text: 'This session, until the API accepts writes.' })
+  const save = () => toast({ title: `${edited} change${edited === 1 ? '' : 's'} saved for this session`, rec: o.id })
 
   const finishButton =
     !srv && mayFinish && stageNow ? (
@@ -159,7 +159,7 @@ function OrderView({ base }: { base: Order }) {
         {mine ? `Finish ${stageName(stageNow)}` : `Mark ${stageName(stageNow)} finished`}
       </Btn>
     ) : null
-  const assignButton = assignFirst ? <Btn onClick={flows.assignAll}>Assign all</Btn> : null
+  const assignButton = assignFirst && tab !== 'Assignment' ? <Btn onClick={flows.assignAll}>Assign all</Btn> : null
 
   return (
     <>
@@ -167,11 +167,15 @@ function OrderView({ base }: { base: Order }) {
       <PageHead
         parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
         title={o.id}
-        sub={`${o.prop ? `${o.prop} · ` : ''}${o.cl} · ${o.pr} · ${o.co ? `${countyName(o.co, o.st)}, ` : ''}${o.st}`}
-        actions={
-          <>
+        sub={
+          <span className="inline-flex flex-wrap items-center gap-2">
             <Status code={o.stt} />
             {orderState(o) === 'late' ? <Chip kind="d">{dueMeta(o.due).rel}</Chip> : null}
+            <span>{`${o.prop ? `${o.prop} · ` : ''}${o.cl} · ${o.pr} · ${o.co ? `${countyName(o.co, o.st)}, ` : ''}${o.st}`}</span>
+          </span>
+        }
+        actions={
+          <>
             <Btn variant="outline" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
               Open report
             </Btn>
@@ -219,6 +223,7 @@ function OrderView({ base }: { base: Order }) {
                 pricing={can('pricing')}
                 statusKeys={moves.keys}
                 statusWhy={moves.why}
+                mayMove={can('all')}
                 mayOpenCompany={mayOpenCompany}
                 navigate={navigate}
                 field={flows.field}
@@ -235,7 +240,6 @@ function OrderView({ base }: { base: Order }) {
                 locked={refusal(me, 'assign', 'Assigning work')}
                 navigate={navigate}
                 onAssignAll={flows.assignAll}
-                urgent={gaps > 0 && (orderState(o) === 'late' || orderState(o) === 'soon')}
                 onPick={flows.setStage}
               />
             ) : null}
@@ -312,7 +316,7 @@ export default function OrderDetail() {
   if (!mayOpenOrder(me, o)) {
     const at = o.done ? null : curStageOf(o)
     const holder = at && o.a[at] ? `${whoName(o.a[at])} (${stageName(at)})` : null
-    return <NotYourOrder who={me.n} orderId={o.id} holder={holder} onBack={() => navigate({ to: '/mywork' })} />
+    return <NotYourOrder who={me.n} orderId={o.id} holder={holder} stage={at ? stageName(at) : null} onBack={() => navigate({ to: '/mywork' })} />
   }
   return <OrderView base={base} />
 }

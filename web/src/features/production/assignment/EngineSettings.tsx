@@ -1,5 +1,5 @@
 import { Card, Label } from '@/shared/ui/Card'
-import { Field } from '@/shared/ui/Form'
+import { Field, ReadOnly } from '@/shared/ui/Form'
 import { Seg } from '@/shared/ui/Tabs'
 import { ENGINEOPTS } from '@/data/org'
 import type { EngineConfig } from '@/data/types'
@@ -25,6 +25,16 @@ export function EngineSettings({
         ).map(([k, label]) => {
           const opts = ENGINEOPTS[k]
           const cur = opts.find((o) => o[0] === engine[k]) ?? opts[0]
+          if (k === 'onChange')
+            return (
+              <Field key={k} as="text" label={label}>
+                <ReadOnly>{opts.find((o) => o[0] === 'rerun')?.[1] ?? 'Re-run today’s'}</ReadOnly>
+                <div className="tf-help">
+                  Fixed on this board: a rule change re-places today’s work. “{opts.find((o) => o[0] === 'new')?.[1]}” becomes a choice once
+                  placement runs on the server.
+                </div>
+              </Field>
+            )
           return (
             <Field key={k} as="group" id={`eg-${k}`} label={label}>
               <Seg<string>
@@ -33,13 +43,7 @@ export function EngineSettings({
                 onChange={(v) => onPick(k, v as EngineConfig[typeof k])}
                 options={opts.map((o) => [o[0], o[1]] as const)}
               />
-              {k === 'onChange' && engine.onChange === 'new' ? (
-                <div className="tf-help text-warning-strong">
-                  Saved, but not in force on this board: a rule change here re-places all of today’s work, as “Re-run today’s” does. This choice applies once placement runs on the server.
-                </div>
-              ) : (
-                <div className="tf-help">{cur?.[2]}</div>
-              )}
+              <div className="tf-help">{cur?.[2]}</div>
             </Field>
           )
         })}

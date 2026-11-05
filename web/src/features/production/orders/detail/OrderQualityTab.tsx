@@ -1,6 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner, Empty } from '@/shared/ui/Banner'
+import { Glyph } from '@/shared/ui/IntentIcon'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
@@ -55,9 +56,9 @@ export function OrderQualityTab({
   const ready = started.length > 0 && started.every((s) => ratingComplete(scoring[s]))
   return (
     <>
+      {worked.length ? (
       <Banner
         tone={rated ? 'success' : 'warning'}
-       
         title={
           rated
             ? 'Rated — all stages scored before delivery'
@@ -76,6 +77,7 @@ export function OrderQualityTab({
           <b>1 is the worst outcome, 5 the best.</b>
         </div>
       </Banner>
+      ) : null}
 
       <Card>
         <CardHead
@@ -132,7 +134,12 @@ export function OrderQualityTab({
           </List>
         ) : (
           <Empty
-            icon="◔"
+            icon={
+              <Glyph>
+                <circle cx="8" cy="5.5" r="2.5" />
+                <path d="M3 13.5c.8-2.5 2.7-3.8 5-3.8s4.2 1.3 5 3.8" />
+              </Glyph>
+            }
             action={
               <Btn variant="outline" size="sm" onClick={onGoToAssignment}>
                 Go to assignment

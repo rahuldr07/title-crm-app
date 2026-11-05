@@ -2,12 +2,10 @@ import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { focusSection } from '@/shared/ui/focus'
 import { TeamWishes, YourWish } from '@/shared/ui/Wishes'
-import { ScoreRing } from './ScoreRing'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
@@ -154,7 +152,7 @@ export default function MyWork() {
 
   const myDone = () =>
     openModal({
-      title: `Finished today — ${finished.length}`,
+      title: `Finished today: ${finished.length}`,
       body: <FinishedTodayDetail finished={finished} pct={wk.pct} />,
     })
 
@@ -346,19 +344,13 @@ export default function MyWork() {
           </div>
 
           <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 max-[559px]:contents min-[760px]:grid-cols-2 min-[1500px]:grid-cols-[minmax(0,1fr)]">
-            <Card padded className="grid place-items-center">
-              <Label>Quality score · {range.label}</Label>
-              <ScoreRing
-                band={band}
-                label={band ? `Quality score ${band.pct}%, ${band.label}` : 'No quality score to show'}
-              />
-            </Card>
             <YourQualityCard
               showScores={showScores}
               pending={qcLog.isPending}
               rated={rated}
               qavg={qavg}
               rangeLabel={range.label}
+              band={band}
               onAll={() =>
                 navigate({
                   to: '/staff/$personId',

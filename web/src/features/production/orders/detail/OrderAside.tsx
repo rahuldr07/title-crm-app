@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { STAGES } from '@/data/org'
+import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import type { Order } from '@/data/types'
 import { useStageName } from '@/domain/company/naming'
 import { feeLabel } from '@/domain/orders/orderFee'
@@ -69,7 +69,7 @@ export function OrderAside({ o, pricing, people }: { o: Order; pricing: boolean;
             <CardBody>Stage owners are not on the server yet.</CardBody>
           ) : (
             <List bare>
-              {STAGES.map((s) => (
+              {STAGES.filter((s) => ASSIGN_STAGES.includes(s) || o.a[s]).map((s) => (
                 <ListItem
                   key={s}
                   icon={<Avatar small name={o.a[s] ? whoName(o.a[s]) : null} />}

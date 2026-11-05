@@ -2,7 +2,6 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Meter, BarGrid } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
 import { HOLIDAYS } from '@/data/people'
@@ -59,9 +58,7 @@ export function LeaveCard({ me, server }: { me: Pick<Person, 'id'>; server: bool
           if (!b) return null
           return (
             <BarGrid key={t.k} cols="110px 1fr 70px" gap={10} padding="6px 0" fontSize="var(--text-sm)">
-              <span>
-                <Chip kind="n">{t.n}</Chip>
-              </span>
+              <span>{t.n}</span>
               <Meter value={b.left} max={Math.max(1, b.earned)} />
               <span className="font-mono tabular-nums text-right">
                 {b.left} of {b.earned}

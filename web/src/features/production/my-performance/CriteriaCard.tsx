@@ -25,7 +25,7 @@ export function CriteriaCard({
     <Card padded>
       <Label>What you’re doing well, and where marks come off</Label>
       <Note size="label" margin="0 0 6px">
-        Your average score for each, out of 5 · how many times marks came off for it.
+        The bar is how many times marks came off for each; the line under the name is its average out of 5.
       </Note>
       {axes.map((a) => (
         <BarRow
@@ -33,16 +33,16 @@ export function CriteriaCard({
           cols="118px 1fr 100px"
           gap={11}
           padding="7px 0"
-          label={a.name}
+          label={
+            <>
+              {a.name}
+              <span className="block text-xs font-normal">{a.avg === null ? 'not rated' : `averages ${a.avg.toFixed(2)}`}</span>
+            </>
+          }
           value={a.n}
           max={raised}
           tone={a.n ? 'warn' : 'ok'}
-          right={
-            <>
-              {a.avg === null ? <span className="text-muted-foreground">—</span> : a.avg.toFixed(2)}
-              {a.n ? <span className="text-muted-foreground"> · {a.n}</span> : null}
-            </>
-          }
+          right={a.n ? `${a.n} time${a.n === 1 ? '' : 's'}` : 'never'}
         />
       ))}
       {strongest.length ? (

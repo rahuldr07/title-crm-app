@@ -1,5 +1,6 @@
 import { useSearch } from '@tanstack/react-router'
 import { Btn } from '@/shared/ui/Button'
+import { Chip } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { useGo } from '@/shared/hooks/useGo'
@@ -44,7 +45,12 @@ function Assignment() {
     <>
       <PageHead
         title="Assignment"
-        sub={`${exc.length} need a person`}
+        sub={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <Chip kind="v">Placing as orders arrive</Chip>
+            {`${exc.length} need a person`}
+          </span>
+        }
         actions={
           <Btn
             variant="outline"

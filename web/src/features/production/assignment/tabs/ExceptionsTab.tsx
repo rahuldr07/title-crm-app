@@ -131,17 +131,16 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
           </Btn>
         }
       >
-        Out of {total} across {orders.length} orders. Everything else went out automatically as it arrived — these are
+        Out of {total} across {orders.length} orders. Everything else went out automatically as it arrived; these are
         the only ones waiting on a person.
-        <div className="mt-1 text-13">
-          {stageName('Doc Req')} is not assigned here — it is an exception branch, given out only when an order enters
-          it.
-        </div>
       </Banner>
+      <Note top={8} bottom={12}>
+        {stageName('Doc Req')} is not assigned here: it is an exception branch, given out only when an order enters it.
+      </Note>
 
       {deptOut.length ? (
         <Banner
-          tone="danger"
+          tone="warning"
           title={`${deptOut.map(stageName).join(' and ')} has nobody available today`}
           action={
             mayOpenCompany ? (
@@ -171,7 +170,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
         </Banner>
       ) : null}
 
-      <SectionHead>Grouped by why — fixing the cause clears the whole group</SectionHead>
+      <SectionHead>Grouped by why: fixing the cause clears the whole group</SectionHead>
 
       {Object.entries(byWhy).map(([why, list]) => {
         const [label, tone] = EXCLUSION[why as ExclusionReason]

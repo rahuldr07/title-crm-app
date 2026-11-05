@@ -29,7 +29,7 @@ export function MyHero({
     <Hero
       eyebrow={
         <>
-          Today — {fmtDate(now())}
+          Today, {fmtDate(now())}
           {!local ? null : mark ? (
             <>
               {' · In at '}

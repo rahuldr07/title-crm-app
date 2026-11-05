@@ -13,7 +13,7 @@ const HANDS = { Search: 'us', 'Search QC': 'kb', Typing: 'dk', 'Typing QC': 'md'
 
 const at = (stt: string, hands: Record<string, string> = HANDS) => {
   const o = must(ORDERS[0], 'a seed order')
-  expect(setAssignments(ADMIN, o.id, hands)).toBeNull()
+  expect(setAssignments(ADMIN, o.id, hands, { overTarget: true })).toBeNull()
   expect(setOrderField(ADMIN, o.id, 'stt', stt as never)).toBeNull()
   return o.id
 }

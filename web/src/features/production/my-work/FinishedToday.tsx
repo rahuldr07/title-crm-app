@@ -13,15 +13,18 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
   const list = useCappedList(finished, { cap: 8, keyOf: (i) => `${i.o.id}-${i.stage}` })
   return (
     <>
-      <SectionHead id="mwDone">Finished today — {done}</SectionHead>
-      <Card>
+      <SectionHead id="mwDone">Finished today: {done}</SectionHead>
+      <Card className="max-w-3xl">
         <List bare>
           {list.shown.map((i, idx) => (
             <ListItem
               key={`${i.o.id}-${i.stage}-${idx}`}
               icon={<span className="text-success-strong">✓</span>}
-              title={<span className="font-mono tabular-nums text-13">{i.o.id}</span>}
-              detail={`${stageName(i.stage)} · ${i.o.cl} · ${i.o.pr}`}
+              title={
+                <span className="text-13 font-normal">
+                  <span className="font-mono font-semibold tabular-nums">{i.o.id}</span> · {stageName(i.stage)} · {i.o.cl} · {i.o.pr}
+                </span>
+              }
               right={
                 <span className="font-mono tabular-nums text-13">
                   {fmtHour12(i.hr)} <Zone z="ET" />

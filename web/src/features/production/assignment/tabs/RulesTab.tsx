@@ -13,6 +13,8 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { placementOf } from '@/domain/orders/orders'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
+import { moveProblem } from '@/domain/assignment/rules'
+import { Switch } from '@/shared/ui/Controls'
 import { RULE_KIND, heldOnly, removeProblem, ruleEffectParts, ruleProblem, ruleThen, ruleWhen, toggleProblem, type RuleDraft } from '@/domain/assignment/ruleText'
 import type { Rule } from '@/data/types'
 import { ENGINEOPTS } from '@/data/org'
@@ -30,7 +32,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
   const { modal, openModal, closeModal, toast } = useUi()
   const [fault, refuse] = useRefusal()
   const ask = useConfirm()
-  const { rules, engine, setEngine, toggle, save, remove, dryRun } = useRules()
+  const { rules, engine, setEngine, toggle, save, remove, move, dryRun } = useRules()
   const { run } = board
 
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
@@ -179,12 +181,6 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                         <Chip>Locked</Chip>
                       </>
                     ) : null}
-                    {r.on ? null : (
-                      <>
-                        {' '}
-                        <Chip>Off</Chip>
-                      </>
-                    )}
                     {heldOnly(r) ? (
                       <>
                         {' '}
@@ -206,19 +202,18 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                   </>
                 }
                 right={
+                  <span className="inline-flex items-center gap-3">
+                  {toggleProblem(r) ? null : (
+                    <Switch label={`${r.n} ${r.on ? 'on' : 'off'}`} checked={r.on} onChange={() => refuse(toggle(r.id))} />
+                  )}
                   <RowActions
                     name={r.n}
                     actions={[
                       r.k === 'cover'
                         ? { label: 'Edit levels', onSelect: () => onTab('Levels') }
                         : { label: 'Edit', onSelect: () => startEdit(r) },
-                      {
-                        label: r.on ? 'Turn off' : 'Turn on',
-                        refused: toggleProblem(r),
-                        onSelect: () => {
-                          refuse(toggle(r.id))
-                        },
-                      },
+                      { label: 'Move up', refused: moveProblem(rules, r.id, -1), onSelect: () => refuse(move(r.id, -1)) },
+                      { label: 'Move down', refused: moveProblem(rules, r.id, 1), onSelect: () => refuse(move(r.id, 1)) },
                       {
                         label: 'Remove',
                         danger: true,
@@ -239,6 +234,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                       },
                     ]}
                   />
+                  </span>
                 }
               />
             )

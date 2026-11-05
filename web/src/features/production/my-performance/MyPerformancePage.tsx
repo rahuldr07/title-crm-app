@@ -27,7 +27,7 @@ import { OneOffs } from './OneOffs'
 import { CriteriaCard } from './CriteriaCard'
 import { TimingCard } from './TimingCard'
 import { DepartmentFaults } from './DepartmentFaults'
-import { weekPoints, weeklyAverages } from './weekly'
+import { lostPoints, weeklyAverages } from './weekly'
 import { scoreSpread } from './performance'
 import { Note } from '@/shared/ui/Layout'
 import { LineChart } from '@/shared/ui/Chart'
@@ -162,7 +162,7 @@ function MyPerformance() {
               {today.done} of {me.cap}
             </span>
           }
-          detail={`stages finished today against a ${me.cap} daily target · ${today.onDesk ? `${today.onDesk} still in your queue` : 'queue clear'}`}
+          detail={today.onDesk ? `finished · ${today.onDesk} still in your queue` : 'finished · queue clear'}
           hint="Your queue"
           onClick={() => navigate({ to: '/mywork' })}
         />
@@ -221,7 +221,7 @@ function MyPerformance() {
           onClick={() => showChecks('clean')}
         />
         <Kpi
-          title="Keeps happening"
+          title="Repeats"
           icon="repeat"
           value={
             qcLog.isPending ? (
@@ -244,7 +244,7 @@ function MyPerformance() {
           onClick={showHabits}
         />
         <Kpi
-          title="Finished in time"
+          title="On time"
           icon="clock"
           value={history.isPending ? <SkeletonValue /> : t ? `${t.onBudget}%` : '—'}
           tone={t && t.vsPeers < -5 ? 'warn' : undefined}
@@ -263,7 +263,7 @@ function MyPerformance() {
       </Kpis>
 
       <Card padded top={16}>
-        <Label>Your score, week by week</Label>
+        <Label>Marks lost, week by week</Label>
         {qcLog.isPending ? (
           <Loading>
             <Skeleton className="h-[178px] rounded-sm" />
@@ -274,15 +274,15 @@ function MyPerformance() {
         ) : chartedWeeks > 1 ? (
           <>
             <LineChart
-              label="Your average quality score by week"
-              points={weekPoints(weeks)}
-              max={5}
+              label="Marks you lost in checks, by week"
+              points={lostPoints(weeks)}
+              max={Math.max(4, ...weeks.map((w) => w.lost))}
               xLabel="Week ending"
-              yLabel="Average score"
+              yLabel="Marks lost"
             />
             <Note top={6}>
-              Weekly average against the full 0–5 scale, so a flat line near the top means the
-              scale is not finding much to disagree about — not that nothing happened.
+              Every mark under 5 on accuracy, completeness or format, added up for the week. Lower is better; a week with no
+              checks is left out.
             </Note>
           </>
         ) : (

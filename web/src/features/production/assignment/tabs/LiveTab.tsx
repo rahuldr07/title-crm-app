@@ -154,15 +154,7 @@ export function LiveTab({
     <>
       <Banner
         tone="info"
-        title={`Assigning as orders arrive — ${orders.length} so far today`}
-        action={
-          <>
-            <Chip kind="v">Running</Chip>
-            <Btn variant="outline" size="sm" onClick={() => onTab('Rules')}>
-              Rules
-            </Btn>
-          </>
-        }
+        title={`Assigning as orders arrive: ${orders.length} so far today`}
       >
         {pace}Each one is placed across all {ASSIGN_STAGES.length} stages the moment it lands, so nothing waits for a
         person to start a batch.
@@ -211,7 +203,7 @@ export function LiveTab({
         />
       </Kpis>
 
-      <SectionHead id={ARRIVALS}>Arrivals by hour, {TZ} — click to filter</SectionHead>
+      <SectionHead id={ARRIVALS}>Arrivals by hour, {TZ}: choose an hour to filter</SectionHead>
       <Card padded>
         <div className="flex h-44 items-stretch gap-1.5 overflow-x-auto">
           {run.hourly.map((h) => {
@@ -232,7 +224,7 @@ export function LiveTab({
                     style={{ height: `${(h.n / peak) * 100}%` }}
                   />
                 </span>
-                <span className="font-mono tabular-nums text-xs">{h.hr}:00</span>
+                <span className="font-mono tabular-nums text-xs whitespace-nowrap">{fmtHour12(h.hr).replace(':00', '')}</span>
               </Press>
             )
           })}
@@ -240,8 +232,7 @@ export function LiveTab({
       </Card>
 
       <SectionHead>
-        {hour ? `Orders that arrived at ${hour12(hour)}` : 'Most recent orders'} — click one to see why it went where it
-        did
+        {hour ? `Orders that arrived at ${hour12(hour)}` : 'Most recent orders'}: open one to see why it went where it did
       </SectionHead>
       <DataTable
         numbered

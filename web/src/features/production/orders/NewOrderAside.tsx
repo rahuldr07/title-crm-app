@@ -26,7 +26,7 @@ const toneOf = (state: string): string => (state === 'none' || state === 'unchec
 
 function AsideLabel({ children }: { children: string }) {
   return (
-    <div className="tf-eyebrow mb-2 mt-5">{children}</div>
+    <div className="tf-heading mb-2 mt-5">{children}</div>
   )
 }
 
@@ -71,7 +71,6 @@ export function NewOrderAside({
 }: Props) {
   const { linkTypes } = useCoverage()
   const stageName = useStageName()
-  const unplaced = ASSIGN_STAGES.filter((s) => preview[s]?.err).length
   const shownDue = live ? live.dueEt : due.at
   const openPerson = (id: string) => navigate({ to: '/staff/$personId', params: { personId: id } })
   return (
@@ -196,24 +195,26 @@ export function NewOrderAside({
         )}
 
         <AsideLabel>Who would pick it up</AsideLabel>
-        {server ? (
+        {!f.county ? (
+          <Note size="label" top={7}>
+            Pick a county to see who would pick each stage up.
+          </Note>
+        ) : server ? (
           live ? (
             <>
-              {live.who.map((w) => (
-                <Inline key={w.stage} gap={8} className="py-1 px-0 text-13">
-                  <span className="tf-muted w-20.5 flex-none">{w.stage}</span>
-                  {w.name ? <span>{w.name}</span> : <span className="text-destructive-strong">— {w.why ?? 'nobody can take it'}</span>}
-                </Inline>
-              ))}
-              {live.unplaced ? (
-                <p className="text-warning-strong text-13 mt-2">
-                  {live.unplaced} stage{live.unplaced === 1 ? '' : 's'} would land in the exception queue.
-                </p>
-              ) : (
-                <Note size="label" top={7}>
-                  Applying today’s rules and current load. The server places them when you create the order.
-                </Note>
+              {live.who.map((w) =>
+                w.name ? (
+                  <Inline key={w.stage} gap={8} className="py-1 px-0 text-13">
+                    <span className="w-20.5 flex-none">{w.stage}</span>
+                    <span>{w.name}</span>
+                  </Inline>
+                ) : null,
               )}
+              <Waiting
+                rows={live.who.filter((w) => !w.name).map((w) => [w.stage, w.why ?? 'nobody can take it'])}
+                onCapacity={() => navigate({ to: '/assign', search: { tab: 'Capacity' } })}
+                note="Applying today’s rules and current load. The server places them when you create the order."
+              />
             </>
           ) : (
             <Note size="label" top={7}>
@@ -223,33 +224,20 @@ export function NewOrderAside({
         ) : (
           <>
             {ASSIGN_STAGES.map((s) => {
-              const a = preview[s]
-              const who = a?.who
-              return (
+              const who = preview[s]?.who
+              return who ? (
                 <Inline key={s} gap={8} className="py-1 px-0 text-13">
-                  <span className="tf-muted w-20.5 flex-none">
-                    {stageName(s)}
-                  </span>
-                  {who ? (
-                    <>
-                      <Avatar small name={whoName(who)} title="Open profile" onClick={() => openPerson(who)} />
-                      <LinkButton onClick={() => openPerson(who)}>{whoName(who)}</LinkButton>
-                    </>
-                  ) : (
-                    <span className="text-destructive-strong">— {a?.err}</span>
-                  )}
+                  <span className="w-20.5 flex-none">{stageName(s)}</span>
+                  <Avatar small name={whoName(who)} title="Open profile" onClick={() => openPerson(who)} />
+                  <LinkButton onClick={() => openPerson(who)}>{whoName(who)}</LinkButton>
                 </Inline>
-              )
+              ) : null
             })}
-            {unplaced ? (
-              <p className="text-warning-strong text-13 mt-2">
-                {unplaced} stage{unplaced === 1 ? '' : 's'} would land in the exception queue.
-              </p>
-            ) : (
-              <Note size="label" top={7}>
-                Applying today’s rules and current load. It commits when you create the order.
-              </Note>
-            )}
+            <Waiting
+              rows={ASSIGN_STAGES.filter((s) => !preview[s]?.who).map((s) => [stageName(s), preview[s]?.err ?? 'nobody can take it'])}
+              onCapacity={() => navigate({ to: '/assign', search: { tab: 'Capacity' } })}
+              note="Applying today’s rules and current load. It commits when you create the order."
+            />
           </>
         )}
 
@@ -307,5 +295,24 @@ export function NewOrderAside({
         </Btn>
       </Card>
     </aside>
+  )
+}
+
+function Waiting({ rows, onCapacity, note }: { rows: [string, string][]; onCapacity: () => void; note: string }) {
+  if (!rows.length) return <Note size="label" top={7}>{note}</Note>
+  const why = new Map<string, string[]>()
+  for (const [stage, reason] of rows) why.set(reason, [...(why.get(reason) ?? []), stage])
+  return (
+    <>
+      {[...why].map(([reason, stages]) => (
+        <p key={reason} className="m-0 mt-1.5 text-13">
+          Nobody free in {stages.join(', ')}: {reason === 'everyone at their target' ? 'everyone is at their daily target' : reason}.
+        </p>
+      ))}
+      <p className="m-0 mt-2 text-13 text-warning-strong">
+        {rows.length} stage{rows.length === 1 ? '' : 's'} would wait in Exceptions.{' '}
+        <LinkButton onClick={onCapacity}>Capacity →</LinkButton>
+      </p>
+    </>
   )
 }

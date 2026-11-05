@@ -60,7 +60,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
   return (
     <section ref={queue}>
       <SectionHead id="mwQueue">
-        {open.length ? `Your queue — ${open.length} to do` : 'Your queue is clear'}
+        {open.length ? `Your queue: ${open.length} to do` : 'Your queue is clear'}
       </SectionHead>
       <DataTable
         noun="stages"

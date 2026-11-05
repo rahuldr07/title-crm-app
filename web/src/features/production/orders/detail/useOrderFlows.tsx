@@ -7,14 +7,14 @@ import { ASSIGN_STAGES } from '@/data/org'
 import type { Assignments, OrderStatus } from '@/data/types'
 import { statusRefusal } from '@/domain/orders/statusMoves'
 import { assignedToast } from '@/domain/orders/assignToast'
-import { addCost, addNote, finishStage, setAssignee, setAssignments, setOrderField, targetBreach, undoAssignment } from '@/domain/orders/orderWrites'
+import { addCost, addNote, finishStage, setAssignee, setAssignments, setOrderField, targetBreach, targetBreaches, undoAssignment } from '@/domain/orders/orderWrites'
 import { markRated, ratedForSending } from '@/domain/orders/ratings'
 import { type EditedOrder, type OrderEdits, type StageRating, type workingOn } from '@/domain/orders/orders'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { whoName } from '@/domain/people/roster'
 import { money, r2 } from '@/shared/lib/format'
 import { Refusal } from '@/shared/lib/refusal'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useUi } from '@/shared/ui/UiProvider'
 import { AssignAllPreview, SelfReviewNote } from './AssignAllPreview'
@@ -30,11 +30,12 @@ interface Flow {
   w: Working
   refuse: (refused: string | null) => boolean
   onDefectLogged: () => void
+  onAssignTab: () => void
 }
 
-export function useOrderFlows({ o, w, refuse, onDefectLogged }: Flow) {
+export function useOrderFlows({ o, w, refuse, onDefectLogged, onAssignTab }: Flow) {
   const { me, can } = useSession()
-  const { toast, openModal, closeModal } = useUi()
+  const { toast, openModal, closeModal, closeAll } = useUi()
   const ask = useConfirm()
   const { rules } = useRules()
   const statuses = useStatuses()
@@ -94,15 +95,21 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged }: Flow) {
     const p = planAssignAll(o, assign, rules)
     if (!p.open.length) return toast({ title: 'Every stage already has an owner', rec: o.id, tone: 'info' })
     const n = p.preview.filter((x) => x.person).length
+    const over = targetBreaches(o.id, p.taken)
     ask({
-      intent: 'check',
-      title: 'Assign the remaining stages',
-      body: <AssignAllPreview orderId={o.id} plan={p} />,
-      confirm: 'Assign these',
-      cancel: 'Cancel',
+      intent: over.length ? 'override' : 'check',
+      title: over.length ? 'Assign the remaining stages, past the daily target' : 'Assign the remaining stages',
+      body: <AssignAllPreview orderId={o.id} plan={p} over={over} />,
+      ...(over.length
+        ? {
+            reason: { label: 'Why these people go past their daily target', placeholder: 'For example: the order is due today and nobody else covers this county' },
+          }
+        : {}),
+      confirm: over.length ? 'Assign past the target' : 'Assign these',
+      cancel: over.length ? 'Assign by hand instead' : 'Cancel',
       blocked: n ? undefined : 'Nobody is eligible for any of these stages, so there is nothing to assign.',
-      onConfirm: () => {
-        const refused = setAssignments(me, o.id, p.taken)
+      onConfirm: (why) => {
+        const refused = setAssignments(me, o.id, p.taken, over.length ? { overTarget: true, ...(why ? { reason: why } : {}) } : {})
         if (refused) throw new Refusal(refused)
         toast({ title: `${n} stage${n === 1 ? '' : 's'} assigned`, rec: o.id })
       },
@@ -155,10 +162,29 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged }: Flow) {
     ask({
       intent: 'check',
       title: `Finish ${stageName(stageNow)} on ${o.id}?`,
-      body: next
-        ? `The order moves on to ${stageName(next)}.`
-        : 'This is the last stage, so the order is sent to the client.',
-      facts: [['Hands to', next ? `${stageName(next)} — ${owner ? whoName(owner) : 'nobody yet'}` : 'The client (Sent)']],
+      body: !next ? (
+        'This is the last stage, so the order is sent to the client.'
+      ) : owner ? (
+        `The order moves on to ${stageName(next)}.`
+      ) : (
+        <>
+          The order moves on to {stageName(next)}, which nobody holds yet, so it will wait in Exceptions until someone is assigned.
+          {can('assign') ? (
+            <>
+              {' '}
+              <LinkButton
+                onClick={() => {
+                  closeAll()
+                  onAssignTab()
+                }}
+              >
+                Assign {stageName(next)} first
+              </LinkButton>
+            </>
+          ) : null}
+        </>
+      ),
+      facts: [['Hands to', next ? `${stageName(next)}: ${owner ? whoName(owner) : 'nobody yet'}` : 'The client (Sent)']],
       confirm: `Finish ${stageName(stageNow)}`,
       cancel: 'Not yet',
       onConfirm: () => {

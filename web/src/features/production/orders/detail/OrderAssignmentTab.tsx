@@ -19,10 +19,9 @@ interface Props {
   navigate: Go
   onAssignAll: () => void
   onPick: (stage: string, value: string) => void
-  urgent: boolean
 }
 
-export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssignAll, onPick, urgent }: Props) {
+export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssignAll, onPick }: Props) {
   const stageName = useStageName()
   const open = ASSIGN_STAGES.filter((s) => !assign[s]).length
   const filtered = Object.entries(PAIRS).some(([qc, worked]) => !!assign[worked] && !assign[qc])
@@ -32,13 +31,14 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
         <CardHead
           title={open ? `Who owns each stage · ${open} unassigned` : 'Who owns each stage'}
           actions={
-            <Btn variant={urgent && !locked ? 'primary' : 'outline'} size="sm" {...blockedBy(locked, !open && 'Every stage already has an owner.')} onClick={onAssignAll}>
+            <Btn variant={open && !locked ? 'primary' : 'outline'} size="sm" {...blockedBy(locked, !open && 'Every stage already has an owner.')} onClick={onAssignAll}>
               Assign all
             </Btn>
           }
         />
         <List bare>
           {STAGES.map((s) => {
+            const branch = !ASSIGN_STAGES.includes(s)
             const a = assign[s]
             const person = a ? findPerson(everyone, a) : undefined
             const clash = !!person?.conflict && (s === 'Typing' || s === 'Typing QC')
@@ -58,6 +58,8 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                   <>
                     {a ? (
                       <LinkButton onClick={() => navigate({ to: '/staff/$personId', params: { personId: a } })}>{whoName(a)}</LinkButton>
+                    ) : branch ? (
+                      'Exception branch, given out when the order needs it'
                     ) : (
                       'Unassigned'
                     )}

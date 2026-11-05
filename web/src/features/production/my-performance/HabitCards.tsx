@@ -22,7 +22,7 @@ export function HabitCards({
   return habits.length ? (
     <>
       <SectionHead id="mfHabits">
-        What to improve — {habits.length} thing{habits.length === 1 ? '' : 's'} that came
+        What to improve: {habits.length} thing{habits.length === 1 ? '' : 's'} that came
         up more than once
       </SectionHead>
       {habits.map(([reason, n]) => {

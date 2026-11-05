@@ -6,7 +6,7 @@ export const levelsNoticeTitle = (held: number, gaps: number, moved: number): st
   [
     held ? `${held} order${held === 1 ? '' : 's'} held today` : '',
     gaps ? `${gaps} gap${gaps === 1 ? '' : 's'} nobody covers` : '',
-    moved ? `${moved} moved when levels were introduced` : '',
+    moved ? `${moved} ${moved === 1 ? 'person’s' : 'people’s'} coverage changed when levels were added` : '',
   ]
     .filter(Boolean)
     .join(' · ')

@@ -10,9 +10,9 @@ import { Chip } from '@/shared/ui/Chip'
 import { AVAIL } from '@/data/people'
 import { availOn } from '@/domain/leave/leave'
 import { now } from '@/shared/lib/clock'
-import { fmtHour, labelOf, TZ } from '@/shared/lib/format'
+import { fmtHour, fmtHour12, labelOf, TZ } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
-import { CAPACITY_AMBER, CAPACITY_RED, capacityTone } from '@/domain/orders/metrics'
+import { CAPACITY_AMBER, CAPACITY_RED, capacityTone, loadTone } from '@/domain/orders/metrics'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
 import { loadOf, useDayLoads } from '@/domain/orders/dayLoad'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -34,6 +34,10 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
   const available = rostered.filter((s) => availOf(s) === 'ok')
   const totalCap = available.reduce((a, s) => a + s.cap, 0)
 
+  const room = (s: Person) => s.cap - loadOf(loads, s.id)
+  const groups = [...new Set(rostered.map((s) => s.dep[0] ?? ''))].map(
+    (dep): [string, Person[]] => [dep, rostered.filter((s) => (s.dep[0] ?? '') === dep).sort((a, b) => room(a) - room(b))],
+  )
   const atTarget = available.filter((s) => loadOf(loads, s.id) >= s.cap)
   const stagesAffected = [...new Set(atTarget.flatMap((s) => s.dep))]
 
@@ -71,62 +75,68 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                     height: `${Math.min(100, pct)}%`,
                   }}
                 />
-                <span className="font-mono tabular-nums tf-muted text-2xs text-center">
-                  {h.hr}
+                <span className="font-mono tabular-nums text-xs text-center whitespace-nowrap">
+                  {fmtHour12(h.hr).replace(':00', '')}
                 </span>
               </div>
             )
           })}
         </Inline>
         <Note top={12}>
-          Total capacity consumed as the day fills. Green under {CAPACITY_AMBER}%, amber to{' '}
-          {CAPACITY_RED}%, red above —
-          the point at which the next arrival is likely to become an exception.
+          Total capacity consumed as the day fills. Amber from {CAPACITY_AMBER}%, red only past {CAPACITY_RED}%, the point at which
+          the next arrival becomes an exception. People below follow the same rule against their own target.
         </Note>
       </Card>
 
       <Card padded top={18}>
-        <Label>Per person — today’s load (carried in + placed today) against target</Label>
-        {[...rostered].sort((a, b) => a.cap - loadOf(loads, a.id) - (b.cap - loadOf(loads, b.id))).map((s) => {
-          const added = plan.filter((p) => p.who === s.id).length
-          const total = loadOf(loads, s.id)
-          const before = total - added
-          const at = total >= s.cap
-          return (
-            <BarRow
-              key={s.id}
-              cols="150px 1fr 120px"
-              padding="7px 0"
-              labelClass=""
-              label={
-                <>
-                  {s.n}
-                  {availOf(s) !== 'ok' ? (
+        <Label>Per person: today’s load (carried in + placed today) against target</Label>
+        {groups.map(([dep, people]) => (
+          <div key={dep} className="mt-3">
+            <h3 className="m-0 mb-1 text-13 font-semibold">
+              {stageName(dep)} · {people.length} {people.length === 1 ? 'person' : 'people'}
+            </h3>
+            {people.map((s) => {
+              const added = plan.filter((p) => p.who === s.id).length
+              const total = loadOf(loads, s.id)
+              const before = total - added
+              const tone = loadTone(total, s.cap)
+              return (
+                <BarRow
+                  key={s.id}
+                  cols="150px 1fr 120px"
+                  padding="7px 0"
+                  labelClass=""
+                  label={
                     <>
-                      {' '}
-                      <Chip kind={labelOf(AVAIL, availOf(s))[1]}>{labelOf(AVAIL, availOf(s))[0]}</Chip>
+                      {s.n}
+                      {availOf(s) !== 'ok' ? (
+                        <>
+                          {' '}
+                          <Chip kind={labelOf(AVAIL, availOf(s))[1]}>{labelOf(AVAIL, availOf(s))[0]}</Chip>
+                        </>
+                      ) : null}
                     </>
-                  ) : null}
-                </>
-              }
-              value={total}
-              max={s.cap}
-              tone={at ? 'bad' : undefined}
-              split={{ carried: before, added }}
-              title={`${before} already open, ${added} added, target ${s.cap}`}
-              rightClass={`font-mono tabular-nums text-13 ${at ? 'text-destructive-strong' : 'tf-muted'}`}
-              right={
-                <>
-                  {total} / {s.cap}
-                  {added ? <span className="text-success-strong"> +{added}</span> : null}
-                </>
-              }
-            />
-          )
-        })}
+                  }
+                  value={total}
+                  max={s.cap}
+                  tone={tone}
+                  split={{ carried: before, added }}
+                  title={`${before} already open, ${added} added, target ${s.cap}`}
+                  rightClass={`font-mono tabular-nums text-13 ${tone === 'bad' ? 'text-destructive-strong' : tone === 'warn' ? 'text-warning-strong' : ''}`}
+                  right={
+                    <>
+                      {total} / {s.cap}
+                      {added ? <span> +{added}</span> : null}
+                    </>
+                  }
+                />
+              )
+            })}
+          </div>
+        ))}
         <Note size="label" top={10}>
-          Most loaded first. The first segment is the work they carried in and the second, “+N”, is what today’s
-          automatic placement added to them. Both turn red at target.
+          Grouped by department, least room left first. The first segment is the work they carried in and the second, “+N”, is what
+          today’s automatic placement added. Amber from 90% of the target, red only past it.
         </Note>
       </Card>
 
@@ -164,7 +174,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                 { v: s.dep.map(stageName).join(', ') },
                 { v: s.cap, mono: true },
                 { v: total, mono: true },
-                { v: Math.max(0, s.cap - total), mono: true, ...(total >= s.cap ? { tone: 'bad' as const } : {}) },
+                { v: Math.max(0, s.cap - total), mono: true, sort: s.cap - total, ...(loadTone(total, s.cap) ? { tone: loadTone(total, s.cap) } : {}) },
                 { v: status, chip: kind },
               ],
             }

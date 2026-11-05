@@ -2,7 +2,8 @@ import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import { Loading, Skeleton, SkeletonLines, SkeletonText } from '@/shared/ui/Skeleton'
-import { ScoreGauge } from './ScoreGauge'
+import type { ScoreBand } from '@/domain/quality/quality'
+import { Chip } from '@/shared/ui/Chip'
 import type { QcEntry } from '@/data/quality'
 import { fmtDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -13,8 +14,10 @@ export function YourQualityCard({
   rated,
   qavg,
   rangeLabel,
+  band,
   onAll,
 }: {
+  band: ScoreBand | null
   showScores: boolean
   pending: boolean
   rated: QcEntry[]
@@ -24,7 +27,7 @@ export function YourQualityCard({
 }) {
   return (
     <Card padded>
-      <Label>Your quality</Label>
+      <Label>Quality, {rangeLabel.toLowerCase()}</Label>
       {!showScores ? (
         <>
           <Note margin={0}>
@@ -38,19 +41,24 @@ export function YourQualityCard({
       ) : pending ? (
         <Loading>
           <Inline gap={12} className="mt-2 mb-2.5 mx-0">
-            <Skeleton className="h-[84px] w-[120px] rounded-t-full" />
+            <Skeleton className="h-9 w-30" />
             <SkeletonText className="w-40" />
           </Inline>
           <SkeletonLines lines={8} className="h-[298px]" />
         </Loading>
       ) : rated.length && qavg !== null ? (
         <>
-          <Inline gap={12} className="mt-2 mb-2.5 mx-0">
-            <ScoreGauge value={qavg} />
-            <span className="text-muted-foreground">
-              from {rated.length} checks · {rangeLabel}
-            </span>
-          </Inline>
+          <div className="mt-1 mb-3">
+            <div className="font-mono text-3xl font-semibold tabular-nums">
+              {qavg.toFixed(2)} <span className="text-base font-medium">of 5</span>
+            </div>
+            <Inline gap={8} className="mt-1 text-13">
+              {band ? <Chip kind={band.chip}>{band.label}</Chip> : null}
+              <span>
+                {band ? `${band.pct}% · ` : ''}from {rated.length} check{rated.length === 1 ? '' : 's'}
+              </span>
+            </Inline>
+          </div>
           {rated.filter((x) => x.note).length ? (
             <List bare>
               {rated

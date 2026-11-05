@@ -1,25 +1,21 @@
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import type { ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Note } from '@/shared/ui/Layout'
 import { Chip } from '@/shared/ui/Chip'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
-import { KeyValues } from '@/shared/ui/DetailList'
+import { Btn, LinkButton } from '@/shared/ui/Button'
+import { CommitmentPreview } from './CommitmentPreview'
 import { List, ListItem } from '@/shared/ui/List'
 import { useGo } from '@/shared/hooks/useGo'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
 import { orderLabel, ordersFor, partiesOf, useOrders, workingOn } from '@/domain/orders/orders'
 import { FINDINGS_WORK, setOrderField, stageWorkRefusal } from '@/domain/orders/orderWrites'
-import { countyName } from '@/domain/counties/counties'
 import { useProducts } from '@/domain/clients/clientBook'
-import { feeLabel } from '@/domain/orders/orderFee'
-import { fmtDT } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { Zone } from '@/shared/ui/Zone'
 
 const NOT_ON_SERVER = 'This order is on the server, which does not hold vesting or the legal description yet, so they are not captured here.'
 
@@ -50,6 +46,7 @@ export default function CommitmentReport() {
   const product = prod ? `${prod.id} — ${prod.n}` : o.pr
   const onServer = !!o.srv
   const { vesting, legal } = partiesOf(o, workingOn(o.id))
+  const captured = [vesting, legal].filter((v) => v.trim()).length
   const locked = onServer ? NOT_ON_SERVER : stageWorkRefusal(me, o.id, FINDINGS_WORK)
 
   const docs = [
@@ -63,7 +60,7 @@ export default function CommitmentReport() {
 
   return (
     <>
-      <PageHead title="Commitment report" />
+      <PageHead title="Commitment report" actions={tab === 'Preview' ? <Btn variant="outline" onClick={() => window.print()}>Print or save as PDF</Btn> : undefined} />
 
       <Fault text={fault} />
       <Fault
@@ -98,7 +95,7 @@ export default function CommitmentReport() {
                   disabled={!!locked}
                   field
                   id="rg-vest"
-                  placeholder="not captured — who holds title"
+                  placeholder="Who holds title"
                   value={vesting}
                   onChange={(e) => refuse(setOrderField(me, o.id, 'vs', e.target.value))}
                 />
@@ -108,38 +105,25 @@ export default function CommitmentReport() {
                   disabled={!!locked}
                   field
                   id="rg-legal"
-                  placeholder="not captured — lot, block, plan and recording reference"
+                  placeholder="Lot, block, plan and recording reference"
                   value={legal}
                   onChange={(e) => refuse(setOrderField(me, o.id, 'ld', e.target.value))}
                 />
               </Field>
             </Fields>
+            <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-3 text-13">
+              <span>
+                <b>{captured} of 2</b> captured: vesting {vesting ? 'done' : 'to do'}, legal description {legal ? 'done' : 'to do'}. Saved as you type.
+              </span>
+              <LinkButton className="ml-auto" onClick={() => setView({ tab: 'Preview' })}>
+                Preview →
+              </LinkButton>
+            </div>
             </CardBody>
           </Card>
         ) : null}
 
-        {tab === 'Preview' ? (
-          <Card padded>
-            <CardHead title={`${o.pr} — ${o.id}`} actions={<Chip kind="b">{o.cl}</Chip>} />
-            <div className="mt-4">
-              <KeyValues
-                rows={[
-                  ['Order number', <span className="font-mono tabular-nums">{o.id}</span>],
-                  ['Client', o.cl],
-                  ['Product', product],
-                  ['Property', o.prop],
-                  ['County', o.co.trim() ? `${countyName(o.co.trim(), o.st)}, ${o.st}` : o.st],
-                  ['Received', <span className="font-mono tabular-nums">{fmtDT(o.recv)} <Zone z="ET" /></span>],
-                  ['Due', <span className="font-mono tabular-nums">{fmtDT(o.due)} <Zone z="ET" /></span>],
-                  ...(can('pricing') ? [['Fee', <span className="font-mono tabular-nums">{feeLabel(o)}</span>] as [string, ReactNode]] : []),
-                  ['Vesting', vesting || '—'],
-                  ['Legal description', legal || '—'],
-                ]}
-              />
-            </div>
-
-          </Card>
-        ) : null}
+        {tab === 'Preview' ? <CommitmentPreview o={o} product={product} vesting={vesting} legal={legal} pricing={can('pricing')} /> : null}
 
         {tab === 'Documents' ? (
           <Card>

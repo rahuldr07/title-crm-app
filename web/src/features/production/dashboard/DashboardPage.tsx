@@ -8,7 +8,7 @@ import { List, ListItem } from '@/shared/ui/List'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useUi } from '@/shared/ui/UiProvider'
 import { openExceptions, useOrders } from '@/domain/orders/orders'
-import { STAGES } from '@/data/org'
+import { ASSIGN_STAGES } from '@/data/org'
 import { fmtDate, fmtTime, iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { atRiskCount, openCount, pastDue } from '@/domain/orders/orderCounts'
@@ -181,6 +181,7 @@ function Dashboard() {
         }
       />
 
+      <div className="flex flex-col">
       <Kpis>
         <Kpi
           title="Past due"
@@ -208,16 +209,16 @@ function Dashboard() {
           title="Open orders"
           icon="list"
           value={open}
-          detail={earlier ? `${open - earlier} from today, ${earlier} from earlier days` : `across ${STAGES.length} stages`}
+          detail={earlier ? `${open - earlier} from today, ${earlier} from earlier days` : `across ${ASSIGN_STAGES.length} stages`}
           hint="Show everything still moving"
           pressed={board === 'open'}
           onClick={() => pick('open')}
         />
         <Kpi
-          title="Unassigned stages"
+          title="Unassigned"
           icon="swap"
           value={unassigned}
-          detail="waiting on a person"
+          detail="stages waiting on a person"
           hint="Open Assignment › Exceptions"
           onClick={() => navigate({ to: '/assign', search: { tab: 'Exceptions' } })}
         />
@@ -233,14 +234,17 @@ function Dashboard() {
         />
       </Kpis>
 
-      <DashboardBoard
-        orders={orders}
-        board={board}
-        counts={counts}
-        chosen={chosen}
-        onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
-        onClear={() => setChosen([])}
-      />
+      <div className="max-[639px]:-order-1 max-[639px]:mb-4">
+        <DashboardBoard
+          orders={orders}
+          board={board}
+          counts={counts}
+          chosen={chosen}
+          onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
+          onClear={() => setChosen([])}
+        />
+      </div>
+      </div>
 
       <div className="mt-6" />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-2">

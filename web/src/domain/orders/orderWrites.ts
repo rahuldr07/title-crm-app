@@ -197,18 +197,52 @@ export function undoAssignment(
   return setAssignee(actor, id, stage, before, { overTarget: true })
 }
 
-export function setAssignments(actor: OrderActor, id: string, next: Assignments): string | null {
+export interface Breach {
+  stage: string
+  personId: string
+  load: number
+  cap: number
+}
+
+export function targetBreaches(id: string, next: Assignments): Breach[] {
+  if (!targetRuleOn()) return []
+  const base = orderById(id)
+  const held = base ? orderAsEdited(base).a : {}
+  const extra: Record<string, number> = {}
+  const out: Breach[] = []
+  for (const [stage, personId] of Object.entries(next)) {
+    const person = personId && held[stage] !== personId ? personById(personId) : null
+    if (!person) continue
+    const load = dayLoadOf(person).load + (extra[person.id] ?? 0)
+    if (load >= person.cap) out.push({ stage, personId: person.id, load, cap: person.cap })
+    extra[person.id] = (extra[person.id] ?? 0) + 1
+  }
+  return out
+}
+
+const breachText = (id: string, breaches: readonly Breach[]): string =>
+  `${breaches.map((b) => `${whoName(b.personId)} is at ${b.load} of a ${b.cap} target today`).join(', ')}, so this plan puts ${breaches.length === 1 ? 'them' : 'them all'} over it on ${id}. Confirm with a reason to go past the target, or assign those stages by hand to someone with room.`
+
+export function setAssignments(
+  actor: OrderActor,
+  id: string,
+  next: Assignments,
+  { overTarget = false, reason }: { overTarget?: boolean; reason?: string } = {},
+): string | null {
   const refused = refusal(actor, 'assign', 'Assigning work') ?? serverRefusal(id, 'stage owners')
   if (refused) return refused
   for (const [stage, personId] of Object.entries(next)) {
     const paired = personId ? selfReviewAt({ ...next, [stage]: null }, stage, personId) : null
     if (personId && paired) return selfReviewRefusal(stage, personId, paired)
   }
+  const over = overTarget ? [] : targetBreaches(id, next)
+  if (over.length) return breachText(id, over)
   const n = Object.values(next).filter(Boolean).length
+  const detail = `${n} stage${n === 1 ? '' : 's'}`
   change(id, (w) => ({
     ...w,
     assign: next,
-    events: logged(w, { by: actor.n, what: 'Assigned by the rules', detail: `${n} stage${n === 1 ? '' : 's'}` }),
+    events: logged(w, { by: actor.n, what: 'Assigned by the rules', detail: reason ? `${detail} · past the target: ${reason}` : detail }),
   }))
   return null
 }

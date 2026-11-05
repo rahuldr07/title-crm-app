@@ -26,7 +26,8 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { rememberOrdersView, type OrdersView } from './ordersView'
 import { ordersFor, useOrders } from '@/domain/orders/orders'
-import { STAGES } from '@/data/org'
+import { ASSIGN_STAGES, STAGES } from '@/data/org'
+import { ProductCode } from './ProductCode'
 import { US_STATES } from '@/data/catalog'
 import { TZ, fmtDT, fmtDate, isDate, iso, parseIso } from '@/shared/lib/format'
 import { type OrderState, deliveryOf } from '@/domain/orders/orderState'
@@ -39,7 +40,6 @@ import { Note } from '@/shared/ui/Layout'
 import { useOrderBook } from '@/domain/orders/orderBook'
 
 const uniq = (xs: string[]) => [...new Set(xs)].sort()
-
 const list = (s: string | undefined): string[] => (s ? s.split(',') : [])
 const joined = (xs: string[]): string => xs.join(',')
 const or = (xs: string[]): string => xs.join(' or ')
@@ -75,9 +75,7 @@ export default function Orders() {
   useEffect(() => rememberOrdersView(view), [view])
 
   const setView = (patch: OrdersView) => {
-    const next = Object.fromEntries(
-      Object.entries({ ...view, ...patch }).filter(([, v]) => v && v !== 'all'),
-    ) as OrdersView
+    const next = Object.fromEntries(Object.entries({ ...view, ...patch }).filter(([, v]) => v && v !== 'all')) as OrdersView
     navigate({ to: '/orders', search: next, replace: true })
   }
   const setPill = (v: string) => setView({ pill: v })
@@ -110,7 +108,7 @@ export default function Orders() {
 
   const rows: DataRow[] = byDue(base).map((o) => {
     const plan = o.srv ? null : orderPlan(o)
-    const gaps = o.srv ? 0 : STAGES.filter((s) => !o.a[s]).length
+    const gaps = o.srv ? 0 : ASSIGN_STAGES.filter((s) => !o.a[s]).length
     return {
       id: o.id,
       k: stateOf(o),
@@ -118,8 +116,16 @@ export default function Orders() {
       label: `Open order ${o.id}`,
       search: searchText(o),
       c: [
-        { v: o.id, mono: true, s: o.cl },
-        { v: o.pr },
+        {
+          v: o.id,
+          mono: true,
+          sort: o.id,
+          s: (
+            <>
+              {o.cl} · <ProductCode code={o.pr} />
+            </>
+          ),
+        },
         { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
         { raw: <Status code={o.stt} />, sort: st(o.stt) },
         {
@@ -146,7 +152,7 @@ export default function Orders() {
           ) : (
             <>
             <Owners
-              stages={STAGES.map((s) => {
+              stages={ASSIGN_STAGES.map((s) => {
                 const a = o.a[s]
                 const person = a ? findPerson(roster, a) : undefined
                 return {
@@ -357,7 +363,7 @@ export default function Orders() {
         more={[{ label: 'Export', onSelect: exportOrders }]}
         noun="orders"
         features={{ select: true }}
-        min={1120}
+        min={980}
         density="compact"
         total={scope.length}
         search="Search order #, property or client"
@@ -371,8 +377,7 @@ export default function Orders() {
         onClear={parts.length ? clearFilters : undefined}
         pills={pills}
         cols={[
-          { l: 'Order', w: 120, card: 'primary' },
-          { l: 'Product', w: 95, hideBelow: 'md' },
+          { l: 'Order', w: 130, card: 'primary' },
           { l: 'Property', w: 190, f: 1.4, card: 'secondary' },
           { l: 'Stage', w: 120, card: 'secondary' },
           { l: 'Due', w: 180, card: 'secondary' },

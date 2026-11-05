@@ -9,7 +9,7 @@ import { draftFromMail, type Draft } from './fromMail'
 const blankOrder = (): Draft => ({
   addr: '',
   county: '',
-  st: 'PA',
+  st: '',
   parcel: '',
   client: currentClients().filter((c) => c.active !== false)[0]?.n ?? '',
   product: 'PRLP',

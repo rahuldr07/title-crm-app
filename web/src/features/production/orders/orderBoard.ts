@@ -8,11 +8,12 @@ import { finishStage, setOrderField } from '@/domain/orders/orderWrites'
 import { statusRefusal } from '@/domain/orders/statusMoves'
 import { stageKind } from '@/domain/orders/statusGlyph'
 import type { MoveResult } from '@/shared/lib/kanban'
+import { fmtDate } from '@/shared/lib/format'
 
 const ON_SERVER_BOARD = 'This order is on the server, so move it from its own page, where the server checks the move.'
 
 export function nobodyOn(o: Pick<Order, 'a' | 'id'>, stage: string | null): string | null {
-  return stage && !o.a[stage] ? `Nobody is on ${stageName(stage)} for ${o.id} — assign someone first.` : null
+  return stage && !o.a[stage] ? `Nobody is on ${stageName(stage)} for ${o.id} yet, so assign someone first.` : null
 }
 
 function onwardOf(o: EditedOrder): { stage: string; to: OrderStatus } | null {
@@ -62,3 +63,10 @@ export function boardMove(actor: OrderActor, id: string, to: string): MoveResult
 
 export const byDue = <T extends Pick<Order, 'due' | 'done'>>(orders: readonly T[]): T[] =>
   [...orders].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.done ? +b.due - +a.due : +a.due - +b.due))
+
+const WORDS: Record<number, string> = { [-1]: 'Yesterday', 0: 'Today', 1: 'Tomorrow' }
+
+export function cardDay(at: Date, ref: Date): string {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  return WORDS[Math.round((day(at) - day(ref)) / 864e5)] ?? fmtDate(at)
+}

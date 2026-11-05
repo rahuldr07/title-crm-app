@@ -1,3 +1,4 @@
+import { useProducts } from '@/domain/clients/clientBook'
 import { useGo } from '@/shared/hooks/useGo'
 import { Due, Status } from '@/shared/ui/Chip'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
@@ -34,13 +35,21 @@ export function DashboardBoard({
   const stageName = useStageName()
   const statuses = useStatuses()
   const st = (k: string) => statusName(k, statuses)
+  const products = useProducts()
   const shown = boardOrders(orders, board, chosen)
   const rows: DataRow[] = dashRows(shown, stageName).map(({ o, sent, age }) => ({
     id: o.id,
     onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
     c: [
-      { v: o.id, mono: true, s: o.cl },
-      { v: o.pr },
+      {
+        v: o.id,
+        mono: true,
+        s: (
+          <>
+            {o.cl} · <abbr title={products.find((p) => p.id === o.pr)?.n ?? o.pr}>{o.pr}</abbr>
+          </>
+        ),
+      },
       { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
       { raw: <Status code={o.stt} />, sort: st(o.stt) },
       { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} zone="ET" />, sort: +o.due },
@@ -60,7 +69,7 @@ export function DashboardBoard({
       <SectionHead>{boardTitle(board, shown.length, chosen, st)}</SectionHead>
       <DataTable
         numbered
-        min={975}
+        min={860}
         mobile="cards"
         paged={rows.length > 25}
         features={{ menu: false }}
@@ -68,7 +77,6 @@ export function DashboardBoard({
         pipeline={<StagePipeline counts={counts} chosen={chosen} onToggle={onToggle} onClear={onClear} />}
         cols={[
           { l: 'Order', w: 130, f: 0, card: 'primary' },
-          { l: 'Product', w: 110, f: 0, hideBelow: 'md' },
           { l: 'Property', f: 1.4, card: 'secondary' },
           { l: 'Stage', w: 150, f: 0, card: 'secondary' },
           { l: 'Due', w: 190, f: 0, card: 'secondary' },

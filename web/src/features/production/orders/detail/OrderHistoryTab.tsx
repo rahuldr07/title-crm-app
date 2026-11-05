@@ -17,9 +17,9 @@ export function OrderHistoryTab({ rows, server = false, problem = null }: { rows
             entries={rows.map(([at, what, by, detail], i) => ({
               id: String(i),
               when: (
-                <>
+                <span className="whitespace-nowrap">
                   {fmtDT(at)} <Zone z={TZ} />
-                </>
+                </span>
               ),
               who: what,
               what: <span className="block">{detail ? `${detail} · ${by}` : by}</span>,

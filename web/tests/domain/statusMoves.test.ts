@@ -15,7 +15,7 @@ const score = (who: string) => ({ who, scores: { acc: 5, comp: 5, fmt: 5 }, comm
 
 const order = (stt: string) => {
   const o = must(ORDERS[0], 'a seed order')
-  expect(setAssignments(ADMIN, o.id, HANDS)).toBeNull()
+  expect(setAssignments(ADMIN, o.id, HANDS, { overTarget: true })).toBeNull()
   expect(setOrderField(ADMIN, o.id, 'stt', stt as never)).toBeNull()
   return o.id
 }

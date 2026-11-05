@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useStageName } from '@/domain/company/naming'
 import { useStore, type Store } from '@/shared/lib/store'
 import type { Candidate } from '@/domain/assignment/narrow'
@@ -32,6 +33,10 @@ export function RuleEditor({
   const hits = draftHits(orders, draft.cond)
   const noCond = !Object.keys(draft.cond).length
   const noPool = draft.k !== 'block' && !draft.pool.length
+  const [find, setFind] = useState('')
+  const q = find.trim().toLowerCase()
+  const pool = everyone.filter((x) => x.dep.length && x.active !== false && (!q || x.n.toLowerCase().includes(q)))
+  const groups = [...new Set(pool.map((p) => p.dep[0] ?? ''))].map((dep): [string, Person[]] => [dep, pool.filter((p) => (p.dep[0] ?? '') === dep)])
   const setCond = (k: 'stage' | 'product' | 'state', v: string) => setDraft((d) => withCond(d, k, v))
 
   return (
@@ -117,36 +122,44 @@ export function RuleEditor({
             Tick the people this rule allows. Narrowing it to nobody is how an order ends up with
             nowhere to go.
           </Note>
-          <Inline wrap gap={6} align={false}>
-            {everyone.filter((x) => x.dep.length && x.active !== false).map((p) => {
-              const picked = draft.pool.includes(p.id)
-              return (
-                <Pill
-                  key={p.id}
-                  on={picked}
-                  onClick={() =>
-                    setDraft((d) => ({
-                      ...d,
-                      pool: picked ? d.pool.filter((x) => x !== p.id) : [...d.pool, p.id],
-                    }))
-                  }
-                >
-                  {p.n}
-                </Pill>
-              )
-            })}
-          </Inline>
+          <Input label="Find a person" placeholder="Type a name to narrow the list" value={find} onChange={(e) => setFind(e.target.value)} />
+          {groups.map(([dep, people]) => (
+            <div key={dep} className="mt-3">
+              <div className="text-13 font-semibold">{stageName(dep)}</div>
+              <Inline wrap gap={6} align={false}>
+                {people.map((p) => {
+                  const picked = draft.pool.includes(p.id)
+                  return (
+                    <Pill
+                      key={p.id}
+                      on={picked}
+                      onClick={() =>
+                        setDraft((d) => ({
+                          ...d,
+                          pool: picked ? d.pool.filter((x) => x !== p.id) : [...d.pool, p.id],
+                        }))
+                      }
+                    >
+                      {p.n}
+                    </Pill>
+                  )
+                })}
+              </Inline>
+            </div>
+          ))}
+          {groups.length ? null : <Note top={8}>Nobody’s name has “{find.trim()}” in it.</Note>}
         </div>
       ) : null}
 
       <Banner
         tone={noPool ? 'danger' : noCond ? 'warning' : 'info'}
         className="mt-4.5"
-        title={`When ${ruleWhen({ cond: draft.cond })} → ${ruleThen({ k: draft.k, pool: draft.pool })}`}
+        title={`When ${ruleWhen({ cond: draft.cond })}`}
       >
+        <span className="block">{ruleThen({ k: draft.k, pool: draft.pool })}.</span>
         {noCond ? <b>No condition set, so this matches every order. </b> : null}
         Matches <b>{hits.toLocaleString()}</b> of today’s {orders.length.toLocaleString()} orders.{' '}
-        {noPool ? <b>Nobody is ticked — every match would become an exception.</b> : null}
+        {noPool ? <b>Nobody is ticked, so every match would become an exception.</b> : null}
       </Banner>
 
       {problem ? (

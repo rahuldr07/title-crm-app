@@ -1,3 +1,4 @@
+import { Glyph } from '@/shared/ui/IntentIcon'
 import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
@@ -33,7 +34,7 @@ function PillRow({
   return (
     <div className="mt-5">
       <Inline align="baseline" gap={10} className="mb-2">
-        <div className="tf-eyebrow">{label}</div>
+        <div className="tf-heading">{label}</div>
         <span className="tf-muted text-13">
           {count} of {total}
         </span>
@@ -109,6 +110,7 @@ export function LevelCoverage({
           const on = level.products === 'all' || level.products.includes(pr.id)
           return (
             <Pill key={pr.id} on={on} title={pr.n} onClick={() => setCov(level.id, 'product', pr.id)}>
+              {on ? <Glyph><path d="m3.5 8.5 3 3 6-7" /></Glyph> : null}
               {pr.id}
             </Pill>
           )
@@ -117,7 +119,7 @@ export function LevelCoverage({
 
       <div className="mt-5">
         <Inline align="baseline" gap={10} wrap className="mb-2">
-          <div className="tf-eyebrow">States</div>
+          <div className="tf-heading">States</div>
           <span className="tf-muted text-13">
             {level.states === 'all' ? 'every state' : `${chosenStates.length} of ${EVERYSTATE().length}`}
           </span>
@@ -177,7 +179,7 @@ export function LevelCoverage({
       {shownStates.length ? (
         <div className="mt-5">
           <Inline align="baseline" gap={10} className="mb-1">
-            <div className="tf-eyebrow">Counties</div>
+            <div className="tf-heading">Counties</div>
             <span className="tf-muted text-13">a state with none unticked means the whole state</span>
           </Inline>
           {shownStates.map((st) => {
@@ -194,6 +196,7 @@ export function LevelCoverage({
                     const on = !named.length || named.includes(co)
                     return (
                       <Pill key={co} on={on} onClick={() => setCounty(level.id, st, co)}>
+                        {on ? <Glyph><path d="m3.5 8.5 3 3 6-7" /></Glyph> : null}
                         {co}
                       </Pill>
                     )

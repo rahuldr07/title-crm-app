@@ -17,6 +17,7 @@ import { gapWhere, gapsSentence, levelsNoticeTitle } from '@/features/production
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Note } from '@/shared/ui/Layout'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { NewLevelForm } from '@/features/production/assignment/forms/NewLevelForm'
 
 export function LevelsTab() {
   const staff = useStaff()
@@ -38,9 +39,26 @@ export function LevelsTab() {
     eligible,
   )
 
+  const newLevel = () =>
+    openModal({
+      title: 'New level',
+      body: (
+        <NewLevelForm
+          onCancel={closeModal}
+          onAdd={(name) => {
+            const r = lv.addLevel(name)
+            if (r.refused) return r.refused
+            closeModal()
+            toast({ title: 'Level added', rec: name.trim(), text: 'It covers nothing until you say what.' })
+            return null
+          }}
+        />
+      ),
+    })
+
   const showMoves = () =>
     openModal({
-      title: `Coverage that changed — ${moves.length}`,
+      title: `Coverage that changed for ${moves.length} ${moves.length === 1 ? 'person' : 'people'}`,
       body: (
         <>
           <List>
@@ -96,7 +114,7 @@ export function LevelsTab() {
       })
 
     openModal({
-      title: `No ${kind === 'place' ? 'counties' : 'products'} cover — ${list.length}`,
+      title: `${list.length} ${kind === 'place' ? 'counties' : 'products'} nobody covers`,
       body: (
         <>
           <List>
@@ -135,7 +153,7 @@ export function LevelsTab() {
         <Empty
           icon="◈"
           action={
-            <Btn size="sm" onClick={() => { lv.addLevel(); toast({ title: 'Level 1 added', text: 'It covers nothing until you say what.' }) }}>
+            <Btn size="sm" onClick={newLevel}>
               ＋ Create the first level
             </Btn>
           }
@@ -160,7 +178,7 @@ export function LevelsTab() {
           </Pill>
         ))}
         <>
-          <Btn size="sm" onClick={() => { lv.addLevel(); toast({ title: 'Level added', text: 'It covers nothing until you say what.' }) }}>
+          <Btn size="sm" onClick={newLevel}>
             ＋ New level
           </Btn>
         </>
@@ -168,7 +186,7 @@ export function LevelsTab() {
 
       {covExc.length || gaps.length || moves.length ? (
         <Banner
-          tone={covExc.length ? 'warning' : 'danger'}
+          tone={covExc.length || gaps.length ? 'warning' : 'info'}
           title={levelsNoticeTitle(covExc.length, gaps.length, moves.length)}
           action={
             <>

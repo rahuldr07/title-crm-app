@@ -12,7 +12,7 @@ const HANDS = { Search: 'us', 'Search QC': 'kb', Typing: 'dk', 'Typing QC': 'md'
 
 const order = () => {
   const o = must(ORDERS[0], 'a seed order')
-  expect(setAssignments(ADMIN, o.id, HANDS)).toBeNull()
+  expect(setAssignments(ADMIN, o.id, HANDS, { overTarget: true })).toBeNull()
   return o.id
 }
 const edited = (id: string) => orderAsEdited(must(orderById(id), 'the order'))
@@ -32,7 +32,7 @@ describe('who may rate a stage', () => {
     expect(rateRefusal(staff('us'), edited(id), 'Search')).toMatch(/own/)
     expect(rateRefusal(staff('dk'), edited(id), 'Typing')).toMatch(/own/)
     const leadOnIt = { ...HANDS, Typing: 'sk' }
-    expect(setAssignments(ADMIN, id, leadOnIt)).toBeNull()
+    expect(setAssignments(ADMIN, id, leadOnIt, { overTarget: true })).toBeNull()
     expect(rateRefusal(LEAD, edited(id), 'Typing')).toMatch(/own/)
   })
 
@@ -67,7 +67,7 @@ describe('an order rated before it is sent', () => {
   it('does not count a rating made by the person who now holds the stage', () => {
     const id = order()
     rateAll(id)
-    expect(setAssignments(ADMIN, id, { ...HANDS, RTS: 'sk' })).toBeNull()
+    expect(setAssignments(ADMIN, id, { ...HANDS, RTS: 'sk' }, { overTarget: true })).toBeNull()
     expect(ratedForSending(id)).toBe(false)
   })
 

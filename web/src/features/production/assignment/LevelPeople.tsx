@@ -43,7 +43,7 @@ export function LevelPeople({
       <Fault text={fault} />
       <Card padded top={16}>
         <Inline gap={12} wrap>
-          <div className="tf-eyebrow">Who is on {level.n}</div>
+          <div className="tf-heading">Who is on {level.n}</div>
           <Inline gap={8} className="ml-auto">
             <Field layout="bare" label="Add somebody" className="tf-muted text-13">
               <Select<string>
@@ -103,7 +103,7 @@ export function LevelPeople({
       </Card>
 
       <Card padded top={16}>
-        <div className="tf-eyebrow mb-2">The whole ladder</div>
+        <div className="tf-heading mb-2">The whole ladder</div>
         <List>
           {levels.map((l) => (
             <ListItem

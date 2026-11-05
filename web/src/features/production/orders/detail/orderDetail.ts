@@ -1,6 +1,7 @@
 import { ASSIGN_STAGES } from '@/data/org'
 import type { Assignments, Order, OrderStatus, Rule } from '@/data/types'
-import { board } from '@/domain/assignment/engine'
+import { dayLoadOf } from '@/domain/orders/dayLoad'
+import { currentStaff } from '@/domain/people/roster'
 import { narrowPool } from '@/domain/assignment/narrow'
 import { currentStatuses } from '@/domain/company/statuses'
 import type { EditedOrder, OrderEvent, QcField, StageRating, workingOn } from '@/domain/orders/orders'
@@ -40,7 +41,7 @@ export function planAssignAll(
   o: EditedOrder,
   assign: Assignments,
   rules: readonly Pick<Rule, 'id' | 'n'>[],
-  load: Readonly<Record<string, number>> = board().run.load,
+  load: Readonly<Record<string, number>> = Object.fromEntries(currentStaff().map((p) => [p.id, dayLoadOf(p).load])),
 ) {
   const open = ASSIGN_STAGES.filter((g) => !assign[g])
   const taken: Assignments = { ...assign }

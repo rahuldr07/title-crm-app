@@ -1,4 +1,5 @@
-import { STAGES } from '@/data/org'
+import { ASSIGN_STAGES } from '@/data/org'
+import { useProducts } from '@/domain/clients/clientBook'
 import type { Order } from '@/data/types'
 import { useStageName } from '@/domain/company/naming'
 import { deliveryOf } from '@/domain/orders/orderState'
@@ -14,16 +15,18 @@ import { fmtDT, toIst } from '@/shared/lib/format'
 
 export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order | undefined; onClose: () => void; onOpen: (id: string) => void; onAssign?: ((id: string) => void) | undefined }) {
   const stageName = useStageName()
+  const products = useProducts()
+  const gaps = order ? ASSIGN_STAGES.filter((s) => !order.a[s]) : []
   return order ? (
     <Peek
       open
       onOpenChange={(open) => !open && onClose()}
       eyebrow={`Order ${order.id}`}
       title={order.prop || order.id}
-      sub={`${order.cl} · ${order.pr}`}
+      sub={[order.cl, order.pr, products.find((p) => p.id === order.pr)?.n].filter(Boolean).join(' · ')}
       actions={
         <>
-          {onAssign && !order.srv && STAGES.some((s) => !order.a[s]) ? (
+          {onAssign && !order.srv && ASSIGN_STAGES.some((s) => !order.a[s]) ? (
             <Btn variant="outline" onClick={() => onAssign(order.id)}>
               Assign stages
             </Btn>
@@ -39,13 +42,16 @@ export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order |
           ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={order.srv?.standing} zone="ET" /><span className="text-13">{fmtDT(toIst(order.due))} <Zone z="IST" /></span></span>],
           ...(order.srv
             ? ([['Stage owners', 'not on the server yet']] as [string, string][])
-            : STAGES.map((s): [string, ReactNode] => [
-                stageName(s),
-                <span className="inline-flex items-center gap-2">
-                  <Avatar small name={order.a[s] ? whoName(order.a[s]) : null} />
-                  {order.a[s] ? whoName(order.a[s]) : 'Nobody yet'}
-                </span>,
-              ])),
+            : [
+                ...ASSIGN_STAGES.filter((s) => order.a[s]).map((s): [string, ReactNode] => [
+                  stageName(s),
+                  <span className="inline-flex items-center gap-2">
+                    <Avatar small name={whoName(order.a[s] ?? '')} />
+                    {whoName(order.a[s] ?? '')}
+                  </span>,
+                ]),
+                ...(gaps.length ? ([['Unassigned', `${gaps.length === ASSIGN_STAGES.length ? 'Every stage' : gaps.map((s) => stageName(s)).join(', ')} · nobody on ${gaps.length === 1 ? 'it' : 'them'} yet`]] as [string, string][]) : []),
+              ]),
         ]}
       />
     </Peek>
