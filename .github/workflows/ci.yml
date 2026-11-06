@@ -193,7 +193,12 @@ jobs:
       - name: Pull production settings
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
+      - name: Keep the committed demo sign-in setting
+        run: find . -path ./node_modules -prune -o -name '.env*.local' -path '*.vercel*' -print -exec sed -i '/^VITE_DEMO_IDENTITY=/d' {} +
+
       - name: Build
+        env:
+          VITE_DEMO_IDENTITY: 'true'
         run: vercel build --prod --token="$VERCEL_TOKEN"
 
       - name: Deploy to production
