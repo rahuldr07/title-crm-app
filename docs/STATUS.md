@@ -19,7 +19,7 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Initial JS is at 245.3 of 260 KB and CSS at 23.8 of 24 KB (the budget rose from 22 KB for the
+- Initial JS is at 244.0 of 260 KB and CSS at 23.8 of 24 KB (the budget rose from 22 KB for the
   shared table); a new stylesheet rule must pay for itself by removing one.
 
 ## Recent work (local commits, not pushed)
@@ -147,10 +147,11 @@ is live.
   Reports: Turnaround and Quality are labelled sample history (47), Quality standing no longer
   calls a fast person slow, "All 5 days" works, the demo's "Run the check now" and "Mark working"
   no longer mark unchecked links as working. Reports export for leads (21) is built. Gates: lint,
-  typecheck, 1,190 tests, knip, build, budget (JS 245.3 / 260 KB, CSS 23.8 / 24 KB), smoke (demo,
-  42/42, 0 problems), journeys, the pricing check and the four flows scripts pass, on the
-  dependencies merged from main (which took initial JS to 260.4 KB until the Keyboard shortcuts
-  dialog was made lazy, taking `react-hook-form` out of the first load). Left: owner
+  typecheck, 1,190 tests, knip, build, budget (JS 244.0 / 260 KB, CSS 23.8 / 24 KB), smoke (demo,
+  42/42, 0 problems), journeys, the pricing check and the four flows scripts pass. The Keyboard
+  shortcuts dialog now loads lazily, taking `react-hook-form` out of the first load, so the
+  dependency bump held back in 7cdf732 (260.4 KB) now fits: every gate also passes with it, at
+  245.3 KB. Left: owner
   questions 49–69 in `docs/open-decisions.md`; Company › Staff still calls the fixed availability
   flag "On leave" (60); no August pay month in the seed; department scope is still unenforced.
 
