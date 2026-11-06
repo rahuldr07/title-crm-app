@@ -61,6 +61,10 @@ export function boardMove(actor: OrderActor, id: string, to: string): MoveResult
   return { undo: finishing || statusRefusal(actor, id, from) !== null ? null : () => setOrderField(actor, id, 'stt', from) }
 }
 
+const BOARD_PART: Record<string, string> = { late: 'that are late', soon: 'due soon', paused: 'that are paused' }
+
+export const boardParts = (pill: string, parts: readonly string[]): string[] => [...(BOARD_PART[pill] ? [BOARD_PART[pill]] : []), ...parts]
+
 export const byDue = <T extends Pick<Order, 'due' | 'done'>>(orders: readonly T[]): T[] =>
   [...orders].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.done ? +b.due - +a.due : +a.due - +b.due))
 

@@ -14,7 +14,7 @@ import { FilterBar, StagePipeline } from '@/shared/ui/FilterBar'
 import { QuickViews } from '@/shared/ui/QuickViews'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { OrdersBoard } from './OrdersBoard'
-import { byDue } from './orderBoard'
+import { boardParts, byDue } from './orderBoard'
 import { Due, Status } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Combobox } from '@/shared/ui/Combobox'
@@ -229,6 +229,7 @@ export default function Orders() {
   const pills = ORDER_PILLS.map(([key, label]) => ({ key, label, count: key === 'all' ? base.length : base.filter((o) => pillKeys(o).includes(key)).length, urgent: key === 'late' }))
   const boardPills = pills.filter((p) => ['open', 'late', 'soon', 'paused'].includes(p.key))
   const boardPill = boardPills.some((p) => p.key === pill) ? pill : DEFAULT_PILL
+  const boardOrders = board ? byDue(base.filter((o) => pillKeys(o).includes(boardPill))) : []
   const pipeline =
     pill === 'done' ? undefined : (
       <StagePipeline
@@ -347,10 +348,10 @@ export default function Orders() {
                 {facets}
               </>
             }
-            summary={filterSummary(base.filter(isOpen).length, scope.filter(isOpen).length, 'open orders', parts)}
+            summary={filterSummary(boardOrders.length, scope.filter(isOpen).length, 'open orders', boardParts(boardPill, parts))}
             onClear={parts.length || query || pill !== DEFAULT_PILL ? clearFilters : undefined}
           />
-          <OrdersBoard orders={byDue(base.filter((o) => pillKeys(o).includes(boardPill)))} onOpen={open} />
+          <OrdersBoard orders={boardOrders} onOpen={open} />
         </div>
       ) : (
       <DataTable
