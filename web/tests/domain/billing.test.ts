@@ -142,7 +142,7 @@ describe('payments, ageing and the statement', () => {
     expect(s.lines[0]).toMatchObject({ what: '4 invoices, Mar 2026 to Jun 2026, billed and paid before this register', charge: 24509, credit: 24509, running: 0 })
     expect(s.lines.slice(1).map((l) => l.what)).toEqual([
       'Invoice INV-2026-0405 · Jul 2026 · 316 orders',
-      'Paid on INV-2026-0405 before this register',
+      'Paid on INV-2026-0405 before this register, on a day it did not keep',
       'Invoice INV-2026-0406 · Aug 2026 · 338 orders',
     ])
     expect(s.owed).toBe(clientFigures(client('MGR'), invoicesNow()).outstanding)

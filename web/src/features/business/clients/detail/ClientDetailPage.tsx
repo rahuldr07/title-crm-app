@@ -24,6 +24,7 @@ import { usePrefixes } from './prefixes'
 import { invoicesNow } from '@/domain/invoices/invoices'
 import { owedFirst } from '@/shared/editors/invoices/owedFirst'
 import { clientFigures } from '@/domain/invoices/billing'
+import { useOrders } from '@/domain/orders/orders'
 import { money } from '@/shared/lib/format'
 import { useInvoiceActions } from '@/shared/editors/invoices/useInvoiceActions'
 import { ClientStatement } from './ClientStatement'
@@ -62,6 +63,7 @@ function ClientDetail() {
   const setTab = (t: Tab) => navigate({ to: '/clients/$clientCode', params: { clientCode }, search: t === 'Overview' ? {} : { tab: t }, replace: true })
 
   const client = clients.find((c) => c.n === clientCode)
+  const listed = useOrders().filter((o) => o.cl === clientCode).length
 
   if (!client) {
     return <NotFoundRecord what="client" backTo="/clients" backLabel="Clients" />
@@ -94,9 +96,9 @@ function ClientDetail() {
           title="Orders"
           value={figures ? nOrders.toLocaleString() : '—'}
           valueSize="var(--text-3xl)"
-          detail={figures ? 'all time' : 'not on the server yet'}
-          hint={`${c.n}’s orders`}
-          onClick={() => navigate({ to: '/orders', search: { cl: c.n } })}
+          detail={figures ? `all time · ${listed.toLocaleString()} in Orders` : 'not on the server yet'}
+          hint={`${c.n}’s orders in the register`}
+          onClick={() => navigate({ to: '/orders', search: { cl: c.n, pill: 'all' } })}
         />
         <Kpi
           title="Invoiced"

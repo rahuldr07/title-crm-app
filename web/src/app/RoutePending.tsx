@@ -7,6 +7,7 @@ import { Loading, SkeletonLines, SkeletonText } from '@/shared/ui/Skeleton'
 export function RoutePending() {
   const route = useRouterState({ select: (s) => s.location.pathname.split('/')[1] ?? '' })
   useTitlePart('page', ROUTE_LABEL[route])
+  useTitlePart('tab', undefined)
   return (
     <Loading>
       <div className="tf-pagehead">

@@ -43,7 +43,7 @@ export function statementOf(client: Pick<Client, 'n' | 'terms'>, invoices: reado
         const earlier = r2(i.paid - later(i))
         return [
           { key: `${i.id}-i`, on: i.issued, what: `Invoice ${i.id} · ${i.m} · ${i.orders} orders`, charge: i.amt, credit: 0 },
-          ...(earlier > 0 ? [{ key: `${i.id}-p`, on: i.issued, what: `Paid on ${i.id} before this register`, charge: 0, credit: earlier }] : []),
+          ...(earlier > 0 ? [{ key: `${i.id}-p`, on: i.issued, what: `Paid on ${i.id} before this register, on a day it did not keep`, charge: 0, credit: earlier }] : []),
         ]
       }),
     ...payments
