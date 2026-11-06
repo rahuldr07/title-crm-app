@@ -11,6 +11,7 @@ import { now } from '@/shared/lib/clock'
 import type { Leave, LeaveType, Person } from '@/data/types'
 import { Inline } from '@/shared/ui/Layout'
 import { noticeText } from './leaveText'
+import { payMonthNote } from '@/domain/payroll/payruns'
 
 export interface LeaveRowContext {
   mine: boolean
@@ -24,6 +25,7 @@ export interface LeaveRowContext {
 }
 
 function Notes({ l, stageName }: { l: Leave; stageName: (k: string) => string }) {
+  const reach = (l.overBalance || l.type === 'lop') && (l.st === 'approved' || l.st === 'pending') ? payMonthNote(l.to) : null
   return (
     <>
       {l.clash ? (
@@ -41,6 +43,7 @@ function Notes({ l, stageName }: { l: Leave; stageName: (k: string) => string })
         </div>
       ) : null}
       {l.overBalance ? <div className="tf-cell-sub text-warning-strong">{r2(l.overBalance)} beyond balance, unpaid</div> : null}
+      {reach ? <div className="tf-cell-sub">{reach}.</div> : null}
     </>
   )
 }

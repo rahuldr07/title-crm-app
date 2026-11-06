@@ -5,7 +5,7 @@ import { ATT, OT, PAYCFG, PAYMONTHS, PAYRUNS, RUNSTATE, type Overtime } from '@/
 import { STAFF } from '@/data/people'
 import { useStore } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
-import { usDate } from '@/shared/lib/format'
+import { MONTHS, monthLabel, usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { currentPayCfg } from '@/domain/company/company'
 import { currentOvertime } from './overtime'
@@ -64,6 +64,21 @@ export const attendanceOf = (mn: string, p: Pick<Person, 'id' | 'doj'>): MonthRo
 }
 
 export const LATEST_PAY_MONTH: string = PAYMONTHS.at(-1) ?? ''
+
+const monthNo = (mn: string): number => {
+  const [m, y] = mn.split(' ')
+  return Number(y) * 12 + MONTHS.indexOf(m ?? '')
+}
+
+export function payMonthNote(d: Date): string | null {
+  const mn = monthLabel(d)
+  const run = runOf(mn)
+  if (heldDays(run)) return `${mn} pay is already ${runClosed(run?.state) ? 'approved' : 'locked'}, so no payslip takes these days`
+  if (PAYMONTHS.includes(mn)) return null
+  return monthNo(mn) > monthNo(LATEST_PAY_MONTH)
+    ? `${mn} has no pay run yet, so no payslip shows these days yet`
+    : `${mn} is before this payroll register, so no payslip shows these days`
+}
 
 export const runIn = (runs: Record<string, RunRecord>, mn: string): RunRecord =>
   runs[mn] ?? { m: mn, state: 'draft', published: false, by: null, at: null }

@@ -3,7 +3,7 @@ import { ATT, PAYMONTHS } from '@/data/hrms'
 import { liveRow, leaveDays } from '@/domain/attendance/month'
 import { currentLedger, decideCorrection } from '@/domain/attendance/timeclock'
 import { currentLeave, decideLeave, fileLeave, type LeaveRequest } from '@/domain/leave/leaveStore'
-import { attendanceOf, setRunState } from '@/domain/payroll/payruns'
+import { attendanceOf, payMonthNote, setRunState } from '@/domain/payroll/payruns'
 import { payTotals, payslipOf } from '@/domain/payroll/payroll'
 import { currentStaff, personById } from '@/domain/people/roster'
 import { must } from './must'
@@ -106,5 +106,13 @@ describe('a payslip with unpaid days', () => {
     const salary = s.earn.slice(0, 3).reduce((a, [, v]) => a + v, 0)
     expect(s.st.gross - salary).toBe(s.lopAmt)
     expect(s.earn.reduce((a, [, v]) => a + v, 0)).toBe(s.gross)
+  })
+})
+
+describe('where a leave’s unpaid days are paid', () => {
+  it('says when the month is already approved, or has no pay run yet', () => {
+    expect(payMonthNote(new Date(2026, 5, 16))).toBe('Jun 2026 pay is already approved, so no payslip takes these days')
+    expect(payMonthNote(new Date(2026, 6, 20))).toBeNull()
+    expect(payMonthNote(new Date(2026, 7, 11))).toBe('Aug 2026 has no pay run yet, so no payslip shows these days yet')
   })
 })
