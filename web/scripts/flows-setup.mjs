@@ -83,6 +83,7 @@ try {
   await d.getByRole('textbox', { name: 'Name' }).fill('HR approver')
   await pick(d, 'Payroll level', 'None')
   await pick(d, 'Loans level', 'None')
+  await d.getByText(/^Show all \d+$/).click()
   const said = await d.innerText()
   check(/Decide leave \(company\)/.test(said) && !/See everyone's pay/.test(said), 'the editor reads the role back as sentences, without pay')
   await d.getByRole('button', { name: 'Create role' }).click()

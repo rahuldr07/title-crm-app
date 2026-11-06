@@ -136,11 +136,14 @@ export function AreaRoleForm({
         <Label>People with this role can…</Label>
       </div>
       {sentences(g).length ? (
-        <ul className="mt-2 grid list-disc gap-1 pl-5 text-13">
-          {sentences(g).map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
+        <details className="mt-2 text-13">
+          <summary className="cursor-pointer font-semibold">Show all {sentences(g).length}</summary>
+          <ul className="mt-2 grid list-disc gap-1 pl-5">
+            {sentences(g).map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </details>
       ) : (
         <Note top={8}>Nothing yet. Pick a level on an area above.</Note>
       )}

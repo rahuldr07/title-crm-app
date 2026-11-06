@@ -35,7 +35,9 @@ export function AreaRows({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
         const name = AREAS[area].label
         const levelled = inArea(area).filter((k) => PERMISSIONS[k].level !== 'switch')
         const leftOff = row.lv === 'none' ? [] : levelled.filter((k) => !g[k] && LEVEL_ORDER(k) <= LEVEL_ORDER_OF(row.lv) && !clip(k, row.sc))
-        const open = levels.length <= 1 || row.lv !== 'none' || switchesOf(area).some((k) => g[k])
+        const switches = switchesOf(area)
+        const advanced = levelled.length > 0 && !locked
+        const open = levels.length <= 1 || row.lv !== 'none' || switches.some((k) => g[k])
         return (
           <ListItem
             key={area}
@@ -71,49 +73,51 @@ export function AreaRows({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
               ) : undefined
             }
             below={
-              open ? (
-              <div className="grid gap-2">
-                {switchesOf(area).length ? (
-                  <div className="grid gap-1.5" role="group" aria-label={`${name}: sensitive`}>
-                    <span className="text-13 font-semibold">Sensitive</span>
-                    {switchesOf(area).map((k) => (
-                      <span key={k} className="flex items-center justify-between gap-3 text-13">
-                        {PERMISSIONS[k].label}
-                        <Switch
-                          label={PERMISSIONS[k].label}
-                          checked={!!g[k]}
-                          disabled={locked}
-                          onChange={(on) => onChange(setOne(g, k, on ? widestOf(k) : null))}
-                        />
+              open && (switches.length || advanced) ? (
+                <details className="text-13">
+                  <summary className="cursor-pointer font-semibold">
+                    {[switches.length ? `Sensitive (${switches.filter((k) => g[k]).length} of ${switches.length} on)` : '', advanced ? 'advanced' : '']
+                      .filter(Boolean)
+                      .join(' and ')
+                      .replace(/^a/, 'A')}
+                  </summary>
+                  <div className="mt-2 grid gap-2">
+                    {switches.length ? (
+                      <div className="grid gap-1.5" role="group" aria-label={`${name}: sensitive`}>
+                        {switches.map((k) => (
+                          <span key={k} className="flex items-center justify-between gap-3">
+                            {PERMISSIONS[k].label}
+                            <Switch
+                              label={PERMISSIONS[k].label}
+                              checked={!!g[k]}
+                              disabled={locked}
+                              onChange={(on) => onChange(setOne(g, k, on ? widestOf(k) : null))}
+                            />
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                    {advanced
+                      ? levelled.map((k) => (
+                          <span key={k} className="flex flex-wrap items-center justify-between gap-2">
+                            {PERMISSIONS[k].label}
+                            <Select
+                              label={`${PERMISSIONS[k].label}: scope`}
+                              value={g[k] ?? 'none'}
+                              options={[['none', 'None'] as const, ...(PERMISSIONS[k].scopes as readonly PermissionScope[]).map((s) => [s, SCOPE_NAME[s]] as const)]}
+                              onChange={(v) => onChange(setOne(g, k, v === 'none' ? null : v))}
+                            />
+                          </span>
+                        ))
+                      : null}
+                    {advanced && leftOff.length ? (
+                      <span>
+                        Left off at {SCOPE_NAME[row.sc].toLowerCase()} scope, because each needs a wider one:{' '}
+                        {leftOff.map((k) => PERMISSIONS[k].label.toLowerCase()).join('; ')}.
                       </span>
-                    ))}
+                    ) : null}
                   </div>
-                ) : null}
-                {levelled.length && !locked ? (
-                  <details className="text-13">
-                    <summary className="cursor-pointer font-semibold">Advanced</summary>
-                    <div className="mt-2 grid gap-2">
-                      {levelled.map((k) => (
-                        <span key={k} className="flex flex-wrap items-center justify-between gap-2">
-                          {PERMISSIONS[k].label}
-                          <Select
-                            label={`${PERMISSIONS[k].label}: scope`}
-                            value={g[k] ?? 'none'}
-                            options={[['none', 'None'] as const, ...(PERMISSIONS[k].scopes as readonly PermissionScope[]).map((s) => [s, SCOPE_NAME[s]] as const)]}
-                            onChange={(v) => onChange(setOne(g, k, v === 'none' ? null : v))}
-                          />
-                        </span>
-                      ))}
-                      {leftOff.length ? (
-                        <span>
-                          Left off at {SCOPE_NAME[row.sc].toLowerCase()} scope, because each needs a wider one:{' '}
-                          {leftOff.map((k) => PERMISSIONS[k].label.toLowerCase()).join('; ')}.
-                        </span>
-                      ) : null}
-                    </div>
-                  </details>
-                ) : null}
-              </div>
+                </details>
               ) : undefined
             }
           />
