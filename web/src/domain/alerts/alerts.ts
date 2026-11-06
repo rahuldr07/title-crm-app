@@ -3,20 +3,25 @@ import { currentDepts } from '@/domain/company/departments'
 import { currentStaff } from '@/domain/people/roster'
 import { currentCheck as CHECK_OF } from '@/domain/counties/counties'
 import { brokenLinks, lastCheckAge, nextLinkCheck } from '@/domain/counties/links'
-import { pastDueCount } from '@/domain/orders/orderCounts'
+import { pastDue } from '@/domain/orders/orderCounts'
+import { ordersFor } from '@/domain/orders/orders'
+import { can, mayVisit, roleOf } from '@/domain/auth/permissions'
+import { companyStore } from '@/domain/company/companyStore'
+import type { Person } from '@/data/types'
 import { followUpCount } from '@/domain/leads/leads'
 import { now } from '@/shared/lib/clock'
-import { fmtDate } from '@/shared/lib/format'
+import { availOn } from '@/domain/leave/leave'
+import { fmtDate, iso, parseIso } from '@/shared/lib/format'
 import { currentReportsBook } from '@/domain/reports/reportsBook'
 import { alertFrom } from '@/domain/reports/reports.map'
 
 const thinDepts = () =>
   currentDepts().filter(
-    (d) => currentStaff().filter((x) => x.dep.includes(d.n) && x.active !== false && x.avail === 'ok').length === 0,
+    (d) => currentStaff().filter((x) => x.dep.includes(d.n) && x.active !== false && availOn(x, now()) === 'ok').length === 0,
   )
 
 export interface Alert {
-  k: 'broken-links' | 'link-check-due' | 'past-due' | 'follow-up' | 'thin-depts'
+  k: 'broken-links' | 'link-check-due' | 'past-due' | 'follow-up' | 'thin-depts' | 'role-ending' | 'role-ended'
   sev: 'bad' | 'warn'
   t: string
   d: string
@@ -24,12 +29,42 @@ export interface Alert {
   at?: Date
 }
 
-export function alerts(): Alert[] {
+type Reader = Pick<Person, 'id' | 'r'>
+
+const DAY = 86_400_000
+
+const hears = (p: Reader, notify: string): boolean =>
+  notify === 'everyone' ? true : notify === 'leads' ? can(p, 'all') || can(p, 'people') : can(p, 'people')
+
+function roleNotices(p: Reader): Alert[] {
+  const today = iso(now())
+  return Object.entries(companyStore.get().second ?? {}).flatMap(([who, s]): Alert[] => {
+    if (!s.until || (who !== p.id && s.by !== p.id)) return []
+    const role = roleOf(s.r).n
+    const on = fmtDate(parseIso(s.until))
+    const left = (parseIso(s.until).getTime() - parseIso(today).getTime()) / DAY
+    const yours = who === p.id
+    const whose = yours ? 'Your' : `${currentStaff().find((x) => x.id === who)?.n ?? 'Someone'}’s`
+    if (left >= 0 && left <= 3 && yours)
+      return [{ k: 'role-ending', sev: 'warn', t: `Your ${role} role ends on ${on}`, d: 'Ask whoever gave it to you if you still need it.', go: 'mywork' }]
+    if (left < 0 && left >= -7)
+      return [{ k: 'role-ended', sev: 'warn', t: `${whose} ${role} role ended on ${on}`, d: yours ? 'What it let you do has stopped.' : 'Give it again from Company › Roles if the cover is still needed.', go: yours ? 'mywork' : 'company', at: parseIso(s.until) }]
+    return []
+  })
+}
+
+export function alerts(reader?: Reader): Alert[] {
+  const all = companyAlerts(reader)
+  return reader ? [...all.filter((a) => mayVisit(reader as Person, a.go)), ...roleNotices(reader)] : all
+}
+
+function companyAlerts(reader?: Reader): Alert[] {
   const book = currentReportsBook()
   if (book.server) return book.alerts.map(alertFrom)
   const out: Alert[] = []
+  const linked = !reader || hears(reader, CHECK_OF().notify)
   const bl = brokenLinks()
-  if (bl.length) {
+  if (linked && bl.length) {
     const names = [...new Set(bl.map((x) => x.c.n))]
     out.push({
       k: 'broken-links',
@@ -40,7 +75,7 @@ export function alerts(): Alert[] {
       ...(CHECK_OF().last ? { at: CHECK_OF().last as Date } : {}),
     })
   }
-  if (now() >= nextLinkCheck()) {
+  if (linked && now() >= nextLinkCheck()) {
     out.push({
       k: 'link-check-due',
       sev: 'warn',
@@ -50,7 +85,7 @@ export function alerts(): Alert[] {
       at: nextLinkCheck(),
     })
   }
-  const overdue = pastDueCount()
+  const overdue = reader ? ordersFor(reader, pastDue()).length : pastDue().length
   if (overdue) {
     out.push({
       k: 'past-due',

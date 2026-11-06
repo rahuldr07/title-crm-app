@@ -4,11 +4,21 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import { Chip } from '@/shared/ui/Chip'
+import { Select } from '@/shared/ui/Controls'
 import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useRoles, usePerms } from '@/domain/auth/roles'
 import { useStaff } from '@/domain/people/roster'
-import { RoleForm, useRoleRemoval } from '@/shared/editors/RoleForm'
+import { useRoleRemoval } from '@/shared/editors/useRoleRemoval'
+import { AreaRoleForm } from '@/shared/editors/AreaRoleForm'
+import { PersonRoles } from '@/features/configure/company/forms/PersonRoles'
+import { AREAS } from '@/domain/auth/registry'
+import { AREA_KEYS, rowOf, scopeWord, switchesOf } from '@/domain/auth/grants'
+import { roleGrants } from '@/domain/auth/permissions'
+import { companyStore } from '@/domain/company/companyStore'
+import { useStoreSlice } from '@/shared/lib/store'
+import { fmtDate, iso, parseIso } from '@/shared/lib/format'
+import { now } from '@/shared/lib/clock'
 import { ServerRoleForm, useServerRoleRemoval } from '@/shared/editors/ServerRoleForm'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { PermsManager, type PermView } from '@/features/configure/company/forms/PermsManager'
@@ -33,7 +43,24 @@ export function RolesTab({
   const STAFF = useStaff()
   const staffBook = useStaffBook()
   const server = staffBook.server && !staffBook.unread.includes('roles') && staffBook.caps.viewRoles
+  const second = useStoreSlice(companyStore, (c) => c.second ?? {})
+  const today = iso(now())
   const holders = (id: string) => STAFF.filter((s) => s.r === id && s.active !== false)
+  const covering = (id: string) =>
+    STAFF.filter((s) => s.active !== false && second[s.id]?.r === id && (!second[s.id]?.until || (second[s.id]?.until ?? '') >= today))
+  const cell = (roleId: string, area: (typeof AREA_KEYS)[number]) => {
+    const role = ROLELIST.find((r) => r.id === roleId)
+    if (!role) return '—'
+    const g = roleGrants(role)
+    const row = rowOf(g, area)
+    if (row.lv === 'none') return switchesOf(area).some((k) => g[k]) ? 'Switches only' : '—'
+    return `${row.lv.charAt(0).toUpperCase()}${row.lv.slice(1)} · ${scopeWord(row.sc)}${row.custom ? ' · custom' : ''}`
+  }
+  const access = (personId: string) =>
+    openModal({
+      title: `Access for ${STAFF.find((s) => s.id === personId)?.n ?? ''}`,
+      body: <PersonRoles personId={personId} onDone={(m) => { closeModal(); toast(m) }} />,
+    })
 
   const exportRoles = () =>
     downloadCSV(csvName('roles'), [
@@ -71,14 +98,7 @@ export function RolesTab({
         server ? (
           <ServerRoleForm id={id} onCancel={closeModal} onRemove={(x) => confirmRemove(x)} onDone={(m) => { closeModal(); toast(m) }} />
         ) : (
-          <RoleForm
-            id={id}
-            isAdmin={isAdmin}
-            onCancel={closeModal}
-            onManagePerms={() => managePerms()}
-            onRemove={(x) => confirmRemove(x)}
-            onDone={(m) => { closeModal(); toast(m) }}
-          />
+          <AreaRoleForm id={id} onCancel={closeModal} onRemove={(x) => confirmRemove(x)} onDone={(m) => { closeModal(); toast(m) }} />
         )
       ),
     })
@@ -113,7 +133,7 @@ export function RolesTab({
             <Btn variant="outline" onClick={onOpenStaff}>
               Open staff list
             </Btn>
-            <Btn onClick={() => editRole()}>＋ Add role</Btn>
+            <Btn onClick={() => editRole()}>＋ New role</Btn>
           </>
         }
       />
@@ -129,6 +149,41 @@ export function RolesTab({
         </Banner>
       ) : null}
 
+      {!server ? (
+        <Card>
+          <MatrixTable label="What each role can do, by area" min={200 + ROLELIST.length * 130}>
+            <thead>
+              <tr>
+                <Th className="min-w-44 max-[560px]:w-[40vw] max-[560px]:min-w-0">Area</Th>
+                {ROLELIST.map((r) => (
+                  <Th key={r.id} className="text-center min-w-30">
+                    <CellButton title={`Edit ${r.n}`} onClick={() => editRole(r.id)}>
+                      {r.n}
+                    </CellButton>
+                    <div className="text-xs font-normal normal-case tracking-normal">
+                      {holders(r.id).length + covering(r.id).length}
+                    </div>
+                  </Th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {AREA_KEYS.map((area) => (
+                <tr key={area}>
+                  <td>{AREAS[area].label}</td>
+                  {ROLELIST.map((r) => (
+                    <td key={r.id} className="text-center text-13">
+                      {cell(r.id, area)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </MatrixTable>
+        </Card>
+      ) : null}
+
+      {server ? (
       <Card>
         <MatrixTable label="Which roles hold each permission" min={240 + ROLELIST.length * 110}>
           <thead>
@@ -177,24 +232,56 @@ export function RolesTab({
           </tbody>
         </MatrixTable>
       </Card>
+      ) : null}
 
       <Card top={18}>
-        <CardHead title="Who holds each role" />
+        <CardHead
+          title="Who holds each role"
+          actions={
+            !server ? (
+              <Select
+                label="Change someone's access"
+                value=""
+                options={[['', 'Change someone’s access…'] as const, ...STAFF.filter((s) => s.active !== false).map((s) => [s.id, s.n] as const)]}
+                onChange={(id) => id && access(id)}
+              />
+            ) : undefined
+          }
+        />
         <List bare>
           {ROLELIST.map((r) => {
             const list = holders(r.id)
+            const cover = covering(r.id)
             return (
               <ListItem
                 key={r.id}
-                icon={<Chip kind={list.length ? 'b' : 'n'} plain>{list.length}</Chip>}
+                icon={<Chip kind={list.length + cover.length ? 'b' : 'n'} plain>{list.length + cover.length}</Chip>}
                 title={r.n}
                 detail={
                   <>
                     {r.desc}
-                    <br />
-                    {list.length ? list.map((s) => s.n).join(', ') : 'nobody holds this role'}
                     {r.lock ? ' · cannot be deleted' : ''}
                   </>
+                }
+                below={
+                  server ? (
+                    <span className="text-13">{list.length ? list.map((s) => s.n).join(', ') : 'nobody holds this role'}</span>
+                  ) : list.length + cover.length ? (
+                    <span className="flex flex-wrap gap-1.5">
+                      {[...list, ...cover].map((s) => {
+                        const until = second[s.id]?.r === r.id ? second[s.id]?.until : undefined
+                        const tag = second[s.id]?.r === r.id ? (until ? ` · second role until ${fmtDate(parseIso(until))}` : ' · second role') : ''
+                        return (
+                          <Btn key={s.id} variant="outline" size="sm" title={`Access for ${s.n}`} onClick={() => access(s.id)}>
+                            {s.n}
+                            {tag}
+                          </Btn>
+                        )
+                      })}
+                    </span>
+                  ) : (
+                    <span className="text-13">Nobody holds this role yet. Open a person to give it to them.</span>
+                  )
                 }
                 right={
                   <Btn variant="outline" size="sm" onClick={() => editRole(r.id)}>
@@ -208,9 +295,9 @@ export function RolesTab({
       </Card>
 
       <Note top={12}>
-        <b>Staff</b> and <b>Company admin</b> can be renamed and adjusted like any other role, but
-        not deleted — every workspace needs a floor and a ceiling. Add as many roles in between as
-        you need, and you can create one without leaving the staff form.
+        <b>Company admin</b> is the owner: it holds everything and cannot be edited or left empty, only renamed.
+        <b> Staff</b> cannot be deleted. Every other role is edited area by area, and a person can hold one job role
+        plus one second role, with an end date if it is cover.
       </Note>
     </>
   )

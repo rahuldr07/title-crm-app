@@ -16,6 +16,11 @@ import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
 import { US_STATES } from '@/data/catalog'
 import { useGo } from '@/shared/hooks/useGo'
+import { Banner } from '@/shared/ui/Banner'
+import { setupSteps } from '@/domain/company/setup'
+import { useProducts } from '@/domain/clients/clientBook'
+import { useStoreSlice } from '@/shared/lib/store'
+import { companyStore } from '@/domain/company/companyStore'
 
 const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 
@@ -35,6 +40,9 @@ export function CompanyTab({ plan }: { plan: string }) {
   const { can } = useSession()
   const pricing = can('pricing')
 
+  const products = useProducts()
+  useStoreSlice(companyStore, (c) => c)
+  const left = setupSteps(products).filter((x) => !x.done).length
   const changeFormat = (v: DateFormat) => refuse(setDateFormat(me, v))
 
   const runExport = () => {
@@ -63,6 +71,17 @@ export function CompanyTab({ plan }: { plan: string }) {
     })
 
   return (
+    <>
+    {left ? (
+      <Banner tone="info" margin="0 0 16px" title={`${left} setup step${left === 1 ? '' : 's'} need${left === 1 ? 's' : ''} a look`}>
+        <span className="text-13">
+          Each one changes what the rest of the product does.{' '}
+          <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/onboard' })}>
+            Open the setup checklist
+          </Btn>
+        </span>
+      </Banner>
+    ) : null}
     <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
       <Card padded>
         <Fault text={fault} />
@@ -143,7 +162,13 @@ export function CompanyTab({ plan }: { plan: string }) {
                 : 'One CSV each for orders, clients, staff and county coverage. Fees and invoices are left out: those need permission to see pricing.'
             }
             right={
-              <Btn variant="outline" size="sm" onClick={runExport}>
+              <Btn
+                variant="outline"
+                size="sm"
+                disabled={!can('company.export')}
+                why="Exporting all company data is for the owner: it needs permission to export all company data."
+                onClick={runExport}
+              >
                 Export
               </Btn>
             }
@@ -161,5 +186,6 @@ export function CompanyTab({ plan }: { plan: string }) {
         </List>
       </Card>
     </div>
+    </>
   )
 }

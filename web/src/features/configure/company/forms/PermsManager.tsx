@@ -42,9 +42,9 @@ export function PermsManager({
   return (
     <>
       <Note bottom={14}>
-        Every permission without a tag is built in and wired to real behaviour: turning one off stops the
-        thing happening. You can reword a built-in one you hold yourself. Ones tagged Yours were added by the
-        company and are descriptive: nothing in the product checks them.
+        Every permission without a tag is built in and wired to real behaviour. You can reword one you hold
+        yourself. Roles are now edited area by area, so new free-text permissions are no longer added; ones
+        tagged Yours are descriptive, nothing checks them, and they can be removed.
       </Note>
       <List>
         {perms.map((p) => {
@@ -75,7 +75,6 @@ export function PermsManager({
         <Btn variant="outline" onClick={onClose}>
           Close
         </Btn>
-        <Btn onClick={() => onView({ at: 'edit' })}>＋ Add a permission</Btn>
       </FormActions>
     </>
   )

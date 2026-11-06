@@ -12,6 +12,8 @@ import { AVAIL } from '@/data/people'
 import { roleName } from '@/domain/auth/permissions'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { labelOf } from '@/shared/lib/format'
+import { availOn } from '@/domain/leave/leave'
+import { now } from '@/shared/lib/clock'
 import { loadOf, useDayLoads } from '@/domain/orders/dayLoad'
 import { Note } from '@/shared/ui/Layout'
 import { Field } from '@/shared/ui/Form'
@@ -46,7 +48,7 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
         roleName(s.r),
         loadOf(loads, s.id),
         s.cap,
-        labelOf(AVAIL, s.avail)[0],
+        labelOf(AVAIL, availOn(s, now()))[0],
         s.active === false ? 'no' : 'yes',
       ]),
     ])
@@ -84,8 +86,8 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
       { v: roleName(s.r), chip: s.r === 'admin' ? 'b' : s.r === 'staff' ? 'n' : 'r' },
       { v: s.cap ? `${loadOf(loads, s.id)} / ${s.cap}` : '—', mono: true },
       {
-        v: server ? statusText(s) : s.active === false ? 'Disabled' : labelOf(AVAIL, s.avail)[0],
-        chip: s.active === false || s.srv?.status === 'on_notice' ? (s.srv?.status === 'on_notice' ? 'r' : 'n') : server ? 'v' : labelOf(AVAIL, s.avail)[1],
+        v: server ? statusText(s) : s.active === false ? 'Disabled' : labelOf(AVAIL, availOn(s, now()))[0],
+        chip: s.active === false || s.srv?.status === 'on_notice' ? (s.srv?.status === 'on_notice' ? 'r' : 'n') : server ? 'v' : labelOf(AVAIL, availOn(s, now()))[1],
       },
       {
         raw: (

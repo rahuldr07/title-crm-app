@@ -1,7 +1,6 @@
 import { stageName } from '@/domain/company/naming'
 import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
-import type { Assignment } from '@/domain/assignment/engine'
 import type { DeptRow, WorkRow } from '@/domain/assignment/workload'
 import { curStageOf } from '@/domain/assignment/sla'
 import type { EditedOrder } from '@/domain/orders/orders'
@@ -38,7 +37,7 @@ export function receivedCsv(orders: EditedOrder[]): ReportCsv {
   }
 }
 
-export function assignedCsv(assigns: Assignment[]): ReportCsv {
+export function assignedCsv(assigns: readonly { o: { pr: string }; stage: string; who: string }[]): ReportCsv {
   const products = PRODUCTS.map((p) => p.id).filter((id) => assigns.some((a) => a.o.pr === id))
   return {
     name: 'assigned',

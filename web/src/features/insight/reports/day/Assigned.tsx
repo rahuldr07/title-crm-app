@@ -11,6 +11,10 @@ import { SectionHead } from '@/shared/ui/PageHead'
 import { assignedCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { board } from '@/domain/assignment/engine'
+import { useOrders } from '@/domain/orders/orders'
+import { dayAssigns } from './intake'
+import { availOn } from '@/domain/leave/leave'
+import { now } from '@/shared/lib/clock'
 import { ASSIGN_STAGES } from '@/data/org'
 import { AVAIL } from '@/data/people'
 import { PRODUCTS } from '@/data/catalog'
@@ -24,10 +28,12 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
   const everyone = useStaff()
   const stageName = useStageName()
   const { run } = board()
+  const orders = useOrders()
   const navigate = useGo()
   const [dept, setDept] = useState('all')
 
-  const as = day === 'all' ? run.assigns : run.assigns.filter((a) => a.dk === day)
+  const as = dayAssigns(orders, day)
+  const at = day === 'all' ? now() : parseIso(day)
   useReportExport(() => assignedCsv(as))
   const scope = day === 'all' ? `all ${run.days.length} days` : fmtDate(parseIso(day))
   const products = PRODUCTS.map((p) => p.id).filter((id) => as.some((a) => a.o.pr === id))
@@ -108,10 +114,10 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
                           >
                             {s.n}
                           </Press>
-                          {s.avail !== 'ok' ? (
+                          {availOn(s, at) !== 'ok' ? (
                             <>
                               {' '}
-                              <Chip kind="r">{labelOf(AVAIL, s.avail)[0]}</Chip>
+                              <Chip kind="r">{labelOf(AVAIL, availOn(s, at))[0]}</Chip>
                             </>
                           ) : null}
                         </td>

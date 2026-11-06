@@ -11,7 +11,8 @@ import { bellLabel } from '@/domain/notifications/notifications.map'
 import { inboxOf, noteSeen, useInbox } from '@/domain/notifications/seedInbox'
 import { now } from '@/shared/lib/clock'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { mayVisit } from '@/domain/auth/permissions'
+import { useStoreSlice } from '@/shared/lib/store'
+import { companyStore } from '@/domain/company/companyStore'
 
 export function useBell() {
   useCoverage()
@@ -22,9 +23,10 @@ export function useBell() {
   useReportsBook()
   const { me } = useSession()
   const notices = useNotificationBook()
-  const list = alerts().filter((a) => mayVisit(me, a.go))
+  useStoreSlice(companyStore, (c) => c.second)
+  const list = alerts(me)
   const seen = list.map((a) => `${a.k}:${a.t}`).join('|')
-  useEffect(() => noteSeen(alerts(), now()), [seen])
+  useEffect(() => noteSeen(alerts(me), now()), [seen, me])
   const inbox = inboxOf(list, useInbox())
   const messages = notices.server ? notices.unread : 0
   const count = messages + inbox.unread

@@ -40,6 +40,16 @@ export function saveDept(actor: Actor, next: Omit<Dept, 'id'>, id?: string): str
   if (id && !was) return 'That department is no longer here.'
   const key = was?.n ?? freeKey(name)
   if (next.pair === key) return 'A department cannot check itself.'
+  const auto = was ? was.auto : false
+  const pair = was ? was.pair : null
+  if (next.auto !== auto)
+    return was
+      ? `${stageName(was.n)} keeps its place: the placement engine runs the built-in pipeline, so a stage cannot move in or out of it here.`
+      : 'A new department joins as an on-demand branch: the placement engine runs the built-in pipeline, so it cannot add a stage to it yet.'
+  if ((next.pair ?? null) !== pair)
+    return was
+      ? `What ${stageName(was.n)} checks is fixed by the built-in pipeline, so it cannot change here.`
+      : 'A new department cannot be a QC stage: which stage checks which is fixed by the built-in pipeline.'
   companyStore.update((prev) => ({
     ...prev,
     depts: was

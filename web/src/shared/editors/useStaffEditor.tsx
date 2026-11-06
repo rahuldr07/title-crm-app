@@ -2,7 +2,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useStaff, findPerson } from '@/domain/people/roster'
 import { StaffForm, type StaffSave } from './StaffForm'
 import { useStaffRemoval } from './useStaffRemoval'
-import { RoleForm } from './RoleForm'
+import { AreaRoleForm } from './AreaRoleForm'
 import { ServerStaffForm } from './ServerStaffForm'
 import { currentStaffBook } from '@/domain/people/staffBook'
 import type { Person } from '@/data/types'
@@ -57,10 +57,8 @@ export function useStaffEditor() {
     openModal({
       title: 'Add a role',
       body: (
-        <RoleForm
-          isAdmin
+        <AreaRoleForm
           onCancel={() => editStaff(id, typed, save)}
-          onManagePerms={() => editStaff(id, typed, save)}
           onRemove={() => editStaff(id, typed, save)}
           onDone={(m, roleId) => {
             toast(m)

@@ -63,7 +63,8 @@ export default function Notices({
       </List>
       {items.some((a) => a.go === 'linkcheck') ? (
         <Note size="label" top={12}>
-          Link alerts go to {check.notify === 'admins' ? 'company admins' : check.notify}. Change who under Link monitor.
+          Link alerts go to {check.notify === 'admins' ? 'company admins' : check.notify}.
+          {can('all') ? ' Change who under Link monitor.' : ''}
         </Note>
       ) : null}
     </>

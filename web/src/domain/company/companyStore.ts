@@ -3,9 +3,10 @@ import { DEPTLIST, PERMS, ROLELIST, STATUS, TENANTS } from '@/data/org'
 import { STAFF } from '@/data/people'
 import { CLIENTS } from '@/data/catalog'
 import { BUDGET, SLA, type SlaRule } from '@/data/budget'
-import { createStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { CLOCK, NAMING, type ClockCfg, type NamingRow } from '@/data/workflow'
-import type { Client, Dept, PayConfig, Perm, Person, Role, Tenant } from '@/data/types'
+import type { Client, Dept, PayConfig, Perm, Person, Role, RoleEvent, SecondRole, Tenant } from '@/data/types'
+import { OWNER_GRANTS, TEMPLATES } from '@/domain/auth/grants'
 import type { DateFormat } from '@/shared/lib/format'
 
 export type { ClockCfg, NamingRow }
@@ -28,6 +29,8 @@ export interface CompanyState {
   staff: Person[]
   clients: Client[]
   roles: Role[]
+  second?: Record<string, SecondRole>
+  roleLog?: RoleEvent[]
   perms: Perm[]
   tenants: Tenant[]
 }
@@ -47,11 +50,15 @@ const SEED: CompanyState = {
   clock: CLOCK,
   staff: STAFF,
   clients: CLIENTS,
-  roles: ROLELIST,
+  roles: ROLELIST.map((r) => ({ ...r, g: r.id === 'admin' ? OWNER_GRANTS : TEMPLATES.find((t) => t.key === (r.id === 'lead' ? 'lead' : 'processor'))?.g })),
+  second: {},
+  roleLog: [],
   perms: PERMS,
   tenants: TENANTS,
 }
 
-export const companyStore = createStore<CompanyState>(SEED)
+export const companyStore = persistedStore<CompanyState>('company', SEED)
+
+export const promisedSla = (): CompanyState['sla'] => SEED.sla
 
 export const keyOf = (n: string): string => n.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'perm'

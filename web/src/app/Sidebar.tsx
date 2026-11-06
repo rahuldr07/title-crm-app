@@ -4,7 +4,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { visibleNav } from '@/domain/auth/permissions'
 import { initials } from '@/shared/lib/format'
-import { usePastDueCount } from '@/domain/orders/orderCounts'
+import { useExceptionCount, usePastDueCount } from '@/domain/orders/orderCounts'
 import { useBrokenLinks } from '@/domain/counties/links'
 import { followUpCount, useLeads } from '@/domain/leads/leads'
 import { useLeadBook } from '@/domain/leads/leadBook'
@@ -36,7 +36,7 @@ export function Sidebar({
   const leads = useLeads()
   useLeadBook()
   const reports = useReportsBook()
-  const seedCounts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length }
+  const seedCounts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length, exceptions: useExceptionCount() }
   const counts = reports.server ? navCountsFrom(reports.badges) : seedCounts
   const { openModal, closeModal } = useUi()
   const navigate = useGo()

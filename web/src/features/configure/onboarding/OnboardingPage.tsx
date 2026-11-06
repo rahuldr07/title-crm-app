@@ -8,15 +8,60 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { List, ListItem } from '@/shared/ui/List'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { US_STATES } from '@/data/catalog'
+import { setupSteps } from '@/domain/company/setup'
+import { useProducts } from '@/domain/clients/clientBook'
+import { useStoreSlice } from '@/shared/lib/store'
+import { companyStore } from '@/domain/company/companyStore'
+import { useCoverage } from '@/domain/counties/counties'
+import { useLeaveTypes } from '@/domain/leave/leaveStore'
+import { mayVisit } from '@/domain/auth/permissions'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { useGo } from '@/shared/hooks/useGo'
 
 const PLANS = ['Starter · 4 seats', 'Professional · 8 seats', 'Professional · 12 seats']
 
-const STEPS: [string, string][] = [
-  ['The company', 'Name, home state and the plan it starts on.'],
-  ['People', 'Invite the first admin and the department leads.'],
-  ['Counties', 'The places it can take work in — intake validates against this.'],
-  ['Products', 'What it sells, at what fee, against what turnaround.'],
-]
+function SetUp() {
+  const products = useProducts()
+  const name = useStoreSlice(companyStore, (c) => c.profile.name)
+  useStoreSlice(companyStore, (c) => c)
+  useCoverage()
+  useLeaveTypes()
+  const { me } = useSession()
+  const go = useGo()
+  const steps = setupSteps(products)
+  const left = steps.filter((x) => !x.done).length
+  return (
+    <>
+      <PageHead
+        title={`Set up ${name}`}
+        sub={left ? `${left} of ${steps.length} steps need a look` : `All ${steps.length} steps are in place`}
+      />
+      <Card>
+        <List bare>
+          {steps.map((x, i) => (
+            <ListItem
+              key={x.key}
+              icon={<Chip kind={x.done ? 'v' : 'r'} plain>{x.done ? '✓' : i + 1}</Chip>}
+              title={x.title}
+              detail={x.detail}
+              right={
+                <Btn
+                  variant={x.done ? 'outline' : 'primary'}
+                  size="sm"
+                  disabled={!mayVisit(me, x.route)}
+                  why="Your role cannot open this screen."
+                  onClick={() => go({ to: `/${x.route}`, search: x.tab ? { tab: x.tab, ...(x.sub ? { sub: x.sub } : {}) } : {} })}
+                >
+                  {x.done ? 'Review' : 'Fix'}
+                </Btn>
+              }
+            />
+          ))}
+        </List>
+      </Card>
+    </>
+  )
+}
 
 function Onboarding() {
   const [name, setName] = useState('')
@@ -25,13 +70,10 @@ function Onboarding() {
 
   return (
     <>
-      <PageHead
-        title="Add a company"
-        sub="Separate workspace. Its data stays private to it."
-      />
+      <SetUp />
 
-      <Card>
-        <CardHead title="The company" />
+      <Card top={24}>
+        <CardHead title="Add another company" />
         <CardBody>
         <Fields>
           <Field label="Company name">
@@ -60,20 +102,6 @@ function Onboarding() {
         </CardBody>
       </Card>
 
-      <Card top={16}>
-        <CardHead title="What happens next" />
-        <List bare>
-          {STEPS.map(([title, detail], i) => (
-            <ListItem
-              key={title}
-              icon={<Chip kind={i === 0 ? 'b' : 'n'} plain>{i + 1}</Chip>}
-              title={title}
-              detail={detail}
-              right={i === 0 ? <Chip kind="b">Now</Chip> : null}
-            />
-          ))}
-        </List>
-      </Card>
     </>
   )
 }

@@ -1,4 +1,5 @@
 import { companyStore } from '@/domain/company/companyStore'
+import { PERMISSIONS } from './registry'
 
 const WORDS: Record<string, string> = {
   'orders.view': 'see orders',
@@ -67,7 +68,8 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 
 export function capWords(key: string): string {
   const named = companyStore.get().perms.find((p) => p.k === key)?.n
-  return named ? lower(named) : (WORDS[key] ?? key.replace(/[._]/g, ' '))
+  const listed = (PERMISSIONS as Record<string, { label: string } | undefined>)[key]?.label
+  return named ? lower(named) : (WORDS[key] ?? (listed ? lower(listed) : key.replace(/[._]/g, ' ')))
 }
 
 export const ASK_ADMIN = 'Ask a company admin for access.'

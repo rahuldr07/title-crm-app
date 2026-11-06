@@ -3,7 +3,12 @@ import { companyStore } from '@/domain/company/companyStore'
 import type { Person, Role } from '@/data/types'
 import { NAV, type NavGroup } from '@/shared/lib/navMenu'
 import { createStore, useStore } from '@/shared/lib/store'
+import { holdPersistence } from '@/shared/lib/persisted'
 import { denied } from '@/domain/auth/capWords'
+import { OWNER_GRANTS, isPermission, widest, type Grants } from '@/domain/auth/grants'
+import type { PermissionScope } from '@/domain/auth/registry'
+import { now } from '@/shared/lib/clock'
+import { iso } from '@/shared/lib/format'
 
 export type Actor = Pick<Person, 'id' | 'r'>
 
@@ -18,12 +23,59 @@ export const roleOf = (roleId: string): Role => {
 
 export const roleName = (roleId: string) => roleOf(roleId).n
 
+export const OWNER_ROLE = 'admin'
+
+export const roleGrants = (r: Role): Grants => (r.id === OWNER_ROLE ? OWNER_GRANTS : ((r.g ?? {})))
+
+function secondRoleOf(personId: string | undefined) {
+  const s = personId ? companyStore.get().second?.[personId] : undefined
+  if (!s || (s.until && s.until < iso(now()))) return undefined
+  const role = companyStore.get().roles.find((r) => r.id === s.r)
+  return role ? { ...s, role } : undefined
+}
+
+const rolesOf = (person: Pick<Person, 'r'> & { id?: string }): Role[] => {
+  const extra = secondRoleOf(person.id)?.role
+  return extra ? [roleOf(person.r), extra] : [roleOf(person.r)]
+}
+
+export function unionGrants(roles: readonly Role[]): Grants {
+  const out: Grants = {}
+  for (const r of roles) {
+    for (const [k, sc] of Object.entries(roleGrants(r)) as [keyof Grants, PermissionScope][]) {
+      const w = widest(out[k], sc)
+      if (w) out[k] = w
+    }
+  }
+  return out
+}
+
+export const grantsOf = (person: Pick<Person, 'r'> & { id?: string }): Grants => unionGrants(rolesOf(person))
+
+export interface AccessRow {
+  k: keyof Grants
+  sc: PermissionScope
+  from: { n: string; until: string | null }[]
+}
+
+export function effectiveAccess(person: Pick<Person, 'r'> & { id?: string }): AccessRow[] {
+  const extra = secondRoleOf(person.id)
+  const job = roleOf(person.r)
+  const sources = [{ role: job, until: null }, ...(extra ? [{ role: extra.role, until: extra.until }] : [])]
+  return (Object.entries(grantsOf(person)) as [keyof Grants, PermissionScope][]).map(([k, sc]) => ({
+    k,
+    sc,
+    from: sources.filter((x) => roleGrants(x.role)[k]).map((x) => ({ n: x.role.n, until: x.until })),
+  }))
+}
+
 const authority = createStore<{ id: string; caps: readonly string[] } | null>(null)
 
 export function setServerAuthority(id: string | null, caps: readonly string[] | null): void {
   const next = id && caps ? { id, caps } : null
   const was = authority.get()
   if (was?.id === next?.id && was?.caps.join() === next?.caps.join()) return
+  holdPersistence(next !== null)
   authority.set(next)
 }
 
@@ -41,7 +93,8 @@ export const authorityFor = (person: Holder): 'server' | 'seed' => (serverFor(pe
 export function can(person: Holder | undefined, capability: string): boolean {
   if (!person) return false
   const server = serverFor(person)
-  return server ? server.caps.includes(capability) : roleOf(person.r).p.includes(capability)
+  if (server) return server.caps.includes(capability)
+  return isPermission(capability) ? !!grantsOf(person)[capability] : rolesOf(person).some((r) => r.p.includes(capability))
 }
 
 export function refusal(actor: Actor, capability: string, doing: string): string | null {
@@ -53,7 +106,7 @@ export const STAFF_CAPABILITY = 'people'
 
 const permOf = (k: string) => companyStore.get().perms.find((p) => p.k === k)
 
-export const mayGrant = (actor: Pick<Person, 'r'>, k: string): boolean =>
+const mayGrant = (actor: Pick<Person, 'r'>, k: string): boolean =>
   !permOf(k)?.never && (can(actor, k) || permOf(k)?.sys === false)
 
 const changedBetween = (was: readonly string[], next: readonly string[]): string[] => [
@@ -81,7 +134,7 @@ export function visibleNav(person: Person | undefined): NavGroup[] {
   const has = (k: string) => can(person, k)
   return NAV.map((g) => ({
     ...g,
-    t: g.t.map((item) => (item[1] === 'attend' && !has('all') ? (['My attendance', item[1], item[2]] as typeof item) : item)).filter((item) => {
+    t: g.t.map((item) => (item[1] === 'attend' && !has('attendance.view') ? (['My attendance', item[1], item[2]] as typeof item) : item)).filter((item) => {
       const route = item[1]
       if (route === 'attend') return true
       if (route === 'mywork') return !has('all')

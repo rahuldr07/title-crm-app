@@ -35,7 +35,7 @@ export function DeptForm({
   const d = depts.find((x) => x.id === id)
   const form = useZodForm(
     deptSchema((name) => isDuplicateName(depts, name, (x) => stageName(x.n), (x) => x.id === id)),
-    { n: d ? stageName(d.n) : '', desc: d?.desc ?? '', auto: d?.auto === false ? '0' : '1', pair: d?.pair ?? '' },
+    { n: d ? stageName(d.n) : '', desc: d?.desc ?? '', auto: d?.auto === false || !d ? '0' : '1', pair: d?.pair ?? '' },
   )
   const alert = useFormAlert()
 
@@ -70,6 +70,8 @@ export function DeptForm({
           <Select
             field
             id="d-a"
+            disabled
+            why={d ? 'A stage keeps its place: the placement engine runs the built-in pipeline.' : 'A new department joins as an on-demand branch: the placement engine runs the built-in pipeline.'}
             options={[
               ['1', 'Every order, in pipeline order'],
               ['0', 'On demand — an exception branch'],
@@ -80,6 +82,8 @@ export function DeptForm({
           <Select
             field
             id="d-p"
+            disabled
+            why="Which stage checks which is fixed by the built-in pipeline."
             options={[
               ['', 'No — it does its own work'] as const,
               ...others.map((x) => [x.n, `Yes — it checks ${stageName(x.n)}`] as const),
@@ -103,8 +107,8 @@ export function DeptForm({
           margin="16px 0 0"
         >
           <span className="text-13">
-            If you make it part of the pipeline, every order will need it and none of them will find
-            an owner until you add staff. Those show up as exceptions, not as silent failures.
+            It joins as an on-demand branch: add people to it from their staff record, and it shows on
+            the departments list with them. Orders are not placed on it automatically.
           </span>
         </Banner>
       )}

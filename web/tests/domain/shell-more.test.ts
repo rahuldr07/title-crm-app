@@ -28,5 +28,7 @@ describe('sidebar badges', () => {
     const counts = { overdue: 0, followUps: 0, brokenLinks: 5 }
     expect(navBadge('linkcheck', counts)).toEqual({ n: 5, warn: false })
     expect(navBadge('linkcheck', counts, false)).toEqual({ n: 5, warn: false, quiet: true })
+    expect(navBadge('assign', { ...counts, exceptions: 3 })).toEqual({ n: 3, warn: true })
+    expect(navBadge('assign', counts)).toBeNull()
   })
 })

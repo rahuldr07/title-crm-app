@@ -1,9 +1,11 @@
 import { currentOrderBook } from '@/domain/orders/orderBook'
-import { wallNow } from '@/shared/lib/clock'
+import { now, wallNow } from '@/shared/lib/clock'
+import { availOn } from '@/domain/leave/leave'
 import { stageName } from '@/domain/company/naming'
 import { allOrders } from '@/domain/orders/orders'
 import { feeCell } from '@/domain/orders/orderFee'
 import { invoicesNow } from '@/domain/invoices/invoices'
+import { clientFigures } from '@/domain/invoices/billing'
 import { LSTATE } from '@/domain/counties/links'
 import { currentCounties, currentLinkTypes } from '@/domain/counties/counties'
 import { TZ, fmtDate, fmtDT, money } from '@/shared/lib/format'
@@ -22,8 +24,12 @@ export function exportEverything(pricing: boolean): CsvResult[] {
   ])
 
   const clients = downloadCSV(csvName('clients', at), [
-    ['Client', 'Display name', 'Orders all time', ...priced(['Invoiced', 'Total', 'Paid']), 'Terms', 'Email'],
-    ...currentClients().map((c) => [c.n, c.dn, c.orders ?? '', ...priced([c.inv ?? '', c.total ?? '', c.paid ?? '']), c.terms, c.e]),
+    ['Client', 'Display name', 'Orders all time', ...priced(['Invoices', 'Invoiced', 'Paid']), 'Terms', 'Email'],
+    ...currentClients().map((c) => {
+      const f = clientFigures(c, invoicesNow())
+      const count = invoicesNow().filter((i) => i.cl === c.n).length
+      return [c.n, c.dn, f.orders, ...priced([count, f.invoiced, f.paid]), c.terms, c.e]
+    }),
   ])
 
   const staff = downloadCSV(csvName('staff', at), [
@@ -33,7 +39,7 @@ export function exportEverything(pricing: boolean): CsvResult[] {
       roleName(s.r),
       s.dep.map((d) => stageName(d)).join(' / '),
       s.cap,
-      s.avail,
+      availOn(s, now()),
       s.active === false ? 'no' : 'yes',
     ]),
   ])

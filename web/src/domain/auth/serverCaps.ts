@@ -3,6 +3,7 @@ import { visitable } from './permissions'
 const DERIVED: Readonly<Record<string, readonly string[]>> = {
   all: ['orders.view.all'],
   assign: ['assign.view'],
+  'attendance.approve': ['attendance.approve_corrections', 'attendance.approve_overtime', 'attendance.approve_swaps'],
   qc: ['quality.rate', 'quality.rate.own'],
   config: ['settings.workflow.manage', 'company.manage'],
   people: ['permissions.manage', 'company.view'],
