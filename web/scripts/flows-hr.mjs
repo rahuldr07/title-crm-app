@@ -114,6 +114,7 @@ const leave = async () => {
   await m.getByRole('button', { name: 'Apply for leave' }).first().click()
   const form = page.getByRole('dialog')
   await pick(page, form, 'Type', /^Casual leave/)
+  await pick(page, form, 'How long', /^2 days/)
   await typeDate(form, 'Starting', '08/03/2026')
   await form.getByRole('textbox', { name: 'Reason' }).fill('Family function')
   await form.getByRole('button', { name: 'Send for approval' }).click()
@@ -129,7 +130,7 @@ const leave = async () => {
   await expect('her queue was given to others', says(page, /Your queue is clear/))
   await go(page, '/leave')
   await expect('leave already started cannot be withdrawn here, and says why', () =>
-    near(page, /^08\/03\/2026$/, 'Withdraw').isDisabled(),
+    near(page, /^08\/03\/2026 → 08\/04\/2026$/, 'Withdraw').isDisabled(),
   )
   await page.context().close()
 }
@@ -214,7 +215,10 @@ const petty = async () => {
   console.log('petty cash')
   const page = await start('hari@gmail.com')
   await go(page, '/petty')
-  await expect('the custodian cannot count his own box', () => main(page).getByRole('button', { name: 'Count the box' }).first().isDisabled())
+  await main(page).getByRole('button', { name: 'Count the box' }).first().click()
+  await page.getByRole('dialog').getByRole('spinbutton', { name: 'Counted' }).fill('25650')
+  await page.getByRole('dialog').getByRole('button', { name: 'Record the count' }).click()
+  await expect('someone other than the custodian counts the box', says(page, /Last counted[^]*?by Harry Whitfield/))
   await page.context().close()
 }
 

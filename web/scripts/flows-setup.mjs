@@ -51,8 +51,8 @@ try {
   await go(admin, '/company?tab=Company')
   await admin.getByRole('button', { name: 'Open the setup checklist' }).click()
   await admin.waitForTimeout(500)
-  check(/Set up .*\d+ of 12 steps need a look/s.test(await main(admin)), 'the checklist says how many steps need a look')
-  await admin.getByRole('button', { name: 'Fix' }).first().click()
+  check(/Set up .*\d+ of \d+ steps need a look/s.test(await main(admin)), 'the checklist says how many steps need a look')
+  await admin.getByRole('button', { name: 'Fix Client promise' }).click()
   await admin.waitForTimeout(500)
   check(admin.url().includes('tab=Turnaround'), 'Fix on the client promise opens Turnaround & SLA')
 

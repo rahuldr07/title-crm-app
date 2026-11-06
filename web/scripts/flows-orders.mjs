@@ -82,7 +82,7 @@ const kpi = async (page, title) => {
 }
 const exceptions = async (page) => {
   await go(page, '/assign?tab=Exceptions')
-  const m = (await text(page)).match(/(\d+) stages? could not be placed/)
+  const m = (await text(page)).match(/(\d+) stages? waiting on a person/)
   return m ? Number(m[1]) : 0
 }
 const newOrder = async (page, { county, address, client }) => {

@@ -93,10 +93,6 @@ const acts = {
     await page.getByRole('button', { name: /Add department/ }).first().click()
     await page.getByRole('dialog').waitFor()
   },
-  perms: async (page) => {
-    await page.getByRole('button', { name: 'Permissions' }).first().click()
-    await page.getByRole('dialog').waitFor()
-  },
   closeWorkspace: async (page) => {
     await page.getByRole('button', { name: 'Close', exact: true }).first().click()
     await page.getByRole('dialog').waitFor()
@@ -211,7 +207,6 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['company-roles-dark', '/company?tab=Roles', 1440, true],
   ['company-role-form', '/company?tab=Roles', 1440, false, EMAIL, 'editRole'],
   ['company-role-form-dark', '/company?tab=Roles', 1440, true, EMAIL, 'editRole'],
-  ['company-perms', '/company?tab=Roles', 1440, false, EMAIL, 'perms'],
   ['company-staff-form', '/company?tab=Staff', 1440, false, EMAIL, 'addStaff'],
   ['company-staff-form-phone', '/company?tab=Staff', 420, false, EMAIL, 'addStaff'],
   ['company-client-form', '/company?tab=Clients', 1440, false, EMAIL, 'addClient'],
