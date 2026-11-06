@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { capacityNote, contactRows, ownStanding } from '@/features/configure/people/detail/personDetail'
-import { standing } from '@/domain/quality/quality'
+import { standing as standingOf } from '@/domain/quality/standing'
+
+const standing = (q: number, vsPeers: number, team: number) => standingOf(q, 30, { vsPeers, ratio: 1.2 }, team)
 
 const person = { mob: '+91 98450 11111', e: 'pd@keystoneabstract.com', addr: '12 MG Road' }
 

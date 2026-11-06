@@ -14,7 +14,8 @@ import { useLevels } from '@/domain/assignment/levels'
 import { liveWork } from '@/domain/orders/liveWork'
 import { useOrders } from '@/domain/orders/orders'
 import { dayLoadOf } from '@/domain/orders/dayLoad'
-import { qcAverage, standing, type StageWork } from '@/domain/quality/quality'
+import { qcAverage, type StageWork } from '@/domain/quality/quality'
+import { standing } from '@/domain/quality/standing'
 import { DEFAULT_RANGE, inRange, resolveRange } from '@/shared/lib/range'
 import { mayVisit, routeNeeds } from '@/domain/auth/permissions'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
@@ -75,7 +76,7 @@ function PersonDetail({ personId }: { personId: string }) {
   const t: StageWork | null = withheld ? null : (stageWork.people[person.n] ?? null)
   const qavg = qcAverage(rated)
   const teamAvg = qcAverage(teamRows)
-  const sd = qavg !== null && teamAvg !== null && t ? standing(qavg, t.vsPeers, teamAvg) : null
+  const sd = qavg !== null && teamAvg !== null && t ? standing(qavg, rated.length, t, teamAvg) : null
   const role = roles.find((x) => x.id === person.r)
   const dis = person.active === false
   const isMe = person.id === me.id

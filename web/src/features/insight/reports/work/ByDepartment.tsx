@@ -202,6 +202,7 @@ export function ByDepartment({
   const items = match(r.items)
   const used = teamLoad(loads, r.free)
   const cu = r.cap ? Math.round((used / r.cap) * 100) : 0
+  const capTone = capacityWarn(cu, openIn(r.d))
 
   return (
     <>
@@ -244,7 +245,7 @@ export function ByDepartment({
           title="Capacity used"
           value={`${cu}%`}
           detail={
-            <span className={capacityWarn(cu, openIn(r.d)) ? toneText.bad : undefined}>
+            <span className={capTone && toneText[capTone]}>
               {used} of {r.cap}
             </span>
           }

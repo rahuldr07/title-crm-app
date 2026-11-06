@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chosenTab, rangeOf, rangeParam, reportSearch, seedTab } from '@/features/insight/reports/reportView'
+import { chosenTab, dayOf, rangeOf, rangeParam, reportSearch, seedTab } from '@/features/insight/reports/reportView'
 
 describe('the report tab in the address', () => {
   it('opens the tab named in the address', () => {
@@ -38,5 +38,15 @@ describe('the report period in the address', () => {
     expect(rangeParam({ preset: '30' })).toBeUndefined()
     expect(rangeParam({ preset: 'mtd' })).toBe('mtd')
     expect(rangeOf(rangeParam({ preset: 'custom', from: '2026-10-01', to: '2026-10-15' }))).toEqual({ preset: 'custom', from: '2026-10-01', to: '2026-10-15' })
+  })
+})
+
+describe('the report day in the address', () => {
+  it('keeps every received day as all, a real day as itself, and drops anything else', () => {
+    expect(dayOf('all')).toBe('all')
+    expect(dayOf('2026-08-01')).toBe('2026-08-01')
+    expect(dayOf('2026-02-30')).toBeNull()
+    expect(dayOf('everything')).toBeNull()
+    expect(dayOf(undefined)).toBeNull()
   })
 })

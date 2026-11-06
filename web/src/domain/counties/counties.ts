@@ -1,5 +1,4 @@
 import { COUNTIES, LINKCHECK, LINKTYPES } from '@/data/catalog'
-import { now } from '@/shared/lib/clock'
 import { useStore } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
 import { refusal, type Actor } from '@/domain/auth/permissions'
@@ -188,24 +187,4 @@ export function setCheckNotify(actor: Actor, notify: string): string | null {
   if (refused) return refused
   store.update((coverage) => ({ ...coverage, check: { ...coverage.check, notify } }))
   return null
-}
-
-export function runLinkCheck(actor: Actor): { refused: string | null; checked: number } {
-  const refused = linkCheckRefusal(actor)
-  if (refused) return { refused, checked: 0 }
-  const coverage = store.get()
-  let checked = 0
-  const counties = coverage.counties.map((c) => {
-    const links = { ...c.links }
-    for (const t of coverage.linkTypes) {
-      const l = links[t.k]
-      if (l && l.s === 'unchecked' && l.u) {
-        links[t.k] = { ...l, s: 'ok' }
-        checked++
-      }
-    }
-    return { ...c, links }
-  })
-  store.set({ ...coverage, counties, check: { ...coverage.check, last: now() } })
-  return { refused: null, checked }
 }

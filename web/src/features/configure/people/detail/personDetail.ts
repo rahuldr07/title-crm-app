@@ -72,7 +72,7 @@ type Standing = [string, ChipKind, string]
 const OWN: Record<string, Standing> = {
   'Fast and clean': ['Fast and clean', 'v', 'You hit the time budget and the quality bar.'],
   'Careful but slow': ['Careful, a little slow', 'r', 'Your quality holds up, and your stages take longer than others doing the same ones. Your lead can show you where the time goes.'],
-  'Quick, but marks come off': ['Quick, quality to watch', 'r', 'Your stages finish faster than others doing the same ones, and your quality is under the team’s. Slowing down on the checks usually closes the gap.'],
+  'Quick, but marks come off': ['Quick, quality to watch', 'r', 'You keep to the time budget, and your quality is under the team’s. Slowing down on the checks usually closes the gap.'],
   'Behind on both': ['Room to grow', 'r', 'Your quality and your time are both behind the team’s. Your lead can go through the detail with you.'],
 }
 

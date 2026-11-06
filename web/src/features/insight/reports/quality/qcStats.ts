@@ -1,6 +1,7 @@
 import { QC_CRITERIA, qcAverage, type StageWorkResult } from '@/domain/quality/quality'
 import type { Delivery } from '@/data/deliveries'
 import type { QcEntry } from '@/data/quality'
+import { inRange, resolveRange, type RangeState } from '@/shared/lib/range'
 
 export function teamSummary(dels: Delivery[], rows: QcEntry[]) {
   const opportunities = dels.length * 2
@@ -11,6 +12,12 @@ export function teamSummary(dels: Delivery[], rows: QcEntry[]) {
     defects: rows.filter((x) => x.defect),
     spread: [...new Set(rows.map((x) => Math.round(x.avg)))].length,
   }
+}
+
+export function rangeCoverage(dels: Delivery[], rows: QcEntry[], range: RangeState) {
+  const r = resolveRange(range)
+  const s = teamSummary(dels.filter((x) => inRange(x.d, r)), rows.filter((x) => inRange(x.d, r)))
+  return { cover: s.cover, even: s.spread <= 2, label: r.label }
 }
 
 export const weakDepartments = (tw: StageWorkResult) =>

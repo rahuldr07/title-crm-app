@@ -1,4 +1,5 @@
-import type { Client } from '@/data/types'
+import type { Client, Invoice } from '@/data/types'
+import { clientFigures } from '@/domain/invoices/billing'
 import type { EditedOrder } from '@/domain/orders/orders'
 import { receivedOn } from '@/domain/orders/received'
 import { ASSIGN_STAGES } from '@/data/org'
@@ -29,3 +30,6 @@ export const dayAssigns = (orders: readonly EditedOrder[], dk: string): DayAssig
       return who ? [{ o, stage, who }] : []
     }),
   )
+
+export const quietClients = (books: readonly Client[], ordering: readonly string[], invoices: readonly Invoice[]) =>
+  books.filter((c) => !ordering.includes(c.n)).map((c) => ({ n: c.n, terms: c.terms, orders: clientFigures(c, invoices).orders }))

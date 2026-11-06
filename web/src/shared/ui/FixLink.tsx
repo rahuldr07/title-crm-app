@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { z } from 'zod/mini'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { Banner } from './Banner'
@@ -6,6 +7,7 @@ import { Field, Fields, Form, FormActions, FormAlert } from './Form'
 import { Input } from './Controls'
 import { LSTATE, isBrokenLink, lastCheckAge, nextLinkCheck } from '@/domain/counties/links'
 import { daysSince, fmtDT, fmtDate, TZ } from '@/shared/lib/format'
+import { checkHref } from '@/domain/counties/linkCheckText'
 import { saveLink, useCoverage } from '@/domain/counties/counties'
 import type { County, LinkType } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -34,6 +36,8 @@ export function FixLink({
   const alert = useFormAlert()
   const failing = isBrokenLink(l)
   const last = lastCheckAge()
+  const [opened, setOpened] = useState(false)
+  const href = checkHref(l, server)
 
   const rec = `${county.n}, ${county.st} · ${type.n}`
   const done = (refused: string | null, title: string) => (refused ? alert.fail(refused) : onDone({ title, rec }))
@@ -83,6 +87,16 @@ export function FixLink({
         <span style={{ fontSize: 'var(--text-13)' }}>
           Checked every {check.every} {check.every === 1 ? 'day' : 'days'}. Last run {last ?? 'never'},
           next {fmtDate(nextLinkCheck())}.
+          {href ? (
+            <span className="mt-1 block">
+              This demo cannot test the address itself.{' '}
+              <a className="font-semibold underline" href={href} target="_blank" rel="noopener noreferrer" onClick={() => setOpened(true)}>
+                Open it<span aria-hidden="true"> ↗</span>
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>{' '}
+              to check it{opened ? ', and mark it working only if the page loaded.' : '. Once you have, you can mark it working here.'}
+            </span>
+          ) : null}
         </span>
       </Banner>
 
@@ -90,14 +104,14 @@ export function FixLink({
         <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        {server ? null : (
+        {href && opened ? (
           <Btn
             variant="outline"
             onClick={() => done(saveLink(me, county.n, county.st, type.k, { markOk: true }), 'Link marked working')}
           >
-            Mark working
+            It loaded: mark working
           </Btn>
-        )}
+        ) : null}
         <Btn submit>Save link</Btn>
       </FormActions>
     </Form>

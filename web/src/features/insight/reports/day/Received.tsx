@@ -1,14 +1,13 @@
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
-import { useGo } from '@/shared/hooks/useGo'
-import { BarRow, Meter } from '@/shared/ui/Bar'
-import { Btn } from '@/shared/ui/Button'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
+import { BarRow } from '@/shared/ui/Bar'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Card, Label } from '@/shared/ui/Card'
-import { List, ListItem } from '@/shared/ui/List'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { DataTable } from '@/shared/ui/DataTable'
 import { FocusHead, FocusKpis } from '@/features/insight/reports/FocusKpis'
+import { PhoneCards } from '@/features/insight/reports/PhoneCards'
+import { ReceivedClients } from './ReceivedClients'
 import { ReceivedOrders } from './ReceivedOrders'
 import { curStageOf } from '@/domain/assignment/sla'
 import { useOrders, type EditedOrder } from '@/domain/orders/orders'
@@ -18,10 +17,7 @@ import { PRODUCTS } from '@/data/catalog'
 import { fmtDate, parseIso } from '@/shared/lib/format'
 import { receivedCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
-import { useSession } from '@/domain/auth/SessionProvider'
 import { useClients } from '@/domain/company/clients'
-import { intakeByClient } from './intake'
-import { totalCents, totalLabel } from '@/domain/orders/orderFee'
 import { Note } from '@/shared/ui/Layout'
 import { Chip } from '@/shared/ui/Chip'
 
@@ -32,15 +28,14 @@ const FOCI = ['all', 'done', 'wip', 'clients']
 export function Received({ day, initialFocus }: { day: string; initialFocus?: string | undefined }) {
   const books = useClients()
   const stageName = useStageName()
-  const navigate = useGo()
-  const { can } = useSession()
-  const pricing = can('pricing')
+  const phone = useMediaQuery('(max-width: 639px)')
   const orders = useOrders()
   const [focus, setFocus] = useState(initialFocus && FOCI.includes(initialFocus) ? initialFocus : 'all')
 
   const os = receivedOn(orders, day)
   useReportExport(() => receivedCsv(os))
   const scope = day === 'all' ? `all ${receivedDays(orders).length} days` : fmtDate(parseIso(day))
+  const on = `${day === 'all' ? 'in' : 'on'} ${scope}`
   const stageOf = (o: EditedOrder) => curStageOf(o)
 
   const done = os.filter((o) => !stageOf(o)).length
@@ -48,8 +43,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
   const clients = [...new Set(os.map((o) => o.cl))].sort()
   const products = PRODUCTS.map((p) => p.id).filter((id) => os.some((o) => o.pr === id))
   const cell = (c: string, st: string) => os.filter((o) => o.cl === c && stageOf(o) === st).length
-
-  const quiet = books.filter((c) => !clients.includes(c.n))
+  const ofProduct = (list: EditedOrder[], p: string) => list.filter((o) => o.pr === p).length
 
   return (
     <>
@@ -84,80 +78,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
       />
 
       {focus === 'clients' ? (
-        <>
-          <FocusHead
-            title={`${clients.length} client${clients.length === 1 ? '' : 's'} ordered — ${scope}`}
-            onBack={() => setFocus('all')}
-          >
-            {quiet.length
-              ? `${quiet.length} on the books sent nothing.`
-              : 'Every client on the books ordered.'}{' '}
-            {pricing ? 'Volume alone does not say who matters; the value column does.' : null}
-          </FocusHead>
-
-          <SectionHead>Who ordered</SectionHead>
-          <DataTable
-            noun="clients"
-            min={pricing ? 760 : 630}
-            cols={[
-              { l: 'Client', w: 190, f: 0 },
-              { l: 'Orders', w: 120, f: 0, num: true },
-              { l: 'Share of intake' },
-              ...(pricing ? [{ l: 'Value', w: 130, f: 0, num: true }] : []),
-              { l: 'Terms', w: 140, f: 0 },
-            ]}
-            rows={intakeByClient(os, books).map((x) => ({
-              id: x.n,
-              c: [
-                { v: x.n, small: true },
-                { v: x.count, mono: true },
-                {
-                  raw: (
-                    <>
-                      <Meter value={x.pct} max={100} />
-                      <div className="tf-cell-sub">{x.pct}%</div>
-                    </>
-                  ),
-                  sort: x.count,
-                },
-                ...(pricing ? [{ v: totalLabel(x.value), mono: true, sort: totalCents(x.value) }] : []),
-                { v: x.terms, small: true, tone: 'gr' },
-              ],
-            }))}
-            emptyText={`No client ordered on ${scope}. Pick another day above to see who sent work.`}
-          />
-
-          {quiet.length ? (
-            <>
-              <SectionHead>On the books, but nothing {scope}</SectionHead>
-              <Card padded>
-                <List bare>
-                  {quiet.map((c) => (
-                    <ListItem
-                      key={c.n}
-                      title={c.n}
-                      detail={`${(c.orders ?? 0).toLocaleString()} orders all time · terms ${c.terms}`}
-                      right={
-                        <Btn
-                          variant="outline"
-                          size="sm"
-                          aria-label={`Open ${c.n}`}
-                          onClick={() => navigate({ to: '/clients/$clientCode', params: { clientCode: c.n } })}
-                        >
-                          Open
-                        </Btn>
-                      }
-                    />
-                  ))}
-                </List>
-                <Note top={12}>
-                  A quiet day is not a lost client, but a quiet fortnight usually is. This is the list worth
-                  checking against.
-                </Note>
-              </Card>
-            </>
-          ) : null}
-        </>
+        <ReceivedClients os={os} clients={clients} books={books} scope={scope} on={on} onBack={() => setFocus('all')} />
       ) : null}
 
       {focus === 'done' || focus === 'wip' ? (
@@ -209,6 +130,31 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
         <>
           <SectionHead>By client and stage</SectionHead>
           <Note bottom={10}>Where every order received is sitting right now.</Note>
+          {phone && clients.length ? (
+            <PhoneCards
+              label="Orders by client and current stage"
+              rows={[
+                ...clients.map((c) => {
+                  const mine = os.filter((o) => o.cl === c)
+                  const cd = mine.filter((o) => !stageOf(o)).length
+                  return { id: c, title: c, list: mine, done: cd }
+                }),
+                ...(clients.length ? [{ id: 'all', title: 'All clients', list: os, done }] : []),
+              ].map((r) => ({
+                id: r.id,
+                title: r.title,
+                facts: [
+                  ['Received', r.list.length],
+                  ['Completed', val(r.done)],
+                  ['WIP', val(r.list.length - r.done)],
+                  ...STAGES.flatMap((st): [string, number][] => {
+                    const n = r.list.filter((o) => stageOf(o) === st).length
+                    return n ? [[stageName(st), n]] : []
+                  }),
+                ],
+              }))}
+            />
+          ) : (
           <Card>
             <MatrixTable label="Orders by client and current stage" min={880}>
               <thead>
@@ -271,6 +217,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
               </tbody>
             </MatrixTable>
           </Card>
+          )}
           <Note top={10}>
             A stage column counts orders <i>currently</i> in that stage, so the stage columns add up to WIP, and
             WIP plus Completed equals Received. {stageName('Doc Req')} is raised by hand when a document is missing, which is why it is usually
@@ -279,6 +226,25 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
 
           <SectionHead>By client and product</SectionHead>
           <Note bottom={10}>What kind of work came in.</Note>
+          {phone && clients.length ? (
+            <PhoneCards
+              label="Orders by client and product"
+              rows={[
+                ...clients.map((c) => ({ id: c, title: c, list: os.filter((o) => o.cl === c) })),
+                ...(clients.length ? [{ id: 'all', title: 'All clients', list: os }] : []),
+              ].map((r) => ({
+                id: r.id,
+                title: r.title,
+                facts: [
+                  ...products.flatMap((p): [string, number][] => {
+                    const n = ofProduct(r.list, p)
+                    return n ? [[p, n]] : []
+                  }),
+                  ['Total', r.list.length],
+                ],
+              }))}
+            />
+          ) : (
           <Card>
             <MatrixTable label="Orders by client and product" min={260 + products.length * 72}>
               <thead>
@@ -327,6 +293,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
               </tbody>
             </MatrixTable>
           </Card>
+          )}
 
           {products.length ? (
             <Card padded top={14}>

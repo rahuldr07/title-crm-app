@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { capacityWarn, thinDepartments } from '@/features/insight/reports/work/workload'
 
 describe('capacity on the department report', () => {
-  it('is a normal working state up to 100%, and red only past it or with stages nobody could take', () => {
+  it('is a normal working state up to 100%, and red only past it', () => {
     expect(capacityWarn(95, 0)).toBeUndefined()
     expect(capacityWarn(100, 0)).toBeUndefined()
     expect(capacityWarn(101, 0)).toBe('bad')
-    expect(capacityWarn(40, 2)).toBe('bad')
+    expect(capacityWarn(130, 4)).toBe('bad')
+  })
+
+  it('is amber when full with stages still waiting, and says nothing about capacity while there is room', () => {
+    expect(capacityWarn(100, 15)).toBe('warn')
+    expect(capacityWarn(40, 2)).toBeUndefined()
   })
 })
 

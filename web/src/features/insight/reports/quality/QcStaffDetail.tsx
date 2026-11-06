@@ -12,7 +12,8 @@ import { SectionHead } from '@/shared/ui/PageHead'
 import { FocusHead, FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { RatingsTable } from '@/shared/ui/RatingsTable'
 import { QcDefects, QcMarks, QcOverBudget } from './QcFocus'
-import { averageText, reasonCounts, standing, type RatedPerson, type StageWorkResult } from '@/domain/quality/quality'
+import { averageText, reasonCounts, type RatedPerson, type StageWorkResult } from '@/domain/quality/quality'
+import { standing } from '@/domain/quality/standing'
 import type { QcEntry } from '@/data/quality'
 import type { Range } from '@/shared/lib/range'
 import { useStaff } from '@/domain/people/roster'
@@ -78,7 +79,7 @@ export function QcStaffDetail({
   const gap = teamAvg === null ? 0 : me.o - teamAvg
   const thin = mine.length < 20
   const t = tw.people[name] ?? null
-  const sd = t && teamAvg !== null ? standing(me.o, t.vsPeers, teamAvg) : null
+  const sd = t && teamAvg !== null ? standing(me.o, me.c, t, teamAvg) : null
 
   return (
     <>

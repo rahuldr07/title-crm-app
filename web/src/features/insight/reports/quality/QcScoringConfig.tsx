@@ -10,7 +10,7 @@ import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
 import { Inline, Note } from '@/shared/ui/Layout'
 
-export function QcScoringConfig() {
+export function QcScoringConfig({ coverage }: { coverage?: { cover: number; even: boolean; label: string } | undefined }) {
   const { me } = useSession()
   const [fault, refuse] = useRefusal()
   const rules = useQcRules()
@@ -121,7 +121,9 @@ export function QcScoringConfig() {
       </Card>
 
       <Banner tone="warning" title="Worth deciding what a rating is for" top={18}>
-        Today it is 67% coverage and almost every score is a 5, which means it isn't separating anyone.
+        {coverage
+          ? `${coverage.cover}% of the work in this range (${coverage.label}) was rated${coverage.even ? ', and almost every score is a 5, so the scores are not separating anyone' : ''}. `
+          : null}
         Coaching, pay, or a filing requirement — the answer changes whether the person rated should see it,
         and whether raters will ever give a 3.
       </Banner>

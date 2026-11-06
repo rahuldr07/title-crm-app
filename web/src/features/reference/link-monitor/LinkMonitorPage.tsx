@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
+import { blockedBy } from '@/shared/lib/buttonProps'
 import { Card, CardHead, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { LinkPill } from '@/shared/ui/LinkPill'
@@ -21,7 +22,7 @@ import { NOTIFY, everyText, notifyText } from '@/domain/counties/linkCheckText'
 import { WebLink } from '@/shared/ui/WebLink'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { now } from '@/shared/lib/clock'
-import { linkCheckRefusal, runLinkCheck, setCheckEvery, setCheckNotify, useCoverage } from '@/domain/counties/counties'
+import { linkCheckRefusal, setCheckEvery, setCheckNotify, useCoverage } from '@/domain/counties/counties'
 import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
 import { FixLink } from '@/shared/ui/FixLink'
 import type { LinkStatus } from '@/data/types'
@@ -32,6 +33,8 @@ import { Note } from '@/shared/ui/Layout'
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 const EVERY = [1, 2, 3, 7, 14]
+
+const DEMO_CHECK = 'This demo cannot reach county sites, so it has no check to run. Links keep what the last check found, and a changed address waits as Never checked: open it from Fix to check it yourself.'
 
 const CAUSES: [LinkStatus, string][] = [
   ['broken', 'The page does not load at all — 404, timeout, or the host has gone'],
@@ -71,23 +74,10 @@ function LinkMonitor() {
   const toCoverage = (f?: 'ok' | 'gap') =>
     navigate({ to: '/counties', search: f ? { f } : {} })
 
-  const runNow = () => {
-    if (server) {
-      void writes.runCheck().then((failed) => {
-        if (refuse(failed))
-          toast({ tone: 'info', title: 'Check started', rec: 'Link monitor', text: 'Results appear here in a few seconds.' })
-      })
-      return
-    }
-    const { refused, checked } = runLinkCheck(me)
-    const stillBroken = linkStats().bad
-    if (!refuse(refused)) return
-    toast({
-      title: checked ? `Checked — ${checked} link${checked === 1 ? '' : 's'} resolved` : 'Checked — nothing new',
-      rec: 'Link monitor',
-      text: `${stillBroken} still not working`,
+  const runNow = () =>
+    void writes.runCheck().then((failed) => {
+      if (refuse(failed)) toast({ tone: 'info', title: 'Check started', rec: 'Link monitor', text: 'Results appear here in a few seconds.' })
     })
-  }
 
   const fix = (x: FlatLink) =>
     openModal({
@@ -115,7 +105,11 @@ function LinkMonitor() {
             <Btn variant="outline" onClick={() => toCoverage()}>
               County coverage
             </Btn>
-            {mayEdit ? <Btn onClick={runNow}>Run the check now</Btn> : null}
+            {mayEdit ? (
+              <Btn onClick={runNow} {...blockedBy(!server && DEMO_CHECK)}>
+                Run the check now
+              </Btn>
+            ) : null}
           </>
         }
       />
@@ -177,9 +171,10 @@ function LinkMonitor() {
         />
         <Kpi
           title="Next check"
-          value={due ? 'Due now' : `${DAYS[nextLinkCheck().getDay()] ?? ''} ${fmtTime(nextLinkCheck())} ${TZ}`}
+          value={due ? 'Due now' : `${DAYS[nextLinkCheck().getDay()] ?? ''} ${fmtTime(nextLinkCheck())}`}
+          valueSize="var(--text-3xl)"
           tone={due ? 'warn' : undefined}
-          detail={`${fmtDate(nextLinkCheck())} · every ${every}`}
+          detail={`${due ? '' : `${TZ} · `}${fmtDate(nextLinkCheck())} · every ${every}`}
           icon="›"
           hint="How the check runs"
           onClick={() => focusElement(schedule.current)}

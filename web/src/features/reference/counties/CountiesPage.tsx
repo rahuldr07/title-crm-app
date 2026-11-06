@@ -218,7 +218,7 @@ function Counties() {
 
       <DataTable
         noun="counties"
-        min={1000}
+        min={880}
         mobile="cards"
         cols={[
           { l: 'County', w: 150, f: 0, card: 'primary' },
@@ -261,7 +261,7 @@ function Counties() {
                         ) : null}
                       </span>
                     )}
-                    {cause ? <div className="tf-cell-sub text-destructive-strong">{cause}</div> : null}
+                    {cause ? <div className="tf-cell-sub text-destructive-strong wrap-anywhere">{cause}</div> : null}
                   </>
                 ),
               }

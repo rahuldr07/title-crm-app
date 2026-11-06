@@ -1,6 +1,5 @@
 import { useGo } from '@/shared/hooks/useGo'
 import { useSearch } from '@tanstack/react-router'
-import { dayParam } from '@/shared/lib/searchParams'
 import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
@@ -21,7 +20,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useReportExporter } from './reportExport'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { ServerReports } from './server/ServerReports'
-import { SEED_TABS, rangeOf, rangeParam, reportSearch, seedTab, type SeedTab } from './reportView'
+import { SEED_TABS, dayOf, rangeOf, rangeParam, reportSearch, seedTab, type SeedTab } from './reportView'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import type { RangeState } from '@/shared/lib/range'
 import { iso } from '@/shared/lib/format'
@@ -39,7 +38,7 @@ function Reports() {
   const person = sw === 'all' ? undefined : sw
   const { toast } = useUi()
   const today = iso(now())
-  const given = dayParam(search.day)
+  const given = dayOf(search.day)
   const day = given ?? today
   const range = rangeOf(search.range)
   const kept = rangeParam(range)

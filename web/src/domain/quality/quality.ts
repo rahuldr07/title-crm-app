@@ -100,24 +100,7 @@ export const qcAverage = (rows: readonly { avg: number }[]): number | null =>
 
 export const averageText = (avg: number | null): string => (avg === null ? '—' : avg.toFixed(2))
 
-export function standing(q: number, vsPeers: number, teamQ: number): [string, ChipKind, string] {
-  const clean = q >= teamQ - 0.03
-  const quick = vsPeers >= -5
-  if (clean && quick) return ['Fast and clean', 'v', 'Hits the budget and the quality bar. Nothing to do.']
-  if (clean && !quick)
-    return [
-      'Careful but slow',
-      'r',
-      'Quality holds up; the time does not — and not just because of the stages they are given, since this compares them with others doing the same ones.',
-    ]
-  if (!clean && quick)
-    return [
-      'Quick, but marks come off',
-      'r',
-      'Faster than their peers and below the quality line — the classic trade, being made without anyone deciding to make it.',
-    ]
-  return ['Behind on both', 'd', 'Below the quality line and over the budget. This is the one to look at first.']
-}
+export type { standing } from './standing'
 
 export interface RatedPerson {
   n: string

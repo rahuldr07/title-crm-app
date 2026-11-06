@@ -21,6 +21,8 @@ export const reportSearch = (
   ...(pick.dw ? { dw: pick.dw } : {}),
 })
 
+export const dayOf = (raw: unknown): string | null => (raw === 'all' ? raw : dayParam(raw))
+
 export const rangeOf = (raw: unknown): RangeState => {
   const param = typeof raw === 'number' ? String(raw) : typeof raw === 'string' ? raw : undefined
   const [from, to] = (param?.split('..') ?? []).map(dayParam)

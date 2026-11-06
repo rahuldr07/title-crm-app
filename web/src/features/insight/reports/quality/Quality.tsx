@@ -13,7 +13,8 @@ import { useReportExport } from '@/features/insight/reports/reportExport'
 import { FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { inRange, resolveRange, type RangeState } from '@/shared/lib/range'
 import { median } from '@/shared/lib/stats'
-import { averageText, ratedPeople, stageWorkOf, standing } from '@/domain/quality/quality'
+import { averageText, ratedPeople, stageWorkOf } from '@/domain/quality/quality'
+import { standing } from '@/domain/quality/standing'
 import { ServerQuality } from './ServerQuality'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { QcTeamFocus } from './QcTeamFocus'
@@ -23,7 +24,7 @@ import type { QcEntry } from '@/data/quality'
 import { useStaff } from '@/domain/people/roster'
 import { QcScoringConfig } from './QcScoringConfig'
 import { ReportLoading } from '@/features/insight/reports/ReportLoading'
-import { teamSummary, weakDepartments } from './qcStats'
+import { rangeCoverage, teamSummary, weakDepartments } from './qcStats'
 import { Note } from '@/shared/ui/Layout'
 import { ratioText } from '@/shared/lib/format'
 
@@ -53,7 +54,7 @@ export function Quality({
         options={(['The scores', 'How scoring works'] as const).map((x) => [x, x] as const)}
       />
       {sub === 'How scoring works' ? (
-        <QcScoringConfig />
+        <QcScoringConfig coverage={server || loading ? undefined : rangeCoverage(deliveries, log, range)} />
       ) : server ? (
         <ServerQuality />
       ) : (
@@ -269,7 +270,7 @@ function Scores({
             ]}
             rows={people.map((p) => {
               const t = p.tw
-              const sd = t && overall !== null ? standing(p.o, t.vsPeers, overall) : null
+              const sd = t && overall !== null ? standing(p.o, p.c, t, overall) : null
               return {
                 id: p.n,
                 label: `Open ${p.n}`,
