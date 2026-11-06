@@ -9,9 +9,9 @@ import type { Finish } from './orderWrites'
 
 export const heldFrom = (id: string, next: unknown): OrderStatus | undefined => {
   const base = orderById(id)
-  if (!base || !isHeld(next as OrderStatus)) return undefined
+  if (!base || (!isHeld(next as OrderStatus) && next !== 'canc')) return undefined
   const o = orderAsEdited(base)
-  if (isHeld(o.stt)) return o.was
+  if (isHeld(o.stt) || o.stt === 'canc') return o.was
   const stage = curStageOf(o)
   return stage ? STAGE_STATUS[stage] : undefined
 }

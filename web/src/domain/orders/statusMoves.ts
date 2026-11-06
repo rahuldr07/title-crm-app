@@ -31,8 +31,22 @@ function movesWhy(actor: OrderActor, o: EditedOrder): string {
   return `${o.id} is on ${cur ? stageName(cur) : statusName(o.stt)}${holder ? `, which is ${whoName(holder)}’s` : ''}, so its status is not yours to move. You can move an order on from a stage you hold while it is on that stage; anything else is for ${EVERY}.`
 }
 
+const stageAt = (k: string | undefined): number => ASSIGN_STAGES.findIndex((s) => STAGE_STATUS[s] === k)
+
+const reach = (o: EditedOrder): number => (o.stt === 'canc' ? Math.max(0, stageAt(o.was)) : curIdx(o))
+
+function reopenRefusal(o: EditedOrder, next: string): string | null {
+  if (o.stt !== 'canc' || next === 'canc' || isHeld(next as OrderStatus)) return null
+  const at = stageAt(next)
+  if (at >= 0 && at <= reach(o)) return null
+  const left = stageName(ASSIGN_STAGES[reach(o)] ?? '')
+  return `${o.id} was cancelled on ${left}, so it comes back on ${left} or an earlier stage, and finishing that stage moves it on.`
+}
+
 function refusalOn(actor: OrderActor, o: EditedOrder, next: string): string | null {
   if (next === o.stt) return null
+  const reopen = reopenRefusal(o, next)
+  if (reopen) return reopen
   if (next === 'canc') {
     const refused = refusal(actor, 'all', 'Cancelling an order')
     if (refused) return refused
@@ -55,8 +69,8 @@ export function statusRefusal(actor: OrderActor, id: string, next: string): stri
 const ONWARD = 'Finishing the stage at the top of the page moves the order on. Here it can go on hold or to an exception, back to an earlier stage, or be cancelled.'
 
 function offered(o: EditedOrder, k: string): boolean {
-  const at = ASSIGN_STAGES.findIndex((s) => STAGE_STATUS[s] === k)
-  return k === o.stt || k === 'canc' || isHeld(k as OrderStatus) || (at >= 0 && at <= curIdx(o))
+  const at = stageAt(k)
+  return k === o.stt || k === 'canc' || isHeld(k as OrderStatus) || (at >= 0 && at <= reach(o))
 }
 
 export function statusChoices(actor: OrderActor, o: EditedOrder): { keys: string[]; why: string | null } {

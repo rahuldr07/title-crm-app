@@ -97,4 +97,16 @@ describe('the statuses a person is offered', () => {
     expect(lead.keys).toContain('typing')
     expect(lead.keys).not.toContain('tqc')
   })
+
+  it('bring a cancelled order back only on the stage it left or an earlier one', () => {
+    const id = order('typing')
+    expect(setOrderField(ADMIN, id, 'stt', 'canc', 'Client withdrew')).toBeNull()
+    const lead = statusChoices(LEAD, orderAsEdited(must(orderById(id), 'the order')))
+    expect(lead.keys).toEqual(expect.arrayContaining(['search', 'sq', 'typing', 'hold']))
+    for (const later of ['tqc', 'rts', 'upload', 'sent']) expect(lead.keys).not.toContain(later)
+    expect(setOrderField(ADMIN, id, 'stt', 'rts')).toMatch(/cancelled on Typing/)
+    expect(stt(id)).toBe('canc')
+    expect(setOrderField(ADMIN, id, 'stt', 'sq')).toBeNull()
+    expect(stt(id)).toBe('sq')
+  })
 })
