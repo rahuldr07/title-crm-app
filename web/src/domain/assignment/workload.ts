@@ -1,9 +1,9 @@
 import { ASSIGN_STAGES } from '@/data/org'
-import { PRODUCTS } from '@/data/catalog'
 import { midnight } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import type { Order, Person } from '@/data/types'
 import { STAGE_STATUS } from './sla'
+import { priceFor } from '@/domain/clients/clientPrices'
 import type { Arrival } from './day'
 import { freeOn, type RunContext } from './narrow'
 
@@ -135,7 +135,7 @@ export function arrivalAsOrder(o: Arrival, slaHours: number): Order {
     a: { ...(o.plan ?? {}) },
     due: new Date(o.recv.getTime() + slaHours * 36e5),
     recv: o.recv,
-    fee: PRODUCTS.find((p) => p.id === o.pr)?.fee ?? 0,
+    fee: priceFor(o.cl, o.pr),
     age: stage ? `${age}h in ${stage}` : `${age}h, delivered`,
     done: !stage,
     ...(stage ? {} : { sentAt: new Date(o.recv.getTime() + ASSIGN_STAGES.length * STAGE_HOURS * 36e5) }),

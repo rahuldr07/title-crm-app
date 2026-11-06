@@ -30,7 +30,7 @@ import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import { ProductCode } from './ProductCode'
 import { US_STATES } from '@/data/catalog'
 import { TZ, fmtDT, fmtDate, isDate, iso, parseIso } from '@/shared/lib/format'
-import { type OrderState, deliveryOf } from '@/domain/orders/orderState'
+import { type OrderState, deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { routeNeeds } from '@/domain/auth/permissions'
 import { hh, orderAtRisk, orderPlan } from '@/domain/assignment/sla'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -132,7 +132,7 @@ export default function Orders() {
           sort: +o.due,
           raw: (
             <>
-              <Due at={o.due} sent={deliveryOf(o)} standing={o.srv?.standing} zone="ET" />
+              <Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" />
               {o.srv ? (
                 o.srv.slaStanding === 'at_risk' ? <div className="tf-cell-sub text-warning-strong">at risk of missing its deadline</div> : null
               ) : plan && orderAtRisk(o) ? (

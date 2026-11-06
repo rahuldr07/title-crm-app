@@ -40,4 +40,9 @@ describe('trackSteps', () => {
     expect(steps[1]).toMatchObject({ state: 'blocked', meta: 'Name u2 · Hold' })
     expect(steps[2]?.state).toBe('todo')
   })
+  it('keeps a held order on the stage it left, not the last one with someone on it', () => {
+    const steps = trackSteps('hold', false, 'paused', rows, { Search: 'u1', 'Search QC': 'u2', RTS: 'u5' }, who, 'search')
+    expect(steps[0]).toMatchObject({ state: 'blocked', meta: 'Name u1 · Hold' })
+    expect(steps.slice(1).every((s) => s.state === 'todo')).toBe(true)
+  })
 })

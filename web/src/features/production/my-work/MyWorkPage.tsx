@@ -2,6 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
+import { blockedBy } from '@/shared/lib/buttonProps'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { focusSection } from '@/shared/ui/focus'
@@ -24,7 +25,8 @@ import { MyQueue } from './MyQueue'
 import { FinishedToday } from './FinishedToday'
 import { YourQualityCard } from './YourQualityCard'
 import { WhereYouFitCard } from './WhereYouFitCard'
-import { greeting } from './myDay'
+import { greeting, leaveToday } from './myDay'
+import { useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { fromYourDepartment, postUpdate, useUpdates } from './updates'
 import { unreadTotal, useChats } from './chats'
 import { useLiveWork } from '@/domain/orders/liveWork'
@@ -47,6 +49,8 @@ export default function MyWork() {
   const clock = useTimeclock()
   const attendance = useAttendanceBook()
   const leaveBook = useLeaveBook()
+  const requests = useLeave()
+  const kinds = useLeaveTypes()
   const navigate = useGo()
   const qcLog = useQcLog()
   const updates = useUpdates()
@@ -65,6 +69,7 @@ export default function MyWork() {
 
   const shift = shiftOf(me)
   const mark = clock.markOf(me.id)
+  const away = attendance.server ? null : leaveToday(requests, kinds, me.id, now())
   const rest = restCheck(mark, clockNow())
 
   const wishes = celebrationsWithin(staff, now(), 7)
@@ -185,7 +190,7 @@ export default function MyWork() {
   const heroActions = (
     <>
       {!mark ? (
-        <Btn variant="hero" onClick={() => clock.checkIn(me.id, (text) => toast({ title: 'Checked in', text }))}>
+        <Btn variant="hero" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, (text) => toast({ title: 'Checked in', text }))}>
           Check in
         </Btn>
       ) : !mark.out ? (
@@ -263,6 +268,7 @@ export default function MyWork() {
             mark={mark}
             rest={rest}
             local={!attendance.server}
+            away={away}
             actions={
               open[0] || !attendance.server ? (
                 <>
@@ -313,8 +319,8 @@ export default function MyWork() {
             <Kpi
               title="Room left today"
               icon="target"
-              value={wk.room}
-              detail={`of a ${me.cap} target, after ${wk.carried} carried in and ${wk.given} given today`}
+              value={away ? '—' : wk.room}
+              detail={away ? 'you are on leave today' : `of a ${me.cap} target, after ${wk.carried} carried in and ${wk.given} given today`}
               hint="How the target is set"
               onClick={myCapacity}
             />

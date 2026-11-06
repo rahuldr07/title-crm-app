@@ -12,6 +12,7 @@ export const useClock = (): ClockCfg => useStoreSlice(companyStore, (c) => c.clo
 
 export const currentSla = (): SlaRule[] => companyStore.get().sla
 export const currentBudget = (): Budget => companyStore.get().budget
+export const currentClock = (): ClockCfg => companyStore.get().clock
 
 const slaRefusal = (actor: Actor) => refusal(actor, WORKFLOW_EDITOR, 'Changing turnaround and SLA settings')
 

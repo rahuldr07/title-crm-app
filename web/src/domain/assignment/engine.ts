@@ -1,5 +1,6 @@
 import { currentLeave } from '@/domain/leave/leaveStore'
 import { now } from '@/shared/lib/clock'
+import { midnight, parseUsDate } from '@/shared/lib/format'
 import { currentRules } from './rules'
 import { currentCoverage } from './levels'
 import { currentStaff } from '@/domain/people/roster'
@@ -27,7 +28,7 @@ export interface Exception {
   trace: TraceStep[]
 }
 
-export interface Assignment {
+interface Assignment {
   o: Arrival
   stage: string
   who: string
@@ -256,7 +257,8 @@ export function computeBoard(overrides: Partial<RunContext> = {}): AssignmentBoa
 export function board(): AssignmentBoard {
   const key = [currentStaff(), currentCoverage(), currentRules(), currentLeave(), currentNaming()]
   if (!memo || key.some((k, i) => k !== memoKey[i])) {
-    memo = computeBoard()
+    const started = currentStaff().filter((p) => !p.doj || !(parseUsDate(p.doj) >= midnight(now())))
+    memo = computeBoard(started.length < currentStaff().length ? { staff: started } : {})
     memoKey = key
   }
   return memo

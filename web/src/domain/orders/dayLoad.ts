@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { Person } from '@/data/types'
-import { curIdx } from '@/domain/assignment/sla'
+import { DOC_REQ, curIdx } from '@/domain/assignment/sla'
 import { iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { targetRuleOn } from '@/domain/assignment/rules'
@@ -38,12 +38,14 @@ export const heldStages = (
   today: string,
 ): DayItem[] =>
   (server ? receivedOn(orders, 'all') : receivedOn(orders, today)).flatMap((o) => {
+    if (o.stt === 'canc') return []
     const at = curIdx(o)
-    return ASSIGN_STAGES.flatMap((stage, i) =>
+    const held = ASSIGN_STAGES.flatMap((stage, i) =>
       o.a[stage] === person.id && (!server || i >= at || iso(o.recv) === today)
         ? [{ o, stage, fin: i < at, hr: o.recv.getHours() }]
         : [],
     )
+    return o.stt === 'docreq' && o.a[DOC_REQ] === person.id ? [...held, { o, stage: DOC_REQ, fin: false, hr: o.recv.getHours() }] : held
   })
 
 export function dayLoadOf(person: Loaded, orders: readonly EditedOrder[] = allOrders()): DayLoad {

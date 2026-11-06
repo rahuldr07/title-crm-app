@@ -14,6 +14,7 @@ export function MyHero({
   mark,
   rest,
   local,
+  away = null,
   actions,
 }: {
   open: DayLoad['items']
@@ -22,6 +23,7 @@ export function MyHero({
   mark: DayMark | null
   rest: RestState | null
   local: boolean
+  away?: string | null
   actions: ReactNode
 }) {
   const first = open[0]
@@ -30,7 +32,9 @@ export function MyHero({
       eyebrow={
         <>
           Today, {fmtDate(now())}
-          {!local ? null : mark ? (
+          {!local ? null : away && !mark ? (
+            ` · ${away}`
+          ) : mark ? (
             <>
               {' · In at '}
               {mark.in} <Zone z="IST" />

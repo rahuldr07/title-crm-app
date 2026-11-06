@@ -17,6 +17,7 @@ import { receivedOn } from '@/domain/orders/received'
 import { curStageOf } from '@/domain/assignment/sla'
 import { orderState } from '@/domain/orders/orderState'
 import { useClients } from '@/domain/company/clients'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { ONTIMETARGET, lateByDay, onTime30, whereTheTimeWent, type OnTime } from '@/domain/orders/metrics'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { celebrationsWithin } from '@/domain/people/celebrations'
@@ -28,6 +29,7 @@ import { useStaff } from '@/domain/people/roster'
 import { Note } from '@/shared/ui/Layout'
 import { boardHit, type Board } from './dashboard'
 import { DashboardBoard } from './DashboardBoard'
+import { MoneyGlance } from './MoneyGlance'
 import { DeliveryColumns } from '@/shared/ui/DeliveryColumns'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
@@ -91,6 +93,7 @@ function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
 }
 
 function Dashboard() {
+  const { can } = useSession()
   const staff = useStaff()
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
@@ -143,8 +146,8 @@ function Dashboard() {
     })
 
   const received = receivedOn(orders, iso(now()))
-  const delivered = received.filter((o) => !curStageOf(o)).length
-  const moving = received.length - delivered
+  const delivered = received.filter((o) => orderState(o) === 'done').length
+  const moving = received.filter((o) => curStageOf(o)).length
   const movingLate = received.filter((o) => curStageOf(o) && (orderState(o) === 'late' || orderState(o) === 'soon')).length
   const today = new Set(received.map((o) => o.id))
   const earlier = orders.filter((o) => !o.done && !today.has(o.id)).length
@@ -251,6 +254,8 @@ function Dashboard() {
         {otLoading ? <Card padded><SkeletonValue /></Card> : <DeliveryColumns title="Late by day" days={lateDays} />}
         {wishes.length ? <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" /> : null}
       </div>
+
+      {can('pricing') ? <MoneyGlance /> : null}
 
       <SectionHead>Today</SectionHead>
       <Kpis>

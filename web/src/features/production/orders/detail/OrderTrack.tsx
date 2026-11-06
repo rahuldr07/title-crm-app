@@ -3,11 +3,11 @@ import { Card } from '@/shared/ui/Card'
 import { Track } from '@/shared/ui/Track'
 import { whoName } from '@/domain/people/roster'
 import { orderState } from '@/domain/orders/orderState'
-import type { Order } from '@/data/types'
+import type { EditedOrder } from '@/domain/orders/orders'
 import { trackSteps } from './trackSteps'
 
-export function OrderTrack({ o, statuses }: { o: Order; statuses: readonly StatusRow[] }) {
-  const list = trackSteps(o.stt, !!o.done, orderState(o), statuses, o.a, whoName)
+export function OrderTrack({ o, statuses }: { o: EditedOrder; statuses: readonly StatusRow[] }) {
+  const list = trackSteps(o.stt, !!o.done, orderState(o), statuses, o.a, whoName, o.was)
   if (!list.length) return null
   const at = list.findIndex((s) => s.state === 'now' || s.state === 'blocked')
   const step = list[at]

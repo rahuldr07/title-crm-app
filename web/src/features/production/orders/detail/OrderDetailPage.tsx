@@ -20,18 +20,19 @@ import { nextInQueue, useQueue } from '@/domain/orders/dayLoad'
 import { useQcRules } from '@/domain/quality/qcRules'
 import { docsOf, mayOpenOrder, ratingsOf, orderAsEdited, orderById, partiesOf, useOrderState, workingOn, type QcField, type StageRating } from '@/domain/orders/orders'
 import { DOC_WORK, FINDINGS_WORK, NOTE_WORK, addNote, headerRefusal, stageWorkRefusal } from '@/domain/orders/orderWrites'
-import { rateRefusal, ratedForSending, unratedStages } from '@/domain/orders/ratings'
+import { billedRefusal } from '@/domain/orders/billedLock'
+import { rateRefusal, ratedForSending, ratedStagesOf, unratedStages } from '@/domain/orders/ratings'
 import { statusChoices } from '@/domain/orders/statusMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
 import { orderState, dueMeta } from '@/domain/orders/orderState'
 import { useOrderByNumber, useOrderDetail, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
 import { countyName, useCoverage } from '@/domain/counties/counties'
-import { curStageOf, orderPlan } from '@/domain/assignment/sla'
+import { DOC_REQ, curStageOf, isHeld, orderPlan } from '@/domain/assignment/sla'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { useStageName } from '@/domain/company/naming'
 import { useStaff, whoName } from '@/domain/people/roster'
-import { ASSIGN_STAGES, STAGES } from '@/data/org'
+import { ASSIGN_STAGES } from '@/data/org'
 import type { Order } from '@/data/types'
 import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { OrderAside, OrderGlance } from './OrderAside'
@@ -97,7 +98,7 @@ function OrderView({ base }: { base: Order }) {
   const srv = o.srv
   const county = counties.find((c) => c.n === o.co && c.st === o.st)
   const costTotal = costTotalOf(w.costs)
-  const worked = STAGES.filter((s) => assign[s])
+  const worked = ratedStagesOf(o)
   const rated = ratedForSending(o.id) || !!o.done
   const unrated = o.done ? [] : unratedStages(o)
   const whyNot = Object.fromEntries(
@@ -128,13 +129,13 @@ function OrderView({ base }: { base: Order }) {
     toast({ title: 'Note added', rec: o.id })
   }
 
-  const stageNow = o.done ? null : curStageOf(o)
+  const stageNow = o.done ? null : o.stt === 'docreq' ? DOC_REQ : curStageOf(o)
   const mine = !!stageNow && assign[stageNow] === me.id
   const mayFinish = !!stageNow && (mine || can('assign'))
   const unowned = nobodyOn(o, stageNow)
+  const waiting = !srv && stageNow && isHeld(o.stt) && o.stt !== 'docreq' ? `${o.id} is on ${st(o.stt)}, so ${stageName(stageNow)} waits until someone who sees every order takes it off ${st(o.stt)}.` : null
   const gaps = srv ? 0 : ASSIGN_STAGES.filter((s) => !assign[s]).length
   const assignFirst = !!unowned && can('assign')
-  const edited = Object.keys(w.edits).length
 
   const openNext = () => {
     const next = nextInQueue(queue, o.id)
@@ -151,11 +152,9 @@ function OrderView({ base }: { base: Order }) {
     })
   }
 
-  const save = () => toast({ title: `${edited} change${edited === 1 ? '' : 's'} saved for this session`, rec: o.id })
-
   const finishButton =
     !srv && mayFinish && stageNow ? (
-      <Btn variant={assignFirst ? 'outline' : 'primary'} {...blockedBy(unowned)} onClick={() => flows.finish(stageNow)}>
+      <Btn variant={assignFirst ? 'outline' : 'primary'} {...blockedBy(unowned, waiting)} onClick={() => flows.finish(stageNow)}>
         {mine ? `Finish ${stageName(stageNow)}` : `Mark ${stageName(stageNow)} finished`}
       </Btn>
     ) : null
@@ -163,7 +162,7 @@ function OrderView({ base }: { base: Order }) {
 
   return (
     <>
-      <OrderKeys {...(srv ? { n: openNext } : { n: openNext, f: () => stageNow && mayFinish && !unowned && flows.finish(stageNow), r: rate })} />
+      <OrderKeys {...(srv ? { n: openNext } : { n: openNext, f: () => stageNow && mayFinish && !unowned && !waiting && flows.finish(stageNow), r: rate })} />
       <PageHead
         parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
         title={o.id}
@@ -193,10 +192,6 @@ function OrderView({ base }: { base: Order }) {
                   Move
                 </Btn>
               </>
-            ) : edited ? (
-              <Btn variant={mayFinish ? 'outline' : 'primary'} onClick={save}>
-                Save
-              </Btn>
             ) : null}
             <span className="contents max-[1079px]:hidden">
               {finishButton}
@@ -227,7 +222,7 @@ function OrderView({ base }: { base: Order }) {
                 mayOpenCompany={mayOpenCompany}
                 navigate={navigate}
                 field={flows.field}
-                locks={srv ? { header: SERVER_NOTE, findings: SERVER_NOTE } : { header: headerRefusal(me), findings: stageWorkRefusal(me, o.id, FINDINGS_WORK) }}
+                locks={srv ? { header: SERVER_NOTE, findings: SERVER_NOTE } : { header: headerRefusal(me), findings: stageWorkRefusal(me, o.id, FINDINGS_WORK), product: billedRefusal(o.id) }}
                 statusNote={moveOff ?? (srv && !serverMoves.length ? `${o.id} has nowhere to move from ${st(o.stt)}.` : null)}
               />
             ) : null}

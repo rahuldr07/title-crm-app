@@ -1,5 +1,5 @@
 import { stageName } from '@/domain/company/naming'
-import { STAGE_STATUS, curIdx, curStageOf, slaRuleFor, slaText } from '@/domain/assignment/sla'
+import { STAGE_STATUS, curIdx, curStageOf, isHeld, slaRuleFor, slaText } from '@/domain/assignment/sla'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
 import { now } from '@/shared/lib/clock'
 import { fmtUsDate } from '@/shared/lib/format'
@@ -10,6 +10,8 @@ import { can, refusal } from '@/domain/auth/permissions'
 import type { Assignments, OrderStatus } from '@/data/types'
 import { change, docsOf, mayOpenOrder, logged, orderAsEdited, orderById, type OrderActor, type OrderDoc, type OrderEdits } from './orders'
 import { sendingRefusal } from './ratings'
+import { finishDocReq, heldFrom } from './heldWrites'
+import { billedRefusal } from './billedLock'
 import { dayLoadOf } from './dayLoad'
 import { targetRuleOn } from '@/domain/assignment/rules'
 import { statusRefusal } from './statusMoves'
@@ -58,7 +60,7 @@ export const FINDINGS_WORK = 'editing what the search found'
 function fieldRefusal(actor: OrderActor, id: string, key: keyof OrderEdits): string | null {
   const onServer = serverRefusal(id, 'these fields')
   if (onServer) return onServer
-  if (HEADER.includes(key)) return headerRefusal(actor)
+  if (HEADER.includes(key)) return headerRefusal(actor) ?? (key === 'pr' ? billedRefusal(id) : null)
   if (key === 'stt') return stageWorkRefusal(actor, id, 'moving its status')
   return stageWorkRefusal(actor, id, FINDINGS_WORK)
 }
@@ -130,15 +132,18 @@ export function setOrderField<K extends keyof OrderEdits>(
   id: string,
   key: K,
   value: OrderEdits[K],
+  reason?: string,
 ): string | null {
   const refused = key === 'stt' ? (serverRefusal(id, 'stage moves') ?? statusRefusal(actor, id, String(value))) : fieldRefusal(actor, id, key)
   if (refused) return refused
-  const detail = fieldDetail(id, key, value)
+  const detail = [fieldDetail(id, key, value), reason?.trim()].filter(Boolean).join(' · ')
+  const was = key === 'stt' ? heldFrom(id, value) : undefined
   change(id, (w) => ({
     ...w,
     edits: { ...w.edits, [key]: value },
     events: logged(w, { by: actor.n, what: `${FIELD[key]} edited`, detail }, TYPED.includes(key)),
     ...(key === 'stt' && value === 'sent' ? { sentAt: now() } : {}),
+    ...(key === 'stt' ? { was } : {}),
   }))
   return null
 }
@@ -282,8 +287,9 @@ export function finishStage(actor: OrderActor, id: string): Finish {
   if (!base) return { done: false, why: 'That order is not here.' }
   if (base.srv) return { done: false, why: SERVER_FINISH }
   const o = orderAsEdited(base)
+  if (o.stt === 'docreq') return finishDocReq(actor, o)
   const i = curIdx(o)
-  if (i >= ASSIGN_STAGES.length) return { done: false, why: `${o.id} has already been sent.` }
+  if (i >= ASSIGN_STAGES.length) return { done: false, why: o.stt === 'canc' ? `${o.id} has been cancelled.` : `${o.id} has already been sent.` }
   const from = ASSIGN_STAGES[i]
   if (from && o.a[from] !== actor.id && !can(actor, 'assign')) {
     return {
@@ -295,7 +301,12 @@ export function finishStage(actor: OrderActor, id: string): Finish {
   }
   const by = actor.n
   if (!from || STAGE_STATUS[from] !== o.stt) {
-    return { done: false, why: `${o.id} is on ${statusName(o.stt)}, which is cleared on the order rather than finished here.` }
+    return {
+      done: false,
+      why: isHeld(o.stt)
+        ? `${o.id} is on ${statusName(o.stt)}, so ${stageName(from ?? '')} waits until ${EVERY} takes it off ${statusName(o.stt)}.`
+        : `${o.id} is on ${statusName(o.stt)}, which is cleared on the order rather than finished here.`,
+    }
   }
   const next = ASSIGN_STAGES[i + 1]
   const unrated = next ? null : sendingRefusal(id)
@@ -309,6 +320,7 @@ export function finishStage(actor: OrderActor, id: string): Finish {
     events: logged(w, {
       by,
       what: `${stageName(from)} finished`,
+      stage: from,
       detail: next ? `Handed to ${stageName(next)}${owner ? ` — ${whoName(owner)}` : ', which has nobody on it'}` : 'Sent to the client',
     }),
   }))

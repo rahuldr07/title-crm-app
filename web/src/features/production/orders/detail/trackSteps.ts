@@ -16,11 +16,12 @@ export function trackSteps(
   statuses: readonly StatusRow[],
   assign: Assignments,
   who: (id: string) => string,
+  was?: string,
 ): { label: string; state: TrackState; meta?: string }[] {
   const name = (code: string) => statuses.find(([c]) => c === code)?.[1][0] ?? code
   if (stt === 'canc' || stt === 'canceled') return []
   const kind = stageKind(stt)
-  const on = ASSIGN_STAGES.findIndex((g) => STAGE_STATUS[g] === (ALIAS[stt] ?? stt))
+  const on = ASSIGN_STAGES.findIndex((g) => STAGE_STATUS[g] === (ALIAS[stt] ?? (kind === 'waiting' && was ? was : stt)))
   const last = ASSIGN_STAGES.reduce((n, g, i) => (assign[g] ? i : n), 0)
   const at = done || kind === 'end' || stt === 'upload' ? ASSIGN_STAGES.length : on >= 0 ? on : last
   const side = kind === 'waiting' ? name(stt) : stt in ALIAS ? name(stt) : null

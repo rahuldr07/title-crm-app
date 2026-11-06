@@ -2,7 +2,7 @@ import type { Order } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { orderAsEdited, orderById } from '@/domain/orders/orders'
-import { deliveryOf, dueMeta } from '@/domain/orders/orderState'
+import { deliveryOf, dueMeta, standingOf } from '@/domain/orders/orderState'
 import { now } from '@/shared/lib/clock'
 import { fmtTime } from '@/shared/lib/format'
 import { Zone } from '@/shared/ui/Zone'
@@ -12,7 +12,7 @@ import { LinkButton } from '@/shared/ui/Button'
 import { boardColumns, boardMove, boardRefusal, cardDay } from './orderBoard'
 
 function CardDue({ o }: { o: Order }) {
-  const { tone, rel } = dueMeta(o.due, deliveryOf(o), o.srv?.standing)
+  const { tone, rel } = dueMeta(o.due, deliveryOf(o), standingOf(o))
   return (
     <span className={`tf-due tf-due--${tone}`}>
       <span className="flex flex-wrap items-center gap-x-1 font-mono tabular-nums">

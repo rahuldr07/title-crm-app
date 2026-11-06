@@ -1,7 +1,7 @@
 import { stageName } from '@/domain/company/naming'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { OrderStatus } from '@/data/types'
-import { STAGE_STATUS, curStageOf } from '@/domain/assignment/sla'
+import { STAGE_STATUS, curStageOf, isHeld } from '@/domain/assignment/sla'
 import { can, refusal } from '@/domain/auth/permissions'
 import { currentStatuses, statusName } from '@/domain/company/statuses'
 import { whoName } from '@/domain/people/roster'
@@ -13,6 +13,7 @@ const LAST = ASSIGN_STAGES[ASSIGN_STAGES.length - 1] ?? ''
 const EVERY = 'someone who sees every order'
 
 function ownMoves(actor: OrderActor, o: EditedOrder): string[] {
+  if (isHeld(o.stt)) return []
   const cur = curStageOf(o)
   if (!cur || o.a[cur] !== actor.id) return []
   const next = ASSIGN_STAGES[ASSIGN_STAGES.indexOf(cur) + 1]
@@ -20,6 +21,7 @@ function ownMoves(actor: OrderActor, o: EditedOrder): string[] {
 }
 
 function movesWhy(actor: OrderActor, o: EditedOrder): string {
+  if (isHeld(o.stt)) return `${o.id} is on ${statusName(o.stt)}, so it waits there until ${EVERY} takes it off ${statusName(o.stt)}.`
   const cur = curStageOf(o)
   const own = ownMoves(actor, o)
   const onward = own[own.length - 1]

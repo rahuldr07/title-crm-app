@@ -2,7 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
-import { curIdx } from '@/domain/assignment/sla'
+import { DOC_REQ, curIdx, curStageOf, isHeld, pausesClock } from '@/domain/assignment/sla'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { Assignments, OrderStatus } from '@/data/types'
 import { statusRefusal } from '@/domain/orders/statusMoves'
@@ -47,9 +47,33 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged, onAssignTab }: Flo
 
   const field = <K extends keyof OrderEdits>(key: K, value: OrderEdits[K]) => {
     if (o.srv) return
+    if (key === 'stt' && (isHeld(value as OrderStatus) || value === 'canc')) return holdOrCancel(value as OrderStatus)
     if (refuse(setOrderField(me, o.id, key, value)) && key === 'stt') {
       toast(movedToast(statusName(String(value), statuses), o.id, undoMove(o.stt)))
     }
+  }
+
+  const holdOrCancel = (to: OrderStatus) => {
+    const name = statusName(to, statuses)
+    const stage = curStageOf(o)
+    const cancel = to === 'canc'
+    const refused = statusRefusal(me, o.id, to)
+    if (refused) return void refuse(refused)
+    ask({
+      intent: cancel ? 'loss' : 'check',
+      title: cancel ? `Cancel ${o.id}?` : `Move ${o.id} to ${name}?`,
+      body: cancel
+        ? 'A cancelled order leaves every queue and is not delivered or billed.'
+        : `${pausesClock(to) ? 'The SLA clock stops while it waits. ' : ''}${to === 'docreq' ? `${stageName(DOC_REQ)} takes it${o.a[DOC_REQ] ? `: ${whoName(o.a[DOC_REQ])}` : ', once someone is assigned on the Assignment tab'}, and finishing it` : 'Taking it off'} sends it back to ${stage ? stageName(stage) : 'the stage it left'}.`,
+      reason: { label: cancel ? 'Why it is cancelled' : `Why it goes to ${name}`, placeholder: cancel ? 'For example: the client withdrew the order' : 'For example: waiting on the vesting deed from the client' },
+      confirm: cancel ? `Cancel ${o.id}` : `Move to ${name}`,
+      cancel: cancel ? 'Keep the order' : 'Not yet',
+      onConfirm: (why) => {
+        const r = setOrderField(me, o.id, 'stt', to, why)
+        if (r) throw new Refusal(r)
+        toast(movedToast(name, o.id, undoMove(o.stt)))
+      },
+    })
   }
 
   const setStage = (stage: string, value: string) => {
@@ -157,13 +181,15 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged, onAssignTab }: Flo
 
   const finish = (stageNow: string) => {
     const before = o.stt
-    const next = ASSIGN_STAGES[curIdx(o) + 1]
+    const next = stageNow === DOC_REQ ? curStageOf(o) : ASSIGN_STAGES[curIdx(o) + 1]
     const owner = next ? o.a[next] : null
     ask({
       intent: 'check',
       title: `Finish ${stageName(stageNow)} on ${o.id}?`,
       body: !next ? (
         'This is the last stage, so the order is sent to the client.'
+      ) : stageNow === DOC_REQ ? (
+        `The order goes back to ${stageName(next)}${owner ? `, ${whoName(owner)}` : ''}.`
       ) : owner ? (
         `The order moves on to ${stageName(next)}.`
       ) : (
@@ -194,7 +220,7 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged, onAssignTab }: Flo
         toast({
           title: `${stageName(r.from)} finished`,
           rec: o.id,
-          text: r.to === 'Sent' ? 'Sent to the client.' : `Handed to ${stageName(r.to)}.`,
+          text: r.to === 'Sent' ? 'Sent to the client.' : r.from === DOC_REQ ? `Back to ${stageName(r.to)}.` : `Handed to ${stageName(r.to)}.`,
           ...(undo ? { action: { label: 'Undo', undo: true, on: undo } } : {}),
         })
       },

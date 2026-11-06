@@ -28,6 +28,20 @@ export interface Role {
   desc: string
   lock?: boolean | undefined
   p: string[]
+  g?: Partial<Record<string, 'own' | 'department' | 'company'>> | undefined
+}
+
+export interface RoleEvent {
+  at: Date
+  by: string
+  role: string
+  t: string
+}
+
+export interface SecondRole {
+  r: string
+  until: string | null
+  by: string
 }
 
 export type StatusMap = Record<string, [string, string]>
@@ -294,6 +308,15 @@ export interface Invoice {
   issued: Date
   st: 'open' | 'part' | 'overdue' | 'paid'
   sent?: Date
+  ids?: string[]
+  lines?: InvoiceLine[]
+}
+
+export interface InvoiceLine {
+  pr: string
+  qty: number
+  unit: number
+  amt: number
 }
 
 export interface LeadContact {

@@ -54,6 +54,7 @@ export function OrderQualityTab({
   const stageName = useStageName()
   const started = rateable.filter((s) => scoring[s])
   const ready = started.length > 0 && started.every((s) => ratingComplete(scoring[s]))
+  const checked = worked.map((s) => stageName(s)).join(' and ')
   return (
     <>
       {worked.length ? (
@@ -61,17 +62,17 @@ export function OrderQualityTab({
         tone={rated ? 'success' : 'warning'}
         title={
           rated
-            ? 'Rated — all stages scored before delivery'
+            ? 'Rated: every checked stage is scored'
             : required
               ? 'A rating is required before this order can be marked Sent'
               : 'This order has stages that are not rated yet'
         }
       >
         {rated
-          ? 'Every person who touched this order was scored on all three criteria.'
+          ? `${checked} ${worked.length === 1 ? 'was' : 'were'} scored on all three criteria.`
           : required
-            ? 'Each stage worked needs a score from someone other than the person who worked it: whoever holds the paired QC stage, or someone who sees every order. Unrated stages block delivery.'
-            : 'Each stage worked can be scored by someone other than the person who worked it: whoever holds the paired QC stage, or someone who sees every order. This company does not hold delivery for a rating.'}
+            ? `${checked} ${worked.length === 1 ? 'needs a score' : 'each need a score'} from whoever holds the QC stage that checks them, or someone who sees every order. An unrated stage blocks delivery.`
+            : `${checked} can be scored by whoever holds the QC stage that checks them, or someone who sees every order. This company does not hold delivery for a rating.`}
         <div className="mt-1 text-13">
           Scale: {QC_SCALE.map(([n, label]) => `${n} ${label}`).join(' · ')}.{' '}
           <b>1 is the worst outcome, 5 the best.</b>
@@ -84,7 +85,7 @@ export function OrderQualityTab({
           title="Rate the people on this order"
           actions={
             <span className="tf-muted text-13">
-              {worked.length} stage{worked.length === 1 ? '' : 's'} worked
+              {worked.length} stage{worked.length === 1 ? '' : 's'} to rate
             </span>
           }
         />

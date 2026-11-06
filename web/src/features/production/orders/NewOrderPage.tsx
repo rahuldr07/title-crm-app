@@ -25,6 +25,8 @@ import { fmtDT, TZ } from '@/shared/lib/format'
 import { now, wallNow } from '@/shared/lib/clock'
 import { statusName } from '@/domain/company/statuses'
 import { useClients } from '@/domain/company/clients'
+import { priceFor, useClientPrices } from '@/domain/clients/clientPrices'
+import { handleMail } from '@/domain/orders/intakeMail'
 import { duplicateOf, feeFor, orderFromDraft, splitAddress, startingDraft } from './newOrder'
 import { newOrderSchema } from './newOrderSchema'
 import { Zone } from '@/shared/ui/Zone'
@@ -62,7 +64,8 @@ function NewOrder() {
 
   const product = server ? undefined : (PRODUCTS.find((p) => p.id === f.product) ?? PRODUCTS[0])
   const productId = product?.id ?? f.product
-  const productFee = product?.fee ?? 0
+  const prices = useClientPrices()
+  const productFee = product ? priceFor(f.client, product.id, prices) : 0
   const tier = tierOf(f.tier)
   const sla = slaRuleFor(f.client, f.product)
   const terms = clients.find((c) => c.n === f.client)
@@ -149,6 +152,7 @@ function NewOrder() {
           const id = nextOrderId()
           const refused = addOrder(me, orderFromDraft(d, { id, due: due.at, fee, recv: now() }))
           if (refused) return alert.fail(refused)
+          if (mail) handleMail(me, mail, { order: id })
           toast({ title: 'Order taken', rec: id, text: `Due ${fmtDT(due.at)} ${TZ}.` })
           navigate({ to: '/orders/$orderId', params: { orderId: id } })
         }}

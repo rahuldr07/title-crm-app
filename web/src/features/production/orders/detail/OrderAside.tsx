@@ -3,7 +3,7 @@ import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import type { Order } from '@/data/types'
 import { useStageName } from '@/domain/company/naming'
 import { feeLabel } from '@/domain/orders/orderFee'
-import { deliveryOf } from '@/domain/orders/orderState'
+import { deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { whoName } from '@/domain/people/roster'
 import { fmtDT, toIst } from '@/shared/lib/format'
 import { Avatar } from '@/shared/ui/Avatar'
@@ -16,7 +16,7 @@ import { Zone } from '@/shared/ui/Zone'
 function DueLine({ o }: { o: Order }) {
   return (
     <>
-      <Due at={o.due} sent={deliveryOf(o)} standing={o.srv?.standing} zone="ET" />
+      <Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" />
       <p className="m-0 mt-2 text-13">
         {fmtDT(toIst(o.due))} <Zone z="IST" />
       </p>

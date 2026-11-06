@@ -17,6 +17,8 @@ import { STALE_BAD, STALE_WARN } from '@/data/business'
 import { LSTATUS } from '@/data/budget'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { useClients } from '@/domain/company/clients'
+import { clientFigures } from '@/domain/invoices/billing'
+import { invoicesNow } from '@/domain/invoices/invoices'
 import { labelOf, money, TZ } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { addLead, leadAge, sameCompany, useLeads } from '@/domain/leads/leads'
@@ -106,6 +108,7 @@ function NewLead() {
   const alert = useFormAlert()
 
   const dupeClient = clients.find((c) => sameCompany(f.co, c.n))
+  const dupeFigures = dupeClient && can('pricing') ? clientFigures(dupeClient, invoicesNow(clients)) : null
   const dupeLead = leads.find((l) => sameCompany(f.co, l.co))
   const mail = f.ce.trim().toLowerCase()
   const dupeMail = mail
@@ -130,7 +133,7 @@ function NewLead() {
               }
             >
               Open the client
-            </Btn></>}>{(dupeClient.orders ?? 0).toLocaleString()} orders, {money(dupeClient.total ?? 0)} invoiced. Worth
+            </Btn></>}>{dupeFigures ? `${dupeFigures.orders.toLocaleString()} orders, ${money(dupeFigures.invoiced)} invoiced. ` : ''}Worth
             checking before anyone cold-calls them.</Banner>
       ) : dupeLead ? (
         <Banner tone="warning" title={<>{dupeLead.co} is already on the leads list</>} action={<><Btn

@@ -32,7 +32,7 @@ interface Props {
   mayOpenCompany: boolean
   navigate: Go
   field: <K extends keyof OrderEdits>(key: K, value: OrderEdits[K]) => void
-  locks: { header: string | null; findings: string | null }
+  locks: { header: string | null; findings: string | null; product?: string | null }
   statusNote?: string | null
   mayMove: boolean
 }
@@ -73,8 +73,8 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               <Select
                 field
                 value={o.pr}
-                disabled={!!locks.header}
-                why={locks.header ?? undefined}
+                disabled={!!(locks.header ?? locks.product)}
+                why={locks.header ? undefined : (locks.product ?? undefined)}
                 onChange={(v) => field('pr', v)}
                 options={products.map((p) => [p.id, `${p.id} — ${p.n}`] as const)}
               />

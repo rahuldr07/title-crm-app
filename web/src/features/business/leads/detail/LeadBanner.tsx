@@ -19,7 +19,7 @@ export function LeadBanner({
     <Banner tone="success" title={<>Won</>} action={<><Btn size="sm" onClick={onClient}>
           {lead.client ? 'Open client' : 'Create client'}
         </Btn></>}>{lead.client
-          ? `${lead.co} is the client ${lead.client}.`
+          ? lead.client === lead.co ? `${lead.co} is now a client.` : `${lead.co} is now the client ${lead.client}.`
           : 'Make them a client. The form starts with the company, its main contact and the deal value.'}{' '}
         This lead stays here as the history of how it was won.</Banner>
   ) : lead.st === 'lost' ? (

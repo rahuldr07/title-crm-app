@@ -46,7 +46,7 @@ describe('moving an order’s status', () => {
   it('lets the holder of the last stage mark it Sent once it is rated, as finishing it would', () => {
     const id = order('rts')
     expect(setOrderField(staff('gk'), id, 'stt', 'sent')).toMatch(/rat/i)
-    markRated(LEAD, id, { Search: score('us'), 'Search QC': score('kb'), Typing: score('dk'), 'Typing QC': score('md'), RTS: score('gk') })
+    markRated(LEAD, id, { Search: score('us'), Typing: score('dk') })
     expect(setOrderField(staff('gk'), id, 'stt', 'sent')).toBeNull()
     expect(stt(id)).toBe('sent')
   })

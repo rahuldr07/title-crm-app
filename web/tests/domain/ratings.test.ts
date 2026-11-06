@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { orderAsEdited, orderById } from '@/domain/orders/orders'
 import { finishStage, setAssignments, setOrderField } from '@/domain/orders/orderWrites'
-import { markRated, rateRefusal, ratedForSending, sendingRefusal, sessionQcEntries } from '@/domain/orders/ratings'
+import { markRated, rateRefusal, ratedForSending, ratedStagesOf, sendingRefusal, sessionQcEntries } from '@/domain/orders/ratings'
 import { ORDERS } from '@/data/production'
 import { must } from './must'
 
@@ -36,9 +36,15 @@ describe('who may rate a stage', () => {
     expect(rateRefusal(LEAD, edited(id), 'Typing')).toMatch(/own/)
   })
 
-  it('lets someone who sees every order rate any stage but their own', () => {
+  it('lets someone who sees every order rate any checked stage but their own', () => {
     const id = order()
-    for (const s of Object.keys(HANDS)) expect(rateRefusal(LEAD, edited(id), s)).toBeNull()
+    for (const s of ['Search', 'Typing']) expect(rateRefusal(LEAD, edited(id), s)).toBeNull()
+  })
+
+  it('rates only the stages a QC stage checks, as the server does', () => {
+    const id = order()
+    for (const s of ['Search QC', 'Typing QC', 'RTS']) expect(rateRefusal(LEAD, edited(id), s)).toMatch(/not rated/)
+    expect(ratedStagesOf(edited(id))).toEqual(['Search', 'Typing'])
   })
 
   it('refuses a person on the order who holds no QC stage paired to it', () => {
@@ -51,12 +57,9 @@ describe('an order rated before it is sent', () => {
   const rateAll = (id: string) => {
     expect(markRated(staff('kb', 'Keerthi B'), id, { Search: score('us') })).toEqual({ ok: true })
     expect(markRated(staff('md', 'Madhu'), id, { Typing: score('dk') })).toEqual({ ok: true })
-    expect(
-      markRated(LEAD, id, { 'Search QC': score('kb'), 'Typing QC': score('md'), RTS: score('gk') }),
-    ).toEqual({ ok: true })
   }
 
-  it('keeps what each rater entered, stage by stage, and is rated only once every stage worked is', () => {
+  it('keeps what each rater entered, stage by stage, and is rated once Search and Typing are', () => {
     const id = order()
     markRated(staff('kb', 'Keerthi B'), id, { Search: score('us') })
     expect(ratedForSending(id)).toBe(false)
@@ -64,10 +67,10 @@ describe('an order rated before it is sent', () => {
     expect(ratedForSending(id)).toBe(true)
   })
 
-  it('does not count a rating made by the person who now holds the stage', () => {
+  it('needs a new rating once the stage is handed to someone else', () => {
     const id = order()
     rateAll(id)
-    expect(setAssignments(ADMIN, id, { ...HANDS, RTS: 'sk' }, { overTarget: true })).toBeNull()
+    expect(setAssignments(ADMIN, id, { ...HANDS, Typing: 'pn' }, { overTarget: true })).toBeNull()
     expect(ratedForSending(id)).toBe(false)
   })
 

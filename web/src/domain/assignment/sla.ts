@@ -1,5 +1,6 @@
 import { ASSIGN_STAGES } from '@/data/org'
-import { currentBudget, currentSla } from '@/domain/assignment/turnaround'
+import { currentBudget, currentClock, currentSla } from '@/domain/assignment/turnaround'
+import { promisedSla } from '@/domain/company/companyStore'
 import type { SlaRule } from '@/data/budget'
 
 export type { SlaRule }
@@ -15,8 +16,7 @@ const DEFAULT_RULE: SlaRule = { cl: '—  (default)', pr: 'Any', h: 24 }
 
 export const defaultRule = (sla: readonly SlaRule[]): SlaRule => sla.find(isDefaultRule) ?? DEFAULT_RULE
 
-export function slaRuleFor(client: string, product: string): SlaRule {
-  const SLA = currentSla()
+export function slaRuleFor(client: string, product: string, SLA: readonly SlaRule[] = currentSla()): SlaRule {
   return (
     SLA.find((x) => x.cl === client && x.pr === product) ??
     SLA.find((x) => x.cl === client && x.pr === 'Any') ??
@@ -29,6 +29,8 @@ export const slaText = (r: SlaRule, due: Date, lead = ''): string =>
   `SLA ${r.cl} × ${r.pr} = ${r.h}h → ${lead}${fmtDT(due)} ${TZ}`
 
 export const slaHours = (o: Pick<Order, 'cl' | 'pr'>): number => slaRuleFor(o.cl, o.pr).h
+
+export const arrivalHours = (o: Pick<Order, 'cl' | 'pr'>): number => slaRuleFor(o.cl, o.pr, promisedSla()).h
 
 const STANDARD: Tier = { id: 'standard', n: 'Standard', mult: 1, up: 0 }
 
@@ -127,6 +129,7 @@ export type Plannable = Pick<Order, 'cl' | 'pr' | 'recv'> & {
   done?: boolean
   a?: Assignments
   stt?: OrderStatus
+  was?: OrderStatus
 }
 
 export const STAGE_STATUS: Record<string, OrderStatus> = {
@@ -138,7 +141,20 @@ export const STAGE_STATUS: Record<string, OrderStatus> = {
   'Doc Req': 'docreq',
 }
 
-const PAST_EVERY_STAGE: OrderStatus[] = ['upload', 'sent']
+const PAST_EVERY_STAGE: OrderStatus[] = ['upload', 'sent', 'canc']
+
+export const DOC_REQ = 'Doc Req'
+
+const HELD_STATUSES: readonly OrderStatus[] = ['hold', 'docreq', 'fee', 'eff', 'clar']
+
+export const isHeld = (stt: OrderStatus | undefined): boolean => !!stt && HELD_STATUSES.includes(stt)
+
+const PAUSE_KEY: Partial<Record<OrderStatus, string>> = { hold: 'Hold', docreq: 'Doc Req', fee: 'Fee Approval', eff: 'Eff Date', clar: 'Clarification' }
+
+export const pausesClock = (stt: OrderStatus | undefined): boolean => {
+  const key = stt ? PAUSE_KEY[stt] : undefined
+  return !!key && currentClock().pause[key] === true
+}
 
 const ownersOf = (o: Plannable) => o.a ?? {}
 
@@ -146,7 +162,8 @@ export function curIdx(o: Plannable): number {
   if (o.done) return ASSIGN_STAGES.length
   if (o.stt) {
     if (PAST_EVERY_STAGE.includes(o.stt)) return ASSIGN_STAGES.length
-    const at = ASSIGN_STAGES.findIndex((st) => STAGE_STATUS[st] === o.stt)
+    const on = isHeld(o.stt) && o.was ? o.was : o.stt
+    const at = ASSIGN_STAGES.findIndex((st) => STAGE_STATUS[st] === on)
     if (at >= 0) return at
   }
   const own = ownersOf(o)
@@ -219,6 +236,6 @@ export function orderPlan(o: Plannable): OrderPlan {
 export const orderAtRisk = (o: Plannable) => !o.done && orderPlan(o).doomed
 
 export const dueOf = (o: Plannable & { due?: Date }): Date =>
-  o.due ?? new Date(o.recv.getTime() + slaHours(o) * 36e5)
+  o.due ?? new Date(o.recv.getTime() + arrivalHours(o) * 36e5)
 
 export const hh = (h: number) => (h >= 1 ? `${Math.round(h * 10) / 10}h` : `${Math.round(h * 60)}m`)

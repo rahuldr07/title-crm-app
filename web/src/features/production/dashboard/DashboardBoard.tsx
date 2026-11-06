@@ -1,4 +1,5 @@
 import { useProducts } from '@/domain/clients/clientBook'
+import { standingOf } from '@/domain/orders/orderState'
 import { useGo } from '@/shared/hooks/useGo'
 import { Due, Status } from '@/shared/ui/Chip'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
@@ -52,7 +53,7 @@ export function DashboardBoard({
       },
       { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
       { raw: <Status code={o.stt} />, sort: st(o.stt) },
-      { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} zone="ET" />, sort: +o.due },
+      { raw: <Due at={o.due} sent={sent} standing={standingOf(o)} zone="ET" />, sort: +o.due },
       {
         raw: (
           <>

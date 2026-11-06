@@ -1,15 +1,16 @@
 import { ORDERS } from '@/data/production'
 import { SEED_DOCS, type OrderDoc } from '@/data/documents'
 import { countyName } from '@/domain/counties/counties'
-import { PRODUCTS } from '@/data/catalog'
-import { slaHours } from '@/domain/assignment/sla'
+import { priceFor } from '@/domain/clients/clientPrices'
+import { arrivalHours, slaHours } from '@/domain/assignment/sla'
 import { arrivalById, board, previewAssign, type Exception, type RunResult } from '@/domain/assignment/engine'
 import { arrivalAsOrder } from '@/domain/assignment/workload'
 import type { Arrival } from '@/domain/assignment/day'
 import { now } from '@/shared/lib/clock'
 import { iso, midnight } from '@/shared/lib/format'
 import { ASSIGN_STAGES } from '@/data/org'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { can, refusal, type Actor } from '@/domain/auth/permissions'
 import { currentOrderBook, findServerOrder, useOrderBook } from './orderBook'
 import { QC_CRITERIA, QC_SCALE } from '@/domain/quality/quality'
@@ -51,6 +52,7 @@ export interface OrderEvent {
   by: string
   what: string
   detail: string
+  stage?: string
 }
 
 export type QcField = (typeof QC_CRITERIA)[number][1]
@@ -75,6 +77,7 @@ interface Working {
   ratings?: Record<string, StoredRating>
   events: OrderEvent[]
   sentAt?: Date
+  was?: OrderStatus | undefined
 }
 
 const EMPTY: Working = { edits: {}, costs: [], notes: [], events: [] }
@@ -88,11 +91,11 @@ export function logged(w: Working, event: Omit<OrderEvent, 'at'>, collapse = fal
   return [...w.events, next]
 }
 
-const store = createStore<Record<string, Working>>({})
+const store = persistedStore<Record<string, Working>>('orders.working', {})
 
-const created = createStore<Order[]>([])
+const created = persistedStore<Order[]>('orders.created', [])
 
-const intakeHeld = createStore<Exception[]>([])
+const intakeHeld = persistedStore<Exception[]>('orders.held', [])
 
 export const useOrderState = (): Record<string, Working> => useStore(store)
 
@@ -112,7 +115,7 @@ export const docsOf = (id: string): OrderDoc[] => store.get()[id]?.docs ?? SEED_
 
 export type OrderActor = Pick<Person, 'id' | 'r' | 'n'>
 
-export type EditedOrder = Order & OrderEdits
+export type EditedOrder = Order & OrderEdits & { was?: OrderStatus }
 
 export function orderById(id: string): Order | undefined {
   const held = currentOrderBook()
@@ -120,7 +123,7 @@ export function orderById(id: string): Order | undefined {
   const known = created.get().find((o) => o.id === id) ?? ORDERS.find((o) => o.id === id)
   if (known) return known
   const arrival = arrivalById(id)
-  return arrival ? arrivalAsOrder(arrival, slaHours(arrival)) : undefined
+  return arrival ? arrivalAsOrder(arrival, arrivalHours(arrival)) : undefined
 }
 
 export function nextOrderId(): string {
@@ -181,7 +184,7 @@ export function allOrders(): EditedOrder[] {
   const seeded = new Set(ORDERS.map((o) => o.id))
   const run = board()
     .run.orders.filter((a) => !seeded.has(a.id))
-    .map((a) => arrivalAsOrder(a, slaHours(a)))
+    .map((a) => arrivalAsOrder(a, arrivalHours(a)))
   return [...created.get(), ...ORDERS, ...run].map((o) => orderAsEdited(o))
 }
 
@@ -228,11 +231,12 @@ export function orderAsEdited(base: Order, w: Working = workingOn(base.id)): Edi
   if (base.srv) return { ...base }
   const merged: EditedOrder = { ...base, ...w.edits, a: w.assign ?? base.a }
   if (w.edits.pr && w.edits.pr !== base.pr) {
-    merged.fee = PRODUCTS.find((p) => p.id === w.edits.pr)?.fee ?? base.fee
+    merged.fee = priceFor(base.cl, w.edits.pr)
     merged.due = new Date(base.recv.getTime() + slaHours(merged) * 36e5)
   }
   if (w.edits.stt) merged.done = w.edits.stt === 'sent'
   if (w.sentAt) merged.sentAt = w.sentAt
+  if (w.was) merged.was = w.was
   return merged
 }
 

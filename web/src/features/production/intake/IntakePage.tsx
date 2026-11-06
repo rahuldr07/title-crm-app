@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react'
+import { handleMail, orderFromMail, useMailHandled } from '@/domain/orders/intakeMail'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { QuickViews } from '@/shared/ui/QuickViews'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
@@ -21,13 +24,11 @@ import { Inline } from '@/shared/ui/Layout'
 const mailboxAddress = (tenantName: string) =>
   `orders@${tenantName.toLowerCase().replace(/[^a-z]/g, '')}.titlecrm.com`
 
-type Handled = 'kept' | 'dismissed'
-
 const orderNoOf = (m: MailItem): string => m.x.find(([k]) => k === 'Order no')?.[1] ?? m.s
 
-function MailCard({ m, kept, onHandle }: { m: MailItem; kept: boolean; onHandle: (how: Handled) => void }) {
+function MailCard({ m, kept, made, onHandle }: { m: MailItem; kept: boolean; made: string | null; onHandle: (how: 'kept' | 'dismissed') => void }) {
   const navigate = useGo()
-  const [label, kind] = kept ? (['Kept as a duplicate', 'n'] as const) : MAIL_STATE[m.st]
+  const [label, kind] = made ? ([`Order ${made} created`, 'v'] as const) : kept ? (['Kept as a duplicate', 'n'] as const) : MAIL_STATE[m.st]
 
   return (
     <Card bottom={13}>
@@ -67,7 +68,11 @@ function MailCard({ m, kept, onHandle }: { m: MailItem; kept: boolean; onHandle:
         <KeyValues rows={m.x.map(([k, v]) => [k, v])} />
 
         <Inline wrap gap={8} align={false} className="mt-4">
-          {m.st === 'ready' ? (
+          {made ? (
+            <Btn variant="outline" onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: made } })}>
+              Open {made}
+            </Btn>
+          ) : m.st === 'ready' ? (
             <Btn
               onClick={() =>
                 navigate({ to: '/orders/new', search: { mail: m.x.find(([k]) => k === 'Order no')?.[1] } })
@@ -97,23 +102,25 @@ function MailCard({ m, kept, onHandle }: { m: MailItem; kept: boolean; onHandle:
 }
 
 function Intake() {
-  const { tenant, can } = useSession()
+  const { tenant, can, me } = useSession()
   const navigate = useGo()
   const { toast } = useUi()
   const inbox = useMemo(() => MAILBOX(now()), [])
-  const [handled, setHandled] = useState<Record<string, Handled>>({})
+  const handled = useMailHandled()
   const [kind, setKind] = useState('all')
-  const waiting = inbox.filter((m) => handled[m.s] !== 'dismissed')
-  const mails = waiting.filter((m) => kind === 'all' || m.st === kind)
+  const [fault, refuse] = useRefusal()
+  const waiting = inbox.filter((m) => handled[orderNoOf(m)] !== 'dismissed')
+  const ready = (m: MailItem) => m.st === 'ready' && !orderFromMail(handled[orderNoOf(m)])
+  const mails = waiting.filter((m) => kind === 'all' || (kind === 'ready' ? ready(m) : m.st === kind))
   const views = [
     { key: 'all', label: 'All', count: waiting.length },
-    { key: 'ready', label: 'Ready', count: waiting.filter((m) => m.st === 'ready').length },
+    { key: 'ready', label: 'Ready', count: waiting.filter(ready).length },
     { key: 'dupe', label: 'Duplicate', count: waiting.filter((m) => m.st === 'dupe').length },
     { key: 'attach', label: 'Matches an order', count: waiting.filter((m) => m.st === 'attach').length },
   ]
 
-  const handle = (m: MailItem, how: Handled) => {
-    setHandled((h) => ({ ...h, [m.s]: how }))
+  const handle = (m: MailItem, how: 'kept' | 'dismissed') => {
+    if (!refuse(handleMail(me, orderNoOf(m), how))) return
     toast({
       title: how === 'kept' ? 'Marked as a duplicate' : 'Dismissed',
       rec: orderNoOf(m),
@@ -121,11 +128,7 @@ function Intake() {
       action: {
         label: 'Undo',
         undo: true,
-        on: () =>
-          setHandled((h) => {
-            const { [m.s]: _undone, ...rest } = h
-            return rest
-          }),
+        on: () => void refuse(handleMail(me, orderNoOf(m), null)),
       },
     })
   }
@@ -155,13 +158,14 @@ function Intake() {
             An address misread from an email is the failure this step exists to prevent.
           </div></Banner>
 
+      <Fault text={fault} />
       {waiting.length ? (
         <div className="mt-4 mb-3 flex flex-wrap gap-2">
           <QuickViews views={views} active={kind} onPick={setKind} />
         </div>
       ) : null}
       {mails.length ? (
-        mails.map((m) => <MailCard key={m.s} m={m} kept={handled[m.s] === 'kept'} onHandle={(how) => handle(m, how)} />)
+        mails.map((m) => <MailCard key={m.s} m={m} kept={handled[orderNoOf(m)] === 'kept'} made={orderFromMail(handled[orderNoOf(m)])} onHandle={(how) => handle(m, how)} />)
       ) : (
         <Card>
           <Empty icon="✓" action={<Btn size="sm" onClick={() => navigate({ to: '/orders/new' })}>Manual order</Btn>}>

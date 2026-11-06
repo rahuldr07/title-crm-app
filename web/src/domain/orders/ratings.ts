@@ -1,5 +1,5 @@
 import { stageName } from '@/domain/company/naming'
-import { PAIRS, STAGES } from '@/data/org'
+import { PAIRS } from '@/data/org'
 import type { QcEntry } from '@/data/quality'
 import { can, refusal } from '@/domain/auth/permissions'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
@@ -25,19 +25,21 @@ import {
 const checkerOf = (stage: string): string | null =>
   Object.entries(PAIRS).find(([, work]) => work === stage)?.[0] ?? null
 
-const workedOn = (o: Pick<EditedOrder, 'a'>) => STAGES.filter((s) => o.a[s])
+const RATED = Object.values(PAIRS)
+
+export const ratedStagesOf = (o: Pick<EditedOrder, 'a'>): string[] => RATED.filter((s) => o.a[s])
+
+const workedOn = ratedStagesOf
 
 export function rateRefusal(actor: OrderActor, o: Pick<EditedOrder, 'id' | 'a'>, stage: string): string | null {
   const refused = refusal(actor, 'qc', 'Entering QC ratings')
   if (refused) return refused
-  if (!o.a[stage]) return `Nobody worked ${stageName(stage)} on ${o.id}, so there is nobody to rate.`
   const qc = checkerOf(stage)
-  const own = qc ? wouldSelfReview(o.a, qc, actor.id) : o.a[stage] === actor.id ? stage : null
-  if (own) return `${stageName(stage)} on ${o.id} is your own work, and nobody rates their own stage.`
-  if (can(actor, 'all') || (qc && o.a[qc] === actor.id)) return null
-  return qc
-    ? `${stageName(stage)} is rated by whoever holds ${stageName(qc)} on ${o.id}${o.a[qc] ? ` (${whoName(o.a[qc])})` : ''}, or by someone who sees every order.`
-    : `${stageName(stage)} has no QC stage checking it, so it is rated by someone who sees every order.`
+  if (!qc) return `${stageName(stage)} is not rated: only the stages a QC stage checks are.`
+  if (!o.a[stage]) return `Nobody worked ${stageName(stage)} on ${o.id}, so there is nobody to rate.`
+  if (wouldSelfReview(o.a, qc, actor.id)) return `${stageName(stage)} on ${o.id} is your own work, and nobody rates their own stage.`
+  if (can(actor, 'all') || o.a[qc] === actor.id) return null
+  return `${stageName(stage)} is rated by whoever holds ${stageName(qc)} on ${o.id}${o.a[qc] ? ` (${whoName(o.a[qc])})` : ''}, or by someone who sees every order.`
 }
 
 const counts = (o: Pick<EditedOrder, 'a'>, stage: string, r: StoredRating | undefined): boolean =>

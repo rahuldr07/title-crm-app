@@ -2,7 +2,7 @@ import { ASSIGN_STAGES } from '@/data/org'
 import { useProducts } from '@/domain/clients/clientBook'
 import type { Order } from '@/data/types'
 import { useStageName } from '@/domain/company/naming'
-import { deliveryOf } from '@/domain/orders/orderState'
+import { deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { whoName } from '@/domain/people/roster'
 import type { ReactNode } from 'react'
 import { Avatar } from '@/shared/ui/Avatar'
@@ -39,7 +39,7 @@ export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order |
         rows={[
           ['Address', [order.prop || 'No address on file', [order.co, order.st].filter(Boolean).join(', ')].join(' · ')],
           ['Status', <Status code={order.stt} />],
-          ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={order.srv?.standing} zone="ET" /><span className="text-13">{fmtDT(toIst(order.due))} <Zone z="IST" /></span></span>],
+          ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /><span className="text-13">{fmtDT(toIst(order.due))} <Zone z="IST" /></span></span>],
           ...(order.srv
             ? ([['Stage owners', 'not on the server yet']] as [string, string][])
             : [
