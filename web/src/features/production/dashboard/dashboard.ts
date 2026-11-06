@@ -1,5 +1,5 @@
 import type { Order } from '@/data/types'
-import { deliveryOf, orderState } from '@/domain/orders/orderState'
+import { deliveryOf, isOpen, orderState } from '@/domain/orders/orderState'
 
 export const dashRows = (orders: readonly Order[], stageName: (k: string) => string) =>
   orders.map((o) => ({
@@ -10,7 +10,7 @@ export const dashRows = (orders: readonly Order[], stageName: (k: string) => str
 
 export type Board = 'late' | 'soon' | 'open'
 
-export const boardHit = (o: Order, board: Board): boolean => (board === 'open' ? !o.done : orderState(o) === board)
+export const boardHit = (o: Order, board: Board): boolean => (board === 'open' ? isOpen(o) : orderState(o) === board)
 
 export const boardOrders = (orders: readonly Order[], board: Board, stages: readonly string[]): Order[] =>
   orders.filter((o) => boardHit(o, board) && (!stages.length || stages.includes(o.stt)))

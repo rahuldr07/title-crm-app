@@ -81,7 +81,11 @@ describe('the orders register', () => {
   })
 
   it('keeps the view and the page in the address', () => {
-    expect(ordersSearch({ view: 'board', p: '3', pill: 'all', x: 'y' })).toEqual({ view: 'board', p: '3' })
+    expect(ordersSearch({ view: 'board', p: '3', staff: 'all', x: 'y' })).toEqual({ view: 'board', p: '3' })
+  })
+
+  it('keeps the All pill, because the register opens on Open', () => {
+    expect(ordersSearch({ pill: 'all', dept: 'all' })).toEqual({ pill: 'all' })
   })
 
   it('takes the page only as a positive whole number', () => {

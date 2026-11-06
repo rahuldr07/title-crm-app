@@ -1,7 +1,7 @@
 import { allOrders, openExceptions, useOrders } from './orders'
-import { orderState } from './orderState'
+import { isOpen, orderState } from './orderState'
 
-const openOrders = () => allOrders().filter((o) => !o.done)
+const openOrders = () => allOrders().filter(isOpen)
 export const pastDue = () => allOrders().filter((o) => orderState(o) === 'late')
 const atRisk = () => allOrders().filter((o) => orderState(o) === 'soon')
 

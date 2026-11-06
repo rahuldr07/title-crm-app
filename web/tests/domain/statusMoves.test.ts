@@ -65,13 +65,36 @@ describe('the statuses a person is offered', () => {
     const id = order('search')
     const o = orderAsEdited(must(orderById(id), 'the order'))
     const mine = statusChoices(staff('us'), o)
-    expect(mine.keys).toEqual(['search', 'sq'])
+    expect(mine.keys).toEqual(['search'])
     expect(mine.why).toMatch(/someone who sees every order/)
     const theirs = statusChoices(staff('kb'), o)
     expect(theirs.keys).toEqual(['search'])
     const lead = statusChoices(LEAD, o)
     expect(lead.keys).toContain('canc')
     expect(lead.keys).not.toContain('sent')
-    expect(lead.why).toMatch(/rat/i)
+  })
+
+  it('leave moving on to Finish, so the list never offers a later stage, WIP, Upload or Sent', () => {
+    const o = orderAsEdited(must(orderById(order('typing')), 'the order'))
+    const lead = statusChoices(LEAD, o)
+    expect(lead.keys).toEqual(expect.arrayContaining(['search', 'sq', 'typing', 'hold', 'docreq', 'canc']))
+    for (const later of ['tqc', 'rts', 'wip', 'upload', 'sent']) expect(lead.keys).not.toContain(later)
+    expect(lead.why).toMatch(/Finishing the stage/)
+  })
+
+  it('give no rating sentence on an untouched or a cancelled order', () => {
+    const untouched = orderAsEdited(must(orderById(order('search')), 'the order'))
+    expect(statusChoices(LEAD, untouched).why).not.toMatch(/rat/i)
+    const id = order('search')
+    expect(setOrderField(ADMIN, id, 'stt', 'canc', 'Client withdrew')).toBeNull()
+    expect(statusChoices(LEAD, orderAsEdited(must(orderById(id), 'the order'))).why).toBeNull()
+  })
+
+  it('offer the stage an order on Hold left, so it can come off', () => {
+    const id = order('typing')
+    expect(setOrderField(ADMIN, id, 'stt', 'hold', 'Client asked us to wait')).toBeNull()
+    const lead = statusChoices(LEAD, orderAsEdited(must(orderById(id), 'the order')))
+    expect(lead.keys).toContain('typing')
+    expect(lead.keys).not.toContain('tqc')
   })
 })

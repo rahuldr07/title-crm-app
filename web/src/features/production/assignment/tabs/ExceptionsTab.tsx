@@ -5,38 +5,31 @@ import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
+import { Chip, Due } from '@/shared/ui/Chip'
 import { Empty, Banner } from '@/shared/ui/Banner'
 import { PersonPicker } from '@/shared/ui/PersonPicker'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { ASSIGN_STAGES } from '@/data/org'
+import { STAGES } from '@/data/org'
 import { routeNeeds } from '@/domain/auth/permissions'
 import type { AssignmentBoard, Exception } from '@/domain/assignment/engine'
-import { EXCLUSION, wouldSelfReview, type ExclusionReason } from '@/domain/assignment/narrow'
+import { wouldSelfReview } from '@/domain/assignment/narrow'
 import { openExceptions, orderAsEdited, orderById, pipelineToday, useOrderState } from '@/domain/orders/orders'
+import { deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { setAssignee, targetBreach, undoAssignment } from '@/domain/orders/orderWrites'
 import { assignedToast } from '@/domain/orders/assignToast'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-import { exceptionRows, outsideCoverage } from '@/features/production/assignment/exceptions'
+import { Zone } from '@/shared/ui/Zone'
+import { fmtDT } from '@/shared/lib/format'
+import { EXCLUSION, byCause, exceptionRows, outsideCoverage, type ExceptionRow } from '@/features/production/assignment/exceptions'
 
-const REMEDY: Record<ExclusionReason, string> = {
-  capacity: 'Raising a target or adding someone to the department clears all of these.',
-  self: 'The person free for the QC is the one who did the work, and nobody checks their own. Assign someone else from the department.',
-  unavailable: 'Everyone in that department is on leave or off shift today.',
-  coverage:
-    'This is not a roster problem — the people are there, they are simply not qualified for that state, county or product. Widening somebody’s coverage clears the whole group.',
-  'no-dept': 'Nobody is a member of that department at all.',
-}
-
-
-function stagesIn(list: Exception[], name: (k: string) => string): string {
-  const n = list.reduce<Record<string, number>>((acc, e) => ({ ...acc, [e.stage]: (acc[e.stage] ?? 0) + 1 }), {})
-  return ASSIGN_STAGES.filter((st) => n[st])
+function stagesIn(list: readonly ExceptionRow[], name: (k: string) => string): string {
+  const n = list.reduce<Record<string, number>>((acc, { e }) => ({ ...acc, [e.stage]: (acc[e.stage] ?? 0) + 1 }), {})
+  return STAGES.filter((st) => n[st])
     .map((st) => `${name(st)} ×${n[st]}`)
     .join(', ')
 }
@@ -56,12 +49,9 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
   const { run } = board
   const exc = openExceptions()
   const { orders } = pipelineToday()
-  const total = orders.length * ASSIGN_STAGES.length
-
-  const byWhy = exc.reduce<Record<string, Exception[]>>((acc, e) => {
-    ;(acc[e.why] = acc[e.why] ?? []).push(e)
-    return acc
-  }, {})
+  const ids = new Set(orders.map((o) => o.id))
+  const onToday = exc.filter((e) => ids.has(e.o.id)).length
+  const groups = byCause(exceptionRows(exc, everyone))
 
   const deptOut = run.deptOut
 
@@ -124,18 +114,19 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
       <Fault text={fault} />
       <Banner
         tone={exc.length ? 'warning' : 'success'}
-        title={`${exc.length} stage${exc.length === 1 ? '' : 's'} could not be placed`}
+        title={`${exc.length} stage${exc.length === 1 ? '' : 's'} waiting on a person`}
         action={
           <Btn variant="outline" size="sm" onClick={() => onTab('Rules')}>
             Change the rules
           </Btn>
         }
       >
-        Out of {total} across {orders.length} orders. Everything else went out automatically as it arrived; these are
-        the only ones waiting on a person.
+        {onToday} on today’s {orders.length} orders and {exc.length - onToday} on orders from earlier days: every open order
+        with a stage nobody holds, earliest due first. Everything else has an owner.
       </Banner>
       <Note top={8} bottom={12}>
-        {stageName('Doc Req')} is not assigned here: it is an exception branch, given out only when an order enters it.
+        {stageName('Doc Req')} is given out only when an order enters it, so it shows here for an order waiting on{' '}
+        {stageName('Doc Req')} with nobody on it.
       </Note>
 
       {deptOut.length ? (
@@ -172,8 +163,8 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
 
       <SectionHead>Grouped by why: fixing the cause clears the whole group</SectionHead>
 
-      {Object.entries(byWhy).map(([why, list]) => {
-        const [label, tone] = EXCLUSION[why as ExclusionReason]
+      {groups.map(([why, list]) => {
+        const [label, tone, remedy] = EXCLUSION[why]
         return (
           <Card key={why} bottom={13}>
             <CardHead
@@ -186,27 +177,42 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
             />
             <CardBody style={{ paddingBottom: 0 }}>
               <Note bottom={13}>
-                {stagesIn(list, stageName)}. {REMEDY[why as ExclusionReason]}
+                {stagesIn(list, stageName)}. {remedy}
               </Note>
             </CardBody>
             <DataTable
               frame={false}
               noun="stages"
               numbered
-              min={700}
+              min={940}
               mobile="cards"
               paged={list.length > 25}
               cols={[
                 { l: 'Order', w: 150, f: 0, card: 'primary' },
-                { l: 'Stage', w: 120, f: 0, card: 'secondary' },
-                { l: 'Product', w: 130, f: 0, hideBelow: 'md' },
+                { l: 'Stage', w: 110, f: 0, card: 'secondary' },
+                { l: 'Due', w: 170, f: 0, card: 'secondary' },
+                { l: 'Checkpoint', w: 190, f: 0, card: 'secondary' },
+                { l: 'Product', w: 90, f: 0, hideBelow: 'lg' },
                 { l: 'What you can do', pin: 'end', sort: false },
               ]}
-              rows={exceptionRows(list, everyone).map(({ e, id, people }) => ({
+              rows={list.map(({ e, id, people, order, by, behind }) => ({
                 id,
                 c: [
                   { v: e.o.id, mono: true, s: `${e.o.cl} · ${e.o.co ? `${e.o.co}, ${e.o.st}` : e.o.st}` },
                   { v: stageName(e.stage) },
+                  order ? { sort: +order.due, raw: <Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /> } : { v: '' },
+                  by
+                    ? {
+                        sort: +by,
+                        raw: (
+                          <span className="font-mono tabular-nums whitespace-nowrap">
+                            {fmtDT(by)} <Zone z="ET" />
+                          </span>
+                        ),
+                        s: behind ? 'already behind it' : `${stageName(e.stage)} done by then`,
+                        bad: behind,
+                      }
+                    : { v: 'None', s: 'an exception branch has no checkpoint' },
                   { v: e.o.pr },
                   {
                     raw: (

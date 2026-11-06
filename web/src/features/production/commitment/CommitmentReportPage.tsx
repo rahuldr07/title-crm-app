@@ -16,6 +16,8 @@ import { orderLabel, ordersFor, partiesOf, useOrders, workingOn } from '@/domain
 import { FINDINGS_WORK, setOrderField, stageWorkRefusal } from '@/domain/orders/orderWrites'
 import { useProducts } from '@/domain/clients/clientBook'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useStageName } from '@/domain/company/naming'
+import { packageDocs, reportOrder } from './commitment'
 
 const NOT_ON_SERVER = 'This order is on the server, which does not hold vesting or the legal description yet, so they are not captured here.'
 
@@ -28,13 +30,14 @@ export default function CommitmentReport() {
   const [fault, refuse] = useRefusal()
   const orders = ordersFor(me, useOrders())
   const navigate = useGo()
+  const stageName = useStageName()
   const search = useSearch({ from: '/commitment' })
   const tab: Tab = TABS.find((t) => t === search.tab) ?? 'Capture'
   const asked = search.order
   const setView = (next: { order?: string; tab?: Tab }) =>
     navigate({ to: '/commitment', search: (prev: Record<string, unknown>) => ({ ...prev, ...next }), replace: true })
 
-  const o = orders.find((x) => x.id === asked) ?? orders[0]
+  const o = reportOrder(orders, me, asked)
   if (!o)
     return (
       <PageHead
@@ -49,14 +52,6 @@ export default function CommitmentReport() {
   const captured = [vesting, legal].filter((v) => v.trim()).length
   const locked = onServer ? NOT_ON_SERVER : stageWorkRefusal(me, o.id, FINDINGS_WORK)
 
-  const docs = [
-    ['Search package', true],
-    ['Vesting deed', true],
-    ['Open mortgages', true],
-    ['Judgment and lien report', !!o.a['Search QC']],
-    ['Tax status', !!o.a['Typing']],
-    ['Cover letter', o.srv ? o.srv.standing === 'done' : !!o.done],
-  ] as [string, boolean][]
 
   return (
     <>
@@ -129,13 +124,13 @@ export default function CommitmentReport() {
           <Card>
             <CardHead title="Documents in the package" />
             <List>
-              {docs.map(([name, ready]) => (
+              {packageDocs(o).map(({ name, ready, after, cancelled }) => (
                 <ListItem
                   key={name}
                   icon={<span className={ready ? 'text-success-strong text-base' : 'text-base'}>{ready ? '✓' : '○'}</span>}
                   title={name}
-                  detail={ready ? 'Ready to send' : 'Waiting on an earlier stage'}
-                  right={<Chip kind={ready ? 'v' : 'n'}>{ready ? 'Ready' : 'Pending'}</Chip>}
+                  detail={ready ? 'Ready to send' : cancelled ? 'Not sent: the order was cancelled' : after ? `Ready once ${stageName(after)} is finished` : 'Goes with the order when it is sent'}
+                  right={<Chip kind={ready ? 'v' : 'n'}>{ready ? 'Ready' : cancelled ? 'Cancelled' : 'Pending'}</Chip>}
                 />
               ))}
             </List>

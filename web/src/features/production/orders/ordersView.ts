@@ -21,7 +21,7 @@ const pageOf = (p: unknown): string | null => (/^[1-9]\d*$/.test(String(p ?? '')
 
 export const ordersSearch = (s: Record<string, unknown>): OrdersView => {
   const p = pageOf(s.p)
-  return { ...Object.fromEntries(KEYS.filter((k) => typeof s[k] === 'string' && s[k] !== 'all').map((k) => [k, s[k]])), ...(p ? { p } : {}) }
+  return { ...Object.fromEntries(KEYS.filter((k) => typeof s[k] === 'string' && (s[k] !== 'all' || k === 'pill')).map((k) => [k, s[k]])), ...(p ? { p } : {}) }
 }
 
 let last: OrdersView = {}

@@ -22,7 +22,7 @@ export interface Exception {
   stage: string
   dk: string
   today: boolean
-  why: ExclusionReason
+  why: ExclusionReason | 'unplaced'
   t: string
   near?: string[]
   trace: TraceStep[]
@@ -86,6 +86,11 @@ function refusal(
   }
 }
 
+const byHand = (cx: RunContext, stage: string, taken: Record<string, string>, load: Record<string, number>) =>
+  cx.staff
+    .filter((s) => s.dep.includes(stage) && s.active !== false && !Object.values(taken).includes(s.id))
+    .sort((a, b) => (load[a.id] ?? 0) / a.cap - (load[b.id] ?? 0) / b.cap)[0]
+
 function runDay(days: DayBucket[], overrides: Partial<RunContext> = {}): RunResult {
   const cx: RunContext = { ...defaultContext(), ...overrides }
   const { staff: STAFF, rules: RULES, assignStages: ASSIGN_STAGES } = cx
@@ -140,22 +145,24 @@ function runDay(days: DayBucket[], overrides: Partial<RunContext> = {}): RunResu
           })
           trace.push(...nar.trace)
 
-          if (nar.stop) {
-            const { t, near } = refusal(o, stage, cx, nar.stop, nar.paired)
-            exc.push({
-              o,
-              stage,
-              dk: day.dk,
-              today: o.today,
-              why: nar.stop.why,
-              t,
-              ...(near ? { near } : {}),
-              trace: trace.slice(from),
-            })
+          const p = nar.pick ?? (o.today ? undefined : byHand(cx, stage, onOrder, load))
+          if (!p) {
+            if (nar.stop) {
+              const { t, near } = refusal(o, stage, cx, nar.stop, nar.paired)
+              exc.push({
+                o,
+                stage,
+                dk: day.dk,
+                today: o.today,
+                why: nar.stop.why,
+                t,
+                ...(near ? { near } : {}),
+                trace: trace.slice(from),
+              })
+            }
             continue
           }
 
-          const p = nar.pick
           load[p.id] = (load[p.id] ?? 0) + 1
           onOrder[stage] = p.id
           assigns.push({ o, stage, who: p.id, hr: slot.hr, dk: day.dk, today: o.today, trace: trace.slice(from) })

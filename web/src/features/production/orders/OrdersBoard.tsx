@@ -2,7 +2,7 @@ import type { Order } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { orderAsEdited, orderById } from '@/domain/orders/orders'
-import { deliveryOf, dueMeta, standingOf } from '@/domain/orders/orderState'
+import { deliveryOf, dueMeta, isOpen, standingOf } from '@/domain/orders/orderState'
 import { now } from '@/shared/lib/clock'
 import { fmtTime } from '@/shared/lib/format'
 import { Zone } from '@/shared/ui/Zone'
@@ -28,7 +28,7 @@ function CardDue({ o }: { o: Order }) {
 export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOpen: (id: string) => void }) {
   const { me } = useSession()
   const statuses = useStatuses()
-  const open = orders.filter((o) => !o.done)
+  const open = orders.filter(isOpen)
   const columns = boardColumns(statuses, open.map((o) => o.stt))
   return (
     <Kanban

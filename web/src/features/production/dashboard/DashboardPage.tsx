@@ -15,7 +15,7 @@ import { atRiskCount, openCount, pastDue } from '@/domain/orders/orderCounts'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { receivedOn } from '@/domain/orders/received'
 import { curStageOf } from '@/domain/assignment/sla'
-import { orderState } from '@/domain/orders/orderState'
+import { isOpen, orderState } from '@/domain/orders/orderState'
 import { useClients } from '@/domain/company/clients'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { ONTIMETARGET, lateByDay, onTime30, whereTheTimeWent, type OnTime } from '@/domain/orders/metrics'
@@ -150,7 +150,7 @@ function Dashboard() {
   const moving = received.filter((o) => curStageOf(o)).length
   const movingLate = received.filter((o) => curStageOf(o) && (orderState(o) === 'late' || orderState(o) === 'soon')).length
   const today = new Set(received.map((o) => o.id))
-  const earlier = orders.filter((o) => !o.done && !today.has(o.id)).length
+  const earlier = orders.filter((o) => isOpen(o) && !today.has(o.id)).length
 
   return (
     <>
@@ -251,7 +251,10 @@ function Dashboard() {
 
       <div className="mt-6" />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-2">
-        {otLoading ? <Card padded><SkeletonValue /></Card> : <DeliveryColumns title="Late by day" days={lateDays} />}
+        <div>
+          {otLoading ? <Card padded><SkeletonValue /></Card> : <DeliveryColumns title="Late by day, last 14 days" days={lateDays} />}
+          <Note top={6}>Sample history — not from the order register. The Today figures below are from the register.</Note>
+        </div>
         {wishes.length ? <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" /> : null}
       </div>
 

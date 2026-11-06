@@ -36,6 +36,7 @@ export function DataTable({
   rows,
   pills,
   activePill,
+  homePill = 'all',
   onPill,
   pipeline,
   facets,
@@ -187,10 +188,10 @@ export function DataTable({
     active === 'all' ? (total ?? rows.length) : (pills?.find((p) => p.key === active)?.count ?? byPill.length)
 
   const hasBar = !!(pills?.length || search || pipeline || facets)
-  const filtered = !!query.trim() || active !== 'all' || !!onClear
+  const filtered = !!query.trim() || active !== homePill || !!onClear
   const clear = () => {
     setQuery('')
-    setActive('all')
+    setActive(homePill)
     onClear?.()
   }
   const label = pills?.find((p) => p.key === active)?.label

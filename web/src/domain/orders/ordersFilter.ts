@@ -2,7 +2,7 @@ import type { Order } from '@/data/types'
 import { iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { curStageOf, orderAtRisk } from '@/domain/assignment/sla'
-import { orderState, type OrderState } from './orderState'
+import { isOpen, orderState, type OrderState } from './orderState'
 
 export interface OrdersFilter {
   stages: string[]
@@ -42,7 +42,7 @@ const inWindow = (o: Order, window: string): boolean => {
   return window === 'today' ? day === today : day > today
 }
 
-export const stateOf = (o: Order): OrderState | 'risk' => {
+const stateOf = (o: Order): OrderState | 'risk' => {
   const atRisk = o.srv ? o.srv.slaStanding === 'at_risk' : orderAtRisk(o)
   return orderState(o) === 'open' && atRisk ? 'risk' : orderState(o)
 }
@@ -63,5 +63,19 @@ export const facetOk = (o: Order, f: OrdersFilter, skip?: Skip): boolean =>
   (f.window === 'all' || inWindow(o, f.window)) &&
   (f.owner === 'all' || ownerOf(o) === f.owner)
 
+export const DEFAULT_PILL = 'open'
+
+export const ORDER_PILLS = [
+  ['open', 'Open'],
+  ['late', 'Late'],
+  ['soon', 'Due soon'],
+  ['done', 'Delivered'],
+  ['all', 'All'],
+  ['paused', 'Paused'],
+  ['canceled', 'Cancelled'],
+] as const
+
+export const pillKeys = (o: Order): string[] => (isOpen(o) ? ['open', stateOf(o)] : [stateOf(o)])
+
 export const viewOk = (o: Order, f: OrdersFilter): boolean =>
-  (f.pill === 'all' || stateOf(o) === f.pill) && matchesQuery(o, f.query)
+  (f.pill === 'all' || pillKeys(o).includes(f.pill)) && matchesQuery(o, f.query)

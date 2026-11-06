@@ -21,16 +21,16 @@ import { Combobox } from '@/shared/ui/Combobox'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { stageCounts } from '@/domain/orders/stageCounts'
-import { DUE_WINDOWS, countyKey, facetOk, matchesQuery, searchText, stateOf, viewOk, type OrdersFilter, type Skip } from '@/domain/orders/ordersFilter'
+import { DEFAULT_PILL, DUE_WINDOWS, ORDER_PILLS, countyKey, facetOk, matchesQuery, pillKeys, searchText, viewOk, type OrdersFilter, type Skip } from '@/domain/orders/ordersFilter'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { rememberOrdersView, type OrdersView } from './ordersView'
-import { ordersFor, useOrders } from '@/domain/orders/orders'
+import { ordersFor, useOrders, waitingOn } from '@/domain/orders/orders'
 import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import { ProductCode } from './ProductCode'
 import { US_STATES } from '@/data/catalog'
 import { TZ, fmtDT, fmtDate, isDate, iso, parseIso } from '@/shared/lib/format'
-import { type OrderState, deliveryOf, standingOf } from '@/domain/orders/orderState'
+import { deliveryOf, isOpen, standingOf } from '@/domain/orders/orderState'
 import { routeNeeds } from '@/domain/auth/permissions'
 import { hh, orderAtRisk, orderPlan } from '@/domain/assignment/sla'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -54,7 +54,7 @@ export default function Orders() {
   const navigate = useGo()
 
   const view = useSearch({ from: '/orders' })
-  const pill = view.pill ?? 'all'
+  const pill = view.pill ?? DEFAULT_PILL
   const products = list(view.pr)
   const clients = list(view.cl)
   const stages = pill === 'done' ? [] : list(view.stage)
@@ -75,7 +75,7 @@ export default function Orders() {
   useEffect(() => rememberOrdersView(view), [view])
 
   const setView = (patch: OrdersView) => {
-    const next = Object.fromEntries(Object.entries({ ...view, ...patch }).filter(([, v]) => v && v !== 'all')) as OrdersView
+    const next = Object.fromEntries(Object.entries({ ...view, ...patch }).filter(([k, v]) => v && v !== (k === 'pill' ? DEFAULT_PILL : 'all'))) as OrdersView
     navigate({ to: '/orders', search: next, replace: true })
   }
   const setPill = (v: string) => setView({ pill: v })
@@ -96,7 +96,6 @@ export default function Orders() {
 
   const filter: OrdersFilter = { stages, clients, products, dept, staff, due: dueDate, county, window: dueWindow, owner, pill, query }
   const base = scope.filter((o) => facetOk(o, filter) && matchesQuery(o, query))
-  const inState = (k: OrderState | 'risk') => base.filter((o) => stateOf(o) === k).length
   const counts = stageCounts(scope, (o) => facetOk(o, filter, 'stage') && viewOk(o, filter))
   const countOf = (skip: Skip, v: string) =>
     String(
@@ -108,10 +107,10 @@ export default function Orders() {
 
   const rows: DataRow[] = byDue(base).map((o) => {
     const plan = o.srv ? null : orderPlan(o)
-    const gaps = o.srv ? 0 : ASSIGN_STAGES.filter((s) => !o.a[s]).length
+    const gaps = waitingOn(o).length
     return {
       id: o.id,
-      k: stateOf(o),
+      k: pillKeys(o),
       onClick: () => open(o.id),
       label: `Open order ${o.id}`,
       search: searchText(o),
@@ -197,7 +196,7 @@ export default function Orders() {
 
   const clearFilters = () => {
     setQuery('')
-    setView({ pill: 'all', q: '', stage: '', cl: '', pr: '', staff: 'all', dept: 'all', due: 'all', co: '', dw: '', own: '' })
+    setView({ pill: '', q: '', stage: '', cl: '', pr: '', staff: 'all', dept: 'all', due: 'all', co: '', dw: '', own: '' })
   }
 
   const openWorkload = () =>
@@ -227,12 +226,9 @@ export default function Orders() {
     toast({ title: 'Orders exported', rec: out.name, text: `${out.rows.length - 1} rows.` })
   }
 
-  const pills = [
-    { key: 'all', label: 'All', count: base.length },
-    { key: 'late', label: 'Late', count: inState('late'), urgent: true },
-    { key: 'soon', label: 'Due soon', count: inState('soon') },
-    { key: 'done', label: 'Delivered', count: inState('done') },
-  ]
+  const pills = ORDER_PILLS.map(([key, label]) => ({ key, label, count: key === 'all' ? base.length : base.filter((o) => pillKeys(o).includes(key)).length, urgent: key === 'late' }))
+  const boardPills = pills.filter((p) => ['open', 'late', 'soon', 'paused'].includes(p.key))
+  const boardPill = boardPills.some((p) => p.key === pill) ? pill : DEFAULT_PILL
   const pipeline =
     pill === 'done' ? undefined : (
       <StagePipeline
@@ -347,14 +343,14 @@ export default function Orders() {
             pipeline={pipeline}
             facets={
               <>
-                <QuickViews views={pills.filter((p) => p.key !== 'done')} active={pill === 'done' ? 'all' : pill} onPick={setPill} />
+                <QuickViews views={boardPills} active={boardPill} onPick={setPill} />
                 {facets}
               </>
             }
-            summary={filterSummary(base.filter((o) => !o.done).length, scope.filter((o) => !o.done).length, 'open orders', parts)}
-            onClear={parts.length || query || pill !== 'all' ? clearFilters : undefined}
+            summary={filterSummary(base.filter(isOpen).length, scope.filter(isOpen).length, 'open orders', parts)}
+            onClear={parts.length || query || pill !== DEFAULT_PILL ? clearFilters : undefined}
           />
-          <OrdersBoard orders={byDue(base)} onOpen={open} />
+          <OrdersBoard orders={byDue(base.filter((o) => pillKeys(o).includes(boardPill)))} onOpen={open} />
         </div>
       ) : (
       <DataTable
@@ -363,13 +359,14 @@ export default function Orders() {
         more={[{ label: 'Export', onSelect: exportOrders }]}
         noun="orders"
         features={{ select: true }}
-        min={980}
+        min={900}
         density="compact"
         total={scope.length}
         search="Search order #, property or client"
         query={query}
         onQuery={askFor}
         activePill={pill}
+        homePill={DEFAULT_PILL}
         onPill={setPill}
         pipeline={pipeline}
         facets={facets}
@@ -377,12 +374,12 @@ export default function Orders() {
         onClear={parts.length ? clearFilters : undefined}
         pills={pills}
         cols={[
-          { l: 'Order', w: 130, card: 'primary' },
-          { l: 'Property', w: 190, f: 1.4, card: 'secondary' },
+          { l: 'Order', w: 120, card: 'primary' },
+          { l: 'Property', w: 140, f: 1.4, card: 'secondary' },
           { l: 'Stage', w: 120, card: 'secondary' },
           { l: 'Due', w: 180, card: 'secondary' },
-          { l: `Stage owners, ${stageName('Search')} → ${stageName('RTS')}`, w: 220, hideBelow: 'md' },
-          { l: 'Quick look', w: 56, pin: 'end', sort: false, card: 'hide' },
+          { l: 'Owners', w: 160, hideBelow: 'md' },
+          { l: '', w: 44, pin: 'end', sort: false, card: 'hide' },
         ]}
         rows={rows}
         numbered

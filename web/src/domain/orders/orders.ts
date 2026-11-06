@@ -2,7 +2,8 @@ import { ORDERS } from '@/data/production'
 import { SEED_DOCS, type OrderDoc } from '@/data/documents'
 import { countyName } from '@/domain/counties/counties'
 import { priceFor } from '@/domain/clients/clientPrices'
-import { arrivalHours, slaHours } from '@/domain/assignment/sla'
+import { DOC_REQ, arrivalHours, curIdx, slaHours } from '@/domain/assignment/sla'
+import { isOpen } from './orderState'
 import { arrivalById, board, previewAssign, type Exception, type RunResult } from '@/domain/assignment/engine'
 import { arrivalAsOrder } from '@/domain/assignment/workload'
 import type { Arrival } from '@/domain/assignment/day'
@@ -203,14 +204,24 @@ export const assigneeOn = (id: string, stage: string): string | undefined => {
 
 const stillOpen = (e: Exception): boolean => !assigneeOn(e.o.id, e.stage)
 
+export const waitingOn = (o: EditedOrder): string[] =>
+  isOpen(o) && !o.srv ? [...(o.stt === 'docreq' ? [DOC_REQ] : []), ...ASSIGN_STAGES.slice(Math.max(0, curIdx(o)))].filter((s) => !o.a[s]) : []
+
 export function openExceptions(): Exception[] {
-  return [...intakeHeld.get(), ...board().run.exc].filter((e) => e.today && stillOpen(e))
+  const known = new Map([...intakeHeld.get(), ...board().run.exc].map((e) => [`${e.o.id} ${e.stage}`, e]))
+  return allOrders().flatMap((o) =>
+    waitingOn(o).map((stage): Exception => {
+      const a = asArrival(o)
+      return known.get(`${o.id} ${stage}`) ?? { o: a, stage, dk: a.dk, today: a.today, why: 'unplaced', t: 'Nobody has been given this stage yet.', trace: [] }
+    }),
+  )
 }
 
 export function pipelineToday(): { orders: Arrival[]; placed: number; open: number } {
   const orders = [...board().run.today, ...created.get().map(asArrival).filter((o) => o.today)]
-  const open = openExceptions().length
-  return { orders, placed: orders.length * ASSIGN_STAGES.length - open, open }
+  const ids = new Set(orders.map((o) => o.id))
+  const exc = openExceptions()
+  return { orders, placed: orders.length * ASSIGN_STAGES.length - exc.filter((e) => ids.has(e.o.id) && e.stage !== DOC_REQ).length, open: exc.length }
 }
 
 export function placementOf(run: RunResult): { placed: number; open: number } {

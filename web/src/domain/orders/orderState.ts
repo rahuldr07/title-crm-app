@@ -1,7 +1,7 @@
 import { now } from '@/shared/lib/clock'
 import { dueTone, SOON_HOURS, type DueTone } from '@/shared/lib/due'
-import { hh, pausesClock } from '@/domain/assignment/sla'
-import type { OrderStatus } from '@/data/types'
+import { DOC_REQ, hh, pausesClock } from '@/domain/assignment/sla'
+import type { Assignments, OrderStatus } from '@/data/types'
 
 export type Standing = 'done' | 'canceled' | 'paused' | 'late' | 'soon' | 'open'
 
@@ -39,8 +39,11 @@ export interface Dueable {
   stt?: OrderStatus
   done?: boolean
   sentAt?: Date
+  a?: Assignments
   srv?: { standing: Standing }
 }
+
+export const isOpen = (o: Dueable): boolean => !o.done && o.stt !== 'canc'
 
 export const deliveryOf = (o: Dueable): Date | null | undefined =>
   o.srv?.standing === 'canceled' ? undefined : o.done ? (o.sentAt ?? null) : undefined
@@ -57,7 +60,7 @@ export function orderState(o: Dueable): OrderState {
   if (o.srv) return o.srv.standing
   if (o.stt === 'canc') return 'canceled'
   if (o.done) return 'done'
-  if (pausesClock(o.stt)) return 'paused'
+  if (pausesClock(o.stt) && (o.stt !== 'docreq' || o.a?.[DOC_REQ])) return 'paused'
   const tone = dueTone(o.due, undefined, false, now())
   return tone === 'late' || tone === 'soon' ? tone : 'open'
 }

@@ -33,6 +33,7 @@ const CAUSE: Record<string, [string, string]> = {
     'Nobody covers that county or product',
     'Widen somebody’s level, or hire for the place the work keeps arriving from.',
   ],
+  unplaced: ['Not given to anyone yet', 'Pick a person, or open the order and use Assign all.'],
 }
 
 type TodayTask = WorkTask
@@ -61,7 +62,7 @@ export function WorkFocus({
     return (
       <>
         <FocusHead
-          title={`${exc.length} stage${exc.length === 1 ? '' : 's'} the engine could not place`}
+          title={`${exc.length} stage${exc.length === 1 ? '' : 's'} waiting on a person`}
           onBack={onBack}
         >
           These are not lost — they are waiting for a person to place them by hand. Grouped by why, because
@@ -105,8 +106,8 @@ export function WorkFocus({
             )
           })}
         <Note top={10}>
-          Every one of these arrived today and found no home. The Assignment screen shows the full decision
-          trail for any of them.
+          These include stages from earlier days, not only today's arrivals. The Assignment screen shows the
+          full decision trail for any of them.
         </Note>
       </>
     )

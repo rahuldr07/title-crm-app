@@ -176,27 +176,3 @@ export function wouldSelfReview(
   const paired = PAIRS[stage]
   return paired && assign[paired] === personId ? paired : null
 }
-
-export const EXCLUSION: Record<ExclusionReason, [string, 'warn' | 'bad', string]> = {
-  capacity: [
-    'Everyone at their daily target',
-    'warn',
-    'Raise the target, add someone to that department, or accept the queue.',
-  ],
-  unavailable: [
-    'Nobody available',
-    'bad',
-    'Cover, or a rule that routes elsewhere when a department is empty.',
-  ],
-  'no-dept': ['No one in the department', 'bad', 'Add a member, or the stage cannot run at all.'],
-  self: [
-    'Would be self-review',
-    'warn',
-    'Self-review is blocked, so the work waited rather than being checked by its author.',
-  ],
-  coverage: [
-    'Nobody covers that place or product',
-    'bad',
-    'Widen somebody’s level, or add a person who already covers it.',
-  ],
-}

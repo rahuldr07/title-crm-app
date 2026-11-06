@@ -41,6 +41,7 @@ export interface DataTableProps {
   rows: DataRow[]
   pills?: TablePill[]
   activePill?: string
+  homePill?: string
   onPill?: (key: string) => void
   pipeline?: ReactNode
   facets?: ReactNode

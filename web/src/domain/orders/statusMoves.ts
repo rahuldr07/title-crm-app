@@ -1,7 +1,7 @@
 import { stageName } from '@/domain/company/naming'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { OrderStatus } from '@/data/types'
-import { STAGE_STATUS, curStageOf, isHeld } from '@/domain/assignment/sla'
+import { STAGE_STATUS, curIdx, curStageOf, isHeld } from '@/domain/assignment/sla'
 import { can, refusal } from '@/domain/auth/permissions'
 import { currentStatuses, statusName } from '@/domain/company/statuses'
 import { whoName } from '@/domain/people/roster'
@@ -52,16 +52,16 @@ export function statusRefusal(actor: OrderActor, id: string, next: string): stri
   return base ? refusalOn(actor, orderAsEdited(base), next) : 'That order is not here.'
 }
 
+const ONWARD = 'Finishing the stage at the top of the page moves the order on. Here it can go on hold or to an exception, back to an earlier stage, or be cancelled.'
+
+function offered(o: EditedOrder, k: string): boolean {
+  const at = ASSIGN_STAGES.findIndex((s) => STAGE_STATUS[s] === k)
+  return k === o.stt || k === 'canc' || isHeld(k as OrderStatus) || (at >= 0 && at <= curIdx(o))
+}
+
 export function statusChoices(actor: OrderActor, o: EditedOrder): { keys: string[]; why: string | null } {
   const keys = currentStatuses()
     .map(([k]) => k)
-    .filter((k) => refusalOn(actor, o, k) === null)
-  const whys = [can(actor, 'all') ? null : movesWhy(actor, o), keys.includes('sent') || o.stt === 'sent' ? null : sentWhy(actor, o)]
-  const why = [...new Set(whys.filter((w): w is string => !!w))].join(' ')
-  return { keys, why: why || null }
-}
-
-function sentWhy(actor: OrderActor, o: EditedOrder): string | null {
-  const refused = refusalOn(actor, o, 'sent')
-  return refused && (can(actor, 'all') || ownMoves(actor, o).includes('sent')) ? refused : null
+    .filter((k) => offered(o, k) && refusalOn(actor, o, k) === null)
+  return { keys, why: !can(actor, 'all') ? movesWhy(actor, o) : o.done || o.stt === 'canc' ? null : ONWARD }
 }

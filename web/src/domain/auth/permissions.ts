@@ -137,8 +137,8 @@ export function visibleNav(person: Person | undefined): NavGroup[] {
     t: g.t.map((item) => (item[1] === 'attend' && !has('attendance.view') ? (['My attendance', item[1], item[2]] as typeof item) : item)).filter((item) => {
       const route = item[1]
       if (route === 'attend') return true
-      if (route === 'mywork') return !has('all')
-      if (route === 'myperf') return (person?.dep.length ?? 0) > 0
+      if (route === 'mywork') return !has('all') || !!person?.dep.length
+      if (route === 'myperf') return !!person?.dep.length
       if (route === 'mypay') return !has('pricing')
       if (route === 'dash') return has('all')
       const need = NAVPERM[route]

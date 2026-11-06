@@ -18,7 +18,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { refusal } from '@/domain/auth/permissions'
 import { nextInQueue, useQueue } from '@/domain/orders/dayLoad'
 import { useQcRules } from '@/domain/quality/qcRules'
-import { docsOf, mayOpenOrder, ratingsOf, orderAsEdited, orderById, partiesOf, useOrderState, workingOn, type QcField, type StageRating } from '@/domain/orders/orders'
+import { docsOf, mayOpenOrder, ratingsOf, orderAsEdited, orderById, partiesOf, useOrderState, waitingOn, workingOn, type QcField, type StageRating } from '@/domain/orders/orders'
 import { DOC_WORK, FINDINGS_WORK, NOTE_WORK, addNote, headerRefusal, stageWorkRefusal } from '@/domain/orders/orderWrites'
 import { billedRefusal } from '@/domain/orders/billedLock'
 import { rateRefusal, ratedForSending, ratedStagesOf, unratedStages } from '@/domain/orders/ratings'
@@ -32,7 +32,6 @@ import { DOC_REQ, curStageOf, isHeld, orderPlan } from '@/domain/assignment/sla'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { useStageName } from '@/domain/company/naming'
 import { useStaff, whoName } from '@/domain/people/roster'
-import { ASSIGN_STAGES } from '@/data/org'
 import type { Order } from '@/data/types'
 import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { OrderAside, OrderGlance } from './OrderAside'
@@ -134,7 +133,7 @@ function OrderView({ base }: { base: Order }) {
   const mayFinish = !!stageNow && (mine || can('assign'))
   const unowned = nobodyOn(o, stageNow)
   const waiting = !srv && stageNow && isHeld(o.stt) && o.stt !== 'docreq' ? `${o.id} is on ${st(o.stt)}, so ${stageName(stageNow)} waits until someone who sees every order takes it off ${st(o.stt)}.` : null
-  const gaps = srv ? 0 : ASSIGN_STAGES.filter((s) => !assign[s]).length
+  const gaps = waitingOn(o).length
   const assignFirst = !!unowned && can('assign')
 
   const openNext = () => {

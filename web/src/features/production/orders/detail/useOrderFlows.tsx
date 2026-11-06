@@ -2,7 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
-import { DOC_REQ, curIdx, curStageOf, isHeld, pausesClock } from '@/domain/assignment/sla'
+import { DOC_REQ, curIdx, curStageOf, isHeld } from '@/domain/assignment/sla'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { Assignments, OrderStatus } from '@/data/types'
 import { statusRefusal } from '@/domain/orders/statusMoves'
@@ -22,6 +22,7 @@ import { CostForm } from './CostForm'
 import { DefectForm } from './DefectForm'
 import { costTotalOf, planAssignAll } from './orderDetail'
 import { movedToast } from './orderToasts'
+import { holdNote } from './holdNote'
 
 type Working = ReturnType<typeof workingOn>
 
@@ -62,9 +63,26 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged, onAssignTab }: Flo
     ask({
       intent: cancel ? 'loss' : 'check',
       title: cancel ? `Cancel ${o.id}?` : `Move ${o.id} to ${name}?`,
-      body: cancel
-        ? 'A cancelled order leaves every queue and is not delivered or billed.'
-        : `${pausesClock(to) ? 'The SLA clock stops while it waits. ' : ''}${to === 'docreq' ? `${stageName(DOC_REQ)} takes it${o.a[DOC_REQ] ? `: ${whoName(o.a[DOC_REQ])}` : ', once someone is assigned on the Assignment tab'}, and finishing it` : 'Taking it off'} sends it back to ${stage ? stageName(stage) : 'the stage it left'}.`,
+      body: cancel ? (
+        'A cancelled order leaves every queue and is not delivered or billed.'
+      ) : (
+        <>
+          {holdNote(o, to, stage ? stageName(stage) : 'the stage it left')}
+          {to === 'docreq' && !o.a[DOC_REQ] && can('assign') ? (
+            <>
+              {' '}
+              <LinkButton
+                onClick={() => {
+                  closeAll()
+                  onAssignTab()
+                }}
+              >
+                Assign {stageName(DOC_REQ)} first
+              </LinkButton>
+            </>
+          ) : null}
+        </>
+      ),
       reason: { label: cancel ? 'Why it is cancelled' : `Why it goes to ${name}`, placeholder: cancel ? 'For example: the client withdrew the order' : 'For example: waiting on the vesting deed from the client' },
       confirm: cancel ? `Cancel ${o.id}` : `Move to ${name}`,
       cancel: cancel ? 'Keep the order' : 'Not yet',
