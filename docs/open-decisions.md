@@ -48,12 +48,6 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
     the `export` capability? Today the seed export needs `pricing`, and the server one needs
     `pricing` and `invoices.view`. Settled 4 Nov 2026 by 32; not yet built.
 
-## Reports
-
-21. **Reports export.** Should Reports Export require the `export` capability? Today anyone who can
-    open Reports (`all`) can download any tab as CSV. The server export already needs
-    `reports.export`. Settled 4 Nov 2026 by 32; not yet built.
-
 ## HR and payroll
 
 10. **Rest-day work** can be paid as both a comp-off and 2× overtime. Which one wins?
@@ -117,7 +111,8 @@ role with an end date and effective access; the seed roles map Company admin to 
 Team lead (department) and Staff to Processor (38); the Admin template holds no money (35); there
 are no per-person grants (29). Only leave and attendance decisions check the new permissions so
 far; every other check reads the old capabilities, which a role's areas compile to. None of it is
-on the backend yet. 32, 36 and 37 also settle 18–22, 15 and 16.
+on the backend yet. 32, 36 and 37 also settle 18–20, 22, 15 and 16 (21, Reports export, is built:
+`backend/decisions/decisions-2026-11-06.md`).
 
 28. **Roles per person.** Decided 4 Nov 2026: self-service (own profile, punch, requests, own
     payslips and notifications) is built in for every active person; each person has one job
@@ -163,3 +158,59 @@ on the backend yet. 32, 36 and 37 also settle 18–22, 15 and 16.
 48. **Integrations on the demo.** Integrations shows connectors that do nothing on the demo (no
     mail, accounting or storage is reached). Hide the screen on the demo, label it as a preview,
     or leave it as it is?
+
+## Found in the 6 Nov 2026 audit
+
+Each keeps today's behaviour until answered.
+
+49. **Level names.** Rename Level 1, 2 and 3 (for example after their notes: Learning, Standard,
+    Everything)? The names come from the generated seed. Today they are Level 1/2/3.
+50. **Paused orders already late.** Is an order that was past due when it went on Hold, Fee
+    Approval, Eff Date, Clarification or a held Doc Req still past due? Today it reads "clock
+    paused" and leaves Past due; only a Doc Req nobody holds keeps its clock running. Related to 6.
+51. **Seed documents.** Every seed order starts with three "Verified" documents, even one nobody has
+    searched. Show them as sample data, or blank them until documents are on the server? Today
+    they stay (Commitment readiness now follows finished stages).
+52. **An invoice's month.** Is it the month of the work or the month it is issued? Today it is the
+    issue month, one per client: "Aug 2026" (issued 08/01) billed July, so MGR's 1–3 Aug
+    deliveries wait for September, and Reports › Money groups by issue month.
+53. **Per-order clients.** Should a client on "Per order" terms (NTC) get one invoice per delivered
+    order, as the server's `invoices_every_order` does? Today they are batched monthly.
+54. **Invoice numbering.** Keep `INV-<year>-<month><nn>` (the seed's `INV-2026-0401` is March's
+    first and reads as April; the seed skips 0412, 0418, 0424 and 0430) or a plain running number
+    like the server's? Are gaps acceptable? Today the seed ids are unchanged.
+55. **A Payments list.** Add one to Invoicing (every payment by date with its reference), or is
+    each client's Statement enough? Today only the Statement lists them.
+56. **Rest days inside a leave request.** Does a 7-day request over a Sunday charge 7 days or 6?
+    Today the balance charges calendar days; attendance and payroll count working days, as the
+    server does.
+57. **Who counts the petty cash box** when the custodian is the only person who can open petty
+    cash: a lead, a second admin, or a `petty_cash.count` holder without `pricing`? Today the seed
+    custodian is Gowthami K and Harry Whitfield counts.
+58. **Backdated leave.** Allow a request dated before today, or refuse it with a sentence? Today it
+    is allowed, labelled "Backdated N days", and reaches the open month's attendance and pay run.
+59. **Reimbursement or petty cash.** The same kind of expense (county copy fees) is paid both as a
+    petty cash payout and as a payroll claim. Which path is for what? Today both are allowed.
+60. **The fixed availability flag** on a person (`avail`). Keep it as a manual "Unavailable" state
+    beside approved leave, or remove it so only approved leave makes someone away? Today the engine
+    skips the person; Attendance and the Roster say Unavailable, Company › Staff still says On leave.
+61. **Department scope before it is enforced.** The Roles matrix shows department scopes marked
+    "whole company today". Show them at all until RBAC phase 2? Today they are shown with the mark.
+62. **One clients list.** May a `people`-only admin (no `pricing`) open `/clients` with money hidden,
+    so Company › Clients can merge into Business › Clients? Today both lists exist.
+63. **Payroll settings.** Move them from Company (`people`) to Payroll (`pricing`)? Today they are in
+    Company.
+64. **Override copy.** "Override a blocking rule: never granted" shows everywhere, while 34 gives it
+    to the Owner by default. Keep "never" until 34 is built, or change the copy now? Today "never".
+65. **Seat plan.** Keep the seed's "16 over" seat warning as a demo of the rule, or fix the seed to
+    30 seats? Today it is 16 over.
+66. **Unenforced rules.** Build or remove the QC rules "a score of 1 or 2 requires a comment" and
+    "defects attach to the field and page", and the link type "Required" flag? Today they show and
+    nothing checks them.
+67. **Assigned and By staff.** Keep both Reports tabs, or fold Assigned's product split into By
+    staff's person view? Today both stay.
+68. **Mark working.** Once a real re-check exists, should "Mark working" stay, and who may override a
+    failing check? Today, on the demo, it is offered only after the address is opened; the server
+    has none.
+69. **One word for stages nobody holds.** "Unassigned" (Dashboard, sidebar) or "Unplaced" (Reports)?
+    Today both are used.
