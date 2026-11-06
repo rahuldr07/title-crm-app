@@ -1,5 +1,6 @@
 import type { Person } from '@/data/types'
-import { can, roleName, visibleNav } from '@/domain/auth/permissions'
+import { COTABS } from '@/data/org'
+import { can, mayVisit, roleName, visibleNav } from '@/domain/auth/permissions'
 import { CLIENT_CAPABILITY, currentClients } from '@/domain/company/clients'
 import { allOrders, orderLabel, ordersFor } from '@/domain/orders/orders'
 import { currentStaff } from '@/domain/people/roster'
@@ -12,6 +13,16 @@ export const SHORTCUT_HELP = '?'
 
 export const THEME = 'theme'
 
+export const RESET_DEMO = 'reset-demo'
+
+export interface PaletteAccount {
+  server: boolean
+  resettable: boolean
+  switchable: boolean
+}
+
+const NO_ACCOUNT: PaletteAccount = { server: false, resettable: false, switchable: false }
+
 interface Go {
   to: string
   search?: Record<string, string>
@@ -22,9 +33,36 @@ const GOES: Record<string, Go> = {
   'act:lead': { to: '/leads/new' },
   'act:staff': { to: '/company', search: { tab: 'Staff', add: 'staff' } },
   'act:leave': { to: '/leave', search: { apply: 'leave' } },
+  'act:signout': { to: '/signin' },
 }
 
-export const actionOf = (key: string): Go | undefined => GOES[key]
+const TAB = 'co:'
+
+export const actionOf = (key: string): Go | undefined =>
+  GOES[key] ?? (key.startsWith(TAB) ? { to: '/company', search: { tab: key.slice(TAB.length) } } : undefined)
+
+const accountActions = (a: PaletteAccount): PaletteItem[] => [
+  ...(a.server ? [{ key: '/security', label: 'Sign-in and security', hint: 'Account' }] : []),
+  ...(a.resettable ? [{ key: RESET_DEMO, label: 'Reset demo data', hint: 'Account' }] : []),
+  { key: 'act:signout', label: a.switchable ? 'Sign out or switch person' : 'Sign out', hint: 'Account' },
+]
+
+const TAB_NEEDS: Record<string, string> = { Clients: CLIENT_CAPABILITY, Payroll: 'pricing' }
+
+const companyPages = (person: Person): PaletteItem[] =>
+  mayVisit(person, 'company')
+    ? [
+        ...COTABS.filter((t) => {
+          const need = TAB_NEEDS[t]
+          return !need || can(person, need)
+        }).map((t) => ({
+          key: `${TAB}${t}`,
+          label: t === 'Company' ? 'Company profile' : t === 'Payroll' ? 'Payroll settings' : t,
+          hint: 'Company',
+        })),
+        { key: '/onboard', label: 'Setup checklist', hint: 'Company' },
+      ]
+    : []
 
 const actionsFor = (person: Person): PaletteItem[] => {
   const has = (k: string) => can(person, k)
@@ -58,11 +96,11 @@ export const searchScope = (person: Person | undefined) =>
 let recent: PaletteItem[] = []
 
 export const rememberPick = (item: PaletteItem | undefined) => {
-  if (!item || item.key === SHORTCUT_HELP || item.key === THEME) return
+  if (!item || item.key === SHORTCUT_HELP || item.key === THEME || item.key === RESET_DEMO || item.key === 'act:signout') return
   recent = [item, ...recent.filter((x) => x.key !== item.key)].slice(0, 5)
 }
 
-export function paletteGroups(person: Person | undefined, query: string): PaletteGroup[] {
+export function paletteGroups(person: Person | undefined, query: string, account: PaletteAccount = NO_ACCOUNT): PaletteGroup[] {
   const pages = visibleNav(person).flatMap((g) => g.t.map(([label, route]) => ({ key: `/${route}`, label, hint: g.l })))
   const actions = person ? actionsFor(person) : []
   const terms = words(query).split(' ').filter(Boolean)
@@ -77,8 +115,8 @@ export function paletteGroups(person: Person | undefined, query: string): Palett
   const hit = (text: string) => terms.every((t) => text.includes(` ${t}`))
   const may = (k: string) => can(person, k)
   return [
-    found('Actions', actions, (a) => `${a.label} ${a.hint}`, (a) => a, hit),
-    found('Pages', pages, (p) => `${p.label} ${p.hint}`, (p) => p, hit),
+    found('Actions', [...actions, ...accountActions(account)], (a) => `${a.label} ${a.hint}`, (a) => a, hit),
+    found('Pages', [...pages, ...companyPages(person)], (p) => `${p.label} ${p.hint}`, (p) => p, hit),
     found(
       'Orders',
       ordersFor(person, allOrders()),

@@ -47,7 +47,7 @@ export function SignOutCard() {
           <span className="min-w-0">
             <b className="block text-base">{account?.name ?? me.n}</b>
             <span className="mt-0.5 block text-13 wrap-anywhere">
-              {account ? `${account.email} · ${account.company_name}` : `${roleName(me.r)} · ${me.dep.map(stageName).join(', ') || 'No department'}`}
+              {account ? `${account.email} · ${account.company_name}` : [roleName(me.r), ...me.dep.map(stageName)].join(' · ')}
             </span>
           </span>
         </div>

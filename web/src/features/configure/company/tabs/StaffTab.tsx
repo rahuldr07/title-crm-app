@@ -9,7 +9,7 @@ import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { useStaffEditor } from '@/shared/editors/useStaffEditor'
 import { useStaff } from '@/domain/people/roster'
 import { AVAIL } from '@/data/people'
-import { roleName } from '@/domain/auth/permissions'
+import { mayVisit, roleName } from '@/domain/auth/permissions'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { labelOf } from '@/shared/lib/format'
 import { availOn } from '@/domain/leave/leave'
@@ -22,8 +22,9 @@ import { StaffImport } from '@/shared/editors/StaffImport'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { useUi } from '@/shared/ui/UiProvider'
 import { statusText } from '@/domain/people/staff.map'
+import { useSession } from '@/domain/auth/SessionProvider'
 
-export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOpenRoles: () => void }) {
+export function StaffTab({ tenantName }: { tenantName: string }) {
   const navigate = useGo()
   const stageName = useStageName()
   const notBuilt = useNotBuilt()
@@ -33,6 +34,7 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
   const [showOff, setShowOff] = useState(false)
   const server = useStaffBook().server
   const { openModal, closeModal, toast } = useUi()
+  const { me } = useSession()
 
   const list = STAFF.filter((s) => showOff || s.active !== false)
   const off = STAFF.filter((s) => s.active === false).length
@@ -122,9 +124,6 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
             >
               <Checkbox field checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />
             </Field>
-            <Btn variant="outline" className="max-[639px]:hidden" onClick={onOpenRoles}>
-              Roles
-            </Btn>
             <Btn variant="outline" className="max-[639px]:hidden" onClick={bulkImport}>
               Bulk import
             </Btn>
@@ -140,9 +139,11 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
             clash.length === 1 && clash[0] ? `${clash[0].n} sits` : `${clash.length} people sit`
           } in both Typing and ${stageName('Typing QC')}`}
           action={
-            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/reports' })}>
-              Review rule
-            </Btn>
+            mayVisit(me, 'assign') ? (
+              <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/assign', search: { tab: 'Rules' } })}>
+                Review rule
+              </Btn>
+            ) : undefined
           }
         >
           They can be assigned to type an order and to QC that same typing. Assignment blocks it per
@@ -155,10 +156,7 @@ export function StaffTab({ tenantName, onOpenRoles }: { tenantName: string; onOp
         total={list.length}
         min={800}
         mobile="cards"
-        more={[
-          { label: 'Roles', onSelect: onOpenRoles },
-          { label: 'Bulk import', onSelect: bulkImport },
-        ]}
+        more={[{ label: 'Bulk import', onSelect: bulkImport }]}
         search="Search name, email or department"
         cols={[
           { l: 'Name', w: 240, f: 1.4, card: 'primary' },

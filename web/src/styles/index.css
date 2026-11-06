@@ -305,6 +305,9 @@ button {
   outline: var(--focus-outline);
   outline-offset: var(--focus-offset);
 }
+main[tabindex='-1']:focus-visible {
+  outline: none;
+}
 ::selection {
   background: var(--selection);
 }

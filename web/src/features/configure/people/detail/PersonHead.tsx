@@ -11,6 +11,7 @@ import type { standing } from '@/domain/quality/quality'
 import { labelOf } from '@/shared/lib/format'
 import { roleName } from '@/domain/auth/permissions'
 import { Inline } from '@/shared/ui/Layout'
+import { offFloor } from './personDetail'
 
 export function PersonHead({
   person,
@@ -49,8 +50,10 @@ export function PersonHead({
             <div className="text-13 mt-1">
               {person.dep.length ? (
                 person.dep.map(stageName).join(' · ')
+              ) : offFloor(person) ? (
+                'Not on the production floor'
               ) : (
-                <span className="text-warning-strong">in no department, so nothing can be assigned to them</span>
+                <span className="text-warning-strong">in no department, so nothing can be assigned to {isMe ? 'you' : 'them'}</span>
               )}
             </div>
             {person.e || (maySeePersonal && person.mob) ? (

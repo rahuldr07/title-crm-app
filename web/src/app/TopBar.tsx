@@ -8,7 +8,8 @@ import { leadById } from '@/domain/leads/leads'
 import { fmtTime, initials, toIst, TZ, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
-import { PERSISTS, resetDemoData } from '@/shared/lib/persisted'
+import { PERSISTS } from '@/shared/lib/persisted'
+import { RESET_DEMO_CONFIRM } from './resetDemo'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { Btn, IconButton, Press } from '@/shared/ui/Button'
@@ -163,15 +164,7 @@ export function TopBar({
             ? [
                 {
                   label: 'Reset demo data…',
-                  onSelect: () =>
-                    confirm({
-                      intent: 'loss',
-                      title: 'Reset the demo data?',
-                      body: 'Every change made in this browser goes back to the sample data: orders, invoices, leads, clients, leave, attendance, payroll, settings and the rest. Other tabs reset too. This cannot be undone.',
-                      confirm: 'Reset demo data',
-                      cancel: 'Keep my changes',
-                      onConfirm: resetDemoData,
-                    }),
+                  onSelect: () => confirm(RESET_DEMO_CONFIRM),
                 },
               ]
             : []),

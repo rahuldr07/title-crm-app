@@ -1,7 +1,12 @@
+import { useRouterState } from '@tanstack/react-router'
+import { useTitlePart } from '@/shared/hooks/useTitlePart'
+import { ROUTE_LABEL } from '@/shared/lib/navMenu'
 import { Card } from '@/shared/ui/Card'
 import { Loading, SkeletonLines, SkeletonText } from '@/shared/ui/Skeleton'
 
 export function RoutePending() {
+  const route = useRouterState({ select: (s) => s.location.pathname.split('/')[1] ?? '' })
+  useTitlePart('page', ROUTE_LABEL[route])
   return (
     <Loading>
       <div className="tf-pagehead">

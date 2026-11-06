@@ -2,8 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions, moveActions } from '@/shared/ui/RowActions'
-import { Card, Label } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
+import { Card } from '@/shared/ui/Card'
 import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { DeptForm, useDeptRemoval } from '@/features/configure/company/forms/DeptForm'
@@ -17,7 +16,9 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Note } from '@/shared/ui/Layout'
+import { availOn } from '@/domain/leave/leave'
+import { now } from '@/shared/lib/clock'
 
 export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
   const { me } = useSession()
@@ -53,13 +54,12 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
     })
 
   const auto = depts.filter((d) => d.auto)
-  const exc = depts.filter((d) => !d.auto)
 
   const head = (name: string) => {
     const people = STAFF.filter((s) => s.dep.includes(name) && s.active !== false)
     return {
       n: people.length,
-      avail: people.filter((s) => s.avail === 'ok').length,
+      avail: people.filter((s) => availOn(s, now()) === 'ok').length,
       load: dwork[name]?.tot ?? 0,
     }
   }
@@ -103,41 +103,10 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
         }
       />
 
-      <Card padded>
-        <Label>Pipeline order</Label>
-        <Inline wrap gap={7}>
-          {auto.map((d, i) => (
-            <span key={d.id} className="contents">
-              <Chip kind="b" plain>
-                <span className="font-semibold">
-                  {i + 1}. {stageName(d.n)}
-                </span>
-              </Chip>
-              {i < auto.length - 1 ? <span>→</span> : null}
-            </span>
-          ))}
-        </Inline>
-        {exc.length ? (
-          <Inline wrap gap={7} className="mt-3">
-            <span className="text-13">
-              Off to one side:
-            </span>
-            {exc.map((d) => (
-              <Chip key={d.id} kind="n" plain>
-                {stageName(d.n)}
-              </Chip>
-            ))}
-          </Inline>
-        ) : null}
-        <Note top={12}>
-          An order passes through the numbered stages in order. An exception branch is entered on
-          demand from any stage, and the order returns to where it left.
-        </Note>
-      </Card>
-
-      <Card top={18}>
+      <Card>
         <DataTable
           frame={false}
+          features={{ menu: false }}
           noun="departments"
           min={940}
           cols={[
@@ -182,6 +151,10 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
           emptyText="No departments yet, so orders have no stages to move through. Add one with ＋ Add department."
         />
       </Card>
+      <Note top={12}>
+        An order passes through the numbered steps in order. An on-demand stage is entered from any step when
+        needed, and the order returns to where it left.
+      </Note>
 
       {thin.length ? (
         <Banner

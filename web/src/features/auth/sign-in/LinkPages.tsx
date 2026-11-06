@@ -250,7 +250,7 @@ export function ForgotPage() {
           <h1 className="si-welcome">Forgot your password?</h1>
           <p className="si-sub">Enter your work email and we will send you a link to choose a new one.</p>
           <Form form={form} onSubmit={(v) => void submit(v).catch((e: unknown) => log.error('Reset', e))} className="si-form" guard={false}>
-            <Field label="Work Email" id="si-email" name="email">
+            <Field label="Work email" id="si-email" name="email">
               <div className="si-inp">
                 <MailIcon />
                 <Input field className={box} type="email" autoComplete="username" required autoFocus placeholder="name@company.com" />

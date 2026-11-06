@@ -126,7 +126,7 @@ export function WorkflowTab() {
                     <List bare>
                       {rows.map(({ row: [k, v], i }) => {
                         const used = orders.filter((o) => o.stt === k).length
-                        const detail = [lineDetail(where[k]), used ? `${used} order${used === 1 ? '' : 's'} here now` : '']
+                        const detail = [lineDetail(where[k]), used ? (k === 'sent' ? `${used} delivered` : `${used} order${used === 1 ? '' : 's'} here now`) : '']
                           .filter(Boolean)
                           .join(' · ')
                         return (

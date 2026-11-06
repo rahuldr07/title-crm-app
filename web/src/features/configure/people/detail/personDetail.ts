@@ -85,3 +85,8 @@ export function capacityNote(work: Pick<DayLoad, 'carried' | 'given' | 'room'>, 
     ? `${head} ${work.room} more before the engine stops offering ${isMe ? 'you' : 'them'} work.`
     : `${head} At target, so the engine will not give ${isMe ? 'you' : 'them'} anything else today.`
 }
+
+export const offFloor = (person: Pick<Person, 'dep' | 'cap'>): boolean => !person.dep.length && !person.cap
+
+export const deskNote = (work: Pick<DayLoad, 'carried'>): string =>
+  work.carried ? `still to finish, ${work.carried} carried in` : 'still to finish'

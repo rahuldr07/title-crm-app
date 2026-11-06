@@ -27,7 +27,7 @@ export const OWNER_ROLE = 'admin'
 
 export const roleGrants = (r: Role): Grants => (r.id === OWNER_ROLE ? OWNER_GRANTS : ((r.g ?? {})))
 
-function secondRoleOf(personId: string | undefined) {
+export function secondRoleOf(personId: string | undefined) {
   const s = personId ? companyStore.get().second?.[personId] : undefined
   if (!s || (s.until && s.until < iso(now()))) return undefined
   const role = companyStore.get().roles.find((r) => r.id === s.r)
@@ -119,12 +119,6 @@ export function grantRefusal(actor: Actor, was: readonly string[], next: readonl
   if (k === undefined) return null
   if (permOf(k)?.never) return `“${k}” is not available to any role, by design.`
   return `Granting or taking away “${k}” needs you to hold it yourself, and the ${roleName(actor.r)} role does not. A company admin can make this change.`
-}
-
-export function rewordRefusal(actor: Actor, k: string): string | null {
-  if (mayGrant(actor, k)) return null
-  if (permOf(k)?.never) return `“${k}” is not available to any role, so its wording stays as built.`
-  return `Rewording “${k}” needs you to hold it yourself, and the ${roleName(actor.r)} role does not. A company admin can make this change.`
 }
 
 export const staffRefusal = (actor: Actor): string | null =>

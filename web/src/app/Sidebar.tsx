@@ -79,11 +79,7 @@ export function Sidebar({
                     </span>
                   }
                   title="Add a company"
-                  detail="Set up a new workspace"
-                  onClick={() => {
-                    closeModal()
-                    go('onboard')
-                  }}
+                  detail="A new workspace is set up by a Title CRM operator, not from here"
                 />
               ) : (
                 <ListItem

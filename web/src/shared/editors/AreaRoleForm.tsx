@@ -23,6 +23,7 @@ import { companyStore } from '@/domain/company/companyStore'
 import { AreaRows } from './AreaRows'
 import { areaRoleSchema } from './areaRoleSchema'
 import { impactFacts } from './roleImpact'
+import { UNENFORCED_SCOPE } from '@/domain/auth/areaAccess'
 
 export function AreaRoleForm({
   id,
@@ -125,6 +126,11 @@ export function AreaRoleForm({
         <Label>Areas</Label>
       </div>
       <AreaRows g={g} onChange={setG} locked={owner} />
+      {Object.values(g).includes('department') ? (
+        <Note top={8} size="small">
+          {UNENFORCED_SCOPE}
+        </Note>
+      ) : null}
 
       <div className="mt-4.5">
         <Label>People with this role can…</Label>

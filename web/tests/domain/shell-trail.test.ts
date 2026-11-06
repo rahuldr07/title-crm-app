@@ -15,6 +15,10 @@ describe('the top bar trail', () => {
     expect(trailOf('/orders', ctx())).toEqual([{ label: 'Orders' }])
   })
 
+  it('names the setup checklist, which is not in the menu, so a phone top bar still says where you are', () => {
+    expect(trailOf('/onboard', ctx())).toEqual([{ label: 'Set up' }])
+  })
+
   it('leads from the parent list to the record on a detail page', () => {
     expect(trailOf('/orders/4192254-2', ctx())).toEqual([{ label: 'Orders', to: '/orders' }, { label: '4192254-2' }])
   })

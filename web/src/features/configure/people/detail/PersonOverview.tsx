@@ -19,7 +19,7 @@ import { PersonPay } from './PersonPay'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { PersonLevelCard } from './PersonLevelCard'
 import { PersonOnboarding } from './PersonOnboarding'
-import { CONTACT_WITHHELD, capacityNote, contactRows, emergencyView, ownStanding } from './personDetail'
+import { CONTACT_WITHHELD, capacityNote, contactRows, deskNote, emergencyView, offFloor, ownStanding } from './personDetail'
 import { availOn } from '@/domain/leave/leave'
 import { now } from '@/shared/lib/clock'
 import { AVAIL } from '@/data/people'
@@ -93,7 +93,7 @@ export function PersonOverview({
           title={isMe ? 'On your desk' : 'On their desk'}
           value={<span className={work.onDesk ? 'text-warning-strong' : 'text-success-strong'}>{work.onDesk}</span>}
           tone={work.onDesk ? 'warn' : undefined}
-          detail="still to finish"
+          detail={deskNote(work)}
           hint="What is still open"
           onClick={() => onTab('Work')}
         />
@@ -190,6 +190,7 @@ export function PersonOverview({
         )}
       </div>
 
+      {offFloor(person) ? null : (
       <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
           <Label>{isMe ? 'Where you work' : 'Where they work'}</Label>
@@ -205,7 +206,7 @@ export function PersonOverview({
                   <Meter value={st.done + st.pend} max={Math.max(1, work.given)} />
                   <span className="font-mono tabular-nums text-right">
                     {st.done + st.pend} today
-                    {dept?.staff ? ` · 1 of ${dept.staff.length}` : ''}
+                    {dept?.staff ? ` · team of ${dept.staff.length}` : ''}
                   </span>
                 </BarGrid>
               )
@@ -251,6 +252,7 @@ export function PersonOverview({
           <PersonLevelCard person={person} isMe={isMe} levelsApi={levelsApi} onOpenLevel={onOpenLevel} />
         ) : null}
       </div>
+      )}
     </>
   )
 }

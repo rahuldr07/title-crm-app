@@ -94,7 +94,7 @@ export function PasswordStep({
       <h2 className="si-welcome" tabIndex={-1}>Welcome back</h2>
       <p className="si-sub">Sign in to your {company} workspace</p>
       <Form form={form} onSubmit={handled(submit)} className="si-form" guard={false}>
-        <Field label="Work Email" id="si-email" name="email">
+        <Field label="Work email" id="si-email" name="email">
           <div className="si-inp">
             <MailIcon />
             <Input field className={box} type="email" autoComplete="username" required autoFocus placeholder="name@company.com" />

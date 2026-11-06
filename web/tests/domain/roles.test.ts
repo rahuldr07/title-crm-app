@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { removeRole, savePerm, saveRole } from '@/domain/auth/roles'
-import { companyStore } from '@/domain/company/companyStore'
+import { removeRole, saveRole } from '@/domain/auth/roles'
 import { can, roleOf, type Actor } from '@/domain/auth/permissions'
 import { personById, saveStaff } from '@/domain/people/roster'
 import { must } from './must'
@@ -77,29 +76,5 @@ describe('a locked role', () => {
     const admin = roleOf('admin')
     expect(saveRole(hr, { ...admin, n: 'Boss' }, 'admin').refused).toMatch(/“(all|assign|pricing|qc|config|export)”/)
     expect(roleOf('admin').n).toBe('Company admin')
-  })
-})
-
-describe('rewording a permission', () => {
-  const wordingOf = (k: string) => companyStore.get().perms.find((p) => p.k === k)?.n
-
-  it('refuses a built-in one the editor does not hold, and leaves its wording alone', () => {
-    const hr = hrClerk()
-    const was = wordingOf('pricing')
-    expect(savePerm(hr, 'Nothing much', 'pricing')).toMatch(/hold it yourself/)
-    expect(wordingOf('pricing')).toBe(was)
-  })
-
-  it('lets a holder of a built-in one reword it', () => {
-    expect(savePerm(ADMIN, 'See prices, fees and invoices', 'pricing')).toBeNull()
-    expect(wordingOf('pricing')).toBe('See prices, fees and invoices')
-  })
-
-  it('lets a people holder add and reword a descriptive one of the company’s own', () => {
-    const hr = hrClerk()
-    expect(savePerm(hr, 'Approve a rush order')).toBeNull()
-    const k = must(companyStore.get().perms.find((p) => p.n === 'Approve a rush order'), 'the new permission').k
-    expect(savePerm(hr, 'Approve a rush job', k)).toBeNull()
-    expect(wordingOf(k)).toBe('Approve a rush job')
   })
 })

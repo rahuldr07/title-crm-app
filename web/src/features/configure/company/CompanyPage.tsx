@@ -20,7 +20,7 @@ import { SlaTab } from '@/features/configure/company/tabs/SlaTab'
 import { PayrollTab } from '@/features/configure/company/tabs/PayrollTab'
 
 function Company() {
-  const { tenant, can, account } = useSession()
+  const { tenant, account } = useSession()
   const profile = useProfile()
   const companyName = account?.company_name ?? profile.name
 
@@ -53,17 +53,13 @@ function Company() {
       <Tabs tabs={COTABS} value={tab} onChange={setTab}>
         {tab === 'Company' ? <CompanyTab plan={tenant.plan} /> : null}
 
-        {tab === 'Staff' ? (
-          <StaffTab tenantName={companyName} onOpenRoles={() => setTab('Roles')} />
-        ) : null}
+        {tab === 'Staff' ? <StaffTab tenantName={companyName} /> : null}
 
         {tab === 'Clients' ? <ClientsTab /> : null}
 
         {tab === 'Departments' ? <DepartmentsTab onOpenStaff={() => setTab('Staff')} /> : null}
 
-        {tab === 'Roles' ? (
-          <RolesTab tenantName={companyName} isAdmin={can('all')} onOpenStaff={() => setTab('Staff')} />
-        ) : null}
+        {tab === 'Roles' ? <RolesTab tenantName={companyName} /> : null}
 
         {tab === 'Workflow' ? <WorkflowTab /> : null}
 

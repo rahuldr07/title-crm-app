@@ -89,7 +89,7 @@ export function DaySizingDetail({ me, day }: { me: Person; day: DayLoad }) {
         />
         <ListItem
           title="Given to you today"
-          detail={`${day.done} done, ${day.onDesk} on your desk — by the run or by hand`}
+          detail={`${day.done} done, ${day.given - day.done} still open — by the run or by hand`}
           right={<span className="font-mono tabular-nums">{day.given}</span>}
         />
         <ListItem

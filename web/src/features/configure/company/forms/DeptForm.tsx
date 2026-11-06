@@ -56,7 +56,7 @@ export function DeptForm({
       <FormAlert alert={alert} bottom={14} />
 
       <Fields>
-        <Field label="Name" wide name="n">
+        <Field label="Name" wide name="n" hint={d ? 'The same name as the stage under Workflow › Naming: change it in either place and both read the new one.' : undefined}>
           <Input field id="d-n" placeholder="e.g. Municipal search" autoComplete="off" />
         </Field>
         <Field label="What it does" wide name="desc">

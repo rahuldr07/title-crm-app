@@ -73,7 +73,7 @@ export default function Notices({
   )
 
   return (
-    <Peek title="Notifications" eyebrow="Inbox" open={open} onOpenChange={onOpenChange}>
+    <Peek title="Notifications" open={open} onOpenChange={onOpenChange}>
       {server ? <NoticePanel alerts={items} when={when} visit={visit} go={go} /> : seed}
     </Peek>
   )

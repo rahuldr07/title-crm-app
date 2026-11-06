@@ -46,7 +46,7 @@ export function PersonWorkTab({
         <Kpi
           title="Stages today"
           value={work.given}
-          detail={`${work.done} done · ${work.onDesk} open`}
+          detail={`${work.done} done · ${work.given - work.done} open`}
           hint="Their day, stage by stage"
           onClick={onStages}
         />

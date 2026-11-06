@@ -1,6 +1,6 @@
-import { companyStore, keyOf } from '@/domain/company/companyStore'
+import { companyStore } from '@/domain/company/companyStore'
 import { nextId } from '@/shared/lib/ids'
-import { OWNER_ROLE, grantRefusal, grantsOf, rewordRefusal, roleGrants, roleName, staffRefusal, type Actor, type Saved } from './permissions'
+import { OWNER_ROLE, grantRefusal, grantsOf, roleGrants, roleName, staffRefusal, type Actor, type Saved } from './permissions'
 import { beyondHeld, seedCaps, type Grants } from './grants'
 import { PERMISSIONS } from './registry'
 import { now } from '@/shared/lib/clock'
@@ -55,33 +55,6 @@ export function removeRole(actor: Actor, id: string): string | null {
     roles: prev.roles.filter((x) => x.id !== id),
     second: Object.fromEntries(Object.entries(prev.second ?? {}).filter(([, v]) => v.r !== id)),
     staff: prev.staff.map((s) => (s.r === id ? { ...s, r: 'staff' } : s)),
-  }))
-  return null
-}
-
-export function savePerm(actor: Actor, wording: string, k?: string): string | null {
-  const refused = staffRefusal(actor) ?? (k ? rewordRefusal(actor, k) : null)
-  if (refused) return refused
-  if (k) {
-    companyStore.update((prev) => ({ ...prev, perms: prev.perms.map((p) => (p.k === k ? { ...p, n: wording } : p)) }))
-  } else {
-    let key = keyOf(wording)
-    let n = 2
-    while (companyStore.get().perms.some((p) => p.k === key)) key = `${keyOf(wording)}${n++}`
-    companyStore.update((prev) => ({ ...prev, perms: [...prev.perms, { k: key, n: wording, sys: false }] }))
-  }
-  return null
-}
-
-export function removePerm(actor: Actor, k: string): string | null {
-  const refused = staffRefusal(actor)
-  if (refused) return refused
-  const p = companyStore.get().perms.find((x) => x.k === k)
-  if (!p || p.sys) return null
-  companyStore.update((prev) => ({
-    ...prev,
-    perms: prev.perms.filter((x) => x.k !== k),
-    roles: prev.roles.map((r) => ({ ...r, p: r.p.filter((x) => x !== k) })),
   }))
   return null
 }

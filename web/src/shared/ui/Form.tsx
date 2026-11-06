@@ -107,8 +107,8 @@ interface FieldProps {
   style?: CSSProperties
 }
 
-export function Field({ name, deps, ...props }: FieldProps & { name?: string; deps?: string[] | undefined }) {
-  return name ? <BoundField name={name} deps={deps} {...props} /> : <FieldBody {...props} />
+export function Field({ name, deps, error, ...props }: FieldProps & { name?: string; deps?: string[] | undefined; error?: string | null | undefined }) {
+  return name ? <BoundField name={name} deps={deps} {...props} /> : <FieldBody {...props} message={error ?? undefined} />
 }
 
 function BoundField({ name, deps, ...props }: FieldProps & { name: string; deps: string[] | undefined }) {

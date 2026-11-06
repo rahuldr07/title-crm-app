@@ -35,6 +35,7 @@ export function AreaRows({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
         const name = AREAS[area].label
         const levelled = inArea(area).filter((k) => PERMISSIONS[k].level !== 'switch')
         const leftOff = row.lv === 'none' ? [] : levelled.filter((k) => !g[k] && LEVEL_ORDER(k) <= LEVEL_ORDER_OF(row.lv) && !clip(k, row.sc))
+        const open = levels.length <= 1 || row.lv !== 'none' || switchesOf(area).some((k) => g[k])
         return (
           <ListItem
             key={area}
@@ -70,6 +71,7 @@ export function AreaRows({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
               ) : undefined
             }
             below={
+              open ? (
               <div className="grid gap-2">
                 {switchesOf(area).length ? (
                   <div className="grid gap-1.5" role="group" aria-label={`${name}: sensitive`}>
@@ -112,6 +114,7 @@ export function AreaRows({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
                   </details>
                 ) : null}
               </div>
+              ) : undefined
             }
           />
         )

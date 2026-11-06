@@ -7,6 +7,7 @@ import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Fault } from '@/shared/ui/Fault'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
+import { Anchor } from '@/shared/ui/Anchor'
 import { PageHead } from '@/shared/ui/PageHead'
 import { AppError } from '@/shared/lib/errors'
 import { fetchPlatformMe, fetchTenants, passkeyUnavailable, platformSignOut, provisionTenant, signInWithPasskey } from '@/domain/platform/platform.api'
@@ -37,7 +38,13 @@ function SignIn({ onDone }: { onDone: () => void }) {
       <section className="si-side">
         <div className="si-card">
           <h1 className="si-welcome">Platform console</h1>
-          <p className="si-sub">For Title CRM operators only. Workspace users sign in at /signin, not here.</p>
+          <p className="si-sub">
+            For Title CRM operators only. Workspace users{' '}
+            <Anchor className="font-semibold text-primary underline" href="/signin">
+              sign in here
+            </Anchor>
+            .
+          </p>
           <Fault text={fault} />
           {passkeyUnavailable() ? <Note>This browser cannot use passkeys, so it cannot sign in here.</Note> : null}
           <form

@@ -32,7 +32,7 @@ export function Peek({
   onOpenChange,
 }: {
   title: string
-  eyebrow: string
+  eyebrow?: string
   sub?: string
   children: ReactNode
   actions?: ReactNode
@@ -57,7 +57,7 @@ export function Peek({
         }}
       >
         <div className="tf-sheet__header">
-          <span className="tf-sheet__eyebrow">{eyebrow}</span>
+          {eyebrow ? <span className="tf-sheet__eyebrow">{eyebrow}</span> : null}
           <h3 className="tf-sheet__title" aria-hidden>
             {title}
           </h3>

@@ -14,7 +14,7 @@ export interface TrailContext {
   staffParent: boolean
 }
 
-const OWN_PAGES: Record<string, string> = { security: 'Sign-in & security' }
+const OWN_PAGES: Record<string, string> = { security: 'Sign-in & security', onboard: 'Set up' }
 
 const SUB_PAGES: Record<string, string> = { 'orders/new': 'New order', 'leads/new': 'New lead', 'leave/calendar': 'Calendar' }
 

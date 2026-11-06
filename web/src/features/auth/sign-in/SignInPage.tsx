@@ -116,7 +116,7 @@ export default function SignIn() {
           </div>
           <p className="si-foot">
             <LockIcon size={16} />
-            Encrypted connection · your session ends after 30 minutes away
+            {DEMO_IDENTITY && !serverAnswered ? 'Encrypted connection · on this demo a session never locks' : 'Encrypted connection · your session ends after 30 minutes away'}
           </p>
         </div>
         {DEMO_IDENTITY && !serverAnswered ? (

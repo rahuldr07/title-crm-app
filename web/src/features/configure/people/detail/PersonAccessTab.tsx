@@ -6,8 +6,11 @@ import { List, ListItem } from '@/shared/ui/List'
 import { AVAIL } from '@/data/people'
 import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import type { Perm, Person, Role } from '@/data/types'
-import { labelOf } from '@/shared/lib/format'
+import { fmtDate, labelOf, parseIso } from '@/shared/lib/format'
 import { roleName } from '@/domain/auth/permissions'
+import { COMPANY_TODAY, UNENFORCED_SCOPE, areaAccess, heldRoles } from '@/domain/auth/areaAccess'
+import { companyStore } from '@/domain/company/companyStore'
+import { useStoreSlice } from '@/shared/lib/store'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useDepartments } from '@/domain/company/departments'
 import { PersonLifecycle } from './PersonLifecycle'
@@ -19,6 +22,39 @@ function Mark({ on, yes, no }: { on?: boolean; yes?: string; no?: string }) {
       <span aria-hidden="true">{on ? '✓' : '·'}</span>
       {yes && no ? <span className="sr-only">{on ? yes : no}</span> : null}
     </span>
+  )
+}
+
+function SeedAccess({ person }: { person: Person }) {
+  useStoreSlice(companyStore, (c) => c.second)
+  const rows = areaAccess(person)
+  const { second } = heldRoles(person)
+  return (
+    <>
+      <Note top={8}>
+        {second
+          ? `Second role: ${second.n}${second.until ? `, until ${fmtDate(parseIso(second.until))}` : ', with no end date'}.`
+          : 'No second role.'}
+      </Note>
+      <div className="mt-2.5">
+        {rows.length ? (
+          <List>
+            {rows.map((x) => (
+              <ListItem
+                key={x.area}
+                icon={<Mark on yes="held" no="not held" />}
+                title={x.label}
+                detail={`${x.text}${x.wide ? ` (${COMPANY_TODAY})` : ''} · from ${x.from.join(' and ')}`}
+              />
+            ))}
+          </List>
+        ) : (
+          <Note>Only self-service.</Note>
+        )}
+      </div>
+      {rows.some((x) => x.wide) ? <Note top={10}>{UNENFORCED_SCOPE}</Note> : null}
+      <Note top={10}>Everyone also has self-service: their own profile, punch, requests and payslips.</Note>
+    </>
   )
 }
 
@@ -62,23 +98,27 @@ export function PersonAccessTab({
               {role ? role.desc : 'role no longer exists'}
             </span>
           </Inline>
-          <div className="mt-2.5">
-            <List>
-              {perms.map((x) => {
-                const has = held.includes(x.k)
-                return (
-                  <ListItem
-                    key={x.k}
-                    icon={<Mark on={has} yes="held" no="not held" />}
-                    title={x.n}
-                    detail={x.never ? 'nobody holds this' : undefined}
-                  />
-                )
-              })}
-            </List>
-          </div>
+          {serverStaff ? (
+            <div className="mt-2.5">
+              <List>
+                {perms.map((x) => {
+                  const has = held.includes(x.k)
+                  return (
+                    <ListItem
+                      key={x.k}
+                      icon={<Mark on={has} yes="held" no="not held" />}
+                      title={x.n}
+                      detail={x.never ? 'nobody holds this' : undefined}
+                    />
+                  )
+                })}
+              </List>
+            </div>
+          ) : (
+            <SeedAccess person={person} />
+          )}
           <Note top={12}>
-            These come from the role, not from the person.{' '}
+            These come from the roles, not from the person.{' '}
             {onRoles ? (
               <>
                 Change them under{' '}

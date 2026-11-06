@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
@@ -27,6 +28,7 @@ const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 export function CompanyTab({ plan }: { plan: string }) {
   const { me, identity } = useSession()
   const [fault, refuse] = useRefusal()
+  const [nameError, setNameError] = useState<string | null>(null)
   const held = useProfile()
   const profile = identity ? { ...held, name: identity.company_name } : held
   const staff = useStaff()
@@ -87,14 +89,18 @@ export function CompanyTab({ plan }: { plan: string }) {
         <Fault text={fault} />
         <Label>Company</Label>
         <Fields>
-          <Field label="Name">
+          <Field label="Name" error={nameError}>
             <Input
               field
               id="co-n"
               defaultValue={profile.name}
               readOnly={identity !== null}
               key={`n-${profile.name}`}
-              onBlur={(e) => refuse(setProfile(me, 'name', e.target.value))}
+              onBlur={(e) => {
+                const blank = !e.target.value.trim()
+                setNameError(blank ? 'The company needs a name. The one on file is kept until you type another.' : null)
+                if (!blank) refuse(setProfile(me, 'name', e.target.value))
+              }}
             />
           </Field>
           <Field label="Home state">

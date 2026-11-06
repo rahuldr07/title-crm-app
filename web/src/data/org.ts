@@ -59,7 +59,7 @@ export const ROLELIST: Role[] = [
   {
     id: "lead",
     n: "Lead",
-    desc: "Runs a department — sees everything, gives the work out",
+    desc: "Runs a department and gives the work out. Sees every order until department scope is enforced",
     p: ["own", "all", "assign", "qc"],
   },
   {
