@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 5 Nov 2026.
+Last updated: 6 Nov 2026.
 
 ## In one line
 
@@ -19,7 +19,7 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Initial JS is at 252 of 260 KB and CSS at 23.8 of 24 KB (the budget rose from 22 KB for the
+- Initial JS is at 259.4 of 260 KB and CSS at 23.8 of 24 KB (the budget rose from 22 KB for the
   shared table); a new stylesheet rule must pay for itself by removing one.
 
 ## Recent work (local commits, not pushed)
@@ -100,13 +100,40 @@ is live.
   Left: FixLink "Check again" needs a re-check write path; Seg has no disabled-with-reason yet (Rules
   › "If a rule changes" stays read-only text); a pinned last matrix column on phones.
 
+- 6 Nov: every process flow works end to end on the demo (seed) build, the one Vercel serves.
+  Demo data now survives a reload: each seed store keeps its state in `localStorage`
+  (`titlecrm.demo.*`, `src/shared/lib/persisted.ts`), shared across tabs, never while a real server
+  is connected, and the account menu has **Reset demo data**. Flows walked as the real role-holder
+  at 1440 and 390 px, each now a script run in CI after the journeys: orders (`npm run
+  flows:orders`: lead → client → intake → placement → the five stages by their owners, with Hold,
+  Doc Req and cancel → ratings → commitment → Sent → billing), billing (`flows:billing`: delivered
+  → To bill → an invoice with a line per product and price → send → part and full payment →
+  Statement and ageing; per-client prices on a client's Prices tab), HR (`flows:hr`: hiring →
+  join → onboarding, attendance corrections, leave, claims, payslips, loans, petty cash) and setup
+  (`flows:setup`: the area-first role editor with scopes, a second role with an end date, the
+  setup checklist at `/onboard`). Integration fixes: leave and attendance decisions read the new
+  permissions (`leave.approve`, `leave.view`, `attendance.approve`, `attendance.view`), so a custom
+  HR approver role can decide them while today's people keep today's access; signing out or
+  switching person clears every toast and dialog, so no Undo outlives the person who made it;
+  Assignment has a sidebar badge for stages waiting on a person; an order keeps the due date it
+  was promised when it arrived (a turnaround change re-dates only new orders and a product
+  change); a product change prices from the client's rate card; the staff form's "＋ New" role
+  opens the area-first editor; "Code on orders" is now "Client code" (it starts the order-number
+  prefixes and is on invoices); a demo build takes a 503 from the API as "no server", so sign-in
+  falls back to the demo when the Vercel function has no database. Gates: lint, typecheck, 1,104
+  tests, knip, build, budget (JS 259.4 / 260 KB, CSS 23.8 / 24 KB), journeys, smoke (demo, 42/42),
+  the pricing check and the four flows scripts pass. Left: department scope on leave and
+  attendance decisions (a Team lead still decides anyone's, as today), the rest of RBAC phase 2
+  (every other check still reads the old capabilities, compiled from the role's areas), and the
+  owner calls 47 and 48 in `docs/open-decisions.md`.
+
 ## Next
 
 1. Owner walks through the navy rebuild on `redesign-navy` (every screen, light and dark, desktop and
-   phone), then says whether to merge. Things to notice on the walk-through: "Refuse" is now
+   phone, every flow on the Vercel demo), then says whether to merge. Things to notice on the walk-through: "Refuse" is now
    "Decline" on attendance, comp-off and the decide buttons; the sheet and the tooltip close without
    an exit animation; table sub-lines are 12 px; Safari loses the thin scrollbar.
-2. Owner answers 41–46 in `docs/open-decisions.md` (secondary text colour D2, a colleague's day
+2. Owner answers 41–48 in `docs/open-decisions.md` (secondary text colour D2, a colleague's day
    load and target, one brand name across Firstkey Title / Title CRM / Keystone Abstract, the admin
    bottom nav, per-screen bulk actions, em-dashes in copy) and the still-open 24–27.
 3. RBAC phase 2 (`plans/rbac.md` section 11), then build the remaining answers in

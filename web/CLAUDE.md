@@ -69,13 +69,15 @@ behind them, so a script and CI cannot drift apart
 
 CI's browser job first holds the build to the bundle and lab-vitals budget in
 `scripts/budget.mjs` (`npm run budget`). It then serves the build
-(`npm run preview`, :4173) and runs three
+(`npm run preview`, :4173) and runs these
 scripts against it: `npm run smoke` (every route, as an admin),
-`npm run check:pricing` (invariant 6) and `npm run journeys`
-(`scripts/journeys.mjs`), a journey per role — staff open an order from their
+`npm run check:pricing` (invariant 6), `npm run journeys`
+(`scripts/journeys.mjs`) and the four `npm run flows:*` scripts
+(`scripts/flows-{orders,billing,hr,setup}.mjs`, every business flow end to end as
+its real role-holder at 1440 and 390 px, against `PREVIEW_URL`). The journeys are a journey per role — staff open an order from their
 queue and find no `$`, a lead reassigns a stage and sees the exception count
 fall, an admin searches the palette and saves a new lead and a new order. All
-three block `/api/*` (smoke through `SMOKE_DEMO=true`), so they sign in through
+of them block `/api/*` (smoke through `SMOKE_DEMO=true`), so they sign in through
 the demo identity on seed data (`VITE_DEMO_IDENTITY`, set in `.env.production`)
 whether a server is up or not: the sign-in form speaks the FastAPI contract, and
 `web/server` has no `/api/auth/*`, so it answers 404 and the form never falls back.
@@ -385,7 +387,9 @@ forgets and broadcasts only when the server confirmed it (or answered 401); othe
 the session stays.
 
 **The demo fallback.** `PasswordStep` falls back to `onSeed` only on a status-0 failure (network or timeout)
-while no server has answered (`noService()`); a 404, 5xx or contract mismatch is shown as an error.
+while no server has answered (`noService()`), or, on a demo build, a 503 (`serviceDown()` in
+`src/shared/lib/errors.ts`: the Vercel function answers 503 at once when it has no database, and
+`SessionProvider` then skips `/memberships` too); any other 404, 5xx or contract mismatch is shown as an error.
 `onSignedIn` runs outside that `try`. `'demo'` needs `!backendAnswered`. `.env.production` still sets
 `VITE_DEMO_IDENTITY=true`, because `journeys.mjs`, `smoke.mjs` and `pricing.mjs` need it (they block `/api`); that is a
 risk for any real deployment of this build, since an unreachable API plus any roster email signs in as that
@@ -508,10 +512,11 @@ below now has one reader, and a screen that reaches past it is the bug.
 | A stage's or department's name on screen | `stageName()` / `useStageName()` in `src/domain/company/naming.ts`, over the naming Company › Workflow edits. The keys in `STAGES`, `person.dep`, `a.stage`, a department's `n` and its `pair` stay identifiers and never change; only what is printed goes through the reader. Renaming a department (`saveDept()`) writes its naming row, and a new department whose name was once another's key gets a fresh key. Every pipeline stage has a row, and the status an order is in while on it (`search`, `sq`, `typing`, `tqc`, `rts`, `docreq`, and `sent`) takes its name from the same row, so `statusName()`, a status edit and a department rename agree | printing a key from `STAGES` or `.stage`, or rewriting `dep`/`n` on a rename — which orphaned every Search assignment (exceptions 32 → 121) |
 | Whether a county link is broken or missing | `isBrokenLink()` (a check found it failing) / `isMissingLink()` (nothing on file) / `linkGaps()` in `src/domain/counties/links.ts` — the link monitor's badge counts broken; an order's County links tab names both | `BADSTATES.includes(...)` inline, which one screen counted with `'none'` and the badge without |
 | Stages waiting on a person | `openExceptions()` | `run.exc`, which a hand assignment never lowers |
+| What a client has been billed and owes | `clientFigures()` in `src/domain/invoices/billing.ts` | `Client.total/paid/orders/inv`, frozen seed numbers that never move with invoices or payments |
 | An invoice, and its status | `invoicesNow()` in `src/domain/invoices/invoices.ts`, which works each status out from the client's terms and what has been paid — the seed plus what `src/domain/invoices/invoiceStore.ts` holds: invoices issued on screen, sent marks and payments | `INVOICES[].st`, a stored status that did not move when terms ran out |
 | A closed pay run | `runOf(mn).kept` in `src/domain/payroll/payruns.ts` — the settings, roster and overtime it was approved with | today's `currentPayCfg()`, which rewrote a month already paid |
 | Who is on the roster, and one person | `currentStaff()` / `useStaff()` / `personById()` / `findPerson()` / `whoName()` in `src/domain/people/roster.ts` | `STAFF`, which the staff form's edits never reach, or a hand-written `staff.find((s) => s.id === id)` |
-| Who holds a capability | `can()` in `src/domain/auth/permissions.ts` — the server's answer for the signed-in person once `/api/me` has given one, otherwise the company's roles (`src/domain/auth/roles.ts`); `useSession().can` is the same function | `ROLELIST`, which a role edited on screen never changes, or `ADMIN_FLOOR` from `@/data/org`, which leaves out “all” (a lint error; read it from `roles.ts`) |
+| Who holds a capability | `can()` in `src/domain/auth/permissions.ts` — the server's answer for the signed-in person once `/api/me` has given one, otherwise the company's roles (`src/domain/auth/roles.ts`): a registry key (`leave.approve`) from the union of the person's job role and an active second role (`grantsOf()`, roles edited by area and scope in `src/domain/auth/grants.ts`), an old capability (`all`) from the role's `p`, which a role's areas compile to (`seedCaps()`); `useSession().can` is the same function | `ROLELIST`, which a role edited on screen never changes, or `ADMIN_FLOOR` from `@/data/org`, which leaves out “all” (a lint error; read it from `roles.ts`) |
 | An order's history | the order's events, each written with the values it describes at the time (a product change carries was → now and the SLA it re-read), opened by `historyRows()` from the order as received (`orderById()`, not as edited) | recomputing a past row from the order as it stands, which turned “MGR · LIEN” into “· FS+” |
 | Whether an order is late | `dueMeta(due, deliveryOf(o))` / `<Due at sent>` — a delivered order is measured to when it was sent (`sentAt`, set by the write that sent it, or the run's finish time) and reads “delivered 3h late” or “on time” | `dueMeta(o.due)` on a sent order, which measured to now and called 337 of 364 delivered orders “overdue” |
 | A new record's id | `nextId(prefix, taken, width?)` in `src/shared/lib/ids.ts` — one past the highest number used under that prefix, zero-padded to `width`, so a removed id is never handed out again | a counter written by hand in a store or a form |
@@ -541,7 +546,14 @@ coverage is edited (`src/domain/assignment/day.ts`). A value that gains an edit 
 
 **No screen writes into `src/data/`.** Anything a screen changes goes in a
 `createStore` store (`src/shared/lib/store.ts`), and nothing under `src/` writes
-into the seed any more.
+into the seed any more. A seed store is made with `persistedStore(key, seed)`
+(`src/shared/lib/persisted.ts`): on a demo build it keeps its state in
+`localStorage` under `titlecrm.demo.<key>` (versioned, fingerprinted against the
+seed so a changed seed drops an old save, shape-checked, shared across tabs), and
+writes nothing while a real server is connected (`holdPersistence()` from
+`setServerAuthority()`) or under test. The account menu's Reset demo data clears
+every key and reloads. A browser script that needs the seed starts in a fresh
+context (journeys, pricing, smoke and the `flows:*` scripts do).
 `createStore` stays over Zustand (decided September 2026): it serves 23
 modules, and Zustand would add a dependency for no gain.
 `tests/repo/seed.test.ts` parses every non-test module under `src/` and fails on
@@ -575,11 +587,28 @@ screen offers:
   or holding the last stage (RTS) while the order is on it, and then the same
   rating check as finishing; anyone else on the order can only move it on from a
   stage they hold while it is on that stage. `statusChoices()` is the list the
-  Stage select offers, with the sentence for what is missing.
+  Stage select offers, with the sentence for what is missing. Hold, Doc Req,
+  Fee Approval, Eff Date and Clarification keep the stage the order left (`was`
+  on the order, `isHeld()` / `heldFrom()`), stop the clock where Company › SLA
+  pauses it (`pausesClock()`, standing "clock paused"), take a reason on the
+  order page (kept on its history), cannot be finished or moved on by the stage
+  holder, and coming off returns to that stage; Doc Req goes to the Doc Req
+  holder's queue and `finishStage()` on it returns the order to the stage it
+  left. A cancelled order is out of every queue and neither delivered nor
+  billable. Sent on screen joins the delivery history (`sessionDeliveries()`,
+  merged in `useDeliveries()`), so Turnaround, on-time and timing move. Intake
+  decisions and "created as" are in `src/domain/orders/intakeMail.ts`. An order
+  keeps the due date it was promised on arrival: the run's arrivals read the
+  seed's turnaround (`arrivalHours()` in `src/domain/assignment/sla.ts`), an
+  order taken in on screen stores its due, and only a product change re-reads
+  today's turnaround.
 - **A QC rating** — `rateRefusal()` in `src/domain/orders/ratings.ts`, called by
-  `markRated()`: a stage is rated by whoever holds its paired QC stage (Search QC
-  rates Search, Typing QC rates Typing) or by `all`, and never by the person who
-  worked it (`wouldSelfReview()`). `ratedForSending()` counts a rating only while
+  `markRated()`: only the stages a QC stage checks are rated, Search (by Search
+  QC) and Typing (by Typing QC), as the backend's `RATED_STAGES`
+  (`ratedStagesOf()`); Search QC, Typing QC and RTS are never rated, so their
+  holders can send without a lead. A stage is rated by whoever holds its paired
+  QC stage or by `all`, and never by the person who worked it
+  (`wouldSelfReview()`). `ratedForSending()` counts a rating only while
   its rater is not the stage's current holder; `finishStage()` and marking Sent
   both go through `sendingRefusal()` when the “rating required” QC rule is on.
 - **A loan or advance** is asked for by the person who repays it (`requestLoan()`).
@@ -597,14 +626,28 @@ screen offers:
   `pipelineLoad()`, the same call the new-order preview makes; a stage it cannot
   place becomes an exception with the engine's reason.
 - **An invoice** — `issueInvoice()` in `src/domain/invoices/invoiceWrites.ts` refuses a
-  month that has not begun (an invoice is for a month that has ended or is
-  under way), a second invoice for a client in the same month (naming the one
-  on file), fewer than one order or more than the client has unbilled
-  (`unbilledOrders()`), and an amount of zero. The New invoice form drafts the
-  unbilled count at the client's average per-order rate (`draftFor()`), dated
-  today if this month has no invoice for the client, otherwise the last day of
-  the latest month since its first invoice that has none; when every month has
-  one it says so under the date instead. The id is `INV-<year>-<month>` plus a
+  month that has not begun, a second invoice for a client in the same month
+  (naming the one on file), a client with no delivered orders waiting up to the
+  issue day, and an amount of zero. An invoice bills delivered orders:
+  `billableOrders()` in `src/domain/invoices/billing.ts` — the client's orders
+  that are `done` (delivered at `sentAt ?? due`) and not covered (an invoice
+  issued on screen keeps the order `ids` and `lines` it billed; a seed invoice
+  covers what was delivered before its issue day); a cancelled order is not
+  `done`, so it is never billable. Lines group by product and the price fixed
+  on each order (`linesOf()`); the New invoice form shows them for the day
+  chosen (`draftOn()`), dated by `draftFor()` as before. An order already on an
+  invoice cannot change product (`billedRefusal()` in
+  `src/domain/orders/billedLock.ts`). A client's lifetime orders, invoiced,
+  paid, outstanding and waiting-to-bill figures come from `clientFigures()`
+  (never `Client.orders/inv/total/paid`, frozen seed numbers), and a client with
+  invoices or orders cannot be removed (`removeClient()` in
+  `src/domain/company/clientRemoval.ts`; mark it inactive). Payments are kept
+  one by one with day and reference (`invoiceStore.payments`), feeding the
+  client's Statement tab (`statementOf()`) and ageing (`ageing()` in
+  `aging.ts`, Reports › Money). Client prices per product: `priceFor()` /
+  `setClientPrice()` in `src/domain/clients/clientPrices.ts` (`pricing`; falls
+  back to the catalogue), read when an order is taken in, arrives or changes
+  product. The id is `INV-<year>-<month>` plus a
   two-digit number (`nextId(prefix, taken, 2)`). `sendRefusal()` refuses one
   already sent and a client with no billing email, and `sendInvoice()` records
   `sent`; the screen then opens a prefilled `mailto:` until the server mails it.
@@ -620,6 +663,8 @@ screen offers:
   `src/features/hrms/recruitment/hiring.ts` writes the staff record through
   `saveStaff()` and marks the candidate Joined in one step, and
   `moveCandidate()` refuses Joined, so a recruit cannot join without a record.
+  An opening has `n` seats: once that many of its candidates have joined
+  (`freeSeats()`), the next is refused until a new opening is raised.
   The hiring board opens `StaffForm` drafted from the candidate (`joinDraft()`)
   with the date of joining as today in IST.
 - **An opening** — `openingProblem()` in `src/features/hrms/recruitment/hiring.ts`,
@@ -649,14 +694,20 @@ leave policy, the time rules and hiring; `config` for SLA, budgets, the SLA
 clock, statuses, naming and link types; `pricing` for pay settings, pay runs,
 loans, invoices and payments, clients, prefixes, leads, petty cash, order costs and payroll
 files (with `people` too where a file carries identifiers); `assign` for
-assignment, assignment rules, levels and leave decisions, and for reading a
+assignment, assignment rules and levels, and for reading a
 colleague's performance record (as does `people`); `all` for county records, the
 link check (refused as “Changing the link check”, not as a county record),
-attendance decisions, overtime decisions, QC scoring rules, new orders,
+QC scoring rules, new orders,
 cancelling an order and rating any stage but your own; `qc` for ratings, within
 the pairing above. Order edits are split as above; finishing a
 stage needs it to be yours or `assign`. Clocking in, filing
 leave, claiming overtime and asking for a swap are for your own record only.
+Leave and attendance decisions are the first checks on registry keys:
+`leave.approve` decides leave, `leave.view` shows colleagues' leave and the
+whole calendar, `attendance.approve` decides corrections, swaps, overtime and
+late marks, and `attendance.view` opens the team attendance; on the server
+`attendance.approve` is derived from the three `attendance.approve_*` keys
+(`serverCaps.ts`). The seed's Lead and Company admin hold all four, Staff none.
 A role editor can grant or take away only what their own role holds
 (`grantRefusal()`), which also bounds the role they can hand a person, and a
 locked role keeps its lock and cannot be removed.
@@ -910,7 +961,9 @@ a person, a client, printed in mono), `text` for one line more, and optionally
 an `action`, a `link` or a `progress`. The `tone` defaults to `ok`; `ok`, `info`,
 `warn` and `mini` time out, `err` and `loading` stay until dismissed. An Undo is
 an `action` with `undo: true` (it holds the toast for 10 s), offered only when
-the write can really be undone. A refusal is never a toast: it is an inline
+the write can really be undone. Signing in, out or as someone else clears every
+toast and dialog (`toast.clear()`, run by `UiProvider` when the signed-in person
+changes), so no Undo outlives the person who made it. A refusal is never a toast: it is an inline
 `Refusal` or the form's `FormAlert` (`tests/repo/toastRules.test.ts` fails on a
 `toast()` whose argument names a refusal). Money never appears in a toast for
 someone without `pricing`; the same test fails on a toast with money in a file

@@ -24,10 +24,10 @@ const launchOptions = {
 const browser = await chromium.launch(launchOptions)
 const problems = []
 
-const signIn = async (email) => {
-  const context = await browser.newContext()
-  await context.route('**/api/**', (r) => r.abort())
-  const page = await context.newPage()
+const signIn = async (email, reuse) => {
+  const context = reuse ? reuse.context() : await browser.newContext()
+  if (!reuse) await context.route('**/api/**', (r) => r.abort())
+  const page = reuse ?? (await context.newPage())
   await page.goto(BASE + '/signin', { waitUntil: 'domcontentloaded', timeout: 15_000 })
   await page.waitForSelector('main input[type="email"]', { timeout: 15_000 })
   await page.locator('main input[type="email"]').fill(email)
@@ -79,12 +79,32 @@ try {
 
   const admin = await signIn(ADMIN_EMAIL)
   await admin.goto(BASE + '/company?tab=Roles', { waitUntil: 'domcontentloaded', timeout: 15_000 })
-  await admin.locator('main button[title="Edit Company admin"]').click()
-  const dialog = admin.locator('[role="dialog"]')
-  await dialog.getByRole('switch', { name: /see pricing and invoices/i }).uncheck()
-  await dialog.getByRole('button', { name: /^save role$/i }).click()
-  await dialog.waitFor({ state: 'hidden', timeout: 5_000 })
-  console.log('took “pricing” off the admin role, keeping “people”\n')
+  const pick = async (scope, label, option) => {
+    await scope.getByRole('combobox', { name: label }).click()
+    await admin.getByRole('option', { name: option, exact: true }).click()
+  }
+  await admin.getByRole('button', { name: '＋ New role' }).click()
+  let dialog = admin.getByRole('dialog').last()
+  await pick(dialog, 'Start from', 'Template: Admin')
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Admin')
+  await dialog.getByRole('button', { name: 'Create role' }).click()
+  let confirm = admin.getByRole('dialog', { name: /^Create Admin/ })
+  await confirm.getByRole('textbox').last().fill('Runs the system without money')
+  await confirm.getByRole('button', { name: 'Create role' }).click()
+  await confirm.waitFor({ state: 'hidden', timeout: 5_000 })
+  await pick(admin.getByRole('main'), "Change someone's access", 'Ashok S')
+  dialog = admin.getByRole('dialog').last()
+  await pick(dialog, 'Job role', 'Admin')
+  await dialog.getByRole('button', { name: 'Save access' }).click()
+  confirm = admin.getByRole('dialog', { name: /^Change Ashok S/ })
+  await confirm.getByRole('textbox').last().fill('Runs the system')
+  await confirm.getByRole('button', { name: 'Change access' }).click()
+  await confirm.waitFor({ state: 'hidden', timeout: 5_000 })
+  console.log('gave Ashok S a role with “people” and no money\n')
+  await admin.evaluate(() => sessionStorage.clear())
+  await signIn(EMAIL, admin)
+  await admin.goto(BASE + '/company', { waitUntil: 'domcontentloaded', timeout: 15_000 })
+  await admin.locator('main [role="tab"]').first().waitFor({ timeout: 15_000 })
 
   const route = '/company (people without pricing)'
   const n = await walkTabs(admin, route, lookOn(admin, [DOLLARS, RUPEES]))
@@ -93,7 +113,7 @@ try {
   await admin.locator('main [role="tab"]', { hasText: /^Payroll$/ }).click()
   const payroll = await admin.locator('main').innerText()
   if (!payroll.includes('see pricing and invoices'))
-    problems.push(`${route} › Payroll did not say it needs “pricing”, so the role edit did not take`)
+    problems.push(`${route} › Payroll did not say it needs “pricing”, so the role change did not take`)
 } catch (e) {
   problems.push(`run failed :: ${e.message.split('\n')[0]}`)
 } finally {

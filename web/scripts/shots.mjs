@@ -82,7 +82,7 @@ const acts = {
     await page.getByRole('dialog').waitFor()
   },
   editRole: async (page) => {
-    await page.getByRole('button', { name: /Add role/ }).first().click()
+    await page.getByRole('button', { name: /New role/ }).first().click()
     await page.getByRole('dialog').waitFor()
   },
   addClient: async (page) => {

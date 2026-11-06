@@ -26,6 +26,10 @@
     "check:pricing": "node scripts/pricing.mjs",
     "registry": "node scripts/registry.mjs",
     "budget": "node scripts/budget.mjs",
+    "flows:billing": "node scripts/flows-billing.mjs",
+    "flows:hr": "node scripts/flows-hr.mjs",
+    "flows:orders": "node scripts/flows-orders.mjs",
+    "flows:setup": "node scripts/flows-setup.mjs",
     "journeys": "node scripts/journeys.mjs",
     "shots": "node scripts/shots.mjs"
   },

@@ -111,7 +111,13 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 
 The owner took every recommended answer of `plans/rbac.md` section 12 on 4 Nov 2026. Phase 1
 (the shared catalogue) records them as permissions but enforces none yet, so each stays here until
-the phase that builds it. 32, 36 and 37 also settle 18–22, 15 and 16.
+the phase that builds it. Since 6 Nov the seed layer (the demo) partly builds 29 and 31–40: roles
+are edited by area and scope (`src/domain/auth/grants.ts`), with the eight templates, a second
+role with an end date and effective access; the seed roles map Company admin to Owner, Lead to
+Team lead (department) and Staff to Processor (38); the Admin template holds no money (35); there
+are no per-person grants (29). Only leave and attendance decisions check the new permissions so
+far; every other check reads the old capabilities, which a role's areas compile to. None of it is
+on the backend yet. 32, 36 and 37 also settle 18–22, 15 and 16.
 
 28. **Roles per person.** Decided 4 Nov 2026: self-service (own profile, punch, requests, own
     payslips and notifications) is built in for every active person; each person has one job
@@ -146,3 +152,14 @@ the phase that builds it. 32, 36 and 37 also settle 18–22, 15 and 16.
     that nothing checks are removed; custom roles stay.
 40. **Doc Req and department scope.** Decided 4 Nov 2026, not yet built: at department scope Doc
     Req sees orders currently in a status it handles, plus those its members moved out of it.
+
+## Found while walking every flow (6 Nov 2026)
+
+47. **Turnaround and Quality history.** Reports › Turnaround and Quality read the 90-day delivery
+    history, which shares no order with the order register (none of the 364 delivered register
+    orders is in it). An order sent on screen is added to that history, but the register's own
+    deliveries never are. Merge the two (the design's figures on those reports move), or keep the
+    history as the design's sample?
+48. **Integrations on the demo.** Integrations shows connectors that do nothing on the demo (no
+    mail, accounting or storage is reached). Hide the screen on the demo, label it as a preview,
+    or leave it as it is?

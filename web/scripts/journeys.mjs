@@ -274,31 +274,29 @@ const admin = async () => {
   await tab(page, 'Order prefixes')
   await expect('prefixes say what they route', says(page, /incoming mail/))
 
-  console.log('\ninvoice: issue it, then send it')
+  console.log('\ninvoice: bill delivered orders, then send it')
   await open(page, '/billing')
   await page.getByRole('button', { name: 'New invoice' }).click()
   const draft = page.getByRole('dialog', { name: 'New invoice' })
-  const orders = draft.getByRole('spinbutton', { name: 'Orders' })
   const day = draft.getByRole('textbox', { name: 'Issued' })
-  await expect('the draft bills a client with unbilled orders', async () => (await draft.getByRole('combobox', { name: 'Client' }).innerText()).trim() === 'NTC')
-  await expect('for the orders not yet billed', async () => (await orders.inputValue()) === '1')
-  await expect('and says why no month is left to date it in', async () =>
-    (await day.inputValue()) === '' && /nothing is left to invoice until sep 2026 begins/i.test(await draft.innerText()),
-  )
+  await expect('the draft opens on a client with delivered orders waiting', async () => (await draft.getByRole('combobox', { name: 'Client' }).innerText()).trim() === 'CSS')
+  await expect('dated today, with a line per product', async () => (await day.inputValue()) === '08/03/2026' && /72 delivered orders/.test(await draft.innerText()) && /current owner search/i.test(await draft.innerText()))
   await day.fill('09/01/2026')
   await draft.getByRole('button', { name: 'Issue invoice' }).click()
   await expect('a month that has not begun is refused, with the fix', async () => /sep 2026 has not begun .* date it aug 2026 or earlier/i.test(await draft.innerText()))
-  await day.fill('02/27/2026')
-  await orders.fill('2')
-  await draft.getByRole('button', { name: 'Issue invoice' }).click()
-  await expect('billing more orders than are unbilled is refused, with a reason', async () => /more orders than ntc has unbilled \(1\)/i.test(await draft.innerText()))
-  await orders.fill('1')
-  await draft.getByRole('button', { name: 'Issue invoice' }).click()
+  await draft.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave without saving' }).click()
+  await page.getByRole('tab', { name: /^To bill/ }).click()
+  await expect('MGR waits for September, and says so', says(page, /mgr has an invoice for every month/))
+  await page.getByRole('button', { name: 'Invoice NTC' }).click()
+  await page.getByRole('dialog', { name: 'New invoice' }).getByRole('button', { name: 'Issue invoice' }).click()
   await expect('a valid invoice is issued', async () => (await page.getByRole('dialog').count()) === 0)
-  const issued = page.getByRole('main').getByRole('row', { name: 'Open INV-2026-0201', exact: true })
+  await expect('and NTC has nothing left to bill', async () => !/invoice ntc/i.test(await page.getByRole('main').innerText()))
+  await page.getByRole('tab', { name: 'Invoices' }).click()
+  const issued = page.getByRole('main').getByRole('row', { name: 'Open INV-2026-0801', exact: true })
   await expect('and heads the register, not yet sent', async () => /not sent/i.test(await issued.innerText()))
   await issued.getByRole('button', { name: 'Send', exact: true }).click()
-  const sending = page.getByRole('dialog', { name: /^Send INV-2026-0201/ })
+  const sending = page.getByRole('dialog', { name: /^Send INV-2026-0801/ })
   await expect('sending without a billing email is refused, with the fix', async () => /ntc has no billing email — add one on the client first/i.test(await sending.innerText()))
   await sending.getByRole('button', { name: 'Open NTC' }).click()
   await expect('which opens the client', async () => new URL(page.url()).pathname === '/clients/NTC')
@@ -307,10 +305,11 @@ const admin = async () => {
   await page.getByRole('dialog').getByRole('button', { name: 'Save changes' }).click()
   await expect('the billing email saves', async () => (await page.getByRole('dialog').count()) === 0)
   await page.goBack()
+  await page.getByRole('tab', { name: 'Invoices' }).click()
   await issued.getByRole('button', { name: 'Send', exact: true }).click()
   const mail = page.getByRole('dialog').getByRole('link', { name: 'Send', exact: true })
   await expect('send opens an email to the billing address with the invoice filled in', async () =>
-    (await mail.getAttribute('href'))?.startsWith('mailto:billing@ntc.example?subject=Invoice%20INV-2026-0201%20%E2%80%94%20Feb%202026&body='),
+    (await mail.getAttribute('href'))?.startsWith('mailto:billing@ntc.example?subject=Invoice%20INV-2026-0801%20%E2%80%94%20Aug%202026&body='),
   )
   await page.evaluate(() =>
     document.addEventListener(
@@ -352,7 +351,7 @@ const admin = async () => {
     (await convert.getByRole('textbox', { name: 'Email' }).inputValue()) === 'orders@vandytitle.com' &&
     (await convert.getByRole('textbox', { name: 'Deal value (USD)' }).inputValue()) === '12000',
   )
-  await convert.getByRole('textbox', { name: 'Code on orders' }).fill('VAT')
+  await convert.getByRole('textbox', { name: 'Client code' }).fill('VAT')
   await convert.getByRole('button', { name: 'Add client' }).click()
   await expect('the client is created and the dialog closes', async () => (await convert.count()) === 0)
   await page.getByRole('button', { name: 'Open client' }).click()

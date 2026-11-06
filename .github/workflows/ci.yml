@@ -57,7 +57,7 @@ jobs:
   browser:
     name: browser
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -149,6 +149,15 @@ jobs:
       - name: A journey per role
         shell: bash
         run: JOURNEYS_URL=http://localhost:4173 npm run journeys
+
+      - name: Every process flow end to end
+        shell: bash
+        run: |
+          export PREVIEW_URL=http://localhost:4173
+          npm run flows:orders
+          npm run flows:billing
+          npm run flows:hr
+          npm run flows:setup
 
       - name: Save the smoke output
         if: failure()
