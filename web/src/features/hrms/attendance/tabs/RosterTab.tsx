@@ -116,7 +116,7 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
         </MatrixTable>
       </Card>
       <Note top={10}>
-        A dot is an ordinary working day on the person’s own shift. Only what differs is named. A rest day stays a rest day inside a leave request. Unavailable is set on the person’s staff record, with no leave request behind it, and the assignment engine skips them until it is cleared.
+        A dot is an ordinary working day on the person’s own shift. Only what differs is named. A rest day stays a rest day inside a leave request. Unavailable and Off shift are set on the person’s staff record, with no leave request behind them, and the assignment engine skips them until the record is cleared.
       </Note>
     </>
   )

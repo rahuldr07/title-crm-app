@@ -63,7 +63,7 @@ function Attendance() {
     return m && m.in && !m.out
   }).length
   const onLeave = list.filter((p) => onLeaveOn(p.id, today)).length
-  const flagged = list.filter((p) => !onLeaveOn(p.id, today) && p.avail === 'leave').length
+  const flagged = list.filter((p) => !onLeaveOn(p.id, today) && p.avail !== 'ok').length
 
   const tabs: [Tab, number | null][] = [
     ['Today', clock.waiting || null],

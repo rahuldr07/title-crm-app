@@ -30,6 +30,7 @@ interface Ask {
   id: string
   parties: string[]
   rec: string
+  clash?: string | null
 }
 
 function Queue({
@@ -52,11 +53,12 @@ function Queue({
   const { toast } = useUi()
   const mayDecide = asks.filter((a) => !decidesOwn(a.parties, me.id))
   if (!asks.length) return null
+  const clashes = mayDecide.flatMap((a) => (a.clash ? [a.clash] : []))
   const approveAll = () =>
     ask({
-      intent: 'check',
+      intent: clashes.length ? 'override' : 'check',
       title: `Approve all ${mayDecide.length} ${noun.toLowerCase()} requests?`,
-      body: mayDecide.map((a) => a.rec).join(', '),
+      body: [mayDecide.map((a) => a.rec).join(', '), ...clashes].join('. '),
       confirm: `Approve ${mayDecide.length}`,
       cancel: 'Cancel',
       onConfirm: () => {
@@ -83,17 +85,32 @@ function Queue({
   )
 }
 
-function Decide({ parties, onDecide }: { parties: string[]; onDecide: (st: Verdict) => void }) {
+function Decide({ parties, onDecide, clash }: { parties: string[]; onDecide: (st: Verdict) => unknown; clash?: string | null }) {
   const { me } = useSession()
+  const ask = useConfirm()
   if (decidesOwn(parties, me.id)) {
     return <span className="text-13">Yours, so someone else decides</span>
   }
+  const approve = () =>
+    clash
+      ? ask({
+          intent: 'override',
+          title: 'Approve this swap anyway?',
+          body: `${clash} Approving it still records the swap for that day.`,
+          confirm: 'Approve anyway',
+          cancel: 'Cancel',
+          onConfirm: () => {
+            const refused = onDecide('approved')
+            if (typeof refused === 'string') throw new Refusal(refused)
+          },
+        })
+      : onDecide('approved')
   return (
     <span className="flex gap-1.5">
       <Btn variant="outline" onClick={() => onDecide('rejected')}>
         Decline
       </Btn>
-      <Btn onClick={() => onDecide('approved')}>
+      <Btn onClick={approve}>
         Approve
       </Btn>
     </span>
@@ -146,7 +163,7 @@ export function TodayTab({
   const corrAsks = pendingCorrections.map((r) => ({ id: r.id, parties: [r.who], rec: whoName(r.who) }))
   const otAsks = pendingOt.map((o) => ({ id: o.id, parties: [o.who], rec: whoName(o.who) }))
   const clashes = pendingSwaps.map(swapClash)
-  const swapAsks = pendingSwaps.map((x) => ({ id: x.id, parties: [x.from, x.to], rec: `${whoName(x.from)} and ${whoName(x.to)}` }))
+  const swapAsks = pendingSwaps.map((x, i) => ({ id: x.id, parties: [x.from, x.to], rec: `${whoName(x.from)} and ${whoName(x.to)}`, clash: clashes[i] ?? null }))
 
   return (
     <>
@@ -164,7 +181,7 @@ export function TodayTab({
         <Kpi
           title="Away today"
           value={onLeave + flagged}
-          detail={`${onLeave} on approved leave${flagged ? ` · ${flagged} marked unavailable on their record` : ''}`}
+          detail={`${onLeave} on approved leave${flagged ? ` · ${flagged} marked unavailable or off shift on their record` : ''}`}
         />
       </Kpis>
 
@@ -231,7 +248,7 @@ export function TodayTab({
                   {clashes[i] ? <span className="block text-warning-strong">⚑ {clashes[i]}</span> : null}
                 </>
               }
-              right={<Decide parties={[x.from, x.to]} onDecide={(st) => void swap(swapAsks[i] as Ask, st)} />}
+              right={<Decide parties={[x.from, x.to]} clash={clashes[i] ?? null} onDecide={(st) => swap(swapAsks[i] as Ask, st)} />}
             />
           ))}
         </Queue>
