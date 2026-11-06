@@ -18,6 +18,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useStaff, whoName } from '@/domain/people/roster'
 import { HOLIDAYS } from '@/data/people'
+import { restDay } from '@/domain/attendance/month'
 import { fmtDate, iso, midnight, monthLabel, parseIso, toIst, usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { LeaveForm } from './forms/LeaveForm'
@@ -95,7 +96,7 @@ function SeedCalendar() {
   const ids = new Set(team.map((p) => p.id))
   const taken = requests.filter((l) => l.st === 'approved' && ids.has(l.who))
 
-  const onDay = (date: Date) => taken.filter((l) => covers(l, date))
+  const onDay = (date: Date) => (restDay(date) ? [] : taken.filter((l) => covers(l, date)))
   const holidayOn = (date: Date) => HOLIDAYS.find((h) => h.d === usDate(date))
 
   const select = (date: Date) =>
@@ -220,7 +221,7 @@ function SeedCalendar() {
           <MonthCalendar cells={cells} onPick={(key) => select(parseIso(key))} />
 
           <Note top={12}>
-            Approved leave only. India dates <Zone z="IST" />.
+            Approved leave only. A rest day inside a leave stays a rest day, though the balance still charges it. India dates <Zone z="IST" />.
           </Note>
         </Card>
 
@@ -237,7 +238,7 @@ function SeedCalendar() {
             <p className="mt-0 mb-2.5 mx-0 text-sm">
               {selectedLeave.length
                 ? `${selectedLeave.length} ${selectedLeave.length === 1 ? 'person is' : 'people are'} on leave`
-                : 'Nobody is on leave'}
+                : restDay(selected) ? 'A rest day, so nobody is counted on leave' : 'Nobody is on leave'}
             </p>
             {selectedLeave.length ? <List bare>{selectedLeave.map(personItem)}</List> : null}
             <Banner

@@ -4,7 +4,7 @@ import { currentStaff, personById } from '@/domain/people/roster'
 import { leaveBalance } from './balance'
 import { now } from '@/shared/lib/clock'
 import type { Leave, Person } from '@/data/types'
-import { dayGap, fmtDate, iso, midnight, r2 } from '@/shared/lib/format'
+import { dayGap, fmtDate, iso, midnight, r2, toIst } from '@/shared/lib/format'
 
 export const leaveSpan = (l: Pick<Leave, 'from' | 'to'>): string =>
   iso(l.from) === iso(l.to) ? fmtDate(l.from) : `${fmtDate(l.from)} → ${fmtDate(l.to)}`
@@ -106,7 +106,7 @@ export function leaveCheck(pid: string, typeKey: string, days: number, from: Dat
   const type = currentLeaveTypes().find((x) => x.k === typeKey)
   const policy = currentLeavePolicy()
   const short = cover ? Math.max(0, policy.minCover - cover.left) : 0
-  const notice = dayGap(now(), from)
+  const notice = dayGap(toIst(now()), from)
 
   const notes: Note[] = []
   let blocked = false

@@ -52,7 +52,7 @@ export function LeaveForm({
   const types = useLeaveTypes()
   const policy = useLeavePolicy()
   const balance = useLeaveBalance(personId)
-  const today = now()
+  const today = toIst(now())
 
   const first = startOn ? parseIso(startOn) : new Date(today.getFullYear(), today.getMonth(), today.getDate() + policy.noticeDays)
   const form = useZodForm(leaveSchema(personId, stageName), {
@@ -128,7 +128,7 @@ export function LeaveForm({
 
       <Fields>
         <Field label="Starting" name="from">
-          <DatePicker field id="lvFrom" zone={TZ2} min={midnight(toIst(today))} />
+          <DatePicker field id="lvFrom" zone={TZ2} min={midnight(today)} />
         </Field>
         <Field label="Reason" name="reason" wide hint="Enough that whoever approves it does not have to ask.">
           <Textarea field id="lvR" rows={2} />
@@ -140,7 +140,7 @@ export function LeaveForm({
       ))}
       {check.notice < 0 ? (
         <NoteBanner
-          note={{ kind: 'r', title: `${noticeText(check.notice)}.`, body: 'Allowed for a day already missed. Once approved it counts in that month’s attendance and payslip, unless payroll has already locked the month.' }}
+          note={{ kind: 'r', title: `${noticeText(check.notice)}.`, body: 'Allowed for a day already missed. Once approved it counts in that month’s attendance and payslip, unless payroll has already locked or approved that month.' }}
         />
       ) : null}
 

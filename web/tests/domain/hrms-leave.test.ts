@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leaveSpan } from '@/domain/leave/leave'
+import { leaveCheck, leaveSpan } from '@/domain/leave/leave'
 
 describe('the dates of a leave request', () => {
   it('names both ends of a leave longer than a day', () => {
@@ -8,5 +8,12 @@ describe('the dates of a leave request', () => {
 
   it('names one day once', () => {
     expect(leaveSpan({ from: new Date(2026, 7, 21, 9), to: new Date(2026, 7, 21, 18) })).toBe('08/21/2026')
+  })
+})
+
+describe('the notice a leave request gives', () => {
+  it('counts from the India date, which is already 08/04 at the seed’s 5:30 PM ET', () => {
+    expect(leaveCheck('us', 'cl', 1, new Date(2026, 7, 5), new Date(2026, 7, 5)).notice).toBe(1)
+    expect(leaveCheck('us', 'cl', 1, new Date(2026, 6, 27), new Date(2026, 6, 27)).notice).toBe(-8)
   })
 })
