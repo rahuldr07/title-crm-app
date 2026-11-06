@@ -4,7 +4,6 @@ import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import { BottomNav } from './BottomNav'
 import { CommandPalette } from './CommandPalette'
-import { ShortcutHelp } from './ShortcutHelp'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { ModalGuard, useUi, type ModalSpec } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -24,6 +23,7 @@ import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
 import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
 
 const ServerSync = lazy(() => import('./ServerSync'))
+const ShortcutHelp = lazy(() => import('./ShortcutHelp'))
 const ConfirmDialog = lazy(() => import('@/shared/ui/ConfirmDialog'))
 const Toaster = lazy(() =>
   import('@/shared/ui/primitives/sonner').catch((reason: unknown) => {
@@ -158,7 +158,7 @@ export function AppShell() {
     wasLocked.current = locked
   }, [locked, closeAll, setOpen])
 
-  const help = useCallback(() => openModal({ title: 'Keyboard shortcuts', body: <ShortcutHelp /> }), [openModal])
+  const help = useCallback(() => openModal({ title: 'Keyboard shortcuts', body: <Suspense fallback={null}><ShortcutHelp /></Suspense> }), [openModal])
   useShortcuts(signedIn && !locked ? { '?': help } : {})
   useTitlePart('workspace', signedIn ? tenant.name : undefined)
   const bottomNav = drawer.offCanvas && !can('all')

@@ -6,7 +6,7 @@ import { Field } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 
-export function ShortcutHelp() {
+export default function ShortcutHelp() {
   const { me } = useSession()
   const [on, setOn] = useState(() => singleKeysOn(me.id))
   return (
