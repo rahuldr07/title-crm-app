@@ -152,7 +152,12 @@ const delivered = await kpi(desk, 'Delivered')
 const before = await exceptions(desk)
 const deliveredOf = async () => {
   await go(desk, '/reports?tab=Turnaround')
-  const m = (await text(desk)).match(/of ([\d,]+) delivered/)
+  const until = Date.now() + 10_000
+  let m = (await text(desk)).match(/of ([\d,]+) delivered/)
+  while (!m && Date.now() < until) {
+    await sleep(150)
+    m = (await text(desk)).match(/of ([\d,]+) delivered/)
+  }
   return m ? Number(m[1].replace(/,/g, '')) : NaN
 }
 const turnaround = await deliveredOf()
