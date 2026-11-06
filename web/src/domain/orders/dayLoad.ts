@@ -65,7 +65,7 @@ export function dayLoadOf(person: Loaded, orders: readonly EditedOrder[] = allOr
     carried,
     given,
     done,
-    onDesk: load - done,
+    onDesk: given - done,
     pct: given ? Math.round((done / given) * 100) : 0,
     load,
     room: Math.max(0, person.cap - load),

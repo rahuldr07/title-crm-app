@@ -89,4 +89,4 @@ export function capacityNote(work: Pick<DayLoad, 'carried' | 'given' | 'room'>, 
 export const offFloor = (person: Pick<Person, 'dep' | 'cap'>): boolean => !person.dep.length && !person.cap
 
 export const deskNote = (work: Pick<DayLoad, 'carried'>): string =>
-  work.carried ? `still to finish, ${work.carried} carried in` : 'still to finish'
+  work.carried ? `of today’s still to finish · ${work.carried} carried in count toward the target` : 'still to finish'
