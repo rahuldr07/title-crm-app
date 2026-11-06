@@ -1,35 +1,40 @@
-import { handle } from 'hono/vercel'
-import app from '../server/index.js'
-import { assertServerRoleIsSafe, isConfigured } from '../server/db/client.js'
-import { assertAuthSecretIsSet } from '../server/auth.js'
-
 export const config = {
   runtime: 'nodejs',
 }
 
-let roleChecked: Promise<void> | null = null
-const checkRole = () =>
-  (roleChecked ??= Promise.resolve().then(assertAuthSecretIsSet).then(assertServerRoleIsSafe))
+type Handler = (req: Request) => Response | Promise<Response>
 
-const handler = handle(app)
+let ready: Promise<{ handler: Handler; check: () => Promise<void> }> | null = null
+let roleChecked: Promise<void> | null = null
+
+const load = () =>
+  (ready ??= Promise.all([
+    import('hono/vercel'),
+    // eslint-disable-next-line no-restricted-syntax -- Vercel's Node runtime resolves only .js specifiers
+    import('../server/index.js'),
+    // eslint-disable-next-line no-restricted-syntax -- Vercel's Node runtime resolves only .js specifiers
+    import('../server/db/client.js'),
+    // eslint-disable-next-line no-restricted-syntax -- Vercel's Node runtime resolves only .js specifiers
+    import('../server/auth.js'),
+  ]).then(([{ handle }, app, db, auth]) => ({
+    handler: handle(app.default),
+    check: () => (roleChecked ??= Promise.resolve().then(auth.assertAuthSecretIsSet).then(db.assertServerRoleIsSafe)),
+  })))
+
+const isConfigured = () => Boolean(process.env.APP_DATABASE_URL)
+
+const unavailable = (error: string) => Response.json({ error }, { status: 503 })
 
 export default async function (req: Request): Promise<Response> {
   const { pathname } = new URL(req.url)
-  if (pathname === '/api/health') return handler(req)
-
-  if (!isConfigured()) {
-    return Response.json(
-      { error: 'APP_DATABASE_URL is not set on this deployment.' },
-      { status: 503 },
-    )
-  }
-
+  if (pathname !== '/api/health' && !isConfigured()) return unavailable('APP_DATABASE_URL is not set on this deployment.')
   try {
-    await checkRole()
+    const { handler, check } = await load()
+    if (pathname !== '/api/health') await check()
+    return handler(req)
   } catch (e) {
+    ready = null
     roleChecked = null
-    const message = e instanceof Error ? e.message : 'Database role check failed'
-    return Response.json({ error: message }, { status: 503 })
+    return unavailable(e instanceof Error ? e.message : 'The API could not start')
   }
-  return handler(req)
 }
