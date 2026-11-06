@@ -5,6 +5,8 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input, Select } from '@/shared/ui/Controls'
 import { money } from '@/shared/lib/format'
+import { invoicesNow } from '@/domain/invoices/invoices'
+import { clientFigures } from '@/domain/invoices/billing'
 import { saveClient, useClients } from '@/domain/company/clients'
 import type { Client } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -42,6 +44,7 @@ export function ClientForm({
   const c = clients.find((x) => x.n === name)
   const from = c ?? draft
   const deal = from?.deal
+  const fig = c && !onServer ? clientFigures(c, invoicesNow(clients)) : null
 
   const form = useZodForm(clientSchema(clients, name), {
     n: from?.n ?? '',
@@ -82,12 +85,12 @@ export function ClientForm({
           <Input field id="c-n" placeholder="e.g. Ridgeline Title" autoComplete="off" readOnly={!!c} />
         </Field>
         <Field
-          label="Code on orders"
+          label="Client code"
           name="dn"
           hint={
             onServer && c
               ? 'Fixed once the client exists on the server.'
-              : 'Short code shown instead of the full name on internal screens and order numbers.'
+              : 'Short code that starts the client’s order-number prefixes and appears on its invoices.'
           }
         >
           <Input field mono id="c-dn" maxLength={6} placeholder="RDG" autoComplete="off" readOnly={onServer && !!c} />
@@ -130,8 +133,8 @@ export function ClientForm({
       {c && !onServer ? (
         <Banner tone="info" margin="16px 0 0">
           <span className="text-13">
-            <b>{(c.orders ?? 0).toLocaleString()} orders</b>
-            {can('pricing') ? <> and <b>{money(c.total ?? 0)}</b> invoiced</> : null} to date.
+            <b>{fig ? fig.orders.toLocaleString() : 0} orders</b>
+            {can('pricing') ? <> and <b>{money(fig?.invoiced ?? 0)}</b> invoiced</> : null} to date.
             Changing the code does not rewrite past order numbers.
           </span>
         </Banner>

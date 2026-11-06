@@ -8,4 +8,5 @@ export const paymentSchema = z.object({
     z.string().check(z.refine((v) => isDate(parseDate(v)), { error: () => `Write the day it arrived as ${currentDateFormat()}.` })),
     z.transform(parseDate),
   ),
+  ref: z.string().check(z.trim(), z.maxLength(60, 'Keep the reference under 60 characters.')),
 })

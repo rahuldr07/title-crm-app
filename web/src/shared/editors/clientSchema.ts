@@ -12,7 +12,7 @@ export const clientSchema = (clients: readonly Client[], name: string | undefine
     dn: z.string().check(
       z.trim(),
       z.toUpperCase(),
-      z.minLength(1, 'A short code is required. It is what appears on orders.'),
+      z.minLength(1, 'A short code is required. It starts the client’s order-number prefixes.'),
       z.regex(/^[A-Z0-9]{2,6}$/, 'The code should be 2–6 letters or numbers, no spaces.'),
       z.superRefine((code, ctx) => {
         const clash = clients.find((x) => x.n !== name && x.dn === code)

@@ -3,7 +3,6 @@ import { useWatch } from 'react-hook-form'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
-import { Input } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
@@ -11,16 +10,25 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useClients } from '@/domain/company/clients'
-import { draftFor, invoicesNow, perOrderRate, unbilledOrders } from '@/domain/invoices/invoices'
+import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
+import { draftFor, draftOn, invoicesNow } from '@/domain/invoices/invoices'
 import { issueInvoice } from '@/domain/invoices/invoiceWrites'
-import { fmtDate, isDate, money, monthLabel, parseDate, TZ } from '@/shared/lib/format'
+import { fmtDate, isDate, iso, money, monthLabel, parseDate, TZ } from '@/shared/lib/format'
 import type { Client, Invoice } from '@/data/types'
-import { billableFirst, dateFix, dateWhy, issueWhy } from './billableFirst'
+import { billableFirst, dateWhy, issueWhy } from './billableFirst'
 import { invoiceSchema } from './invoiceSchema'
+import { InvoiceLines } from './InvoiceLines'
 
 const typedDraft = (client: Client, all: Invoice[]) => {
   const d = draftFor(client, all)
-  return { cl: d.cl, issued: d.issued ? fmtDate(d.issued) : '', orders: String(d.orders), amt: d.amt.toFixed(2) }
+  return { cl: d.cl, issued: d.issued ? fmtDate(d.issued) : '' }
+}
+
+const span = (orders: { at: Date }[]) => {
+  if (!orders.length) return ''
+  const days = orders.map((o) => +o.at)
+  const [a, b] = [new Date(Math.min(...days)), new Date(Math.max(...days))]
+  return iso(a) === iso(b) ? `on ${fmtDate(a)}` : `${fmtDate(a)} to ${fmtDate(b)}`
 }
 
 export function InvoiceForm({
@@ -34,17 +42,19 @@ export function InvoiceForm({
 }) {
   const { me } = useSession()
   const clients = useClients()
+  useInvoiceStore()
   const all = invoicesNow(clients)
   const first = billableFirst(clients, all, wanted)
   const emptyDay = (name: string) => {
     const c = clients.find((x) => x.n === name)
-    return c ? dateFix(c, all) : null
+    return c ? dateWhy(c, all) : null
   }
-  const form = useZodForm(invoiceSchema(emptyDay), first ? typedDraft(first, all) : { cl: '', issued: '', orders: '', amt: '' })
+  const form = useZodForm(invoiceSchema(emptyDay), first ? typedDraft(first, all) : { cl: '', issued: '' })
   const alert = useFormAlert()
-  const [cl, issued, amt] = useWatch({ control: form.control, name: ['cl', 'issued', 'amt'] })
+  const [cl, issued] = useWatch({ control: form.control, name: ['cl', 'issued'] })
   const client = clients.find((c) => c.n === cl)
   const day = parseDate(issued)
+  const draft = draftOn(cl, isDate(day) ? day : null, all)
 
   const pick = (name: string) => {
     const next = clients.find((c) => c.n === name)
@@ -56,40 +66,28 @@ export function InvoiceForm({
   return (
     <Form
       form={form}
-      onSubmit={(draft) => {
-        const saved = issueInvoice(me, draft)
+      onSubmit={(d) => {
+        const saved = issueInvoice(me, d)
         if (saved.refused) return alert.fail(saved.refused)
-        onDone({ title: `${saved.id ?? 'The invoice'} issued to ${draft.cl}`, rec: saved.id ?? draft.cl, text: `${money(draft.amt)}. Send it from its row.` })
+        onDone({ title: `${saved.id ?? 'The invoice'} issued to ${d.cl}`, rec: saved.id ?? d.cl, text: `${money(draft.amt)} for ${draft.orders.length} orders. Send it from its row.` })
       }}
     >
       <Fields>
         <Field label="Client" name="cl">
           <Combobox field value={cl} onChange={pick} options={clients.map((c) => [c.n, c.n] as const)} />
         </Field>
-        <Field
-          label="Issued"
-          name="issued"
-          hint={(client && dateWhy(client, all)) ?? 'One invoice a month per client; the day sets the month.'}
-        >
+        <Field label="Issued" name="issued" hint={(client && dateWhy(client, all)) ?? 'One invoice a month per client; the day sets the month and bills what was delivered by then.'}>
           <DatePicker field zone={TZ} />
         </Field>
-        <Field
-          label="Orders"
-          name="orders"
-          hint={client ? `${unbilledOrders(client, all).toLocaleString()} unbilled` : undefined}
-        >
-          <Input field mono type="number" step="1" min="0" />
-        </Field>
-        <Field
-          label="Amount (USD)"
-          name="amt"
-          hint={client ? `${money(perOrderRate(client.n, all))} an order on past invoices` : undefined}
-        >
-          <Input field mono inputMode="decimal" prefix="$" autoComplete="off" />
-        </Field>
       </Fields>
-      <Note size="body" top={14}>
-        {cl || 'No client'} · {isDate(day) ? monthLabel(day) : 'no month yet'} · {money(Number(amt) || 0)}
+      <Note size="body" top={14} bottom={8}>
+        {draft.orders.length
+          ? `${draft.orders.length} delivered order${draft.orders.length === 1 ? '' : 's'} ${span(draft.orders)}, at the price on each order.`
+          : `${cl || 'No client'} · nothing delivered is waiting to be invoiced${isDate(day) ? ` up to ${fmtDate(day)}` : ''}.`}
+      </Note>
+      <InvoiceLines lines={draft.lines} emptyText="No delivered orders are waiting for this client. Orders appear here once they are sent." />
+      <Note size="body" top={10}>
+        {cl || 'No client'} · {isDate(day) ? monthLabel(day) : 'no month yet'} · <b className="font-mono tabular-nums">{money(draft.amt)}</b>
       </Note>
       <FormAlert alert={alert} margin="12px 0 0" />
       <FormActions>

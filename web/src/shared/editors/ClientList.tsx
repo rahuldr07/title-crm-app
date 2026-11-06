@@ -7,7 +7,10 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useClients } from '@/domain/company/clients'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
-import { money, r2 } from '@/shared/lib/format'
+import { money } from '@/shared/lib/format'
+import { invoicesNow } from '@/domain/invoices/invoices'
+import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
+import { clientFigures } from '@/domain/invoices/billing'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { Note } from '@/shared/ui/Layout'
 import { Field } from '@/shared/ui/Form'
@@ -27,6 +30,9 @@ export function ClientList() {
   const unreadNote = server ? unreadNoteFor(['clients', 'products'], unread) : null
 
   const list = CLIENTS.filter((c) => showOff || c.active !== false)
+  useInvoiceStore()
+  const invoices = server ? [] : invoicesNow(CLIENTS)
+  const figs = new Map(list.map((c) => [c.n, server ? null : clientFigures(c, invoices)]))
   const off = CLIENTS.filter((c) => c.active === false).length
 
   const exportClients = () =>
@@ -37,13 +43,15 @@ export function ClientList() {
         c.dn,
         c.e ?? '',
         c.p ?? '',
-        c.orders ?? '',
-        ...(pricing && !server ? [c.total ?? 0, r2((c.total ?? 0) - (c.paid ?? 0))] : []),
+        figs.get(c.n)?.orders ?? '',
+        ...(pricing && !server ? [figs.get(c.n)?.invoiced ?? 0, figs.get(c.n)?.outstanding ?? 0] : []),
         c.active === false ? 'Inactive' : 'Active',
       ]),
     ])
 
-  const rows: DataRow[] = list.map((c) => ({
+  const rows: DataRow[] = list.map((c) => {
+    const f = figs.get(c.n)
+    return {
     id: c.n,
     onClick: () => navigate({ to: '/clients/$clientCode', params: { clientCode: c.n } }),
     search: `${c.n} ${c.dn} ${c.e ?? ''}`,
@@ -51,18 +59,19 @@ export function ClientList() {
     c: [
       { v: <span className="text-primary font-semibold">{c.n}</span>, sort: c.n, s: c.dn && c.dn !== c.n ? <span className="font-mono">{c.dn}</span> : undefined },
       { v: c.e || '—', s: c.p ? <span className="font-mono tabular-nums">{c.p}</span> : undefined },
-      { v: c.orders === undefined ? '—' : c.orders.toLocaleString(), mono: true },
+      { v: f ? f.orders.toLocaleString() : '—', mono: true, sort: f?.orders },
       ...(pricing
-        ? c.total === undefined || c.paid === undefined
-          ? [{ v: '—', mono: true }, { v: '—', mono: true }]
-          : [
-              { v: money(c.total), mono: true },
-              { v: money(r2(c.total - c.paid)), mono: true },
+        ? f
+          ? [
+              { v: money(f.invoiced), mono: true, sort: f.invoiced },
+              { v: money(f.outstanding), mono: true, sort: f.outstanding },
             ]
+          : [{ v: '—', mono: true }, { v: '—', mono: true }]
         : []),
       { v: c.active === false ? 'Inactive' : 'Active', chip: c.active === false ? 'n' : 'v' },
     ],
-  }))
+  }
+  })
 
   return (
     <>

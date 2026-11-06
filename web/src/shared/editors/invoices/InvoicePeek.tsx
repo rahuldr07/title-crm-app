@@ -10,6 +10,9 @@ import { balance, dueOn } from '@/domain/invoices/invoices'
 import type { Client, Invoice } from '@/data/types'
 import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
 import { InvoiceDue } from './InvoiceDue'
+import { InvoiceLines } from './InvoiceLines'
+import { List, ListItem } from '@/shared/ui/List'
+import { SectionHead } from '@/shared/ui/PageHead'
 
 export function InvoicePeek({
   invoice,
@@ -25,7 +28,8 @@ export function InvoicePeek({
   onSend: (i: Invoice) => void
 }) {
   const i = invoice
-  const received = useInvoiceStore().received
+  const payments = useInvoiceStore().payments.filter((p) => p.inv === i?.id)
+  const last = payments.at(-1)
   const bal = i ? balance(i) : 0
   const [label, kind] = i ? labelOf(ISTATUS, i.st) : ['', 'n' as const]
   return (
@@ -56,16 +60,38 @@ export function InvoicePeek({
               ['Orders', <span className="font-mono tabular-nums">{i.orders.toLocaleString()}</span>],
               ['Amount', <span className="font-mono tabular-nums">{money(i.amt)}</span>],
               ['Paid', <span className="font-mono tabular-nums">{i.paid ? money(i.paid) : '—'}</span>],
-              ...(received[i.id] ? [['Last payment', <span className="font-mono tabular-nums">received {fmtDate(received[i.id] as Date)} ET</span>] satisfies [string, ReactNode]] : []),
+              ...(last ? [['Last payment', <span className="font-mono tabular-nums">received {fmtDate(last.on)} ET</span>] satisfies [string, ReactNode]] : []),
               ['Outstanding', <span className="font-mono tabular-nums">{bal > 0 ? money(bal) : '—'}</span>],
               ['Issued', <span className="font-mono tabular-nums">{fmtDate(i.issued)}</span>],
               ['Due', <InvoiceDue due={dueOn(i, clients.find((c) => c.n === i.cl)?.terms ?? '')} owing={bal > 0} />],
               ['Sent', i.sent ? <span className="font-mono tabular-nums">{fmtDate(i.sent)}</span> : 'Not sent'],
             ]}
           />
-          <Note top={12}>
-            Payments are kept as a running total with the day the last one arrived; each payment’s own line and reference arrive with the server.
-          </Note>
+          {i.lines ? (
+            <>
+              <SectionHead>What it bills</SectionHead>
+              <InvoiceLines lines={i.lines} emptyText="This invoice has no lines." />
+            </>
+          ) : (
+            <Note top={12}>Issued before this register kept lines: {i.orders.toLocaleString()} orders for {i.m}, as one amount.</Note>
+          )}
+          <SectionHead>Payments</SectionHead>
+          {payments.length ? (
+            <List>
+              {payments.map((p, n) => (
+                <ListItem
+                  key={`${p.inv}-${n}`}
+                  title={`${fmtDate(p.on)} ET`}
+                  detail={p.ref || 'no reference'}
+                  right={<span className="font-mono tabular-nums">{money(p.amt)}</span>}
+                />
+              ))}
+            </List>
+          ) : (
+            <Note size="body" margin={0}>
+              {i.paid ? `${money(i.paid)} was paid before this register, as a running total.` : 'Nothing has been paid yet.'}
+            </Note>
+          )}
         </>
       ) : null}
     </Peek>

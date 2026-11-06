@@ -12,7 +12,7 @@ describe('the day a payment was received', () => {
   it('is kept with the invoice', () => {
     const on = new Date(2026, 7, 1)
     expect(recordPayment(BILLING, ID, 100, on)).toBeNull()
-    expect(invoiceStore.get().received[ID]).toEqual(on)
+    expect(invoiceStore.get().payments.at(-1)).toMatchObject({ inv: ID, amt: 100, on })
   })
 
   it('cannot be after today', () => {

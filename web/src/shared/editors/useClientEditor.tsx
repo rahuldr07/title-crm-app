@@ -3,8 +3,11 @@ import { useUi } from '@/shared/ui/UiProvider'
 import type { Client } from '@/data/types'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { removeClient, useClients } from '@/domain/company/clients'
+import { useClients } from '@/domain/company/clients'
+import { removeClient } from '@/domain/company/clientRemoval'
 import { money } from '@/shared/lib/format'
+import { invoicesNow } from '@/domain/invoices/invoices'
+import { clientFigures } from '@/domain/invoices/billing'
 import { ClientForm, type ClientSave } from './ClientForm'
 
 export function useClientEditor() {
@@ -33,17 +36,20 @@ export function useClientEditor() {
   const confirmRemove = (name: string) => {
     const c = clients.find((x) => x.n === name)
     if (!c) return
+    const f = clientFigures(c, invoicesNow(clients))
+    const kept = f.invoices || f.orders
     ask({
       intent: 'loss',
       title: `Remove ${name}?`,
       body: 'Marking them inactive stops new orders without losing anything. Removing is only right when the record should never have existed.',
       facts: [
-        ['Orders', c.orders === undefined ? 'not held by the server yet' : c.orders.toLocaleString()],
-        ...(can('pricing') ? ([['Invoiced', money(c.total ?? 0)]] as [string, string][]) : []),
+        ['Orders', f.orders.toLocaleString()],
+        ...(can('pricing') ? ([['Invoiced', `${money(f.invoiced)} on ${f.invoices} invoice${f.invoices === 1 ? '' : 's'}`]] as [string, string][]) : []),
       ],
       confirm: `Remove ${name}`,
       cancel: 'Keep the client',
       typeToConfirm: name,
+      ...(kept ? { blocked: `${name} has ${f.orders.toLocaleString()} orders and ${f.invoices} invoices on file, which would lose their client. Edit the client and mark it inactive instead.` } : {}),
       onConfirm: () => {
         const refused = removeClient(me, name)
         if (refused) throw new Refusal(refused)

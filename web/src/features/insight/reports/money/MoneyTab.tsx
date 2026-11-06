@@ -2,7 +2,10 @@ import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { invoicesNow } from '@/domain/invoices/invoices'
-import { money } from '@/shared/lib/format'
+import { fmtDate, money } from '@/shared/lib/format'
+import { now } from '@/shared/lib/clock'
+import { billingGlance } from '@/domain/invoices/billing'
+import { AGE_BUCKETS, ageTotal, ageing } from '@/domain/invoices/aging'
 import { companyCost, payTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
 import { PAYMONTHS } from '@/data/hrms'
@@ -26,6 +29,9 @@ export function MoneyTab() {
   const months = moneyByMonth(inv)
   const byClient = moneyByClient(inv)
   const all = moneyTotal(inv)
+  const glance = billingGlance(clients, inv)
+  const ages = ageing(inv, clients)
+  const ageAll = ageTotal(ages)
   useReportExport(() => moneyCsv(months))
 
   const totalCells = [money(all.billed), money(all.paid), all.owed ? money(all.owed) : '—', all.overdue ? money(all.overdue) : '—']
@@ -48,6 +54,12 @@ export function MoneyTab() {
           value={money(all.overdue)} valueTone={all.overdue ? 'bad' : 'ok'}
           tone={all.overdue ? 'bad' : undefined}
           detail="past the client’s terms"
+        />
+        <Kpi
+          title="Ready to invoice"
+          value={money(glance.unbilledAmt)}
+          valueTone={glance.unbilled ? 'warn' : 'ok'}
+          detail={`${glance.unbilled.toLocaleString()} delivered orders · ${glance.clientsToBill} client${glance.clientsToBill === 1 ? '' : 's'}`}
         />
       </Kpis>
 
@@ -82,9 +94,28 @@ export function MoneyTab() {
       <Note top={10}>
         “Paid against it” is what has been paid on that month’s invoices, whenever it arrived: the register
         records how much of an invoice is paid, not the day the money came in. A month’s invoice is issued on its
-        first day, so a client on short terms can be overdue before the month ends. Payroll cost is in rupees and
+        first day for the work delivered before it, so a client on short terms can be overdue before the month ends. Payroll cost is in rupees and
         billing in dollars, so there is no margin here until an exchange rate is set.
       </Note>
+
+      <SectionHead>Ageing of what is owed</SectionHead>
+      <DataTable
+        noun="clients"
+        min={820}
+        paged={false}
+        footer={[ageAll.cl, ...AGE_BUCKETS.map((b) => (ageAll.owed[b] ? money(ageAll.owed[b]) : '—')), money(ageAll.total)]}
+        cols={[{ l: 'Client', f: 1.2 }, ...AGE_BUCKETS.map((b) => ({ l: b, num: true as const })), { l: 'Still owed', num: true }]}
+        rows={ages.map((r) => ({
+          id: r.cl,
+          c: [
+            { v: r.cl, small: true },
+            ...AGE_BUCKETS.map((b, n) => ({ v: r.owed[b] ? money(r.owed[b]) : '—', mono: true, sort: r.owed[b], tone: n > 0 && r.owed[b] ? ('bad' as const) : undefined })),
+            { v: money(r.total), mono: true, sort: r.total },
+          ],
+        }))}
+        emptyText="Nothing is owed. Every invoice is paid."
+      />
+      <Note top={10}>Days past the due date the client’s terms give, on {fmtDate(now())} ET.</Note>
 
       <SectionHead>By client</SectionHead>
       <DataTable

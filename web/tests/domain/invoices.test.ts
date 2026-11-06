@@ -196,14 +196,13 @@ describe('the register on the pinned day', () => {
 })
 
 describe('orders with no invoice', () => {
-  it('is none when the invoices bill every order', () => {
+  it('counts MGR’s deliveries since its August invoice', () => {
     const mgr = CLIENTS.find((c) => c.n === 'MGR')!
-    expect(unbilledOrders(mgr, invoicesNow())).toBe(0)
+    expect(unbilledOrders(mgr, invoicesNow())).toBe(101)
   })
 
-  it('counts what the invoices leave out', () => {
-    const mgr = CLIENTS.find((c) => c.n === 'MGR')!
-    expect(unbilledOrders({ ...mgr, orders: (mgr.orders ?? 0) + 7 }, invoicesNow())).toBe(7)
+  it('is none for a client with no orders', () => {
+    expect(unbilledOrders({ n: 'Acme Title' }, invoicesNow())).toBe(0)
   })
 })
 

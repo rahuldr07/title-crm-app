@@ -34,6 +34,8 @@ import {
 } from '@/domain/invoices/invoices'
 import type { Invoice } from '@/data/types'
 import { ServerInvoicing } from './ServerInvoicing'
+import { ToBill } from './ToBill'
+import { billingGlance } from '@/domain/invoices/billing'
 import { useInvoiceBook } from '@/domain/invoices/invoiceBook'
 import { InvoiceMatrix } from './InvoiceMatrix'
 import { InvoiceTable } from '@/shared/editors/invoices/InvoiceTable'
@@ -44,7 +46,8 @@ import { InvoicePeek } from '@/shared/editors/invoices/InvoicePeek'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { FilterBar } from '@/shared/ui/FilterBar'
 
-type Tab = 'Invoices' | 'Client × month'
+type Tab = 'Invoices' | 'To bill' | 'Client × month'
+const TABS: Tab[] = ['Invoices', 'To bill', 'Client × month']
 
 function Invoicing() {
   const { toast, openModal, closeModal } = useUi()
@@ -59,7 +62,7 @@ function Invoicing() {
   const navigate = useGo()
   const openClient = (code: string) => navigate({ to: '/clients/$clientCode', params: { clientCode: code } })
   const { tab: tabParam } = useSearch({ from: '/billing' })
-  const tab: Tab = tabParam === 'Client × month' ? tabParam : 'Invoices'
+  const tab: Tab = TABS.find((t) => t === tabParam) ?? 'Invoices'
   const setTab = (t: Tab) => navigate({ to: '/billing', search: t === 'Invoices' ? {} : { tab: t }, replace: true })
   const actions = useInvoiceActions(openClient)
   const newInvoice = () => actions.newInvoice(client)
@@ -82,6 +85,7 @@ function Invoicing() {
     [inScope, status],
   )
   const months = invoiceMonths(all)
+  const toBill = billingGlance(clients, all).clientsToBill
   const month = rangeMonth(range, months)
 
   const invoiced = sumBy(rows, 'amt')
@@ -173,7 +177,8 @@ function Invoicing() {
         }
       />
 
-      <Tabs tabs={['Invoices', 'Client × month']} value={tab} onChange={setTab}>
+      <Tabs tabs={TABS.map((t): Tab | [Tab, number | null] => (t === 'To bill' ? [t, toBill || null] : t))} value={tab} onChange={setTab}>
+        {tab === 'To bill' ? <ToBill all={all} clients={clients} onInvoice={actions.newInvoice} onClient={openClient} /> : <>
         <FilterBar
           label="Invoice filters"
           facets={
@@ -299,6 +304,7 @@ function Invoicing() {
             />
           </>
         )}
+        </>}
       </Tabs>
     </>
   )

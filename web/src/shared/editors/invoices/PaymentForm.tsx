@@ -23,15 +23,15 @@ export function PaymentForm({
   onCancel: () => void
   onDone: (toast: ToastSpec) => void
 }) {
-  const form = useZodForm(paymentSchema, { amount: balance(invoice).toFixed(2), on: fmtDate(now()) })
+  const form = useZodForm(paymentSchema, { amount: balance(invoice).toFixed(2), on: fmtDate(now()), ref: '' })
   const alert = useFormAlert()
   const { me } = useSession()
 
   return (
     <Form
       form={form}
-      onSubmit={({ amount, on }) => {
-        const refused = recordPayment(me, invoice.id, amount, on)
+      onSubmit={({ amount, on, ref }) => {
+        const refused = recordPayment(me, invoice.id, amount, on, ref)
         if (refused) return alert.fail(refused)
         const left = r2(balance(invoice) - amount)
         onDone(
@@ -45,11 +45,14 @@ export function PaymentForm({
         {invoice.cl} · {invoice.m} · {money(balance(invoice))} owed of {money(invoice.amt)}.
       </Note>
       <Fields>
-        <Field label="Amount received" hint="Held for this session until the server accepts writes." name="amount">
+        <Field label="Amount received" hint="The whole balance, or less for a part payment." name="amount">
           <Input field mono inputMode="decimal" prefix="$" autoComplete="off" />
         </Field>
         <Field label="Received on" name="on">
           <DatePicker field zone={TZ} />
+        </Field>
+        <Field label="Reference" hint="Cheque or transfer number, shown on the client’s statement. Optional." name="ref">
+          <Input field autoComplete="off" />
         </Field>
       </Fields>
       <FormAlert alert={alert} margin="12px 0 0" />

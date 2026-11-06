@@ -20,10 +20,3 @@ export function saveClient(actor: Actor, next: Client, was?: string): string | n
   }))
   return null
 }
-
-export function removeClient(actor: Actor, name: string): string | null {
-  const refused = refusal(actor, CLIENT_CAPABILITY, 'Changing a client')
-  if (refused) return refused
-  companyStore.update((prev) => ({ ...prev, clients: prev.clients.filter((c) => c.n !== name) }))
-  return null
-}

@@ -11,14 +11,16 @@ import { useClients } from '@/domain/company/clients'
 import { sendInvoice, sendRefusal } from '@/domain/invoices/invoiceWrites'
 import type { Client, Invoice } from '@/data/types'
 import { fmtDate, money } from '@/shared/lib/format'
+import { dueOn } from '@/domain/invoices/invoices'
 
 function invoiceMail(i: Invoice, client: Client) {
   const subject = `Invoice ${i.id} — ${i.m}`
   const body = [
     'Hello,',
     '',
-    `Invoice ${i.id} covers ${i.orders.toLocaleString()} order${i.orders === 1 ? '' : 's'} in ${i.m}: ${money(i.amt)}, issued ${fmtDate(i.issued)}. Terms: ${client.terms}.`,
+    `Invoice ${i.id} covers ${i.orders.toLocaleString()} order${i.orders === 1 ? '' : 's'} in ${i.m}: ${money(i.amt)}, issued ${fmtDate(i.issued)}, due ${fmtDate(dueOn(i, client.terms))}. Terms: ${client.terms}.`,
     '',
+    ...(i.lines ? [...i.lines.map((l) => `${l.pr}: ${l.qty} × ${money(l.unit)} = ${money(l.amt)}`), `Total: ${money(i.amt)}`, ''] : []),
     'Thank you.',
   ].join('\n')
   const to = client.e.trim()

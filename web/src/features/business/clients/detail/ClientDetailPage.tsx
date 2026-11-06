@@ -15,7 +15,6 @@ import { RowActions } from '@/shared/ui/RowActions'
 import { Tabs } from '@/shared/ui/Tabs'
 import { DataTable } from '@/shared/ui/DataTable'
 import { RequireCap } from '@/shared/ui/RequireCap'
-import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { useUi } from '@/shared/ui/UiProvider'
 import { CLIENT_CAPABILITY, useClients } from '@/domain/company/clients'
 import { useClock, useSla } from '@/domain/assignment/turnaround'
@@ -24,15 +23,19 @@ import { useClientEditor } from '@/shared/editors/useClientEditor'
 import { ClientInvoices } from './ClientInvoices'
 import { ClientPrefixes } from './ClientPrefixes'
 import { usePrefixes } from './prefixes'
-import { balance, invoicesNow, outstandingOf, unbilledOrders } from '@/domain/invoices/invoices'
-import { money, r2 } from '@/shared/lib/format'
+import { balance, invoicesNow, outstandingOf } from '@/domain/invoices/invoices'
+import { clientFigures } from '@/domain/invoices/billing'
+import { money } from '@/shared/lib/format'
+import { useInvoiceActions } from '@/shared/editors/invoices/useInvoiceActions'
+import { ClientStatement } from './ClientStatement'
+import { ClientPrices } from './ClientPrices'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useBook } from '@/domain/clients/clientBook'
 import { ClientRates } from './ClientRates'
 import { PRODUCTS } from '@/data/catalog'
 
-const TABS = ['Overview', 'Turnaround', 'Invoices', 'Order prefixes'] as const
+const TABS = ['Overview', 'Turnaround', 'Invoices', 'Statement', 'Prices', 'Order prefixes'] as const
 const RATES_TAB = 'Rates' as const
 type Tab = (typeof TABS)[number] | typeof RATES_TAB
 
@@ -46,7 +49,7 @@ function ClientDetail() {
   const { clientCode } = useParams({ from: '/clients/$clientCode' })
   const navigate = useGo()
   const { openModal, closeModal } = useUi()
-  const notBuilt = useNotBuilt()
+  const actions = useInvoiceActions(() => undefined)
   const { editClient, confirmRemove } = useClientEditor()
   const clients = useClients()
   useInvoiceStore()
@@ -56,7 +59,7 @@ function ClientDetail() {
   const { tab: tabParam } = useSearch({ from: '/clients/$clientCode' })
   const { server, caps } = useBook()
   const showRates = server && caps.viewRates && can('pricing')
-  const shown: readonly Tab[] = server ? [...TABS.filter((t) => t !== 'Invoices'), ...(showRates ? [RATES_TAB] : [])] : TABS
+  const shown: readonly Tab[] = server ? [...TABS.filter((t) => t !== 'Invoices' && t !== 'Statement' && t !== 'Prices'), ...(showRates ? [RATES_TAB] : [])] : TABS
   const tab: Tab = shown.find((t) => t === tabParam) ?? 'Overview'
   const setTab = (t: Tab) => navigate({ to: '/clients/$clientCode', params: { clientCode }, search: t === 'Overview' ? {} : { tab: t }, replace: true })
 
@@ -67,14 +70,15 @@ function ClientDetail() {
   }
 
   const c = client
-  const figures = c.total !== undefined && c.paid !== undefined && c.orders !== undefined
-  const total = c.total ?? 0
-  const paid = c.paid ?? 0
-  const outstanding = r2(total - paid)
-  const collected = total ? Math.round((paid / total) * 100) : 0
-  const nOrders = c.orders ?? 0
+  const figures = !server
   const seed = server ? [] : invoicesNow()
-  const unbilled = unbilledOrders(c, seed)
+  const fig = clientFigures(c, seed)
+  const total = fig.invoiced
+  const paid = fig.paid
+  const outstanding = fig.outstanding
+  const collected = total ? Math.round((paid / total) * 100) : 0
+  const nOrders = fig.orders
+  const unbilled = server ? 0 : fig.unbilled
   const mine = seed.filter((x) => x.cl === c.n).sort((a, b) => +b.issued - +a.issued)
   const theirSla = sla.filter((s) => s.cl === c.n)
   const prefixes = prefixMap[c.n] ?? []
@@ -178,28 +182,18 @@ function ClientDetail() {
         </Note>
       ) : null}
 
-      {unbilled && !server ? (
+      {unbilled ? (
         <Banner
           tone="warning"
-         
-          title={`${unbilled.toLocaleString()} orders with no invoice`}
+          title={`${unbilled.toLocaleString()} delivered order${unbilled === 1 ? '' : 's'} not yet invoiced`}
           top={16}
           action={
-            <Btn
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                notBuilt('The reconciliation report', 'your ledger, to compare against')
-              }
-            >
-              Investigate
+            <Btn variant="outline" size="sm" onClick={() => actions.newInvoice(c.n)}>
+              New invoice
             </Btn>
           }
         >
-          {nOrders.toLocaleString()} orders, of which {mine.reduce((a, i) => a + i.orders, 0).toLocaleString()} are billed on
-          {' '}{mine.length} invoices. Either work
-          that never completed, or billing that never happened.
-          <div className="mt-1 text-13">Worth reconciling before it becomes a year of drift.</div>
+          {money(fig.unbilledAmt)} of work sent to {c.n} and on no invoice yet. New invoice drafts it at the price on each order.
         </Banner>
       ) : null}
 
@@ -209,7 +203,7 @@ function ClientDetail() {
         <KeyValues
           rows={[
             ['Name', c.n],
-            ['Code on orders', <span className="font-mono tabular-nums">{c.dn}</span>],
+            ['Client code', <span className="font-mono tabular-nums">{c.dn}</span>],
             [
               'Email',
               c.e ? (
@@ -313,6 +307,8 @@ function ClientDetail() {
         {tab === 'Overview' ? overview : null}
         {tab === 'Turnaround' ? turnaround : null}
         {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} onBilling={() => navigate({ to: '/billing' })} /> : null}
+        {tab === 'Statement' ? <ClientStatement client={c} /> : null}
+        {tab === 'Prices' ? <ClientPrices client={c} /> : null}
         {tab === 'Order prefixes' ? <ClientPrefixes client={c} prefixes={prefixes} /> : null}
         {tab === RATES_TAB && showRates && c.id ? <ClientRates clientId={c.id} clientName={c.n} /> : null}
       </Tabs>

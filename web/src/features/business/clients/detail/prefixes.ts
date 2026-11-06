@@ -1,4 +1,5 @@
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import type { Client } from '@/data/types'
 import { CLIENT_CAPABILITY, currentClients } from '@/domain/company/clients'
 import { refusal, type Actor } from '@/domain/auth/permissions'
@@ -8,7 +9,7 @@ const defaultsFor = (c: Client) => [`${c.dn}MI-`, `${c.dn}PA-`, `${c.dn}FL-`, `$
 const seed = (): Record<string, string[]> =>
   Object.fromEntries(currentClients().map((c) => [c.n, defaultsFor(c)]))
 
-const store = createStore<Record<string, string[]>>(seed())
+const store = persistedStore<Record<string, string[]>>('prefixes', seed(), { from: null })
 
 export const usePrefixes = (): Record<string, string[]> => useStore(store)
 
@@ -27,6 +28,9 @@ const prefixRefusal = (actor: Actor) => refusal(actor, CLIENT_CAPABILITY, 'Chang
 export function addPrefix(actor: Actor, clientName: string, value: string): string | null {
   const refused = prefixRefusal(actor)
   if (refused) return refused
+  if (!value.trim()) return 'A prefix cannot be empty.'
+  const clash = clashOf(value)
+  if (clash) return `${value} overlaps ${clash[1]}, already claimed by ${clash[0]}. One order number cannot resolve to two prefixes.`
   store.update((prefixes) => ({
     ...prefixes,
     [clientName]: [...(prefixes[clientName] ?? []), value],

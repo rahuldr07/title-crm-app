@@ -3,6 +3,7 @@ import { MONTHS, iso, midnight, monthLabel, parseIso, r2 } from '@/shared/lib/fo
 import { now } from '@/shared/lib/clock'
 import { currentClients } from '@/domain/company/clients'
 import { invoiceStore } from './invoiceStore'
+import { billableOrders, linesOf, linesTotal } from './billing'
 import type { Client, Invoice } from '@/data/types'
 
 export const invoiceMonths = (list: readonly Invoice[]): string[] => [
@@ -112,18 +113,16 @@ const SENT_ON_ISSUE = INVOICES.map((i) => ({ ...i, sent: i.issued }))
 
 export function invoicesNow(clients: Client[] = currentClients()): Invoice[] {
   const terms = new Map(clients.map((c) => [c.n, c.terms]))
-  const { issued, sent, paid } = invoiceStore.get()
+  const { issued, sent, payments } = invoiceStore.get()
   return [...issued, ...SENT_ON_ISSUE].map((kept) => {
     const on = sent[kept.id] ?? kept.sent
-    const i = { ...kept, ...(on ? { sent: on } : {}), paid: r2(kept.paid + (paid[kept.id] ?? 0)) }
+    const more = payments.reduce((a, p) => (p.inv === kept.id ? a + p.amt : a), 0)
+    const i = { ...kept, ...(on ? { sent: on } : {}), paid: r2(kept.paid + more) }
     return { ...i, st: statusOf(i, terms.get(i.cl) ?? '') }
   })
 }
 
-export function unbilledOrders(client: Pick<Client, 'n' | 'orders'>, invoices: Invoice[]): number {
-  const billed = invoices.filter((i) => i.cl === client.n).reduce((a, i) => a + i.orders, 0)
-  return Math.max(0, (client.orders ?? 0) - billed)
-}
+export const unbilledOrders = (client: Pick<Client, 'n'>, invoices: Invoice[]): number => billableOrders(client.n, invoices).length
 
 const monthNo = (d: Date) => d.getFullYear() * 12 + d.getMonth()
 
@@ -135,14 +134,6 @@ export const monthIndex = (issued: Date): number => monthNo(issued) - MI_BASE
 export interface InvoiceDraft {
   cl: string
   issued: Date
-  orders: number
-  amt: number
-}
-
-export const perOrderRate = (cl: string, list: Invoice[]): number => {
-  const mine = list.filter((i) => i.cl === cl)
-  const n = mine.reduce((a, i) => a + i.orders, 0)
-  return n ? sumBy(mine, 'amt') / n : 0
 }
 
 const lastDayBefore = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 0)
@@ -154,19 +145,24 @@ function latestFreeDay(mine: Invoice[], today: Date): Date | null {
   return null
 }
 
+export function draftOn(cl: string, issued: Date | null, list: Invoice[]) {
+  const orders = issued ? billableOrders(cl, list, issued) : []
+  const lines = linesOf(orders)
+  return { orders, lines, amt: linesTotal(lines) }
+}
+
 export function draftFor(client: Client, list: Invoice[]) {
   const mine = list.filter((i) => i.cl === client.n).sort((a, b) => a.mi - b.mi)
   const today = midnight(now())
   const issued = latestFreeDay(mine, today)
-  const orders = unbilledOrders(client, list)
   const next = monthLabel(new Date(today.getFullYear(), today.getMonth() + 1, 1))
+  const waiting = unbilledOrders(client, list)
   return {
     cl: client.n,
     issued,
-    orders,
-    amt: r2(orders * perOrderRate(client.n, list)),
+    ...draftOn(client.n, issued, list),
     why: issued
       ? null
-      : `${client.n} has an invoice for every month from ${mine[0]?.m} to ${monthLabel(today)}, so nothing is left to invoice until ${next} begins.`,
+      : `${client.n} has an invoice for every month from ${mine[0]?.m} to ${monthLabel(today)}, so ${waiting ? `the ${waiting} delivered since wait` : 'the next one waits'} until ${next} begins.`,
   }
 }
