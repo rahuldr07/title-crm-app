@@ -24,7 +24,7 @@ import type { QcEntry } from '@/data/quality'
 import { useStaff } from '@/domain/people/roster'
 import { QcScoringConfig } from './QcScoringConfig'
 import { ReportLoading } from '@/features/insight/reports/ReportLoading'
-import { rangeCoverage, teamSummary, weakDepartments } from './qcStats'
+import { outlierNote, rangeCoverage, teamSummary, weakDepartments } from './qcStats'
 import { Note } from '@/shared/ui/Layout'
 import { ratioText } from '@/shared/lib/format'
 
@@ -142,7 +142,6 @@ function Scores({
   const qlo = people.length ? Math.min(...people.map((p) => p.o)) : 0
   const qhi = people.length ? Math.max(...people.map((p) => p.o)) : 0
   const vs = people.filter((p) => p.tw).map((p) => p.tw!.vsPeers)
-  const outliers = people.filter((p) => p.tw && p.tw.vsPeers < -5)
   const weak = weakDepartments(tw)
   const [weakest] = weak
   const stageTotal = twp.reduce((a, x) => a + x.c, 0)
@@ -323,9 +322,7 @@ function Scores({
             <Note top={12}>
               Quality runs {qlo.toFixed(2)} to {qhi.toFixed(2)}, a spread of {(qhi - qlo).toFixed(2)}. Against peers on
               the same stages, hit rates run {Math.min(...vs)} to +{Math.max(...vs)} points, and{' '}
-              {outliers.length
-                ? `${outliers.map((p) => p.n).join(' and ')} sit${outliers.length === 1 ? 's' : ''} meaningfully below.`
-                : 'nobody sits meaningfully below.'}{' '}
+              {outlierNote(people)}{' '}
               How scoring works explains why on-budget is read against peers.
             </Note>
           ) : null}

@@ -3,7 +3,7 @@ import { quietClients } from '@/features/insight/reports/day/intake'
 import { clientFigures } from '@/domain/invoices/billing'
 import { invoicesNow } from '@/domain/invoices/invoices'
 import { currentClients } from '@/domain/company/clients'
-import { rangeCoverage, teamSummary } from '@/features/insight/reports/quality/qcStats'
+import { outlierNote, rangeCoverage, teamSummary } from '@/features/insight/reports/quality/qcStats'
 import { loadDeliveries } from '@/data/deliveries'
 import { loadQcLog } from '@/data/quality'
 import { inRange, resolveRange } from '@/shared/lib/range'
@@ -30,5 +30,20 @@ describe('the coverage How scoring works quotes', () => {
     const quoted = rangeCoverage(dels, log, { preset: '30' })
     expect(quoted.cover).toBe(shown.cover)
     expect(quoted.label).toBe('last 30 days')
+  })
+})
+
+describe('who sits below on Quality', () => {
+  const work = (vsPeers: number, ratio: number) => ({ vsPeers, ratio }) as never
+  it('lists them as a sentence and keeps someone within budget apart, as their standing does', () => {
+    const people = [
+      { n: 'Asha P', tw: work(-12, 1.3) },
+      { n: 'Ashok S', tw: work(-6, 0.78) },
+      { n: 'Devendra N', tw: work(-9, 1.1) },
+      { n: 'Kavya R', tw: work(-8, 1.2) },
+      { n: 'Uma Sankar', tw: work(2, 0.9) },
+    ]
+    expect(outlierNote(people)).toBe('Asha P, Devendra N and Kavya R sit meaningfully below and over budget; Ashok S is below on hit rate but within budget.')
+    expect(outlierNote([{ n: 'Uma Sankar', tw: work(2, 0.9) }])).toBe('nobody sits meaningfully below and over budget.')
   })
 })

@@ -52,8 +52,8 @@ const enteredStage = (c: Pick<Candidate, 'id' | 'at'>, moved: Record<string, Dat
 
 export const inStage = (c: Pick<Candidate, 'id' | 'at' | 'stage'>, moved: Record<string, Date>): string => {
   const days = daysSince(enteredStage(c, moved))
-  if (moved[c.id] || c.stage === 'Applied') return days ? `${days}d in ${c.stage}` : `In ${c.stage} since today`
-  return days ? `Applied ${days}d ago` : 'Applied today'
+  if (!days) return `In ${c.stage} since today`
+  return moved[c.id] || c.stage === 'Applied' ? `${days}d in ${c.stage}` : `Applied ${days}d ago`
 }
 
 export const oldestFirst = <T extends Pick<Candidate, 'id' | 'at'>>(list: readonly T[], moved: Record<string, Date>): T[] =>

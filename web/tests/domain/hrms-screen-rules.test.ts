@@ -104,7 +104,7 @@ describe('days in stage on the hiring board', () => {
     expect(inStage(c, {})).toBe('Applied 14d ago')
     expect(inStage(c, { C1: new Date(2026, 6, 31) })).toBe('3d in Offer')
     expect(inStage({ ...c, stage: 'Applied' }, {})).toBe('14d in Applied')
-    expect(inStage({ ...c, at: new Date(2026, 7, 3) }, {})).toBe('Applied today')
+    expect(inStage({ ...c, at: new Date(2026, 7, 3) }, {})).toBe('In Offer since today')
     expect(inStage(c, { C1: new Date(2026, 7, 3, 9) })).toBe('In Offer since today')
   })
 

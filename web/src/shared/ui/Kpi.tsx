@@ -41,7 +41,7 @@ export type KpiIcon = keyof typeof ICONS
 
 const drawn = (icon: string) => (icon in ICONS ? <Glyph>{ICONS[icon as KpiIcon]}</Glyph> : icon)
 
-const ODD = '[&>*:last-child]:col-span-2'
+const ODD = 'tf-kpis--odd [&>*:last-child]:col-span-2'
 
 const GRID = [
   'grid-cols-1',
@@ -56,7 +56,7 @@ const GRID = [
 export function Kpis({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   const n = Children.toArray(children).length
   return (
-    <div className="@container">
+    <div className="@container/kpis">
       <div className={`grid gap-3 ${GRID[n] ?? 'grid-cols-2 @3xl:grid-cols-4'}`} style={style}>
         {children}
       </div>
@@ -96,12 +96,8 @@ export function Kpi({
         {icon ? <span className="tf-metric__icon">{drawn(icon)}</span> : null}
       </span>
       <span
-        className={cx('tf-metric__value', valueTone && toneText[valueTone])}
-        style={
-          valueSize
-            ? { fontSize: `min(${typeof valueSize === 'number' ? `${valueSize}px` : valueSize}, 13cqi)` }
-            : undefined
-        }
+        className={cx('tf-metric__value', valueSize !== undefined && 'tf-metric__value--fit', valueTone && toneText[valueTone])}
+        style={valueSize === undefined ? undefined : ({ '--kpi-v': typeof valueSize === 'number' ? `${valueSize}px` : valueSize } as CSSProperties)}
       >
         {value}
       </span>
