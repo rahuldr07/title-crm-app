@@ -1,5 +1,6 @@
 import { LEAVE, LEAVEPOLICY, LEAVETYPES } from '@/data/hrms'
-import { createStore, useStoreSlice } from '@/shared/lib/store'
+import { useStoreSlice } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { now } from '@/shared/lib/clock'
 import { OWN_REQUEST, decidesOwn, refusal, type Actor } from '@/domain/auth/permissions'
 import type { Leave, LeavePolicy, LeaveType, Person } from '@/data/types'
@@ -10,7 +11,7 @@ interface LeaveBook {
   types: LeaveType[]
 }
 
-const store = createStore<LeaveBook>({ requests: LEAVE, policy: LEAVEPOLICY, types: LEAVETYPES })
+const store = persistedStore<LeaveBook>('leave', { requests: LEAVE, policy: LEAVEPOLICY, types: LEAVETYPES })
 
 const COMP_OFF_IN_HAND = 2
 
@@ -26,7 +27,7 @@ export const useLeavePolicy = (): LeavePolicy => useStoreSlice(store, (s) => s.p
 export const currentLeaveTypes = (): LeaveType[] => store.get().types
 export const useLeaveTypes = (): LeaveType[] => useStoreSlice(store, (s) => s.types)
 
-const LEAVE_DECIDER = 'assign'
+const LEAVE_DECIDER = 'leave.approve'
 const LEAVE_POLICY_EDITOR = 'people'
 
 export type LeaveRequest = Omit<Leave, 'id' | 'st' | 'by' | 'at'>

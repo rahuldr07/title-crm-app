@@ -85,7 +85,7 @@ function SeedCalendar() {
 
   const [dep, setDep] = useState('all')
   const [allUpcoming, setAllUpcoming] = useState(false)
-  const reach: Person[] = can('all')
+  const reach: Person[] = can('leave.view')
     ? staff.filter((p) => p.active !== false)
     : staff.filter(
         (p) => p.active !== false && (p.id === me.id || p.dep.some((x) => me.dep.includes(x))),
@@ -169,7 +169,7 @@ function SeedCalendar() {
         parent={{ to: '/leave', label: 'Leave' }}
         title="Leave calendar"
         sub={
-          can('all')
+          can('leave.view')
             ? `Who is off, across the company · ${taken.length} approved`
             : `Who is off in ${me.dep.map(stageName).join(' · ') || 'your department'} · ${taken.length} approved`
         }
@@ -211,7 +211,7 @@ function SeedCalendar() {
                 label="Department"
                 value={dep}
                 onChange={setDep}
-                options={[['all', can('all') ? 'Every department' : 'All my departments'] as const, ...deps.map((x) => [x, stageName(x)] as const)]}
+                options={[['all', can('leave.view') ? 'Every department' : 'All my departments'] as const, ...deps.map((x) => [x, stageName(x)] as const)]}
               />
               </div>
             ) : null}

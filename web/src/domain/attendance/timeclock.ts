@@ -1,7 +1,9 @@
 import { SWAPS } from '@/data/attendance'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { now } from '@/shared/lib/clock'
-import { currentDateFormat, parseDate, usDate } from '@/shared/lib/format'
+import { currentDateFormat, fmtDate, iso, parseDate, usDate } from '@/shared/lib/format'
+import { nextId } from '@/shared/lib/ids'
 import { OWN_REQUEST, decidesOwn, refusal, type Actor } from '@/domain/auth/permissions'
 import { personById } from '@/domain/people/roster'
 import { makeLateLog, makeRegularisations } from './attendance'
@@ -16,19 +18,20 @@ interface Ledger {
   late: LateMark[]
 }
 
-const store = createStore<Ledger>({
+const store = persistedStore<Ledger>('timeclock', {
   marks: {},
   punches: [],
   corrections: makeRegularisations(),
   swaps: SWAPS,
   late: makeLateLog(),
-})
+}, { from: SWAPS })
 
 export const useLedger = (): Ledger => useStore(store)
+export const currentLedger = (): Ledger => store.get()
 
 export type Decider = Pick<Person, 'id' | 'n' | 'r'>
 
-const ATTENDANCE_DECIDER = 'all'
+const ATTENDANCE_DECIDER = 'attendance.approve'
 
 const OWN_ONLY = 'The time clock records your own day, not somebody else’s.'
 
@@ -100,7 +103,12 @@ export function decideCorrection(decider: Decider, id: string, st: 'approved' | 
   if (decidesOwn([r.who], decider.id)) return OWN_REQUEST
   const refused = deciderRefusal(decider, 'Deciding an attendance correction')
   if (refused) return refused
-  store.update((l) => ({ ...l, corrections: l.corrections.map((x) => (x.id === id ? { ...x, st } : x)) }))
+  const sameDay = (x: LateMark) => st === 'approved' && x.who === r.who && iso(x.d) === iso(r.d)
+  store.update((l) => ({
+    ...l,
+    corrections: l.corrections.map((x) => (x.id === id ? { ...x, st } : x)),
+    late: l.late.map((x) => (sameDay(x) ? { ...x, waived: true, why: `Corrected: ${r.ask}` } : x)),
+  }))
   return null
 }
 
@@ -129,5 +137,26 @@ export function setWaived(actor: Actor, id: string, waived: boolean): string | n
   const refused = refusal(actor, ATTENDANCE_DECIDER, 'Waiving a late mark')
   if (refused) return refused
   store.update((l) => ({ ...l, late: l.late.map((x) => (x.id === id ? { ...x, waived } : x)) }))
+  return null
+}
+
+const recorded = (l: Ledger, who: string, day: Date): string => {
+  const late = l.late.find((x) => x.who === who && iso(x.d) === iso(day))
+  if (late) return `Checked in at ${ist(late.at)}`
+  const p = l.punches.find((x) => x.who === who && x.kind === 'in' && x.d === usDate(day))
+  return p ? `Checked in at ${ist(p.t)}` : 'No check-in recorded'
+}
+
+export function requestCorrection(actor: Actor, personId: string, date: string, ask: string): string | null {
+  if (actor.id !== personId) return 'A correction is asked for by the person whose day it is.'
+  const day = parseDate(date)
+  if (Number.isNaN(day.getTime())) return `Write the day as ${currentDateFormat()}.`
+  if (iso(day) > iso(now())) return 'That day has not happened yet.'
+  if (!ask.trim()) return 'Say what really happened that day.'
+  const l = store.get()
+  if (l.corrections.some((c) => c.who === personId && c.st === 'pending' && iso(c.d) === iso(day)))
+    return `You already asked to correct ${fmtDate(day)}. Wait for that decision.`
+  const c: Regularisation = { id: nextId('R', l.corrections.map((x) => x.id)), who: personId, d: day, was: recorded(l, personId, day), ask: ask.trim(), st: 'pending' }
+  store.update((x) => ({ ...x, corrections: [c, ...x.corrections] }))
   return null
 }

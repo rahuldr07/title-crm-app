@@ -190,7 +190,7 @@ function Attendance() {
 export default function AttendanceRoute() {
   const book = useAttendanceBook()
   const { can } = useSession()
-  if (!book.server && !can('all')) return <MyAttendance />
+  if (!book.server && !can('attendance.view')) return <MyAttendance />
   return (
     <RequireCap cap="all">
       <ServerScreen title="Attendance and time" needs={['attendance.punch']} connected={book.server} server={<ServerAttendance />} seed={<Attendance />} />

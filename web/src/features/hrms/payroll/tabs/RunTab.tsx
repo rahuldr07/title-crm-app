@@ -15,6 +15,7 @@ import { bankProblem } from '@/shared/lib/forms'
 import type { Person } from '@/data/types'
 import { Note } from '@/shared/ui/Layout'
 import { Banner } from '@/shared/ui/Banner'
+import { ClaimsQueue } from '@/features/hrms/payroll/ClaimsQueue'
 
 export function RunTab({
   month,
@@ -111,6 +112,8 @@ export function RunTab({
           onClick={() => setTab('Register')}
         />
       </Kpis>
+
+      <ClaimsQueue month={month} />
 
       {checks ? (
         <>

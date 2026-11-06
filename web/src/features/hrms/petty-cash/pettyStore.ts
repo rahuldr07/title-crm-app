@@ -1,8 +1,10 @@
 import { nextId } from '@/shared/lib/ids'
 import { COUNTS, PETTY, PETTYCFG } from '@/data/hrms'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import type { PettyConfig, PettyCount, PettyEntry } from '@/data/types'
 import { refusal, type Actor } from '@/domain/auth/permissions'
+import { whoName } from '@/domain/people/roster'
 
 const PETTY_CAPABILITY = 'pricing'
 
@@ -14,7 +16,7 @@ interface Box {
   cfg: PettyConfig
 }
 
-const store = createStore<Box>({ entries: PETTY, counts: COUNTS, cfg: PETTYCFG })
+const store = persistedStore<Box>('petty', { entries: PETTY, counts: COUNTS, cfg: PETTYCFG })
 
 export const useBox = (): Box => useStore(store)
 
@@ -26,8 +28,13 @@ export function recordEntry(actor: Actor, e: Omit<PettyEntry, 'id'>): PettyEntry
   return entry
 }
 
+export function countRefusal(actor: Actor): string | null {
+  const holder = store.get().cfg.custodian
+  return whoName(actor.id) === holder ? `${holder} holds the box, so someone else has to count it. A count by the custodian is not a check.` : null
+}
+
 export function recordCount(actor: Actor, c: Omit<PettyCount, 'id'>): string | null {
-  const refused = pettyRefusal(actor)
+  const refused = pettyRefusal(actor) ?? countRefusal(actor)
   if (refused) return refused
   store.update((box) => ({
     ...box,

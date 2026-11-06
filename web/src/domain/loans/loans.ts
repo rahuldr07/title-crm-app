@@ -118,21 +118,22 @@ export interface ScheduleRow {
   paidOn?: Date
 }
 
+export const MANUAL = 'manual'
+
 export function scheduleFor(loan: LoanRecord, payments: LoanPayment[]): ScheduleRow[] {
   if (!loan.takenOn || loan.emi <= 0) return []
-  const mine = payments.filter((p) => p.loanId === loan.id).sort((a, b) => a.at.getTime() - b.at.getTime())
-  const count = Math.max(1, Math.ceil(loan.amt / loan.emi))
-  const rows: ScheduleRow[] = []
-  for (let i = 0; i < count; i++) {
-    const amount = i === count - 1 ? loan.amt - loan.emi * (count - 1) : loan.emi
-    const paidRow = mine[i]
-    const on = addMonths(loan.takenOn, i + 1)
-    const due = monthLabel(on)
-    rows.push(
-      paidRow
-        ? { seq: i + 1, on, due, amount, status: 'paid', paidOn: paidRow.at }
-        : { seq: i + 1, on, due, amount, status: i === mine.length ? 'due' : 'upcoming' },
-    )
+  const mine = payments.filter((p) => p.loanId === loan.id)
+  const payroll = mine.filter((p) => p.mn !== MANUAL).sort((a, b) => a.at.getTime() - b.at.getTime())
+  const slot = (i: number) => {
+    const on = addMonths(loan.takenOn ?? now(), i + 1)
+    return { seq: i + 1, on, due: monthLabel(on) }
+  }
+  const rows: ScheduleRow[] = payroll.map((p, i) => ({ ...slot(i), amount: p.amt, status: 'paid', paidOn: p.at }))
+  let left = Math.max(0, loan.amt - mine.reduce((a, p) => a + p.amt, 0))
+  for (let i = payroll.length; left > 0; i++) {
+    const amount = Math.min(loan.emi, left)
+    rows.push({ ...slot(i), amount, status: i === payroll.length ? 'due' : 'upcoming' })
+    left -= amount
   }
   return rows
 }

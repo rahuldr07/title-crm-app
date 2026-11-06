@@ -1,7 +1,8 @@
 import { nextId } from '@/shared/lib/ids'
 import { LOANEVENTS, LOANPAYMENTS, LOANS } from '@/data/loans'
-import { createStore, useStore } from '@/shared/lib/store'
-import { isRepaid, loanDeductionsFor, statusAfter, type LoanAction, type Decision } from './loans'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
+import { MANUAL, isRepaid, loanDeductionsFor, statusAfter, type LoanAction, type Decision } from './loans'
 import { now } from '@/shared/lib/clock'
 import type { LoanEvent, LoanKind, LoanPayment, LoanRecord } from '@/data/types'
 import { refusal, type Actor } from '@/domain/auth/permissions'
@@ -15,7 +16,7 @@ interface Book {
   events: LoanEvent[]
 }
 
-const store = createStore<Book>({ loans: LOANS, payments: LOANPAYMENTS, events: LOANEVENTS })
+const store = persistedStore<Book>('loans', { loans: LOANS, payments: LOANPAYMENTS, events: LOANEVENTS })
 
 export const useLoans = (): Book => useStore(store)
 
@@ -152,7 +153,6 @@ export function recoverForRun(actor: Actor, mn: string, personIds: string[]): st
   return null
 }
 
-export const MANUAL = 'manual'
 
 export function recordRepayment(actor: Actor, id: string, amt: number): string | null {
   const refused = refusal(actor, LOAN_DECIDER, 'Recording a loan repayment')

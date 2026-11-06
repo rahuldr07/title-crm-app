@@ -56,7 +56,7 @@ function LeaveScreen() {
   const policy = useLeavePolicy()
   const { tab: tabParam, pill, apply: applyParam } = useSearch({ from: '/leave' })
   const sub: View = can('people') && tabParam === 'Policy' ? 'Policy' : 'Requests'
-  const mine = !can('all')
+  const mine = !can('leave.view')
   const fallback = mine ? 'all' : 'pending'
   const filter = FILTERS.some(([k]) => k === pill) ? (pill ?? fallback) : fallback
   const go = (view: View, f: string) =>
@@ -76,7 +76,7 @@ function LeaveScreen() {
   const [fault, refuse] = useRefusal()
   const attendance = useAttendanceBook()
 
-  const mayApprove = can('assign') ? pendingAll.filter((l) => !l.clash && !decidesOwn([l.who], me.id)) : []
+  const mayApprove = can('leave.approve') ? pendingAll.filter((l) => !l.clash && !decidesOwn([l.who], me.id)) : []
   const approveAll = () =>
     ask({
       intent: 'check',
@@ -124,7 +124,7 @@ function LeaveScreen() {
             been counted, and possibly a payslip that has already gone out.
           </Note>
           <Note>
-            {can('all') || attendance.server
+            {can('attendance.view') || attendance.server
               ? 'Raise it as an attendance correction instead, so the change is recorded rather than silently applied.'
               : `Ask ${manager?.n ?? 'your manager'} to correct the day on Attendance, so the change is recorded rather than silently applied.`}
           </Note>
@@ -135,7 +135,7 @@ function LeaveScreen() {
           <Btn variant="outline" onClick={closeModal}>
             Close
           </Btn>
-          {can('all') ? (
+          {can('attendance.view') ? (
             <Btn
               onClick={() => {
                 closeModal()
@@ -259,7 +259,7 @@ function LeaveScreen() {
             staff,
             types,
             meId: me.id,
-            canAssign: can('assign'),
+            canAssign: can('leave.approve'),
             stageName,
             onDecide: decide,
             onCancel: cancel,
@@ -293,7 +293,7 @@ function LeaveScreen() {
               ? manager
                 ? `Your requests and balances · approved by ${manager.n}`
                 : 'Your requests and balances'
-              : `${pendingAll.length} waiting${waitingOnMe.length ? ` · ${waitingOnMe.length} from people who report to you` : ''}${can('assign') ? ' · you can decide every one' : ''}`
+              : `${pendingAll.length} waiting${waitingOnMe.length ? ` · ${waitingOnMe.length} from people who report to you` : ''}${can('leave.approve') ? ' · you can decide every one' : ''}`
         }
         actions={
           <>

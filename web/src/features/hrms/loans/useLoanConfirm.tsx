@@ -7,10 +7,13 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { LNKIND } from '@/data/loans'
 import { inr } from '@/domain/company/money'
 import { outstanding, statusAfter, type LoanAction } from '@/domain/loans/loans'
+import { now } from '@/shared/lib/clock'
 import { whoName } from '@/domain/people/roster'
 import { approveLoans, decideLoan } from '@/domain/loans/loanStore'
 import type { LoanRecord } from '@/data/types'
-import { labelOf } from '@/shared/lib/format'
+import { labelOf, monthLabel } from '@/shared/lib/format'
+
+const firstMonth = (): string => monthLabel(new Date(now().getFullYear(), now().getMonth() + 1, 1))
 
 const VERB: Record<LoanAction, string> = {
   approve: 'Approve',
@@ -32,7 +35,7 @@ export function useLoanConfirm() {
     ask({
       intent: action === 'reject' ? 'loss' : 'check',
       title: `${VERB[action]} ${who}’s ${labelOf(LNKIND, loan.kind)[0].toLowerCase()}?`,
-      body: `${action === 'approve' ? 'Becomes active and starts recovering from the next payroll run.' : ''}${action === 'reject' ? 'The request is closed with no amount disbursed.' : ''}${action === 'pause' ? 'Stops recovering until resumed. The balance owed does not change.' : ''}${action === 'resume' ? 'Recovery starts again from the next payroll run.' : ''}`,
+      body: `${action === 'approve' ? `Becomes active today. The first instalment comes off the ${firstMonth()} payslip.` : ''}${action === 'reject' ? 'The request is closed with no amount disbursed.' : ''}${action === 'pause' ? 'Stops recovering until resumed. The balance owed does not change.' : ''}${action === 'resume' ? 'Recovery starts again from the next payroll run.' : ''}`,
       facts: [
         ['Principal', inr(loan.amt)],
         ['EMI', inr(loan.emi)],
@@ -57,7 +60,7 @@ export function useLoanConfirm() {
     ask({
       intent: 'check',
       title: `Approve all ${loans.length} requests?`,
-      body: 'Each becomes active and starts recovering from the next payroll run.',
+      body: `Each becomes active today. The first instalments come off the ${firstMonth()} payslips.`,
       facts: loans.map((l) => [whoName(l.who), `${labelOf(LNKIND, l.kind)[0]} · ${inr(l.amt)}`] as [string, string]),
       confirm: `Approve ${loans.length}`,
       cancel: 'Cancel',

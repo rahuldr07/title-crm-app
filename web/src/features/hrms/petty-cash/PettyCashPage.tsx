@@ -22,7 +22,7 @@ import {
   total,
   unvouched,
 } from './petty'
-import { recordCount, recordEntry, useBox } from './pettyStore'
+import { countRefusal, recordCount, recordEntry, useBox } from './pettyStore'
 import { EntryForm } from '@/features/hrms/petty-cash/forms/EntryForm'
 import { CountForm } from '@/features/hrms/petty-cash/forms/CountForm'
 import { PettyCounts } from './PettyCounts'
@@ -140,6 +140,8 @@ function PettyCash() {
         <>
           <Btn
             variant="outline"
+            disabled={!!countRefusal(me)}
+            why={countRefusal(me) ?? ''}
             onClick={() => {
               closeModal()
               openCount()
@@ -237,7 +239,7 @@ function PettyCash() {
               Export
             </Btn>
             {due ? null : (
-              <Btn variant="outline" onClick={openCount}>
+              <Btn variant="outline" onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
                 Count the box
               </Btn>
             )}
@@ -297,7 +299,7 @@ function PettyCash() {
           top={16}
           action={
             due ? (
-              <Btn variant="outline" onClick={openCount}>
+              <Btn variant="outline" onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
                 Count the box
               </Btn>
             ) : undefined

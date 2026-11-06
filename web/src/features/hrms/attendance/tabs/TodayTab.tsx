@@ -170,7 +170,7 @@ export function TodayTab({
         <Queue
           title="Corrections waiting on you"
           noun="Correction"
-          note="Approving a correction records their account of the day beside the punches. It does not change the month’s attendance totals, which are what the payslip is built from."
+          note="Approving a correction records their account of the day beside the punches and waives that day’s late mark. It does not change the month’s attendance totals, which are what the payslip is built from."
           asks={corrAsks}
           decide={correction}
         >

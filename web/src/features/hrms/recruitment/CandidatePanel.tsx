@@ -14,7 +14,7 @@ import { KeyValues } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
 import { fmtDate } from '@/shared/lib/format'
 import type { Candidate, CandidateOut } from '@/data/types'
-import { closeCandidate, joinCandidate, joinDraft, moveBack, moveCandidate, nextStage, prevStage, reopenCandidate, useBoard } from './hiring'
+import { closeCandidate, joinCandidate, joinDraft, joinRefusal, moveBack, moveCandidate, nextStage, prevStage, reopenCandidate, useBoard } from './hiring'
 
 const OUT_WORDS: Record<CandidateOut['k'], { verb: string; title: string; label: string; example: string; toast: string }> = {
   rejected: { verb: 'Reject', title: 'Reject', label: 'Why they are rejected', example: 'For example: no right to work', toast: 'Candidate rejected' },
@@ -83,7 +83,7 @@ export function CandidatePanel({ id, times }: { id: string; times: number }) {
         ) : c.out ? (
           <Btn onClick={() => { if (refuse(reopenCandidate(me, c.id))) toast({ title: 'Reopened', rec: c.n, text: `Back at ${c.stage}.` }) }}>Reopen at {c.stage}</Btn>
         ) : next === 'Joined' ? (
-          <Btn onClick={join}>Mark joined</Btn>
+          <Btn onClick={join} disabled={!!joinRefusal(c.id)} why={joinRefusal(c.id) ?? ''}>Mark joined</Btn>
         ) : next ? (
           <Btn onClick={() => step(() => moveCandidate(me, c.id), `To ${next}.`)}>Move to {next}</Btn>
         ) : null}

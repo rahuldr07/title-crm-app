@@ -1,16 +1,17 @@
 import { OT, type Overtime } from '@/data/hrms'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { OWN_REQUEST, decidesOwn, refusal, type Actor } from '@/domain/auth/permissions'
 import type { Person } from '@/data/types'
 import { currentDateFormat, parseDate, usDate } from '@/shared/lib/format'
 
-const store = createStore<Overtime[]>(OT.map((o) => ({ ...o })))
+const store = persistedStore<Overtime[]>('overtime', OT.map((o) => ({ ...o })))
 
 export const useOvertime = (): Overtime[] => useStore(store)
 
 export const currentOvertime = (): Overtime[] => store.get()
 
-const OVERTIME_DECIDER = 'all'
+const OVERTIME_DECIDER = 'attendance.approve'
 
 export function claimOvertime(actor: Actor, personId: string, d: string, minutes: number, why: string): string | null {
   if (actor.id !== personId) return 'Overtime is claimed by the person who worked it.'

@@ -6,6 +6,7 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { focusSection } from '@/shared/ui/focus'
 import { LoanCard } from './LoanCard'
+import { MyClaims } from './MyClaims'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { PAYMONTHS } from '@/data/hrms'
 import { useRuns } from '@/domain/payroll/payruns'
@@ -47,7 +48,7 @@ function SeedMyPayslips() {
 
   const newest = published[0]
   const latest = newest ? payslipOf(me, newest) : null
-  const year = newest ? ytd(me, newest) : null
+  const year = newest ? ytd(me, newest, published) : null
 
   return (
     <>
@@ -146,6 +147,8 @@ function SeedMyPayslips() {
           {pending.join(', ')} {pending.length === 1 ? 'is' : 'are'} not published yet. A payslip is published after payroll approves the month.
         </Note>
       ) : null}
+
+      <MyClaims />
     </>
   )
 }

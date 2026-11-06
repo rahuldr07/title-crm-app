@@ -165,7 +165,7 @@ body {
   --z-sidebar: 30;
   --z-overlay: 50;
   --z-modal: 50;
-  --z-popover: 50;
+  --z-popover: 70;
   --z-toast: 100;
   --ink: #0f2240;
   --ink-surface: linear-gradient(180deg, #183258 0%, #11264a 100%);

@@ -6,7 +6,7 @@ import type { DataRow } from '@/shared/ui/DataTable'
 import { LVSTATUS } from '@/data/hrms'
 import { leaveSpan, managerOf } from '@/domain/leave/leave'
 import { decidesOwn } from '@/domain/auth/permissions'
-import { labelOf, r2 } from '@/shared/lib/format'
+import { labelOf, midnight, r2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import type { Leave, LeaveType, Person } from '@/data/types'
 import { Inline } from '@/shared/ui/Layout'
@@ -55,6 +55,13 @@ function Withdraw({ l, x }: { l: Leave; x: LeaveRowContext }) {
 function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
   const status = labelOf(LVSTATUS, l.st)
   const withdrawable = l.who === x.meId && (l.st === 'pending' || (l.st === 'approved' && l.from > now()))
+  const started = l.who === x.meId && l.st === 'approved' && l.from <= now() && l.to >= midnight(now())
+  if (started)
+    return (
+      <Btn variant="outline" disabled why="It has started. Back early? Raise an attendance correction for the days you worked (My attendance › Correct a day).">
+        Withdraw
+      </Btn>
+    )
   if (x.mine) return withdrawable ? <Withdraw l={l} x={x} /> : l.by ? <div className="text-13">Decided by {l.by}</div> : null
   if (l.st === 'pending' && x.canAssign && !decidesOwn([l.who], x.meId)) {
     const approver = managerOf(findPerson(x.staff, l.who))

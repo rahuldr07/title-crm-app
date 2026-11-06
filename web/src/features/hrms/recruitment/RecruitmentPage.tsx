@@ -15,7 +15,8 @@ import { useGo } from '@/shared/hooks/useGo'
 import { HIRESTAGES } from '@/data/hrms'
 import { fmtDate } from '@/shared/lib/format'
 import { OpeningForm } from '@/features/hrms/recruitment/forms/OpeningForm'
-import { addOpening, moveBack, moveCandidate, prevStage, stageMoveRefusal, useBoard } from './hiring'
+import { CandidateForm } from '@/features/hrms/recruitment/forms/CandidateForm'
+import { addCandidate, addOpening, freeSeats, moveBack, moveCandidate, prevStage, stageMoveRefusal, useBoard } from './hiring'
 import { CandidatePanel, outcomeOf } from './CandidatePanel'
 import { Chip } from '@/shared/ui/Chip'
 import type { Candidate, Opening } from '@/data/types'
@@ -47,7 +48,7 @@ function Recruitment() {
   const forRole = candidates.filter((c) => active === 'all' || c.job === active)
   const shown = forRole.filter((c) => !c.staff && !c.out)
   const closed = forRole.filter((c) => c.staff || c.out)
-  const seats = openings.reduce((a, o) => a + o.n, 0)
+  const seats = openings.reduce((a, o) => a + freeSeats(o, candidates), 0)
 
   const [tab, setTabView] = useState<View>('Pipeline')
   const timesOf = dupesOf(candidates)
@@ -96,6 +97,26 @@ function Recruitment() {
       ),
     })
 
+  const apply = () =>
+    openModal({
+      title: 'Add a candidate',
+      body: (
+        <CandidateForm
+          openings={openings}
+          job={active}
+          onCancel={closeModal}
+          onSubmit={(draft) => {
+            const { refused } = addCandidate(me, draft)
+            if (refused) return refused
+            closeModal()
+            setTabView('Pipeline')
+            toast({ title: 'Candidate added', rec: draft.n.trim(), text: 'At Applied.' })
+            return null
+          }}
+        />
+      ),
+    })
+
   return (
     <>
       <PageHead
@@ -103,7 +124,12 @@ function Recruitment() {
         sub={`${seats} position${seats === 1 ? '' : 's'} open across ${openings.length} role${
           openings.length === 1 ? '' : 's'
         } · ${shown.length} ${shown.length === 1 ? 'person' : 'people'} in the pipeline`}
-        actions={<Btn onClick={raise}>＋ New opening</Btn>}
+        actions={
+          <>
+            <Btn variant="outline" onClick={raise}>＋ New opening</Btn>
+            <Btn onClick={apply} disabled={!openings.length} why="Raise an opening first; a candidate applies to one.">＋ Candidate</Btn>
+          </>
+        }
       />
 
       <Tabs tabs={[['Pipeline', shown.length || null], ['Joined and out', closed.length || null], ['Open positions', openings.length || null]]} value={tab} onChange={setTabView}>
@@ -177,7 +203,7 @@ function Recruitment() {
                 setJob(o.id)
                 setTabView('Pipeline')
               }}
-              icon={<span className="font-bold text-primary text-13 whitespace-nowrap">{o.n} seat{o.n === 1 ? '' : 's'}</span>}
+              icon={<span className="font-bold text-primary text-13 whitespace-nowrap">{o.n - freeSeats(o, candidates)} of {o.n} filled</span>}
               title={o.title}
               detail={
                 <>

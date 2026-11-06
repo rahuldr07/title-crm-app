@@ -1,5 +1,6 @@
 import { CANDIDATES, HIRESTAGES, OPENINGS } from '@/data/hrms'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import type { Candidate, CandidateOut, HireStage, Opening, Person } from '@/data/types'
 import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
 import { saveStaff, whoName } from '@/domain/people/roster'
@@ -16,7 +17,7 @@ interface Board {
   openings: Opening[]
 }
 
-const store = createStore<Board>({ candidates: CANDIDATES, openings: OPENINGS })
+const store = persistedStore<Board>('hiring', { candidates: CANDIDATES, openings: OPENINGS })
 
 export const useBoard = (): Board => useStore(store)
 export const currentBoard = (): Board => store.get()
@@ -98,14 +99,26 @@ export function reopenCandidate(actor: Actor, id: string): string | null {
   return null
 }
 
+export const freeSeats = (o: Opening, candidates: readonly Candidate[]): number =>
+  Math.max(0, o.n - candidates.filter((c) => c.job === o.id && c.staff).length)
+
+const seatProblem = (c: Candidate): string | null => {
+  const board = currentBoard()
+  const o = board.openings.find((x) => x.id === c.job)
+  if (!o || freeSeats(o, board.candidates) > 0) return null
+  return `${o.title} has ${o.n} seat${o.n === 1 ? '' : 's'} and ${o.n === 1 ? 'it is' : 'all are'} filled. Raise a new opening for another seat before ${c.n} can join.`
+}
+
 const joinProblem = (c: Candidate | undefined): string | null =>
   !c
     ? GONE
     : outProblem(c) ?? (c.staff
       ? `${c.n} already joined as ${whoName(c.staff)}.`
       : c.stage === 'Verification'
-        ? null
+        ? seatProblem(c)
         : `Only a candidate past Verification can join — ${c.n} is at ${c.stage}.`)
+
+export const joinRefusal = (id: string): string | null => joinProblem(currentBoard().candidates.find((c) => c.id === id))
 
 export function joinCandidate(actor: Actor, id: string, person: Person): Saved {
   const refused = hiringRefusal(actor) ?? joinProblem(currentBoard().candidates.find((c) => c.id === id))
@@ -143,5 +156,26 @@ export function addOpening(actor: Actor, draft: OpeningDraft): Saved {
   const id = nextId('J', store.get().openings.map((o) => o.id))
   const opening: Opening = { ...draft, id, title: draft.title.trim(), why: draft.why.trim(), open: now() }
   store.update((board) => ({ ...board, openings: [opening, ...board.openings] }))
+  return { id, refused: null }
+}
+
+export type CandidateDraft = Pick<Candidate, 'job' | 'n' | 'exp' | 'src' | 'note'>
+
+export function candidateProblems(d: CandidateDraft, openings: readonly Opening[]): { field: 'n' | 'job' | 'exp' | 'src'; message: string }[] {
+  const found = [
+    ['n', d.n.trim() ? null : 'Their name, as on their CV.'],
+    ['job', openings.some((o) => o.id === d.job) ? null : 'Choose the opening they applied for.'],
+    ['exp', Number.isFinite(d.exp) && d.exp >= 0 && d.exp <= 50 ? null : 'Years of experience, from 0 to 50.'],
+    ['src', d.src.trim() ? null : 'Where they came from, such as Naukri or a referral.'],
+  ] as const
+  return found.flatMap(([field, message]) => (message ? [{ field, message }] : []))
+}
+
+export function addCandidate(actor: Actor, draft: CandidateDraft): Saved {
+  const refused = hiringRefusal(actor) ?? candidateProblems(draft, store.get().openings)[0]?.message
+  if (refused) return { id: null, refused }
+  const id = nextId('C', store.get().candidates.map((c) => c.id))
+  const c: Candidate = { ...draft, id, n: draft.n.trim(), src: draft.src.trim(), note: draft.note.trim(), stage: 'Applied', at: now() }
+  store.update((board) => ({ ...board, candidates: [c, ...board.candidates] }))
   return { id, refused: null }
 }

@@ -4,6 +4,8 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { AVAIL } from '@/data/people'
+import { availOn } from '@/domain/leave/leave'
+import { now } from '@/shared/lib/clock'
 import type { Person } from '@/data/types'
 import type { standing } from '@/domain/quality/quality'
 import { labelOf } from '@/shared/lib/format'
@@ -39,7 +41,7 @@ export function PersonHead({
               {dis ? (
                 <Chip kind="n">Disabled</Chip>
               ) : (
-                <Chip kind={labelOf(AVAIL, person.avail)[1]}>{labelOf(AVAIL, person.avail)[0]}</Chip>
+                <Chip kind={labelOf(AVAIL, availOn(person, now()))[1]}>{labelOf(AVAIL, availOn(person, now()))[0]}</Chip>
               )}
               {sd ? <Chip kind={sd[1]}>{sd[0]}</Chip> : null}
               {isMe ? <Chip kind="b">You</Chip> : null}

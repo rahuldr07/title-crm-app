@@ -1,5 +1,7 @@
 import type { Person } from '@/data/types'
 import { targetState } from '@/domain/orders/dayLoad'
+import { availOn } from '@/domain/leave/leave'
+import { now } from '@/shared/lib/clock'
 import type { EditedOrder } from '@/domain/orders/orders'
 import type { WireCapacityRow, WireStageCode } from '@/domain/assignment/assignment.api'
 import { suggestionsFor } from '@/domain/assignment/suggestions'
@@ -18,7 +20,8 @@ export function personOptions(
     .filter((p) => p.dep.includes(stage) && (p.active !== false || p.id === value))
     .map((p) => {
       const { done, target, atTarget } = targetState(p, orders)
-      const away = p.avail === 'ok' ? undefined : AWAY[p.avail]
+      const avail = availOn(p, now())
+      const away = avail === 'ok' ? undefined : AWAY[avail]
       const desc = [away, note?.(p), atTarget ? 'At target. Picking them asks you to confirm.' : undefined].filter(Boolean).join('. ')
       return { v: p.id, label: p.n, avatar: p.n, meta: `${done}/${target}`, load: { done, target, over: atTarget }, ...(desc ? { desc } : {}) }
     })

@@ -177,7 +177,7 @@ function Loans() {
             <Card padded>
               <b className="text-base">No loans or advances</b>
               <Note top={6}>
-                Ask for a salary advance or a staff loan with New request. An admin who can see pay decides it, and the instalments come off your payslip from the next run.
+                Ask for a salary advance or a staff loan with New request. An admin who can see pay decides it, and the instalments come off your payslips from the month after it is approved.
               </Note>
             </Card>
           ) : null}

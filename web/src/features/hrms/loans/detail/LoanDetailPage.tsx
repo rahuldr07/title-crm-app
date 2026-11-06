@@ -15,7 +15,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { LNKIND, LNSTATUS } from '@/data/loans'
 import { whoName, useStaff, findPerson } from '@/domain/people/roster'
 import { inr } from '@/domain/company/money'
-import { fmtDate, fmtDT, labelOf } from '@/shared/lib/format'
+import { fmtDate, fmtDT, labelOf, toIst } from '@/shared/lib/format'
 import { Zone } from '@/shared/ui/Zone'
 import { Fault } from '@/shared/ui/Fault'
 import { eventLabel } from '@/domain/loans/loans.map'
@@ -25,13 +25,13 @@ const at = (d: Date) =>
     fmtDate(d)
   ) : (
     <>
-      {fmtDT(d)} <Zone z="IST" />
+      {fmtDT(toIst(d))} <Zone z="IST" />
     </>
   )
 import { useGo } from '@/shared/hooks/useGo'
-import { activityFor, loanProgress, outstanding, scheduleFor } from '@/domain/loans/loans'
+import { MANUAL, activityFor, loanProgress, outstanding, scheduleFor } from '@/domain/loans/loans'
 import { useLoanConfirm } from '@/features/hrms/loans/useLoanConfirm'
-import { MANUAL, recordRepayment, useLoans } from '@/domain/loans/loanStore'
+import { recordRepayment, useLoans } from '@/domain/loans/loanStore'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { Refusal } from '@/shared/lib/refusal'

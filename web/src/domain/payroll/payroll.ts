@@ -1,5 +1,6 @@
 import { currentStaff, findPerson } from '@/domain/people/roster'
-import { ARREARS, ATT, CLAIMS, PAYMONTHS, type Overtime } from '@/data/hrms'
+import { ARREARS, ATT, PAYMONTHS, type Overtime } from '@/data/hrms'
+import { paidClaims } from './claims'
 import { currentLoanPayments, currentLoans } from '@/domain/loans/loanStore'
 import { loanDeductionsFor, type LoanDeduction } from '@/domain/loans/loans'
 import { currentPayCfg } from '@/domain/company/company'
@@ -50,8 +51,7 @@ function payableDays(p: Person, mn: string, working: number): number {
   return Math.max(0, Math.round((working * (days - d + 1)) / days))
 }
 
-const claimsFor = (id: string, mn: string) =>
-  CLAIMS.filter((c) => c.who === id && c.mn === mn && c.st !== 'rejected' && c.st !== 'pending')
+const claimsFor = (id: string, mn: string) => paidClaims(id, mn)
 
 const arrearsFor = (id: string, mn: string) => ARREARS.filter((a) => a.who === id && a.mn === mn)
 
@@ -186,9 +186,9 @@ export function payslipOf(person: Person, mn: string): Payslip {
   }
 }
 
-export function ytd(p: Person, mn: string) {
+export function ytd(p: Person, mn: string, only?: readonly string[]) {
   const fy = fyOfMonth(mn)
-  const upto = PAYMONTHS.slice(0, PAYMONTHS.indexOf(mn) + 1).filter((m) => fyOfMonth(m) === fy)
+  const upto = PAYMONTHS.slice(0, PAYMONTHS.indexOf(mn) + 1).filter((m) => fyOfMonth(m) === fy && (!only || only.includes(m)))
   return upto.reduce(
     (acc, m) => {
       const s = payslipOf(p, m)

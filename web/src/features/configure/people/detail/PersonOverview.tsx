@@ -18,6 +18,7 @@ import { PersonStatutory } from './PersonStatutory'
 import { PersonPay } from './PersonPay'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { PersonLevelCard } from './PersonLevelCard'
+import { PersonOnboarding } from './PersonOnboarding'
 import { CONTACT_WITHHELD, capacityNote, contactRows, emergencyView, ownStanding } from './personDetail'
 import { availOn } from '@/domain/leave/leave'
 import { now } from '@/shared/lib/clock'
@@ -112,6 +113,8 @@ export function PersonOverview({
           onClick={() => onTab('Quality')}
         />
       </Kpis>
+
+      {maySeePersonal ? <PersonOnboarding person={person} isMe={isMe} onEdit={onEdit} /> : null}
 
       {loading && !withheld && person.dep.length ? (
         <Card padded top={16}>
