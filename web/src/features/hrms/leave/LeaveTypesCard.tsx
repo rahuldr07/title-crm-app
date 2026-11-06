@@ -1,8 +1,7 @@
-import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { Card, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { List, ListItem } from '@/shared/ui/List'
 import { useLeaveTypes } from '@/domain/leave/leaveStore'
-import { Note } from '@/shared/ui/Layout'
 
 export function LeaveTypesCard() {
   const types = useLeaveTypes()
@@ -23,12 +22,6 @@ export function LeaveTypesCard() {
           />
         ))}
       </List>
-      <CardBody>
-        <Note>
-          Anything taken beyond the balance becomes unpaid leave, and shows on the payslip as a
-          deduction rather than disappearing.
-        </Note>
-      </CardBody>
     </Card>
   )
 }

@@ -3,17 +3,20 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
-import { ATT, PAYMONTHS } from '@/data/hrms'
+import { useLeave } from '@/domain/leave/leaveStore'
+import { runIn, useRuns } from '@/domain/payroll/payruns'
+import { PAYMONTHS } from '@/data/hrms'
 import { whoName } from '@/domain/people/roster'
 import type { Person } from '@/data/types'
 import { DataTable } from '@/shared/ui/DataTable'
-import { monthRows, punchRows } from '@/features/hrms/attendance/attendance'
+import { monthNote, monthRows, punchRows } from '@/features/hrms/attendance/attendance'
 import { fmtUsDate } from '@/shared/lib/format'
 import { Zone } from '@/shared/ui/Zone'
 import { Meter } from '@/shared/ui/Bar'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Pill } from '@/shared/ui/Button'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { Conversations } from './Conversations'
 
 export function MonthTab({
   list,
@@ -27,19 +30,18 @@ export function MonthTab({
   openPerson: (id: string) => void
 }) {
   const clock = useTimeclock()
+  const leave = useLeave()
+  const runs = useRuns()
   const stageName = useStageName()
 
-  const A = ATT[month] ?? {}
-  const tot = list.reduce(
-    (a, p) => {
-      const x = A[p.id] ?? { present: 0, lop: 0, paidLeave: 0, working: 0 }
-      return {
-        present: a.present + x.present,
-        lop: a.lop + x.lop,
-        leave: a.leave + x.paidLeave,
-        working: a.working + x.working,
-      }
-    },
+  const rows = monthRows(list, month)
+  const tot = rows.reduce(
+    (a, { x }) => ({
+      present: a.present + x.present,
+      lop: a.lop + x.lop,
+      leave: a.leave + x.paidLeave,
+      working: a.working + x.working,
+    }),
     { present: 0, lop: 0, leave: 0, working: 0 },
   )
 
@@ -63,7 +65,7 @@ export function MonthTab({
           tone={tot.lop ? 'warn' : undefined}
           detail="these become payslip deductions"
         />
-        <Kpi title="People with unpaid days" value={list.filter((p) => (A[p.id]?.lop ?? 0) > 0).length} detail={`of ${list.length} on the team`} />
+        <Kpi title="People with unpaid days" value={rows.filter(({ x }) => x.lop > 0).length} detail={`of ${list.length} on the team`} />
       </Kpis>
 
       <SectionHead>Person by person</SectionHead>
@@ -78,7 +80,7 @@ export function MonthTab({
           { l: 'Unpaid', w: 100, f: 0 },
           { l: 'Of the working days' },
         ]}
-        rows={monthRows(list, A).map(({ p, x, pct }) => ({
+        rows={rows.map(({ p, x, pct }) => ({
           id: p.id,
           onClick: () => openPerson(p.id),
           c: [
@@ -106,9 +108,9 @@ export function MonthTab({
         }))}
         emptyText="Nobody is on the team in this view, so there is no attendance to show. Add people under Company › Staff, or pick another month."
       />
-      <Note top={10}>
-        The payroll run reads these same figures. An approved correction sits beside the punches and does not change totals.
-      </Note>
+      <Note top={10}>{monthNote(month, runIn(runs, month).state)}</Note>
+
+      <Conversations list={list} leave={leave} openPerson={openPerson} />
 
       {clock.punches.length ? (
         <>

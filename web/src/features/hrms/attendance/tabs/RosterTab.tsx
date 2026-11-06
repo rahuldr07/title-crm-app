@@ -11,8 +11,8 @@ import { HOLIDAYS } from '@/data/people'
 import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { fmtDate, iso, usDate } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
-import { onLeaveOn } from '@/domain/leave/leave'
 import { Zone } from '@/shared/ui/Zone'
+import { rosterDay, weekFrom } from '@/features/hrms/attendance/roster'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -24,13 +24,9 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
   const deps = [...new Set(list.flatMap((p) => p.dep.slice(0, 1)))]
   const shown = dep === 'all' ? list : list.filter((p) => p.dep[0] === dep)
 
-  const days = [...Array(7)].map(
-    (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + week * 7 + i),
-  )
+  const days = weekFrom(today, week * 7)
   const last = days[6] ?? today
   const holidayOn = (d: Date) => HOLIDAYS.find((h) => h.d === usDate(d))
-  const swapOn = (p: Person, d: Date) =>
-    clock.swaps.find((x) => x.st === 'approved' && x.d === usDate(d) && (x.from === p.id || x.to === p.id))
 
   return (
     <>
@@ -97,23 +93,17 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
                     </div>
                   </td>
                   {days.map((d) => {
-                    const h = holidayOn(d)
-                    const off = onLeaveOn(p.id, d)
-                    const sw = swapOn(p, d)
-                    const rest = d.getDay() === 0
+                    const day = rosterDay(p, d, clock.swaps)
                     return (
                       <td key={iso(d)} className="text-center">
-                        {h && !h.opt ? (
-                          <Chip kind="n">Holiday</Chip>
-                        ) : off ? (
-                          <Chip kind="r">Leave</Chip>
-                        ) : rest ? (
+                        {day.chip ? (
+                          <Chip kind={day.chip}>{day.label}</Chip>
+                        ) : day.label === 'Rest' ? (
                           <span className="text-13">Rest</span>
-                        ) : sw ? (
-                          <Chip kind="b">Swap</Chip>
                         ) : (
-                          <span className="text-13" aria-label="Working">
+                          <span className="text-13">
                             <span aria-hidden="true">·</span>
+                            <span className="sr-only">Working</span>
                           </span>
                         )}
                       </td>
@@ -125,7 +115,9 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
           </tbody>
         </MatrixTable>
       </Card>
-      <Note top={10}>A dot is an ordinary working day on the person’s own shift. Only what differs is named.</Note>
+      <Note top={10}>
+        A dot is an ordinary working day on the person’s own shift. Only what differs is named. A rest day stays a rest day inside a leave request. Unavailable is set on the person’s staff record, with no leave request behind it, and the assignment engine skips them until it is cleared.
+      </Note>
     </>
   )
 }

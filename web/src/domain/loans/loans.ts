@@ -116,6 +116,7 @@ export interface ScheduleRow {
   amount: number
   status: 'paid' | 'due' | 'upcoming'
   paidOn?: Date
+  mn?: string
 }
 
 export const MANUAL = 'manual'
@@ -128,7 +129,7 @@ export function scheduleFor(loan: LoanRecord, payments: LoanPayment[]): Schedule
     const on = addMonths(loan.takenOn ?? now(), i + 1)
     return { seq: i + 1, on, due: monthLabel(on) }
   }
-  const rows: ScheduleRow[] = payroll.map((p, i) => ({ ...slot(i), amount: p.amt, status: 'paid', paidOn: p.at }))
+  const rows: ScheduleRow[] = payroll.map((p, i) => ({ ...slot(i), amount: p.amt, status: 'paid', paidOn: p.at, mn: p.mn }))
   let left = Math.max(0, loan.amt - mine.reduce((a, p) => a + p.amt, 0))
   for (let i = payroll.length; left > 0; i++) {
     const amount = Math.min(loan.emi, left)

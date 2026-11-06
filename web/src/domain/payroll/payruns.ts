@@ -1,6 +1,6 @@
 import { currentStaff } from '@/domain/people/roster'
 // eslint-disable-next-line no-restricted-imports -- a run closed in the seed keeps the seed pay settings and overtime it was approved with
-import { OT, PAYCFG, PAYMONTHS, PAYRUNS, RUNSTATE, type Overtime } from '@/data/hrms'
+import { ATT, OT, PAYCFG, PAYMONTHS, PAYRUNS, RUNSTATE, type Overtime } from '@/data/hrms'
 // eslint-disable-next-line no-restricted-imports -- a run closed in the seed keeps the seed roster it was approved with
 import { STAFF } from '@/data/people'
 import { useStore } from '@/shared/lib/store'
@@ -12,10 +12,13 @@ import { currentOvertime } from './overtime'
 // eslint-disable-next-line no-restricted-imports -- a run closed in the seed keeps the seed loans and repayments it was approved with
 import { LOANPAYMENTS, LOANS } from '@/data/loans'
 import { currentLoanPayments, currentLoans } from '@/domain/loans/loanStore'
+import { liveRow, type MonthRow } from '@/domain/attendance/month'
 import type { ChipKind, LoanPayment, LoanRecord, PayConfig, PayRun, Person, RunState } from '@/data/types'
 import { refusal } from '@/domain/auth/permissions'
 
 const PAYROLL_RUNNER = 'pricing'
+
+type MonthDays = Record<string, MonthRow>
 
 interface Kept {
   cfg: PayConfig
@@ -23,18 +26,20 @@ interface Kept {
   ot: Overtime[]
   loans: LoanRecord[]
   payments: LoanPayment[]
+  att: MonthDays
 }
 
 export interface RunRecord extends PayRun {
   kept?: Kept
+  att?: MonthDays
 }
 
 export const runClosed = (state: RunState | undefined) => state === 'approved' || state === 'paid'
 
-const SEED_KEPT: Kept = { cfg: PAYCFG, staff: STAFF, ot: OT, loans: LOANS, payments: LOANPAYMENTS }
+const SEED_KEPT: Omit<Kept, 'att'> = { cfg: PAYCFG, staff: STAFF, ot: OT, loans: LOANS, payments: LOANPAYMENTS }
 
 const SEED: Record<string, RunRecord> = Object.fromEntries(
-  Object.entries(PAYRUNS).map(([mn, run]) => [mn, runClosed(run.state) ? { ...run, kept: SEED_KEPT } : { ...run }]),
+  Object.entries(PAYRUNS).map(([mn, run]) => [mn, runClosed(run.state) ? { ...run, kept: { ...SEED_KEPT, att: ATT[mn] ?? {} } } : { ...run }]),
 )
 
 const store = persistedStore<Record<string, RunRecord>>('payruns', SEED)
@@ -44,6 +49,19 @@ export const useRuns = (): Record<string, RunRecord> => useStore(store)
 export const runOf = (mn: string): RunRecord | undefined => store.get()[mn]
 
 export const payCfgOf = (mn: string): PayConfig => runOf(mn)?.kept?.cfg ?? currentPayCfg()
+
+const liveDays = (mn: string): MonthDays =>
+  Object.fromEntries(currentStaff().flatMap((p) => {
+    const row = liveRow(p, mn)
+    return row ? [[p.id, row] as const] : []
+  }))
+
+const heldDays = (run: RunRecord | undefined): MonthDays | undefined => run?.kept?.att ?? run?.att
+
+export const attendanceOf = (mn: string, p: Pick<Person, 'id' | 'doj'>): MonthRow | undefined => {
+  const held = heldDays(runOf(mn))
+  return held ? held[p.id] : (liveRow(p, mn) ?? undefined)
+}
 
 export const LATEST_PAY_MONTH: string = PAYMONTHS.at(-1) ?? ''
 
@@ -67,6 +85,7 @@ export function setRunState(actor: Pick<Person, 'id' | 'r' | 'n'>, mn: string, t
       next.by = by
       next.at = usDate(now())
     }
+    if (to === 'locked' && !run.att) next.att = liveDays(mn)
     if (runClosed(to) && !run.kept) {
       next.kept = {
         cfg: currentPayCfg(),
@@ -74,6 +93,7 @@ export function setRunState(actor: Pick<Person, 'id' | 'r' | 'n'>, mn: string, t
         ot: currentOvertime(),
         loans: currentLoans(),
         payments: currentLoanPayments(),
+        att: run.att ?? liveDays(mn),
       }
     }
     return { ...prev, [mn]: next }

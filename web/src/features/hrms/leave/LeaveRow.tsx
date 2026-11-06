@@ -10,6 +10,7 @@ import { labelOf, midnight, r2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import type { Leave, LeaveType, Person } from '@/data/types'
 import { Inline } from '@/shared/ui/Layout'
+import { noticeText } from './leaveText'
 
 export interface LeaveRowContext {
   mine: boolean
@@ -36,7 +37,7 @@ function Notes({ l, stageName }: { l: Leave; stageName: (k: string) => string })
       ) : null}
       {l.shortNotice !== null && l.shortNotice !== undefined ? (
         <div className="tf-cell-sub text-warning-strong">
-          {l.shortNotice === 0 ? 'starting today' : `${l.shortNotice} days notice`}
+          {noticeText(l.shortNotice)}
         </div>
       ) : null}
       {l.overBalance ? <div className="tf-cell-sub text-warning-strong">{r2(l.overBalance)} beyond balance, unpaid</div> : null}

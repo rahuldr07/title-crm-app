@@ -7,7 +7,7 @@ export const STATUS_LABEL: Record<LoanStatusCode, [label: string, kind: ChipKind
   requested: ['Requested', 'r'],
   active: ['Active', 'v'],
   paused: ['Paused', 'n'],
-  rejected: ['Rejected', 'd'],
+  rejected: ['Declined', 'd'],
   cancelled: ['Cancelled', 'n'],
   closed: ['Closed', 'n'],
 }
@@ -30,7 +30,7 @@ const MOVES_FOR: Record<LoanStatusCode, readonly LoanMove[]> = {
   closed: [],
 }
 
-export const MOVE_LABEL: Record<LoanMove, string> = { approve: 'Approve', reject: 'Reject', pause: 'Pause', resume: 'Resume', cancel: 'Withdraw' }
+export const MOVE_LABEL: Record<LoanMove, string> = { approve: 'Approve', reject: 'Decline', pause: 'Pause', resume: 'Resume', cancel: 'Withdraw' }
 
 export function movesFor(loan: WireLoan, mayManage: boolean, mine: boolean): LoanMove[] {
   const out: LoanMove[] = []
@@ -57,7 +57,7 @@ export const termsBody = (kind: LoanKindCode, amount: string, emi: string): Loan
 const EVENT_LABEL: Record<string, string> = {
   requested: 'Requested',
   approved: 'Approved',
-  rejected: 'Rejected',
+  rejected: 'Declined',
   paused: 'Paused',
   resumed: 'Resumed',
   cancelled: 'Withdrawn',
@@ -66,4 +66,4 @@ const EVENT_LABEL: Record<string, string> = {
 
 export const eventLabel = (action: string): string => EVENT_LABEL[action] ?? 'Updated'
 
-export const DECIDED: Record<LoanMove, string> = { approve: 'approved', reject: 'rejected', pause: 'paused', resume: 'resumed', cancel: 'withdrawn' }
+export const DECIDED: Record<LoanMove, string> = { approve: 'approved', reject: 'declined', pause: 'paused', resume: 'resumed', cancel: 'withdrawn' }

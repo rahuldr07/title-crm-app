@@ -6,7 +6,7 @@ import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
 import { saveStaff, whoName } from '@/domain/people/roster'
 import { nextId } from '@/shared/lib/ids'
 import { now } from '@/shared/lib/clock'
-import { toIst, usDate } from '@/shared/lib/format'
+import { daysSince, toIst, usDate } from '@/shared/lib/format'
 
 const HIRING_CAPABILITY = 'people'
 
@@ -15,9 +15,10 @@ const hiringRefusal = (actor: Actor) => refusal(actor, HIRING_CAPABILITY, 'Chang
 interface Board {
   candidates: Candidate[]
   openings: Opening[]
+  moved: Record<string, Date>
 }
 
-const store = persistedStore<Board>('hiring', { candidates: CANDIDATES, openings: OPENINGS })
+const store = persistedStore<Board>('hiring', { candidates: CANDIDATES, openings: OPENINGS, moved: {} })
 
 export const useBoard = (): Board => useStore(store)
 export const currentBoard = (): Board => store.get()
@@ -41,7 +42,22 @@ export function stageMoveRefusal(c: Candidate, to: string): string | null {
 }
 
 const setStage = (id: string, stage: HireStage) =>
-  store.update((board) => ({ ...board, candidates: board.candidates.map((c) => (c.id === id ? { ...c, stage } : c)) }))
+  store.update((board) => ({
+    ...board,
+    candidates: board.candidates.map((c) => (c.id === id ? { ...c, stage } : c)),
+    moved: { ...board.moved, [id]: now() },
+  }))
+
+const enteredStage = (c: Pick<Candidate, 'id' | 'at'>, moved: Record<string, Date>): Date => moved[c.id] ?? c.at
+
+export const inStage = (c: Pick<Candidate, 'id' | 'at' | 'stage'>, moved: Record<string, Date>): string => {
+  const days = daysSince(enteredStage(c, moved))
+  if (moved[c.id] || c.stage === 'Applied') return days ? `${days}d in ${c.stage}` : `In ${c.stage} since today`
+  return days ? `Applied ${days}d ago` : 'Applied today'
+}
+
+export const oldestFirst = <T extends Pick<Candidate, 'id' | 'at'>>(list: readonly T[], moved: Record<string, Date>): T[] =>
+  [...list].sort((a, b) => enteredStage(a, moved).getTime() - enteredStage(b, moved).getTime())
 
 const patch = (id: string, change: (c: Candidate) => Candidate) =>
   store.update((board) => ({ ...board, candidates: board.candidates.map((c) => (c.id === id ? change(c) : c)) }))

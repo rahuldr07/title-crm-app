@@ -18,7 +18,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useStaff, whoName } from '@/domain/people/roster'
 import { HOLIDAYS } from '@/data/people'
-import { fmtDate, iso, midnight, monthLabel, parseIso, usDate } from '@/shared/lib/format'
+import { fmtDate, iso, midnight, monthLabel, parseIso, toIst, usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { LeaveForm } from './forms/LeaveForm'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
@@ -78,7 +78,7 @@ function SeedCalendar() {
   const typeOf = (k: string): LeaveType | undefined => types.find((t) => t.k === k)
   const colourOf = (k: string) => TINT[typeOf(k)?.c ?? 'n']
 
-  const today = midnight(now())
+  const today = midnight(toIst(now()))
   const picked = d ? midnight(parseIso(d)) : today
   const selected = Number.isNaN(picked.getTime()) ? today : picked
   const month = new Date(selected.getFullYear(), selected.getMonth(), 1)

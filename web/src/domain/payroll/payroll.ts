@@ -1,10 +1,10 @@
 import { currentStaff, findPerson } from '@/domain/people/roster'
-import { ARREARS, ATT, PAYMONTHS, type Overtime } from '@/data/hrms'
+import { ARREARS, PAYMONTHS, type Overtime } from '@/data/hrms'
 import { paidClaims } from './claims'
 import { currentLoanPayments, currentLoans } from '@/domain/loans/loanStore'
 import { loanDeductionsFor, type LoanDeduction } from '@/domain/loans/loans'
-import { currentPayCfg } from '@/domain/company/company'
-import { payCfgOf, runOf } from './payruns'
+import { attendanceOf, payCfgOf, runOf } from './payruns'
+import { payableDays } from '@/domain/attendance/month'
 import { currentOvertime } from './overtime'
 import { structureOf, taxUnder, type Structure } from './structure'
 import { fyOfMonth } from './fiscalYear'
@@ -23,32 +23,12 @@ const monthOf = (mmddyyyy: string) => {
 const otMinsFor = (id: string, mn: string, list: Overtime[] = currentOvertime()) =>
   list.filter((o) => o.who === id && o.st === 'approved' && monthOf(o.d) === mn).reduce((a, o) => a + o.mins, 0)
 
-function otPay(
-  p: Person,
-  mn: string,
-  cfg: PayConfig = currentPayCfg(),
-  list: Overtime[] = currentOvertime(),
-): number {
+function otPay(p: Person, mn: string, cfg: PayConfig, list: Overtime[], working: number): number {
   const mins = otMinsFor(p.id, mn, list)
   if (!mins) return 0
   const s = structureOf(p, cfg)
-  const a = ATT[mn]?.[p.id]
-  const perHour = s.gross / Math.max(1, a?.working ?? 26) / 8
+  const perHour = s.gross / Math.max(1, working) / 8
   return Math.round(perHour * (mins / 60) * currentTimeRules().otRate)
-}
-
-function payableDays(p: Person, mn: string, working: number): number {
-  if (!p.doj) return working
-  const [m, d, y] = p.doj.split('/').map(Number)
-  const [mon, yr] = mn.split(' ')
-  const mi = mon === undefined ? 0 : MONTHS.indexOf(mon) + 1
-  const year = Number(yr)
-  if (!mi || !year) return working
-  if (m === undefined || d === undefined || y === undefined) return working
-  if (y > year || (y === year && m > mi)) return 0
-  if (y < year || (y === year && m < mi)) return working
-  const days = new Date(year, mi, 0).getDate()
-  return Math.max(0, Math.round((working * (days - d + 1)) / days))
 }
 
 const claimsFor = (id: string, mn: string) => paidClaims(id, mn)
@@ -94,7 +74,7 @@ export function payslipOf(person: Person, mn: string): Payslip {
   const p = findPerson(kept?.staff ?? [], person.id) ?? person
   const overtime = kept?.ot ?? currentOvertime()
   const st = structureOf(p, cfg)
-  const a = ATT[mn]?.[p.id] ?? {
+  const a = attendanceOf(mn, p) ?? {
     days: 30,
     working: 26,
     hol: 0,
@@ -106,13 +86,13 @@ export function payslipOf(person: Person, mn: string): Payslip {
   }
   const perDay = st.gross / Math.max(1, a.working)
   const unpaid = a.lop + Math.max(0, a.working - (a.payable ?? a.working))
-  const lopAmt = Math.round(perDay * unpaid)
   const f = a.working ? 1 - unpaid / a.working : 1
 
   const basic = Math.round(st.basic * f)
   const hra = Math.round(st.hra * f)
   const special = Math.round(st.special * f)
   const gross = basic + hra + special
+  const lopAmt = st.gross - gross
 
   const pfWage = cfg.pfOnFullBasic ? basic : Math.min(basic, cfg.pfWageCeiling)
   const epf = Math.round((pfWage * cfg.pfPct) / 100)
@@ -134,7 +114,7 @@ export function payslipOf(person: Person, mn: string): Payslip {
   const loanTotal = loanDeds.reduce((a, d) => a + d.amount, 0)
   const ded = epf + esi + pt + tds + loanTotal
 
-  const ot = otPay(p, mn, cfg, overtime)
+  const ot = otPay(p, mn, cfg, overtime, a.working)
   const otm = otMinsFor(p.id, mn, overtime)
 
   const earn: [string, number][] = [

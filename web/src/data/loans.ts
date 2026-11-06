@@ -5,7 +5,7 @@ export const LNSTATUS: LabelMap = {
   active: ['Active', 'v'],
   paused: ['Paused', 'b'],
   closed: ['Closed', 'n'],
-  rejected: ['Rejected', 'd'],
+  rejected: ['Declined', 'd'],
 }
 
 export const LNKIND: LabelMap = {

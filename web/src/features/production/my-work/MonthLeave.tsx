@@ -5,20 +5,26 @@ import { Card, Label } from '@/shared/ui/Card'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
 import { HOLIDAYS } from '@/data/people'
-import { ATT } from '@/data/hrms'
 import type { Person } from '@/data/types'
 import { useLeaveBalance } from '@/domain/leave/balance'
-import { useLeaveTypes } from '@/domain/leave/leaveStore'
-import { LATEST_PAY_MONTH } from '@/domain/payroll/payruns'
+import { useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
+import { useLedger } from '@/domain/attendance/timeclock'
+import { LATEST_PAY_MONTH, attendanceOf, useRuns } from '@/domain/payroll/payruns'
 import { now } from '@/shared/lib/clock'
 import { fmtDate } from '@/shared/lib/format'
 import { ServerLeaveLeft } from './ServerLeaveLeft'
 import { ServerMyMonth } from './ServerMyMonth'
 import { nextHolidayFrom } from './myDay'
 
-export function MonthCard({ me, server }: { me: Pick<Person, 'id'>; server: boolean }) {
-  if (server) return <ServerMyMonth />
-  const att = ATT[LATEST_PAY_MONTH]?.[me.id] ?? { present: 0, working: 0, paidLeave: 0, lop: 0, hol: 0 }
+export function MonthCard({ me, server }: { me: Pick<Person, 'id' | 'doj'>; server: boolean }) {
+  return server ? <ServerMyMonth /> : <SeedMonth me={me} />
+}
+
+function SeedMonth({ me }: { me: Pick<Person, 'id' | 'doj'> }) {
+  useLeave()
+  useLedger()
+  useRuns()
+  const att = attendanceOf(LATEST_PAY_MONTH, me) ?? { present: 0, working: 0, paidLeave: 0, lop: 0, hol: 0 }
   const next = nextHolidayFrom(HOLIDAYS, now())
   return (
     <Card padded>

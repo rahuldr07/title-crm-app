@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Kanban } from '@/shared/ui/Kanban'
 import type { MoveResult } from '@/shared/lib/kanban'
 import type { KanbanColumn } from '@/shared/ui/KanbanParts'
@@ -20,6 +20,16 @@ export interface BoardProps<T> {
 
 export function HiringBoard<T>({ label, columns, items, idOf, columnOf, nameOf, renderCard, canMove, onMove, fill = true }: BoardProps<T>) {
   const box = useRef<HTMLDivElement>(null)
+  const [wide, setWide] = useState(false)
+  useLayoutEffect(() => {
+    const board = box.current?.querySelector<HTMLElement>('.tf-board')
+    if (!board) return
+    const check = () => setWide(board.scrollWidth > board.clientWidth + 1)
+    check()
+    const watch = new ResizeObserver(check)
+    watch.observe(board)
+    return () => watch.disconnect()
+  }, [columns.length, items.length])
   const last = columns.at(-1)?.label ?? 'the last stage'
   const slide = (to: 'start' | 'end') => {
     const board = box.current?.querySelector<HTMLElement>('.tf-board')
@@ -28,15 +38,17 @@ export function HiringBoard<T>({ label, columns, items, idOf, columnOf, nameOf, 
   return (
     <div className={fill ? 'tf-fill' : undefined} ref={box}>
       <Inline justify="space-between" wrap gap={8} className="mb-2">
-        <Note margin={0}>Drag a card by its grip to move it on a stage. The board scrolls sideways through to {last}.</Note>
-        <span className="flex gap-1.5 max-[639px]:hidden">
-          <Btn variant="outline" size="sm" onClick={() => slide('start')}>
-            ← First stage
-          </Btn>
-          <Btn variant="outline" size="sm" onClick={() => slide('end')}>
-            {last} →
-          </Btn>
-        </span>
+        <Note margin={0}>Drag a card by its grip to move it on a stage.{wide ? ` The board scrolls sideways through to ${last}.` : ''}</Note>
+        {wide ? (
+          <span className="flex gap-1.5 max-[639px]:hidden">
+            <Btn variant="outline" size="sm" onClick={() => slide('start')}>
+              ← First stage
+            </Btn>
+            <Btn variant="outline" size="sm" onClick={() => slide('end')}>
+              {last} →
+            </Btn>
+          </span>
+        ) : null}
       </Inline>
       <Kanban
         fill={fill}

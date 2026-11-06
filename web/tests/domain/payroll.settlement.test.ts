@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { ATT, OT } from '@/data/hrms'
 import { LOANS } from '@/data/loans'
 import { STAFF } from '@/data/people'
@@ -6,7 +6,8 @@ import { setClock } from './clock'
 import { paidStaff, payTotals, payslipOf } from '@/domain/payroll/payroll'
 import { settlement } from '@/domain/payroll/settlement'
 import { words } from '@/domain/payroll/amountInWords'
-import type { Attendance, Person } from '@/data/types'
+import { currentLeave, decideLeave, fileLeave } from '@/domain/leave/leaveStore'
+import type { Person } from '@/data/types'
 
 const person = (id: string): Person => {
   const p = STAFF.find((s) => s.id === id)
@@ -161,7 +162,7 @@ describe('the rest of a settlement', () => {
       ['Salary to the last working day', 21689],
       ['Leave encashment — 11 days of paid leave', 4830],
       ['Gratuity — 5 completed years at 15 days of basic', 32934],
-      ['Advance outstanding, recovered', -8000],
+      ['Loan outstanding, recovered', -8000],
     ])
     expect(f.total).toBe(51453)
 
@@ -169,7 +170,7 @@ describe('the rest of a settlement', () => {
     expect(loan && loan.amt - loan.paid).toBe(8000)
   })
 
-  it('leaves the advance line off when there is nothing to recover', () => {
+  it('leaves the loan line off when there is nothing to recover', () => {
     setClock(() => fiveYearsAfter(UMA_JOINED))
     expect(settlement(UMA, LAST_DAY).lines).toHaveLength(3)
   })
@@ -215,6 +216,7 @@ describe('the month as a whole', () => {
       ['rm', 1],
       ['kv', 1],
       ['sr', 2],
+      ['jr', 1],
       ['nb', 1],
       ['vs', 3],
     ])
@@ -223,9 +225,9 @@ describe('the month as a whole', () => {
   it('adds July up to the rupee', () => {
     const t = payTotals(JUL)
     expect(t.list).toHaveLength(28)
-    expect(t.gross).toBe(876006)
+    expect(t.gross).toBe(874512)
     expect(t.ded).toBe(77482)
-    expect(t.net).toBe(800764)
+    expect(t.net).toBe(799270)
     expect(t.pf).toBe(45094)
     expect(t.erpf).toBe(45640)
     expect(t.esi).toBe(151)
@@ -300,23 +302,15 @@ describe('the amount in words', () => {
 
 describe('a payslip with no paid days at all', () => {
   const SPARE = 'Feb 2026'
-  const row = (lop: number): Attendance[string][string] => ({
-    days: 28,
-    working: 24,
-    hol: 0,
-    lop,
-    paidLeave: 0,
-    payable: 24,
-    joined: false,
-    present: 24 - lop,
-  })
-
-  afterEach(() => {
-    delete ATT[SPARE]
-  })
+  const HARRY = { id: 'hw', r: 'admin', n: 'Harry Whitfield' }
+  const ASHOK = { id: 'sk', r: 'lead', n: 'Ashok S' }
+  const unpaidFrom = (who: string, day: number) => {
+    expect(fileLeave(HARRY, { who, type: 'lop', from: new Date(2026, 1, day), to: new Date(2026, 1, 28), days: 29 - day, reason: 'Unpaid' })).toBeNull()
+    expect(decideLeave(who === 'hw' ? ASHOK : HARRY, currentLeave()[0]?.id ?? '', 'approved')).toBeNull()
+  }
 
   it('earns nothing, deducts nothing, and nets nothing', () => {
-    ATT[SPARE] = { us: row(24) }
+    unpaidFrom('us', 2)
     const s = payslipOf(UMA, SPARE)
     expect(s.gross).toBe(0)
     expect(s.lopAmt).toBe(UMA_GROSS)
@@ -329,7 +323,7 @@ describe('a payslip with no paid days at all', () => {
   })
 
   it('reads like every other slip again the moment one day is paid', () => {
-    ATT[SPARE] = { us: row(23) }
+    unpaidFrom('us', 3)
     const s = payslipOf(UMA, SPARE)
     expect(s.gross).toBe(1081)
     expect(s.epf).toBe(71)
@@ -340,7 +334,7 @@ describe('a payslip with no paid days at all', () => {
   })
 
   it('still deducts a full month of tax from the people who pay any', () => {
-    ATT[SPARE] = { hw: row(24) }
+    unpaidFrom('hw', 2)
     const s = payslipOf(person('hw'), SPARE)
     expect(s.gross).toBe(0)
     expect(s.tds).toBe(5637)

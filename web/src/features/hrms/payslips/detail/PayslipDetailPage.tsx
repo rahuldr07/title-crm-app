@@ -196,13 +196,11 @@ function SeedPayslipDetail() {
             {s.earn.map(([label, v]) => (
               <Row key={label} label={label} value={v} />
             ))}
-            {s.a.lop ? (
-              <Inline align={false} justify="space-between" className="py-2 px-0 text-13 text-warning-strong">
-                <span>
-                  Reduced for {s.a.lop} unpaid day{s.a.lop === 1 ? '' : 's'} at {inr2(s.perDay)} a day
-                </span>
-                <b className="font-mono tabular-nums whitespace-nowrap">−{inr2(s.lopAmt)}</b>
-              </Inline>
+            {s.unpaid ? (
+              <p className="py-2 text-13 text-warning-strong">
+                Basic and both allowances are paid for {s.a.working - s.unpaid} of {s.a.working} working days. {s.unpaid} unpaid day
+                {s.unpaid === 1 ? '' : 's'} at {inr(s.perDay)} a day comes to {inr2(s.lopAmt)} less than the full month of {inr2(s.st.gross)}.
+              </p>
             ) : null}
             <Sum label="Gross earnings" value={s.gross} />
           </div>

@@ -19,8 +19,9 @@ import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { decidesOwn } from '@/domain/auth/permissions'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { fmtDate, fmtUsDate, pad, usDate } from '@/shared/lib/format'
+import { fmtDate, fmtUsDate, pad } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
+import { swapClash } from '@/features/hrms/attendance/swapClash'
 import { Inline, Note } from '@/shared/ui/Layout'
 
 type Verdict = 'approved' | 'rejected'
@@ -101,16 +102,16 @@ function Decide({ parties, onDecide }: { parties: string[]; onDecide: (st: Verdi
 
 export function TodayTab({
   list,
-  today,
   inNow,
-  awayToday,
+  onLeave,
+  flagged,
   stateOf,
   openPerson,
 }: {
   list: Person[]
-  today: Date
   inNow: number
-  awayToday: number
+  onLeave: number
+  flagged: number
   stateOf: (p: Person) => [string, 'v' | 'b' | 'r' | 'n']
   openPerson: (id: string) => void
 }) {
@@ -131,8 +132,6 @@ export function TodayTab({
   const pendingOt = clock.overtime.filter((o) => o.st === 'pending')
   const pendingSwaps = clock.swaps.filter((s) => s.st === 'pending')
 
-  const punchesToday = clock.punches.filter((l) => l.d === usDate(today)).length
-
   const decide =
     (fn: (id: string, st: Verdict) => string | null, noun: string) =>
     (a: Ask, st: Verdict): string | null => {
@@ -146,6 +145,7 @@ export function TodayTab({
 
   const corrAsks = pendingCorrections.map((r) => ({ id: r.id, parties: [r.who], rec: whoName(r.who) }))
   const otAsks = pendingOt.map((o) => ({ id: o.id, parties: [o.who], rec: whoName(o.who) }))
+  const clashes = pendingSwaps.map(swapClash)
   const swapAsks = pendingSwaps.map((x) => ({ id: x.id, parties: [x.from, x.to], rec: `${whoName(x.from)} and ${whoName(x.to)}` }))
 
   return (
@@ -161,8 +161,11 @@ export function TodayTab({
           onClick={clock.waiting ? () => focusSection('attQueue') : undefined}
         />
         <Kpi title="Working now" value={inNow} valueTone={inNow ? 'ok' : undefined} detail={`of ${list.length} on the team`} />
-        <Kpi title="On leave today" value={awayToday} detail="approved and away" />
-        <Kpi title="Punches today" value={punchesToday} detail="in, out and breaks" />
+        <Kpi
+          title="Away today"
+          value={onLeave + flagged}
+          detail={`${onLeave} on approved leave${flagged ? ` · ${flagged} marked unavailable on their record` : ''}`}
+        />
       </Kpis>
 
       <Fault text={fault} />
@@ -170,7 +173,7 @@ export function TodayTab({
         <Queue
           title="Corrections waiting on you"
           noun="Correction"
-          note="Approving a correction records their account of the day beside the punches and waives that day’s late mark. It does not change the month’s attendance totals, which are what the payslip is built from."
+          note="Approving a correction records their account of the day beside the punches and waives that day’s late mark. A day recorded with no punch then counts as worked, in a month payroll has not locked yet."
           asks={corrAsks}
           decide={correction}
         >
@@ -222,7 +225,12 @@ export function TodayTab({
               key={x.id}
               icon={<span className="text-warning-strong text-base">⇄</span>}
               title={`${whoName(x.from)} wants ${whoName(x.to)} to take ${fmtUsDate(x.d)}`}
-              detail={x.why}
+              detail={
+                <>
+                  {x.why}
+                  {clashes[i] ? <span className="block text-warning-strong">⚑ {clashes[i]}</span> : null}
+                </>
+              }
               right={<Decide parties={[x.from, x.to]} onDecide={(st) => void swap(swapAsks[i] as Ask, st)} />}
             />
           ))}

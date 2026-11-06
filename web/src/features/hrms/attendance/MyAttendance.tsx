@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { managerOf } from '@/domain/leave/leave'
-import { ATT, PAYMONTHS } from '@/data/hrms'
-import { LATEST_PAY_MONTH } from '@/domain/payroll/payruns'
+import { PAYMONTHS } from '@/data/hrms'
+import { LATEST_PAY_MONTH, attendanceOf, runIn, useRuns } from '@/domain/payroll/payruns'
+import { useLeave } from '@/domain/leave/leaveStore'
+import { useSelectedInView } from '@/shared/hooks/useSelectedInView'
 import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { whoName } from '@/domain/people/roster'
-import { fmtDate, fmtUsDate } from '@/shared/lib/format'
+import { fmtDate, fmtUsDate, midnight, toIst } from '@/shared/lib/format'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Btn, Pill } from '@/shared/ui/Button'
@@ -17,6 +19,8 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { now } from '@/shared/lib/clock'
 import { requestCorrection } from '@/domain/attendance/timeclock'
 import { CorrectionForm } from './forms/CorrectionForm'
+import { MyWeek } from './MyWeek'
+import { monthNote } from './attendance'
 
 const ST = { pending: ['Waiting', 'r'], approved: ['Approved', 'v'], rejected: ['Declined', 'n'] } as const
 
@@ -24,7 +28,10 @@ export function MyAttendance() {
   const { me } = useSession()
   const clock = useTimeclock()
   const [month, setMonth] = useState(LATEST_PAY_MONTH)
-  const day = ATT[month]?.[me.id]
+  useLeave()
+  const day = attendanceOf(month, me)
+  const strip = useSelectedInView<HTMLDivElement>(month)
+  const runs = useRuns()
   const late = clock.late.filter((x) => x.who === me.id)
   const sh = shiftOf(me)
   const manager = managerOf(me)
@@ -59,19 +66,23 @@ export function MyAttendance() {
         sub={`${sh.n} · ${shiftHours(sh)}${manager ? ` · ${manager.n} decides your requests` : ''}`}
         actions={<Btn onClick={() => correct(now())}>Correct a day</Btn>}
       />
-      <FilterBar label="Month" compact views={<>
-        {PAYMONTHS.map((m) => (
-          <Pill key={m} on={month === m} onClick={() => setMonth(m)}>
-            {m}
-          </Pill>
-        ))}
-      </>} />
+      <MyWeek me={me} today={midnight(toIst(now()))} />
+      <div ref={strip}>
+        <FilterBar label="Month" compact views={<>
+          {PAYMONTHS.map((m) => (
+            <Pill key={m} on={month === m} onClick={() => setMonth(m)}>
+              {m}
+            </Pill>
+          ))}
+        </>} />
+      </div>
       <Kpis>
         <Kpi title="Days worked" value={day?.present ?? 0} detail={`of ${day?.working ?? 0} working days`} />
         <Kpi title="Paid leave" value={day?.paidLeave ?? 0} detail="taken from your balance" />
         <Kpi title="Unpaid days" value={day?.lop ?? 0} valueTone={day?.lop ? 'warn' : undefined} detail={day?.lop ? 'deducted on the payslip' : 'none this month'} />
         <Kpi title="Late marks" value={late.filter((x) => !x.waived).length} detail="last 30 days" />
       </Kpis>
+      <Note top={10}>{monthNote(month, runIn(runs, month).state)}</Note>
 
       <SectionHead>Late marks</SectionHead>
       <DataTable

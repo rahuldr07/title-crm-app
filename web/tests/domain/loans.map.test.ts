@@ -46,7 +46,7 @@ describe('loan moves', () => {
 
 describe('loan wording', () => {
   it('spells every decision and event in words', () => {
-    expect(DECIDED.reject).toBe('rejected')
+    expect(DECIDED.reject).toBe('declined')
     expect(DECIDED.cancel).toBe('withdrawn')
     expect(eventLabel('cancelled')).toBe('Withdrawn')
     expect(eventLabel('requested')).toBe('Requested')

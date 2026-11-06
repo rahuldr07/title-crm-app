@@ -87,11 +87,11 @@ describe('payroll reads the loan book, not the seed', () => {
   })
 
   it('recovers an approved loan in the final settlement', () => {
-    const before = settlement(person('sr')).lines.find(([k]) => k.startsWith('Advance outstanding'))
+    const before = settlement(person('sr')).lines.find(([k]) => k.startsWith('Loan outstanding'))
     expect(before).toBeUndefined()
 
     decideLoan({ id: 'hw', r: 'admin' }, 'L8', 'approve')
 
-    expect(settlement(person('sr')).lines).toContainEqual(['Advance outstanding, recovered', -50000])
+    expect(settlement(person('sr')).lines).toContainEqual(['Loan outstanding, recovered', -50000])
   })
 })

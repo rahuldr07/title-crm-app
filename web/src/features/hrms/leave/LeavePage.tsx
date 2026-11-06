@@ -25,6 +25,8 @@ import { LeaveAlerts } from './LeaveAlerts'
 import { LeavePolicy } from './LeavePolicy'
 import { leaveRow } from './LeaveRow'
 import { LeaveTypesCard } from './LeaveTypesCard'
+import { balanceLine } from './leaveText'
+import { useSelectedInView } from '@/shared/hooks/useSelectedInView'
 import type { Leave } from '@/data/types'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -65,9 +67,11 @@ function LeaveScreen() {
   const setFilter = (f: string) => go(sub, f)
 
   const scope = mine ? requests.filter((l) => l.who === me.id) : requests
+  const strip = useSelectedInView<HTMLDivElement>(filter)
   const rows = filter === 'all' ? scope : scope.filter((l) => l.st === filter)
 
   const balance = useLeaveBalance(me.id)
+  const mineOnly = requests.filter((l) => l.who === me.id)
   const manager = managerOf(me)
   const reportsToMe = approvesFor(me.id)
   const waitingOnMe = requests.filter((l) => l.st === 'pending' && reportsToMe.some((x) => x.id === l.who))
@@ -208,7 +212,7 @@ function LeaveScreen() {
               title={t.n}
               value={b.left}
               valueTone={b.left ? undefined : 'warn'}
-              detail={`${b.taken} taken${b.pending ? ` · ${b.pending} pending` : ''}${t.annual ? ` of ${b.earned} earned` : ''}`}
+              detail={balanceLine(b, t, mineOnly, now())}
             />
           )
         })}
@@ -224,22 +228,24 @@ function LeaveScreen() {
         risky={risky}
         approvedSoon={approvedSoon}
         waitingOnMe={waitingOnMe}
-        reportsToMe={reportsToMe}
+        others={pendingAll.length - waitingOnMe.length}
         onPolicy={() => setSub('Policy')}
       />
 
-      <FilterBar className="mt-4" compact views={<>
-        {FILTERS.map(([key, label]) => (
-          <Pill
-            key={key}
-            on={filter === key}
-            count={key === 'all' ? scope.length : scope.filter((l) => l.st === key).length}
-            onClick={() => setFilter(key)}
-          >
-            {label}
-          </Pill>
-        ))}
-      </>} />
+      <div ref={strip}>
+        <FilterBar className="mt-4" compact views={<>
+          {FILTERS.map(([key, label]) => (
+            <Pill
+              key={key}
+              on={filter === key}
+              count={key === 'all' ? scope.length : scope.filter((l) => l.st === key).length}
+              onClick={() => setFilter(key)}
+            >
+              {label}
+            </Pill>
+          ))}
+        </>} />
+      </div>
 
       <DataTable
         noun="requests"

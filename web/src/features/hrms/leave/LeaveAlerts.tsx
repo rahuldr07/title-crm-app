@@ -4,7 +4,7 @@ import { useLeavePolicy } from '@/domain/leave/leaveStore'
 import { CLASHRULES } from '@/domain/leave/leave'
 import { whoName } from '@/domain/people/roster'
 import { fmtDate } from '@/shared/lib/format'
-import type { Leave, Person } from '@/data/types'
+import type { Leave } from '@/data/types'
 import { Banner } from '@/shared/ui/Banner'
 
 export function LeaveAlerts({
@@ -12,14 +12,14 @@ export function LeaveAlerts({
   risky,
   approvedSoon,
   waitingOnMe,
-  reportsToMe,
+  others,
   onPolicy,
 }: {
   mine: boolean
   risky: Leave[]
   approvedSoon: { l: Leave }[]
   waitingOnMe: Leave[]
-  reportsToMe: Person[]
+  others: number
   onPolicy: () => void
 }) {
   const policy = useLeavePolicy()
@@ -50,12 +50,10 @@ export function LeaveAlerts({
             </div></Banner>
       ) : null}
 
-      {!mine && waitingOnMe.length ? (
+      {!mine && waitingOnMe.length && others > 0 ? (
         <Banner tone="warning" className="mt-3.5" title={<>{waitingOnMe.length} request{waitingOnMe.length === 1 ? '' : 's'}{' '}
-              {waitingOnMe.length === 1 ? 'is' : 'are'} yours to decide</>}>{reportsToMe.length} people report to you:{' '}
-            {reportsToMe.slice(0, 6).map((x) => x.n).join(', ')}
-            {reportsToMe.length > 6 ? ' and others' : ''}. Everyone else’s requests are shown too, but
-            they belong to another approver.</Banner>
+              {waitingOnMe.length === 1 ? 'is' : 'are'} yours to decide</>}>The other {others} waiting {others === 1 ? 'belongs' : 'belong'} to another approver.
+            They are shown so you can see who else is away.</Banner>
       ) : null}
     </>
   )

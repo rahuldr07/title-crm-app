@@ -4,9 +4,9 @@ import { SITES } from '@/data/people'
 import { Note } from '@/shared/ui/Layout'
 import { WebLink } from '@/shared/ui/WebLink'
 
-export function HowTab() {
+export function Sites() {
   return (
-    <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
+    <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
       <Card padded>
         <Label>Sites and the geofence</Label>
         {SITES.map((x) => (

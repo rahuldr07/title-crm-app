@@ -13,7 +13,6 @@ import { PAYMONTHS } from '@/data/hrms'
 import { runStateOf, useRuns } from '@/domain/payroll/payruns'
 import type { PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
-import { usePayslipDownloads } from '@/features/hrms/payslips/usePayslipDownloads'
 import { filterPayslips } from '@/features/hrms/payslips/payslips'
 import { DataTable } from '@/shared/ui/DataTable'
 import { fmtUsDate } from '@/shared/lib/format'
@@ -33,7 +32,6 @@ export function ThisMonthTab({
   const stageName = useStageName()
   const runs = useRuns()
   const { openModal, closeModal } = useUi()
-  const download = usePayslipDownloads()
   const [only, setOnly] = useState<'all' | 'lop'>('all')
   const [query, setQuery] = useState('')
   const list = useRef<HTMLDivElement>(null)
@@ -172,14 +170,13 @@ export function ThisMonthTab({
           <div ref={list}>
             <DataTable
               noun="payslips"
-              min={860}
+              min={730}
               cols={[
                 { l: 'Name', w: 200, f: 0 },
                 { l: 'Department', w: 140, f: 0 },
                 { l: 'Gross', w: 130, f: 0, num: true },
                 { l: 'Deductions', w: 130, f: 0, num: true },
                 { l: 'Net', w: 130, f: 0, num: true },
-                { l: '', sort: false },
               ]}
               rows={rows.map((x) => ({
                 id: x.p.id,
@@ -204,18 +201,6 @@ export function ThisMonthTab({
                   },
                   { v: inr(x.totalDed), mono: true, tone: x.unpaid ? 'warn' : undefined, sort: x.totalDed },
                   { v: inr(x.net), mono: true, sort: x.net },
-                  {
-                    raw: (
-                      <Btn
-                        variant="outline"
-                        size="sm"
-                        aria-label={`Download ${x.p.n}’s ${month} payslip`}
-                        onClick={() => download.payslip(x.p, month)}
-                      >
-                        Download
-                      </Btn>
-                    ),
-                  },
                 ],
               }))}
               emptyText={

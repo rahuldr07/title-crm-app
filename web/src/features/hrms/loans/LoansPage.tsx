@@ -39,7 +39,7 @@ const TABS: [LoanStatus | 'all', string][] = [
   ['active', 'Active'],
   ['paused', 'Paused'],
   ['closed', 'Closed'],
-  ['rejected', 'Rejected'],
+  ['rejected', 'Declined'],
 ]
 
 function Loans() {
@@ -147,7 +147,7 @@ function Loans() {
                 </span>
                 <span className="flex gap-1.5">
                   <Btn variant="outline" onClick={() => confirm('reject', l)}>
-                    Reject
+                    Decline
                   </Btn>
                   <Btn onClick={() => confirm('approve', l)}>Approve</Btn>
                 </span>

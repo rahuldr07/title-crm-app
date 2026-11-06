@@ -15,6 +15,7 @@ import { now } from '@/shared/lib/clock'
 import { fmtDate, midnight, parseIso, toIst, TZ2 } from '@/shared/lib/format'
 import { leaveSchema, leaveSpan } from './leaveSchema'
 import { NOTE_TONE } from '@/features/hrms/leave/noteTone'
+import { noticeText } from '@/features/hrms/leave/leaveText'
 import { Banner } from '@/shared/ui/Banner'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 
@@ -137,6 +138,11 @@ export function LeaveForm({
       {check.notes.map((n, i) => (
         <NoteBanner key={`${n.kind}-${i}`} note={n} />
       ))}
+      {check.notice < 0 ? (
+        <NoteBanner
+          note={{ kind: 'r', title: `${noticeText(check.notice)}.`, body: 'Allowed for a day already missed. Once approved it counts in that month’s attendance and payslip, unless payroll has already locked the month.' }}
+        />
+      ) : null}
 
       {check.needReason ? (
         <Field

@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
-import { Track } from '@/shared/ui/Track'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { deductionParts, nextRunAction, type PayTotals } from '@/domain/payroll/payroll'
@@ -52,7 +50,6 @@ export function RunTab({
   fix: (id: string, field: string) => void
   openPayslip: (id: string) => void
 }) {
-  const phone = useMediaQuery('(max-width: 639px)')
   const steps = runSteps(step)
   const now = steps[step]
   return (
@@ -64,21 +61,10 @@ export function RunTab({
       >
         {stateNote}
         {run.by && (run.state === 'approved' || run.state === 'paid') ? ` Approved by ${run.by}.` : ''}
+        <span className="block text-13">
+          {now ? `Step ${step + 1} of ${steps.length}, ${now.label}: ${now.meta}.` : `All ${steps.length} steps done.`}
+        </span>
       </Banner>
-
-      <Card padded top={16}>
-        <Label>The month, step by step</Label>
-        {phone ? (
-          <Note margin={0}>
-            <b>
-              Step {Math.min(step + 1, steps.length)} of {steps.length}: {now?.label ?? 'Done'}
-            </b>
-            {now ? ` · ${now.meta}` : ''}
-          </Note>
-        ) : (
-          <Track label="Steps of the pay run" steps={steps} />
-        )}
-      </Card>
 
       <Kpis style={{ marginTop: 16 }}>
         <Kpi
@@ -107,7 +93,7 @@ export function RunTab({
           title="Net payable"
           value={inr(totals.net)}
           valueSize="var(--text-3xl)"
-          valueTone="ok"
+          valueTone={run.state === 'paid' ? 'ok' : undefined}
           detail={noBank.length ? `to ${totals.list.length - noBank.length} of ${totals.list.length} accounts · ${noBank.length} need bank details` : `to ${totals.list.length} bank accounts`}
           onClick={() => setTab('Register')}
         />
@@ -152,8 +138,8 @@ export function RunTab({
               {totals.lop.map((x) => (
                 <Check
                   key={`lop-${x.p.id}`}
-                  title={`${x.p.n} · ${x.lopDays} unpaid day${x.lopDays === 1 ? '' : 's'}`}
-                  detail={`${inr(x.lopAmt)} withheld from a gross of ${inr(x.st.gross)}. Confirm the days are right before this becomes a payslip.`}
+                  title={`${x.p.n} · ${x.unpaid} unpaid day${x.unpaid === 1 ? '' : 's'}`}
+                  detail={`${inr(x.lopAmt)} less than the monthly salary of ${inr(x.st.gross)}. Confirm the days are right before this becomes a payslip.`}
                   action="Payslip"
                   onAction={() => openPayslip(x.p.id)}
                 />

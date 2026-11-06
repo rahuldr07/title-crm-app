@@ -1,7 +1,5 @@
 import { HOLIDAYS } from '@/data/people'
 import { currentStaff } from '@/domain/people/roster'
-import { ATT, PAYMONTHS } from '@/data/hrms'
-import { currentLeave } from '@/domain/leave/leaveStore'
 import { currentTimeRules } from './timeRules'
 import { now } from '@/shared/lib/clock'
 import { pad, usDate } from '@/shared/lib/format'
@@ -100,49 +98,4 @@ export function makeLateLog(): LateMark[] {
     })
   }
   return out.sort((a, b) => b.d.getTime() - a.d.getTime())
-}
-
-export interface AbsencePattern {
-  lop: number
-  mondays: number
-  fridays: number
-  single: number
-  flags: [string, string][]
-  total: number
-}
-
-export function absencePattern(id: string): AbsencePattern {
-  const taken = currentLeave().filter((l) => l.who === id && l.st === 'approved')
-  const lop = PAYMONTHS.reduce((a, m) => a + (ATT[m]?.[id]?.lop ?? 0), 0)
-  const mondays = taken.filter((l) => l.from.getDay() === 1).length
-  const fridays = taken.filter((l) => l.from.getDay() === 5).length
-  const single = taken.filter((l) => l.days <= 1).length
-
-  const flags: [string, string][] = []
-  if (lop >= 3) {
-    flags.push([
-      `${lop} unpaid days across ${PAYMONTHS.length} months`,
-      'Unpaid days mean the balance ran out. Worth knowing why before it becomes a deduction they resent.',
-    ])
-  }
-  if (mondays >= 3) {
-    flags.push([
-      `${mondays} absences began on a Monday`,
-      'A pattern rather than a coincidence at three. Usually says something about the weekend shift, not the person.',
-    ])
-  }
-  if (fridays >= 3) {
-    flags.push([
-      `${fridays} absences began on a Friday`,
-      'Same reading as Mondays: look at what Friday is like before treating it as attendance.',
-    ])
-  }
-  if (single >= 5) {
-    flags.push([
-      `${single} single-day absences`,
-      'Frequent short absences read differently from one long one, and are harder for a department to plan around.',
-    ])
-  }
-
-  return { lop, mondays, fridays, single, flags, total: taken.reduce((a, l) => a + l.days, 0) }
 }

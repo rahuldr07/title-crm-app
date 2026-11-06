@@ -16,7 +16,7 @@ import { HIRESTAGES } from '@/data/hrms'
 import { fmtDate } from '@/shared/lib/format'
 import { OpeningForm } from '@/features/hrms/recruitment/forms/OpeningForm'
 import { CandidateForm } from '@/features/hrms/recruitment/forms/CandidateForm'
-import { addCandidate, addOpening, freeSeats, moveBack, moveCandidate, prevStage, stageMoveRefusal, useBoard } from './hiring'
+import { addCandidate, addOpening, freeSeats, inStage, moveBack, moveCandidate, oldestFirst, prevStage, stageMoveRefusal, useBoard } from './hiring'
 import { CandidatePanel, outcomeOf } from './CandidatePanel'
 import { Chip } from '@/shared/ui/Chip'
 import type { Candidate, Opening } from '@/data/types'
@@ -40,7 +40,7 @@ function Recruitment() {
   const { me } = useSession()
   const { openModal, closeModal, toast } = useUi()
   const navigate = useGo()
-  const { candidates, openings } = useBoard()
+  const { candidates, openings, moved } = useBoard()
   const { job = 'all' } = useSearch({ from: '/hiring' })
   const setJob = (j: string) => navigate({ to: '/hiring', search: j === 'all' ? {} : { job: j }, replace: true })
 
@@ -141,7 +141,7 @@ function Recruitment() {
             fill={false}
             label="Candidates by stage"
             columns={BOARD_STAGES.map((st) => ({ key: st, label: st, empty: st === 'Applied' ? 'Nobody new.' : `Nobody at ${st}.` }))}
-            items={shown}
+            items={oldestFirst(shown, moved)}
             idOf={(c) => c.id}
             columnOf={(c) => c.stage}
             nameOf={(c) => c.n}
@@ -157,6 +157,7 @@ function Recruitment() {
                   <span className="text-13">
                     {c.exp} yr{c.exp === 1 ? '' : 's'} · {c.src}
                   </span>
+                  <span className="text-13">{inStage(c, moved)}</span>
                   {times > 1 ? <span className="text-13 text-warning-strong">Possible duplicate ({times})</span> : c.note ? <span className="text-13">{c.note}</span> : null}
                 </>
               )

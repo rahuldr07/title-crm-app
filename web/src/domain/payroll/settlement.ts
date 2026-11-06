@@ -26,7 +26,9 @@ export function settlement(p: Person, lastDay?: Date) {
   const encash = Math.round((plLeft * st.basic) / 26)
   const grat = yrs !== null && yrs >= 5 ? Math.round(((st.basic * 15) / 26) * Math.floor(yrs)) : 0
   const open = openLoansFor(p.id, currentLoans())
-  const advance = open.length ? -open.reduce((a2, l) => a2 + outstanding(l), 0) : 0
+  const owed = open.length ? -open.reduce((a2, l) => a2 + outstanding(l), 0) : 0
+  const kinds = new Set(open.map((l) => l.kind))
+  const what = kinds.size > 1 ? 'Loan and advance' : kinds.has('advance') ? 'Advance' : 'Loan'
 
   const lines: [string, number][] = [
     ['Salary to the last working day', salary],
@@ -40,7 +42,7 @@ export function settlement(p: Person, lastDay?: Date) {
       grat,
     ],
   ]
-  if (advance) lines.push(['Advance outstanding, recovered', advance])
+  if (owed) lines.push([`${what} outstanding, recovered`, owed])
 
   return { lines, yrs, total: lines.reduce((a2, l) => a2 + l[1], 0), st, bal }
 }

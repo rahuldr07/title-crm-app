@@ -37,6 +37,8 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { Refusal } from '@/shared/lib/refusal'
 import { Meter } from '@/shared/ui/Bar'
 import { RepayForm } from './RepayForm'
+import { instalmentStatus } from './instalment'
+import { useRuns } from '@/domain/payroll/payruns'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 
@@ -52,6 +54,7 @@ function LoanDetail() {
   const stageName = useStageName()
   const { me, can } = useSession()
   const { loans, payments, events } = useLoans()
+  const runs = useRuns()
   const everyone = useStaff()
   const [confirm, fault] = useLoanConfirm()
   const { openModal, closeModal, toast } = useUi()
@@ -123,7 +126,7 @@ function LoanDetail() {
     canAll && loan.st === 'requested' && loan.who !== me.id ? (
       <>
         <Btn variant="outline" onClick={() => confirm('reject', loan)}>
-          Reject
+          Decline
         </Btn>
         <Btn onClick={() => confirm('approve', loan)}>Approve</Btn>
       </>
@@ -218,20 +221,19 @@ function LoanDetail() {
               frame={false}
               noun="instalments"
               min={500}
-              cols={[{ l: '#', w: 60, f: 0 }, { l: 'Due' }, { l: 'Amount', w: 140, f: 0, num: true }, { l: 'Status', w: 120, f: 0 }]}
-              rows={schedule.map((r) => ({
-                id: String(r.seq),
-                c: [
-                  { v: r.seq, mono: true },
-                  { v: r.due, sort: r.seq },
-                  { v: inr(r.amount), mono: true, sort: r.amount },
-                  {
-                    v: r.status === 'paid' ? 'Paid' : r.status === 'due' ? 'Due next' : 'Upcoming',
-                    chip: r.status === 'paid' ? 'v' : r.status === 'due' ? 'r' : 'n',
-                    sort: r.seq,
-                  },
-                ],
-              }))}
+              cols={[{ l: '#', w: 60, f: 0 }, { l: 'Due' }, { l: 'Amount', w: 140, f: 0, num: true }, { l: 'Status', w: 220, f: 0 }]}
+              rows={schedule.map((r) => {
+                const [label, chip] = instalmentStatus(r, runs)
+                return {
+                  id: String(r.seq),
+                  c: [
+                    { v: r.seq, mono: true },
+                    { v: r.due, sort: r.seq },
+                    { v: inr(r.amount), mono: true, sort: r.amount },
+                    { v: label, chip, sort: r.seq },
+                  ],
+                }
+              })}
               emptyText="No schedule until this request is approved. Once it is, each month’s instalment is listed here."
             />
           </Card>

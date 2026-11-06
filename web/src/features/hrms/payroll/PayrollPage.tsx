@@ -34,6 +34,7 @@ import { ServerPayroll } from './server/ServerPayroll'
 import { FilterBar } from '@/shared/ui/FilterBar'
 import { useStaffEditor } from '@/shared/editors/useStaffEditor'
 import { focusField } from './fixField'
+import { useSelectedInView } from '@/shared/hooks/useSelectedInView'
 
 function Payroll() {
   const navigate = useGo()
@@ -52,6 +53,7 @@ function Payroll() {
   const setMonth = (m: string) => view(tab, m)
 
   const run = runIn(runs, month)
+  const strip = useSelectedInView<HTMLDivElement>(month)
   const [stateLabel, , stateNote] = runStateOf(run.state)
   const totals = payTotals(month)
 
@@ -200,16 +202,18 @@ function Payroll() {
         }
       />
 
-      <FilterBar label="Payroll month" compact views={<>
-        {PAYMONTHS.map((m) => {
-          const [label] = runStateOf(runIn(runs, m).state)
-          return (
-            <Pill key={m} on={month === m} onClick={() => setMonth(m)}>
-              {m} <span className="font-normal">· {label}</span>
-            </Pill>
-          )
-        })}
-      </>} />
+      <div ref={strip}>
+        <FilterBar label="Payroll month" compact views={<>
+          {PAYMONTHS.map((m) => {
+            const [label] = runStateOf(runIn(runs, m).state)
+            return (
+              <Pill key={m} on={month === m} onClick={() => setMonth(m)}>
+                {m} <span className="font-normal">· {label}</span>
+              </Pill>
+            )
+          })}
+        </>} />
+      </div>
 
       <Fault text={fault} />
       <Tabs tabs={TABS} value={tab} onChange={setTab}>

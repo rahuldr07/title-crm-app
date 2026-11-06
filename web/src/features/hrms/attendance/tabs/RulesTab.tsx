@@ -14,6 +14,7 @@ import { useDraft } from '@/shared/hooks/useDraft'
 import { DraftBar } from '@/shared/ui/DraftBar'
 import { durationText, parseDuration } from '@/features/hrms/attendance/rules'
 import { lateSummary, overtimeSummary } from '@/features/hrms/attendance/lateAndOvertime'
+import { Sites } from './Sites'
 
 function NumberField({ id, label, value, suffix, hint, step, onChange }: { id: string; label: string; value: number; suffix: string; hint: string; step: number; onChange: (v: number) => void }) {
   return (
@@ -91,6 +92,30 @@ const Outcome = ({ label, value, warn }: { label: string; value: number; warn?: 
 )
 
 export function RulesTab() {
+  const { can } = useSession()
+  return (
+    <>
+      {can('people') ? <RuleEditor /> : <RuleSummary />}
+      <Sites />
+    </>
+  )
+}
+
+function RuleSummary() {
+  const time = useTimeRules()
+  return (
+    <Card padded>
+      <Label>Late logins and overtime</Label>
+      <Note size="body" margin={0}>
+        A punch more than {time.lateGraceMins} minutes after the shift start is late. Overtime counts after {durationText(time.otAfterMins)} hours in a day,
+        at {time.otRate}× the ordinary hourly rate and at most {durationText(time.otMonthlyCapMins)} hours a month
+        {time.otNeedsApproval ? ', and is paid only once approved' : ', and is paid as claimed'}. A company admin changes these rules.
+      </Note>
+    </Card>
+  )
+}
+
+function RuleEditor() {
   const { me } = useSession()
   const { toast } = useUi()
   const go = useGo()

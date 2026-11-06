@@ -144,7 +144,7 @@ function SeedMyPayslips() {
 
       {pending.length ? (
         <Note top={10}>
-          {pending.join(', ')} {pending.length === 1 ? 'is' : 'are'} not published yet. A payslip is published after payroll approves the month.
+          {pending.join(', ')} {pending.length === 1 ? 'is' : 'are'} not published yet. A payslip appears here once payroll publishes its month.
         </Note>
       ) : null}
 

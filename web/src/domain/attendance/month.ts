@@ -1,0 +1,101 @@
+import { HOLIDAYS } from '@/data/people'
+import { ABSENCES } from '@/data/absences'
+import { currentLeave } from '@/domain/leave/leaveStore'
+import { currentLedger } from './timeclock'
+import { MONTHS, iso, midnight, usDate } from '@/shared/lib/format'
+import type { Attendance, Leave, Person, Regularisation } from '@/data/types'
+
+export type MonthRow = Attendance[string][string]
+
+const UNPAID = 'lop'
+
+export const restDay = (d: Date): boolean => d.getDay() === 0
+
+export const holidayOn = (d: Date) => HOLIDAYS.find((h) => !h.opt && h.d === usDate(d))
+
+const workDay = (d: Date) => !restDay(d) && !holidayOn(d)
+
+const daysFrom = (from: Date, to: Date): Date[] => {
+  const out: Date[] = []
+  const end = midnight(to).getTime()
+  for (let d = midnight(from); d.getTime() <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) out.push(d)
+  return out
+}
+
+const monthStart = (mn: string): Date | null => {
+  const [mon, yr] = mn.split(' ')
+  const m = MONTHS.indexOf(mon ?? '')
+  const y = Number(yr)
+  return m < 0 || !Number.isInteger(y) || y < 1 ? null : new Date(y, m, 1)
+}
+
+export function payableDays(p: Pick<Person, 'doj'>, mn: string, working: number): number {
+  const start = monthStart(mn)
+  if (!p.doj || !start) return working
+  const [m, d, y] = p.doj.split('/').map(Number)
+  if (m === undefined || d === undefined || y === undefined || !m || !d || !y) return working
+  const joined = y * 12 + m - 1
+  const month = start.getFullYear() * 12 + start.getMonth()
+  if (joined > month) return 0
+  if (joined < month) return working
+  const days = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate()
+  return Math.max(0, Math.round((working * (days - d + 1)) / days))
+}
+
+interface LeaveDay {
+  d: Date
+  paid: number
+  unpaid: number
+}
+
+export function leaveDays(l: Pick<Leave, 'from' | 'to' | 'type' | 'half' | 'overBalance'>): LeaveDay[] {
+  const each = l.half ? 0.5 : 1
+  let unpaid = l.type === UNPAID ? Infinity : (l.overBalance ?? 0)
+  return daysFrom(l.from, l.to)
+    .filter(workDay)
+    .reverse()
+    .map((d) => {
+      const u = Math.min(each, unpaid)
+      unpaid -= u
+      return { d, paid: each - u, unpaid: u }
+    })
+    .reverse()
+}
+
+export function liveRow(
+  p: Pick<Person, 'id' | 'doj'>,
+  mn: string,
+  leave: readonly Leave[] = currentLeave(),
+  corrections: readonly Regularisation[] = currentLedger().corrections,
+): MonthRow | null {
+  const start = monthStart(mn)
+  if (!start) return null
+  const all = daysFrom(start, new Date(start.getFullYear(), start.getMonth() + 1, 0))
+  const inMonth = (d: Date) => d.getFullYear() === start.getFullYear() && d.getMonth() === start.getMonth()
+  const working = all.filter((d) => !restDay(d)).length
+  const away = new Set<string>()
+  let paidLeave = 0
+  let lop = 0
+  for (const l of leave) {
+    if (l.who !== p.id || l.st !== 'approved') continue
+    for (const x of leaveDays(l)) {
+      if (!inMonth(x.d)) continue
+      away.add(iso(x.d))
+      paidLeave += x.paid
+      lop += x.unpaid
+    }
+  }
+  const worked = new Set(corrections.filter((c) => c.who === p.id && c.st === 'approved').map((c) => iso(c.d)))
+  lop += ABSENCES.filter((a) => a.who === p.id && inMonth(a.d) && !away.has(iso(a.d)) && !worked.has(iso(a.d))).length
+  const payable = payableDays(p, mn, working)
+  return {
+    days: all.length,
+    working,
+    hol: all.filter((d) => !restDay(d) && holidayOn(d)).length,
+    lop,
+    paidLeave,
+    payable,
+    joined: payable > 0 && payable < working,
+    present: Math.max(0, payable - paidLeave - lop),
+  }
+}
