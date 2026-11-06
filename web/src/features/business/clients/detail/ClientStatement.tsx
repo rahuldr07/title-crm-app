@@ -89,7 +89,7 @@ export function ClientStatement({ client: c }: { client: Client }) {
           emptyText={`Nothing has been invoiced to ${c.n} yet, so the statement is empty.`}
         />
       </Card>
-      <Note top={10}>Dates are Eastern. Payments made before this register are shown on the day their invoice was issued.</Note>
+      <Note top={10}>Dates are Eastern. Invoices billed and paid before this register are one line; a part payment made before it shows on the day its invoice was issued.</Note>
     </>
   )
 }

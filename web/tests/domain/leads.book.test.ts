@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addLead, convertLead, followUpCount, leadById, updateLead } from '@/domain/leads/leads'
+import { followUpCount, leadById } from '@/domain/leads/leads'
+import { addLead, convertLead, updateLead } from '@/domain/leads/leadWrites'
 import { currentClients } from '@/domain/company/clients'
 import { LEADS } from '@/data/business'
 import type { Client } from '@/data/types'

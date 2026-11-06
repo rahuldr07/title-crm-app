@@ -70,7 +70,7 @@ export function InvoicePeek({
           {i.lines ? (
             <>
               <SectionHead>What it bills</SectionHead>
-              <InvoiceLines lines={i.lines} emptyText="This invoice has no lines." />
+              <InvoiceLines narrow lines={i.lines} emptyText="This invoice has no lines." />
             </>
           ) : (
             <Note top={12}>Issued before this register kept lines: {i.orders.toLocaleString()} orders for {i.m}, as one amount.</Note>

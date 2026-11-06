@@ -103,7 +103,7 @@ export function InvoiceTable({
       cols={[
         { l: 'Invoice', w: 140, f: 0, card: 'primary' },
         ...(oneClient ? [] : [{ l: 'Client', w: 110, f: 0, hideBelow: 'xl', card: 'hide' } as const]),
-        { l: 'Amount', w: 120, f: 0, hideBelow: 'xl', card: 'hide', num: true },
+        { l: 'Amount', w: 120, f: 0, hideBelow: 'xl', card: 'secondary', num: true },
         { l: 'Outstanding', w: 150, f: 0, card: 'secondary', num: true },
         { l: 'Status', w: 160, f: 1, card: 'secondary' },
         { l: 'Actions', w: 140, f: 0, pin: 'end', sort: false },

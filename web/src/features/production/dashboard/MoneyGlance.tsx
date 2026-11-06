@@ -25,14 +25,14 @@ export function MoneyGlance() {
           hint="Open Invoicing › To bill"
           onClick={() => navigate({ to: '/billing', search: { tab: 'To bill' } })}
         />
-        <Kpi title="Outstanding" value={money(g.outstanding)} detail="issued and not yet paid" hint="Open Invoicing" onClick={() => navigate({ to: '/billing' })} />
+        <Kpi title="Outstanding" value={money(g.outstanding)} detail="issued and not yet paid" hint="Open Invoicing › Ageing" onClick={() => navigate({ to: '/billing', search: { tab: 'Ageing' } })} />
         <Kpi
           title="Overdue"
           value={money(g.overdue)}
           {...(g.overdue ? { valueTone: 'warn' as const, tone: 'warn' as const } : {})}
           detail={`${g.overdueInvoices} invoice${g.overdueInvoices === 1 ? '' : 's'} past their terms`}
-          hint="Open Invoicing"
-          onClick={() => navigate({ to: '/billing' })}
+          hint="Open Invoicing › Ageing"
+          onClick={() => navigate({ to: '/billing', search: { tab: 'Ageing' } })}
         />
       </Kpis>
     </>

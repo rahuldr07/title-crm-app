@@ -12,7 +12,7 @@ import { PriceForm } from './PriceForm'
 export function ClientPrices({ client: c }: { client: Client }) {
   const prices = useClientPrices()
   const { openModal, closeModal, toast } = useUi()
-  const own = Object.keys(prices[c.n] ?? {}).length
+  const own = PRODUCTS.filter((p) => priceFor(c.n, p.id, prices) !== standardPrice(p.id)).length
   const edit = (pr: string) => {
     const product = PRODUCTS.find((p) => p.id === pr)
     if (!product) return

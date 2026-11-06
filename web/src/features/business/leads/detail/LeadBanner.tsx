@@ -23,7 +23,7 @@ export function LeadBanner({
           : 'Make them a client. The form starts with the company, its main contact and the deal value.'}{' '}
         This lead stays here as the history of how it was won.</Banner>
   ) : lead.st === 'lost' ? (
-    <Banner tone="danger" title={<>Lost</>}>Kept so the reason is on record. Reopen by changing the status.</Banner>
+    <Banner tone="danger" title={<>Lost</>}>{lead.lost ? `Why: ${lead.lost.replace(/[^.!?]$/, '$&.')}` : 'No reason was recorded.'} Reopen it by changing the status.</Banner>
   ) : lead.flag || stale ? (
     <Banner
       tone="warning"

@@ -13,12 +13,18 @@ import { LSTATUS } from '@/data/budget'
 import { fmtDate, labelOf, money } from '@/shared/lib/format'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { whoName } from '@/domain/people/roster'
-import { followUpCount, isStale, lastTouch, leadAge, moveLeadOnBoard, needsFollowUp, nextFollowUp, staleness, useLeads } from '@/domain/leads/leads'
+import { followUpCount, isStale, lastTouch, leadAge, needsFollowUp, nextFollowUp, staleness, useLeads } from '@/domain/leads/leads'
+import { loseLead, moveLeadOnBoard } from '@/domain/leads/leadWrites'
 import { Note } from '@/shared/ui/Layout'
 import { ServerLeads } from './ServerLeads'
 import type { Lead } from '@/data/types'
 import { useLeadBook } from '@/domain/leads/leadBook'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { useUi } from '@/shared/ui/UiProvider'
+import { HANDLED } from '@/shared/lib/kanban'
+import { loseSpec } from './lostReason'
+import { agoText } from './leadAgo'
 
 const STAGES = Object.entries(LSTATUS).map(([k, v]) => [k, v[0]] as const)
 
@@ -29,6 +35,13 @@ function Leads() {
   const [pill, setPill] = useState('all')
   const leads = useLeads()
   const { can, me } = useSession()
+  const ask = useConfirm()
+  const { toast } = useUi()
+  const moveTo = (r: LeadRow, to: string) => {
+    if (to !== 'lost') return moveLeadOnBoard(me, r.id, to as Lead['st'])
+    ask(loseSpec(r.company, (why) => loseLead(me, r.id, why), (why) => toast({ title: `${r.company} moved to Lost`, rec: r.company, text: why })))
+    return HANDLED
+  }
 
   const fu = followUpCount(leads)
   const flagged = leads.filter((l) => l.flag && !['won', 'lost'].includes(l.st)).length
@@ -68,13 +81,13 @@ function Leads() {
       label,
       kind,
       location: l.loc,
-      contact: main?.n ?? '—',
+      contact: main?.n && main.n !== '—' ? main.n : main?.e ? 'No name yet' : '—',
       email: main?.e,
       phone: main?.p ? { text: main.p, href: telOf(main.p) } : undefined,
       owner: whoName(l.own),
       next: nextFollowUp(l),
       last: fmtDate(lastTouch(l)),
-      idle: `${age} day${age === 1 ? '' : 's'} ago`,
+      idle: agoText(age),
       lastSort: +lastTouch(l),
       tone: tone === 'ok' ? undefined : tone,
       flag: l.flag ? 'Flagged' : isStale(l) ? 'Gone quiet' : null,
@@ -135,7 +148,7 @@ function Leads() {
         rows={rows}
         view={view}
         priced={can('pricing') && leads.some((l) => !!l.deal)}
-        moves={{ onMove: (r, to) => moveLeadOnBoard(me, r.id, to as Lead['st']) }}
+        moves={{ onMove: moveTo }}
         stages={STAGES}
         pill={pill}
         onPill={setPill}
@@ -148,7 +161,7 @@ function Leads() {
       />
 
       <Note top={12}>
-        Amber after {STALE_WARN} days without contact, red after {STALE_BAD}. Nothing to schedule: a lead goes amber on its own once it has been left long enough. Won, lost and “not now” leads are left alone.
+        Amber after {STALE_WARN} days without contact, red after {STALE_BAD}. Won, lost and “not now” leads are left alone.
       </Note>
     </>
   )

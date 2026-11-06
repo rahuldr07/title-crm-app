@@ -37,14 +37,14 @@ export function ClientList() {
 
   const exportClients = () =>
     downloadCSV(csvName('clients'), [
-      ['Client', 'Code', 'Email', 'Phone', 'Orders', ...(pricing && !server ? ['Invoiced', 'Outstanding'] : []), 'Status'],
+      ['Client', 'Code', 'Email', 'Phone', 'Orders, all time', ...(pricing && !server ? ['Invoiced', 'Outstanding', 'Overdue'] : []), 'Status'],
       ...list.map((c) => [
         c.n,
         c.dn,
         c.e ?? '',
         c.p ?? '',
         figs.get(c.n)?.orders ?? '',
-        ...(pricing && !server ? [figs.get(c.n)?.invoiced ?? 0, figs.get(c.n)?.outstanding ?? 0] : []),
+        ...(pricing && !server ? [figs.get(c.n)?.invoiced ?? 0, figs.get(c.n)?.outstanding ?? 0, figs.get(c.n)?.overdue ?? 0] : []),
         c.active === false ? 'Inactive' : 'Active',
       ]),
     ])
@@ -65,8 +65,9 @@ export function ClientList() {
           ? [
               { v: money(f.invoiced), mono: true, sort: f.invoiced },
               { v: money(f.outstanding), mono: true, sort: f.outstanding },
+              { v: f.overdue ? money(f.overdue) : '—', mono: true, sort: f.overdue, tone: f.overdue ? ('bad' as const) : undefined },
             ]
-          : [{ v: '—', mono: true }, { v: '—', mono: true }]
+          : [{ v: '—', mono: true }, { v: '—', mono: true }, { v: '—', mono: true }]
         : []),
       { v: c.active === false ? 'Inactive' : 'Active', chip: c.active === false ? 'n' : 'v' },
     ],
@@ -105,16 +106,17 @@ export function ClientList() {
       <DataTable
         noun="clients"
         total={list.length}
-        min={pricing ? 960 : 720}
+        min={pricing ? 1000 : 720}
         search="Search name, code or email"
         cols={[
           { l: 'Client', w: 190, f: 1.2 },
           { l: 'Contact', w: 200, f: 1.1 },
-          { l: 'Orders', w: 90, num: true },
+          { l: 'Orders, all time', w: 120, num: true },
           ...(pricing
             ? [
                 { l: 'Invoiced', w: 120, num: true },
                 { l: 'Outstanding', w: 120, num: true },
+                { l: 'Overdue', w: 120, num: true },
               ]
             : []),
           { l: 'Status', w: 100 },
@@ -125,13 +127,13 @@ export function ClientList() {
 
       {unreadNote ? <Note top={12}>{unreadNote}</Note> : null}
 
-      <Note top={12}>
-        {pricing
-          ? server
-            ? 'Orders, invoiced and outstanding are not on the server yet, so they show a dash and are left out of the export.'
-            : 'Outstanding is invoiced minus paid, computed and never stored, so the list and the client page can’t disagree.'
-          : 'What each client has been invoiced and still owes needs permission to see pricing and invoices, so those columns are left out here and in the export.'}
-      </Note>
+      {pricing && !server ? null : (
+        <Note top={12}>
+          {pricing
+            ? 'Orders, invoiced, outstanding and overdue are not on the server yet, so they show a dash and are left out of the export.'
+            : 'What each client has been invoiced and still owes needs permission to see pricing and invoices, so those columns are left out here and in the export.'}
+        </Note>
+      )}
     </>
   )
 }

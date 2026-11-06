@@ -343,6 +343,7 @@ export interface Lead {
   flag?: boolean
   deal?: number | undefined
   client?: string
+  lost?: string | undefined
   contacts: LeadContact[]
   notes: LeadNote[]
 }

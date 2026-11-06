@@ -18,7 +18,10 @@ import { STALE_WARN } from '@/data/business'
 import { whoName } from '@/domain/people/roster'
 import { daysSince, fmtDate, labelOf, money, TZ } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
-import { convertLead, isStale, lastTouch, leadAge, leadById, updateLead, useLeads } from '@/domain/leads/leads'
+import { isStale, lastTouch, leadAge, leadById, useLeads } from '@/domain/leads/leads'
+import { convertLead, loseLead, losing, updateLead } from '@/domain/leads/leadWrites'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { loseSpec } from '@/features/business/leads/lostReason'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
 import type { Lead } from '@/data/types'
 import { Form, FormAlert, SaveState } from '@/shared/ui/Form'
@@ -32,7 +35,8 @@ import { ContactForm } from './ContactForm'
 import { LeadBanner } from './LeadBanner'
 import { LeadContacts } from './LeadContacts'
 import { LeadForm } from './LeadForm'
-import { agoText, clientDraft, firstContact as firstOf, newestFirst } from './leadDetail'
+import { clientDraft, firstContact as firstOf, newestFirst } from './leadDetail'
+import { agoText } from '@/features/business/leads/leadAgo'
 import { noteSchema } from './leadForms'
 
 function LeadDetail() {
@@ -41,6 +45,7 @@ function LeadDetail() {
   const { me, can } = useSession()
   const { toast, openModal, closeModal } = useUi()
   const { editClient } = useClientEditor()
+  const ask = useConfirm()
 
   const leads = useLeads()
   const note = useZodForm(noteSchema, { t: '' })
@@ -60,12 +65,16 @@ function LeadDetail() {
   const stale = isStale(lead)
   const notes = newestFirst(lead.notes)
 
-  const undoTo = (was: Partial<Pick<Lead, 'st' | 'flag' | 'contacts'>>) => ({ label: 'Undo', undo: true, on: () => edit((l) => ({ ...l, ...was })) })
+  const undoTo = (was: Partial<Pick<Lead, 'st' | 'flag' | 'lost' | 'contacts'>>) => ({ label: 'Undo', undo: true, on: () => edit((l) => ({ ...l, ...was })) })
 
   const setStatus = (v: Lead['st']) => {
     if (v === lead.st) return
-    if (edit((l) => ({ ...l, st: v, flag: v === 'won' || v === 'lost' ? false : !!l.flag })))
-      toast({ title: `Status changed to ${labelOf(LSTATUS, v)[0]}`, rec: lead.co, action: undoTo({ st: lead.st, flag: !!lead.flag }) })
+    if (v === 'lost') {
+      const back = undoTo({ st: lead.st, flag: !!lead.flag })
+      return ask(loseSpec(lead.co, (why) => loseLead(me, leadId, why), (why) => toast({ title: 'Marked lost', rec: lead.co, text: why, action: back })))
+    }
+    if (edit((l) => ({ ...l, st: v, flag: v === 'won' ? false : !!l.flag })))
+      toast({ title: `Status changed to ${labelOf(LSTATUS, v)[0]}`, rec: lead.co, action: undoTo({ st: lead.st, flag: !!lead.flag, lost: lead.lost }) })
   }
 
   const toggleFlag = () => {
@@ -143,17 +152,12 @@ function LeadDetail() {
       body: (
         <LeadForm
           id="ld-form"
-          initial={{ co: lead.co, loc: lead.loc, st: lead.st, own: lead.own, deal: lead.deal ? String(lead.deal) : '' }}
+          initial={{ co: lead.co, loc: lead.loc, st: lead.st, own: lead.own, deal: lead.deal ? String(lead.deal) : '', lost: '' }}
           onSave={(held) => {
-            const refused = updateLead(me, leadId, (l) => ({
-              ...l,
-              co: held.co,
-              loc: held.loc || '—',
-              st: held.st,
-              own: held.own,
-              deal: held.deal || undefined,
-              flag: ['won', 'lost'].includes(held.st) ? false : !!l.flag,
-            }))
+            const refused = updateLead(me, leadId, (l) => {
+              const next: Lead = { ...l, co: held.co, loc: held.loc || '—', st: held.st, own: held.own, deal: held.deal || undefined, flag: ['won', 'lost'].includes(held.st) ? false : !!l.flag }
+              return held.st === 'lost' && l.st !== 'lost' ? losing(me.id, held.lost)(next) : next
+            })
             if (refused) return refused
             closeModal()
             toast({ title: `${held.co} saved`, rec: held.co })

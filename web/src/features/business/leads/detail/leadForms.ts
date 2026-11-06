@@ -8,6 +8,7 @@ export const leadSchema = z.object({
   st: z.custom<Lead['st']>(),
   own: z.string(),
   deal: numberFrom(parseFloat),
+  lost: z.string().check(z.trim()),
 })
 
 export const noteSchema = z.object({ t: z.string().check(z.trim()) })

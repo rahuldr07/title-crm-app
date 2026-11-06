@@ -142,11 +142,11 @@ export function ClientForm({
         <Banner
           tone="info"
          
-          title={<span className="text-13">Set their turnaround next</span>}
+          title={<span className="text-13">Set their turnaround and prices next</span>}
           margin="16px 0 0"
         >
           <span className="text-13">
-            A new client falls back to the 24h default until you give them their own SLA.
+            A new client falls back to the 24h default until you give them their own SLA, and to the standard price of each product until you agree theirs on Prices.
           </span>
         </Banner>
       )}

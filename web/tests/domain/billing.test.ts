@@ -64,6 +64,19 @@ describe('the seed on the pinned day', () => {
     expect(d.amt).toBe(d.orders.reduce((a, o) => a + o.fee, 0))
   })
 
+  it('bills its history at about what each client’s orders cost, and no invoice copies another', () => {
+    const all = invoicesNow()
+    for (const c of currentClients()) {
+      const mine = all.filter((i) => i.cl === c.n)
+      const orders = billableOrders(c.n, [], null)
+      if (!mine.length || !orders.length) continue
+      const perOrder = orders.reduce((a, o) => a + o.fee, 0) / orders.length
+      const billed = mine.reduce((a, i) => a + i.amt, 0) / mine.reduce((a, i) => a + i.orders, 0)
+      expect(Math.abs(billed / perOrder - 1), c.n).toBeLessThan(0.15)
+      expect(new Set(mine.map((i) => `${i.amt}|${i.orders}`)).size, c.n).toBe(mine.length)
+    }
+  })
+
   it('says MGR’s August is billed and its newer deliveries wait for September', () => {
     expect(draftFor(client('MGR'), invoicesNow()).why).toBe(
       'MGR has an invoice for every month from Mar 2026 to Aug 2026, so the 101 delivered since wait until Sep 2026 begins.',
@@ -109,9 +122,9 @@ describe('payments, ageing and the statement', () => {
     const rows = ageing(invoicesNow(), currentClients())
     const total = ageTotal(rows)
     expect(total.total).toBe(billingGlance(currentClients(), invoicesNow()).outstanding)
-    expect(rows.find((r) => r.cl === 'MGR')?.owed['Not yet due']).toBe(13945.9)
-    expect(rows.find((r) => r.cl === 'CSS')?.owed['31–60 days']).toBe(3939.28)
-    expect(rows.find((r) => r.cl === 'NTC')?.owed['Over 90 days']).toBe(2.35)
+    expect(rows.find((r) => r.cl === 'MGR')?.owed['Not yet due']).toBe(9009)
+    expect(rows.find((r) => r.cl === 'CSS')?.owed['31–60 days']).toBe(3930.4)
+    expect(rows.find((r) => r.cl === 'NTC')?.owed['Over 90 days']).toBe(8)
   })
 
   it('ends a client’s statement on what the client owes', () => {
@@ -123,6 +136,26 @@ describe('payments, ageing and the statement', () => {
     expect(s.open.every((o) => o.late > 0)).toBe(true)
     expect(s.overdue).toBe(s.owed)
   })
+
+  it('folds the invoices settled before this register into one line instead of a pair each', () => {
+    const s = statementOf(client('MGR'), invoicesNow(), [], now())
+    expect(s.lines[0]).toMatchObject({ what: '4 invoices, Mar 2026 to Jun 2026, billed and paid before this register', charge: 24509, credit: 24509, running: 0 })
+    expect(s.lines.slice(1).map((l) => l.what)).toEqual([
+      'Invoice INV-2026-0405 · Jul 2026 · 316 orders',
+      'Paid on INV-2026-0405 before this register',
+      'Invoice INV-2026-0406 · Aug 2026 · 338 orders',
+    ])
+    expect(s.owed).toBe(clientFigures(client('MGR'), invoicesNow()).outstanding)
+  })
+
+  it('keeps every line once nothing before is settled, and folds everything once all is paid', () => {
+    const fresh = { n: 'Acme Title', terms: 'Net 30' }
+    const issued = (id: string, m: number, amt: number, paid: number): Invoice => ({ id, cl: 'Acme Title', code: 'AT', m: `M${m}`, mi: m, amt, paid, orders: 1, issued: new Date(2026, m, 1), st: 'open' })
+    expect(statementOf(fresh, [issued('A', 1, 10, 0), issued('B', 2, 20, 20)], [], now()).lines.map((l) => l.key)).toEqual(['A-i', 'B-i', 'B-p'])
+    const paid = statementOf(fresh, [issued('A', 1, 10, 10), issued('B', 2, 20, 20)], [], now())
+    expect(paid.lines).toHaveLength(1)
+    expect(paid.owed).toBe(0)
+  })
 })
 
 describe('a client’s prices', () => {
@@ -133,6 +166,18 @@ describe('a client’s prices', () => {
     expect(priceFor('CSS', 'COS')).toBe(standardPrice('COS'))
     expect(setClientPrice(BILLING, 'MGR', 'COS', null)).toBeNull()
     expect(priceFor('MGR', 'COS')).toBe(standardPrice('COS'))
+  })
+
+  it('keeps the price fixed on orders already in, and gives the new one to orders that arrive after it', () => {
+    const before = clientFigures(client('NJ'), invoicesNow())
+    const cos = billableOrders('NJ', invoicesNow()).filter((o) => o.pr === 'COS')
+    expect(cos.length).toBeGreaterThan(0)
+    expect(setClientPrice(BILLING, 'NJ', 'COS', 40)).toBeNull()
+    expect(clientFigures(client('NJ'), invoicesNow())).toEqual(before)
+    expect(billableOrders('NJ', invoicesNow()).filter((o) => o.pr === 'COS').every((o) => o.fee === standardPrice('COS'))).toBe(true)
+    expect(priceFor('NJ', 'COS')).toBe(40)
+    expect(priceFor('NJ', 'COS', undefined, new Date(2026, 7, 3, 17))).toBe(standardPrice('COS'))
+    expect(priceFor('NJ', 'COS', undefined, new Date(2026, 7, 4, 9))).toBe(40)
   })
 
   it('refuses a lead, a zero price and an unknown product', () => {

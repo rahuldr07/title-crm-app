@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { leadById, moveLeadOnBoard } from '@/domain/leads/leads'
+import { leadById } from '@/domain/leads/leads'
+import { loseLead, moveLeadOnBoard } from '@/domain/leads/leadWrites'
 import { boardStep, stageTotals } from '@/domain/leads/leads.map'
 import type { Undo } from '@/shared/lib/kanban'
 
@@ -11,9 +12,26 @@ describe('moving a seed lead on the board', () => {
     expect(leadById('l1')?.flag).toBe(true)
     const first = undoOf(moveLeadOnBoard(ADMIN, 'l1', 'won'))
     expect(leadById('l1')?.flag).toBe(false)
-    undoOf(moveLeadOnBoard(ADMIN, 'l1', 'lost'))
+    undoOf(moveLeadOnBoard(ADMIN, 'l1', 'notnow'))
     expect(first?.()).toBeNull()
     expect(leadById('l1')).toMatchObject({ st: 'contacted', flag: true })
+  })
+})
+
+describe('losing a seed lead', () => {
+  it('refuses Lost without a reason, from the board or any other write', () => {
+    expect(moveLeadOnBoard(ADMIN, 'l1', 'lost')).toBe('Say why Vanderbilt American Title was lost, so the reason is on record.')
+    expect(loseLead(ADMIN, 'l1', '  ')).toMatch(/^Say why/)
+    expect(leadById('l1')?.st).toBe('contacted')
+  })
+
+  it('keeps the reason on the lead and in its notes, and drops it when the lead is reopened', () => {
+    expect(loseLead(ADMIN, 'l1', 'Chose a cheaper vendor')).toBeNull()
+    expect(leadById('l1')).toMatchObject({ st: 'lost', flag: false, lost: 'Chose a cheaper vendor' })
+    expect(leadById('l1')?.notes.at(-1)).toMatchObject({ w: 'hw', t: 'Lost: Chose a cheaper vendor' })
+    expect(moveLeadOnBoard(ADMIN, 'l1', 'contacted')).toMatchObject({ undo: expect.any(Function) })
+    expect(leadById('l1')?.lost).toBeUndefined()
+    expect(moveLeadOnBoard(ADMIN, 'l1', 'lost')).toMatch(/^Say why/)
   })
 })
 

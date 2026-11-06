@@ -1,7 +1,9 @@
 import { ISTATUS } from '@/data/business'
 import { fmtDate, labelOf, money } from '@/shared/lib/format'
 import { EMPTY_RANGE, inRange, outstandingOf, RANGE_PRESETS, rangeForMonth, rangeMonth, sameRange, sumBy, type DateRange } from '@/domain/invoices/invoices'
-import type { Invoice } from '@/data/types'
+import { billableOrders, clientFigures } from '@/domain/invoices/billing'
+import { issueWhy } from '@/shared/editors/invoices/billableFirst'
+import type { Client, Invoice } from '@/data/types'
 
 const bare = (n: number) => money(n).replace('$', '')
 
@@ -21,8 +23,6 @@ export function scopeLabel(client: string, rangeLabel: string | null, status: st
   )
 }
 
-const shown = (i: Invoice, status: string, range: DateRange) =>
-  (status === 'all' || i.st === status) && inRange(i, range)
 
 export type Measure = 'amt' | 'out' | 'overdue'
 
@@ -35,24 +35,33 @@ export const MEASURES: [Measure, string][] = [
 const measured = (list: Invoice[], measure: Measure) =>
   measure === 'amt' ? sumBy(list, 'amt') : outstandingOf(measure === 'overdue' ? list.filter((i) => i.st === 'overdue') : list)
 
-export function cellFor(all: Invoice[], name: string, m: string, status: string, range: DateRange, measure: Measure = 'amt') {
-  const list = all.filter((i) => i.cl === name && i.m === m && shown(i, status, range))
+export function cellFor(all: Invoice[], name: string, m: string, range: DateRange, measure: Measure = 'amt') {
+  const list = all.filter((i) => i.cl === name && i.m === m && inRange(i, range))
   return { amt: measured(list, measure), n: list.length }
 }
 
-export const monthTotal = (all: Invoice[], m: string, status: string, range: DateRange, measure: Measure = 'amt') =>
-  measured(all.filter((i) => i.m === m && shown(i, status, range)), measure)
+export const monthTotal = (all: Invoice[], m: string, range: DateRange, measure: Measure = 'amt') =>
+  measured(all.filter((i) => i.m === m && inRange(i, range)), measure)
 
-export const grandTotal = (all: Invoice[], status: string, range: DateRange, measure: Measure = 'amt') =>
-  measured(all.filter((i) => shown(i, status, range)), measure)
+export const grandTotal = (all: Invoice[], range: DateRange, measure: Measure = 'amt') => measured(all.filter((i) => inRange(i, range)), measure)
 
-export function statusPills(inScope: Invoice[]): [key: string, label: string, count: number][] {
+export function statusPills(inScope: Invoice[], active: string): [key: string, label: string, count: number][] {
   return [
     ['all', 'All', inScope.length],
-    ...Object.entries(ISTATUS).map(
-      ([k, v]) => [k, k === 'part' ? 'Part paid, not due' : v[0], inScope.filter((i) => i.st === k).length] as [string, string, number],
-    ),
+    ...Object.entries(ISTATUS)
+      .map(([k, v]) => [k, k === 'part' ? 'Part paid, not due' : v[0], inScope.filter((i) => i.st === k).length] as [string, string, number])
+      .filter(([k, , n]) => n > 0 || k === active),
   ]
+}
+
+export function toBillRows(clients: readonly Client[], all: Invoice[]) {
+  return clients
+    .map((c) => {
+      const waiting = billableOrders(c.n, all)
+      return { c, f: clientFigures(c, all), why: issueWhy(c, all), oldest: waiting.length ? new Date(Math.min(...waiting.map((o) => +o.at))) : null }
+    })
+    .filter((r) => r.f.unbilled > 0)
+    .sort((a, b) => Number(!!a.why) - Number(!!b.why) || b.f.unbilledAmt - a.f.unbilledAmt)
 }
 
 const PRESETS = RANGE_PRESETS.filter(([, r]) => r.from || r.to)

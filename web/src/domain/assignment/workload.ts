@@ -135,7 +135,7 @@ export function arrivalAsOrder(o: Arrival, slaHours: number): Order {
     a: { ...(o.plan ?? {}) },
     due: new Date(o.recv.getTime() + slaHours * 36e5),
     recv: o.recv,
-    fee: priceFor(o.cl, o.pr),
+    fee: priceFor(o.cl, o.pr, undefined, o.recv),
     age: stage ? `${age}h in ${stage}` : `${age}h, delivered`,
     done: !stage,
     ...(stage ? {} : { sentAt: new Date(o.recv.getTime() + ASSIGN_STAGES.length * STAGE_HOURS * 36e5) }),

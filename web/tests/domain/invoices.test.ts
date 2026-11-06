@@ -178,8 +178,8 @@ describe('the register on the pinned day', () => {
     expect(invoicesNow().find((i) => i.id === 'INV-2026-0405')?.st).toBe('overdue')
   })
 
-  it('counts more than $20k as overdue', () => {
-    expect(owed('overdue')).toBeGreaterThan(20_000)
+  it('counts $15,681.40 as overdue', () => {
+    expect(owed('overdue')).toBeCloseTo(15_681.4, 2)
   })
 
   it('follows a change to the client’s terms', () => {
@@ -211,8 +211,8 @@ describe('recording a payment', () => {
 
   it('takes it off what is owed', () => {
     const before = balance(july())
-    expect(recordPayment(BILLING, 'INV-2026-0405', 5000)).toBeNull()
-    expect(balance(july())).toBeCloseTo(before - 5000, 2)
+    expect(recordPayment(BILLING, 'INV-2026-0405', 2000)).toBeNull()
+    expect(balance(july())).toBeCloseTo(before - 2000, 2)
   })
 
   it('settles the invoice when it covers the balance', () => {
@@ -231,7 +231,7 @@ describe('recording a payment', () => {
 
   it('leaves the bundled register alone', () => {
     recordPayment(BILLING, 'INV-2026-0405', 100)
-    expect(INVOICES.find((i) => i.id === 'INV-2026-0405')!.paid).toBe(9629.9)
+    expect(INVOICES.find((i) => i.id === 'INV-2026-0405')!.paid).toBe(3700)
   })
 
   it('refuses anyone without “pricing”, whatever screen they reached it from', () => {

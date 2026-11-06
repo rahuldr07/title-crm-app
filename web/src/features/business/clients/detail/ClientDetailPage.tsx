@@ -7,7 +7,6 @@ import { ReachLink, telOf } from '@/shared/editors/ReachLink'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { KeyValues } from '@/shared/ui/DetailList'
-import { List, ListItem } from '@/shared/ui/List'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -15,7 +14,6 @@ import { RowActions } from '@/shared/ui/RowActions'
 import { Tabs } from '@/shared/ui/Tabs'
 import { DataTable } from '@/shared/ui/DataTable'
 import { RequireCap } from '@/shared/ui/RequireCap'
-import { useUi } from '@/shared/ui/UiProvider'
 import { CLIENT_CAPABILITY, useClients } from '@/domain/company/clients'
 import { useClock, useSla } from '@/domain/assignment/turnaround'
 import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
@@ -23,14 +21,15 @@ import { useClientEditor } from '@/shared/editors/useClientEditor'
 import { ClientInvoices } from './ClientInvoices'
 import { ClientPrefixes } from './ClientPrefixes'
 import { usePrefixes } from './prefixes'
-import { balance, invoicesNow, outstandingOf } from '@/domain/invoices/invoices'
+import { invoicesNow } from '@/domain/invoices/invoices'
+import { owedFirst } from '@/shared/editors/invoices/owedFirst'
 import { clientFigures } from '@/domain/invoices/billing'
 import { money } from '@/shared/lib/format'
 import { useInvoiceActions } from '@/shared/editors/invoices/useInvoiceActions'
 import { ClientStatement } from './ClientStatement'
 import { ClientPrices } from './ClientPrices'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Note } from '@/shared/ui/Layout'
 import { useBook } from '@/domain/clients/clientBook'
 import { ClientRates } from './ClientRates'
 import { PRODUCTS } from '@/data/catalog'
@@ -48,7 +47,6 @@ function ClientDetail() {
   const { can } = useSession()
   const { clientCode } = useParams({ from: '/clients/$clientCode' })
   const navigate = useGo()
-  const { openModal, closeModal } = useUi()
   const actions = useInvoiceActions(() => undefined)
   const { editClient, confirmRemove } = useClientEditor()
   const clients = useClients()
@@ -79,79 +77,32 @@ function ClientDetail() {
   const collected = total ? Math.round((paid / total) * 100) : 0
   const nOrders = fig.orders
   const unbilled = server ? 0 : fig.unbilled
-  const mine = seed.filter((x) => x.cl === c.n).sort((a, b) => +b.issued - +a.issued)
+  const mine = owedFirst(seed.filter((x) => x.cl === c.n), [c])
   const theirSla = sla.filter((s) => s.cl === c.n)
   const prefixes = prefixMap[c.n] ?? []
-
-  const openOutstanding = () =>
-    openModal({
-      title: `${c.n}: ${money(outstandingOf(mine))} outstanding`,
-      body: (
-        <>
-          {mine.some((i) => balance(i) > 0) ? (
-            <List>
-              {mine
-                .filter((i) => balance(i) > 0)
-                .map((i) => (
-                  <ListItem
-                    key={i.id}
-                    title={i.m}
-                    detail={`invoiced ${money(i.amt)}${
-                      i.paid ? `, ${money(i.paid)} paid` : ', nothing paid yet'
-                    }`}
-                    right={
-                      <span className={`font-mono tabular-nums ${i.st === 'overdue' ? 'text-destructive-strong' : ''}`}>
-                        {money(balance(i))}
-                      </span>
-                    }
-                  />
-                ))}
-            </List>
-          ) : (
-            <Note size="body" margin={0}>
-              Nothing outstanding. Every invoice is paid.
-            </Note>
-          )}
-          <Note top={12}>
-            Invoices are raised when an order is delivered, so a gap here is either work that never
-            completed or billing that never happened.
-          </Note>
-        </>
-      ),
-      footer: (
-        <>
-          <Btn
-            variant="outline"
-            onClick={() => {
-              closeModal()
-              setTab('Invoices')
-            }}
-          >
-            Every invoice
-          </Btn>
-          <Btn onClick={closeModal}>Close</Btn>
-        </>
-      ),
-    })
 
   const openSla = () => navigate({ to: '/company', search: { tab: 'Turnaround & SLA', sub: 'Client promise' } })
 
   const overview = (
     <>
-      <div className="mb-4"><Kpis>
+      {figures && !nOrders && !fig.invoices ? (
+        <Note size="body" margin="0 0 16px">
+          No orders or invoices for {c.n} yet. Their orders, invoiced, paid and outstanding show here once the first order is taken in.
+        </Note>
+      ) : <div className="mb-4"><Kpis>
         <Kpi
           title="Orders"
           value={figures ? nOrders.toLocaleString() : '—'}
           valueSize="var(--text-3xl)"
-          detail={figures ? 'lifetime' : 'not on the server yet'}
-          hint="How this client is served"
-          onClick={() => setTab('Turnaround')}
+          detail={figures ? 'all time' : 'not on the server yet'}
+          hint={`${c.n}’s orders`}
+          onClick={() => navigate({ to: '/orders', search: { cl: c.n } })}
         />
         <Kpi
           title="Invoiced"
           value={figures ? money(total) : '—'}
           valueSize="var(--text-3xl)"
-          detail={figures ? 'lifetime' : 'not on the server yet'}
+          detail={figures ? 'all time' : 'not on the server yet'}
           hint="Every invoice"
           onClick={server ? undefined : () => setTab('Invoices')}
         />
@@ -169,11 +120,11 @@ function ClientDetail() {
           valueSize="var(--text-3xl)"
           tone={figures && outstanding > 0 ? 'warn' : undefined}
           detail={!figures ? 'not on the server yet' : outstanding > 0 ? 'still to collect' : 'all paid'}
-          hint="What is still owed"
-          onClick={server ? undefined : openOutstanding}
+          hint="The statement"
+          onClick={server ? undefined : () => setTab('Statement')}
         />
         {can('pricing') && c.deal ? <Kpi title="Deal value" value={money(c.deal)} valueSize="var(--text-3xl)" detail="agreed when won" /> : null}
-      </Kpis></div>
+      </Kpis></div>}
 
       {server ? (
         <Note top={12}>
@@ -221,11 +172,6 @@ function ClientDetail() {
             ],
           ]}
         />
-        <Inline align={false} gap={9} wrap className="mt-4">
-          <Btn variant="outline" onClick={() => setTab('Turnaround')}>
-            Set turnaround
-          </Btn>
-        </Inline>
         </CardBody>
       </Card>
     </>
@@ -277,7 +223,7 @@ function ClientDetail() {
       <PageHead
         parent={{ to: '/clients', label: 'Clients' }}
         title={c.n}
-        sub={`Client code ${c.dn} · ${figures ? nOrders.toLocaleString() : '—'} orders · ${c.terms || 'Net 30'}`}
+        sub={`Client code ${c.dn} · ${figures ? nOrders.toLocaleString() : '—'} orders all time · ${c.terms || 'Net 30'}`}
         actions={
           <>
             {c.active === false ? <Chip kind="n">Inactive</Chip> : null}

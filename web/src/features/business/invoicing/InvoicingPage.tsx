@@ -8,7 +8,6 @@ import { inBar } from '@/shared/ui/style'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Select } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
-import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -35,22 +34,23 @@ import {
 import type { Invoice } from '@/data/types'
 import { ServerInvoicing } from './ServerInvoicing'
 import { ToBill } from './ToBill'
-import { billingGlance } from '@/domain/invoices/billing'
+import { Ageing } from './Ageing'
 import { useInvoiceBook } from '@/domain/invoices/invoiceBook'
 import { InvoiceMatrix } from './InvoiceMatrix'
 import { InvoiceTable } from '@/shared/editors/invoices/InvoiceTable'
-import { OutstandingList } from './OutstandingList'
+import { owedFirst } from '@/shared/editors/invoices/owedFirst'
+import { issueWhy } from '@/shared/editors/invoices/billableFirst'
 import { useInvoiceActions } from '@/shared/editors/invoices/useInvoiceActions'
 import { periodOf, periodOptions, rangeLabelOf, rangeOfPeriod, scopeLabel, statusPills as pillsOf } from './invoiceView'
 import { InvoicePeek } from '@/shared/editors/invoices/InvoicePeek'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { FilterBar } from '@/shared/ui/FilterBar'
 
-type Tab = 'Invoices' | 'To bill' | 'Client × month'
-const TABS: Tab[] = ['Invoices', 'To bill', 'Client × month']
+type Tab = 'Invoices' | 'To bill' | 'Ageing' | 'Client × month'
+const TABS: Tab[] = ['Invoices', 'To bill', 'Ageing', 'Client × month']
 
 function Invoicing() {
-  const { toast, openModal, closeModal } = useUi()
+  const { toast } = useUi()
   const [client, setClient] = useState('all')
   const [range, setRange] = useState<DateRange>(EMPTY_RANGE)
   const [dates, setDates] = useState(false)
@@ -74,18 +74,19 @@ function Invoicing() {
       setTab('Invoices')
     })
 
-  const filtered = client !== 'all' || !!range.from || !!range.to || status !== 'all'
+  const shown = tab === 'Invoices' ? status : 'all'
+  const filtered = client !== 'all' || !!range.from || !!range.to || shown !== 'all'
 
   const inScope = useMemo(
     () => all.filter((i) => (client === 'all' || i.cl === client) && inRange(i, range)),
     [all, client, range],
   )
   const rows = useMemo(
-    () => inScope.filter((i) => status === 'all' || i.st === status),
-    [inScope, status],
+    () => owedFirst(inScope.filter((i) => shown === 'all' || i.st === shown), clients),
+    [inScope, shown, clients],
   )
   const months = invoiceMonths(all)
-  const toBill = billingGlance(clients, all).clientsToBill
+  const toBill = clients.filter((c) => !issueWhy(c, all)).length
   const month = rangeMonth(range, months)
 
   const invoiced = sumBy(rows, 'amt')
@@ -95,7 +96,7 @@ function Invoicing() {
 
   const rangeLabel = rangeLabelOf(range, month)
 
-  const scope = scopeLabel(client, rangeLabel, status)
+  const scope = scopeLabel(client, rangeLabel, shown)
 
   const clear = () => {
     setClient('all')
@@ -129,29 +130,13 @@ function Invoicing() {
     toast({ title: out.name, rec: 'Export', text: `${n} invoice${n === 1 ? '' : 's'}` })
   }
 
-  const showOutstanding = () => {
-    const owing = inScope.filter((i) => balance(i) > 0)
-    openModal({
-      title: `Still to collect: ${money(outstandingOf(owing))}`,
-      body: <OutstandingList owing={owing} />,
-      footer: (
-        <>
-          <Btn
-            variant="outline"
-            onClick={() => {
-              closeModal()
-              setStatus('overdue')
-            }}
-          >
-            Just the overdue ones
-          </Btn>
-          <Btn onClick={closeModal}>Close</Btn>
-        </>
-      ),
-    })
+  const showClient = (cl: string) => {
+    clear()
+    setClient(cl)
+    setTab('Invoices')
   }
 
-  const statusPills = pillsOf(inScope)
+  const statusPills = pillsOf(inScope, status)
   const period = periodOf(range, months, dates)
   const setPeriod = (v: string) => {
     setDates(v === 'custom')
@@ -169,16 +154,18 @@ function Invoicing() {
         title="Invoicing"
         actions={
           <>
-            <Btn variant="outline" onClick={exportInvoices}>
-              Export
-            </Btn>
+            {tab === 'Invoices' ? (
+              <Btn variant="outline" onClick={exportInvoices}>
+                Export
+              </Btn>
+            ) : null}
             <Btn onClick={newInvoice}>New invoice</Btn>
           </>
         }
       />
 
       <Tabs tabs={TABS.map((t): Tab | [Tab, number | null] => (t === 'To bill' ? [t, toBill || null] : t))} value={tab} onChange={setTab}>
-        {tab === 'To bill' ? <ToBill all={all} clients={clients} onInvoice={actions.newInvoice} onClient={openClient} /> : <>
+        {tab === 'To bill' ? <ToBill all={all} clients={clients} onInvoice={actions.newInvoice} onClient={openClient} /> : tab === 'Ageing' ? <Ageing all={all} clients={clients} onClient={showClient} /> : <>
         <FilterBar
           label="Invoice filters"
           facets={
@@ -217,52 +204,54 @@ function Invoicing() {
                   />
                 </>
               ) : null}
-              <QuickViews
-                views={statusPills.map(([key, label, count]) => ({ key, label, count, urgent: key === 'overdue' && !!count }))}
-                active={status}
-                onPick={setStatus}
-              />
+              {tab === 'Invoices' ? (
+                <QuickViews
+                  views={statusPills.map(([key, label, count]) => ({ key, label, count, urgent: key === 'overdue' && !!count }))}
+                  active={status}
+                  onPick={setStatus}
+                />
+              ) : null}
             </>
           }
           summary={filterSummary(rows.length, all.length, 'invoices', filtered ? [scope] : [])}
           onClear={filtered ? clear : undefined}
         />
 
-        <div className="mb-4"><Kpis>
-          <Kpi
-            title="Invoiced"
-            value={money(invoiced)}
-            valueSize="var(--text-3xl)"
-            detail={filtered ? `${rows.length} invoice${rows.length === 1 ? '' : 's'} · ${scope}` : `${rows.length} invoice${rows.length === 1 ? '' : 's'}`}
-            onClick={() => setStatus('all')}
-          />
-          <Kpi
-            title="Paid"
-            value={money(paid)}
-            valueSize="var(--text-3xl)"
-            detail={`${invoiced ? Math.round((paid / invoiced) * 100) : 0}% collected`}
-            onClick={() => setStatus('paid')}
-          />
-          <Kpi
-            title="Outstanding"
-            value={money(out)}
-            valueSize="var(--text-3xl)"
-            detail={out > 0 ? 'still to collect' : 'all paid'}
-            onClick={showOutstanding}
-          />
-          <Kpi
-            title="Overdue"
-            value={money(outstandingOf(overdue))}
-            valueSize="var(--text-3xl)"
-            tone={overdue.length ? 'bad' : undefined}
-            detail={`${overdue.length} invoice${overdue.length === 1 ? '' : 's'}`}
-            detailTone={overdue.length ? 'bad' : undefined}
-            onClick={() => setStatus('overdue')}
-          />
-        </Kpis></div>
-
         {tab === 'Invoices' ? (
           <>
+            <div className="mb-4"><Kpis>
+              <Kpi
+                title="Invoiced"
+                value={money(invoiced)}
+                valueSize="var(--text-3xl)"
+                detail={filtered ? `${rows.length} invoice${rows.length === 1 ? '' : 's'} · ${scope}` : `${rows.length} invoice${rows.length === 1 ? '' : 's'}`}
+                onClick={() => setStatus('all')}
+              />
+              <Kpi
+                title="Paid"
+                value={money(paid)}
+                valueSize="var(--text-3xl)"
+                detail={`${invoiced ? Math.round((paid / invoiced) * 100) : 0}% collected`}
+                onClick={() => setStatus('paid')}
+              />
+              <Kpi
+                title="Outstanding"
+                value={money(out)}
+                valueSize="var(--text-3xl)"
+                detail={out > 0 ? 'still to collect' : 'all paid'}
+                hint="Ageing by client"
+                onClick={() => setTab('Ageing')}
+              />
+              <Kpi
+                title="Overdue"
+                value={money(outstandingOf(overdue))}
+                valueSize="var(--text-3xl)"
+                tone={overdue.length ? 'bad' : undefined}
+                detail={`${overdue.length} invoice${overdue.length === 1 ? '' : 's'}`}
+                detailTone={overdue.length ? 'bad' : undefined}
+                onClick={() => setStatus('overdue')}
+              />
+            </Kpis></div>
             <InvoiceTable
               rows={rows}
               oneClient={client !== 'all'}
@@ -278,31 +267,23 @@ function Invoicing() {
                 </Btn>
               }
             />
-            {rows.length ? (
-              <Card padded top={14} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 max-[639px]:grid">
-                <span className="text-13">Total for {scope}</span>
-                <b className="font-mono tabular-nums text-lg">{money(invoiced)}</b>
-                <span className="font-mono tabular-nums">{money(paid)} paid</span>
-                <span className={`font-mono tabular-nums ${out > 0 ? 'text-warning-strong' : ''}`}>{money(out)} outstanding</span>
-              </Card>
-            ) : null}
             <InvoicePeek invoice={opened} clients={clients} onClose={() => setOpenId(null)} onPay={fromPeek(takePayment)} onSend={fromPeek(send)} />
           </>
         ) : (
-          <>
-            <InvoiceMatrix
-              all={all}
-              months={months}
-              clients={clients}
-              client={client}
-              month={month}
-              range={range}
-              status={status}
-              setClient={setClient}
-              setMonth={setMonth}
-              onCell={() => setTab('Invoices')}
-            />
-          </>
+          <InvoiceMatrix
+            all={all}
+            months={months}
+            clients={clients}
+            client={client}
+            month={month}
+            range={range}
+            setClient={setClient}
+            setMonth={setMonth}
+            onCell={() => {
+              setStatus('all')
+              setTab('Invoices')
+            }}
+          />
         )}
         </>}
       </Tabs>

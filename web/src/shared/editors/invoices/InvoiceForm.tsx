@@ -59,7 +59,7 @@ export function InvoiceForm({
   const pick = (name: string) => {
     const next = clients.find((c) => c.n === name)
     if (!next) return
-    form.reset(typedDraft(next, all), { keepDefaultValues: true })
+    form.reset(typedDraft(next, all))
     alert.clear()
   }
 
@@ -76,7 +76,7 @@ export function InvoiceForm({
         <Field label="Client" name="cl">
           <Combobox field value={cl} onChange={pick} options={clients.map((c) => [c.n, c.n] as const)} />
         </Field>
-        <Field label="Issued" name="issued" hint={(client && dateWhy(client, all)) ?? 'One invoice a month per client; the day sets the month and bills what was delivered by then.'}>
+        <Field label="Issued" name="issued" hint="One invoice a month per client; the day sets the month and bills what was delivered by then.">
           <DatePicker field zone={TZ} />
         </Field>
       </Fields>

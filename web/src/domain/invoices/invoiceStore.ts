@@ -1,3 +1,4 @@
+import { INVOICES } from '@/data/business'
 import { useStore } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
 import type { Invoice } from '@/data/types'
@@ -15,6 +16,6 @@ interface Kept {
   payments: Payment[]
 }
 
-export const invoiceStore = persistedStore<Kept>('invoices', { issued: [], sent: {}, payments: [] })
+export const invoiceStore = persistedStore<Kept>('invoices', { issued: [], sent: {}, payments: [] }, { from: INVOICES })
 
 export const useInvoiceStore = (): Kept => useStore(invoiceStore)
