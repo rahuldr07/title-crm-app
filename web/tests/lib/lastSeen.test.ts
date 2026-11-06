@@ -26,6 +26,11 @@ describe('noService', () => {
     expect(noService(new AppError('server', undefined, 500), false)).toBe(false)
     expect(noService(new Error('schema'), false)).toBe(false)
   })
+  it('takes a 503 for no service only on a demo build, where the API has no database', () => {
+    expect(noService(new AppError('server', undefined, 503), false, true)).toBe(true)
+    expect(noService(new AppError('server', undefined, 503), false, false)).toBe(false)
+    expect(noService(new AppError('server', undefined, 503), true, true)).toBe(false)
+  })
 })
 
 describe('the sign-in step errors', () => {

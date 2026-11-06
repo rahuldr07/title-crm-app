@@ -8,7 +8,7 @@ import { endSession as endApiSession, fetchMe, fetchMemberships, type Membership
 import { fetchAccount, pollAccount, signOut as endAccountSession, type Account } from './auth.api'
 import { capabilitiesFor, roleKindFor, roleLabelFor } from './serverCaps'
 import { clearLastSeen, readLastSeen, writeLastSeen, type LastSeen } from './lastSeen'
-import { AppError } from '@/shared/lib/errors'
+import { AppError, serviceDown } from '@/shared/lib/errors'
 import { announceSignOut, onSignOutElsewhere } from './crossTab'
 import { onUnauthorized } from '@/shared/lib/http/client'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
@@ -98,7 +98,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSeen({ account_id: fresh.account_id, tenant_id: fresh.tenant_id, email: fresh.email, name: fresh.name, company_name: fresh.company_name })
   }
   const backendAnswered = account.error instanceof AppError && account.error.status === 401
-  const unreachable = account.error instanceof AppError && account.error.status === 0
+  const unreachable = serviceDown(account.error, DEMO_IDENTITY)
   const ended = backendAnswered && !locked
   const known = ended ? null : (account.data ?? null)
   const identity = ended ? null : (known ? seen : locked ? seen : null)

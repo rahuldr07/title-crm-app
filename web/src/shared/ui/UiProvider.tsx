@@ -13,6 +13,7 @@ import type { ConfirmSpec } from './Confirm'
 import { createModalSlot, type ModalSpec } from './modalSlot'
 import { toast, type Toast } from './toasts'
 import { createHolds } from '@/shared/lib/holds'
+import { useSession } from '@/domain/auth/SessionProvider'
 
 export type { ModalSpec }
 
@@ -53,6 +54,21 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const holds = useMemo(() => createHolds(setBusy), [])
   const hold = holds.hold
   const slot = useMemo(() => createModalSlot(setModal), [])
+  const { me, authState } = useSession()
+  const signedIn = authState === 'authenticated' || authState === 'demo' || authState === 'locked'
+  const who = signedIn ? me.id : null
+  const [seen, setSeen] = useState(who)
+  if (seen !== who) {
+    setSeen(who)
+    setAsks([])
+  }
+
+  useEffect(() => {
+    toast.clear()
+    guard.current = null
+    holds.reset()
+    slot.close()
+  }, [who, holds, slot])
 
   const ask = useCallback((spec: ConfirmSpec, onDismiss?: () => void) => {
     const item: Ask = {

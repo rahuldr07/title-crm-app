@@ -95,3 +95,21 @@ describe('refusal guard', () => {
     expect(() => toast('Assigning work needs the “assign” capability, and the role does not have it.')).toThrow()
   })
 })
+
+describe('clearing the toaster', () => {
+  it('drops every toast, so no Undo outlives the person who made it', async () => {
+    const cleared = vi.fn()
+    const shown: number[] = []
+    const toast = createToast(() => Promise.resolve({ showInk: (id: number) => void shown.push(id), clearInk: cleared }))
+    let finish: (() => void) | undefined
+    const work = new Promise<void>((r) => (finish = r))
+    void toast.promise(work, { loading: 'Working', success: () => 'Done', error: () => 'Failed' })
+    await settle()
+    toast.clear()
+    await settle()
+    expect(cleared).toHaveBeenCalledTimes(1)
+    finish?.()
+    await settle()
+    expect(shown).toHaveLength(1)
+  })
+})

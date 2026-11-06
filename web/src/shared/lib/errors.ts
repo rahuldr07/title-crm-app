@@ -57,3 +57,6 @@ export const errorFor = (status: number, detail?: string | null, facts?: ErrorFa
   new AppError(BY_STATUS[status] ?? (status >= 500 ? 'server' : 'validation'), detail ?? undefined, status, facts)
 
 export const refusalOf = (e: unknown): string | null => (e instanceof AppError && e.kind === 'forbidden' ? e.message : null)
+
+export const serviceDown = (error: unknown, demo: boolean): boolean =>
+  error instanceof AppError && (error.status === 0 || (demo && error.status === 503))

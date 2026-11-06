@@ -120,3 +120,5 @@ export function showInk(id: number, spec: ToastSpec, forget: () => void): void {
   const active = toast.getToasts().filter((x) => !('dismiss' in x && x.dismiss))
   for (const gone of overflow(active.map((t) => ({ id: t.id, err: errs.has(t.id) })), MAX)) toast.dismiss(gone)
 }
+
+export const clearInk = (): void => void toast.dismiss()

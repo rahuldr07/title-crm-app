@@ -1,4 +1,5 @@
-import { AppError } from '@/shared/lib/errors'
+import { AppError, serviceDown } from '@/shared/lib/errors'
+import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import type { SignInStep } from '@/domain/auth/auth.api'
 
 export type Stage =
@@ -29,8 +30,8 @@ export const wrongStep = (error: unknown): string | null =>
 export const tooManyCodes = (error: unknown): boolean =>
   error instanceof AppError && error.code === TOO_MANY_CODES
 
-export const noService = (error: unknown, serverAnswered: boolean): boolean =>
-  !serverAnswered && error instanceof AppError && error.status === 0
+export const noService = (error: unknown, serverAnswered: boolean, demo = DEMO_IDENTITY): boolean =>
+  !serverAnswered && serviceDown(error, demo)
 
 export function sentence(error: unknown, fallback: string): string {
   if (!(error instanceof AppError)) return fallback

@@ -4,7 +4,7 @@ import { normalise, type ToastSpec } from '@/shared/lib/toastSpec'
 export type ToastInput = string | ToastSpec
 type Progress = (value: number, rec?: string) => void
 type Show = (id: number, spec: ToastSpec, forget: () => void) => void | Promise<void>
-type Load = () => Promise<{ showInk: Show }>
+type Load = () => Promise<{ showInk: Show; clearInk?: () => void }>
 
 export interface Toast {
   (input: ToastInput): void
@@ -13,6 +13,7 @@ export interface Toast {
     o: { loading: ToastInput; success: (value: T) => ToastInput; error: (reason: unknown) => ToastInput },
   ) => Promise<T>
   progress: (id: number, value: number, rec?: string) => void
+  clear: () => void
 }
 
 const WAITING = 20
@@ -66,7 +67,12 @@ export function createToast(load: Load): Toast {
     return p
   }
 
-  return Object.assign(toast, { progress, promise })
+  const clear = (): void => {
+    live.clear()
+    void ink?.then((m) => m.clearInk?.(), () => undefined)
+  }
+
+  return Object.assign(toast, { progress, promise, clear })
 }
 
 export const toast = createToast(() => import('./InkToast'))
