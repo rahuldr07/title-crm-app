@@ -19,7 +19,7 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Initial JS is at 244.0 of 260 KB and CSS at 23.8 of 24 KB (the budget rose from 22 KB for the
+- Initial JS is at 244.2 of 260 KB and CSS at 24.0 of 24 KB (23.97 KB; the budget rose from 22 KB for the
   shared table); a new stylesheet rule must pay for itself by removing one.
 
 ## Recent work (local commits, not pushed)
@@ -155,13 +155,31 @@ is live.
   questions 49–69 in `docs/open-decisions.md`; Company › Staff still calls the fixed availability
   flag "On leave" (60); no August pay month in the seed; department scope is still unenforced.
 
+- 6 Nov: fix pass for the 6 Nov verification. A cancelled order keeps the stage it left and comes
+  back only on that stage or an earlier one (the Stage select offered RTS and moved it there; the
+  write now refuses it too). The Orders board's line counts the cards of the chosen pill. "On your
+  desk" means today's stages still to finish on every screen (the person page, My performance, My
+  work and Reports agree; carried-in work counts toward the target only). Leave notice and
+  backdating count from the India date; the leave calendar leaves rest days out; a leave row says
+  when its unpaid days reach no payslip (Aug 2026 has no pay run yet, June is already approved);
+  approving a swap whose party is on leave asks first; Away today counts the off-shift flag and the
+  Roster explains it; same-day hiring cards read "In Offer since today"; the Quality outliers
+  sentence is a list and keeps someone within budget apart; the wide Money tile at 390 matches its
+  row; a tab strip that scrolls shows a chevron; the role editor folds each area's sensitive and
+  advanced switches and the summary list (Lead 2998 → 2135 px); the pending title drops the old
+  tab; the client Orders tile says how many are in the register and opens All; the statement says
+  an early payment's day was not kept; the Turnaround step in `flows:orders` waits for the history.
+  Gates: lint, typecheck, 1,194 tests, knip, build, budget (JS 244.2 / 260 KB, CSS 24.0 / 24 KB,
+  23.97 KB, no room left), journeys, smoke (demo, 42/42, 0 problems), the pricing check, the four
+  flows scripts and the design detector (0) pass. Owner questions 70–72 added.
+
 ## Next
 
 1. Owner walks through the navy rebuild on `redesign-navy` (every screen, light and dark, desktop and
    phone, every flow on the Vercel demo), then says whether to merge. Things to notice on the walk-through: "Refuse" is now
    "Decline" on attendance, comp-off and the decide buttons; the sheet and the tooltip close without
    an exit animation; table sub-lines are 12 px; Safari loses the thin scrollbar.
-2. Owner answers 41–69 in `docs/open-decisions.md` (secondary text colour D2, a colleague's day
+2. Owner answers 41–72 in `docs/open-decisions.md` (secondary text colour D2, a colleague's day
    load and target, one brand name across Firstkey Title / Title CRM / Keystone Abstract, the admin
    bottom nav, per-screen bulk actions, em-dashes in copy) and the still-open 24–27.
 3. RBAC phase 2 (`plans/rbac.md` section 11), then build the remaining answers in

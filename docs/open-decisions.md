@@ -214,3 +214,18 @@ Each keeps today's behaviour until answered.
     has none.
 69. **One word for stages nobody holds.** "Unassigned" (Dashboard, sidebar) or "Unplaced" (Reports)?
     Today both are used.
+
+## Found in the 6 Nov 2026 verification
+
+Each keeps today's behaviour until answered.
+
+70. **The month in progress on Payroll.** The payroll register ends at Jul 2026, so August leave,
+    including days beyond a balance that are unpaid, reaches no pay run or payslip yet. Open the
+    month in progress (Aug 2026) as a draft pay month now, or only once it ends? Today it opens
+    later, and the leave row says "Aug 2026 has no pay run yet".
+71. **Leave in a closed pay month.** A request dated in a month whose pay is already approved or
+    locked (06/16 in June) can still be filed and approved, and its unpaid days reach no payslip.
+    Refuse it, or keep allowing it with the note? Today it is allowed and the row says so. Related to 58.
+72. **A swap with someone on leave.** Refuse a shift swap when either person is on approved leave
+    that day, or let the approver go past it? Today Approve asks first ("Approve this swap anyway?").
+
