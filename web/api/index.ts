@@ -25,7 +25,7 @@ const isConfigured = () => Boolean(process.env.APP_DATABASE_URL)
 
 const unavailable = (error: string) => Response.json({ error }, { status: 503 })
 
-export default async function (req: Request): Promise<Response> {
+const serve = async (req: Request): Promise<Response> => {
   const { pathname } = new URL(req.url)
   if (pathname !== '/api/health' && !isConfigured()) return unavailable('APP_DATABASE_URL is not set on this deployment.')
   try {
@@ -38,3 +38,11 @@ export default async function (req: Request): Promise<Response> {
     return unavailable(e instanceof Error ? e.message : 'The API could not start')
   }
 }
+
+export const GET = serve
+export const POST = serve
+export const PUT = serve
+export const PATCH = serve
+export const DELETE = serve
+export const OPTIONS = serve
+export const HEAD = serve
