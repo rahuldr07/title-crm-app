@@ -3,7 +3,8 @@ import { currentStaff } from '@/domain/people/roster'
 import { OT, PAYCFG, PAYMONTHS, PAYRUNS, RUNSTATE, type Overtime } from '@/data/hrms'
 // eslint-disable-next-line no-restricted-imports -- a run closed in the seed keeps the seed roster it was approved with
 import { STAFF } from '@/data/people'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { currentPayCfg } from '@/domain/company/company'
@@ -36,7 +37,7 @@ const SEED: Record<string, RunRecord> = Object.fromEntries(
   Object.entries(PAYRUNS).map(([mn, run]) => [mn, runClosed(run.state) ? { ...run, kept: SEED_KEPT } : { ...run }]),
 )
 
-const store = createStore<Record<string, RunRecord>>(SEED)
+const store = persistedStore<Record<string, RunRecord>>('payruns', SEED)
 
 export const useRuns = (): Record<string, RunRecord> => useStore(store)
 

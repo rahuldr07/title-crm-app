@@ -1,5 +1,6 @@
 import { ENGINE, RULES } from '@/data/org'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { refusal, type Actor } from '@/domain/auth/permissions'
 import { removeProblem, ruleProblem, toggleProblem, type RuleDraft } from './ruleText'
 import type { EngineConfig, Rule } from '@/data/types'
@@ -9,7 +10,7 @@ interface RuleBook {
   engine: EngineConfig
 }
 
-const store = createStore<RuleBook>({ rules: RULES, engine: ENGINE })
+const store = persistedStore<RuleBook>('assign-rules', { rules: RULES, engine: ENGINE })
 
 const RULE_EDITOR = 'assign'
 

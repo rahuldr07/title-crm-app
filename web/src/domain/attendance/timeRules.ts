@@ -1,10 +1,11 @@
 import { TIMECFG } from '@/data/hrms'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { refusal, type Actor } from '@/domain/auth/permissions'
 
 export type TimeRules = typeof TIMECFG
 
-const store = createStore<TimeRules>(TIMECFG)
+const store = persistedStore<TimeRules>('time-rules', TIMECFG)
 
 export const currentTimeRules = (): TimeRules => store.get()
 export const useTimeRules = (): TimeRules => useStore(store)

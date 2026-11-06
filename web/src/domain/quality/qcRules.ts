@@ -1,8 +1,9 @@
 import { QC_RULES, type QcRule } from './quality'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { refusal, type Actor } from '@/domain/auth/permissions'
 
-const store = createStore<QcRule[]>(QC_RULES)
+const store = persistedStore<QcRule[]>('qc-rules', QC_RULES)
 
 export const useQcRules = (): QcRule[] => useStore(store)
 

@@ -1,14 +1,15 @@
 import { LEADS, STALE_BAD, STALE_WARN } from '@/data/business'
 import { LSTATUS } from '@/data/budget'
 import { daysSince, labelOf } from '@/shared/lib/format'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
 import { currentLeadBook } from './leadBook'
 import { saveClient } from '@/domain/company/clients'
 import type { Client, Lead } from '@/data/types'
 import type { MoveResult } from '@/shared/lib/kanban'
 
-const store = createStore<Lead[]>(LEADS)
+const store = persistedStore<Lead[]>('leads', LEADS)
 
 const currentLeads = (): Lead[] => store.get()
 export const useLeads = (): Lead[] => useStore(store)

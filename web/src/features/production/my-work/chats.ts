@@ -1,5 +1,6 @@
 import { now } from '@/shared/lib/clock'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 
 export interface ChatMessage {
   seq: number
@@ -20,7 +21,7 @@ export interface Conversation {
   unread: number
 }
 
-const store = createStore<ChatState>({ messages: [], read: {} })
+const store = persistedStore<ChatState>('chats', { messages: [], read: {} })
 
 export const useChats = (): ChatState => useStore(store)
 

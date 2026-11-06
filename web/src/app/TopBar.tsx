@@ -8,6 +8,8 @@ import { leadById } from '@/domain/leads/leads'
 import { fmtTime, initials, toIst, TZ, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
+import { PERSISTS, resetDemoData } from '@/shared/lib/persisted'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { Btn, IconButton, Press } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
@@ -71,6 +73,7 @@ export function TopBar({
 }) {
   const { me, theme, toggleTheme, roleLabel, can, account } = useSession()
   const navigate = useGo()
+  const confirm = useConfirm()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const bell = useBell()
   const [bellUsed, setBellUsed] = useState(false)
@@ -156,6 +159,22 @@ export function TopBar({
           ...(account ? [{ label: 'Security and devices', onSelect: () => navigate({ to: '/security' }) }] : []),
           { label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', onSelect: toggleTheme },
           { label: 'Keyboard shortcuts', onSelect: onHelp },
+          ...(PERSISTS
+            ? [
+                {
+                  label: 'Reset demo data…',
+                  onSelect: () =>
+                    confirm({
+                      intent: 'loss',
+                      title: 'Reset the demo data?',
+                      body: 'Every change made in this browser goes back to the sample data: orders, invoices, leads, clients, leave, attendance, payroll, settings and the rest. Other tabs reset too. This cannot be undone.',
+                      confirm: 'Reset demo data',
+                      cancel: 'Keep my changes',
+                      onConfirm: resetDemoData,
+                    }),
+                },
+              ]
+            : []),
           { label: DEMO_IDENTITY ? 'Sign out or switch person…' : 'Sign out…', danger: true, onSelect: () => navigate({ to: '/signin' }) },
         ]}
       />

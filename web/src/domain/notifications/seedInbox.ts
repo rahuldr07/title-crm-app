@@ -1,5 +1,6 @@
 import type { Alert } from '@/domain/alerts/alerts'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 
 interface Inbox {
   seen: Record<string, Date>
@@ -11,7 +12,7 @@ export interface InboxItem extends Alert {
   unread: boolean
 }
 
-const store = createStore<Inbox>({ seen: {}, read: [] })
+const store = persistedStore<Inbox>('inbox', { seen: {}, read: [] })
 
 const sign = (a: Alert) => `${a.k}:${a.t}`
 

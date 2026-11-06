@@ -1,6 +1,7 @@
 import { LEVELS } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { isDuplicateName } from '@/shared/lib/forms'
 import { currentStaff, useStaff, findPerson } from '@/domain/people/roster'
 import { currentCounties, currentLinkTypes, saveCounty, useCoverage as useCountyBook } from '@/domain/counties/counties'
@@ -27,7 +28,7 @@ const clone = (l: Level): Counted => ({
   counties: Object.fromEntries(Object.entries(l.counties ?? {}).map(([k, v]) => [k, [...v]])),
 })
 
-const store = createStore<LevelBook>({ levels: LEVELS.map(clone), moved: {}, selected: LEVELS[0]?.id ?? null })
+const store = persistedStore<LevelBook>('levels', { levels: LEVELS.map(clone), moved: {}, selected: LEVELS[0]?.id ?? null })
 
 const levelIdIn =
   (book: LevelBook, staff: Person[]) =>

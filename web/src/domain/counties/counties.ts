@@ -1,6 +1,7 @@
 import { COUNTIES, LINKCHECK, LINKTYPES } from '@/data/catalog'
 import { now } from '@/shared/lib/clock'
-import { createStore, useStore } from '@/shared/lib/store'
+import { useStore } from '@/shared/lib/store'
+import { persistedStore } from '@/shared/lib/persisted'
 import { refusal, type Actor } from '@/domain/auth/permissions'
 import { linkTypesFrom } from './counties.map'
 import type { County, CountyLink, LinkCheckConfig, LinkType } from '@/data/types'
@@ -14,7 +15,7 @@ interface Coverage {
   manage: boolean
 }
 
-const store = createStore<Coverage>({ counties: COUNTIES, linkTypes: LINKTYPES, check: LINKCHECK, server: false, manage: false })
+const store = persistedStore<Coverage>('counties', { counties: COUNTIES, linkTypes: LINKTYPES, check: LINKCHECK, server: false, manage: false }, { skip: (c) => c.server })
 
 export function setServerCoverage(counties: County[], check: LinkCheckConfig, manage: boolean): void {
   store.set({ counties, linkTypes: linkTypesFrom(store.get().linkTypes, counties), check, server: true, manage })
