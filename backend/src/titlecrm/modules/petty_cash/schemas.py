@@ -39,6 +39,7 @@ class BoxOut(BaseModel):
     count_every_days: int
     balance: Money
     last_counted_on: date | None
+    last_counted_by_name: str | None
     count_due: bool
     unvouched: int
     retired: bool
@@ -96,6 +97,7 @@ class CountOut(BaseModel):
     counted: Money
     counted_at: Instant
     counted_by_id: UUID | None
+    counted_by_name: str | None
     note: str | None
     expected: Money | None
     variance: Money | None

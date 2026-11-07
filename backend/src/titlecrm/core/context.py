@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -6,6 +7,7 @@ from uuid import UUID, uuid7
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from titlecrm.core.catalogue import LEGACY, PERMISSIONS, PermissionScope, grants_of
 from titlecrm.core.errors import Forbidden, Unauthorized
 
 COMMAND = text(
@@ -30,7 +32,15 @@ BLOCKED_IN_SUPPORT = frozenset(
         "company.export",
         "privacy.requests.manage",
         "reports.export",
+        "payroll.view",
+        "people.pay.view",
     }
+)
+HIDDEN_IN_SUPPORT = frozenset(
+    {key for old in BLOCKED_IN_SUPPORT for key, _ in LEGACY.get(old, ())}
+    - {key for old, kept in LEGACY.items() if old not in BLOCKED_IN_SUPPORT for key, _ in kept}
+    | {"people.personal"}
+    | {key for key in PERMISSIONS if key.endswith(".export")}
 )
 PASSKEY_NEEDED = (
     "This needs a sign-in with a passkey or security key; add one in your settings, then sign in"
@@ -66,9 +76,20 @@ class Impersonation:
 
 
 @dataclass(frozen=True, slots=True)
+class HeldRole:
+    id: UUID
+    name: str
+    primary: bool
+    ends_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
 class Resolved:
     held: frozenset[str]
     withheld: frozenset[str] = frozenset()
+    grants: Mapping[str, PermissionScope] | None = None
+    version: str | None = None
+    roles: tuple[HeldRole, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -86,6 +107,9 @@ class RequestContext:
     second_factor_required: bool = True
     withheld: frozenset[str] = frozenset()
     impersonation: Impersonation | None = None
+    granted: Mapping[str, PermissionScope] | None = None
+    access_version: str | None = None
+    roles: tuple[HeldRole, ...] = ()
 
     def __post_init__(self) -> None:
         if (self.scope is Scope.TENANT) != (self.tenant_id is not None):
@@ -114,9 +138,22 @@ class RequestContext:
             capability
         )
 
+    @property
+    def grants(self) -> Mapping[str, PermissionScope]:
+        found = grants_of(self.capabilities) if self.granted is None else self.granted
+        if self.impersonation is None:
+            return found
+        return {key: scope for key, scope in found.items() if key not in HIDDEN_IN_SUPPORT}
+
+    def scope_of(self, permission: str) -> PermissionScope | None:
+        return self.grants.get(permission)
+
     def require_member(self) -> None:
         if self.scope is not Scope.TENANT or self.user_id is None:
             raise Forbidden("permissions.members_only", "This is for company members only.")
+
+    def require_self(self) -> None:
+        self.require_member()
 
     def require_platform(self) -> None:
         if self.scope is not Scope.PLATFORM:

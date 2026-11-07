@@ -1,9 +1,13 @@
+import csv
+import io
 from dataclasses import dataclass
 from datetime import timedelta
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import (
     ColumnElement,
+    Select,
     and_,
     func,
     literal_column,
@@ -13,8 +17,13 @@ from sqlalchemy import (
 )
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import NotFound
+from titlecrm.core.dates import local_date, zone
+from titlecrm.core.errors import Invalid, NotFound
+from titlecrm.core.export import defuse
 from titlecrm.core.orm import paged
+from titlecrm.modules.auth import active_account_emails
+from titlecrm.modules.clients import clients_named
+from titlecrm.modules.company import staff_zone
 from titlecrm.modules.leads import rules
 from titlecrm.modules.leads.loading import (
     present_detail,
@@ -23,30 +32,179 @@ from titlecrm.modules.leads.loading import (
     today,
     visible_leads,
 )
-from titlecrm.modules.leads.models import Lead, LeadActivity
+from titlecrm.modules.leads.models import Lead, LeadActivity, LeadContact
 from titlecrm.modules.leads.schemas import (
+    DuplicateClientOut,
+    DuplicateFilter,
+    DuplicatesOut,
     FollowUpCount,
     LeadDetail,
+    LeadExportFilter,
     LeadFilter,
     LeadOut,
     LeadSettingsOut,
+    PipelineOut,
+    Status,
+)
+
+EXPORT_LIMIT = 5000
+DUPLICATE_LIMIT = 20
+COLUMNS = (
+    "Company",
+    "Location",
+    "Status",
+    "Owner email",
+    "Main contact",
+    "Email",
+    "Last contact",
+    "Days idle",
+    "Follow up",
 )
 
 
-async def leads(ctx: RequestContext, wanted: LeadFilter) -> list[LeadOut]:
-    ctx.require("leads.view")
+async def _matching(ctx: RequestContext, wanted: LeadExportFilter) -> Select[tuple[Lead]]:
     query = visible_leads(ctx)
     if wanted.status is not None:
         query = query.where(Lead.status == wanted.status.value)
     if wanted.owner_id is not None:
         query = query.where(Lead.owner_id == wanted.owner_id)
     if wanted.q is not None:
-        query = query.where(Lead.company_name.ilike(f"%{_escape(wanted.q)}%", escape="\\"))
+        like = f"%{_escape(wanted.q)}%"
+        contact = (
+            select(LeadContact.id)
+            .where(
+                LeadContact.lead_id == Lead.id,
+                LeadContact.removed_at.is_(None),
+                or_(
+                    LeadContact.full_name.ilike(like, escape="\\"),
+                    LeadContact.email.ilike(like, escape="\\"),
+                ),
+            )
+            .correlate(Lead)
+            .exists()
+        )
+        query = query.where(
+            or_(
+                Lead.company_name.ilike(like, escape="\\"),
+                Lead.location_note.ilike(like, escape="\\"),
+                contact,
+            )
+        )
     if wanted.needs_follow_up is not None:
         due = await _needs_follow_up(ctx)
         query = query.where(due if wanted.needs_follow_up else not_(due))
+    return query
+
+
+async def leads(ctx: RequestContext, wanted: LeadFilter) -> list[LeadOut]:
+    ctx.require("leads.view")
+    query = await _matching(ctx, wanted)
     rows = await ctx.db.scalars(paged(query, Lead.created_at, Lead.id, wanted.cursor, wanted.limit))
     return await present_many(ctx, list(rows))
+
+
+async def export_csv(ctx: RequestContext, wanted: LeadExportFilter) -> str:
+    ctx.require("leads.view")
+    query = await _matching(ctx, wanted)
+    found = list(
+        await ctx.db.scalars(
+            query.order_by(Lead.created_at.desc(), Lead.id.desc()).limit(EXPORT_LIMIT + 1)
+        )
+    )
+    if len(found) > EXPORT_LIMIT:
+        raise Invalid(
+            "leads.export_too_large",
+            f"That export would hold more than {EXPORT_LIMIT} leads; narrow the filter.",
+        )
+    rows = await present_many(ctx, found)
+    owners = await active_account_emails(ctx, {row.owner_id for row in rows if row.owner_id})
+    tz = zone(await staff_zone(ctx))
+    priced = "pricing" in ctx.capabilities
+    out = io.StringIO(newline="")
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow([*COLUMNS, *(["Expected value"] if priced else [])])
+    for row in rows:
+        main = row.main_contact
+        cells = [
+            defuse(row.company_name),
+            defuse(row.location_note or ""),
+            row.status,
+            defuse(owners.get(row.owner_id, "") if row.owner_id else ""),
+            defuse((main.full_name or "") if main else ""),
+            defuse((main.email or "") if main else ""),
+            local_date(row.last_activity_at, tz).isoformat(),
+            str(row.days_idle),
+            row.next_follow_up_on.isoformat() if row.next_follow_up_on else "",
+        ]
+        if priced:
+            cells.append(f"{row.expected_value:.2f}" if row.expected_value is not None else "")
+        writer.writerow(cells)
+    return out.getvalue()
+
+
+async def duplicates(ctx: RequestContext, wanted: DuplicateFilter) -> DuplicatesOut:
+    ctx.require("leads.view")
+    found: dict[UUID, Lead] = {}
+    named: list[DuplicateClientOut] = []
+    words = rules.name_words(wanted.company_name or "")
+    if wanted.company_name and words:
+        like = f"%{_escape(words[0])}%"
+        rows = await ctx.db.scalars(
+            visible_leads(ctx)
+            .where(Lead.company_name.ilike(like, escape="\\"))
+            .order_by(Lead.created_at.desc(), Lead.id.desc())
+        )
+        typed = wanted.company_name
+        found |= {row.id: row for row in rows if rules.same_company(typed, row.company_name)}
+        named = [
+            DuplicateClientOut(
+                id=client.id, code=client.code, name=client.name, active=client.active
+            )
+            for client in await clients_named(ctx, words[0])
+            if rules.same_company(typed, client.name)
+        ]
+    if wanted.email:
+        sharing = await ctx.db.scalars(
+            visible_leads(ctx)
+            .where(
+                select(LeadContact.id)
+                .where(
+                    LeadContact.lead_id == Lead.id,
+                    LeadContact.removed_at.is_(None),
+                    func.lower(LeadContact.email) == wanted.email.lower(),
+                )
+                .correlate(Lead)
+                .exists()
+            )
+            .order_by(Lead.created_at.desc(), Lead.id.desc())
+        )
+        found |= {row.id: row for row in sharing}
+    chosen = sorted(found.values(), key=lambda row: (row.created_at, row.id), reverse=True)
+    return DuplicatesOut(
+        leads=await present_many(ctx, chosen[:DUPLICATE_LIMIT]), clients=named[:DUPLICATE_LIMIT]
+    )
+
+
+async def pipeline(ctx: RequestContext) -> list[PipelineOut]:
+    ctx.require("leads.view")
+    counted = visible_leads(ctx).subquery()
+    rows = await ctx.db.execute(
+        select(counted.c.status, func.count(), func.sum(counted.c.expected_value)).group_by(
+            counted.c.status
+        )
+    )
+    held: dict[str, tuple[int, Decimal | None]] = {
+        status: (count, value) for status, count, value in rows.tuples()
+    }
+    priced = "pricing" in ctx.capabilities
+    return [
+        PipelineOut(
+            status=status,
+            count=held.get(status.value, (0, None))[0],
+            value=(held.get(status.value, (0, None))[1] or Decimal("0.00")) if priced else None,
+        )
+        for status in Status
+    ]
 
 
 def _escape(text: str) -> str:

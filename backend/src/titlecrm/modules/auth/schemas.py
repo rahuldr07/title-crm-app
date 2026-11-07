@@ -27,6 +27,13 @@ class ImpersonationBannerOut(BaseModel):
     ends_at: Instant
 
 
+class MeRoleOut(BaseModel):
+    id: UUID
+    name: str
+    primary: bool
+    ends_at: Instant | None
+
+
 class MeOut(BaseModel):
     account_id: UUID
     tenant_id: UUID
@@ -42,6 +49,8 @@ class MeOut(BaseModel):
     grants: dict[str, PermissionScope]
     withheld: list[str]
     impersonation: ImpersonationBannerOut | None
+    roles: list[MeRoleOut] = []
+    access_version: str | None = None
 
 
 class CsrfOut(BaseModel):

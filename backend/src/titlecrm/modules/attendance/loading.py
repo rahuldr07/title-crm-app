@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import select, text
 
+from titlecrm.core.catalogue import PermissionScope
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
@@ -237,6 +238,9 @@ def day_out(item: Computed) -> DayOut:
     )
 
 
+COMPANY = PermissionScope.COMPANY
+
+
 async def decider_of(ctx: RequestContext) -> rules.Decider:
     account = ctx.user_id
     if account is None:
@@ -244,7 +248,7 @@ async def decider_of(ctx: RequestContext) -> rules.Decider:
     return rules.Decider(
         account_id=account,
         member_id=await member_of_account(ctx, account),
-        is_admin="attendance.manage" in ctx.capabilities,
+        is_admin=COMPANY in (ctx.scope_of("attendance.approve"), ctx.scope_of("attendance.roster")),
         departments=await departments_of(ctx, account),
     )
 
@@ -255,7 +259,11 @@ async def people_by_id(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID,
 
 async def visible_people(ctx: RequestContext) -> list[Colleague]:
     everyone = [p for p in await colleagues(ctx) if p.status != "left"]
-    if "attendance.manage" in ctx.capabilities:
+    if COMPANY in (
+        ctx.scope_of("attendance.view"),
+        ctx.scope_of("attendance.approve"),
+        ctx.scope_of("attendance.roster"),
+    ):
         return everyone
     decider = await decider_of(ctx)
     return [

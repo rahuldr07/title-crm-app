@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -6,9 +6,17 @@ from typing import Annotated
 from uuid import UUID, uuid7
 
 import structlog
-from fastapi import Depends, Request
+from fastapi import Depends, Request, Response
 
-from titlecrm.core.context import Impersonation, RequestContext, Resolved, Scope, UserActor
+from titlecrm.core.catalogue import PermissionScope
+from titlecrm.core.context import (
+    HeldRole,
+    Impersonation,
+    RequestContext,
+    Resolved,
+    Scope,
+    UserActor,
+)
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Problem, Unauthorized
 from titlecrm.core.middleware import request_id
@@ -26,7 +34,12 @@ class Identity:
     withheld: frozenset[str] = frozenset()
     second_factor_required: bool = True
     impersonation: Impersonation | None = None
+    granted: Mapping[str, PermissionScope] | None = None
+    access_version: str | None = None
+    roles: tuple[HeldRole, ...] = ()
 
+
+ACCESS_VERSION = "X-Access-Version"
 
 type Resolve = Callable[[RequestContext], Awaitable[Resolved]]
 
@@ -46,11 +59,14 @@ def _context(request: Request, who: Identity) -> RequestContext:
         second_factor_required=who.second_factor_required,
         withheld=who.withheld,
         impersonation=who.impersonation,
+        granted=who.granted,
+        access_version=who.access_version,
+        roles=who.roles,
         request_id=request_id(request) or f"req_{uuid7().hex}",
     )
 
 
-async def identity(request: Request) -> Identity:
+async def identity(request: Request, response: Response) -> Identity:
     identify = getattr(request.app.state, "identify", None)
     if identify is None:
         raise Unauthorized("auth.signed_out", "Sign in to continue.")
@@ -60,7 +76,16 @@ async def identity(request: Request) -> Identity:
         return replace(who, capabilities=frozenset(), withheld=frozenset())
     async with transaction(request.app.state.engine, _context(request, who), read_only=True) as ctx:
         found = await resolve(ctx)
-    return replace(who, capabilities=found.held, withheld=found.withheld)
+    if found.version is not None:
+        response.headers[ACCESS_VERSION] = found.version
+    return replace(
+        who,
+        capabilities=found.held,
+        withheld=found.withheld,
+        granted=found.grants,
+        access_version=found.version,
+        roles=found.roles,
+    )
 
 
 def _resolver(request: Request) -> Resolve:

@@ -94,6 +94,12 @@ def test_rules_are_checked_for_a_condition_a_name_and_real_people(
     assert add_rule(http, name="", kind="block", state="NY").status_code == 422
     assert add_rule(http, name="  ", kind="block", state="NY").status_code == 422
     assert http.post(f"{BASE}/levels/add", json={"name": " "}).status_code == 422
+    separator = add_rule(http, name="\x1f", kind="block", state="NJ")
+    assert (separator.status_code, separator.json()["name"]) == (201, "\x1f")
+    level = http.post(f"{BASE}/levels/add", json={"name": "\x1f", "all_states": True})
+    assert (level.status_code, level.json()["name"]) == (201, "\x1f")
+    padded = add_rule(http, name="  Padded  ", kind="block", state="CT")
+    assert padded.json()["name"] == "Padded"
     ghost = add_rule(
         http,
         name="Ghost",
@@ -301,3 +307,90 @@ def test_moving_a_person_to_a_level_that_vanished_is_a_conflict(
         json={"staff_member_id": str(crew["sam"].member), "level_id": missing},
     )
     assert moved.status_code == 404
+
+
+def placements(http: TestClient, orders: list[dict[str, Any]]) -> dict[tuple[str, str], Any]:
+    return {
+        (o["id"], s["stage"]): (s["assignee_id"], s["planned_on"])
+        for o in orders
+        for s in http.get(f"/api/orders/{o['id']}").json()["stages"]
+    }
+
+
+def test_a_rule_preview_shows_what_replace_will_do_once_the_rule_is_saved(
+    served: Served, tenant: UUID, crew: Crew
+) -> None:
+    http = acts(served, tenant)
+    ids = seed(http)
+    assert http.post(f"{BASE}/settings/change", json={"on_change": "rerun"}).status_code == 200
+    made = [create(http, ids) for _ in range(4)]
+    http.post(f"/api/orders/{made[0]['id']}/stages/rts/unassign")
+    sam = crew["sam"]
+    draft = {
+        "name": "Sam stays off New York searches",
+        "kind": "block",
+        "stage": "search",
+        "state": "NY",
+        "person_ids": [str(sam.member)],
+    }
+    rules_before = http.get(f"{BASE}/rules").json()
+    before = placements(http, made)
+    shown = http.post(f"{BASE}/rules/preview", json={"rule": draft})
+    assert shown.status_code == 200, shown.text
+    preview = shown.json()
+    assert placements(http, made) == before
+    assert http.get(f"{BASE}/rules").json() == rules_before
+    moved = [e for e in preview["effects"] if e["outcome"] == "replaced"]
+    sams = [k for k, (who, _) in before.items() if k[1] == "search" and who == str(sam.account)]
+    assert sorted((e["order_id"], e["stage"]) for e in moved) == sorted(sams)
+    assert all(e["to_id"] == str(crew["sue"].account) for e in moved)
+    assert all(e["because"] == ["assignment.rule_blocked"] for e in moved)
+    assert (preview["would_place"], preview["would_wait"]) == (1, 0)
+    assert preview["stale"] == len(moved)
+    assert add_rule(http, **draft).status_code == 201
+    done = http.post(f"{BASE}/replace").json()
+    assert done["placed"] == preview["would_place"]
+    assert done["replaced"] + done["kept"] + done["cleared"] == preview["stale"]
+    assert done["cleared"] == preview["would_wait"]
+    after = placements(http, made)
+    for effect in preview["effects"]:
+        assert after[(effect["order_id"], effect["stage"])][0] == effect["to_id"]
+
+
+def test_a_rule_change_can_be_previewed_and_the_preview_needs_rule_rights(
+    served: Served, tenant: UUID, crew: Crew
+) -> None:
+    http = acts(served, tenant)
+    ids = seed(http)
+    sue = crew["sue"]
+    rule = add_rule(
+        http,
+        name="Sue only on searches",
+        kind="cover",
+        stage="search",
+        person_ids=[str(sue.member)],
+    ).json()
+    made = create(http, ids)
+    assert by_stage(made)["search"]["assignee_id"] == str(sue.account)
+    off = http.post(
+        f"{BASE}/rules/preview",
+        json={"rule_id": rule["id"], "change": {"person_ids": [str(crew["sam"].member)]}},
+    )
+    assert off.status_code == 200, off.text
+    effects = off.json()["effects"]
+    assert [(e["stage"], e["outcome"], e["to_id"]) for e in effects] == [
+        ("search", "replaced", str(crew["sam"].account))
+    ]
+    emptied = http.post(
+        f"{BASE}/rules/preview", json={"rule_id": rule["id"], "change": {"person_ids": []}}
+    )
+    assert (emptied.status_code, emptied.json()["code"]) == (422, "assignment.rule_no_people")
+    missing = "00000000-0000-4000-8000-000000000001"
+    unknown = http.post(f"{BASE}/rules/preview", json={"rule_id": missing, "change": {}})
+    assert (unknown.status_code, unknown.json()["code"]) == (404, "assignment.rule_not_found")
+    assert http.post(f"{BASE}/rules/preview", json={}).status_code == 422
+    lead = acts(served, tenant, *LEAD)
+    denied = lead.post(
+        f"{BASE}/rules/preview", json={"rule": {"name": "x", "kind": "block", "state": "NY"}}
+    )
+    assert (denied.status_code, denied.json()["code"]) == (403, "permissions.missing")

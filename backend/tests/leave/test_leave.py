@@ -28,7 +28,7 @@ from tests.leave.conftest import (
     who,
 )
 from titlecrm.core import jobs
-from titlecrm.core.context import RequestContext
+from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound
 from titlecrm.modules.attendance import available_on
@@ -36,13 +36,15 @@ from titlecrm.modules.attendance import service as attendance
 from titlecrm.modules.attendance.schemas import DecisionCreate as AttendanceDecision
 from titlecrm.modules.attendance.schemas import OvertimeCreate
 from titlecrm.modules.leave import available_on as leave_available_on
-from titlecrm.modules.leave import queries, service
+from titlecrm.modules.leave import on_leave, queries, service
+from titlecrm.modules.leave.jobs import CANCEL_AFTER_LEAVING, cancel_after_leaving
 from titlecrm.modules.leave.models import LeaveRequest
 from titlecrm.modules.leave.schemas import (
     AdjustmentCreate,
     BalanceOut,
     CompClaim,
     CompOffFilter,
+    DayFilter,
     DecisionCreate,
     PreviewCreate,
     PreviewOut,
@@ -973,3 +975,118 @@ async def test_comp_offs_page_by_the_day_worked(
     assert (first.work_on, [r.work_on for r in rest]) == (days[0], [days[1]])
     with pytest.raises(ValidationError):
         CompOffFilter(before_work_on=days[0])
+
+
+async def test_the_days_read_shows_approved_leave_as_payroll_counts_it(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, lead, other_lead, asha, cara = (
+        who(world, k) for k in ("admin", "lead", "other_lead", "asha", "cara")
+    )
+    await set_policy(company_engine, tenant, admin, year_start_month=1)
+    kinds = await type_ids(company_engine, tenant, admin)
+    long = await ask(
+        company_engine, tenant, asha, kinds["casual"], date(2026, 10, 12), last=date(2026, 10, 16)
+    )
+    half = await ask(company_engine, tenant, asha, kinds["paid"], MONDAY, half_day="first")
+    await ask(company_engine, tenant, asha, kinds["paid"], FRIDAY)
+    theirs = await ask(company_engine, tenant, cara, kinds["paid"], MONDAY)
+    await decide(company_engine, tenant, admin, long)
+    await decide(company_engine, tenant, lead, half)
+    await decide(company_engine, tenant, other_lead, theirs)
+    window = DayFilter(first=date(2026, 10, 1), last=date(2026, 10, 31))
+
+    async def days(person: Someone, wanted: DayFilter = window) -> list[tuple[UUID, date, D, D]]:
+        async with transaction(company_engine, at(tenant, person), read_only=True) as ctx:
+            found = await queries.leave_days(ctx, wanted)
+        return [(d.staff_member_id, d.day, d.weight, d.unpaid) for d in found]
+
+    mine = await days(asha)
+    async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
+        owed = await queries.pay_leave(ctx, [asha.member], window.first, window.last)
+    assert mine == [(o.staff_member_id, o.day, o.weight, o.unpaid) for o in owed]
+    assert (asha.member, MONDAY, D("0.5"), D(0)) in mine
+    assert FRIDAY not in {day for _, day, _, _ in mine}
+    assert len(mine) == 6
+    assert {m for m, *_ in await days(lead)} == {asha.member}
+    assert {m for m, *_ in await days(other_lead)} == {cara.member}
+    assert {m for m, *_ in await days(admin)} == {asha.member, cara.member}
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        with pytest.raises(Forbidden):
+            await queries.leave_days(
+                ctx, window.model_copy(update={"staff_member_id": cara.member})
+            )
+        [named] = await queries.leave_days(
+            ctx, DayFilter(first=MONDAY, last=MONDAY, staff_member_id=asha.member)
+        )
+    assert (named.type_name, named.leave_type_id) == ("Paid leave", kinds["paid"].id)
+    async with transaction(company_engine, at(tenant, lead), read_only=True) as ctx:
+        with pytest.raises(Forbidden):
+            await queries.leave_days(
+                ctx, window.model_copy(update={"staff_member_id": cara.member})
+            )
+        away = await on_leave(ctx, [asha.member, cara.member], MONDAY)
+    assert away == {asha.member: D("0.5"), cara.member: D(1)}
+
+
+async def test_leaving_cancels_leave_after_the_last_day_and_running_twice_changes_nothing(
+    company_engine: AsyncEngine,
+    tenant: UUID,
+    world: World,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin, lead, asha = (who(world, k) for k in ("admin", "lead", "asha"))
+    kinds = await type_ids(company_engine, tenant, admin)
+    day = await shift(company_engine, tenant, admin, ("india", "09:30", 540))
+    await roster(company_engine, tenant, admin, asha, day)
+    before = await ask(company_engine, tenant, asha, kinds["paid"], MONDAY)
+    after = await ask(company_engine, tenant, asha, kinds["paid"], NEXT_MONDAY)
+    waiting = await ask(company_engine, tenant, asha, kinds["casual"], date(2026, 10, 14))
+    for request in (before, after):
+        await decide(company_engine, tenant, lead, request)
+    await punch_at(company_engine, tenant, asha, moment(date(2026, 9, 27), 10), "in")
+    await punch_at(company_engine, tenant, asha, moment(date(2026, 9, 27), 19), "out")
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        comp = await service.claim_comp_off(
+            ctx, CompClaim(work_on=date(2026, 9, 27), reason="Sunday filing")
+        )
+    queued: list[dict[str, object]] = []
+
+    async def record(ctx: RequestContext, name: str, **facts: Any) -> None:
+        queued.append({"name": name, **facts})
+
+    monkeypatch.setattr("titlecrm.modules.leave.jobs.defer", record)
+    system = RequestContext(
+        scope=Scope.TENANT, actor=SystemActor(CANCEL_AFTER_LEAVING), tenant_id=tenant
+    )
+    with owner.begin() as db:
+        db.execute(
+            text("UPDATE staff_members SET employment_status = 'left', left_on = :d WHERE id = :m"),
+            {"d": FRIDAY, "m": asha.member},
+        )
+    for _ in range(2):
+        await cancel_after_leaving(jobs.Work(system, company_engine), staff_id=asha.member)
+    with owner.connect() as db:
+        rows = db.execute(
+            text("SELECT id, status FROM leave_requests WHERE staff_member_id = :m"),
+            {"m": asha.member},
+        ).all()
+        statuses = {row[0]: row[1] for row in rows}
+        comp_status = db.execute(
+            text("SELECT status, decision_note FROM leave_comp_offs WHERE id = :c"),
+            {"c": comp.id},
+        ).one()
+    assert statuses == {before: "approved", after: "cancelled", waiting: "cancelled"}
+    assert tuple(comp_status) == ("declined", "Left the company.")
+    assert queued == [
+        {
+            "name": service.JOB,
+            "staff_id": asha.member,
+            "from_date": NEXT_MONDAY,
+            "to_date": NEXT_MONDAY,
+        }
+    ]
+    async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
+        assert await on_leave(ctx, [asha.member], NEXT_MONDAY) == {}
+        assert await on_leave(ctx, [asha.member], MONDAY) == {asha.member: D(1)}

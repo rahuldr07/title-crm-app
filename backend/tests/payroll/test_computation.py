@@ -21,7 +21,7 @@ from tests.payroll.conftest import (
 )
 from titlecrm.core.database import transaction
 from titlecrm.modules.attendance import service as attendance
-from titlecrm.modules.attendance.schemas import DecisionCreate, OvertimeCreate
+from titlecrm.modules.attendance.schemas import CorrectionCreate, DecisionCreate, OvertimeCreate
 from titlecrm.modules.permissions.models import BuiltinRole
 
 D = Decimal
@@ -180,3 +180,65 @@ async def test_tds_in_later_months_uses_what_earlier_approved_runs_already_deduc
     assert second["statutory"]["tds"]["already_deducted"] == first["statutory"]["tds"]["monthly"]
     assert second["statutory"]["tds"]["months_left"] == 6
     assert first["statutory"]["tds"]["months_left"] == 7
+
+
+async def correct_day(
+    engine: AsyncEngine, tenant: UUID, who: Someone, approver: Someone, day: date
+) -> None:
+    now = moment(date(2026, 10, 20), 10)
+    async with transaction(engine, ctx_for(tenant, who, now)) as ctx:
+        asked = await attendance.request_correction(
+            ctx,
+            CorrectionCreate(
+                work_on=day,
+                kind="no_punch",
+                claimed_in_at=moment(day, 9, 30),
+                claimed_out_at=moment(day, 18, 30),
+                reason="Phone died",
+            ),
+        )
+    async with transaction(engine, ctx_for(tenant, approver, now)) as ctx:
+        await attendance.decide_correction(ctx, asked.id, DecisionCreate(decision="approved"))
+
+
+async def test_an_approved_correction_turns_an_absent_day_into_a_paid_one_in_the_draft(
+    served: Served, company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    approver = await lead_and_shift(company_engine, tenant, payroll)
+    sign_in(app, tenant, payroll.admin)
+    run = make_run(http)
+    url = f"{PAYROLL}/runs/{run['id']}/payslips/{payroll.bina.member}"
+    before = http.get(url).json()
+    await correct_day(company_engine, tenant, payroll.bina, approver, date(2026, 10, 6))
+    after = http.get(url).json()
+    assert D(after["days"]["absent"]) == D(before["days"]["absent"]) - 1
+    assert D(after["days"]["lop"]) == D(before["days"]["lop"]) - 1
+    assert after["days"]["present"] == before["days"]["present"] + 1
+    assert D(after["gross"]) > D(before["gross"])
+
+
+async def test_leave_and_corrections_decided_after_approval_leave_the_payslip_as_approved(
+    served: Served, company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    approver = await lead_and_shift(company_engine, tenant, payroll)
+    kinds = await type_ids(company_engine, tenant, payroll.admin)
+    sign_in(app, tenant, payroll.admin)
+    run = make_run(http)
+    sign_in(app, tenant, payroll.second)
+    assert http.post(f"{PAYROLL}/runs/{run['id']}/approve").status_code == 200
+    url = f"{PAYROLL}/runs/{run['id']}/payslips/{payroll.bina.member}"
+    frozen = http.get(url).json()
+    request = await ask(
+        company_engine,
+        tenant,
+        payroll.bina,
+        kinds["unpaid"],
+        date(2026, 10, 7),
+        now=moment(date(2026, 10, 20), 10),
+    )
+    await decide(company_engine, tenant, approver, request)
+    await correct_day(company_engine, tenant, payroll.bina, approver, date(2026, 10, 8))
+    assert http.get(url).json() == frozen
+    assert frozen["live"] is False

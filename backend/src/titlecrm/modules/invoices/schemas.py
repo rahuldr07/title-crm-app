@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from enum import StrEnum
 from typing import Annotated, Self
 from uuid import UUID
 
@@ -14,7 +15,7 @@ from pydantic import (
 )
 
 from titlecrm.core.schemas import IsoDay, Money, MonthKey, Page, Text
-from titlecrm.modules.invoices.rules import InvoiceStatus, PaymentMethod
+from titlecrm.modules.invoices.rules import EntryKind, InvoiceStatus, PaymentMethod
 
 Note = Annotated[Text, Field(min_length=1, max_length=2000)]
 Reference = Annotated[Text, Field(min_length=1, max_length=120)]
@@ -69,6 +70,7 @@ class InvoiceFilter(BaseModel):
     month: MonthKey | None = None
     issued_from: IsoDay | None = None
     issued_to: IsoDay | None = None
+    sent: bool | None = None
 
 
 class InvoicePage(InvoiceFilter, Page):
@@ -88,8 +90,7 @@ class UnbilledFilter(BaseModel):
         return self
 
 
-class MatrixFilter(BaseModel):
-    status: InvoiceStatus | None = None
+class IssuedWindow(BaseModel):
     issued_from: IsoDay | None = None
     issued_to: IsoDay | None = None
 
@@ -100,8 +101,29 @@ class MatrixFilter(BaseModel):
             and self.issued_to
             and (self.issued_to - self.issued_from).days >= MATRIX_DAYS
         ):
-            raise ValueError(f"the matrix covers at most {MATRIX_DAYS} days")
+            raise ValueError(f"a window covers at most {MATRIX_DAYS} days")
         return self
+
+
+class MatrixFilter(IssuedWindow):
+    status: InvoiceStatus | None = None
+
+
+class SummaryBy(StrEnum):
+    MONTH = "month"
+    CLIENT = "client"
+
+
+class SummaryFilter(IssuedWindow):
+    by: SummaryBy = SummaryBy.MONTH
+
+
+class StatementFilter(BaseModel):
+    client_id: UUID
+
+
+class GlanceFilter(BaseModel):
+    client_id: UUID | None = None
 
 
 class LineOut(BaseModel):
@@ -158,6 +180,8 @@ class InvoiceOut(BaseModel):
     credited: Money
     outstanding: Money
     voided_at: datetime | None
+    sent_at: datetime | None
+    sent_to: str | None
     created_at: datetime
 
 
@@ -202,3 +226,94 @@ class MatrixOut(BaseModel):
     cells: list[MatrixCell]
     month_totals: dict[str, Money]
     grand_total: Money
+
+
+class AgeingBuckets(BaseModel):
+    not_yet_due: Money
+    days_1_30: Money
+    days_31_60: Money
+    days_61_90: Money
+    over_90: Money
+    total: Money
+    invoices: int
+
+
+class AgeingRow(AgeingBuckets):
+    client_id: UUID
+    client_code: str
+    client_name: str
+
+
+class AgeingOut(BaseModel):
+    rows: list[AgeingRow]
+    totals: AgeingBuckets
+
+
+class MoneyFigures(BaseModel):
+    invoices: int
+    orders: int
+    billed: Money
+    paid: Money
+    credited: Money
+    owed: Money
+    overdue: Money
+    overdue_invoices: int
+
+
+class GlanceOut(MoneyFigures):
+    unbilled_orders: int
+    unbilled_amount: Money
+    clients_to_bill: int
+
+
+class SummaryRow(MoneyFigures):
+    month: str | None
+    client_id: UUID | None
+    client_code: str | None
+    client_name: str | None
+
+
+class SummaryOut(BaseModel):
+    rows: list[SummaryRow]
+    totals: MoneyFigures
+
+
+class ToBillOut(BaseModel):
+    client_id: UUID
+    client_code: str
+    client_name: str
+    invoices_every_order: bool
+    month: str | None
+    orders: int
+    amount: Money
+    oldest_delivered_at: datetime
+    open_draft_id: UUID | None
+
+
+class StatementLineOut(BaseModel):
+    on: date
+    kind: EntryKind
+    invoice_id: UUID
+    description: str
+    charge: Money
+    credit: Money
+    running: Money
+
+
+class OpenItemOut(BaseModel):
+    invoice_id: UUID
+    number: str
+    due_on: date
+    days_late: int
+    balance: Money
+
+
+class StatementOut(BaseModel):
+    client_id: UUID
+    client_code: str
+    client_name: str
+    today: date
+    lines: list[StatementLineOut]
+    open: list[OpenItemOut]
+    owed: Money
+    overdue: Money

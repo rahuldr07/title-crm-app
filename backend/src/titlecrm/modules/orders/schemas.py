@@ -24,6 +24,7 @@ from titlecrm.core.schemas import (
     Page,
     Text,
 )
+from titlecrm.modules.assignment import Away
 from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Standing, Tier
 from titlecrm.modules.sla import SlaStanding
 
@@ -339,6 +340,61 @@ class StageAssign(BaseModel):
     override_reason: Reason | None = None
 
 
+class AssignAll(BaseModel):
+    confirm: Annotated[list[Annotated[Text, Field(max_length=60)]], Field(max_length=10)] = []
+    override_reason: Reason | None = None
+
+
+class AssignAllPick(BaseModel):
+    stage: Stage
+    staff_member_id: UUID
+    account_id: UUID
+    name: str
+    day: Day
+    load: int
+    target: int
+    over_target: bool
+    reason: str
+    trace: list[dict[str, Any]]
+
+
+class AssignAllLeft(BaseModel):
+    stage: Stage
+    cause: str
+    detail: str
+    trace: list[dict[str, Any]]
+
+
+class AssignAllPreview(BaseModel):
+    day: Day
+    picks: list[AssignAllPick]
+    left: list[AssignAllLeft]
+    over_target: bool
+
+
+class AssignAllOut(AssignAllPreview):
+    order: OrderOut
+
+
+class RuleEffect(BaseModel):
+    order_id: UUID
+    number: str
+    stage: Stage
+    outcome: str
+    from_id: UUID | None
+    to_id: UUID | None
+    to_name: str | None
+    because: list[str]
+
+
+class RulePreview(BaseModel):
+    day: Day
+    would_place: int
+    stale: int
+    would_wait: int
+    effects: list[RuleEffect]
+
+
 class ExceptionStage(BaseModel):
     order_id: UUID
     number: str
@@ -376,6 +432,7 @@ class CapacityRow(BaseModel):
     load: int
     room: int
     available: bool
+    away: Away | None
 
 
 class CapacityOut(BaseModel):

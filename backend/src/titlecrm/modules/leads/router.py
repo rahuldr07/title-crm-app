@@ -2,7 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 import fastapi
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.leads import queries, service
@@ -11,11 +11,14 @@ from titlecrm.modules.leads.schemas import (
     ContactIn,
     ContactOut,
     ContactUpdate,
+    DuplicateFilter,
+    DuplicatesOut,
     FollowUpCount,
     ImportReport,
     ImportRequest,
     LeadCreate,
     LeadDetail,
+    LeadExportFilter,
     LeadFilter,
     LeadLose,
     LeadOut,
@@ -23,6 +26,7 @@ from titlecrm.modules.leads.schemas import (
     LeadSettingsUpdate,
     LeadUpdate,
     LeadWin,
+    PipelineOut,
 )
 
 leads_router = APIRouter(prefix="/api/leads", tags=["leads"])
@@ -36,6 +40,34 @@ async def list_leads(wanted: Annotated[LeadFilter, fastapi.Query()], ctx: Query)
 @leads_router.post("/add", status_code=201)
 async def create_lead(body: LeadCreate, ctx: Command) -> LeadDetail:
     return await service.create_lead(ctx, body)
+
+
+@leads_router.get(
+    "/export.csv",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
+)
+async def export_leads(
+    wanted: Annotated[LeadExportFilter, fastapi.Query()], ctx: Query
+) -> Response:
+    body = await queries.export_csv(ctx, wanted)
+    return Response(
+        body,
+        media_type="text/csv",
+        headers={"content-disposition": 'attachment; filename="leads.csv"'},
+    )
+
+
+@leads_router.get("/duplicates")
+async def find_duplicates(
+    wanted: Annotated[DuplicateFilter, fastapi.Query()], ctx: Query
+) -> DuplicatesOut:
+    return await queries.duplicates(ctx, wanted)
+
+
+@leads_router.get("/pipeline")
+async def pipeline(ctx: Query) -> list[PipelineOut]:
+    return await queries.pipeline(ctx)
 
 
 @leads_router.get("/follow-ups/count")

@@ -1,0 +1,32 @@
+{
+  "fixture": {"now":"2026-08-03T17:30:00.000Z"},
+  "cases": [
+    {"id":"open/-48","input":{"status":"open","due":"2026-08-01T17:30:00.000Z"},"output":"late"},
+    {"id":"done/-48","input":{"status":"done","due":"2026-08-01T17:30:00.000Z"},"output":"done"},
+    {"id":"canceled/-48","input":{"status":"canceled","due":"2026-08-01T17:30:00.000Z"},"output":"late","python":"canceled","why":"A cancelled order is not done and counts as late in the prototype; cancellation is terminal (section 13)"},
+    {"id":"open/-1","input":{"status":"open","due":"2026-08-03T16:30:00.000Z"},"output":"late"},
+    {"id":"done/-1","input":{"status":"done","due":"2026-08-03T16:30:00.000Z"},"output":"done"},
+    {"id":"canceled/-1","input":{"status":"canceled","due":"2026-08-03T16:30:00.000Z"},"output":"late","python":"canceled","why":"A cancelled order is not done and counts as late in the prototype; cancellation is terminal (section 13)"},
+    {"id":"open/-0.001","input":{"status":"open","due":"2026-08-03T17:29:56.400Z"},"output":"late"},
+    {"id":"done/-0.001","input":{"status":"done","due":"2026-08-03T17:29:56.400Z"},"output":"done"},
+    {"id":"canceled/-0.001","input":{"status":"canceled","due":"2026-08-03T17:29:56.400Z"},"output":"late","python":"canceled","why":"A cancelled order is not done and counts as late in the prototype; cancellation is terminal (section 13)"},
+    {"id":"open/0","input":{"status":"open","due":"2026-08-03T17:30:00.000Z"},"output":"soon"},
+    {"id":"done/0","input":{"status":"done","due":"2026-08-03T17:30:00.000Z"},"output":"done"},
+    {"id":"canceled/0","input":{"status":"canceled","due":"2026-08-03T17:30:00.000Z"},"output":"soon","python":"canceled","why":"A cancelled order is not done and counts as late in the prototype; cancellation is terminal (section 13)"},
+    {"id":"open/0.5","input":{"status":"open","due":"2026-08-03T18:00:00.000Z"},"output":"soon"},
+    {"id":"done/0.5","input":{"status":"done","due":"2026-08-03T18:00:00.000Z"},"output":"done"},
+    {"id":"canceled/0.5","input":{"status":"canceled","due":"2026-08-03T18:00:00.000Z"},"output":"soon","python":"canceled","why":"A cancelled order is not done and counts as late in the prototype; cancellation is terminal (section 13)"},
+    {"id":"open/3.99","input":{"status":"open","due":"2026-08-03T21:29:24.000Z"},"output":"soon"},
+    {"id":"done/3.99","input":{"status":"done","due":"2026-08-03T21:29:24.000Z"},"output":"done"},
+    {"id":"canceled/3.99","input":{"status":"canceled","due":"2026-08-03T21:29:24.000Z"},"output":"soon","python":"canceled","why":"A cancelled order is not done and counts as late in the prototype; cancellation is terminal (section 13)"},
+    {"id":"open/4","input":{"status":"open","due":"2026-08-03T21:30:00.000Z"},"output":"open"},
+    {"id":"done/4","input":{"status":"done","due":"2026-08-03T21:30:00.000Z"},"output":"done"},
+    {"id":"canceled/4","input":{"status":"canceled","due":"2026-08-03T21:30:00.000Z"},"output":"open","python":"canceled","why":"A cancelled order is not done and counts as late in the prototype; cancellation is terminal (section 13)"},
+    {"id":"open/4.01","input":{"status":"open","due":"2026-08-03T21:30:36.000Z"},"output":"open"},
+    {"id":"done/4.01","input":{"status":"done","due":"2026-08-03T21:30:36.000Z"},"output":"done"},
+    {"id":"canceled/4.01","input":{"status":"canceled","due":"2026-08-03T21:30:36.000Z"},"output":"open","python":"canceled","why":"A cancelled order is not done and counts as late in the prototype; cancellation is terminal (section 13)"},
+    {"id":"open/24","input":{"status":"open","due":"2026-08-04T17:30:00.000Z"},"output":"open"},
+    {"id":"done/24","input":{"status":"done","due":"2026-08-04T17:30:00.000Z"},"output":"done"},
+    {"id":"canceled/24","input":{"status":"canceled","due":"2026-08-04T17:30:00.000Z"},"output":"open","python":"canceled","why":"A cancelled order is not done and counts as late in the prototype; cancellation is terminal (section 13)"}
+  ]
+}

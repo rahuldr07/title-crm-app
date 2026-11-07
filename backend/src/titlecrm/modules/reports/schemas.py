@@ -148,3 +148,10 @@ class ExportOut(BaseModel):
     requested_at: datetime
     completed_at: datetime | None
     expires_at: datetime
+
+
+class SetupStepOut(BaseModel):
+    key: str
+    done: bool
+    count: int
+    missing: list[str]

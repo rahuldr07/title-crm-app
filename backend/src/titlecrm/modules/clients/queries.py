@@ -11,6 +11,7 @@ from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Conflict, NotFound, refused
 from titlecrm.core.orm import paged
 from titlecrm.modules.clients import rules
+from titlecrm.modules.clients.loading import present
 from titlecrm.modules.clients.models import Client, Product, RateCard
 from titlecrm.modules.clients.schemas import (
     ClientFilter,
@@ -32,6 +33,25 @@ class BillingClient:
     timezone: str
     invoices_every_order: bool
     payment_terms_days: int
+    billing_email: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class NamedClient:
+    id: UUID
+    code: str
+    name: str
+    active: bool
+
+
+async def clients_named(ctx: RequestContext, word: str) -> list[NamedClient]:
+    escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    rows = await ctx.db.scalars(
+        select(Client)
+        .where(Client.name.ilike(f"%{escaped}%", escape="\\"))
+        .order_by(Client.code, Client.id)
+    )
+    return [NamedClient(row.id, row.code, row.name, row.active) for row in rows]
 
 
 async def billing_clients(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, BillingClient]:
@@ -44,6 +64,7 @@ async def billing_clients(ctx: RequestContext, ids: Collection[UUID]) -> dict[UU
             row.timezone,
             row.invoices_every_order,
             row.payment_terms_days,
+            row.billing_email,
         )
         for row in rows
     }
@@ -55,7 +76,7 @@ async def clients(ctx: RequestContext, wanted: ClientFilter) -> list[ClientOut]:
     if wanted.active is not None:
         query = query.where(Client.active == wanted.active)
     rows = await ctx.db.scalars(query.order_by(Client.code, Client.id))
-    return [ClientOut.model_validate(row) for row in rows]
+    return [present(ctx, row) for row in rows]
 
 
 async def client(ctx: RequestContext, client_id: UUID) -> ClientOut:
@@ -63,7 +84,7 @@ async def client(ctx: RequestContext, client_id: UUID) -> ClientOut:
     found = await ctx.db.get(Client, client_id)
     if found is None:
         raise NotFound("clients.client_not_found", "There is no such client.")
-    return ClientOut.model_validate(found)
+    return present(ctx, found)
 
 
 async def products(ctx: RequestContext, wanted: ProductFilter) -> list[ProductOut]:

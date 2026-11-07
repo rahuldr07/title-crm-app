@@ -27,15 +27,23 @@ def without(*dropped: str) -> tuple[str, ...]:
     return tuple(c for c in admin_caps() if c not in dropped)
 
 
-def granting_department(http: TestClient, name: str = "Granting") -> str:
-    made = http.post(f"{DEPARTMENTS}/add", json={"name": name}).json()
-    granted = http.post(
+def plain_department(http: TestClient, name: str = "Plain") -> str:
+    return http.post(f"{DEPARTMENTS}/add", json={"name": name}).json()["id"]
+
+
+async def test_departments_carry_no_grants_so_moving_people_needs_only_people_manage(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    who = await sign_in_admin(app, company_engine, tenant)
+    plain = plain_department(http)
+    refused = http.post(
         "/api/permissions/changes",
         json={
             "grants": [
                 {
                     "kind": "department",
-                    "subject_id": made["id"],
+                    "subject_id": plain,
                     "capability": "loans.approve",
                     "effect": "allow",
                 }
@@ -43,60 +51,16 @@ def granting_department(http: TestClient, name: str = "Granting") -> str:
             "reason": "test",
         },
     )
-    assert granted.status_code == 201, granted.text
-    return made["id"]
-
-
-def plain_department(http: TestClient, name: str = "Plain") -> str:
-    return http.post(f"{DEPARTMENTS}/add", json={"name": name}).json()["id"]
-
-
-async def test_moving_a_linked_account_into_a_granting_department_needs_manage_and_a_step_up(
-    served: Served, company_engine: AsyncEngine, tenant: UUID
-) -> None:
-    app, http = served
-    who = await sign_in_admin(app, company_engine, tenant)
-    granting, plain = granting_department(http), plain_department(http)
+    assert problem(refused) == (422, "permissions.roles_only")
     made = add(http, "Linked One")
     assert http.post(f"{STAFF}/{made['id']}/invite", json={}).status_code == 200
-    unlinked = add(http, "Unlinked One")
     events = len(http.get(HISTORY).json())
-    act_as(app, tenant, *without("permissions.manage"), who=who)
-    refused = http.post(f"{STAFF}/{made['id']}/change", json={"department_ids": [granting]})
-    assert problem(refused) == (403, "permissions.missing")
-    assert http.get(f"{STAFF}/{made['id']}").json()["department_ids"] == []
-    allowed = http.post(f"{STAFF}/{made['id']}/change", json={"department_ids": [plain]})
-    assert allowed.status_code == 200
-    free = http.post(f"{STAFF}/{unlinked['id']}/change", json={"department_ids": [granting]})
-    assert free.status_code == 200
-    act_as(app, tenant, *admin_caps(), who=who, step_up=False)
-    stale = http.post(f"{STAFF}/{made['id']}/change", json={"department_ids": [granting]})
-    assert problem(stale) == (401, "auth.step_up_required")
+    act_as(app, tenant, *without("permissions.manage"), who=who, step_up=False)
+    moved = http.post(f"{STAFF}/{made['id']}/change", json={"department_ids": [plain]})
+    assert moved.status_code == 200, moved.text
+    assert http.get(f"{STAFF}/{made['id']}").json()["department_ids"] == [plain]
     act_as(app, tenant, *admin_caps(), who=who)
     assert len(http.get(HISTORY).json()) == events
-    moved = http.post(f"{STAFF}/{made['id']}/change", json={"department_ids": [granting]})
-    assert moved.status_code == 200, moved.text
-    logged = http.get(HISTORY).json()
-    assert len(logged) == events + 1
-    assert logged[0]["actor_id"] == str(who)
-    act_as(app, tenant, *without("permissions.manage"), who=who)
-    leaving = http.post(f"{STAFF}/{made['id']}/change", json={"department_ids": []})
-    assert problem(leaving) == (403, "permissions.missing")
-
-
-async def test_inviting_into_a_granting_department_needs_manage_permissions(
-    served: Served, company_engine: AsyncEngine, tenant: UUID
-) -> None:
-    app, http = served
-    who = await sign_in_admin(app, company_engine, tenant)
-    granting = granting_department(http)
-    made = add(http, "Invitee One", department_ids=[granting])
-    act_as(app, tenant, *without("permissions.manage"), who=who)
-    refused = http.post(f"{STAFF}/{made['id']}/invite", json={})
-    assert problem(refused) == (403, "permissions.missing")
-    assert http.get(f"{STAFF}/{made['id']}").json()["account_id"] is None
-    act_as(app, tenant, *admin_caps(), who=who)
-    assert http.post(f"{STAFF}/{made['id']}/invite", json={}).status_code == 200
 
 
 async def test_setting_sealed_or_bank_fields_needs_a_step_up_but_ctc_alone_does_not(
@@ -208,19 +172,6 @@ async def test_leaving_a_privileged_account_needs_manage_permissions_and_a_step_
     back = http.post(f"{STAFF}/{boss['id']}/reactivate")
     assert back.status_code == 200
     assert back.json()["employment_status"] == "active"
-
-
-async def test_reactivating_into_a_granting_department_needs_manage_permissions(
-    served: Served, company_engine: AsyncEngine, tenant: UUID
-) -> None:
-    app, http = served
-    who = await sign_in_admin(app, company_engine, tenant)
-    granting = granting_department(http)
-    made = invited(http, "Dept Leaver", department_ids=[granting])
-    body = {"left_on": "2026-10-01", "reason": "Resigned"}
-    assert http.post(f"{STAFF}/{made['id']}/leave", json=body).status_code == 200
-    act_as(app, tenant, *without("permissions.manage"), who=who)
-    assert problem(http.post(f"{STAFF}/{made['id']}/reactivate")) == (403, "permissions.missing")
 
 
 async def test_nobody_can_record_their_own_leaving(

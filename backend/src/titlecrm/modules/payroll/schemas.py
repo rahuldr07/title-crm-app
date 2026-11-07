@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StrictBool
+from pydantic import BaseModel, Field, StrictBool, StringConstraints
 
 from titlecrm.core.schemas import (
     Instant,
@@ -10,9 +10,11 @@ from titlecrm.core.schemas import (
     Money,
     NonNegativeMoney,
     NotBool,
+    Page,
     PositiveMoney,
     Text,
 )
+from titlecrm.modules.payroll.rules.claims import ClaimDecision, ClaimStatus
 
 MonthKey = Annotated[Text, Field(pattern=r"^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$")]
 Label = Annotated[Text, Field(min_length=1, max_length=80)]
@@ -148,6 +150,36 @@ class AdjustmentOut(BaseModel):
     kind: str
     label: str
     amount: Money
+
+
+class ClaimCreate(BaseModel):
+    label: Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    amount: PositiveMoney
+
+
+class ClaimDecisionCreate(BaseModel):
+    decision: ClaimDecision
+    note: Note | None = None
+
+
+class ClaimFilter(Page):
+    month: MonthKey | None = None
+    status: ClaimStatus | None = None
+
+
+class ClaimOut(BaseModel):
+    id: UUID
+    staff_member_id: UUID
+    staff_name: str
+    month: str
+    label: str
+    amount: Money
+    status: ClaimStatus
+    filed_at: Instant
+    decided_at: Instant | None
+    decided_by_id: UUID | None
+    decision_note: str | None
+    can_decide: bool
 
 
 class TotalsOut(BaseModel):

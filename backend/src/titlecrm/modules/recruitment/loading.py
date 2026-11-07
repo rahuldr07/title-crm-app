@@ -1,11 +1,12 @@
 from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
-from titlecrm.modules.recruitment.models import Candidate, Opening
+from titlecrm.modules.recruitment.models import Candidate, Event, Opening
 from titlecrm.modules.recruitment.rules import Stage
 from titlecrm.modules.recruitment.schemas import CandidateOut, OpeningOut
 
@@ -60,8 +61,20 @@ def opening_out(row: Opening, filled_: int) -> OpeningOut:
     )
 
 
+async def stage_times(ctx: RequestContext, ids: Sequence[UUID]) -> dict[UUID, datetime]:
+    if not ids:
+        return {}
+    rows = await ctx.db.execute(
+        select(Event.candidate_id, func.max(Event.occurred_at))
+        .where(Event.candidate_id.in_(ids))
+        .group_by(Event.candidate_id)
+    )
+    return dict(rows.tuples().all())
+
+
 async def candidate_outs(ctx: RequestContext, rows: Sequence[Candidate]) -> list[CandidateOut]:
     titles = dict((await ctx.db.execute(select(Opening.id, Opening.title))).tuples().all())
+    since = await stage_times(ctx, [r.id for r in rows])
     return [
         CandidateOut(
             id=r.id,
@@ -72,7 +85,9 @@ async def candidate_outs(ctx: RequestContext, rows: Sequence[Candidate]) -> list
             source=r.source,
             note=r.note,
             stage=r.stage,
+            stage_since=since.get(r.id, r.applied_at),
             rejected_reason=r.rejected_reason,
+            left_stage=r.left_stage,
             staff_member_id=r.staff_member_id,
             applied_at=r.applied_at,
             joined_at=r.joined_at,

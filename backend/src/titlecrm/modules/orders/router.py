@@ -5,11 +5,14 @@ import fastapi
 from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
-from titlecrm.modules.assignment import assignment_settings_router
+from titlecrm.modules.assignment import RuleDraft, assignment_settings_router
 from titlecrm.modules.orders import queries, service
-from titlecrm.modules.orders.planning import preview_order
+from titlecrm.modules.orders.planning import preview_assign_all, preview_order
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
+    AssignAll,
+    AssignAllOut,
+    AssignAllPreview,
     CapacityOut,
     ClientQuality,
     CostCreate,
@@ -39,6 +42,7 @@ from titlecrm.modules.orders.schemas import (
     RatingEntry,
     RatingOut,
     ReplaceOut,
+    RulePreview,
     StageAssign,
     WorkFilter,
 )
@@ -179,6 +183,11 @@ async def my_work(wanted: Annotated[WorkFilter, fastapi.Query()], ctx: Query) ->
     return await queries.my_work(ctx, wanted)
 
 
+@assignment_router.post("/rules/preview")
+async def preview_rule(body: RuleDraft, ctx: Query) -> RulePreview:
+    return await queries.preview_rule(ctx, body)
+
+
 @assignment_router.post("/replace")
 async def replace_now(ctx: Command) -> ReplaceOut:
     return await service.replace_now(ctx)
@@ -192,6 +201,16 @@ async def assign_stage(order_id: UUID, stage: Stage, body: StageAssign, ctx: Com
 @router.post("/{order_id:uuid}/stages/{stage}/reassign")
 async def reassign_stage(order_id: UUID, stage: Stage, body: StageAssign, ctx: Command) -> OrderOut:
     return await service.reassign_stage(ctx, order_id, stage, body)
+
+
+@router.post("/{order_id:uuid}/stages/assign-all/preview")
+async def preview_assign_all_stages(order_id: UUID, ctx: Query) -> AssignAllPreview:
+    return await preview_assign_all(ctx, order_id)
+
+
+@router.post("/{order_id:uuid}/stages/assign-all")
+async def assign_all_stages(order_id: UUID, body: AssignAll, ctx: Command) -> AssignAllOut:
+    return await service.assign_all(ctx, order_id, body)
 
 
 @router.post("/{order_id:uuid}/stages/{stage}/unassign")

@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
+from titlecrm.core.errors import NotFound
 from titlecrm.core.models import Schedule
 from titlecrm.modules.assignment import rules
 from titlecrm.modules.assignment.models import (
@@ -23,11 +24,15 @@ from titlecrm.modules.assignment.schemas import (
     BuiltinRuleOut,
     CustomRuleOut,
     LevelOut,
+    RuleCreate,
+    RuleUpdate,
     SettingsOut,
 )
+from titlecrm.modules.clients import require_references
 from titlecrm.modules.company import staff_zone
+from titlecrm.modules.counties import require_county
 from titlecrm.modules.leave import available_on
-from titlecrm.modules.staff import placement_roster
+from titlecrm.modules.staff import existing_members, placement_roster
 
 NIGHTLY_JOB = "orders.replace_unavailable_staff"
 NIGHTLY = time(0, 30)
@@ -311,3 +316,16 @@ async def level_rows(ctx: RequestContext, only: UUID | None = None) -> list[Leve
         )
         for row in await ctx.db.scalars(query)
     ]
+
+
+async def check_people(ctx: RequestContext, ids: list[UUID]) -> list[UUID]:
+    unique = list(dict.fromkeys(ids))
+    if unique and await existing_members(ctx, unique) != set(unique):
+        raise NotFound("staff.not_found", "A person in this rule does not exist.")
+    return unique
+
+
+async def check_references(ctx: RequestContext, body: RuleCreate | RuleUpdate) -> None:
+    await require_references(ctx, body.client_id, body.product_id)
+    if body.county_id is not None:
+        await require_county(ctx, body.county_id)

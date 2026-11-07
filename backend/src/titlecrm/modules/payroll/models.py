@@ -15,6 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
+from titlecrm.modules.payroll.rules.claims import ClaimStatus
 from titlecrm.modules.payroll.rules.runs import RunStatus
 
 KINDS = (
@@ -209,6 +210,41 @@ class Adjustment(CompanyRecord):
     label: Mapped[str]
     amount: Mapped[Decimal]
     created_by_id: Mapped[UUID | None]
+
+
+class Claim(CompanyRecord):
+    __tablename__ = "payroll_claims"
+    __table_args__ = company_table_args(
+        to_member(),
+        to_account("filed_by_id"),
+        to_account("decided_by_id"),
+        one_of("status", ClaimStatus),
+        CheckConstraint("period_month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'", name="period"),
+        CheckConstraint("length(label) BETWEEN 1 AND 80", name="label"),
+        CheckConstraint("amount > 0", name="amount"),
+        CheckConstraint("(status = 'waiting') = (decided_at IS NULL)", name="decided"),
+        CheckConstraint("length(decision_note) BETWEEN 1 AND 300", name="note"),
+        Index(
+            "ix_payroll_claims_tenant_id_period_month_status",
+            "tenant_id",
+            "period_month",
+            "status",
+        ),
+        Index("ix_payroll_claims_tenant_id_staff_member_id", "tenant_id", "staff_member_id"),
+    )
+
+    staff_member_id: Mapped[UUID]
+    period_month: Mapped[str]
+    label: Mapped[str]
+    amount: Mapped[Decimal]
+    status: Mapped[ClaimStatus] = mapped_column(
+        Choice(ClaimStatus), server_default=text("'waiting'")
+    )
+    filed_at: Mapped[datetime]
+    filed_by_id: Mapped[UUID | None]
+    decided_at: Mapped[datetime | None]
+    decided_by_id: Mapped[UUID | None]
+    decision_note: Mapped[str | None]
 
 
 class Payslip(CompanyRecord):

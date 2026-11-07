@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid7
 
 import pytest
@@ -8,19 +9,22 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.core.test_dependencies import serve
 from tests.permissions.conftest import (
-    LEAD,
-    grant,
+    TEAM_LEAD,
+    company,
     join_department,
     join_role,
     new_department,
     person,
+    second,
 )
+from titlecrm.core.catalogue import TEMPLATES
 from titlecrm.core.config import settings
 from titlecrm.core.context import UserActor
+from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity, identity
 from titlecrm.main import create_app
 from titlecrm.modules.auth.models import AccountStatus
-from titlecrm.modules.permissions.models import BuiltinRole, GrantEffect
+from titlecrm.modules.permissions.models import BuiltinRole, Role, RoleGrant
 
 HOLDERS = "/api/permissions/capabilities/{}/holders"
 
@@ -42,30 +46,21 @@ def source(capability: str, via: str, subject: UUID, effect: str) -> dict[str, s
     return {"capability": capability, "via": via, "subject_id": str(subject), "effect": effect}
 
 
-async def test_holders_explain_why_including_denies(
+async def test_holders_explain_why_through_roles(
     served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     app, client = served
-    holding, denied = await person(company_engine, tenant), await person(company_engine, tenant)
+    holding, viewer = await person(company_engine, tenant), await person(company_engine, tenant)
     gone = await person(company_engine, tenant, AccountStatus.DISABLED)
     role = await join_role(company_engine, tenant, holding, BuiltinRole.ADMIN)
-    for who in (denied, gone):
-        await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
-    await grant(company_engine, tenant, "permissions.view", GrantEffect.DENY, account_id=denied)
+    await join_role(company_engine, tenant, gone, BuiltinRole.ADMIN)
+    await join_role(company_engine, tenant, viewer, BuiltinRole.STAFF)
     act_as(app, tenant, "permissions.view")
     assert client.get(HOLDERS.format("permissions.view")).json() == [
         {
             "account_id": str(holding),
             "holds": True,
             "sources": [source("permissions.view", "role", role, "allow")],
-        },
-        {
-            "account_id": str(denied),
-            "holds": False,
-            "sources": [
-                source("permissions.view", "person", denied, "deny"),
-                source("permissions.view", "role", role, "allow"),
-            ],
         },
     ]
     missing = client.get(HOLDERS.format("orders.fly"))
@@ -75,7 +70,7 @@ async def test_holders_explain_why_including_denies(
     )
 
 
-async def test_account_permissions_list_roles_departments_and_sources(
+async def test_effective_access_names_each_permissions_scope_and_source_roles(
     served: tuple[FastAPI, TestClient], company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     app, client = served
@@ -85,23 +80,35 @@ async def test_account_permissions_list_roles_departments_and_sources(
     )
     role = await join_role(company_engine, tenant, who, BuiltinRole.LEAD)
     await join_department(company_engine, tenant, who, department)
-    await grant(
-        company_engine, tenant, "loans.approve", GrantEffect.ALLOW, department_id=department
-    )
+    cover = uuid7()
+    until = datetime.now(UTC) + timedelta(days=5)
+    async with transaction(company_engine, company(tenant)) as ctx:
+        ctx.db.add(Role(id=cover, tenant_id=tenant, name="HR cover"))
+        await ctx.db.flush()
+        for permission in ("leave.approve", "pay.view"):
+            ctx.db.add(
+                RoleGrant(tenant_id=tenant, role_id=cover, permission=permission, scope="company")
+            )
+    await second(company_engine, tenant, who, cover, until)
     act_as(app, tenant, "permissions.view")
-    capabilities = sorted(LEAD | {"loans.approve"})
-    assert client.get(f"/api/permissions/accounts/{who}").json() == {
-        "account_id": str(who),
-        "roles": [str(role)],
-        "departments": [str(department)],
-        "capabilities": capabilities,
-        "sources": [
-            source(capability, "department", department, "allow")
-            if capability == "loans.approve"
-            else source(capability, "role", role, "allow")
-            for capability in capabilities
-        ],
-    }
+    found = client.get(f"/api/permissions/accounts/{who}").json()
+    assert (found["roles"], found["departments"]) == ([str(role), str(cover)], [str(department)])
+    assert found["capabilities"] == sorted(TEAM_LEAD | {"payroll.view"})
+    assert found["sources"] == []
+    assert [(m["name"], m["primary"], m["ends_at"] is not None) for m in found["memberships"]] == [
+        ("Lead", True, False),
+        ("HR cover", False, True),
+    ]
+    by_key = {row["permission"]: row for row in found["grants"]}
+    assert by_key["leave.approve"]["scope"] == "company"
+    assert [(s["name"], s["scope"]) for s in by_key["leave.approve"]["sources"]] == [
+        ("Lead", "department"),
+        ("HR cover", "company"),
+    ]
+    assert [(s["name"], s["ends_at"] is not None) for s in by_key["pay.view"]["sources"]] == [
+        ("HR cover", True)
+    ]
+    assert set(by_key) == set(TEMPLATES["lead"].grants) | {"pay.view"}
     nobody = uuid7()
     assert client.get(f"/api/permissions/accounts/{nobody}").json() == {
         "account_id": str(nobody),
@@ -109,6 +116,8 @@ async def test_account_permissions_list_roles_departments_and_sources(
         "departments": [],
         "capabilities": [],
         "sources": [],
+        "memberships": [],
+        "grants": [],
     }
 
 

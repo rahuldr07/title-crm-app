@@ -186,6 +186,29 @@ async def test_the_emi_flows_into_the_run_is_recovered_once_and_closes_the_loan(
     assert [r["paid"] for r in detail["schedule"]] == [True, False]
 
 
+async def test_the_list_names_the_month_the_next_instalment_comes_off(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    loan = await ask(company_engine, tenant, payroll.asha, (Kind.ADVANCE, "10000", "6000"))
+
+    async def shown() -> str | None:
+        async with transaction(
+            company_engine, ctx_for(tenant, payroll.asha, AUG), read_only=True
+        ) as ctx:
+            [found] = await queries.loans(ctx, LoanFilter())
+        return found.next_period
+
+    assert await shown() == "2026-09"
+    await move(company_engine, tenant, payroll.second, loan, Move.APPROVE)
+    assert await shown() == "2026-09"
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, AUG)) as ctx:
+        await service.record_recoveries(ctx, "2026-09", UUID(int=7), [payroll.asha.member])
+    assert await shown() == "2026-10"
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, AUG)) as ctx:
+        await service.record_recoveries(ctx, "2026-10", UUID(int=7), [payroll.asha.member])
+    assert await shown() is None
+
+
 async def test_a_recovery_is_unique_per_loan_and_period(
     company_engine: AsyncEngine, tenant: UUID, payroll: Payroll, owner: Engine
 ) -> None:

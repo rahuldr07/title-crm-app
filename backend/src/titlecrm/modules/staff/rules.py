@@ -4,6 +4,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 from enum import StrEnum
 
 from titlecrm.core.refusal import Refusal, RefusalKind
@@ -31,6 +32,7 @@ IMPORT_COLUMNS = (
     "employee_code",
 )
 REQUIRED_COLUMNS = ("name", "email", "joined_on")
+NEW_FOR_DAYS = 90
 
 
 class EmploymentStatus(StrEnum):
@@ -318,3 +320,102 @@ def _parse(body: str, departments: dict[str, str], today: date) -> Parsed:
     if not reports:
         return Parsed(header_errors=("The file has no people in it.",))
     return Parsed(reports)
+
+
+@dataclass(frozen=True, slots=True)
+class PayFacts:
+    annual_ctc: Decimal
+    bank: bool
+    pan: bool
+    uan: bool
+    aadhaar: bool
+
+
+@dataclass(frozen=True, slots=True)
+class JoinerFacts:
+    status: EmploymentStatus
+    joined_on: date
+    work_email: str | None
+    departments: int
+    emergency_name: str | None
+    emergency_phone: str | None
+    pay: PayFacts | None
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    key: str
+    label: str
+    why: str
+    done: bool | None
+
+
+def joining_steps(facts: JoinerFacts, today: date) -> list[Step] | None:
+    if facts.status is EmploymentStatus.LEFT or (today - facts.joined_on).days > NEW_FOR_DAYS:
+        return None
+    pay = facts.pay
+
+    def paid(done: bool) -> bool | None:
+        return None if pay is None else done
+
+    return [
+        Step(
+            "login",
+            "Work email",
+            "They sign in with it and see their own work, leave and payslips.",
+            bool(facts.work_email and facts.work_email.strip()),
+        ),
+        Step(
+            "dep",
+            "Department",
+            "Assignment gives work only to someone in a department.",
+            facts.departments > 0,
+        ),
+        Step(
+            "doj",
+            "Date of joining",
+            "The first month's pay, leave accrual and gratuity count from it.",
+            True,
+        ),
+        Step(
+            "ctc",
+            "Cost to company",
+            "Payroll has nothing to pay without it.",
+            paid(pay is not None and pay.annual_ctc > 0),
+        ),
+        Step(
+            "bank",
+            "Bank account and IFSC",
+            "The salary is left out of the bank file until it is real.",
+            paid(pay is not None and pay.bank),
+        ),
+        Step(
+            "pan",
+            "PAN",
+            "Without it TDS comes off at the higher rate.",
+            paid(pay is not None and pay.pan),
+        ),
+        Step(
+            "uan",
+            "UAN",
+            "The provident fund return names them by it.",
+            paid(pay is not None and pay.uan),
+        ),
+        Step(
+            "aadhaar",
+            "Aadhaar",
+            "PF and ESIC filings ask for it.",
+            paid(pay is not None and pay.aadhaar),
+        ),
+        Step(
+            "emg",
+            "Emergency contact",
+            "Who is called if something happens at work.",
+            bool(
+                facts.emergency_name
+                and facts.emergency_name.strip()
+                and facts.emergency_phone
+                and facts.emergency_phone.strip()
+            ),
+        ),
+    ]

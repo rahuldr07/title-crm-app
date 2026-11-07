@@ -9,6 +9,7 @@ from titlecrm.modules.petty_cash.loading import (
     box_or_404,
     box_outs,
     count_out,
+    counter_names,
     entries_of,
     held,
     ledger_row,
@@ -170,4 +171,8 @@ async def record_count(ctx: RequestContext, box_id: UUID, body: CountCreate) -> 
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    return count_out(made, reveal="petty_cash.view" in ctx.capabilities)
+    return count_out(
+        made,
+        "petty_cash.view" in ctx.capabilities,
+        await counter_names(ctx, [made.counted_by_id]),
+    )

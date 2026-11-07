@@ -60,6 +60,11 @@ async def activate_client(client_id: UUID, ctx: Command) -> ClientOut:
     return await service.set_client_active(ctx, client_id, True)
 
 
+@clients_router.post("/{client_id:uuid}/remove", status_code=204)
+async def remove_client(client_id: UUID, ctx: Command) -> None:
+    await service.remove_client(ctx, client_id)
+
+
 @products_router.get("")
 async def list_products(
     wanted: Annotated[ProductFilter, fastapi.Query()], ctx: Query

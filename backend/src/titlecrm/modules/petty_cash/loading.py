@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
@@ -12,7 +12,7 @@ from titlecrm.modules.company import staff_zone
 from titlecrm.modules.petty_cash import rules
 from titlecrm.modules.petty_cash.models import Box, Count, Entry
 from titlecrm.modules.petty_cash.schemas import BoxOut, CountOut, LedgerRowOut
-from titlecrm.modules.staff import colleagues
+from titlecrm.modules.staff import colleagues, member_of_account
 
 
 async def today_in(ctx: RequestContext) -> date:
@@ -58,16 +58,30 @@ async def last_count(ctx: RequestContext, box_id: UUID) -> Count | None:
     )
 
 
+async def counter_names(ctx: RequestContext, accounts: Collection[UUID | None]) -> dict[UUID, str]:
+    members: dict[UUID, UUID] = {}
+    for account in {a for a in accounts if a is not None}:
+        member = await member_of_account(ctx, account)
+        if member is not None:
+            members[account] = member
+    if not members:
+        return {}
+    names = {c.id: c.full_name for c in await colleagues(ctx, set(members.values()))}
+    return {account: names[member] for account, member in members.items() if member in names}
+
+
 async def box_outs(ctx: RequestContext, boxes: Sequence[Box]) -> list[BoxOut]:
     today = await today_in(ctx)
     zone_ = zone(await staff_zone(ctx))
     names = {
         c.id: c.full_name for c in await colleagues(ctx, {b.custodian_staff_id for b in boxes})
     }
+    lasts = {box.id: await last_count(ctx, box.id) for box in boxes}
+    counters = await counter_names(ctx, [c.counted_by_id for c in lasts.values() if c])
     shown: list[BoxOut] = []
     for box in boxes:
         lines = [line_of(e) for e in await entries_of(ctx, box.id)]
-        last = await last_count(ctx, box.id)
+        last = lasts[box.id]
         counted_on = local_date(last.counted_at, zone_) if last else None
         shown.append(
             BoxOut(
@@ -80,6 +94,9 @@ async def box_outs(ctx: RequestContext, boxes: Sequence[Box]) -> list[BoxOut]:
                 count_every_days=box.count_every_days,
                 balance=rules.balance(lines),
                 last_counted_on=counted_on,
+                last_counted_by_name=(
+                    counters.get(last.counted_by_id) if last and last.counted_by_id else None
+                ),
                 count_due=rules.count_due(counted_on, today, box.count_every_days),
                 unvouched=len(rules.unvouched(lines)),
                 retired=box.retired_at is not None,
@@ -104,13 +121,14 @@ def ledger_row(row: Entry, before: Decimal, after: Decimal) -> LedgerRowOut:
     )
 
 
-def count_out(row: Count, reveal: bool) -> CountOut:
+def count_out(row: Count, reveal: bool, names: dict[UUID, str]) -> CountOut:
     return CountOut(
         id=row.id,
         box_id=row.box_id,
         counted=row.counted,
         counted_at=row.counted_at,
         counted_by_id=row.counted_by_id,
+        counted_by_name=names.get(row.counted_by_id) if row.counted_by_id else None,
         note=row.note,
         expected=row.expected if reveal else None,
         variance=row.variance if reveal else None,

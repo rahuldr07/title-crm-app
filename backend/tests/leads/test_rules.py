@@ -56,3 +56,36 @@ def test_won_and_lost_leads_never_need_follow_up_but_not_now_can_be_flagged() ->
     assert not due(touch(status="lost", last_activity_at=NOW - timedelta(days=99)))
     assert due(touch(status="not_now", flagged=True))
     assert not due(touch(status="not_now", last_activity_at=NOW - timedelta(days=99)))
+
+
+@pytest.mark.parametrize(
+    ("typed", "name", "expected"),
+    [
+        ("m", "MGR", False),
+        ("MG", "MGR", False),
+        ("NJ", "NJ", False),
+        ("Benjamin Title Co", "NJ", False),
+        ("Mgr Holdings", "MGR", False),
+        ("NTC Abstract Partners", "NTC", False),
+        ("MGR", "MGR", True),
+        (" mgr. ", "MGR", True),
+        ("Title", "Vanderbilt American Title", False),
+        ("Abstract Co", "Cascade Abstract Co", False),
+        ("Title Services LLC", "Ridgeline Title Services", False),
+        ("Maver", "Maverick Title of Texas", False),
+        ("Maverick", "Maverick Title of Texas", True),
+        ("Morris", "Morris James", True),
+        ("ridgeline title services, inc.", "Ridgeline Title Services", True),
+        ("Vanderbilt American", "Vanderbilt American Title", True),
+        ("Cascade Abstract Co", "Cascade Abstract Company LLC", True),
+        ("Cascade Land Partners", "Cascade Abstract Co", False),
+        ("American Title Group", "Vanderbilt American Title", False),
+        ("NJ Abstract", "NJ", False),
+        ("NJ Title Co", "NJ", False),
+        ("Morris James Title", "Morris James", True),
+    ],
+)
+def test_a_company_name_matches_the_way_the_seed_warns_of_duplicates(
+    typed: str, name: str, expected: bool
+) -> None:
+    assert rules.same_company(typed, name) is expected

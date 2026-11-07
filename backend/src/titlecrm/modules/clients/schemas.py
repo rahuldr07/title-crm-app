@@ -15,11 +15,22 @@ from pydantic import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from titlecrm.core.schemas import ClientZone, Instant, IsoDay, Money, Page, Text
+from titlecrm.core.schemas import ClientZone, Instant, IsoDay, Money, NonNegativeMoney, Page, Text
 
 ClientCode = Annotated[Text, Field(pattern=r"^[A-Z0-9]{2,8}$")]
 ProductCode = Annotated[Text, Field(pattern=r"^[A-Z0-9_]{2,16}$")]
 Name = Annotated[Text, Field(min_length=1, max_length=120)]
+EMAIL_CHAR = r"[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
+EMAIL_PATTERN = rf"^{EMAIL_CHAR}+@{EMAIL_CHAR}+\.{EMAIL_CHAR}+$"
+Email = Annotated[
+    Text,
+    Field(
+        max_length=254,
+        pattern=EMAIL_PATTERN,
+    ),
+    AfterValidator(str.lower),
+]
+Phone = Annotated[Text, Field(min_length=1, max_length=40)]
 
 
 def _not_bool(value: Any) -> Any:
@@ -65,6 +76,18 @@ Price = Annotated[
 ]
 
 
+DealValue = Annotated[
+    NonNegativeMoney,
+    WithJsonSchema(
+        {
+            "type": "string",
+            "pattern": r"^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$",
+            "examples": ["4800.00"],
+        }
+    ),
+]
+
+
 class ClientCreate(BaseModel):
     code: ClientCode
     name: Name
@@ -74,6 +97,9 @@ class ClientCreate(BaseModel):
     rush_divisor: Divisor | None = None
     rush_minimum_hours: Hours | None = None
     timezone: ClientZone = ClientZone.NEW_YORK
+    billing_email: Email | None = None
+    phone: Phone | None = None
+    deal_value: DealValue | None = None
 
 
 class ClientUpdate(BaseModel):
@@ -89,6 +115,9 @@ class ClientUpdate(BaseModel):
     rush_divisor: Divisor | None = None
     rush_minimum_hours: Hours | None = None
     timezone: ClientZone | SkipJsonSchema[None] = None
+    billing_email: Email | None = None
+    phone: Phone | None = None
+    deal_value: DealValue | None = None
 
 
 class ClientOut(BaseModel):
@@ -104,6 +133,9 @@ class ClientOut(BaseModel):
     rush_divisor: int | None
     rush_minimum_hours: int | None
     timezone: str
+    billing_email: str | None
+    phone: str | None
+    deal_value: Money | None
 
 
 class ClientFilter(BaseModel):

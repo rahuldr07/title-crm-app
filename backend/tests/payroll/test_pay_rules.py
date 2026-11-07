@@ -4,6 +4,9 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from hypothesis import given
+from hypothesis import strategies as st
+
 from tests.payroll.seeds import rates
 from titlecrm.modules.payroll.rules import pay
 from titlecrm.modules.payroll.rules.pay import (
@@ -370,3 +373,35 @@ def test_the_loan_perquisite_raises_tds_without_changing_gross() -> None:
     assert taxed.tds.projected > plain.tds.projected
     assert taxed.tds.annual_tax >= plain.tds.annual_tax
     assert taxed.net == plain.net - (taxed.tds.monthly - plain.tds.monthly)
+
+
+@given(
+    ctc=st.integers(min_value=100000, max_value=6000000),
+    lop=st.lists(st.integers(min_value=1, max_value=31), max_size=8, unique=True),
+    half=st.booleans(),
+    extras=st.tuples(
+        st.integers(min_value=0, max_value=1200),
+        st.lists(st.integers(min_value=1, max_value=50000), max_size=3),
+        st.lists(st.integers(min_value=1, max_value=20000), max_size=3),
+    ),
+)
+def test_earnings_add_up_to_gross_and_net_is_gross_less_deductions_plus_reimbursed(
+    ctc: int, lop: list[int], half: bool, extras: tuple[int, list[int], list[int]]
+) -> None:
+    overtime, arrears, paid_back = extras
+    weight = D("0.5") if half else D(1)
+    facts = Facts(
+        present_days=20,
+        leave=tuple(LeaveDay(date(2026, 10, day), weight, weight) for day in lop),
+        claims=(Claim(date(2026, 10, 5), overtime),) if overtime else (),
+    )
+    added = Adjustments(
+        arrears=tuple(Entry(f"Arrear {i}", D(a)) for i, a in enumerate(arrears)),
+        reimbursements=tuple(Entry(f"Claim {i}", D(r)) for i, r in enumerate(paid_back)),
+    )
+    slip = pay.compute(inputs(str(ctc), facts=facts, adjustments=added))
+    assert sum((line.amount for line in slip.earnings), D(0)) == slip.gross
+    assert slip.gross == slip.fixed_gross + slip.overtime.amount + sum(map(D, arrears), D(0))
+    assert slip.reimbursed == sum(map(D, paid_back), D(0))
+    assert slip.net == slip.gross - slip.total_deductions + slip.reimbursed
+    assert all(line.code != "reimbursement" for line in slip.earnings)

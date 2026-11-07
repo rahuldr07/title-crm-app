@@ -233,3 +233,27 @@ async def test_an_empty_month_cannot_be_approved(
     run = make_run(http)
     sign_in(app, other, await hire(company_engine, other, BuiltinRole.ADMIN))
     assert problem(approve(http, run["id"])) == (409, "payroll.run_empty")
+
+
+async def test_the_person_who_prepared_or_changed_a_run_cannot_approve_it(
+    served: Served, company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    sign_in(app, tenant, payroll.admin)
+    run = make_run(http)["id"]
+    assert problem(http.post(f"{PAYROLL}/runs/{run}/approve")) == (403, "permissions.own_work")
+    sign_in(app, tenant, payroll.second)
+    added = http.post(
+        f"{PAYROLL}/runs/{run}/adjustments/add",
+        json={
+            "staff_member_id": str(payroll.bina.member),
+            "kind": "deduction",
+            "label": "Canteen",
+            "amount": "100.00",
+        },
+    )
+    assert added.status_code == 201, added.text
+    assert problem(http.post(f"{PAYROLL}/runs/{run}/approve")) == (403, "permissions.own_work")
+    third = await hire(company_engine, tenant, BuiltinRole.ADMIN)
+    sign_in(app, tenant, third)
+    assert http.post(f"{PAYROLL}/runs/{run}/approve").status_code == 200

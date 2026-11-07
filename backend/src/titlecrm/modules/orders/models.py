@@ -148,6 +148,12 @@ class OrderStage(CompanyRecord):
             "planned_on",
             postgresql_where=text("assignee_id IS NOT NULL"),
         ),
+        Index(
+            "ix_order_stages_waiting",
+            "tenant_id",
+            "order_id",
+            postgresql_where=text("assignee_id IS NULL AND status <> 'finished'"),
+        ),
         CheckConstraint(
             "(status = 'finished') = (finished_at IS NOT NULL)", name="finished_has_time"
         ),

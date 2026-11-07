@@ -22,6 +22,15 @@ Note = Annotated[Text, Field(min_length=1, max_length=2000)]
 Reason = Annotated[Text, Field(min_length=1, max_length=500)]
 ClientCode = Annotated[Text, Field(pattern=r"^[A-Z0-9]{2,8}$")]
 Csv = Annotated[Text, Field(min_length=1, max_length=250_000)]
+EMAIL_CHAR = r"[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
+EMAIL_PATTERN = rf"^{EMAIL_CHAR}+@{EMAIL_CHAR}+\.{EMAIL_CHAR}+$"
+Email = Annotated[
+    Text,
+    Field(
+        max_length=254,
+        pattern=EMAIL_PATTERN,
+    ),
+]
 
 
 class OpenStatus(StrEnum):
@@ -57,10 +66,7 @@ def _never_null(data: Any, *names: str) -> Any:
 
 class ContactIn(BaseModel):
     full_name: Short | None = None
-    email: (
-        Annotated[Text, Field(max_length=254, pattern=r"^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$")]
-        | None
-    ) = None
+    email: Email | None = None
     phone: Annotated[Text, Field(min_length=1, max_length=40)] | None = None
     role: Short | None = None
     is_main: StrictBool = False
@@ -74,10 +80,7 @@ class ContactIn(BaseModel):
 
 class ContactUpdate(BaseModel):
     full_name: Short | None = None
-    email: (
-        Annotated[Text, Field(max_length=254, pattern=r"^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$")]
-        | None
-    ) = None
+    email: Email | None = None
     phone: Annotated[Text, Field(min_length=1, max_length=40)] | None = None
     role: Short | None = None
     is_main: StrictBool | SkipJsonSchema[None] = None
@@ -154,6 +157,7 @@ class LeadWin(BaseModel):
     client_code: ClientCode
     client_name: Name | None = None
     timezone: ClientZone = ClientZone.NEW_YORK
+    billing_email: Email | None = None
 
 
 class LeadLose(BaseModel):
@@ -186,11 +190,38 @@ class LeadDetail(LeadOut):
     activities: list[ActivityOut]
 
 
-class LeadFilter(Page):
+class LeadExportFilter(BaseModel):
     status: Status | None = None
     owner_id: UUID | None = None
     needs_follow_up: bool | None = None
     q: Annotated[Text, Field(min_length=2, max_length=100)] | None = None
+
+
+class LeadFilter(LeadExportFilter, Page):
+    pass
+
+
+class DuplicateFilter(BaseModel):
+    company_name: Name | None = None
+    email: Annotated[Text, Field(min_length=3, max_length=254)] | None = None
+
+
+class DuplicateClientOut(BaseModel):
+    id: UUID
+    code: str
+    name: str
+    active: bool
+
+
+class DuplicatesOut(BaseModel):
+    leads: list[LeadOut]
+    clients: list[DuplicateClientOut]
+
+
+class PipelineOut(BaseModel):
+    status: Status
+    count: int
+    value: Money | None
 
 
 class FollowUpCount(BaseModel):

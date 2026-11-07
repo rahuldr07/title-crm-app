@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -22,6 +22,7 @@ from titlecrm.modules.recruitment.schemas import (
     OpeningCreate,
     OpeningFilter,
     RejectCreate,
+    WithdrawCreate,
 )
 
 NOW = moment(date(2026, 10, 14), 11)
@@ -66,6 +67,22 @@ async def join(
 ) -> JoinedOut:
     async with transaction(engine, ctx_for(tenant, admin, NOW)) as ctx:
         return await service.join_candidate(ctx, who, JoinCreate(joined_on=JOINED, **extra))
+
+
+async def test_a_name_the_schema_keeps_is_stored_as_sent(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        job = await service.create_opening(ctx, OpeningCreate(title="\x1f", seats=1, reason="\x1f"))
+        person = await service.create_candidate(
+            ctx, CandidateCreate(opening_id=job.id, full_name="\x1f", source="  Naukri  ")
+        )
+    assert (job.title, job.reason, person.full_name, person.source) == (
+        "\x1f",
+        "\x1f",
+        "\x1f",
+        "Naukri",
+    )
 
 
 async def test_a_candidate_walks_the_pipeline_and_joining_creates_the_staff_record(
@@ -244,3 +261,98 @@ async def test_openings_and_candidates_page_by_a_cursor(
     assert [x.id for x in seen + later] == people[::-1]
     with pytest.raises(ValueError, match="together"):
         CandidateFilter(before_id=people[0])
+
+
+async def test_a_candidate_moves_back_one_stage_and_on_again(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    job = await opening(company_engine, tenant, payroll.admin)
+    who = await candidate(company_engine, tenant, payroll.admin, job, "Ravi Naidu")
+    with pytest.raises(Conflict) as first:
+        async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+            await service.move_back_candidate(ctx, who)
+    assert first.value.code == "recruitment.no_previous"
+    await advance_to(company_engine, tenant, payroll.admin, who, Stage.INTERVIEW)
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        back = await service.move_back_candidate(ctx, who)
+    assert back.stage is Stage.SCREENED
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        again = await service.advance_candidate(ctx, who)
+    assert again.stage is Stage.INTERVIEW
+    async with transaction(
+        company_engine, ctx_for(tenant, payroll.admin, NOW), read_only=True
+    ) as ctx:
+        history = await queries.candidate(ctx, who)
+    assert [(e.from_stage, e.to_stage) for e in history.events][-2:] == [
+        ("interview", "screened"),
+        ("screened", "interview"),
+    ]
+
+
+async def test_a_withdrawn_candidate_keeps_the_reason_and_reopens_at_the_stage_left(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    job = await opening(company_engine, tenant, payroll.admin)
+    who = await candidate(company_engine, tenant, payroll.admin, job, "Meera Iyer")
+    await advance_to(company_engine, tenant, payroll.admin, who, Stage.OFFER)
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        out = await service.withdraw_candidate(ctx, who, WithdrawCreate(reason="Took another"))
+    assert (out.stage, out.rejected_reason, out.left_stage) == (
+        Stage.WITHDRAWN,
+        "Took another",
+        Stage.OFFER,
+    )
+    for refused_move in (service.advance_candidate, service.move_back_candidate):
+        with pytest.raises(Conflict):
+            async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+                await refused_move(ctx, who)
+    with pytest.raises(Conflict) as twice:
+        async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+            await service.reject_candidate(ctx, who, RejectCreate(reason="Also"))
+    assert twice.value.code == "recruitment.cannot_reject"
+    with pytest.raises(Conflict) as joining:
+        await join(company_engine, tenant, payroll.admin, who)
+    assert joining.value.code == "recruitment.not_verified"
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        back = await service.reopen_candidate(ctx, who)
+    assert (back.stage, back.rejected_reason, back.left_stage) == (Stage.OFFER, None, None)
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        rejected = await service.reject_candidate(ctx, who, RejectCreate(reason="No show"))
+    assert rejected.left_stage is Stage.OFFER
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        assert (await service.reopen_candidate(ctx, who)).stage is Stage.OFFER
+
+
+async def test_the_board_shows_how_long_a_candidate_has_been_in_the_stage(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    job = await opening(company_engine, tenant, payroll.admin)
+    who = await candidate(company_engine, tenant, payroll.admin, job, "Ravi Naidu")
+    later = NOW + timedelta(days=3)
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, later)) as ctx:
+        moved = await service.advance_candidate(ctx, who)
+    assert moved.stage_since == later
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        await service.close_opening(ctx, job)
+    with pytest.raises(Conflict):
+        async with transaction(
+            company_engine, ctx_for(tenant, payroll.admin, later + timedelta(days=1))
+        ) as ctx:
+            await service.advance_candidate(ctx, who)
+    async with transaction(
+        company_engine, ctx_for(tenant, payroll.admin, NOW), read_only=True
+    ) as ctx:
+        [listed] = await queries.candidates(ctx, CandidateFilter())
+    assert (listed.stage, listed.stage_since, listed.applied_at) == (Stage.SCREENED, later, NOW)
+
+
+async def test_moving_back_and_withdrawing_need_the_capability(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    job = await opening(company_engine, tenant, payroll.admin)
+    who = await candidate(company_engine, tenant, payroll.admin, job, "Ravi Naidu")
+    async with transaction(company_engine, ctx_for(tenant, payroll.asha, NOW)) as ctx:
+        with pytest.raises(Forbidden):
+            await service.move_back_candidate(ctx, who)
+        with pytest.raises(Forbidden):
+            await service.withdraw_candidate(ctx, who, WithdrawCreate(reason="x"))

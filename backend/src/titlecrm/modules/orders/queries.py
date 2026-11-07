@@ -11,12 +11,32 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Forbidden, NotFound
 from titlecrm.core.orm import paged
-from titlecrm.modules.assignment import ADVICE, Pick, diagnose, load_world, trace_json
+from titlecrm.modules.assignment import (
+    ADVICE,
+    Cause,
+    Pick,
+    RuleDraft,
+    away_on,
+    diagnose,
+    draft_world,
+    load_world,
+    trace_json,
+)
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.loading import present_detail, shape, visible_orders
 from titlecrm.modules.orders.models import Order, OrderRating, OrderStage
-from titlecrm.modules.orders.placement import CLOSED, facts_of, load_counts
+from titlecrm.modules.orders.placement import (
+    CARRIED,
+    CLEARED,
+    CLOSED,
+    KEPT,
+    PLACED,
+    facts_of,
+    load_counts,
+    open_work,
+    plan_replace,
+)
 from titlecrm.modules.orders.ratings import (
     FIGURES,
     figures_of,
@@ -48,6 +68,8 @@ from titlecrm.modules.orders.schemas import (
     QualitySettingsOut,
     RatingEntry,
     RatingOut,
+    RuleEffect,
+    RulePreview,
     WorkFilter,
     WorkItem,
 )
@@ -324,6 +346,26 @@ async def late_orders(ctx: RequestContext, since: datetime) -> list[LateOrder]:
     return [LateOrder(row.id, row.number, row.due_at, frozenset(people[row.id])) for row in found]
 
 
+def _waiting() -> Select[tuple[UUID]]:
+    return (
+        select(OrderStage.order_id)
+        .join(Order, Order.id == OrderStage.order_id)
+        .where(
+            OrderStage.assignee_id.is_(None),
+            OrderStage.status != literal_column("'finished'"),
+            Order.status_code.not_in([literal_column(f"'{code}'") for code in CLOSED]),
+        )
+    )
+
+
+async def waiting_count(ctx: RequestContext) -> int:
+    return await ctx.db.scalar(select(func.count()).select_from(_waiting().subquery())) or 0
+
+
+def _first(stages: list[ExceptionStage]) -> tuple[datetime, datetime]:
+    return min((s.due_at, s.checkpoint_at or s.due_at) for s in stages)
+
+
 async def exceptions(ctx: RequestContext) -> ExceptionsOut:
     ctx.require("assign.view")
     world = await load_world(ctx)
@@ -331,17 +373,7 @@ async def exceptions(ctx: RequestContext) -> ExceptionsOut:
     loads = await load_counts(ctx, {day})
     open_orders = list(
         await ctx.db.scalars(
-            select(Order)
-            .where(
-                Order.status_code.not_in(CLOSED),
-                Order.id.in_(
-                    select(OrderStage.order_id).where(
-                        OrderStage.assignee_id.is_(None),
-                        OrderStage.status != rules.StageStatus.FINISHED,
-                    )
-                ),
-            )
-            .order_by(Order.due_at, Order.id)
+            select(Order).where(Order.id.in_(_waiting())).order_by(Order.due_at, Order.id)
         )
     )
     stages: dict[UUID, list[OrderStage]] = defaultdict(list)
@@ -349,44 +381,56 @@ async def exceptions(ctx: RequestContext) -> ExceptionsOut:
         select(OrderStage).where(OrderStage.order_id.in_([o.id for o in open_orders]))
     ):
         stages[row.order_id].append(row)
-    grouped: dict[str, list[ExceptionStage]] = defaultdict(list)
-    ready = 0
+    grouped: dict[Cause, list[ExceptionStage]] = defaultdict(list)
     for order in open_orders:
         facts = facts_of(order, stages[order.id])
         for held in facts.stages:
             if held.finished or held.assignee is not None:
                 continue
             found = diagnose(world, facts, held.stage, loads, day)
-            if isinstance(found, Pick):
-                ready += 1
-                continue
             row = next(s for s in stages[order.id] if s.stage.value == held.stage)
-            grouped[found.cause.value].append(
+            cause, rule, detail = (
+                (
+                    Cause.UNPLACED,
+                    Cause.UNPLACED.value,
+                    f"Nobody has it yet; the rules would give it to {found.person.name}",
+                )
+                if isinstance(found, Pick)
+                else (found.cause, found.rule, found.detail)
+            )
+            grouped[cause].append(
                 ExceptionStage(
                     order_id=order.id,
                     number=order.number,
                     client_id=order.client_id,
                     stage=row.stage,
-                    detail=found.detail,
-                    rule=found.rule,
+                    detail=detail,
+                    rule=rule,
                     received_at=order.received_at,
                     due_at=order.due_at,
                     checkpoint_at=row.checkpoint_at,
                     trace=trace_json(found.trace),
                 )
             )
-    groups = [
-        ExceptionGroup(
-            cause=cause.value,
-            title=ADVICE[cause][0],
-            advice=ADVICE[cause][1],
-            count=len(grouped[cause.value]),
-            stages=grouped[cause.value],
-        )
-        for cause in ADVICE
-        if grouped.get(cause.value)
-    ]
-    return ExceptionsOut(day=day, total=sum(g.count for g in groups), ready=ready, groups=groups)
+    groups = sorted(
+        (
+            ExceptionGroup(
+                cause=cause.value,
+                title=ADVICE[cause][0],
+                advice=ADVICE[cause][1],
+                count=len(found),
+                stages=sorted(found, key=lambda s: (s.due_at, s.checkpoint_at or s.due_at)),
+            )
+            for cause, found in grouped.items()
+        ),
+        key=lambda g: (_first(g.stages), g.cause),
+    )
+    return ExceptionsOut(
+        day=day,
+        total=sum(g.count for g in groups),
+        ready=len(grouped[Cause.UNPLACED]),
+        groups=groups,
+    )
 
 
 async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
@@ -395,6 +439,7 @@ async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
     world = await load_world(ctx, {first} if first else ())
     day = first or world.plan_day
     loads = await load_counts(ctx, {day})
+    gone = await away_on(ctx, world, day)
     return CapacityOut(
         day=day,
         people=[
@@ -407,6 +452,7 @@ async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
                 load=loads.get((p.account_id, day), 0),
                 room=max(0, p.target - loads.get((p.account_id, day), 0)),
                 available=world.availability.free(p.member_id, day),
+                away=gone.get(p.member_id),
             )
             for p in world.people
         ],
@@ -458,5 +504,36 @@ async def my_work(ctx: RequestContext, wanted: WorkFilter) -> MyWorkOut:
                 placement_source=stage.placement_source,
             )
             for stage, order in rows
+        ],
+    )
+
+
+async def preview_rule(ctx: RequestContext, draft: RuleDraft) -> RulePreview:
+    ctx.require("assign.rules.manage")
+    work = await open_work(ctx, None, (None, None), lock=False)
+    world = await draft_world(ctx, draft, work.days)
+    loads = await load_counts(ctx, {world.plan_day, *work.days})
+    steps = [
+        s
+        for s in plan_replace(world, work.facts(), work.visits, loads, strict=True)
+        if s.kind != CARRIED
+    ]
+    return RulePreview(
+        day=world.plan_day,
+        would_place=sum(1 for s in steps if s.kind == PLACED),
+        stale=sum(1 for s in steps if s.kind != PLACED),
+        would_wait=sum(1 for s in steps if s.kind == CLEARED),
+        effects=[
+            RuleEffect(
+                order_id=s.order_id,
+                number=work.orders[s.order_id].number,
+                stage=rules.Stage(s.stage),
+                outcome=s.kind,
+                from_id=s.before,
+                to_id=s.pick.person.account_id if s.pick else s.before if s.kind == KEPT else None,
+                to_name=s.pick.person.name if s.pick else None,
+                because=list(s.codes),
+            )
+            for s in steps
         ],
     )

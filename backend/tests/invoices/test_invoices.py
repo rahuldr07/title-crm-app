@@ -1,5 +1,5 @@
 import asyncio
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid7
@@ -46,6 +46,16 @@ ALL = (
     "payments.record",
 )
 THIS_MONTH = month_key(datetime.now(ZONE).date())
+
+
+def month_start(back: int) -> date:
+    first = datetime.now(ZONE).date().replace(day=1)
+    for _ in range(back):
+        first = (first - timedelta(days=1)).replace(day=1)
+    return first
+
+
+LAST_MONTH, TWO_BACK = month_start(1), month_start(2)
 
 
 def admin(served: tuple[FastAPI, TestClient], tenant: UUID, *capabilities: str) -> TestClient:
@@ -404,26 +414,30 @@ def test_the_matrix_totals_clients_by_the_month_they_were_invoiced_for(
     ids = seed(http)
     other = seed(http, code="OTH")
     old = deliver(http, ids)
-    move_delivery(owner, tenant, old["id"], datetime(2026, 8, 20, 12, 0, tzinfo=UTC))
+    delivered = datetime(TWO_BACK.year, TWO_BACK.month, 20, 12, 0, tzinfo=UTC)
+    move_delivery(owner, tenant, old["id"], delivered)
     deliver(http, ids)
     deliver(http, other)
-    http.post(f"{INVOICES}/drafts/add", json={"client_id": ids["client_id"], "month": "2026-08"})
-    august = http.get(INVOICES, params={"status": "draft"}).json()[0]
-    issue(http, august, issued_on="2026-09-02")
+    early = month_key(TWO_BACK)
+    http.post(f"{INVOICES}/drafts/add", json={"client_id": ids["client_id"], "month": early})
+    older = http.get(INVOICES, params={"status": "draft"}).json()[0]
+    issue(http, older, issued_on=LAST_MONTH.replace(day=2).isoformat())
     issue(http, draft(http, ids))
     issue(http, draft(http, other))
     shown = http.get(f"{INVOICES}/matrix").json()
-    assert shown["months"] == ["2026-08", THIS_MONTH]
+    assert shown["months"] == [early, THIS_MONTH]
     assert [client["code"] for client in shown["clients"]] == ["MGR", "OTH"]
     assert [client["total"] for client in shown["clients"]] == ["60.00", "30.00"]
     cells = {(cell["client_id"], cell["month"]): cell for cell in shown["cells"]}
-    assert cells[(ids["client_id"], "2026-08")]["amount"] == "30.00"
+    assert cells[(ids["client_id"], early)]["amount"] == "30.00"
     assert cells[(other["client_id"], THIS_MONTH)]["invoices"] == 1
-    assert shown["month_totals"] == {"2026-08": "30.00", THIS_MONTH: "60.00"}
+    assert shown["month_totals"] == {early: "30.00", THIS_MONTH: "60.00"}
     assert shown["grand_total"] == "90.00"
-    narrowed = http.get(
-        f"{INVOICES}/matrix", params={"issued_from": "2026-09-01", "issued_to": "2026-09-30"}
-    ).json()
+    window = {
+        "issued_from": LAST_MONTH.isoformat(),
+        "issued_to": (month_start(0) - timedelta(days=1)).isoformat(),
+    }
+    narrowed = http.get(f"{INVOICES}/matrix", params=window).json()
     assert narrowed["grand_total"] == "30.00"
     assert http.get(f"{INVOICES}/matrix", params={"status": "paid"}).json()["grand_total"] == "0.00"
 

@@ -278,6 +278,19 @@ class RangeFilter(BaseModel):
         return self
 
 
+class DayFilter(RangeFilter):
+    staff_member_id: UUID | None = None
+
+
+class LeaveDayOut(BaseModel):
+    staff_member_id: UUID
+    day: date
+    leave_type_id: UUID
+    type_name: str
+    weight: Decimal
+    unpaid: Decimal
+
+
 class CalendarEntry(BaseModel):
     request_id: UUID
     staff_member_id: UUID

@@ -1,4 +1,7 @@
+from dataclasses import replace
 from datetime import date
+from decimal import Decimal
+from typing import Any
 
 from titlecrm.core.refusal import Refusal
 from titlecrm.modules.staff import rules
@@ -105,3 +108,62 @@ def test_an_import_refuses_a_bad_header_or_an_empty_file() -> None:
 
 def test_a_malformed_file_is_reported_not_raised() -> None:
     assert rules.parse_import("\r0", DEPARTMENTS, TODAY).header_errors
+
+
+def joiner(**changes: Any) -> rules.JoinerFacts:
+    base = rules.JoinerFacts(
+        status=EmploymentStatus.ACTIVE,
+        joined_on=date(2026, 10, 1),
+        work_email="ravi@keystone.example",
+        departments=1,
+        emergency_name=None,
+        emergency_phone=None,
+        pay=rules.PayFacts(Decimal(0), bank=False, pan=False, uan=False, aadhaar=False),
+    )
+    return replace(base, **changes)
+
+
+def test_a_new_joiner_has_nine_steps_and_the_pay_ones_follow_the_pay_record() -> None:
+    steps = rules.joining_steps(joiner(), TODAY)
+    assert steps is not None
+    assert [s.key for s in steps] == [
+        "login",
+        "dep",
+        "doj",
+        "ctc",
+        "bank",
+        "pan",
+        "uan",
+        "aadhaar",
+        "emg",
+    ]
+    assert [s.key for s in steps if s.done] == ["login", "dep", "doj"]
+    paid = rules.PayFacts(Decimal(360000), bank=True, pan=True, uan=True, aadhaar=True)
+    full = rules.joining_steps(
+        joiner(pay=paid, emergency_name="Lata", emergency_phone="+919800000000"), TODAY
+    )
+    assert full is not None
+    assert all(s.done for s in full)
+    hidden = rules.joining_steps(joiner(pay=None, work_email=None, departments=0), TODAY)
+    assert hidden is not None
+    assert {s.key: s.done for s in hidden} == {
+        "login": False,
+        "dep": False,
+        "doj": True,
+        "ctc": None,
+        "bank": None,
+        "pan": None,
+        "uan": None,
+        "aadhaar": None,
+        "emg": False,
+    }
+
+
+def test_the_checklist_lasts_ninety_days_and_ends_when_someone_leaves() -> None:
+    assert rules.joining_steps(joiner(joined_on=date(2026, 7, 16)), TODAY) is not None
+    assert rules.joining_steps(joiner(joined_on=date(2026, 7, 15)), TODAY) is None
+    assert rules.joining_steps(joiner(status=EmploymentStatus.LEFT), TODAY) is None
+    assert rules.joining_steps(joiner(status=EmploymentStatus.ON_NOTICE), TODAY) is not None
+    partial = rules.joining_steps(joiner(emergency_name="Lata"), TODAY)
+    assert partial is not None
+    assert partial[-1].done is False

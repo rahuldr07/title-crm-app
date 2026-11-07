@@ -25,6 +25,9 @@ TENS = ("", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eight
 
 TWENTY = 20
 HUNDRED = 100
+THOUSAND = 1000
+LAKH = 100_000
+CRORE = 10_000_000
 
 
 def _two(value: int) -> str:
@@ -40,16 +43,16 @@ def _three(value: int) -> str:
     return _two(value)
 
 
+def _spell(size: int) -> list[str]:
+    spoken = [*_spell(size // CRORE), "Crore"] if size >= CRORE else []
+    parts = [(size % CRORE // LAKH, "Lakh"), (size % LAKH // THOUSAND, "Thousand")]
+    spoken += [f"{_three(count)} {unit}" for count, unit in parts if count]
+    if size % THOUSAND:
+        spoken.append(_three(size % THOUSAND))
+    return spoken
+
+
 def in_words(rupees: int) -> str:
     if rupees == 0:
         return "Zero"
-    size = abs(rupees)
-    parts = [
-        (size // 10_000_000, "Crore"),
-        (size % 10_000_000 // 100_000, "Lakh"),
-        (size % 100_000 // 1000, "Thousand"),
-    ]
-    spoken = [f"{_three(count)} {unit}" for count, unit in parts if count]
-    if size % 1000:
-        spoken.append(_three(size % 1000))
-    return ("Minus " if rupees < 0 else "") + " ".join(spoken) + " Only"
+    return ("Minus " if rupees < 0 else "") + " ".join(_spell(abs(rupees))) + " Only"

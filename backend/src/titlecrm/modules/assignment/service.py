@@ -9,6 +9,8 @@ from titlecrm.core.errors import Conflict, Invalid, NotFound
 from titlecrm.core.jobs import defer
 from titlecrm.modules.assignment import rules
 from titlecrm.modules.assignment.loading import (
+    check_people,
+    check_references,
     ensure_settings,
     level_rows,
     rule_rows,
@@ -38,7 +40,7 @@ from titlecrm.modules.assignment.schemas import (
     SettingsUpdate,
 )
 from titlecrm.modules.clients import require_references
-from titlecrm.modules.counties import county_states, require_county
+from titlecrm.modules.counties import county_states
 from titlecrm.modules.staff import existing_members
 
 JOB = "orders.replace_unavailable_staff"
@@ -86,19 +88,6 @@ async def change_settings(ctx: RequestContext, body: SettingsUpdate) -> Settings
     return settings_out(row)
 
 
-async def _people(ctx: RequestContext, ids: list[UUID]) -> list[UUID]:
-    unique = list(dict.fromkeys(ids))
-    if unique and await existing_members(ctx, unique) != set(unique):
-        raise NotFound("staff.not_found", "A person in this rule does not exist.")
-    return unique
-
-
-async def _references(ctx: RequestContext, body: RuleCreate | RuleUpdate) -> None:
-    await require_references(ctx, body.client_id, body.product_id)
-    if body.county_id is not None:
-        await require_county(ctx, body.county_id)
-
-
 async def _write_people(ctx: RequestContext, rule: UUID, people: list[UUID]) -> None:
     await ctx.db.execute(delete(AssignmentRulePerson).where(AssignmentRulePerson.rule_id == rule))
     ctx.db.add_all(
@@ -120,12 +109,12 @@ async def create_rule(ctx: RequestContext, body: RuleCreate) -> CustomRuleOut:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.add_rule")
     await lock_assignment(ctx)
-    await _references(ctx, body)
-    people = await _people(ctx, body.person_ids)
+    await check_references(ctx, body)
+    people = await check_people(ctx, body.person_ids)
     last = await ctx.db.scalar(select(func.max(AssignmentRule.position)))
     made = AssignmentRule(
         tenant_id=ctx.tenant_id,
-        name=body.name.strip(),
+        name=body.name,
         kind=body.kind,
         enabled=body.enabled,
         position=(last or 0) + 1,
@@ -147,16 +136,16 @@ async def change_rule(ctx: RequestContext, rule: UUID, body: RuleUpdate) -> Cust
     await ctx.set_command("assignment.change_rule")
     await lock_assignment(ctx)
     row = await _one_rule(ctx, rule)
-    await _references(ctx, body)
+    await check_references(ctx, body)
     changes = body.model_dump(exclude_unset=True, exclude={"person_ids", "clear"})
     for name in body.clear:
         changes[name] = None
     for name, value in changes.items():
         if name in {"name", "enabled"} and value is None:
             continue
-        setattr(row, name, value.strip() if name == "name" and value else value)
+        setattr(row, name, value)
     if body.person_ids is not None:
-        await _write_people(ctx, rule, await _people(ctx, body.person_ids))
+        await _write_people(ctx, rule, await check_people(ctx, body.person_ids))
     await _store(ctx)
     kept = await ctx.db.scalar(
         select(func.count())
@@ -241,7 +230,7 @@ async def create_level(ctx: RequestContext, body: LevelCreate) -> LevelOut:
     await lock_assignment(ctx)
     made = AssignmentLevel(
         tenant_id=ctx.tenant_id,
-        name=body.name.strip(),
+        name=body.name,
         note=body.note,
         all_states=body.all_states,
         states=sorted(set(body.states)),

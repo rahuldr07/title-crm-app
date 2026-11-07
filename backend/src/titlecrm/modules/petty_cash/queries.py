@@ -11,6 +11,7 @@ from titlecrm.modules.petty_cash.loading import (
     box_or_404,
     box_outs,
     count_out,
+    counter_names,
     ledger_row,
 )
 from titlecrm.modules.petty_cash.models import Box, Count, Entry
@@ -55,7 +56,8 @@ async def counts(ctx: RequestContext, box_id: UUID, wanted: Page) -> list[CountO
     ctx.require("petty_cash.view")
     await box_or_404(ctx, box_id)
     query = select(Count).where(Count.box_id == box_id)
-    rows = await ctx.db.scalars(
-        paged(query, Count.counted_at, Count.id, wanted.cursor, wanted.limit)
+    rows = list(
+        await ctx.db.scalars(paged(query, Count.counted_at, Count.id, wanted.cursor, wanted.limit))
     )
-    return [count_out(r, reveal=True) for r in rows]
+    names = await counter_names(ctx, [r.counted_by_id for r in rows])
+    return [count_out(r, True, names) for r in rows]

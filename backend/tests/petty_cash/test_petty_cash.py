@@ -9,7 +9,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.attendance.conftest import Someone, moment
-from tests.payroll.conftest import ctx_for
+from tests.payroll.conftest import ctx_for, rename
 from tests.petty_cash.conftest import Payroll
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Conflict, Forbidden, Problem
@@ -180,14 +180,19 @@ async def test_a_blind_count_records_the_variance_and_the_custodian_cannot_take_
         async with transaction(company_engine, ctx_for(tenant, keeper, NOW)) as ctx:
             await service.record_count(ctx, box, CountCreate(counted=D(900)))
     assert own.value.code == "permissions.own_box"
+    await rename(company_engine, tenant, payroll.second, "Kiran Shah")
     async with transaction(company_engine, ctx_for(tenant, payroll.second, NOW)) as ctx:
         made = await service.record_count(ctx, box, CountCreate(counted=D(900), note="Short"))
     assert (made.expected, made.variance) == (D("1000.00"), D("-100.00"))
+    assert made.counted_by_name == "Kiran Shah"
     async with transaction(
         company_engine, ctx_for(tenant, payroll.admin, NOW), read_only=True
     ) as ctx:
-        assert [c.variance for c in await queries.counts(ctx, box, Page())] == [D("-100.00")]
-        assert not (await queries.box(ctx, box)).count_due
+        listed = await queries.counts(ctx, box, Page())
+        shown = await queries.box(ctx, box)
+    assert [(c.variance, c.counted_by_name) for c in listed] == [(D("-100.00"), "Kiran Shah")]
+    assert not shown.count_due
+    assert (shown.last_counted_on, shown.last_counted_by_name) == (date(2026, 10, 14), "Kiran Shah")
 
 
 async def test_a_counter_without_the_view_permission_never_sees_the_expected_figure(

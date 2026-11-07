@@ -300,6 +300,7 @@ def test_every_route_needs_its_capability(served: tuple[FastAPI, TestClient], te
         (f"{CLIENTS}/add", {"code": "AB", "name": "n"}),
         (f"{CLIENTS}/{id_}/change", {"name": "x"}),
         (f"{CLIENTS}/{id_}/deactivate", None),
+        (f"{CLIENTS}/{id_}/remove", None),
         (f"{PRODUCTS}/add", {"code": "AB", "name": "n"}),
         (f"{PRODUCTS}/{id_}/deactivate", None),
         (f"{RATES}/add", {"effective_from": "2026-01-01", "amount": "1.00"}),
@@ -447,3 +448,105 @@ def test_the_lookup_prefers_a_specific_card_over_a_newer_general_one(
     http.post(f"{RATES}/add", json={"effective_from": "2026-06-01", "amount": "20.00"})
     ask = {"client_id": client["id"], "product_id": product["id"], "on": "2026-07-01"}
     assert http.get(f"{RATES}/lookup", params=ask).json()["card"]["id"] == specific["id"]
+
+
+def test_a_client_keeps_a_billing_email_a_phone_and_a_deal_value(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    app, http = served
+    act_as(app, tenant, *ALL, "pricing")
+    made = new_client(
+        http, billing_email="Billing@MGR.example", phone="+1 555 0100", deal_value="1200.50"
+    )
+    assert (made["billing_email"], made["phone"], made["deal_value"]) == (
+        "billing@mgr.example",
+        "+1 555 0100",
+        "1200.50",
+    )
+    changed = http.post(
+        f"{CLIENTS}/{made['id']}/change",
+        json={"billing_email": "ap@mgr.example", "deal_value": "99.00"},
+    ).json()
+    assert (changed["billing_email"], changed["phone"], changed["deal_value"]) == (
+        "ap@mgr.example",
+        "+1 555 0100",
+        "99.00",
+    )
+    cleared = http.post(
+        f"{CLIENTS}/{made['id']}/change",
+        json={"billing_email": None, "phone": None, "deal_value": None},
+    ).json()
+    assert (cleared["billing_email"], cleared["phone"], cleared["deal_value"]) == (None, None, None)
+    for bad in ({"billing_email": "not-an-email"}, {"phone": ""}, {"deal_value": "-1.00"}):
+        assert http.post(f"{CLIENTS}/{made['id']}/change", json=bad).status_code == 422, bad
+    assert (
+        http.post(
+            f"{CLIENTS}/add", json={"code": "BAD", "name": "x", "billing_email": "x@"}
+        ).status_code
+        == 422
+    )
+
+
+def test_a_deal_value_is_hidden_and_refused_without_pricing(
+    served: tuple[FastAPI, TestClient], tenant: UUID, owner: Engine
+) -> None:
+    app, http = served
+    act_as(app, tenant, *ALL, "pricing")
+    made = new_client(http, deal_value="500.00")
+    act_as(app, tenant, *ALL)
+    assert http.get(f"{CLIENTS}/{made['id']}").json()["deal_value"] is None
+    assert http.get(CLIENTS).json()[0]["deal_value"] is None
+    renamed = http.post(f"{CLIENTS}/{made['id']}/change", json={"name": "Renamed"}).json()
+    assert renamed["deal_value"] is None
+    refused = http.post(f"{CLIENTS}/{made['id']}/change", json={"deal_value": "1.00"})
+    assert problem(refused) == (403, "permissions.missing")
+    refused = http.post(f"{CLIENTS}/add", json={"code": "NEW", "name": "n", "deal_value": "1.00"})
+    assert problem(refused) == (403, "permissions.missing")
+    act_as(app, tenant, *ALL, "pricing")
+    assert http.get(f"{CLIENTS}/{made['id']}").json()["deal_value"] == "500.00"
+    with owner.connect() as db:
+        rows = db.execute(
+            text(
+                "SELECT coalesce(old_values::text, '') || coalesce(new_values::text, ''),"
+                " redacted_changes FROM audit_log WHERE tenant_id = :t AND table_name = 'clients'"
+            ),
+            {"t": tenant},
+        ).all()
+    assert rows
+    assert all("deal_value" not in values and "500.00" not in values for values, _ in rows)
+    assert any("deal_value" in (names or []) for _, names in rows)
+
+
+def test_only_a_client_nothing_refers_to_can_be_removed(
+    served: tuple[FastAPI, TestClient], tenant: UUID, owner: Engine
+) -> None:
+    http = admin(served, tenant)
+    unused = new_client(http, "UNU")
+    priced = new_client(http, "PRC")
+    http.post(
+        f"{RATES}/add",
+        json={"client_id": priced["id"], "effective_from": "2026-01-01", "amount": "5.00"},
+    )
+    assert http.post(f"{CLIENTS}/{unused['id']}/remove").status_code == 204
+    assert problem(http.get(f"{CLIENTS}/{unused['id']}")) == (404, "clients.client_not_found")
+    refused = http.post(f"{CLIENTS}/{priced['id']}/remove")
+    assert problem(refused) == (409, "clients.in_use")
+    assert "Mark it inactive instead." in refused.json()["detail"]
+    assert http.get(f"{CLIENTS}/{priced['id']}").json()["active"] is True
+    assert problem(http.post(f"{CLIENTS}/{unused['id']}/remove")) == (
+        404,
+        "clients.client_not_found",
+    )
+    with owner.connect() as db:
+        done = db.execute(
+            text(
+                "SELECT operation, command FROM audit_log"
+                " WHERE tenant_id = :t AND table_name = 'clients' AND row_id = :r"
+                " ORDER BY at"
+            ),
+            {"t": tenant, "r": unused["id"]},
+        ).all()
+    assert [tuple(row) for row in done] == [
+        ("INSERT", "clients.create"),
+        ("DELETE", "clients.remove"),
+    ]

@@ -49,7 +49,9 @@ from titlecrm.modules.leave.schemas import (
     CompOffFilter,
     CompOffOut,
     CoverRuleOut,
+    DayFilter,
     EligibleOut,
+    LeaveDayOut,
     PatternOut,
     PolicyOut,
     PreviewCreate,
@@ -326,6 +328,34 @@ class LeaveOnDay:
     day: date
     weight: Decimal
     unpaid: Decimal
+    leave_type_id: UUID
+
+
+async def on_leave(ctx: RequestContext, members: Collection[UUID], on: date) -> dict[UUID, Decimal]:
+    away = await approved_by_day(ctx, list(members), on, on)
+    return {member: weight for (member, _), weight in away.items() if weight > 0}
+
+
+async def leave_days(ctx: RequestContext, wanted: DayFilter) -> list[LeaveDayOut]:
+    ctx.require("leave.request")
+    if wanted.staff_member_id is not None:
+        ids = [(await _subject(ctx, wanted.staff_member_id)).id]
+    elif "leave.view" in ctx.capabilities:
+        ids = [p.id for p in await visible_people(ctx)]
+    else:
+        ids = [await my_member(ctx)]
+    names = await type_names(ctx)
+    return [
+        LeaveDayOut(
+            staff_member_id=item.staff_member_id,
+            day=item.day,
+            leave_type_id=item.leave_type_id,
+            type_name=names.get(item.leave_type_id, ""),
+            weight=item.weight,
+            unpaid=item.unpaid,
+        )
+        for item in await pay_leave(ctx, ids, wanted.first, wanted.last)
+    ]
 
 
 async def pay_leave(
@@ -352,7 +382,7 @@ async def pay_leave(
         weight = rules.HALF if row.half_day else rules.ONE
         shares = rules.allocate_unpaid([weight] * len(days), row.unpaid_days or rules.ZERO)
         found.extend(
-            LeaveOnDay(row.staff_member_id, day, weight, share)
+            LeaveOnDay(row.staff_member_id, day, weight, share, row.leave_type_id)
             for day, share in zip(days, shares, strict=True)
             if first <= day <= last
         )

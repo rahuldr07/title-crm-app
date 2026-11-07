@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Engine, text
 
+from titlecrm.core.catalogue import PERMISSIONS
 from titlecrm.core.jobs import app
 from titlecrm.metadata import load
 
@@ -15,7 +16,12 @@ BACKEND = Path(__file__).parents[2]
 SCANNED = {".py", ".toml", ".yml", ".yaml", ".cfg", ".ini", ".sql"}
 HASH_FILES = {"Dockerfile", ".dockerignore", ".gitignore", ".python-version"}
 PACKAGE = "titlecrm.modules"
-AWAITING_CALLER: set[str] = set()
+AWAITING_CALLER: set[str] = {
+    "titlecrm.modules.leave.on_leave",
+    "titlecrm.modules.orders.waiting_count",
+    "titlecrm.modules.assignment.departments_without_cover",
+    "titlecrm.modules.permissions.scoped",
+}
 
 
 def missing_require(source: str, exported: set[str] | None = None) -> list[str]:
@@ -34,7 +40,7 @@ def missing_require(source: str, exported: set[str] | None = None) -> list[str]:
             and isinstance(call.func, ast.Attribute)
             and isinstance(call.func.value, ast.Name)
             and call.func.value.id == "ctx"
-            and call.func.attr in {"require", "require_platform", "require_member"}
+            and call.func.attr in {"require", "require_platform", "require_member", "require_self"}
         ):
             found.append(node.name)
     return found
@@ -184,6 +190,7 @@ def test_the_require_check_catches_a_late_or_missing_require() -> None:
     source = (
         "async def good(ctx):\n    ctx.require('orders.work')\n"
         "async def member(ctx):\n    ctx.require_member()\n"
+        "async def mine(ctx):\n    ctx.require_self()\n"
         "async def late(ctx):\n    x = 1\n    ctx.require('orders.work')\n"
         "def missing(ctx):\n    return 1\n"
         "def _private(ctx):\n    return 1\n"
@@ -307,3 +314,108 @@ def test_rules_may_not_read_the_clock_or_random(path: str, banned: int) -> None:
         "now = datetime.now()\n"
     )
     assert banned_in(path, source) == banned
+
+
+HAND_WRITTEN_SCOPE = {
+    "attendance/loading.py",
+    "attendance/queries.py",
+    "clients/loading.py",
+    "clients/service.py",
+    "leads/loading.py",
+    "leads/queries.py",
+    "leads/service.py",
+    "leave/loading.py",
+    "leave/queries.py",
+    "leave/service.py",
+    "loans/queries.py",
+    "loans/service.py",
+    "orders/loading.py",
+    "orders/planning.py",
+    "orders/queries.py",
+    "orders/service.py",
+    "payroll/queries.py",
+    "petty_cash/service.py",
+    "privacy/loading.py",
+    "reports/builders.py",
+    "reports/queries.py",
+    "reports/service.py",
+    "staff/queries.py",
+    "staff/service.py",
+}
+
+
+def capability_tests(source: str) -> int:
+    return sum(
+        1
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Compare)
+        and any(isinstance(op, ast.In | ast.NotIn) for op in node.ops)
+        and any(
+            isinstance(side, ast.Attribute) and side.attr == "capabilities"
+            for side in node.comparators
+        )
+    )
+
+
+def scoped_names(source: str) -> list[str | None]:
+    found: list[str | None] = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.Call):
+            continue
+        name = getattr(node.func, "attr", None) or getattr(node.func, "id", None)
+        if name == "scope_of" and node.args:
+            first = node.args[0]
+        elif (
+            name in {"scoped", "covers"}
+            and len(node.args) > 1
+            and any(keyword.arg == "own" for keyword in node.keywords)
+        ):
+            first = node.args[1]
+        else:
+            continue
+        if isinstance(first, ast.Constant) and isinstance(first.value, str):
+            found.append(first.value)
+        else:
+            found.append(None)
+    return found
+
+
+def test_no_new_hand_written_scope_outside_permissions() -> None:
+    modules = BACKEND / "src/titlecrm/modules"
+    offenders = sorted(
+        str(path.relative_to(modules))
+        for path in modules.rglob("*.py")
+        if path.parent.name != "permissions"
+        and str(path.relative_to(modules)) not in HAND_WRITTEN_SCOPE
+        and capability_tests(path.read_text())
+    )
+    assert offenders == []
+
+
+def test_the_scope_check_finds_membership_tests_only() -> None:
+    source = (
+        "a = 'x' in ctx.capabilities\nb = 'y' not in self.ctx.capabilities\n"
+        "c = sorted(ctx.capabilities)\nd = 'z' in ctx.withheld\n"
+    )
+    assert capability_tests(source) == 2
+
+
+def test_every_scope_read_names_a_catalogue_permission() -> None:
+    modules = BACKEND / "src/titlecrm/modules"
+    found = [
+        name
+        for path in modules.rglob("*.py")
+        if path.parent.name != "permissions"
+        for name in scoped_names(path.read_text())
+    ]
+    assert found
+    assert [name for name in found if name not in PERMISSIONS] == []
+
+
+def test_the_scope_read_check_reads_all_three_forms() -> None:
+    source = (
+        "a = ctx.scope_of('leave.view')\nb = covers(ctx, 'people.personal', own=x)\n"
+        "c = permissions.scoped(ctx, 'orders.view', own=y)\nd = ctx.scope_of(NAME)\n"
+        "e = await builders.scoped(ctx, first, last, wanted)\n"
+    )
+    assert scoped_names(source) == ["leave.view", "people.personal", "orders.view", None]

@@ -1,5 +1,5 @@
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 from fractions import Fraction
@@ -16,6 +16,7 @@ SELF_REVIEW_RULE = "Self-review"
 
 
 class Cause(StrEnum):
+    UNPLACED = "unplaced"
     AWAITING = "awaiting"
     NO_CANDIDATE = "no_candidate"
     ALL_BLOCKED = "all_blocked"
@@ -63,6 +64,10 @@ class Builtin(StrEnum):
 LOCKED = frozenset({Builtin.DEPARTMENT, Builtin.SELF_REVIEW, Builtin.EMPTIEST})
 HARD = frozenset({Builtin.DEPARTMENT, Builtin.SELF_REVIEW})
 ADVICE: dict[Cause, tuple[str, str]] = {
+    Cause.UNPLACED: (
+        "Not given to anyone yet",
+        "Pick a person, or use Assign all.",
+    ),
     Cause.AWAITING: (
         "Waiting for a person to place it",
         "Automatic placement is off, so a lead places these by hand or switches it on.",
@@ -492,6 +497,40 @@ def staleness(verdict: Verdict, *, overridden: Sequence[str], strict: bool) -> l
     if urgent:
         return urgent
     return open_soft if strict else []
+
+
+class Away(StrEnum):
+    HOLIDAY = "holiday"
+    LEAVE = "leave"
+    OFF_ROSTER = "off_roster"
+
+
+def away(free: bool, holiday: bool, on_leave: bool) -> Away | None:
+    if free:
+        return None
+    if holiday:
+        return Away.HOLIDAY
+    return Away.LEAVE if on_leave else Away.OFF_ROSTER
+
+
+def uncovered(world: World, day: date) -> list[str]:
+    return [
+        world.names.get(stage, stage)
+        for stage in STAGES
+        if not any(
+            stage in p.departments and world.availability.free(p.member_id, day)
+            for p in world.people
+        )
+    ]
+
+
+def by_hand(world: World) -> World:
+    return replace(
+        world,
+        enforce=replace(world.enforce, target=False),
+        auto_place=True,
+        auto_stages=frozenset(STAGES),
+    )
 
 
 def trace_json(steps: Sequence[TraceStep]) -> list[dict[str, object]]:

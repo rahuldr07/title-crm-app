@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 6 Nov 2026.
+Last updated: 7 Nov 2026.
 
 ## In one line
 
@@ -126,6 +126,25 @@ is live.
   attendance decisions (a Team lead still decides anyone's, as today), the rest of RBAC phase 2
   (every other check still reads the old capabilities, compiled from the role's areas), and the
   owner calls 47 and 48 in `docs/open-decisions.md`.
+- 6 Nov: the order-to-cash flows run on the backend (migrations 0054, 0055): client billing email,
+  phone and deal value, client removal when nothing refers to it, a win that starts the client
+  from the lead, lead export, duplicate warning, pipeline totals and wider search, and invoice
+  to-bill, glance, ageing, money summary, statement and mark-sent. Lines by product wait on the
+  orders export (`backend/TASKS.md`, BE-14, BE-22, BE-23). Open decisions 3, 8, 9, 20/32, 24, 52,
+  53, 54 and 55 are unchanged.
+- 7 Nov: the backend supports every flow journey on branch `backend-flows` (migrations 0048 to
+  0055), each one a test in `backend/tests/flows/` driven through the API as the real role, with an
+  adversarial file per area (another company, the wrong role, races, both zones, cents, a step run
+  twice). Roles by area and scope (RBAC phases 2 and 4: templates, the Owner, a second role until a
+  date, scoped grants, the access version, the setup checklist); HR: move a candidate back or mark
+  them withdrawn, the joiner's checklist, the leaver's future leave cancelled, leave by day,
+  reimbursement claims on the payslip, and nobody approves a pay run they prepared (decision 33);
+  orders: one waiting rule for Exceptions, Assign all with the target rule (U1), a dry run before a
+  rule change, why someone is away on Capacity, reopened work back in today's queue, the
+  `orderState` golden. Left: the `reports` call sites for the Assignment badge, the dashboard's
+  unassigned and billing figures and the nobody-available alert (the exports exist), invoice lines
+  by product, and decisions 28, 29, 33, 36, 37 and 38 to move to `backend/decisions/`; per task in
+  `backend/TASKS.md`.
 
 - 6 Nov: fix pass for the 6 Nov audit (1 P0, 16 P1, 70 P2, 72 P3; findings in the session's audit
   folder, not in the repo), in five areas. P0: approved leave, recorded absences and approved
@@ -186,7 +205,7 @@ is live.
    `docs/open-decisions.md`.
 4. Owner picks hosting, which unblocks BE-11, then BE-19, BE-24 and BE-35.
 5. Front end D1–D4: move the remaining screens onto the backend, then BE-33 deletes `web/server`.
-6. Owner reviews the 31 tasks in review.
+6. Owner reviews the 32 tasks in review.
 
 ## How work is done here
 

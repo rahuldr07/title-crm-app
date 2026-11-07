@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Conflict, Forbidden, NotFound, refused
+from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, refused
 from titlecrm.core.jobs import defer
 from titlecrm.modules.loans import close_with_settlement, record_recoveries
 from titlecrm.modules.payroll import loading, settling
@@ -20,6 +20,7 @@ from titlecrm.modules.payroll.loading import (
 from titlecrm.modules.payroll.models import (
     Adjustment,
     AdjustmentKind,
+    Claim,
     Declaration,
     Payslip,
     Rate,
@@ -30,6 +31,7 @@ from titlecrm.modules.payroll.models import (
     Structure,
 )
 from titlecrm.modules.payroll.presenting import (
+    claim_outs,
     payslip_values,
     rate_out,
     run_out,
@@ -38,12 +40,15 @@ from titlecrm.modules.payroll.presenting import (
     settlement_row,
     structure_out,
 )
+from titlecrm.modules.payroll.rules import claims, runs, views
 from titlecrm.modules.payroll.rules import rates as rate_rules
-from titlecrm.modules.payroll.rules import runs, views
 from titlecrm.modules.payroll.rules.runs import RunStatus
 from titlecrm.modules.payroll.schemas import (
     AdjustmentCreate,
     AdjustmentOut,
+    ClaimCreate,
+    ClaimDecisionCreate,
+    ClaimOut,
     DeclarationOut,
     DeclarationSet,
     RateCreate,
@@ -59,11 +64,12 @@ from titlecrm.modules.payroll.schemas import (
     StructureOut,
     StructureSet,
 )
-from titlecrm.modules.staff import member_of_account, payees
+from titlecrm.modules.staff import account_of_member, member_of_account, payees
 
 RENDER = "payroll.render_payslip"
 RATE_INDEX = "uq_payroll_rates_tenant_id_kind_state_name_effective_on"
 SETTINGS_INDEX = "uq_payroll_settings_tenant_id"
+RUN_INDEX = "uq_payroll_runs_tenant_id_period_month"
 
 
 def _constraint(error: IntegrityError) -> str | None:
@@ -245,16 +251,25 @@ async def create_run(ctx: RequestContext, body: RunCreate) -> RunOut:
     refusal = runs.check_month(month, await loading.today_in_staff_zone(ctx))
     if refusal is not None:
         raise refused(refusal)
+    exists = Conflict("payroll.run_exists", "There is already a pay run for that month.")
     if await run_by_month(ctx, month) is not None:
-        raise Conflict("payroll.run_exists", "There is already a pay run for that month.")
+        raise exists
     made = Run(
         tenant_id=ctx.tenant_id,
         period_month=body.month,
         status=RunStatus.DRAFT,
         created_by_id=ctx.user_id,
     )
+    nested = await ctx.db.begin_nested()
     ctx.db.add(made)
-    await ctx.db.flush()
+    try:
+        await ctx.db.flush()
+    except IntegrityError as error:
+        await nested.rollback()
+        if _constraint(error) != RUN_INDEX:
+            raise
+        raise exists from error
+    await nested.commit()
     return run_out(made)
 
 
@@ -267,6 +282,10 @@ async def add_adjustment(
     must_be_draft(run)
     if not await payees(ctx, [body.staff_member_id]):
         raise NotFound("payroll.person_not_found", "There is no such person here.")
+    held = await loading.extras_of(ctx, run.period_month, body.staff_member_id)
+    too_large = runs.check_extras(held, body.amount)
+    if too_large is not None:
+        raise refused(too_large)
     made = Adjustment(
         tenant_id=ctx.tenant_id,
         run_id=run.id,
@@ -332,6 +351,7 @@ async def approve_run(ctx: RequestContext, run_id: UUID) -> RunOut:
         ctx.user_id or UUID(int=0),
         await member_of_account(ctx, ctx.user_id) if ctx.user_id else None,
         await loading.paid_extras_for(ctx, run),
+        await loading.workers_of(ctx, run),
     )
     if own is not None:
         raise refused(own)
@@ -474,3 +494,69 @@ async def pay_settlement(ctx: RequestContext, settlement_id: UUID, body: Settlem
     found.paid_on = body.paid_on
     found.paid_by_id = ctx.user_id
     await ctx.db.flush()
+
+
+async def _deciders(ctx: RequestContext) -> list[UUID]:
+    if ctx.user_id is None:
+        return []
+    member = await member_of_account(ctx, ctx.user_id)
+    return [ctx.user_id, *([member] if member else [])]
+
+
+async def file_claim(ctx: RequestContext, body: ClaimCreate) -> ClaimOut:
+    ctx.require("payslips.own")
+    await ctx.set_command("payroll.file_claim")
+    mine = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
+    if mine is None:
+        raise Invalid(
+            "payroll.no_staff_record", "Your account has no staff record, so it cannot claim."
+        )
+    month = claims.claim_month(
+        await loading.today_in_staff_zone(ctx), await loading.run_states(ctx)
+    )
+    made = Claim(
+        tenant_id=ctx.tenant_id,
+        staff_member_id=mine,
+        period_month=month,
+        label=body.label,
+        amount=body.amount,
+        status=claims.ClaimStatus.WAITING,
+        filed_at=ctx.now,
+        filed_by_id=ctx.user_id,
+    )
+    ctx.db.add(made)
+    await ctx.db.flush()
+    [shown] = await claim_outs(ctx, [made], [])
+    return shown
+
+
+async def decide_claim(ctx: RequestContext, claim_id: UUID, body: ClaimDecisionCreate) -> ClaimOut:
+    ctx.require("payroll.manage")
+    await ctx.set_command("payroll.decide_claim", body.note)
+    found = await ctx.db.scalar(select(Claim).where(Claim.id == claim_id).with_for_update())
+    if found is None:
+        raise NotFound("payroll.claim_not_found", "There is no such claim.")
+    run = await ctx.db.scalar(
+        select(Run).where(Run.period_month == found.period_month).with_for_update()
+    )
+    account = await account_of_member(ctx, found.staff_member_id)
+    deciders = await _deciders(ctx)
+    problem = claims.check_decide(
+        deciders,
+        [found.staff_member_id, *([account] if account else [])],
+        found.status,
+        run.status if run else None,
+        found.period_month,
+    )
+    if problem is None and body.decision is claims.ClaimDecision.APPROVED:
+        held = await loading.extras_of(ctx, found.period_month, found.staff_member_id)
+        problem = runs.check_extras(held, found.amount)
+    if problem is not None:
+        raise refused(problem)
+    found.status = claims.ClaimStatus(body.decision.value)
+    found.decided_at = ctx.now
+    found.decided_by_id = ctx.user_id
+    found.decision_note = body.note
+    await ctx.db.flush()
+    [shown] = await claim_outs(ctx, [found], deciders)
+    return shown

@@ -5,11 +5,12 @@ from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
 
-from titlecrm.core.floors import own_request
+from titlecrm.core.floors import own_request, own_work
 from titlecrm.core.refusal import Refusal, RefusalKind
 
 SHOWN = 5
 MONTHS = 12
+EXTRAS = Decimal(10) ** 11
 
 
 class RunStatus(StrEnum):
@@ -45,12 +46,15 @@ def check_editable(current: RunStatus) -> Refusal | None:
 
 
 def check_approver(
-    account: UUID, member: UUID | None, subjects: Collection[UUID]
+    account: UUID,
+    member: UUID | None,
+    subjects: Collection[UUID],
+    workers: Collection[UUID] = (),
 ) -> Refusal | None:
     own = own_request(account, subjects)
     if own is None and member is not None:
         own = own_request(member, subjects)
-    return own
+    return own or own_work(account, workers)
 
 
 def check_nonempty(count: int) -> Refusal | None:
@@ -59,6 +63,17 @@ def check_nonempty(count: int) -> Refusal | None:
             RefusalKind.CONFLICT,
             "payroll.run_empty",
             "Nobody is on the payroll this month: set a salary for at least one person.",
+        )
+    return None
+
+
+def check_extras(held: Decimal, adding: Decimal) -> Refusal | None:
+    if held + adding >= EXTRAS:
+        return Refusal(
+            RefusalKind.CONFLICT,
+            "payroll.extras_too_large",
+            "With this, the person's adjustments and claims for the month come to ten thousand"
+            " crore rupees or more. Check the amount.",
         )
     return None
 

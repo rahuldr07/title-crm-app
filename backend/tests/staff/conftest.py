@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid7
@@ -14,6 +14,7 @@ from tink import json_proto_keyset_format as keysets
 from tests.core.test_dependencies import serve
 from tests.permissions.conftest import ADMIN, held, join_role, person
 from titlecrm.core import crypto
+from titlecrm.core.catalogue import OWNER_GRANTS, PermissionScope
 from titlecrm.core.config import settings
 from titlecrm.core.context import UserActor
 from titlecrm.core.dependencies import Identity, identity
@@ -48,6 +49,7 @@ def act_as(
     *capabilities: str,
     who: UUID | None = None,
     step_up: bool = True,
+    granted: Mapping[str, PermissionScope] | None = None,
 ) -> UUID:
     actor = who or uuid7()
     found = Identity(
@@ -55,6 +57,9 @@ def act_as(
         UserActor(actor),
         frozenset(capabilities),
         stepped_up_at=datetime.now(UTC) - timedelta(seconds=5) if step_up else None,
+        granted=granted
+        if granted is not None
+        else (OWNER_GRANTS if set(capabilities) >= ADMIN else None),
     )
     app.dependency_overrides[identity] = lambda: found
     return actor

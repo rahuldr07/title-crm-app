@@ -10,6 +10,7 @@ from titlecrm.core.errors import NotFound
 from titlecrm.modules.payroll import loading
 from titlecrm.modules.payroll.loading import month_start, plan_scene, run_frames
 from titlecrm.modules.payroll.models import (
+    Claim,
     Document,
     Payslip,
     Rate,
@@ -18,12 +19,13 @@ from titlecrm.modules.payroll.models import (
     Settlement,
     Structure,
 )
-from titlecrm.modules.payroll.rules import files, views, words
+from titlecrm.modules.payroll.rules import claims, files, views, words
 from titlecrm.modules.payroll.rules import rates as rate_rules
 from titlecrm.modules.payroll.rules.runs import RunStatus
 from titlecrm.modules.payroll.rules.tax import financial_year
 from titlecrm.modules.payroll.schemas import (
     CheckOut,
+    ClaimOut,
     LineOut,
     PayslipOut,
     RateOut,
@@ -35,7 +37,7 @@ from titlecrm.modules.payroll.schemas import (
     TotalsOut,
     YearToDateOut,
 )
-from titlecrm.modules.staff import payees
+from titlecrm.modules.staff import colleagues, payees
 
 ZERO = Decimal(0)
 
@@ -350,3 +352,35 @@ async def settlement_row(ctx: RequestContext, settlement_id: UUID) -> Settlement
     if found is None:
         raise NotFound("payroll.settlement_not_found", "There is no such settlement.")
     return found
+
+
+async def claim_outs(
+    ctx: RequestContext, rows: list[Claim], deciders: list[UUID]
+) -> list[ClaimOut]:
+    found = await colleagues(ctx, {r.staff_member_id for r in rows})
+    people = {c.id: c for c in found}
+    states = await loading.run_states(ctx) if deciders else {}
+    shown: list[ClaimOut] = []
+    for row in rows:
+        who = people.get(row.staff_member_id)
+        parties = [row.staff_member_id, *([who.account_id] if who and who.account_id else [])]
+        problem = claims.check_decide(
+            deciders, parties, row.status, states.get(row.period_month), row.period_month
+        )
+        shown.append(
+            ClaimOut(
+                id=row.id,
+                staff_member_id=row.staff_member_id,
+                staff_name=who.full_name if who else "",
+                month=row.period_month,
+                label=row.label,
+                amount=row.amount,
+                status=row.status,
+                filed_at=row.filed_at,
+                decided_at=row.decided_at,
+                decided_by_id=row.decided_by_id,
+                decision_note=row.decision_note,
+                can_decide=bool(deciders) and problem is None,
+            )
+        )
+    return shown

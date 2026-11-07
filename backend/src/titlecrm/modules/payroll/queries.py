@@ -18,6 +18,7 @@ from titlecrm.modules.payroll.loading import (
 )
 from titlecrm.modules.payroll.models import (
     Adjustment,
+    Claim,
     Declaration,
     Document,
     Payslip,
@@ -29,6 +30,7 @@ from titlecrm.modules.payroll.models import (
 from titlecrm.modules.payroll.presenting import (
     bank_flags,
     checks_of,
+    claim_outs,
     due_date,
     payslip_view,
     rate_out,
@@ -46,6 +48,8 @@ from titlecrm.modules.payroll.rules import rates as rate_rules
 from titlecrm.modules.payroll.rules.runs import RunStatus
 from titlecrm.modules.payroll.schemas import (
     AdjustmentOut,
+    ClaimFilter,
+    ClaimOut,
     CostOut,
     DeclarationFilter,
     DeclarationOut,
@@ -443,3 +447,33 @@ async def settings_preview(ctx: RequestContext, body: SettingsPreviewCreate) -> 
         net_change=after.totals.net - before.totals.net,
         cost_change=after.totals.employer_cost - before.totals.employer_cost,
     )
+
+
+async def my_claims(ctx: RequestContext) -> list[ClaimOut]:
+    ctx.require("payslips.own")
+    mine = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
+    if mine is None:
+        return []
+    rows = await ctx.db.scalars(
+        select(Claim)
+        .where(Claim.staff_member_id == mine)
+        .order_by(Claim.filed_at.desc(), Claim.id.desc())
+    )
+    return await claim_outs(ctx, list(rows), [])
+
+
+async def claim_list(ctx: RequestContext, wanted: ClaimFilter) -> list[ClaimOut]:
+    ctx.require("payroll.view")
+    query = select(Claim)
+    if wanted.month is not None:
+        query = query.where(Claim.period_month == wanted.month)
+    if wanted.status is not None:
+        query = query.where(Claim.status == wanted.status)
+    rows = list(
+        await ctx.db.scalars(paged(query, Claim.filed_at, Claim.id, wanted.cursor, wanted.limit))
+    )
+    deciders: list[UUID] = []
+    if "payroll.manage" in ctx.capabilities and ctx.user_id is not None:
+        member = await member_of_account(ctx, ctx.user_id)
+        deciders = [ctx.user_id, *([member] if member else [])]
+    return await claim_outs(ctx, rows, deciders)

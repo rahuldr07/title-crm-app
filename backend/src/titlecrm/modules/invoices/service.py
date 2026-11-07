@@ -248,3 +248,22 @@ async def create_credit_note(
     )
     await ctx.db.flush()
     return await present(ctx, found)
+
+
+async def mark_sent(ctx: RequestContext, invoice_id: UUID) -> InvoiceDetail:
+    ctx.require("invoices.manage")
+    ctx.require("pricing")
+    await ctx.set_command("invoices.mark_sent")
+    found = await find(ctx, invoice_id, lock=True)
+    client = await _client_of(ctx, found.client_id)
+    sent_on = local_date(found.sent_at, zone(client.timezone)) if found.sent_at else None
+    problem = rules.check_send(
+        number=found.number, sent_on=sent_on, client=client.name, email=client.billing_email
+    )
+    if problem is not None:
+        raise refused(problem)
+    found.sent_at = ctx.now
+    found.sent_to = client.billing_email
+    found.sent_by_id = ctx.user_id
+    await ctx.db.flush()
+    return await present(ctx, found)

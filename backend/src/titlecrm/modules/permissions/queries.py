@@ -1,20 +1,37 @@
+import hashlib
+import json
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, literal, select, tuple_
+from sqlalchemy import ColumnElement, false, func, literal, or_, select, true, tuple_
 
-from titlecrm.core.catalogue import AREAS, LEGACY, PERMISSIONS
-from titlecrm.core.context import RequestContext, Resolved
+from titlecrm.core.catalogue import (
+    AREAS,
+    IMPERSONATE,
+    LEGACY,
+    OWNER_GRANTS,
+    PERMISSIONS,
+    TEMPLATES,
+    PermissionScope,
+    capabilities_from,
+    widest,
+)
+from titlecrm.core.context import HeldRole, RequestContext, Resolved
 from titlecrm.core.errors import NotFound
 from titlecrm.modules.permissions.models import (
     EFFECTIVE,
+    EFFECTIVE_GRANTS,
+    GRANT_SOURCES,
     SOURCES,
+    BuiltinRole,
     Capability,
     DepartmentMember,
-    Grant,
     GrantEffect,
     PermissionEvent,
     Role,
+    RoleGrant,
     RoleMember,
+    RoleTemplate,
 )
 from titlecrm.modules.permissions.schemas import (
     AccountPermissionsOut,
@@ -23,12 +40,18 @@ from titlecrm.modules.permissions.schemas import (
     CatalogueOut,
     ChangeEntryOut,
     ChangeFilter,
+    EffectiveGrantOut,
     GrantSourceOut,
     HolderOut,
     LegacyGrantOut,
     LegacyOut,
+    MembershipOut,
     PermissionOut,
+    RoleHolderOut,
     RoleOut,
+    RoleSourceOut,
+    SubjectKind,
+    TemplateOut,
 )
 
 CATALOGUE = CatalogueOut(
@@ -58,39 +81,134 @@ CATALOGUE = CatalogueOut(
         for key, targets in sorted(LEGACY.items())
     ],
 )
+SELF_ONLY = frozenset(old for old, targets in LEGACY.items() if not targets)
+LIVE = or_(RoleMember.ends_at.is_(None), RoleMember.ends_at > func.now())
+
+
+def _digest(grants: dict[str, PermissionScope], roles: list[HeldRole], impersonates: bool) -> str:
+    body = {
+        "grants": grants,
+        "roles": sorted(
+            [str(role.id), role.primary, role.ends_at.isoformat() if role.ends_at else None]
+            for role in roles
+        ),
+        "impersonates": impersonates,
+    }
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
 
 
 async def capabilities_of(ctx: RequestContext) -> Resolved:
     rows = (
         await ctx.db.execute(
-            select(EFFECTIVE.c.capability, Capability.needs_passkey)
-            .join_from(EFFECTIVE, Capability, Capability.key == EFFECTIVE.c.capability)
-            .where(EFFECTIVE.c.account_id == ctx.user_id)
+            select(
+                GRANT_SOURCES.c.role_id,
+                GRANT_SOURCES.c.is_primary,
+                GRANT_SOURCES.c.ends_at,
+                GRANT_SOURCES.c.permission,
+                GRANT_SOURCES.c.scope,
+                Role.name,
+            )
+            .join(Role, Role.id == GRANT_SOURCES.c.role_id)
+            .where(GRANT_SOURCES.c.account_id == ctx.user_id)
         )
     ).all()
+    roles: dict[UUID, HeldRole] = {}
+    found: dict[str, list[PermissionScope]] = {}
+    for row in rows:
+        roles.setdefault(row.role_id, HeldRole(row.role_id, row.name, row.is_primary, row.ends_at))
+        if row.permission is not None:
+            found.setdefault(row.permission, []).append(PermissionScope(row.scope))
+    grants = {key: scope for key, scopes in sorted(found.items()) if (scope := widest(scopes))}
+    impersonates = (
+        await ctx.db.scalar(
+            select(EFFECTIVE.c.capability).where(
+                EFFECTIVE.c.account_id == ctx.user_id, EFFECTIVE.c.capability == IMPERSONATE
+            )
+        )
+        is not None
+    )
+    held = (capabilities_from(grants) if roles else frozenset()) | (
+        {IMPERSONATE} if impersonates else set()
+    )
     strict = (ctx.second_factor_required or ctx.impersonation is not None) and (
         not ctx.passkey_session
     )
-    held = frozenset(row.capability for row in rows if not (strict and row.needs_passkey))
-    return Resolved(held, frozenset(row.capability for row in rows) - held)
+    passkeys = (
+        set(await ctx.db.scalars(select(Capability.key).where(Capability.needs_passkey)))
+        if strict
+        else set()
+    )
+    withheld = frozenset(held & passkeys)
+    ordered = sorted(roles.values(), key=lambda role: (not role.primary, role.name))
+    return Resolved(
+        held=held - withheld,
+        withheld=withheld,
+        grants={
+            key: scope
+            for key, scope in grants.items()
+            if not (strict and key in PERMISSIONS and PERMISSIONS[key].passkey)
+        },
+        version=_digest(grants, ordered, impersonates),
+        roles=tuple(ordered),
+    )
+
+
+async def _effective(ctx: RequestContext) -> dict[UUID, dict[str, PermissionScope]]:
+    rows = await ctx.db.execute(
+        select(
+            EFFECTIVE_GRANTS.c.account_id, EFFECTIVE_GRANTS.c.permission, EFFECTIVE_GRANTS.c.scope
+        )
+    )
+    found: dict[UUID, dict[str, PermissionScope]] = {}
+    for account, permission, scope in rows.tuples():
+        found.setdefault(account, {})[permission] = PermissionScope(scope)
+    return found
+
+
+async def _holding(ctx: RequestContext, capability: str) -> set[UUID]:
+    if capability == IMPERSONATE:
+        rows = await ctx.db.scalars(
+            select(EFFECTIVE.c.account_id).where(EFFECTIVE.c.capability == IMPERSONATE)
+        )
+        return set(rows)
+    if capability in SELF_ONLY:
+        return set(await ctx.db.scalars(select(GRANT_SOURCES.c.account_id).distinct()))
+    return {
+        account
+        for account, grants in (await _effective(ctx)).items()
+        if capability in capabilities_from(grants)
+    }
 
 
 async def holders(ctx: RequestContext, capability: str) -> list[HolderOut]:
     ctx.require("permissions.view")
     if await ctx.db.scalar(select(Capability.key).where(Capability.key == capability)) is None:
         raise NotFound("permissions.unknown_capability", "There is no such permission.")
-    holding = set(
-        await ctx.db.scalars(
-            select(EFFECTIVE.c.account_id).where(EFFECTIVE.c.capability == capability)
+    holding = await _holding(ctx, capability)
+    found: dict[UUID, list[GrantSourceOut]] = {}
+    targets = {key for key, _ in LEGACY.get(capability, ())}
+    if targets:
+        rows = await ctx.db.execute(
+            select(GRANT_SOURCES.c.account_id, GRANT_SOURCES.c.role_id)
+            .where(GRANT_SOURCES.c.permission.in_(targets))
+            .distinct()
+            .order_by(GRANT_SOURCES.c.account_id, GRANT_SOURCES.c.role_id)
         )
-    )
-    rows = await ctx.db.execute(
+        for account, role in rows.tuples():
+            found.setdefault(account, []).append(
+                GrantSourceOut(
+                    capability=capability,
+                    via=SubjectKind.ROLE,
+                    subject_id=role,
+                    effect=GrantEffect.ALLOW,
+                )
+            )
+    people = await ctx.db.execute(
         select(SOURCES)
         .where(SOURCES.c.capability == capability)
         .order_by(SOURCES.c.account_id, SOURCES.c.via, SOURCES.c.subject_id)
     )
-    found: dict[UUID, list[GrantSourceOut]] = {}
-    for row in rows:
+    for row in people:
         found.setdefault(row.account_id, []).append(GrantSourceOut.model_validate(row._mapping))
     return [
         HolderOut(account_id=account, holds=account in holding, sources=sources)
@@ -100,32 +218,80 @@ async def holders(ctx: RequestContext, capability: str) -> list[HolderOut]:
 
 async def account_permissions(ctx: RequestContext, account: UUID) -> AccountPermissionsOut:
     ctx.require("permissions.view")
-    roles = await ctx.db.scalars(
-        select(RoleMember.role_id)
-        .where(RoleMember.account_id == account)
-        .order_by(RoleMember.role_id)
-    )
+    memberships = (
+        await ctx.db.execute(
+            select(RoleMember.role_id, Role.name, RoleMember.is_primary, RoleMember.ends_at)
+            .join(Role, Role.id == RoleMember.role_id)
+            .where(RoleMember.account_id == account, LIVE)
+            .order_by(RoleMember.is_primary.desc(), Role.name)
+        )
+    ).all()
     departments = await ctx.db.scalars(
         select(DepartmentMember.department_id)
         .where(DepartmentMember.account_id == account)
         .order_by(DepartmentMember.department_id)
     )
-    capabilities = await ctx.db.scalars(
-        select(EFFECTIVE.c.capability)
-        .where(EFFECTIVE.c.account_id == account)
-        .order_by(EFFECTIVE.c.capability)
-    )
-    sources = await ctx.db.execute(
+    rows = (
+        await ctx.db.execute(
+            select(
+                GRANT_SOURCES.c.role_id,
+                GRANT_SOURCES.c.is_primary,
+                GRANT_SOURCES.c.ends_at,
+                GRANT_SOURCES.c.permission,
+                GRANT_SOURCES.c.scope,
+                Role.name,
+            )
+            .join(Role, Role.id == GRANT_SOURCES.c.role_id)
+            .where(GRANT_SOURCES.c.account_id == account, GRANT_SOURCES.c.permission.is_not(None))
+            .order_by(GRANT_SOURCES.c.permission, GRANT_SOURCES.c.is_primary.desc(), Role.name)
+        )
+    ).all()
+    sources: dict[str, list[RoleSourceOut]] = {}
+    for row in rows:
+        sources.setdefault(row.permission, []).append(
+            RoleSourceOut(
+                role_id=row.role_id,
+                name=row.name,
+                scope=row.scope,
+                primary=row.is_primary,
+                ends_at=row.ends_at,
+            )
+        )
+    grants = {
+        key: scope
+        for key, found in sources.items()
+        if (scope := widest(PermissionScope(source.scope) for source in found))
+    }
+    people = await ctx.db.execute(
         select(SOURCES)
         .where(SOURCES.c.account_id == account)
         .order_by(SOURCES.c.capability, SOURCES.c.via, SOURCES.c.subject_id)
     )
+    person = [GrantSourceOut.model_validate(row._mapping) for row in people]
+    live = bool(rows) or bool(
+        await ctx.db.scalar(
+            select(GRANT_SOURCES.c.account_id).where(GRANT_SOURCES.c.account_id == account).limit(1)
+        )
+    )
+    capabilities = (capabilities_from(grants) if live else frozenset()) | {
+        source.capability for source in person
+    }
     return AccountPermissionsOut(
         account_id=account,
-        roles=list(roles),
+        roles=[row.role_id for row in memberships],
         departments=list(departments),
-        capabilities=list(capabilities),
-        sources=[GrantSourceOut.model_validate(row._mapping) for row in sources],
+        capabilities=sorted(capabilities),
+        sources=person,
+        memberships=[
+            MembershipOut(
+                role_id=row.role_id, name=row.name, primary=row.is_primary, ends_at=row.ends_at
+            )
+            for row in memberships
+        ],
+        grants=[
+            EffectiveGrantOut(permission=key, scope=scope, sources=sources[key])
+            for key, scope in grants.items()
+        ],
     )
 
 
@@ -134,41 +300,80 @@ async def roles(ctx: RequestContext) -> list[RoleOut]:
     return await _role_rows(ctx)
 
 
+def _new_permissions(reviewed: datetime) -> list[str]:
+    return sorted(key for key, row in PERMISSIONS.items() if row.added_in > reviewed.date())
+
+
 async def _role_rows(ctx: RequestContext, only: UUID | None = None) -> list[RoleOut]:
-    query = select(Role).order_by(Role.key.is_(None), Role.key, Role.name, Role.id)
+    query = select(Role).order_by(Role.is_owner.desc(), Role.key.is_(None), Role.key, Role.name)
     if only is not None:
         query = query.where(Role.id == only)
     found = list(await ctx.db.scalars(query))
-    counts = dict(
-        (
-            await ctx.db.execute(
-                select(RoleMember.role_id, func.count()).group_by(RoleMember.role_id)
-            )
-        )
-        .tuples()
-        .all()
-    )
-    allowed: dict[UUID, list[str]] = {}
-    for role_id, capability in (
+    holders: dict[UUID, list[RoleHolderOut]] = {}
+    for role, account, primary, ends_at in (
         await ctx.db.execute(
-            select(Grant.role_id, Grant.capability)
-            .where(Grant.role_id.is_not(None), Grant.effect == GrantEffect.ALLOW)
-            .order_by(Grant.capability)
+            select(
+                RoleMember.role_id, RoleMember.account_id, RoleMember.is_primary, RoleMember.ends_at
+            )
+            .where(LIVE)
+            .order_by(RoleMember.is_primary.desc(), RoleMember.created_at, RoleMember.id)
         )
     ).tuples():
-        if role_id is not None:
-            allowed.setdefault(role_id, []).append(capability)
+        holders.setdefault(role, []).append(
+            RoleHolderOut(account_id=account, primary=primary, ends_at=ends_at)
+        )
+    granted: dict[UUID, dict[str, PermissionScope]] = {}
+    for role, permission, scope in (
+        await ctx.db.execute(
+            select(RoleGrant.role_id, RoleGrant.permission, RoleGrant.scope).order_by(
+                RoleGrant.permission
+            )
+        )
+    ).tuples():
+        granted.setdefault(role, {})[permission] = scope
+    rows: list[RoleOut] = []
+    for row in found:
+        grants = dict(OWNER_GRANTS) if row.is_owner else granted.get(row.id, {})
+        rows.append(
+            RoleOut(
+                id=row.id,
+                key=row.key.value if row.key else None,
+                name=row.name,
+                description=row.description,
+                built_in=row.key is not None,
+                members=len(holders.get(row.id, [])),
+                capabilities=sorted(capabilities_from(grants) - SELF_ONLY),
+                is_owner=row.is_owner,
+                protected=row.is_owner or row.key is BuiltinRole.STAFF,
+                grants=grants,
+                template_key=row.template_key,
+                template_version=row.template_version,
+                reviewed_at=row.reviewed_at,
+                holders=holders.get(row.id, []),
+                new_permissions=[]
+                if row.is_owner
+                else _new_permissions(row.reviewed_at or row.created_at),
+            )
+        )
+    return rows
+
+
+async def templates(ctx: RequestContext) -> list[TemplateOut]:
+    ctx.require("permissions.view")
+    order = list(TEMPLATES)
+    rows = sorted(
+        await ctx.db.scalars(select(RoleTemplate)),
+        key=lambda row: (order.index(row.key) if row.key in order else len(order), row.key),
+    )
     return [
-        RoleOut(
-            id=row.id,
-            key=row.key.value if row.key else None,
+        TemplateOut(
+            key=row.key,
+            version=row.version,
             name=row.name,
             description=row.description,
-            built_in=row.key is not None,
-            members=counts.get(row.id, 0),
-            capabilities=allowed.get(row.id, []),
+            grants=row.grants,
         )
-        for row in found
+        for row in rows
     ]
 
 
@@ -201,6 +406,8 @@ async def changes(ctx: RequestContext, wanted: ChangeFilter) -> list[ChangeEntry
             tuple_(PermissionEvent.created_at, PermissionEvent.id)
             < tuple_(literal(wanted.before_at), literal(wanted.before_id))
         )
+    if wanted.role_id is not None:
+        query = query.where(PermissionEvent.detail.contains({"roles": [str(wanted.role_id)]}))
     rows = await ctx.db.scalars(query.limit(wanted.limit))
     return [
         ChangeEntryOut(
@@ -215,7 +422,36 @@ async def changes(ctx: RequestContext, wanted: ChangeFilter) -> list[ChangeEntry
 
 
 async def accounts_holding(ctx: RequestContext, capability: str) -> set[UUID]:
-    rows = await ctx.db.scalars(
-        select(EFFECTIVE.c.account_id).where(EFFECTIVE.c.capability == capability)
-    )
-    return set(rows)
+    return await _holding(ctx, capability)
+
+
+def scoped(
+    ctx: RequestContext,
+    permission: str,
+    *,
+    own: ColumnElement[bool],
+    department: ColumnElement[bool] | None = None,
+) -> ColumnElement[bool]:
+    scope = ctx.scope_of(permission)
+    if scope is None:
+        return false()
+    if scope is PermissionScope.COMPANY or (
+        scope is PermissionScope.DEPARTMENT and department is None
+    ):
+        return true()
+    if scope is PermissionScope.DEPARTMENT and department is not None:
+        return or_(own, department)
+    return own
+
+
+def covers(
+    ctx: RequestContext, permission: str, *, own: bool, department: bool | None = None
+) -> bool:
+    scope = ctx.scope_of(permission)
+    if scope is None:
+        return False
+    if scope is PermissionScope.COMPANY or (
+        scope is PermissionScope.DEPARTMENT and department is None
+    ):
+        return True
+    return own or (scope is PermissionScope.DEPARTMENT and bool(department))

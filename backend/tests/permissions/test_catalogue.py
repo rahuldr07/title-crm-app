@@ -5,10 +5,14 @@ from sqlalchemy import Engine, text
 from tests.permissions.conftest import ADMIN, LEAD, STAFF
 from titlecrm.core.catalogue import (
     AREAS,
+    IMPERSONATE,
     LEGACY,
+    OWNER_GRANTS,
     PERMISSIONS,
+    TEMPLATES,
     Level,
     PermissionScope,
+    capabilities_from,
     grants_of,
 )
 
@@ -221,3 +225,93 @@ def test_an_admin_holds_company_wide_grants_and_the_split_money_permissions() ->
 def test_the_widest_scope_wins_and_unknown_keys_give_nothing() -> None:
     assert grants_of({"orders.view", "orders.view.all"}) == {"orders.view": COMPANY}
     assert grants_of({"no.such.key"}) == {}
+
+
+SELF_ONLY = {old for old, targets in LEGACY.items() if not targets}
+
+
+def test_the_reverse_map_needs_every_target_and_lets_department_stand_for_company() -> None:
+    assert capabilities_from({"orders.view": DEPARTMENT}) >= {"orders.view", "orders.view.all"}
+    assert "orders.view.all" not in capabilities_from({"orders.view": OWN})
+    assert "people.pay.view" not in capabilities_from({"pay.view": COMPANY})
+    assert "people.pay.view" in capabilities_from(
+        {"pay.view": COMPANY, "people.reveal_ids": COMPANY}
+    )
+    assert capabilities_from({}) == SELF_ONLY - {IMPERSONATE}
+
+
+def test_the_owner_maps_to_every_old_key_but_support_access() -> None:
+    assert capabilities_from(OWNER_GRANTS) == set(LEGACY) - {IMPERSONATE}
+
+
+def test_todays_roles_keep_their_old_keys_through_the_round_trip() -> None:
+    for old in (STAFF, LEAD, ADMIN):
+        assert capabilities_from(grants_of(old)) >= old
+
+
+def test_the_built_in_templates_keep_what_lead_and_staff_hold_but_the_approved_shrinks() -> None:
+    lead = capabilities_from(TEMPLATES["lead"].grants)
+    assert LEAD - lead == {"reports.export"}
+    assert lead - LEAD == {
+        "orders.cancel",
+        "orders.reopen",
+        "quality.view",
+        "recruitment.view",
+        "company.view",
+        "counties.view",
+        "settings.workflow.view",
+    }
+    staff = capabilities_from(TEMPLATES["processor"].grants)
+    assert staff - STAFF == {
+        "company.view",
+        "counties.view",
+        "departments.view",
+        "settings.workflow.view",
+    }
+    assert staff >= STAFF
+
+
+def test_templates_use_offered_scopes_and_only_hr_sees_pay() -> None:
+    for template in TEMPLATES.values():
+        for key, scope in template.grants.items():
+            assert scope in PERMISSIONS[key].scopes, (template.name, key)
+    assert [key for key, row in TEMPLATES.items() if "pay.view" in row.grants] == ["hr"]
+    assert "people.personal" not in TEMPLATES["lead"].grants
+    assert {"orders.override", "payroll.approve", "company.export"}.isdisjoint(
+        {key for row in TEMPLATES.values() for key in row.grants}
+    )
+
+
+def test_an_area_row_leaves_out_what_its_scope_cannot_offer() -> None:
+    assert "orders.create" not in TEMPLATES["lead"].grants
+    assert TEMPLATES["lead"].grants["orders.edit"] is DEPARTMENT
+    assert TEMPLATES["processor"].grants == {
+        "orders.move": OWN,
+        "orders.view": OWN,
+        "orders.work": OWN,
+        "quality.rate": OWN,
+    }
+
+
+def test_the_database_catalogue_and_templates_match_the_code(owner: Engine) -> None:
+    with owner.connect() as db:
+        stored = {
+            row.key: (row.area, row.level, row.sensitive, row.needs_passkey, row.added_in)
+            for row in db.execute(text("SELECT * FROM permission_catalogue"))
+        }
+        scopes = db.execute(text("SELECT permission, scope FROM permission_scopes")).all()
+        templates = {
+            row.key: (row.version, row.name, row.grants)
+            for row in db.execute(text("SELECT * FROM role_templates"))
+        }
+    assert stored == {
+        key: (row.area, row.level.value, row.sensitive, row.passkey, row.added_in)
+        for key, row in PERMISSIONS.items()
+    }
+    assert Counter(scopes) == Counter(
+        (key, scope.value) for key, row in PERMISSIONS.items() for scope in row.scopes
+    )
+    assert templates == {
+        key: (row.version, row.name, {k: v.value for k, v in row.grants.items()})
+        for key, row in TEMPLATES.items()
+    }

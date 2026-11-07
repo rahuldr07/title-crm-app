@@ -5302,6 +5302,180 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/accounts/{account_id}/access/preview:
+    post:
+      tags:
+      - permissions
+      summary: Preview Access
+      operationId: permissions_preview_access
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessImpactPreview'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/accounts/{account_id}/access:
+    post:
+      tags:
+      - permissions
+      summary: Change Access
+      operationId: permissions_change_access
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/permissions/changes/preview:
     post:
       tags:
@@ -5476,6 +5650,161 @@ paths:
                   $ref: '#/components/schemas/RoleOut'
                 type: array
                 title: Response Permissions Roles
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/templates:
+    get:
+      tags:
+      - permissions
+      summary: Templates
+      operationId: permissions_templates
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TemplateOut'
+                type: array
+                title: Response Permissions Templates
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/roles/preview:
+    post:
+      tags:
+      - permissions
+      summary: Preview Role
+      operationId: permissions_preview_role
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolePreviewCreate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessImpactPreview'
         '400':
           description: Bad Request
           content:
@@ -5716,6 +6045,14 @@ paths:
           type: string
           format: uuid
           title: Role Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/RoleRemove'
+              - type: 'null'
+              title: Body
       responses:
         '204':
           description: Successful Response
@@ -7107,6 +7444,15 @@ paths:
             format: uuid
           - type: 'null'
           title: Before Id
+      - name: role_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Role Id
       - name: limit
         in: query
         required: false
@@ -9129,6 +9475,83 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClientOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/clients/{client_id}/remove:
+    post:
+      tags:
+      - clients
+      summary: Remove Client
+      operationId: clients_remove_client
+      parameters:
+      - name: client_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Client Id
+      responses:
+        '204':
+          description: Successful Response
         '400':
           description: Bad Request
           content:
@@ -12375,6 +12798,174 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/orders/{order_id}/stages/assign-all/preview:
+    post:
+      tags:
+      - orders
+      summary: Preview Assign All Stages
+      operationId: orders_preview_assign_all_stages
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignAllPreview'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/orders/{order_id}/stages/assign-all:
+    post:
+      tags:
+      - orders
+      summary: Assign All Stages
+      operationId: orders_assign_all_stages
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignAll'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignAllOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/orders/{order_id}/stages/{stage}/unassign:
     post:
       tags:
@@ -12655,6 +13246,85 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MyWorkOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/assignment/rules/preview:
+    post:
+      tags:
+      - assignment
+      summary: Preview Rule
+      operationId: assignment_preview_rule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleDraft'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulePreview'
         '400':
           description: Bad Request
           content:
@@ -14757,6 +15427,87 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/checklist:
+    get:
+      tags:
+      - staff
+      summary: Get Checklist
+      operationId: staff_get_checklist
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/staff/{staff_id}/pay:
     get:
       tags:
@@ -16216,6 +16967,14 @@ paths:
             - '2026-10-02'
           - type: 'null'
           title: Issued To
+      - name: sent
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Sent
       responses:
         '200':
           description: Successful Response
@@ -16406,14 +17165,6 @@ paths:
       summary: Invoice Matrix
       operationId: invoices_invoice_matrix
       parameters:
-      - name: status
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - $ref: '#/components/schemas/InvoiceStatus'
-          - type: 'null'
-          title: Status
       - name: issued_from
         in: query
         required: false
@@ -16438,6 +17189,14 @@ paths:
             - '2026-10-02'
           - type: 'null'
           title: Issued To
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/InvoiceStatus'
+          - type: 'null'
+          title: Status
       responses:
         '200':
           description: Successful Response
@@ -16445,6 +17204,423 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MatrixOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/to-bill:
+    get:
+      tags:
+      - invoices
+      summary: To Bill
+      operationId: invoices_to_bill
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ToBillOut'
+                type: array
+                title: Response Invoices To Bill
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/glance:
+    get:
+      tags:
+      - invoices
+      summary: Billing Glance
+      operationId: invoices_billing_glance
+      parameters:
+      - name: client_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlanceOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/ageing:
+    get:
+      tags:
+      - invoices
+      summary: Ageing
+      operationId: invoices_ageing
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgeingOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/summary:
+    get:
+      tags:
+      - invoices
+      summary: Money Summary
+      operationId: invoices_money_summary
+      parameters:
+      - name: issued_from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued From
+      - name: issued_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued To
+      - name: by
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/SummaryBy'
+          default: month
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SummaryOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/statement:
+    get:
+      tags:
+      - invoices
+      summary: Client Statement
+      operationId: invoices_client_statement
+      parameters:
+      - name: client_id
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Client Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementOut'
         '400':
           description: Bad Request
           content:
@@ -16562,6 +17738,14 @@ paths:
             - '2026-10-02'
           - type: 'null'
           title: Issued To
+      - name: sent
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Sent
       responses:
         '200':
           description: Successful Response
@@ -16809,6 +17993,87 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/InvoiceIssue'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/{invoice_id}/mark-sent:
+    post:
+      tags:
+      - invoices
+      summary: Mark Sent
+      operationId: invoices_mark_sent
+      parameters:
+      - name: invoice_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Invoice Id
       responses:
         '200':
           description: Successful Response
@@ -17296,6 +18561,288 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LeadDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/export.csv:
+    get:
+      tags:
+      - leads
+      summary: Export Leads
+      operationId: leads_export_leads
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/titlecrm__modules__leads__schemas__Status'
+          - type: 'null'
+          title: Status
+      - name: owner_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Owner Id
+      - name: needs_follow_up
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Needs Follow Up
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 2
+            maxLength: 100
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Q
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/csv:
+              schema:
+                type: string
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/duplicates:
+    get:
+      tags:
+      - leads
+      summary: Find Duplicates
+      operationId: leads_find_duplicates
+      parameters:
+      - name: company_name
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 120
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Company Name
+      - name: email
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 3
+            maxLength: 254
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Email
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DuplicatesOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leads/pipeline:
+    get:
+      tags:
+      - leads
+      summary: Pipeline
+      operationId: leads_pipeline
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PipelineOut'
+                type: array
+                title: Response Leads Pipeline
         '400':
           description: Bad Request
           content:
@@ -18367,6 +19914,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DashboardOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/setup:
+    get:
+      tags:
+      - reports
+      summary: Get Setup
+      operationId: reports_get_setup
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SetupStepOut'
+                type: array
+                title: Response Reports Get Setup
         '400':
           description: Bad Request
           content:
@@ -23447,6 +25070,106 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CalendarOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leave/days:
+    get:
+      tags:
+      - leave
+      summary: List Days
+      operationId: leave_list_days
+      parameters:
+      - name: first
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: First
+      - name: last
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: Last
+      - name: staff_member_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Staff Member Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveDayOut'
+                title: Response Leave List Days
         '400':
           description: Bad Request
           content:
@@ -29383,6 +31106,214 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/payroll/claims:
+    get:
+      tags:
+      - payroll
+      summary: List Claims
+      operationId: payroll_list_claims
+      parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
+      - name: month
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
+          - type: 'null'
+          title: Month
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ClaimStatus'
+          - type: 'null'
+          title: Status
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClaimOut'
+                title: Response Payroll List Claims
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/payroll/claims/{claim_id}/decide:
+    post:
+      tags:
+      - payroll
+      summary: Decide Claim
+      operationId: payroll_decide_claim
+      parameters:
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Claim Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimDecisionCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/payroll/settlements:
     get:
       tags:
@@ -29898,6 +31829,161 @@ paths:
                   $ref: '#/components/schemas/MyPayslipOut'
                 type: array
                 title: Response Payroll My Payslips
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/payslips/claims:
+    get:
+      tags:
+      - payroll
+      summary: My Claims
+      operationId: payroll_my_claims
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ClaimOut'
+                type: array
+                title: Response Payroll My Claims
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/payslips/claims/add:
+    post:
+      tags:
+      - payroll
+      summary: File Claim
+      operationId: payroll_file_claim
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimOut'
         '400':
           description: Bad Request
           content:
@@ -32269,6 +34355,174 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/recruitment/candidates/{candidate_id}/back:
+    post:
+      tags:
+      - recruitment
+      summary: Move Back Candidate
+      operationId: recruitment_move_back_candidate
+      parameters:
+      - name: candidate_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Candidate Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/recruitment/candidates/{candidate_id}/withdraw:
+    post:
+      tags:
+      - recruitment
+      summary: Withdraw Candidate
+      operationId: recruitment_withdraw_candidate
+      parameters:
+      - name: candidate_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Candidate Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/recruitment/candidates/{candidate_id}/reopen:
     post:
       tags:
@@ -32597,6 +34851,124 @@ paths:
                 $ref: '#/components/schemas/ProblemOut'
 components:
   schemas:
+    AccessChangeOut:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        permission:
+          type: string
+          title: Permission
+        scope:
+          anyOf:
+          - $ref: '#/components/schemas/PermissionScope'
+          - type: 'null'
+        was:
+          anyOf:
+          - $ref: '#/components/schemas/PermissionScope'
+          - type: 'null'
+        sensitive:
+          type: boolean
+          title: Sensitive
+      type: object
+      required:
+      - account_id
+      - permission
+      - scope
+      - was
+      - sensitive
+      title: AccessChangeOut
+    AccessCreate:
+      properties:
+        role_id:
+          type: string
+          format: uuid
+          title: Role Id
+        second_role_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Second Role Id
+        second_ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Second Ends At
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Reason
+      type: object
+      required:
+      - role_id
+      - reason
+      title: AccessCreate
+    AccessImpactPreview:
+      properties:
+        holders:
+          type: integer
+          title: Holders
+        gains:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Gains
+        losses:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Losses
+        narrowings:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Narrowings
+      type: object
+      required:
+      - holders
+      - gains
+      - losses
+      - narrowings
+      title: AccessImpactPreview
+    AccessOut:
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          title: Event Id
+        memberships:
+          items:
+            $ref: '#/components/schemas/MembershipOut'
+          type: array
+          title: Memberships
+        gains:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Gains
+        losses:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Losses
+        narrowings:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Narrowings
+      type: object
+      required:
+      - event_id
+      - memberships
+      - gains
+      - losses
+      - narrowings
+      title: AccessOut
     AccountPermissionsOut:
       properties:
         account_id:
@@ -32625,6 +34997,18 @@ components:
             $ref: '#/components/schemas/GrantSourceOut'
           type: array
           title: Sources
+        memberships:
+          items:
+            $ref: '#/components/schemas/MembershipOut'
+          type: array
+          title: Memberships
+          default: []
+        grants:
+          items:
+            $ref: '#/components/schemas/EffectiveGrantOut'
+          type: array
+          title: Grants
+          default: []
       type: object
       required:
       - account_id
@@ -32710,6 +35094,135 @@ components:
       - occurred_at
       - created_by_id
       title: ActivityOut
+    AgeingBuckets:
+      properties:
+        not_yet_due:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Not Yet Due
+          examples:
+          - '13945.90'
+        days_1_30:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Days 1 30
+          examples:
+          - '13945.90'
+        days_31_60:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Days 31 60
+          examples:
+          - '13945.90'
+        days_61_90:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Days 61 90
+          examples:
+          - '13945.90'
+        over_90:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Over 90
+          examples:
+          - '13945.90'
+        total:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Total
+          examples:
+          - '13945.90'
+        invoices:
+          type: integer
+          title: Invoices
+      type: object
+      required:
+      - not_yet_due
+      - days_1_30
+      - days_31_60
+      - days_61_90
+      - over_90
+      - total
+      - invoices
+      title: AgeingBuckets
+    AgeingOut:
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/AgeingRow'
+          type: array
+          title: Rows
+        totals:
+          $ref: '#/components/schemas/AgeingBuckets'
+      type: object
+      required:
+      - rows
+      - totals
+      title: AgeingOut
+    AgeingRow:
+      properties:
+        not_yet_due:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Not Yet Due
+          examples:
+          - '13945.90'
+        days_1_30:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Days 1 30
+          examples:
+          - '13945.90'
+        days_31_60:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Days 31 60
+          examples:
+          - '13945.90'
+        days_61_90:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Days 61 90
+          examples:
+          - '13945.90'
+        over_90:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Over 90
+          examples:
+          - '13945.90'
+        total:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Total
+          examples:
+          - '13945.90'
+        invoices:
+          type: integer
+          title: Invoices
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        client_code:
+          type: string
+          title: Client Code
+        client_name:
+          type: string
+          title: Client Name
+      type: object
+      required:
+      - not_yet_due
+      - days_1_30
+      - days_31_60
+      - days_61_90
+      - over_90
+      - total
+      - invoices
+      - client_id
+      - client_code
+      - client_name
+      title: AgeingRow
     AlertKind:
       type: string
       enum:
@@ -32767,6 +35280,154 @@ components:
       - label
       - sensitive
       title: AreaOut
+    AssignAll:
+      properties:
+        confirm:
+          items:
+            type: string
+            maxLength: 60
+            pattern: ^[^\x00]*$
+          type: array
+          maxItems: 10
+          title: Confirm
+          default: []
+        override_reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Override Reason
+      type: object
+      title: AssignAll
+    AssignAllLeft:
+      properties:
+        stage:
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__Stage'
+        cause:
+          type: string
+          title: Cause
+        detail:
+          type: string
+          title: Detail
+        trace:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Trace
+      type: object
+      required:
+      - stage
+      - cause
+      - detail
+      - trace
+      title: AssignAllLeft
+    AssignAllOut:
+      properties:
+        day:
+          type: string
+          format: date
+          title: Day
+        picks:
+          items:
+            $ref: '#/components/schemas/AssignAllPick'
+          type: array
+          title: Picks
+        left:
+          items:
+            $ref: '#/components/schemas/AssignAllLeft'
+          type: array
+          title: Left
+        over_target:
+          type: boolean
+          title: Over Target
+        order:
+          $ref: '#/components/schemas/OrderOut'
+      type: object
+      required:
+      - day
+      - picks
+      - left
+      - over_target
+      - order
+      title: AssignAllOut
+    AssignAllPick:
+      properties:
+        stage:
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__Stage'
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        name:
+          type: string
+          title: Name
+        day:
+          type: string
+          format: date
+          title: Day
+        load:
+          type: integer
+          title: Load
+        target:
+          type: integer
+          title: Target
+        over_target:
+          type: boolean
+          title: Over Target
+        reason:
+          type: string
+          title: Reason
+        trace:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Trace
+      type: object
+      required:
+      - stage
+      - staff_member_id
+      - account_id
+      - name
+      - day
+      - load
+      - target
+      - over_target
+      - reason
+      - trace
+      title: AssignAllPick
+    AssignAllPreview:
+      properties:
+        day:
+          type: string
+          format: date
+          title: Day
+        picks:
+          items:
+            $ref: '#/components/schemas/AssignAllPick'
+          type: array
+          title: Picks
+        left:
+          items:
+            $ref: '#/components/schemas/AssignAllLeft'
+          type: array
+          title: Left
+        over_target:
+          type: boolean
+          title: Over Target
+      type: object
+      required:
+      - day
+      - picks
+      - left
+      - over_target
+      title: AssignAllPreview
     AuditEntryOut:
       properties:
         id:
@@ -32881,6 +35542,13 @@ components:
       - uri
       - qr_svg
       title: AuthenticatorSetupOut
+    Away:
+      type: string
+      enum:
+      - holiday
+      - leave
+      - off_roster
+      title: Away
     BadgesOut:
       properties:
         past_due:
@@ -33092,6 +35760,11 @@ components:
             format: date
           - type: 'null'
           title: Last Counted On
+        last_counted_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Counted By Name
         count_due:
           type: boolean
           title: Count Due
@@ -33112,6 +35785,7 @@ components:
       - count_every_days
       - balance
       - last_counted_on
+      - last_counted_by_name
       - count_due
       - unvouched
       - retired
@@ -33346,11 +36020,19 @@ components:
           title: Note
         stage:
           $ref: '#/components/schemas/titlecrm__modules__recruitment__rules__Stage'
+        stage_since:
+          type: string
+          format: date-time
+          title: Stage Since
         rejected_reason:
           anyOf:
           - type: string
           - type: 'null'
           title: Rejected Reason
+        left_stage:
+          anyOf:
+          - $ref: '#/components/schemas/titlecrm__modules__recruitment__rules__Stage'
+          - type: 'null'
         staff_member_id:
           anyOf:
           - type: string
@@ -33377,7 +36059,9 @@ components:
       - source
       - note
       - stage
+      - stage_since
       - rejected_reason
+      - left_stage
       - staff_member_id
       - applied_at
       - joined_at
@@ -33451,6 +36135,10 @@ components:
         available:
           type: boolean
           title: Available
+        away:
+          anyOf:
+          - $ref: '#/components/schemas/Away'
+          - type: 'null'
       type: object
       required:
       - staff_member_id
@@ -33461,6 +36149,7 @@ components:
       - load
       - room
       - available
+      - away
       title: CapacityRow
     CatalogueOut:
       properties:
@@ -33557,6 +36246,148 @@ components:
       - detail
       - blocks_bank_file
       title: CheckOut
+    ChecklistOut:
+      properties:
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        applies:
+          type: boolean
+          title: Applies
+        done:
+          type: integer
+          title: Done
+        total:
+          type: integer
+          title: Total
+        steps:
+          items:
+            $ref: '#/components/schemas/StepOut'
+          type: array
+          title: Steps
+      type: object
+      required:
+      - staff_member_id
+      - applies
+      - done
+      - total
+      - steps
+      title: ChecklistOut
+    ClaimCreate:
+      properties:
+        label:
+          type: string
+          maxLength: 80
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Label
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - label
+      - amount
+      title: ClaimCreate
+    ClaimDecision:
+      type: string
+      enum:
+      - approved
+      - declined
+      title: ClaimDecision
+    ClaimDecisionCreate:
+      properties:
+        decision:
+          $ref: '#/components/schemas/ClaimDecision'
+        note:
+          anyOf:
+          - type: string
+            maxLength: 300
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - decision
+      title: ClaimDecisionCreate
+    ClaimOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        staff_name:
+          type: string
+          title: Staff Name
+        month:
+          type: string
+          title: Month
+        label:
+          type: string
+          title: Label
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+        status:
+          $ref: '#/components/schemas/ClaimStatus'
+        filed_at:
+          type: string
+          format: date-time
+          title: Filed At
+        decided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Decided At
+        decided_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Decided By Id
+        decision_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decision Note
+        can_decide:
+          type: boolean
+          title: Can Decide
+      type: object
+      required:
+      - id
+      - staff_member_id
+      - staff_name
+      - month
+      - label
+      - amount
+      - status
+      - filed_at
+      - decided_at
+      - decided_by_id
+      - decision_note
+      - can_decide
+      title: ClaimOut
+    ClaimStatus:
+      type: string
+      enum:
+      - waiting
+      - approved
+      - declined
+      title: ClaimStatus
     ClientCreate:
       properties:
         code:
@@ -33603,6 +36434,29 @@ components:
         timezone:
           $ref: '#/components/schemas/ClientZone'
           default: America/New_York
+        billing_email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            pattern: ^[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+@[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+\.[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$
+          - type: 'null'
+          title: Billing Email
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 40
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Phone
+        deal_value:
+          anyOf:
+          - type: string
+            pattern: ^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+            examples:
+            - '4800.00'
+          - type: 'null'
+          title: Deal Value
       type: object
       required:
       - code
@@ -33647,6 +36501,24 @@ components:
         timezone:
           type: string
           title: Timezone
+        billing_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Billing Email
+        phone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone
+        deal_value:
+          anyOf:
+          - type: string
+            pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+            examples:
+            - '13945.90'
+          - type: 'null'
+          title: Deal Value
       type: object
       required:
       - id
@@ -33659,6 +36531,9 @@ components:
       - rush_divisor
       - rush_minimum_hours
       - timezone
+      - billing_email
+      - phone
+      - deal_value
       title: ClientOut
     ClientQuality:
       properties:
@@ -33758,6 +36633,29 @@ components:
         timezone:
           $ref: '#/components/schemas/ClientZone'
           title: Timezone
+        billing_email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            pattern: ^[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+@[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+\.[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$
+          - type: 'null'
+          title: Billing Email
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 40
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Phone
+        deal_value:
+          anyOf:
+          - type: string
+            pattern: ^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+            examples:
+            - '4800.00'
+          - type: 'null'
+          title: Deal Value
       type: object
       title: ClientUpdate
     ClientVolume:
@@ -33997,7 +36895,7 @@ components:
           anyOf:
           - type: string
             maxLength: 254
-            pattern: ^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$
+            pattern: ^[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+@[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+\.[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$
           - type: 'null'
           title: Email
         phone:
@@ -34074,7 +36972,7 @@ components:
           anyOf:
           - type: string
             maxLength: 254
-            pattern: ^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$
+            pattern: ^[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+@[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+\.[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$
           - type: 'null'
           title: Email
         phone:
@@ -34294,6 +37192,11 @@ components:
             format: uuid
           - type: 'null'
           title: Counted By Id
+        counted_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Counted By Name
         note:
           anyOf:
           - type: string
@@ -34322,6 +37225,7 @@ components:
       - counted
       - counted_at
       - counted_by_id
+      - counted_by_name
       - note
       - expected
       - variance
@@ -35197,6 +38101,63 @@ components:
       required:
       - client_id
       title: DraftCreate
+    DuplicateClientOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        active:
+          type: boolean
+          title: Active
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - active
+      title: DuplicateClientOut
+    DuplicatesOut:
+      properties:
+        leads:
+          items:
+            $ref: '#/components/schemas/LeadOut'
+          type: array
+          title: Leads
+        clients:
+          items:
+            $ref: '#/components/schemas/DuplicateClientOut'
+          type: array
+          title: Clients
+      type: object
+      required:
+      - leads
+      - clients
+      title: DuplicatesOut
+    EffectiveGrantOut:
+      properties:
+        permission:
+          type: string
+          title: Permission
+        scope:
+          $ref: '#/components/schemas/PermissionScope'
+        sources:
+          items:
+            $ref: '#/components/schemas/RoleSourceOut'
+          type: array
+          title: Sources
+      type: object
+      required:
+      - permission
+      - scope
+      - sources
+      title: EffectiveGrantOut
     EligibleOut:
       properties:
         work_on:
@@ -35309,7 +38270,7 @@ components:
     EntryCreate:
       properties:
         kind:
-          $ref: '#/components/schemas/EntryKind'
+          $ref: '#/components/schemas/titlecrm__modules__petty_cash__rules__EntryKind'
         what:
           type: string
           maxLength: 200
@@ -35348,12 +38309,6 @@ components:
       - what
       - amount
       title: EntryCreate
-    EntryKind:
-      type: string
-      enum:
-      - credit
-      - debit
-      title: EntryKind
     EntrySet:
       properties:
         staff_member_id:
@@ -35732,6 +38687,73 @@ components:
       - gross
       - tds
       title: Form138RowOut
+    GlanceOut:
+      properties:
+        invoices:
+          type: integer
+          title: Invoices
+        orders:
+          type: integer
+          title: Orders
+        billed:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Billed
+          examples:
+          - '13945.90'
+        paid:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Paid
+          examples:
+          - '13945.90'
+        credited:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Credited
+          examples:
+          - '13945.90'
+        owed:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Owed
+          examples:
+          - '13945.90'
+        overdue:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Overdue
+          examples:
+          - '13945.90'
+        overdue_invoices:
+          type: integer
+          title: Overdue Invoices
+        unbilled_orders:
+          type: integer
+          title: Unbilled Orders
+        unbilled_amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Unbilled Amount
+          examples:
+          - '13945.90'
+        clients_to_bill:
+          type: integer
+          title: Clients To Bill
+      type: object
+      required:
+      - invoices
+      - orders
+      - billed
+      - paid
+      - credited
+      - owed
+      - overdue
+      - overdue_invoices
+      - unbilled_orders
+      - unbilled_amount
+      - clients_to_bill
+      title: GlanceOut
     GrantEdit:
       properties:
         kind:
@@ -36213,6 +39235,17 @@ components:
             format: date-time
           - type: 'null'
           title: Voided At
+        sent_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Sent At
+        sent_to:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sent To
         created_at:
           type: string
           format: date-time
@@ -36261,6 +39294,8 @@ components:
       - credited
       - outstanding
       - voided_at
+      - sent_at
+      - sent_to
       - created_at
       - void_note
       - client_snapshot
@@ -36368,6 +39403,17 @@ components:
             format: date-time
           - type: 'null'
           title: Voided At
+        sent_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Sent At
+        sent_to:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sent To
         created_at:
           type: string
           format: date-time
@@ -36392,6 +39438,8 @@ components:
       - credited
       - outstanding
       - voided_at
+      - sent_at
+      - sent_to
       - created_at
       title: InvoiceOut
     InvoiceStatus:
@@ -37037,6 +40085,13 @@ components:
         timezone:
           $ref: '#/components/schemas/ClientZone'
           default: America/New_York
+        billing_email:
+          anyOf:
+          - type: string
+            maxLength: 254
+            pattern: ^[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+@[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+\.[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$
+          - type: 'null'
+          title: Billing Email
       type: object
       required:
       - client_code
@@ -37061,6 +40116,44 @@ components:
       - left_on
       - reason
       title: LeaveCreate
+    LeaveDayOut:
+      properties:
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        day:
+          type: string
+          format: date
+          title: Day
+        leave_type_id:
+          type: string
+          format: uuid
+          title: Leave Type Id
+        type_name:
+          type: string
+          title: Type Name
+        weight:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Weight
+        unpaid:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Unpaid
+      type: object
+      required:
+      - staff_member_id
+      - day
+      - leave_type_id
+      - type_name
+      - weight
+      - unpaid
+      title: LeaveDayOut
     LedgerRowOut:
       properties:
         id:
@@ -37071,7 +40164,7 @@ components:
           type: integer
           title: Voucher
         kind:
-          $ref: '#/components/schemas/EntryKind'
+          $ref: '#/components/schemas/titlecrm__modules__petty_cash__rules__EntryKind'
         what:
           type: string
           title: What
@@ -37589,6 +40682,11 @@ components:
             format: date
           - type: 'null'
           title: Taken On
+        next_period:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Period
         can_decide:
           type: boolean
           title: Can Decide
@@ -37609,6 +40707,7 @@ components:
       - decided_by_id
       - decision_note
       - taken_on
+      - next_period
       - can_decide
       title: LoanOut
     MarkedRead:
@@ -37764,6 +40863,17 @@ components:
           anyOf:
           - $ref: '#/components/schemas/ImpersonationBannerOut'
           - type: 'null'
+        roles:
+          items:
+            $ref: '#/components/schemas/MeRoleOut'
+          type: array
+          title: Roles
+          default: []
+        access_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Access Version
       type: object
       required:
       - account_id
@@ -37781,6 +40891,31 @@ components:
       - withheld
       - impersonation
       title: MeOut
+    MeRoleOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        primary:
+          type: boolean
+          title: Primary
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+      type: object
+      required:
+      - id
+      - name
+      - primary
+      - ends_at
+      title: MeRoleOut
     MemberOf:
       type: string
       enum:
@@ -37809,6 +40944,31 @@ components:
       - subject_id
       - member
       title: MembershipEdit
+    MembershipOut:
+      properties:
+        role_id:
+          type: string
+          format: uuid
+          title: Role Id
+        name:
+          type: string
+          title: Name
+        primary:
+          type: boolean
+          title: Primary
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+      type: object
+      required:
+      - role_id
+      - name
+      - primary
+      - ends_at
+      title: MembershipOut
     MoneyEntry:
       properties:
         label:
@@ -37828,6 +40988,58 @@ components:
       - label
       - amount
       title: MoneyEntry
+    MoneyFigures:
+      properties:
+        invoices:
+          type: integer
+          title: Invoices
+        orders:
+          type: integer
+          title: Orders
+        billed:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Billed
+          examples:
+          - '13945.90'
+        paid:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Paid
+          examples:
+          - '13945.90'
+        credited:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Credited
+          examples:
+          - '13945.90'
+        owed:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Owed
+          examples:
+          - '13945.90'
+        overdue:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Overdue
+          examples:
+          - '13945.90'
+        overdue_invoices:
+          type: integer
+          title: Overdue Invoices
+      type: object
+      required:
+      - invoices
+      - orders
+      - billed
+      - paid
+      - credited
+      - owed
+      - overdue
+      - overdue_invoices
+      title: MoneyFigures
     Move:
       type: string
       enum:
@@ -38104,6 +41316,36 @@ components:
       - target_bps
       - meets_target
       title: OnTime
+    OpenItemOut:
+      properties:
+        invoice_id:
+          type: string
+          format: uuid
+          title: Invoice Id
+        number:
+          type: string
+          title: Number
+        due_on:
+          type: string
+          format: date
+          title: Due On
+        days_late:
+          type: integer
+          title: Days Late
+        balance:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Balance
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - invoice_id
+      - number
+      - due_on
+      - days_late
+      - balance
+      title: OpenItemOut
     OpenStatus:
       type: string
       enum:
@@ -39786,6 +43028,24 @@ components:
             $ref: '#/components/schemas/HeldOut'
           type: array
           title: Lost
+        gains:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Gains
+          default: []
+        losses:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Losses
+          default: []
+        narrowings:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Narrowings
+          default: []
       type: object
       required:
       - event_id
@@ -39804,6 +43064,24 @@ components:
             $ref: '#/components/schemas/HeldOut'
           type: array
           title: Lost
+        gains:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Gains
+          default: []
+        losses:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Losses
+          default: []
+        narrowings:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Narrowings
+          default: []
       type: object
       required:
       - gained
@@ -39922,6 +43200,27 @@ components:
       - defect_rate
       - person_id
       title: PersonQuality
+    PipelineOut:
+      properties:
+        status:
+          $ref: '#/components/schemas/titlecrm__modules__leads__schemas__Status'
+        count:
+          type: integer
+          title: Count
+        value:
+          anyOf:
+          - type: string
+            pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+            examples:
+            - '13945.90'
+          - type: 'null'
+          title: Value
+      type: object
+      required:
+      - status
+      - count
+      - value
+      title: PipelineOut
     PlatformEventOut:
       properties:
         id:
@@ -41581,10 +44880,63 @@ components:
             pattern: ^[^\x00]*$
           - type: 'null'
           title: Description
+        from_template:
+          anyOf:
+          - type: string
+            maxLength: 40
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: From Template
+        copy_of:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Copy Of
+        grants:
+          anyOf:
+          - patternProperties:
+              ^[^\x00]*$:
+                $ref: '#/components/schemas/PermissionScope'
+            propertyNames:
+              maxLength: 100
+            type: object
+            maxProperties: 200
+          - type: 'null'
+          title: Grants
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Reason
       type: object
       required:
       - name
       title: RoleCreate
+    RoleHolderOut:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        primary:
+          type: boolean
+          title: Primary
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+      type: object
+      required:
+      - account_id
+      - primary
+      - ends_at
+      title: RoleHolderOut
     RoleOut:
       properties:
         id:
@@ -41615,6 +44967,48 @@ components:
             type: string
           type: array
           title: Capabilities
+        is_owner:
+          type: boolean
+          title: Is Owner
+          default: false
+        protected:
+          type: boolean
+          title: Protected
+          default: false
+        grants:
+          additionalProperties:
+            $ref: '#/components/schemas/PermissionScope'
+          type: object
+          title: Grants
+          default: {}
+        template_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Template Key
+        template_version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Template Version
+        reviewed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Reviewed At
+        holders:
+          items:
+            $ref: '#/components/schemas/RoleHolderOut'
+          type: array
+          title: Holders
+          default: []
+        new_permissions:
+          items:
+            type: string
+          type: array
+          title: New Permissions
+          default: []
       type: object
       required:
       - id
@@ -41625,6 +45019,73 @@ components:
       - members
       - capabilities
       title: RoleOut
+    RolePreviewCreate:
+      properties:
+        role_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Role Id
+        grants:
+          patternProperties:
+            ^[^\x00]*$:
+              $ref: '#/components/schemas/PermissionScope'
+          propertyNames:
+            maxLength: 100
+          type: object
+          maxProperties: 200
+          title: Grants
+      type: object
+      required:
+      - grants
+      title: RolePreviewCreate
+    RoleRemove:
+      properties:
+        move_to:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Move To
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Reason
+      type: object
+      title: RoleRemove
+    RoleSourceOut:
+      properties:
+        role_id:
+          type: string
+          format: uuid
+          title: Role Id
+        name:
+          type: string
+          title: Name
+        scope:
+          $ref: '#/components/schemas/PermissionScope'
+        primary:
+          type: boolean
+          title: Primary
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+      type: object
+      required:
+      - role_id
+      - name
+      - scope
+      - primary
+      - ends_at
+      title: RoleSourceOut
     RoleUpdate:
       properties:
         name:
@@ -41642,6 +45103,25 @@ components:
             pattern: ^[^\x00]*$
           - type: 'null'
           title: Description
+        grants:
+          anyOf:
+          - patternProperties:
+              ^[^\x00]*$:
+                $ref: '#/components/schemas/PermissionScope'
+            propertyNames:
+              maxLength: 100
+            type: object
+            maxProperties: 200
+          - type: 'null'
+          title: Grants
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Reason
       type: object
       title: RoleUpdate
     RosterDayOut:
@@ -41763,6 +45243,71 @@ components:
       - name
       - kind
       title: RuleCreate
+    RuleDraft:
+      properties:
+        rule:
+          anyOf:
+          - $ref: '#/components/schemas/RuleCreate'
+          - type: 'null'
+        rule_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Rule Id
+        change:
+          anyOf:
+          - $ref: '#/components/schemas/RuleUpdate'
+          - type: 'null'
+      type: object
+      title: RuleDraft
+    RuleEffect:
+      properties:
+        order_id:
+          type: string
+          format: uuid
+          title: Order Id
+        number:
+          type: string
+          title: Number
+        stage:
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__Stage'
+        outcome:
+          type: string
+          title: Outcome
+        from_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: From Id
+        to_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: To Id
+        to_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: To Name
+        because:
+          items:
+            type: string
+          type: array
+          title: Because
+      type: object
+      required:
+      - order_id
+      - number
+      - stage
+      - outcome
+      - from_id
+      - to_id
+      - to_name
+      - because
+      title: RuleEffect
     RuleKind:
       type: string
       enum:
@@ -41783,6 +45328,34 @@ components:
       required:
       - ids
       title: RuleOrder
+    RulePreview:
+      properties:
+        day:
+          type: string
+          format: date
+          title: Day
+        would_place:
+          type: integer
+          title: Would Place
+        stale:
+          type: integer
+          title: Stale
+        would_wait:
+          type: integer
+          title: Would Wait
+        effects:
+          items:
+            $ref: '#/components/schemas/RuleEffect'
+          type: array
+          title: Effects
+      type: object
+      required:
+      - day
+      - would_place
+      - stale
+      - would_wait
+      - effects
+      title: RulePreview
     RuleUpdate:
       properties:
         name:
@@ -42404,6 +45977,29 @@ components:
       required:
       - paid_on
       title: SettlementPay
+    SetupStepOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        done:
+          type: boolean
+          title: Done
+        count:
+          type: integer
+          title: Count
+        missing:
+          items:
+            type: string
+          type: array
+          title: Missing
+      type: object
+      required:
+      - key
+      - done
+      - count
+      - missing
+      title: SetupStepOut
     Severity:
       type: string
       enum:
@@ -43497,6 +47093,98 @@ components:
       - soon
       - open
       title: Standing
+    StatementLineOut:
+      properties:
+        'on':
+          type: string
+          format: date
+          title: 'On'
+        kind:
+          $ref: '#/components/schemas/titlecrm__modules__invoices__rules__EntryKind'
+        invoice_id:
+          type: string
+          format: uuid
+          title: Invoice Id
+        description:
+          type: string
+          title: Description
+        charge:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Charge
+          examples:
+          - '13945.90'
+        credit:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Credit
+          examples:
+          - '13945.90'
+        running:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Running
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - 'on'
+      - kind
+      - invoice_id
+      - description
+      - charge
+      - credit
+      - running
+      title: StatementLineOut
+    StatementOut:
+      properties:
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        client_code:
+          type: string
+          title: Client Code
+        client_name:
+          type: string
+          title: Client Name
+        today:
+          type: string
+          format: date
+          title: Today
+        lines:
+          items:
+            $ref: '#/components/schemas/StatementLineOut'
+          type: array
+          title: Lines
+        open:
+          items:
+            $ref: '#/components/schemas/OpenItemOut'
+          type: array
+          title: Open
+        owed:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Owed
+          examples:
+          - '13945.90'
+        overdue:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Overdue
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - client_id
+      - client_code
+      - client_name
+      - today
+      - lines
+      - open
+      - owed
+      - overdue
+      title: StatementOut
     StatusChangedOut:
       properties:
         tenant:
@@ -43575,6 +47263,29 @@ components:
           title: Needs Reason
       type: object
       title: StatusUpdate
+    StepOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+        why:
+          type: string
+          title: Why
+        done:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Done
+      type: object
+      required:
+      - key
+      - label
+      - why
+      - done
+      title: StepOut
     StepUpOut:
       properties:
         until:
@@ -43708,6 +47419,103 @@ components:
       - department
       - person
       title: SubjectKind
+    SummaryBy:
+      type: string
+      enum:
+      - month
+      - client
+      title: SummaryBy
+    SummaryOut:
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/SummaryRow'
+          type: array
+          title: Rows
+        totals:
+          $ref: '#/components/schemas/MoneyFigures'
+      type: object
+      required:
+      - rows
+      - totals
+      title: SummaryOut
+    SummaryRow:
+      properties:
+        invoices:
+          type: integer
+          title: Invoices
+        orders:
+          type: integer
+          title: Orders
+        billed:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Billed
+          examples:
+          - '13945.90'
+        paid:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Paid
+          examples:
+          - '13945.90'
+        credited:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Credited
+          examples:
+          - '13945.90'
+        owed:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Owed
+          examples:
+          - '13945.90'
+        overdue:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Overdue
+          examples:
+          - '13945.90'
+        overdue_invoices:
+          type: integer
+          title: Overdue Invoices
+        month:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Month
+        client_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+        client_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client Code
+        client_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client Name
+      type: object
+      required:
+      - invoices
+      - orders
+      - billed
+      - paid
+      - credited
+      - owed
+      - overdue
+      - overdue_invoices
+      - month
+      - client_id
+      - client_code
+      - client_name
+      title: SummaryRow
     SupportAccessCreate:
       properties:
         hours:
@@ -43884,6 +47692,33 @@ components:
       - new
       - old
       title: TaxRegime
+    TemplateOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        version:
+          type: integer
+          title: Version
+        name:
+          type: string
+          title: Name
+        description:
+          type: string
+          title: Description
+        grants:
+          additionalProperties:
+            $ref: '#/components/schemas/PermissionScope'
+          type: object
+          title: Grants
+      type: object
+      required:
+      - key
+      - version
+      - name
+      - description
+      - grants
+      title: TemplateOut
     TenantChange:
       properties:
         plan:
@@ -44063,6 +47898,57 @@ components:
       - priority
       - rush
       title: Tier
+    ToBillOut:
+      properties:
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        client_code:
+          type: string
+          title: Client Code
+        client_name:
+          type: string
+          title: Client Name
+        invoices_every_order:
+          type: boolean
+          title: Invoices Every Order
+        month:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Month
+        orders:
+          type: integer
+          title: Orders
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+        oldest_delivered_at:
+          type: string
+          format: date-time
+          title: Oldest Delivered At
+        open_draft_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Open Draft Id
+      type: object
+      required:
+      - client_id
+      - client_code
+      - client_name
+      - invoices_every_order
+      - month
+      - orders
+      - amount
+      - oldest_delivered_at
+      - open_draft_id
+      title: ToBillOut
     TodayOut:
       properties:
         day:
@@ -44544,6 +48430,18 @@ components:
       - storage_bytes
       - storage_measured
       title: UsageOut
+    WithdrawCreate:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: WithdrawCreate
     WorkItem:
       properties:
         order_id:
@@ -44917,6 +48815,13 @@ components:
       - status
       - count
       title: StatusCount
+    titlecrm__modules__invoices__rules__EntryKind:
+      type: string
+      enum:
+      - invoice
+      - payment
+      - credit_note
+      title: EntryKind
     titlecrm__modules__invoices__schemas__LineOut:
       properties:
         id:
@@ -46054,6 +49959,12 @@ components:
       - encash_leave
       - encashment_divisor
       title: SettingsUpdate
+    titlecrm__modules__petty_cash__rules__EntryKind:
+      type: string
+      enum:
+      - credit
+      - debit
+      title: EntryKind
     titlecrm__modules__privacy__rules__Decision:
       type: string
       enum:
@@ -46273,6 +50184,7 @@ components:
       - verification
       - joined
       - rejected
+      - withdrawn
       title: Stage
     titlecrm__modules__recruitment__schemas__EventOut:
       properties:

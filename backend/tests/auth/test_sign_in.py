@@ -3,7 +3,7 @@ from uuid import UUID, uuid7
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select, text, update
+from sqlalchemy import Engine, delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.auth.conftest import (
@@ -18,7 +18,7 @@ from tests.auth.conftest import (
     signed_in,
 )
 from tests.conftest import provision
-from tests.permissions.conftest import ADMIN, grant, join_role
+from tests.permissions.conftest import OWNER, TEAM_LEAD, company, join_role, second
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, UserActor
@@ -28,7 +28,7 @@ from titlecrm.modules.auth import passwords
 from titlecrm.modules.auth import sign_in as sign_in_router
 from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE
 from titlecrm.modules.auth.models import Account, AccountSession
-from titlecrm.modules.permissions.models import BuiltinRole, GrantEffect
+from titlecrm.modules.permissions.models import BuiltinRole, Role, RoleGrant, RoleMember
 
 PEPPER = "p" * 32
 BALANCER = "10.0.0.0/8"
@@ -109,18 +109,30 @@ async def test_a_session_carries_its_resolved_capabilities(
     who = await account(company_engine, tenant, f"boss-{tenant.hex}@acme.example")
     await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
     client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who, "password+passkey"))
-    assert client.get("/api/auth/me").json()["capabilities"] == sorted(ADMIN)
+    assert client.get("/api/auth/me").json()["capabilities"] == sorted(OWNER)
 
 
 async def test_a_revoked_grant_takes_effect_on_the_next_request(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     who = await account(company_engine, tenant, f"demoted-{tenant.hex}@acme.example")
-    await join_role(company_engine, tenant, who, BuiltinRole.ADMIN)
+    await join_role(company_engine, tenant, who, BuiltinRole.LEAD)
+    auditors = uuid7()
+    async with transaction(company_engine, company(tenant)) as ctx:
+        ctx.db.add(Role(id=auditors, tenant_id=tenant, name="Auditors"))
+        await ctx.db.flush()
+        ctx.db.add(
+            RoleGrant(tenant_id=tenant, role_id=auditors, permission="audit.view", scope="company")
+        )
+    await second(company_engine, tenant, who, auditors)
     client.cookies.set(COOKIE, await signed_in(company_engine, tenant, who, "password+passkey"))
-    assert "audit.view" in client.get("/api/auth/me").json()["capabilities"]
-    await grant(company_engine, tenant, "audit.view", GrantEffect.DENY, account_id=who)
-    assert client.get("/api/auth/me").json()["capabilities"] == sorted(ADMIN - {"audit.view"})
+    first = client.get("/api/auth/me")
+    assert "audit.view" in first.json()["capabilities"]
+    async with transaction(company_engine, company(tenant)) as ctx:
+        await ctx.db.execute(delete(RoleMember).where(RoleMember.role_id == auditors))
+    after = client.get("/api/auth/me")
+    assert after.json()["capabilities"] == sorted(TEAM_LEAD)
+    assert after.headers["X-Access-Version"] != first.headers["X-Access-Version"]
 
 
 async def test_no_cookie_or_a_revoked_one_is_signed_out(

@@ -1,6 +1,6 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -13,12 +13,15 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tests.auth.conftest import account, csrf, signed_in, use
 from tests.auth.test_links import problem, stepped_up
 from tests.conftest import provision
-from tests.permissions.conftest import grant, join_role
+from tests.permissions.conftest import company, grant, join_role
+from titlecrm.core.database import transaction
 from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.flows import digest
 from titlecrm.modules.auth.models import AccountSession
 from titlecrm.modules.auth.schemas import SupportAccessCreate
 from titlecrm.modules.permissions.models import BuiltinRole, GrantEffect
+from titlecrm.modules.staff.models import StaffMember
+from titlecrm.modules.staff.rules import Origin
 
 START = "/api/auth/impersonation"
 END = "/api/auth/impersonation/end"
@@ -536,3 +539,32 @@ def test_support_access_hours_must_be_a_number_not_text() -> None:
     with pytest.raises(ValidationError):
         SupportAccessCreate.model_validate({"hours": "4"})
     assert SupportAccessCreate.model_validate({"hours": 4}).hours == 4
+
+
+async def test_pay_reads_and_personal_details_are_hidden_in_a_support_session(
+    scene: Scene, company_engine: AsyncEngine
+) -> None:
+    member = uuid7()
+    async with transaction(company_engine, company(scene.tenant)) as ctx:
+        ctx.db.add(
+            StaffMember(
+                id=member,
+                tenant_id=scene.tenant,
+                full_name="Private Person",
+                origin=Origin.ADDED,
+                joined_on=date(2024, 1, 1),
+                phone_e164="+919876543210",
+                born_on=date(1990, 2, 3),
+            )
+        )
+    impersonated(scene)
+    assert problem(scene.client.get("/api/payroll/runs")) == (403, "auth.impersonation_blocked")
+    shown = scene.client.get(f"/api/staff/{member}").json()
+    assert (shown["full_name"], shown["phone_e164"], shown["born_on"]) == (
+        "Private Person",
+        None,
+        None,
+    )
+    grants = my_session(scene)["grants"]
+    assert {"pay.view", "people.personal", "people.reveal_ids", "roles.manage"}.isdisjoint(grants)
+    assert grants["people.view"] == "company"
