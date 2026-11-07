@@ -75,11 +75,13 @@ export function StagePipeline({
   chosen,
   onToggle,
   onClear,
+  hideEmpty,
 }: {
   counts: StageCount[]
   chosen: string[]
   onToggle: (code: string) => void
   onClear: () => void
+  hideEmpty?: boolean
 }) {
   const statuses = useStatuses()
   const [open, setOpen] = useState(false)
@@ -87,8 +89,10 @@ export function StagePipeline({
   const max = Math.max(1, ...counts.map((c) => c.n))
   const flow = counts.filter((c) => !c.wait)
   const waiting = counts.filter((c) => c.wait)
-  const waitOn = waiting.filter((c) => c.n || chosen.includes(c.code))
-  const hidden = waiting.length - waitOn.length
+  const keep = (c: StageCount) => c.n || chosen.includes(c.code)
+  const waitOn = waiting.filter(keep)
+  const flowOn = hideEmpty ? flow.filter(keep) : flow
+  const hidden = waiting.length - waitOn.length + flow.length - flowOn.length
   const late = counts.reduce((sum, c) => sum + c.late, 0)
   const row = ({ code, n, late }: StageCount) => {
     const on = chosen.includes(code)
@@ -119,6 +123,11 @@ export function StagePipeline({
       </button>
     )
   }
+  const toggle = hidden ? (
+    <LinkButton className="text-xs" aria-expanded={empty} onClick={() => setEmpty(!empty)}>
+      {empty ? 'Hide empty' : `Show empty (${hidden})`}
+    </LinkButton>
+  ) : null
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -137,18 +146,22 @@ export function StagePipeline({
         </button>
       </PopoverTrigger>
       <PopoverPanel className="tf-stagepop" aria-label="Stages">
-        <div className="tf-listbox__group">In production</div>
-        {flow.map(row)}
         <div className="flex items-center justify-between gap-2 pr-2">
-          <span className="tf-listbox__group">Waiting</span>
-          {hidden ? (
-            <LinkButton className="text-xs" aria-expanded={empty} onClick={() => setEmpty(!empty)}>
-              {empty ? 'Hide empty' : `Show empty (${hidden})`}
-            </LinkButton>
-          ) : null}
+          <span className="tf-listbox__group">In production</span>
+          {hideEmpty ? toggle : null}
         </div>
-        {(empty ? waiting : waitOn).map(row)}
-        {empty || waitOn.length ? null : <p className="px-2 pb-2 text-13">Nothing waiting.</p>}
+        {(empty ? flow : flowOn).map(row)}
+        {empty || flowOn.length ? null : <p className="px-2 pb-2 text-13">Nothing in production.</p>}
+        {hideEmpty && !empty && !waitOn.length ? null : (
+          <>
+            <div className="flex items-center justify-between gap-2 pr-2">
+              <span className="tf-listbox__group">Waiting</span>
+              {hideEmpty ? null : toggle}
+            </div>
+            {(empty ? waiting : waitOn).map(row)}
+            {empty || waitOn.length ? null : <p className="px-2 pb-2 text-13">Nothing waiting.</p>}
+          </>
+        )}
         <div className="tf-pop__foot">
           <Btn
             variant="ghost"

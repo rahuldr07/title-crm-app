@@ -864,7 +864,7 @@ A module imports only from its own layer or the ones below it.
   button once a bar has three or more, while a set one stays out as a chip and
   quick buttons, ranges and selects always show. Status buttons go through
   `QuickViews` (four out, the rest under **More**); `RangeBar` shows its dates
-  only for Custom; `StagePipeline` is one **Stage** button in the bar whose list hides empty waiting stages behind "Show empty".
+  only for Custom; `StagePipeline` is one **Stage** button in the bar whose list hides empty waiting stages behind "Show empty" (on the dashboard, `hideEmpty`, every empty stage).
   A new screen passes its filters this way rather than laying out its own. The Two card lists that are not tables keep a
   cap, My work's Finished today and the Quality report's defects:
   `useCappedList()` (over `src/shared/lib/cap.ts`) with `ShowAll`, which folds

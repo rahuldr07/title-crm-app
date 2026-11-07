@@ -1,5 +1,7 @@
 import { useProducts } from '@/domain/clients/clientBook'
 import { standingOf } from '@/domain/orders/orderState'
+import { ownerOf } from '@/domain/orders/ordersFilter'
+import { whoName } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
 import { Due, Status } from '@/shared/ui/Chip'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
@@ -51,7 +53,9 @@ export function DashboardBoard({
           </>
         ),
       },
-      { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
+      ownerOf(o)
+        ? { v: whoName(ownerOf(o)), sort: whoName(ownerOf(o)) }
+        : { raw: <span className="text-muted-foreground">Nobody yet</span>, sort: '~' },
       { raw: <Status code={o.stt} />, sort: st(o.stt) },
       { raw: <Due at={o.due} sent={sent} standing={standingOf(o)} zone="ET" />, sort: +o.due },
       {
@@ -75,10 +79,10 @@ export function DashboardBoard({
         paged={rows.length > 25}
         features={{ menu: false }}
         noun="orders"
-        pipeline={<StagePipeline counts={counts} chosen={chosen} onToggle={onToggle} onClear={onClear} />}
+        pipeline={<StagePipeline hideEmpty counts={counts} chosen={chosen} onToggle={onToggle} onClear={onClear} />}
         cols={[
           { l: 'Order', w: 130, f: 0, card: 'primary' },
-          { l: 'Property', f: 1.4, card: 'secondary' },
+          { l: 'Working on it', f: 1.4, card: 'secondary' },
           { l: 'Stage', w: 150, f: 0, card: 'secondary' },
           { l: 'Due', w: 190, f: 0, card: 'secondary' },
           { l: 'Age in stage', w: 130, f: 0, hideBelow: 'lg' },

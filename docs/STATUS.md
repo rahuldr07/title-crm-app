@@ -24,6 +24,10 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 7 Nov: the dashboard's order table names who holds each order's current stage ("Working on it",
+  "Nobody yet" when unheld) in place of the property, and its Stage filter tucks every empty stage
+  behind "Show empty".
+
 - 28–29 Oct: production flow fixed. Stage holders move their own stage, the QC holder rates, leads
   move and rate any order, the stage's worker is recorded.
 - 29 Oct: orders gained parcel, effective date, instructions, buyers and sellers, edit, notes,
