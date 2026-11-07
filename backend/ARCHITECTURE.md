@@ -584,8 +584,17 @@ is what the client owes. The to-bill list groups delivered, uninvoiced orders by
 month (one group for a client invoiced per order) and names the open draft that would turn a new
 draft for that month into 409 `invoices.already_billed`. Marking an invoice sent stores `sent_at`,
 `sent_to` (the client's billing email at that moment) and `sent_by_id`; they sit outside the frozen
-columns, are written once, and are refused for a draft and for a client with no billing email.
-Sending the email itself waits on BE-31. A client is removed only when no row refers to it: the
+columns and are refused for a draft and for a client with no billing email. They are written once:
+`guard_issued_invoice` (migration 0057) refuses any change to the three once `sent_at` is set, as it
+does for the frozen columns. Sending the email itself waits on BE-31. A draft's line copies its
+order's product code and name (`product_code`, `product_name`, read through `clients.product_labels`)
+beside the description, so an issued invoice keeps them when the product is renamed; lines written
+before 0057 have none. The invoice detail's `by_product` merges the lines with the same product and
+unit price into one (quantity, amount), in product-code order with lines of no product last
+(`rules.group_lines`, from `linesOf` in `billing.ts`). The billing glance also gives the client's
+`lifetime_orders`, every order not cancelled (`orders.order_count`), and the dashboard's money adds
+the company's to-bill, owed and overdue figures from `invoices.billing_glance` for a viewer who holds
+`invoices.view` as well as `pricing`. A client is removed only when no row refers to it: the
 row is locked `FOR UPDATE` first, so a second removal at the same moment answers 404, then the
 delete runs in a savepoint and a foreign-key refusal answers 409 `clients.in_use`. A deal value
 takes the same range as the lead's expected value it is copied from (`numeric(14,2)`, not
@@ -1724,7 +1733,10 @@ Tests check all three.
 test gate fails when the committed file differs from the app. CI runs oasdiff (pinned by digest)
 against the contract of the pull request's base, or of the commit before the push, and fails on a
 breaking change; a base that cannot be found fails the step rather than skipping it. Schemathesis generates
-requests for every operation in-process, against the test database. A published `pattern` names
+requests for every operation in-process, against the test database. A rule the contract cannot
+state answers 422 to a request the schema allows (the 366-day issue window of
+`/api/invoices/matrix` and `/summary` spans two fields), so such a route is on the fuzz's list of
+operations allowed to refuse valid data in `tests/api/test_contract.py`. A published `pattern` names
 the characters it refuses rather than using `\s`: the server matches with Rust's Unicode classes,
 the fuzzer generates as if `\s` were ASCII and the front end reads the pattern as ECMA-262, so
 `\s` means three different sets (the email pattern refuses `@`, the C0 and C1 controls, space,

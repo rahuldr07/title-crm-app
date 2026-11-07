@@ -11,7 +11,7 @@ from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Conflict, NotFound, refused
 from titlecrm.core.models import Counter
 from titlecrm.core.refusal import Refusal
-from titlecrm.modules.clients import BillingClient, billing_clients
+from titlecrm.modules.clients import BillingClient, ProductLabel, billing_clients, product_labels
 from titlecrm.modules.invoices import rules
 from titlecrm.modules.invoices.loading import find, present, sums
 from titlecrm.modules.invoices.models import CreditNote, Invoice, InvoiceLine, Payment
@@ -45,7 +45,7 @@ async def _client_of(ctx: RequestContext, client_id: UUID) -> BillingClient:
     return found
 
 
-def _delivered_of(order: DeliveredOrder) -> rules.Delivered:
+def _delivered_of(order: DeliveredOrder, product: ProductLabel) -> rules.Delivered:
     return rules.Delivered(
         order.id,
         order.number,
@@ -55,6 +55,8 @@ def _delivered_of(order: DeliveredOrder) -> rules.Delivered:
         order.property_state,
         order.delivered_at,
         order.fee,
+        product.code,
+        product.name,
     )
 
 
@@ -69,8 +71,9 @@ async def create_draft(ctx: RequestContext, body: DraftCreate) -> InvoiceDetail:
         client_id=client.id,
         excluding=select(InvoiceLine.order_id).where(InvoiceLine.order_id.is_not(None)),
     )
+    products = await product_labels(ctx, {order.product_id for order in waiting})
     plan = rules.plan_draft(
-        [_delivered_of(order) for order in waiting],
+        [_delivered_of(order, products[order.product_id]) for order in waiting],
         every_order=client.invoices_every_order,
         month=body.month,
         order_id=body.order_id,
@@ -102,6 +105,8 @@ async def create_draft(ctx: RequestContext, body: DraftCreate) -> InvoiceDetail:
                     quantity=line.quantity,
                     unit_amount=line.unit_amount,
                     amount=line.amount,
+                    product_code=line.product_code,
+                    product_name=line.product_name,
                 )
                 for line in lines
             )

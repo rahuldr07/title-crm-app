@@ -42,12 +42,25 @@ class Delivered:
     state: str
     delivered_at: datetime
     fee: Decimal
+    product_code: str | None = None
+    product_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class LineDraft:
     order_id: UUID
     description: str
+    quantity: int
+    unit_amount: Decimal
+    amount: Decimal
+    product_code: str | None
+    product_name: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ProductLine:
+    product_code: str | None
+    product_name: str | None
     quantity: int
     unit_amount: Decimal
     amount: Decimal
@@ -87,6 +100,28 @@ def line_for(order: Delivered) -> LineDraft:
         1,
         order.fee,
         line_amount(order.fee, 1),
+        order.product_code,
+        order.product_name,
+    )
+
+
+def group_lines(lines: Iterable[ProductLine]) -> list[ProductLine]:
+    grouped: dict[tuple[str | None, Decimal], list[ProductLine]] = {}
+    for line in lines:
+        grouped.setdefault((line.product_code, line.unit_amount), []).append(line)
+    merged = [
+        ProductLine(
+            code,
+            items[0].product_name,
+            sum(item.quantity for item in items),
+            unit,
+            total_of(item.amount for item in items),
+        )
+        for (code, unit), items in grouped.items()
+    ]
+    return sorted(
+        merged,
+        key=lambda line: (line.product_code is None, line.product_code or "", line.unit_amount),
     )
 
 

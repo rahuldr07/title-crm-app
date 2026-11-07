@@ -37,6 +37,18 @@ class BillingClient:
 
 
 @dataclass(frozen=True, slots=True)
+class ProductLabel:
+    id: UUID
+    code: str
+    name: str
+
+
+async def product_labels(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, ProductLabel]:
+    rows = await ctx.db.scalars(select(Product).where(Product.id.in_(ids)))
+    return {row.id: ProductLabel(row.id, row.code, row.name) for row in rows}
+
+
+@dataclass(frozen=True, slots=True)
 class NamedClient:
     id: UUID
     code: str

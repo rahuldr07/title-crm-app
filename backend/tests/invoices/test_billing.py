@@ -9,6 +9,7 @@ from sqlalchemy.exc import DBAPIError
 
 from tests.company.test_company import problem
 from tests.invoices.test_invoices import (
+    ALL,
     INVOICES,
     LAST_MONTH,
     THIS_MONTH,
@@ -22,7 +23,7 @@ from tests.invoices.test_invoices import (
     move_delivery,
     pay,
 )
-from tests.orders.test_orders import seed
+from tests.orders.test_orders import ORDERS, create, seed
 from titlecrm.core.dates import month_key
 from titlecrm.modules.invoices import rules
 
@@ -313,11 +314,11 @@ def test_an_invoice_is_marked_sent_once_to_the_clients_billing_email(
         "permissions.missing",
     )
 
-    def attempt(statement: str) -> str:
+    def attempt(statement: str, invoice: dict[str, Any] = issued) -> str:
         with app.connect() as db:
             db.execute(text("SELECT set_config('app.tenant_id', :t, false)"), {"t": str(tenant)})
             try:
-                db.execute(text(statement), {"i": issued["id"]})
+                db.execute(text(statement), {"i": invoice["id"]})
             except DBAPIError as error:
                 return str(error.orig)
             finally:
@@ -326,9 +327,69 @@ def test_an_invoice_is_marked_sent_once_to_the_clients_billing_email(
 
     assert "frozen" in attempt("UPDATE invoices SET total = 1 WHERE id = :i")
     assert "frozen" in attempt("UPDATE invoices SET due_on = due_on + 1 WHERE id = :i")
+    assert "frozen" in attempt("UPDATE invoices SET sent_to = NULL WHERE id = :i")
+    assert "frozen" in attempt(
+        "UPDATE invoices SET sent_at = sent_at - interval '1 day' WHERE id = :i"
+    )
     assert "ck_invoices_sent_when_issued" in attempt(
-        "UPDATE invoices SET sent_to = NULL WHERE id = :i"
+        "UPDATE invoices SET sent_at = now() WHERE id = :i", unsent
     )
-    assert attempt("UPDATE invoices SET sent_at = sent_at - interval '1 day' WHERE id = :i") == (
-        "allowed"
+
+
+def test_the_client_glance_counts_every_order_the_client_sent_but_the_cancelled(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant, *ALL, "orders.cancel")
+    ids = seed(http, code="LIFE")
+    deliver(http, ids)
+    issue(http, draft(http, ids))
+    deliver(http, ids)
+    create(http, ids)
+    gone = create(http, ids)
+    seen = {"expected_status": gone["status"], "lock_version": gone["lock_version"]}
+    cancelled = http.post(f"{ORDERS}/{gone['id']}/cancel", json={**seen, "reason": "Duplicate"})
+    assert cancelled.status_code == 200, cancelled.text
+    create(http, seed(http, code="ELSE"))
+    one = http.get(f"{INVOICES}/glance", params={"client_id": ids["client_id"]}).json()
+    assert (one["lifetime_orders"], one["orders"], one["unbilled_orders"]) == (3, 1, 1)
+    assert http.get(f"{INVOICES}/glance").json()["lifetime_orders"] == 4
+
+
+def test_lines_keep_the_product_and_the_invoice_groups_them_by_product_and_price(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http, code="BYP")
+    extra = http.post("/api/products/add", json={"code": "XTRA", "name": "Extra search"}).json()
+    second = {"client_id": ids["client_id"], "product_id": extra["id"]}
+    http.post(
+        "/api/rate-cards/add", json={**second, "effective_from": "2020-01-01", "amount": "45.00"}
     )
+    http.post("/api/promise-rules/add", json={**second, "promise_hours": 24})
+    deliver(http, ids)
+    deliver(http, second)
+    deliver(http, ids)
+    made = draft(http, ids)
+    assert sorted(line["product_code"] for line in made["lines"]) == ["PBYP", "PBYP", "XTRA"]
+    grouped = [
+        {
+            "product_code": "PBYP",
+            "product_name": "Product",
+            "quantity": 2,
+            "unit_amount": "30.00",
+            "amount": "60.00",
+        },
+        {
+            "product_code": "XTRA",
+            "product_name": "Extra search",
+            "quantity": 1,
+            "unit_amount": "45.00",
+            "amount": "45.00",
+        },
+    ]
+    assert made["by_product"] == grouped
+    issued = issue(http, made)
+    assert issued["total"] == "105.00"
+    renamed = http.post(f"/api/products/{extra['id']}/change", json={"name": "Renamed"})
+    assert renamed.status_code == 200, renamed.text
+    assert http.get(f"{INVOICES}/{issued['id']}").json()["by_product"] == grouped

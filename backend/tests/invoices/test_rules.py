@@ -293,3 +293,52 @@ def test_an_empty_statement_owes_nothing() -> None:
         Decimal("0.00"),
         Decimal("0.00"),
     )
+
+
+def test_a_line_carries_the_product_of_its_order() -> None:
+    order = rules.Delivered(
+        uuid7(),
+        "ORD-00002",
+        "F-9",
+        "12 Elm St",
+        "Albany",
+        "NY",
+        datetime(2026, 10, 15, 12, 0, tzinfo=UTC),
+        Decimal("30.00"),
+        "FS",
+        "Full search",
+    )
+    line = rules.line_for(order)
+    assert (line.product_code, line.product_name, line.amount) == (
+        "FS",
+        "Full search",
+        Decimal("30.00"),
+    )
+    assert rules.line_for(delivered(datetime(2026, 10, 15, tzinfo=UTC))).product_code is None
+
+
+def test_lines_group_by_product_and_price_with_lines_of_no_product_last() -> None:
+    def line(code: str | None, unit: str) -> rules.ProductLine:
+        return rules.ProductLine(
+            code, f"Name {code}" if code else None, 1, Decimal(unit), Decimal(unit)
+        )
+
+    grouped = rules.group_lines(
+        [
+            line("FS", "30.00"),
+            line(None, "20.00"),
+            line("40Y", "45.00"),
+            line("FS", "30.00"),
+            line("FS", "35.50"),
+            line("FS", "30.00"),
+        ]
+    )
+    assert [
+        (g.product_code, g.product_name, g.quantity, g.unit_amount, g.amount) for g in grouped
+    ] == [
+        ("40Y", "Name 40Y", 1, Decimal("45.00"), Decimal("45.00")),
+        ("FS", "Name FS", 3, Decimal("30.00"), Decimal("90.00")),
+        ("FS", "Name FS", 1, Decimal("35.50"), Decimal("35.50")),
+        (None, None, 1, Decimal("20.00"), Decimal("20.00")),
+    ]
+    assert rules.group_lines([]) == []

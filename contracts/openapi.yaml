@@ -38754,6 +38754,9 @@ components:
         clients_to_bill:
           type: integer
           title: Clients To Bill
+        lifetime_orders:
+          type: integer
+          title: Lifetime Orders
       type: object
       required:
       - invoices
@@ -38767,6 +38770,7 @@ components:
       - unbilled_orders
       - unbilled_amount
       - clients_to_bill
+      - lifetime_orders
       title: GlanceOut
     GrantEdit:
       properties:
@@ -39278,6 +39282,11 @@ components:
             $ref: '#/components/schemas/titlecrm__modules__invoices__schemas__LineOut'
           type: array
           title: Lines
+        by_product:
+          items:
+            $ref: '#/components/schemas/ProductLineOut'
+          type: array
+          title: By Product
         payments:
           items:
             $ref: '#/components/schemas/PaymentOut'
@@ -39314,6 +39323,7 @@ components:
       - void_note
       - client_snapshot
       - lines
+      - by_product
       - payments
       - credit_notes
       title: InvoiceDetail
@@ -43770,6 +43780,41 @@ components:
       - code
       - name
       title: ProductCreate
+    ProductLineOut:
+      properties:
+        product_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Product Code
+        product_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Product Name
+        quantity:
+          type: integer
+          title: Quantity
+        unit_amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Unit Amount
+          examples:
+          - '13945.90'
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - product_code
+      - product_name
+      - quantity
+      - unit_amount
+      - amount
+      title: ProductLineOut
     ProductOut:
       properties:
         id:
@@ -48872,6 +48917,16 @@ components:
           title: Amount
           examples:
           - '13945.90'
+        product_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Product Code
+        product_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Product Name
       type: object
       required:
       - id
@@ -48880,6 +48935,8 @@ components:
       - quantity
       - unit_amount
       - amount
+      - product_code
+      - product_name
       title: LineOut
     titlecrm__modules__leads__schemas__Status:
       type: string

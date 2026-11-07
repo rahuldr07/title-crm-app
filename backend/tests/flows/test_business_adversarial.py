@@ -505,6 +505,10 @@ def test_an_issued_and_sent_invoice_keeps_its_terms_price_and_address(
         "UPDATE invoices SET total = total + 1 WHERE id = :i",
         "UPDATE invoices SET due_on = due_on + 1 WHERE id = :i",
         "UPDATE invoices SET client_snapshot = '{}' WHERE id = :i",
+        "UPDATE invoices SET sent_at = NULL, sent_to = NULL WHERE id = :i",
+        "UPDATE invoices SET sent_at = sent_at + interval '1 day' WHERE id = :i",
+        "UPDATE invoices SET sent_to = 'other@keep.example' WHERE id = :i",
+        "UPDATE invoices SET sent_by_id = NULL WHERE id = :i",
     ):
         assert "frozen" in attempt(statement), statement
 

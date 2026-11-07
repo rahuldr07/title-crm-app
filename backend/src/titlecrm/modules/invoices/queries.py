@@ -2,6 +2,7 @@ import csv
 import io
 from collections import defaultdict
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -46,7 +47,12 @@ from titlecrm.modules.invoices.schemas import (
     UnbilledFilter,
     UnbilledOrderOut,
 )
-from titlecrm.modules.orders import DeliveredOrder, delivered_order_count, delivered_orders
+from titlecrm.modules.orders import (
+    DeliveredOrder,
+    delivered_order_count,
+    delivered_orders,
+    order_count,
+)
 
 COLUMNS = (
     "Invoice",
@@ -359,19 +365,49 @@ def _figures(rows: Sequence[InvoiceOut]) -> dict[str, Any]:
     }
 
 
+async def _billing(
+    ctx: RequestContext, client_id: UUID | None
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    waiting = await delivered_orders(ctx, client_id=client_id, excluding=_billed())
+    query = select(Invoice).where(Invoice.issued_on.is_not(None))
+    if client_id is not None:
+        query = query.where(Invoice.client_id == client_id)
+    rows = await summaries(ctx, list(await ctx.db.scalars(query.order_by(Invoice.issued_on))))
+    return _figures(rows), {
+        "unbilled_orders": len(waiting),
+        "unbilled_amount": rules.total_of(order.fee for order in waiting),
+        "clients_to_bill": len({order.client_id for order in waiting}),
+    }
+
+
 async def glance(ctx: RequestContext, wanted: GlanceFilter) -> GlanceOut:
     ctx.require("invoices.view")
     ctx.require("pricing")
-    waiting = await delivered_orders(ctx, client_id=wanted.client_id, excluding=_billed())
-    query = select(Invoice).where(Invoice.issued_on.is_not(None))
-    if wanted.client_id is not None:
-        query = query.where(Invoice.client_id == wanted.client_id)
-    rows = await summaries(ctx, list(await ctx.db.scalars(query.order_by(Invoice.issued_on))))
+    figures, unbilled = await _billing(ctx, wanted.client_id)
     return GlanceOut(
-        **_figures(rows),
-        unbilled_orders=len(waiting),
-        unbilled_amount=rules.total_of(order.fee for order in waiting),
-        clients_to_bill=len({order.client_id for order in waiting}),
+        **figures,
+        **unbilled,
+        lifetime_orders=await order_count(ctx, client_id=wanted.client_id),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class BillingGlance:
+    unbilled_orders: int
+    unbilled_amount: Decimal
+    clients_to_bill: int
+    owed: Decimal
+    overdue: Decimal
+    overdue_invoices: int
+
+
+async def billing_glance(ctx: RequestContext) -> BillingGlance:
+    figures, unbilled = await _billing(ctx, None)
+    return BillingGlance(
+        **unbilled,
+        owed=figures["owed"],
+        overdue=figures["overdue"],
+        overdue_invoices=figures["overdue_invoices"],
     )
 
 

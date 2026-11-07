@@ -132,6 +132,7 @@ class DeliveredOrder:
     id: UUID
     number: str
     client_id: UUID
+    product_id: UUID
     client_file_number: str | None
     property_street: str
     property_city: str
@@ -175,6 +176,7 @@ async def delivered_orders(
             row.id,
             row.number,
             row.client_id,
+            row.product_id,
             row.client_file_number,
             row.property_street,
             row.property_city,
@@ -197,6 +199,13 @@ async def delivered_order_count(
 ) -> int:
     query = _delivered(None, None, None, excluding)
     return await ctx.db.scalar(select(func.count()).select_from(query.subquery())) or 0
+
+
+async def order_count(ctx: RequestContext, *, client_id: UUID | None = None) -> int:
+    query = select(func.count()).select_from(Order).where(Order.status_code != CANCELED)
+    if client_id is not None:
+        query = query.where(Order.client_id == client_id)
+    return await ctx.db.scalar(query) or 0
 
 
 def visible_order_ids(ctx: RequestContext) -> Select[tuple[UUID]]:

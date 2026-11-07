@@ -18,6 +18,7 @@ from titlecrm.modules.invoices.schemas import (
     InvoiceOut,
     LineOut,
     PaymentOut,
+    ProductLineOut,
 )
 
 
@@ -126,10 +127,18 @@ async def summaries(ctx: RequestContext, rows: Sequence[Invoice]) -> list[Invoic
 
 async def present(ctx: RequestContext, row: Invoice) -> InvoiceDetail:
     [base] = await summaries(ctx, [row])
-    lines = await ctx.db.scalars(
-        select(InvoiceLine)
-        .where(InvoiceLine.invoice_id == row.id)
-        .order_by(InvoiceLine.created_at, InvoiceLine.id)
+    lines = list(
+        await ctx.db.scalars(
+            select(InvoiceLine)
+            .where(InvoiceLine.invoice_id == row.id)
+            .order_by(InvoiceLine.created_at, InvoiceLine.id)
+        )
+    )
+    grouped = rules.group_lines(
+        rules.ProductLine(
+            line.product_code, line.product_name, line.quantity, line.unit_amount, line.amount
+        )
+        for line in lines
     )
     payments = await ctx.db.scalars(
         select(Payment)
@@ -144,6 +153,16 @@ async def present(ctx: RequestContext, row: Invoice) -> InvoiceDetail:
         void_note=row.void_note,
         client_snapshot=row.client_snapshot,
         lines=[LineOut.model_validate(line) for line in lines],
+        by_product=[
+            ProductLineOut(
+                product_code=group.product_code,
+                product_name=group.product_name,
+                quantity=group.quantity,
+                unit_amount=group.unit_amount,
+                amount=group.amount,
+            )
+            for group in grouped
+        ],
         payments=[PaymentOut.model_validate(payment) for payment in payments],
         credit_notes=[CreditNoteOut.model_validate(note) for note in notes],
     )

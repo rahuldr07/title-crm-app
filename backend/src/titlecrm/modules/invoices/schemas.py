@@ -135,6 +135,16 @@ class LineOut(BaseModel):
     quantity: int
     unit_amount: Money
     amount: Money
+    product_code: str | None
+    product_name: str | None
+
+
+class ProductLineOut(BaseModel):
+    product_code: str | None
+    product_name: str | None
+    quantity: int
+    unit_amount: Money
+    amount: Money
 
 
 class PaymentOut(BaseModel):
@@ -189,6 +199,7 @@ class InvoiceDetail(InvoiceOut):
     void_note: str | None
     client_snapshot: dict[str, object]
     lines: list[LineOut]
+    by_product: list[ProductLineOut]
     payments: list[PaymentOut]
     credit_notes: list[CreditNoteOut]
 
@@ -264,6 +275,7 @@ class GlanceOut(MoneyFigures):
     unbilled_orders: int
     unbilled_amount: Money
     clients_to_bill: int
+    lifetime_orders: int
 
 
 class SummaryRow(MoneyFigures):

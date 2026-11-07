@@ -81,6 +81,8 @@ class InvoiceLine(CompanyRecord):
     quantity: Mapped[int] = mapped_column(server_default=text("1"))
     unit_amount: Mapped[Decimal]
     amount: Mapped[Decimal]
+    product_code: Mapped[str | None]
+    product_name: Mapped[str | None]
 
 
 class Payment(CompanyRecord):
