@@ -444,6 +444,11 @@ async def approve_settlement(ctx: RequestContext, settlement_id: UUID) -> None:
     ctx.require("payroll.approve")
     ctx.require_step_up()
     await ctx.set_command("payroll.approve_settlement")
+    member = await ctx.db.scalar(
+        select(Settlement.staff_member_id).where(Settlement.id == settlement_id)
+    )
+    if member is not None:
+        await loading.hold_settling(ctx, member)
     found = await settlement_row(ctx, settlement_id)
     if found.status is not SettlementStatus.DRAFT:
         raise Conflict(

@@ -180,6 +180,7 @@ class ClaimOut(BaseModel):
     decided_by_id: UUID | None
     decision_note: str | None
     can_decide: bool
+    can_approve: bool
 
 
 class TotalsOut(BaseModel):

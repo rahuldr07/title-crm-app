@@ -1,4 +1,5 @@
 from collections.abc import Collection, Mapping
+from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 from uuid import UUID
@@ -19,6 +20,12 @@ class ClaimStatus(StrEnum):
 class ClaimDecision(StrEnum):
     APPROVED = "approved"
     DECLINED = "declined"
+
+
+@dataclass(frozen=True, slots=True)
+class Settled:
+    month: str
+    left_on: date | None
 
 
 def month_of(day: date) -> str:
@@ -66,12 +73,14 @@ def check_decide(
     return None
 
 
-def check_payable(month: str, settled: str | None) -> Refusal | None:
-    if settled is not None and month >= settled:
-        return Refusal(
-            RefusalKind.CONFLICT,
-            "payroll.claim_after_settlement",
-            f"This person's full and final for {settled} is already approved, so a claim for"
-            f" {month} would be paid nowhere. Decline it instead.",
-        )
-    return None
+def check_payable(month: str, settled: Settled | None) -> Refusal | None:
+    if settled is None or month < settled.month:
+        return None
+    if month > settled.month and (settled.left_on is None or month_of(settled.left_on) >= month):
+        return None
+    return Refusal(
+        RefusalKind.CONFLICT,
+        "payroll.claim_after_settlement",
+        f"This person's full and final for {settled.month} is already approved, so a claim for"
+        f" {month} would be paid nowhere. Decline it instead.",
+    )

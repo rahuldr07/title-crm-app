@@ -36386,6 +36386,9 @@ components:
         can_decide:
           type: boolean
           title: Can Decide
+        can_approve:
+          type: boolean
+          title: Can Approve
       type: object
       required:
       - id
@@ -36400,6 +36403,7 @@ components:
       - decided_by_id
       - decision_note
       - can_decide
+      - can_approve
       title: ClaimOut
     ClaimStatus:
       type: string

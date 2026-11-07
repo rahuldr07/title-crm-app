@@ -43,10 +43,27 @@ def test_a_claim_is_decided_once_by_someone_else_while_its_month_is_open() -> No
 def test_a_claim_from_the_settled_month_on_is_paid_nowhere_once_the_settlement_is_approved() -> (
     None
 ):
+    gone = claims.Settled("2026-10", date(2026, 10, 20))
     assert claims.check_payable("2026-10", None) is None
-    assert claims.check_payable("2026-09", "2026-10") is None
+    assert claims.check_payable("2026-09", gone) is None
     for month in ("2026-10", "2026-11"):
-        found = claims.check_payable(month, "2026-10")
+        found = claims.check_payable(month, gone)
         assert found is not None
         assert found.code == "payroll.claim_after_settlement"
         assert month in found.detail
+
+
+def test_a_claim_for_a_later_month_whose_run_pays_someone_brought_back_is_payable() -> None:
+    back = claims.Settled("2026-10", None)
+    leaving_again = claims.Settled("2026-10", date(2026, 11, 15))
+    assert claims.check_payable("2026-11", back) is None
+    assert claims.check_payable("2027-02", back) is None
+    assert claims.check_payable("2026-11", leaving_again) is None
+    for month, settled in (
+        ("2026-10", back),
+        ("2026-10", leaving_again),
+        ("2026-12", leaving_again),
+    ):
+        found = claims.check_payable(month, settled)
+        assert found is not None
+        assert found.code == "payroll.claim_after_settlement"

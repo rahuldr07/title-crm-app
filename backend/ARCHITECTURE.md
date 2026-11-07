@@ -298,7 +298,7 @@ above do not already give. Kraken, Polar and PostHog, at far larger scale, do no
 | Lead won | `leads` calls `clients.create_client` in the same transaction; the client stores the lead id under a unique constraint, and starts with the main contact's email and phone and, when the actor holds `pricing`, the lead's expected value as its deal value |
 | Recruit joined | `recruitment` calls `staff.create_staff` in the same transaction; the staff record stores the candidate id under a unique constraint |
 | Leave over balance | `payroll` reads unpaid leave from `leave` when it computes a run; the attendance month reads the same per-day allocation through `GET /api/leave/days`, because `attendance` cannot import `leave` |
-| Reimbursement claim approved | nothing is written to a run: `payroll` reads the month's approved claims as reimbursements when it computes the draft, and approval freezes them with the rest of the payslip; once the claimant's full and final is approved, a claim for its month or later is refused (409 `payroll.claim_after_settlement`, declining still works), because the leaver is in no later run and the frozen settlement pays nothing more |
+| Reimbursement claim approved | nothing is written to a run: `payroll` reads the month's approved claims as reimbursements when it computes the draft, and approval freezes them with the rest of the payslip; once the claimant's full and final is approved, a claim for its month, or for a later month whose run the person is not in, is refused (409 `payroll.claim_after_settlement`, declining still works), because the frozen settlement pays nothing more; someone brought back (no last day, or a later one) is in the later runs again, so their claims for those months are approved as usual. `ClaimOut.can_approve` says whether approval would pass this check, beside `can_decide` |
 | Pay run approved | `payroll` writes the snapshots, calls `loans.record_recoveries`, and queues one `payroll.render_payslip` per payslip on the `pdf` queue; `record_recoveries` also stamps the month as `last_run_period` on every open loan of the run's people, paused ones included, so a loan's next instalment month and schedule skip a month approved while it was paused (`loans` cannot read `payroll`'s runs) |
 | Draft order confirmed | `intake` calls `orders.create_order` in the same transaction |
 
@@ -821,10 +821,13 @@ request never waits behind the nightly re-placement for longer than that.
   then the month's run row, which approval holds, so the claim is either on the frozen payslip or
   refused with 409 `payroll.claim_month_closed`. Two admins making the same month's run at once get
   one run and one 409 `payroll.run_exists` from the unique index.
-- A leaver's claim is approved while their settlement is approved. Deciding locks the claim, the
-  month's run and then the claimant's settlement row, which approval holds while it recomputes, so
-  either the claim is refused with 409 `payroll.claim_after_settlement` or the settlement is refused
-  as stale and drafted again with the claim in it.
+- A leaver's claim is approved while their settlement is approved. Approving a claim locks the
+  claim, the month's run, then the claimant's `payroll.settlement:<company>:<person>` advisory lock
+  and their settlement row; approving a settlement takes the same advisory lock before its row and
+  holds both while it recomputes. So either the claim is refused with 409
+  `payroll.claim_after_settlement` or the settlement is refused as stale and drafted again with the
+  claim in it, also when the claim was approved before any settlement row existed. Drafting takes no
+  lock, because approval recomputes the draft.
 
 ### The assignment engine
 

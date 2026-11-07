@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
@@ -31,12 +31,13 @@ from titlecrm.modules.payroll.models import (
     Structure,
 )
 from titlecrm.modules.payroll.rules import pay, runs, views
-from titlecrm.modules.payroll.rules.claims import ClaimStatus
+from titlecrm.modules.payroll.rules.claims import ClaimStatus, Settled
 from titlecrm.modules.payroll.rules.rates import RateRow, Rates, resolve
 from titlecrm.modules.payroll.rules.tax import financial_year
 from titlecrm.modules.staff import Payee, payees
 
 HOME = "Karnataka"
+SETTLING = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 MISSING_RUN = "There is no such pay run."
 
 
@@ -222,13 +223,36 @@ async def extras_of(ctx: RequestContext, period: str, member: UUID) -> Decimal:
     return Decimal(adjusted or 0) + Decimal(claimed or 0)
 
 
-async def settled_from(ctx: RequestContext, member: UUID) -> str | None:
+async def hold_settling(ctx: RequestContext, member: UUID) -> None:
+    await ctx.db.execute(SETTLING, {"key": f"payroll.settlement:{ctx.tenant_id}:{member}"})
+
+
+async def settled_from(ctx: RequestContext, member: UUID) -> Settled | None:
+    await hold_settling(ctx, member)
     found = await ctx.db.scalar(
         select(Settlement).where(Settlement.staff_member_id == member).with_for_update()
     )
-    if found is None or found.status is SettlementStatus.DRAFT:
-        return None
-    return month_key(found.last_working_on)
+    return (await _settled(ctx, [found] if found else [])).get(member)
+
+
+async def settlements_of(ctx: RequestContext, members: Collection[UUID]) -> dict[UUID, Settled]:
+    rows = await ctx.db.scalars(
+        select(Settlement).where(Settlement.staff_member_id.in_(list(members)))
+    )
+    return await _settled(ctx, list(rows))
+
+
+async def _settled(ctx: RequestContext, rows: Sequence[Settlement]) -> dict[UUID, Settled]:
+    final = [r for r in rows if r.status is not SettlementStatus.DRAFT]
+    if not final:
+        return {}
+    left = {p.id: p.left_on for p in await payees(ctx, [r.staff_member_id for r in final])}
+    return {
+        r.staff_member_id: Settled(
+            month_key(r.last_working_on), left.get(r.staff_member_id, r.last_working_on)
+        )
+        for r in final
+    }
 
 
 async def run_or_404(ctx: RequestContext, run_id: UUID, lock: bool = False) -> Run:

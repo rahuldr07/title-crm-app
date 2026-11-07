@@ -357,9 +357,11 @@ async def settlement_row(ctx: RequestContext, settlement_id: UUID) -> Settlement
 async def claim_outs(
     ctx: RequestContext, rows: list[Claim], deciders: list[UUID]
 ) -> list[ClaimOut]:
-    found = await colleagues(ctx, {r.staff_member_id for r in rows})
+    members = {r.staff_member_id for r in rows}
+    found = await colleagues(ctx, members)
     people = {c.id: c for c in found}
     states = await loading.run_states(ctx) if deciders else {}
+    settled = await loading.settlements_of(ctx, members) if deciders else {}
     shown: list[ClaimOut] = []
     for row in rows:
         who = people.get(row.staff_member_id)
@@ -367,6 +369,7 @@ async def claim_outs(
         problem = claims.check_decide(
             deciders, parties, row.status, states.get(row.period_month), row.period_month
         )
+        payable = claims.check_payable(row.period_month, settled.get(row.staff_member_id))
         shown.append(
             ClaimOut(
                 id=row.id,
@@ -381,6 +384,7 @@ async def claim_outs(
                 decided_by_id=row.decided_by_id,
                 decision_note=row.decision_note,
                 can_decide=bool(deciders) and problem is None,
+                can_approve=bool(deciders) and problem is None and payable is None,
             )
         )
     return shown

@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Annotated
 from uuid import UUID
 
@@ -20,6 +19,7 @@ from titlecrm.modules.leave.schemas import (
     DayFilter,
     DecisionCreate,
     EligibleOut,
+    IsoDay,
     LeaveDayOut,
     PatternOut,
     PolicyOut,
@@ -85,7 +85,7 @@ async def set_cover_rule(body: CoverRuleSet, ctx: Command) -> None:
 
 @router.get("/balances")
 async def get_balances(
-    ctx: Query, staff_member_id: UUID | None = None, on: date | None = None
+    ctx: Query, staff_member_id: UUID | None = None, on: IsoDay | None = None
 ) -> BalancesOut:
     return await queries.balances(ctx, staff_member_id, on)
 
