@@ -859,8 +859,9 @@ request never waits behind the nightly re-placement for longer than that.
   or under `unplaced` (naming the engine's pick) when someone could take it now, after an unassign, a
   reopen or an arrival when nobody was free. Groups and their rows run earliest due first, then by
   checkpoint, so a past-due order leads. `orders.waiting_count` is the same filter as one SQL count on
-  the partial index `ix_order_stages_waiting`, for the Assignment badge and the dashboard's unassigned
-  figure. A cancelled order leaves the list, the queues and the load at once.
+  the partial index `ix_order_stages_waiting`; `reports` serves it as the Assignment badge
+  (`/api/badges` `exceptions`) and the dashboard's `unassigned`, each null for a viewer without
+  `assign.view`, the capability of the list they stand for. A cancelled order leaves the list, the queues and the load at once.
 - Assign all (decision U1) plans an order's remaining stages with `place_order` over
   `assignment.by_hand(world)`: automatic placement and the target filter are lifted, every other filter
   stays, and each pick becomes a holder before the next, so department and self-review hold across the
@@ -881,7 +882,12 @@ request never waits behind the nightly re-placement for longer than that.
 - A person off work on a day is away for one reason, in this order: a staff holiday, approved
   whole-day leave (`leave.on_leave`), or off the roster. Capacity shows it; the planner only needs
   "not available". `assignment.departments_without_cover` lists the pipeline departments with nobody
-  available today, for the "nobody available" alert.
+  available today; `reports` raises the `thin_departments` alert ("{departments} has nobody
+  available") for a pipeline department with nobody in it or nobody available today.
+- A stage's checkpoint is the order's receipt plus the stage's cumulative share of the window
+  (`sla.rules.stage_checkpoints`), a fact of the order and not of who holds the stage or the day
+  it is planned, so placing, re-placing, carrying or reassigning a stage leaves `checkpoint_at` as
+  it is; only a pause moves it.
 - While an order sits in an exception status, the holder of the stage it will resume to is refused
   with 409 `orders.waiting_on_status`, which names the status and says a lead or an admin clears it.
 

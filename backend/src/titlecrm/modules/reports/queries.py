@@ -10,10 +10,11 @@ from titlecrm.core.errors import Conflict, Forbidden, Gone, NotFound
 from titlecrm.core.orm import paged
 from titlecrm.core.schemas import Page
 from titlecrm.core.security import record
+from titlecrm.modules.assignment import departments_without_cover
 from titlecrm.modules.counties import failing_link_count, link_health
-from titlecrm.modules.invoices import unbilled_total
+from titlecrm.modules.invoices import billing_glance, unbilled_total
 from titlecrm.modules.leads import follow_up_total
-from titlecrm.modules.orders import SENT, SOON_HOURS, past_due_count
+from titlecrm.modules.orders import SENT, SOON_HOURS, past_due_count, waiting_count
 from titlecrm.modules.orders.models import Order
 from titlecrm.modules.reports import builders, rules
 from titlecrm.modules.reports.loading import (
@@ -31,6 +32,7 @@ from titlecrm.modules.reports.schemas import (
     AlertKind,
     AlertOut,
     BadgesOut,
+    DashboardBilling,
     DashboardMoney,
     DashboardOut,
     DepartmentLoad,
@@ -134,6 +136,20 @@ async def _delivered_week_value(ctx: RequestContext) -> Decimal:
     return Decimal(await ctx.db.scalar(select(func.coalesce(func.sum(query.c.fee), 0))) or 0)
 
 
+async def _billing(ctx: RequestContext) -> DashboardBilling | None:
+    if "invoices.view" not in ctx.capabilities:
+        return None
+    found = await billing_glance(ctx)
+    return DashboardBilling(
+        unbilled_orders=found.unbilled_orders,
+        unbilled_amount=found.unbilled_amount,
+        clients_to_bill=found.clients_to_bill,
+        owed=found.owed,
+        overdue=found.overdue,
+        overdue_invoices=found.overdue_invoices,
+    )
+
+
 async def dashboard(ctx: RequestContext) -> DashboardOut:
     ctx.require("dashboard.view")
     ctx.require("orders.view")
@@ -154,6 +170,7 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
         past_due=sum(1 for order in running if order.due_at < ctx.now),
         due_within_4h=sum(1 for order in running if ctx.now <= order.due_at < ctx.now + soon),
         at_risk=sum(1 for order in running if _at_risk(ctx, calendar, order)),
+        unassigned=await waiting_count(ctx) if "assign.view" in ctx.capabilities else None,
         department_load=[
             DepartmentLoad(
                 department_id=d.id,
@@ -168,6 +185,7 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
         money=DashboardMoney(
             open_value=sum((order.fee for order in held), Decimal(0)),
             delivered_week_value=await _delivered_week_value(ctx),
+            billing=await _billing(ctx),
         )
         if priced
         else None,
@@ -223,7 +241,8 @@ async def alerts(ctx: RequestContext) -> list[AlertOut]:
             )
         )
     if "departments.view" in held:
-        thin = [d.name for d in await pipeline_departments(ctx) if d.people == 0]
+        away = set(await departments_without_cover(ctx))
+        thin = [d.name for d in await pipeline_departments(ctx) if d.people == 0 or d.name in away]
         if thin:
             found.append(
                 AlertOut(
@@ -247,6 +266,7 @@ async def badges(ctx: RequestContext) -> BadgesOut:
         unbilled=await unbilled_total(ctx)
         if "invoices.view" in held and "pricing" in held
         else None,
+        exceptions=await waiting_count(ctx) if "assign.view" in held else None,
     )
 
 

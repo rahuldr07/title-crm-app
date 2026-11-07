@@ -1,9 +1,11 @@
 from datetime import datetime, timedelta
 
-from tests.assignment.conftest import base, crew, served
+from tests.assignment.conftest import acts, base, crew, served
+from tests.assignment.test_placement import off_roster
 from tests.attendance.conftest import IST
 from tests.flows.production import (
     DENIED,
+    EXCEPTIONS,
     Desk,
     add,
     desk,
@@ -72,3 +74,39 @@ def test_the_dashboard_badges_and_alerts_follow_the_orders(desk: Desk) -> None:
     board = ok(lead.get("/api/dashboard"))
     assert (board["open_orders"], board["throughput"]["delivered_today"]) == (3, 1)
     assert (board["on_time"]["delivered"], board["on_time"]["late"]) == (1, 0)
+
+
+def test_the_assignment_badge_and_the_unassigned_figure_count_the_stages_nobody_holds(
+    desk: Desk,
+) -> None:
+    admin = desk.as_(desk.admin)
+    order = add(admin, desk.ids)
+    add(admin, desk.ids)
+    lead = desk.as_(desk.lead)
+    assert ok(lead.get("/api/badges"))["exceptions"] == 0
+    assert ok(lead.get("/api/dashboard"))["unassigned"] == 0
+    for stage in ("search", "rts"):
+        ok(lead.post(f"{ORDERS}/{order['id']}/stages/{stage}/unassign"))
+    total = ok(lead.get(EXCEPTIONS))["total"]
+    assert (total, ok(lead.get("/api/badges"))["exceptions"]) == (2, 2)
+    assert ok(lead.get("/api/dashboard"))["unassigned"] == 2
+    assert ok(desk.as_("sam").get("/api/badges"))["exceptions"] is None
+    blind = acts(desk.served, desk.tenant, "dashboard.view", "orders.view", "badges.view")
+    assert blind.get("/api/dashboard").json()["unassigned"] is None
+    assert blind.get("/api/badges").json()["exceptions"] is None
+
+
+async def test_a_department_with_everyone_away_today_raises_the_nobody_available_alert(
+    desk: Desk,
+) -> None:
+    lead = desk.as_(desk.lead)
+    assert "thin_departments" not in {a["kind"] for a in ok(lead.get("/api/alerts"))}
+    for name in ("tom", "rita"):
+        await off_roster(desk.engine, desk.tenant, desk.admin, desk.crew[name])
+    found = {a["kind"]: a for a in ok(lead.get("/api/alerts"))}["thin_departments"]
+    assert (found["names"], found["count"], found["severity"], found["target"]) == (
+        ["RTS"],
+        1,
+        "bad",
+        "company",
+    )

@@ -57,9 +57,19 @@ class ClientVolume(BaseModel):
     revenue: Money | None
 
 
+class DashboardBilling(BaseModel):
+    unbilled_orders: int
+    unbilled_amount: Money
+    clients_to_bill: int
+    owed: Money
+    overdue: Money
+    overdue_invoices: int
+
+
 class DashboardMoney(BaseModel):
     open_value: Money
     delivered_week_value: Money
+    billing: DashboardBilling | None
 
 
 class DashboardOut(BaseModel):
@@ -70,6 +80,7 @@ class DashboardOut(BaseModel):
     past_due: int
     due_within_4h: int
     at_risk: int
+    unassigned: int | None
     department_load: list[DepartmentLoad]
     top_clients: list[ClientVolume]
     money: DashboardMoney | None
@@ -89,6 +100,7 @@ class BadgesOut(BaseModel):
     follow_ups: int | None
     broken_links: int | None
     unbilled: int | None
+    exceptions: int | None
 
 
 class ColumnKind(StrEnum):

@@ -204,13 +204,41 @@ def test_money_appears_only_with_pricing(served: Served, tenant: UUID) -> None:
     http = admin(served, tenant)
     create(http, seed(http))
     priced = http.get("/api/dashboard").json()
-    assert priced["money"] == {"open_value": "30.00", "delivered_week_value": "0.00"}
+    assert {key: priced["money"][key] for key in ("open_value", "delivered_week_value")} == {
+        "open_value": "30.00",
+        "delivered_week_value": "0.00",
+    }
     assert priced["top_clients"][0]["revenue"] == "30.00"
     plain = admin(served, tenant, *(c for c in FULL if c != "pricing"))
     hidden = plain.get("/api/dashboard").json()
     assert hidden["money"] is None
     assert hidden["top_clients"][0]["revenue"] is None
     assert "30.00" not in plain.get("/api/dashboard").text
+
+
+def test_the_billing_glance_joins_the_money_only_with_invoices_and_pricing(
+    served: Served, tenant: UUID, owner: Engine
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http)
+    deliver(http, owner, ids, late=False)
+    create(http, ids)
+    billing = http.get("/api/dashboard").json()["money"]["billing"]
+    assert billing == {
+        "unbilled_orders": 1,
+        "unbilled_amount": "30.00",
+        "clients_to_bill": 1,
+        "owed": "0.00",
+        "overdue": "0.00",
+        "overdue_invoices": 0,
+    }
+    glance = http.get("/api/invoices/glance").json()
+    assert billing == {key: glance[key] for key in billing}
+    unbilled = admin(served, tenant, *(c for c in FULL if c != "invoices.view"))
+    money = unbilled.get("/api/dashboard").json()["money"]
+    assert (money["open_value"], money["billing"]) == ("30.00", None)
+    plain = admin(served, tenant, *(c for c in FULL if c != "pricing"))
+    assert plain.get("/api/dashboard").json()["money"] is None
 
 
 def test_the_dashboard_needs_its_capabilities(served: Served, tenant: UUID) -> None:
@@ -311,6 +339,7 @@ def test_each_badge_follows_its_own_visibility(served: Served, tenant: UUID) -> 
         "follow_ups": None,
         "broken_links": None,
         "unbilled": None,
+        "exceptions": None,
     }
     orders = admin(served, tenant, "badges.view", "orders.view", "orders.view.all")
     assert orders.get("/api/badges").json()["past_due"] == 0
@@ -370,7 +399,7 @@ def test_the_link_check_is_due_when_it_has_not_run_in_a_day(
     assert "link_check_due" in {a["kind"] for a in http.get("/api/alerts").json()}
 
 
-def test_a_department_with_nobody_in_it_is_flagged_until_someone_joins(
+def test_a_department_stays_flagged_while_nobody_in_it_is_at_work_today(
     served: Served, tenant: UUID
 ) -> None:
     http = admin(served, tenant, *FULL, "people.manage", "people.view", "departments.manage")
@@ -387,8 +416,8 @@ def test_a_department_with_nobody_in_it_is_flagged_until_someone_joins(
     )
     assert added.status_code == 201, added.text
     later = {a["kind"]: a for a in http.get("/api/alerts").json()}["thin_departments"]
-    assert "Search" not in later["names"]
-    assert later["count"] == first["count"] - 1
+    assert "Search" in later["names"]
+    assert later["count"] == first["count"]
 
 
 def test_alerts_only_include_what_the_viewer_can_see(served: Served, tenant: UUID) -> None:
@@ -428,6 +457,7 @@ def test_another_company_sees_none_of_it(
         "follow_ups": 0,
         "broken_links": 0,
         "unbilled": 0,
+        "exceptions": None,
     }
     assert {a["kind"] for a in other.get("/api/alerts").json()} == {"thin_departments"}
 

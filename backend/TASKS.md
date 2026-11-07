@@ -559,7 +559,7 @@ of the task can start without it.
   session.
   Built: `reports` module with no tables (read only, `Query` transactions). `GET /api/dashboard` (`dashboard.view` and `orders.view`): orders received and delivered today and this week in the staff zone (week from Monday), on-time rate over 30 days in basis points against the target, open orders by status, past due, due within 4 hours, at-risk from the SLA standing, load per pipeline department (open orders whose first unfinished stage is that department, and people in it), top five clients by volume over 30 days; `money` (open value, delivered this week) and each client's revenue only with `pricing`. `GET /api/alerts` (`dashboard.view`): broken links, link check due, past due, lead follow-ups, departments with nobody in them, each with `kind`, `severity`, `count`, `names` and a `target` route, and each one only when the viewer holds the capability of its list. `GET /api/badges` (`badges.view`): `past_due`, `follow_ups`, `broken_links`, `unbilled`, each null when the viewer lacks the list's capability (`unbilled` also needs `pricing`). Each count is one SQL count through the owning module's export (`orders.past_due_count`, `leads.follow_up_total`, `counties.failing_link_count`, `invoices.unbilled_total`, `sla.on_time_target`). `X-Poll: 1` already keeps a request from touching the session.
   P12: `sla_settings.on_time_target_bps` (default 9800, 1 to 10000), set through `POST /api/sla/settings/change` and returned by `GET /api/sla/settings`. Migration 0028 adds it, capabilities `dashboard.view` (admin, lead) and `badges.view` (admin, lead, staff), and partial indexes `ix_orders_open_due`, `ix_orders_delivered`, `ix_leads_open`, `ix_county_links_failing`.
-  Deferred: "nobody available today" counts people in a department who have not left, because attendance and leave (BE-25, BE-26) hold no availability yet; the link check is due when the last check is older than a day and two hours (the nightly schedule), since the check interval is not stored per company; department load by open stage waits for BE-17 placements; the "unassigned stages" and "could not be placed" figures, celebrations and the where-the-time-went breakdown are not served. The exports these need now exist: `orders.waiting_count` for the unassigned figure and the Assignment badge, and `assignment.departments_without_cover` (real availability: roster, staff holidays, approved leave) for the nobody-available alert; the call sites in `reports` are not wired yet.
+  Deferred: the link check is due when the last check is older than a day and two hours (the nightly schedule), since the check interval is not stored per company; department load by open stage waits for BE-17 placements; the "could not be placed" figure, celebrations and the where-the-time-went breakdown are not served. Built since: `DashboardOut.unassigned` and `BadgesOut.exceptions` (`orders.waiting_count`, the exceptions list's count, null without `assign.view`), and the departments alert flags a pipeline department with nobody in it or nobody available today (`assignment.departments_without_cover`: roster, staff holidays, approved leave).
 
 ### Phase 3 · Business
 
@@ -590,10 +590,13 @@ of the task can start without it.
   `invoices.not_issued`, `invoices.already_sent` and `invoices.no_billing_email`; the register and
   the export filter by `sent`. `tests/flows/test_business_*.py` drive the seven order-to-cash
   journeys through the API as admin, lead, staff and leads given only the sales or billing
-  permissions. Still deferred: invoice lines by product (needs the product on
-  `orders.DeliveredOrder`), a client's lifetime order count (needs an
-  orders export), adding `/glance` to `GET /api/dashboard` (a two-line change in `reports`), the
-  email and PDF; open decisions 8, 9, 20/32, 52, 53, 54 and 55 keep today's behaviour.
+  permissions. Migration 0057: a draft's lines keep their order's product code and name and the
+  invoice detail adds `by_product` (lines merged by product and unit price); `/glance` adds the
+  client's `lifetime_orders` (`orders.order_count`, cancelled orders left out); `GET /api/dashboard`
+  `money.billing` gives to-bill, owed and overdue from `invoices.billing_glance` with
+  `invoices.view` and `pricing`; `sent_at`, `sent_to` and `sent_by_id` are written once in the
+  database too. Still deferred: the email and PDF; open decisions 8, 9, 20/32, 52, 53, 54 and 55
+  keep today's behaviour.
   `tests/flows/test_business_adversarial.py` tries to break these flows: a second company, the
   client's zone against UTC and the staff zone at midnight and month ends, the ageing edges, cents,
   steps run twice, an issued and sent invoice after its client and rate change, the accounts

@@ -35571,12 +35571,18 @@ components:
           - type: integer
           - type: 'null'
           title: Unbilled
+        exceptions:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Exceptions
       type: object
       required:
       - past_due
       - follow_ups
       - broken_links
       - unbilled
+      - exceptions
       title: BadgesOut
     BalanceOut:
       properties:
@@ -37635,6 +37641,44 @@ components:
       - state
       - person_ids
       title: CustomRuleOut
+    DashboardBilling:
+      properties:
+        unbilled_orders:
+          type: integer
+          title: Unbilled Orders
+        unbilled_amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Unbilled Amount
+          examples:
+          - '13945.90'
+        clients_to_bill:
+          type: integer
+          title: Clients To Bill
+        owed:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Owed
+          examples:
+          - '13945.90'
+        overdue:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Overdue
+          examples:
+          - '13945.90'
+        overdue_invoices:
+          type: integer
+          title: Overdue Invoices
+      type: object
+      required:
+      - unbilled_orders
+      - unbilled_amount
+      - clients_to_bill
+      - owed
+      - overdue
+      - overdue_invoices
+      title: DashboardBilling
     DashboardMoney:
       properties:
         open_value:
@@ -37649,10 +37693,15 @@ components:
           title: Delivered Week Value
           examples:
           - '13945.90'
+        billing:
+          anyOf:
+          - $ref: '#/components/schemas/DashboardBilling'
+          - type: 'null'
       type: object
       required:
       - open_value
       - delivered_week_value
+      - billing
       title: DashboardMoney
     DashboardOut:
       properties:
@@ -37677,6 +37726,11 @@ components:
         at_risk:
           type: integer
           title: At Risk
+        unassigned:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Unassigned
         department_load:
           items:
             $ref: '#/components/schemas/DepartmentLoad'
@@ -37700,6 +37754,7 @@ components:
       - past_due
       - due_within_4h
       - at_risk
+      - unassigned
       - department_load
       - top_clients
       - money
