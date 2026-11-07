@@ -167,10 +167,7 @@ export function DeliveryColumns({ title, days }: { title: string; days: LateDay[
               {total} delivered · {late} late
             </span>
           </div>
-          <Note top={8}>
-            {days.length <= 31 ? 'The number above a column is how many were late that day. ' : ''}Point at or tab to a column
-            for its figures, or switch to Table.
-          </Note>
+          {days.length <= 31 ? <Note top={8}>Number above a column: late that day.</Note> : null}
         </>
       ) : (
         <Rows days={days} title={title} />

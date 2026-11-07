@@ -76,7 +76,7 @@ describe('the kit', () => {
   it('has no coloured side stripe on a panel', () => expect(kit).not.toMatch(/border-(?:left|right|top):\s*[2-9]px solid/))
   it('animates no layout property', () => expect(kit).not.toMatch(/transition:[^;]*\bwidth\b/))
   it('writes radii as tokens in the toaster and the segmented control', () => {
-    for (const s of ['.tf-toaster > li', '.tf-toast__icon', '.tf-toast__rec', '.tf-toast__action', '.tf-toast__close', '.tf-segmented .tf-tab']) expect(rule(s)).not.toMatch(/border-radius:\s*[\d.]+(?:px|rem)/)
+    for (const s of ['.tf-toaster > li', '.tf-toast__icon', '.tf-toast__rec', '.tf-toast__action', '.tf-toast__close', ':where(.tf-segmented) .tf-tab']) expect(rule(s)).not.toMatch(/border-radius:\s*[\d.]+(?:px|rem)/)
   })
   it('spaces a field after a field grid, and a grid after a field', () => expect(kit).toMatch(/:is\(\.tf-field, \.tf-fields\) \+ :is\(\.tf-field, \.tf-fields\) \{ margin-top/))
   it('shows keyboard focus on a column resize handle', () => expect(rule('.tf-table__grip:focus-visible')).toMatch(/box-shadow|outline: 2px/))

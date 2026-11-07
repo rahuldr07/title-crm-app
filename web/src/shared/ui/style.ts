@@ -4,7 +4,7 @@ export type ClassPart = string | false | null | undefined
 
 export const cx = (...parts: ClassPart[]): string => parts.filter((p): p is string => !!p).join(' ')
 
-export const inBar = 'w-auto min-w-[170px] max-[820px]:min-w-0 max-[820px]:flex-[1_1_190px] max-[560px]:basis-full'
+export const inBar = 'w-auto min-w-[170px] max-[820px]:min-w-0 max-[820px]:flex-[1_1_190px]'
 
 export interface Space {
   margin?: number | string | undefined

@@ -10,7 +10,6 @@ import {
   aboutOther,
   whenWord,
   wishFor,
-  wishNote,
   type Celebration,
 } from '@/domain/people/celebrations'
 import { fmtDate } from '@/shared/lib/format'
@@ -31,10 +30,8 @@ export function YourWish({
           key={`${c.person.id}-${c.kind}`}
           tone="success"
          
-          title={wishFor(c)}
-        >
-          {wishNote(c, firstName)}
-        </Banner>
+          title={`${wishFor(c)}, ${firstName}`}
+        />
       ))}
     </>
   )

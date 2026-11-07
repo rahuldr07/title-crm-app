@@ -122,16 +122,16 @@ export function Hero({
   text,
   actions,
 }: {
-  eyebrow: ReactNode
+  eyebrow?: ReactNode
   title: string
   text: ReactNode
   actions?: ReactNode
 }) {
   return (
-    <section className="tf-hero mb-4">
-      <span className="tf-eyebrow opacity-85">{eyebrow}</span>
+    <section className="tf-hero">
+      {eyebrow ? <span className="tf-eyebrow opacity-85">{eyebrow}</span> : null}
       <h2 className="tf-hero__title">{title}</h2>
-      <p className="m-0 opacity-85">{text}</p>
+      {text ? <p className="m-0 opacity-85">{text}</p> : null}
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </section>
   )

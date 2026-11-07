@@ -79,7 +79,7 @@
 :is(.tf-check, .tf-radio, .tf-switch):focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
 .tf-switch:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
 .tf-check::before, .tf-radio::before, .tf-switch::before { content: ""; position: absolute; inset: -0.1875rem; }
-.tf-hero { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6); border-radius: var(--radius-xl); background: var(--hero-gradient); color: var(--hero-foreground); --ring: var(--hero-foreground); }
+.tf-hero { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); background: var(--hero-gradient); color: var(--hero-foreground); --ring: var(--hero-foreground); }
 .tf-hero__title { font: var(--weight-extrabold) var(--text-xl)/1.2 var(--font-heading); margin: 0; }
 .tf-btn--on-hero { background: var(--hero-foreground); color: var(--ink); }
 .tf-btn--on-hero:hover { background: color-mix(in oklab, var(--hero-foreground) 90%, var(--primary)); }
@@ -88,7 +88,7 @@
 .tf-tab[aria-selected="true"] { background: var(--card); color: var(--foreground); box-shadow: var(--shadow-sm); }
 .tf-tab:disabled { opacity: var(--disabled-opacity); pointer-events: none; }
 .tf-segmented { display: inline-flex; flex-wrap: wrap; gap: 0.125rem; padding: 0.1875rem; border-radius: var(--radius-lg); background: color-mix(in oklab, var(--muted), var(--primary) 6%); max-width: 100%; }
-.tf-segmented .tf-tab { min-height: 2rem; height: auto; padding: 0 var(--space-3); border-radius: var(--radius-md); font-weight: var(--weight-bold); color: var(--muted-foreground); }
+:where(.tf-segmented) .tf-tab { min-height: 2rem; height: auto; padding: 0 var(--space-3); border-radius: var(--radius-md); font-weight: var(--weight-bold); color: var(--muted-foreground); }
 .tf-segmented .tf-tab b { font-weight: var(--weight-extrabold); color: var(--foreground); }
 .tf-segmented .tf-tab b[data-tone="warning"] { color: var(--warning); }
 .tf-segmented .tf-tab b[data-tone="danger"] { color: var(--destructive); }
@@ -308,11 +308,11 @@
 .tf-badge--warning { background: var(--tone-warning-soft); color: var(--warning-strong); border-color: color-mix(in oklab, var(--warning) 25%, transparent); }
 .tf-badge--info { background: var(--tone-info-soft); color: var(--info-strong); border-color: color-mix(in oklab, var(--info) 20%, transparent); }
 .tf-badge--danger { background: var(--tone-danger-soft); color: var(--destructive-strong); border-color: color-mix(in oklab, var(--destructive) 20%, transparent); }
-.tf-metric { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--card); box-shadow: var(--shadow-xs); color: inherit; }
+.tf-metric { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--card); box-shadow: var(--shadow-xs); color: inherit; }
 .tf-metric__label { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font: var(--weight-medium) var(--text-sm)/1.3 var(--font-sans); }
-.tf-metric__icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-lg); background: var(--tone-brand-fill); color: var(--primary); }
-.tf-metric__icon svg { width: 1.125rem; height: 1.125rem; }
-.tf-metric__value { font: var(--weight-extrabold) var(--text-3xl)/1.1 var(--font-heading); letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; }
+.tf-metric__icon { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-lg); background: var(--tone-brand-fill); color: var(--primary); }
+.tf-metric__icon svg { width: 1rem; height: 1rem; }
+.tf-metric__value { font: var(--weight-extrabold) var(--text-page)/1.1 var(--font-heading); letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; }
 .tf-metric__hint { font-size: var(--text-13); }
 .tf-metric__value--fit { font-size: min(var(--kpi-v), 13cqi); }
 @container kpis (width < 42rem) { .tf-kpis--odd > :last-child .tf-metric__value--fit { font-size: min(var(--kpi-v), calc(6.5cqi - var(--space-1))); } }

@@ -81,11 +81,9 @@ export function InvoiceTable({
         },
         {
           raw: (
-            <div className="grid justify-items-start gap-1">
-              <span className="flex flex-wrap gap-1">
-                <Chip kind={kind}>{label}</Chip>
-                {i.sent ? null : <Chip kind="r">Not sent</Chip>}
-              </span>
+            <div className="flex flex-wrap items-center gap-1">
+              <Chip kind={kind}>{label}</Chip>
+              {i.sent ? null : <Chip kind="r">Not sent</Chip>}
               <InvoiceDue due={due} owing={bal > 0} />
             </div>
           ),

@@ -39,7 +39,7 @@ export function RangeBar({
         label="Date range"
         summary={
           <>
-            Showing <b>{fmtDate(r.from)}</b> to <b>{fmtDate(r.to)}</b> — {note ?? 'every figure below follows this range'}. History goes back {QC_DAYS} days.
+            <b>{fmtDate(r.from)}</b> to <b>{fmtDate(r.to)}</b>{note ? ` · ${note}` : ''} · history goes back {QC_DAYS} days
           </>
         }
         facets={<>

@@ -1,6 +1,5 @@
 import { RangeBar } from '@/shared/ui/RangeBar'
 import { FilterBar } from '@/shared/ui/FilterBar'
-import { Banner } from '@/shared/ui/Banner'
 import type { RangeState } from '@/shared/lib/range'
 import { useOrders } from '@/domain/orders/orders'
 import { receivedDays } from '@/domain/orders/received'
@@ -30,10 +29,7 @@ export function ReportPeriod({
   if (tab === 'Received' || tab === 'Assigned') return <DayPicker value={day} days={receivedDays(orders)} onChange={onDay} />
   if (tab === 'Turnaround' || tab === 'Quality')
     return (
-      <>
-        <RangeBar id="r" value={range} onChange={onRange} />
-        <Banner title="Sample history, not the order register: days here will not match Received or the Dashboard." />
-      </>
+      <RangeBar id="r" value={range} onChange={onRange} note="sample history, not the order register" />
     )
   return <FilterBar label="Period" summary={FIXED[tab]} />
 }

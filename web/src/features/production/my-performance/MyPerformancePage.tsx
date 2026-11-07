@@ -151,7 +151,7 @@ function MyPerformance() {
         }
       />
 
-      <RangeBar id="mf" value={rangeState} onChange={setRangeState} zone={TZ2} note="these figures follow it" />
+      <RangeBar id="mf" value={rangeState} onChange={setRangeState} zone={TZ2} />
 
       <Kpis>
         <Kpi

@@ -58,15 +58,6 @@ export function wishFor(c: Celebration): string {
   return c.years === 1 ? 'One year today' : `${c.years} years today`
 }
 
-export function wishNote(c: Celebration, firstName: string): string {
-  if (c.kind === 'birthday') {
-    return `Many happy returns, ${firstName}. From everyone at the company.`
-  }
-  return c.years === 1
-    ? `${firstName}, you completed your first year today. Thank you for the year — here is to the next one.`
-    : `${firstName} completed ${c.years} years today. Thank you for every one of them.`
-}
-
 export function aboutOther(c: Celebration): string {
   const first = c.person.n.split(' ')[0]
   if (c.kind === 'birthday') return `It is ${first}’s birthday`
