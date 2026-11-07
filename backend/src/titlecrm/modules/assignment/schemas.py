@@ -96,6 +96,20 @@ class RuleUpdate(BaseModel):
     ] = []
 
 
+class RuleDraft(BaseModel):
+    rule: RuleCreate | None = None
+    rule_id: UUID | None = None
+    change: RuleUpdate | None = None
+
+    @model_validator(mode="after")
+    def one_draft(self) -> Self:
+        if (self.rule is None) == (self.rule_id is None) or (self.rule_id is None) != (
+            self.change is None
+        ):
+            raise ValueError("send a new rule, or a rule_id with its change")
+        return self
+
+
 class RuleOrder(BaseModel):
     ids: Annotated[list[UUID], Field(max_length=500)]
 

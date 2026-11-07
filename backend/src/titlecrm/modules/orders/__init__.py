@@ -7,6 +7,7 @@ from titlecrm.modules.orders.queries import hold_delivered as hold_delivered
 from titlecrm.modules.orders.queries import late_orders as late_orders
 from titlecrm.modules.orders.queries import past_due_count as past_due_count
 from titlecrm.modules.orders.queries import visible_order_ids as visible_order_ids
+from titlecrm.modules.orders.queries import waiting_count as waiting_count
 from titlecrm.modules.orders.rules import CANCELED as CANCELED
 from titlecrm.modules.orders.rules import SENT as SENT
 from titlecrm.modules.orders.rules import SOON_HOURS as SOON_HOURS

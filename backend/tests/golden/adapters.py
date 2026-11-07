@@ -340,6 +340,17 @@ def rating(_: Json, case: Json) -> Json:
     }
 
 
+def order_state(fixture: Json, case: Json) -> Json:
+    status = {"open": "search", "done": orders.SENT, "canceled": orders.CANCELED}
+    found = case["input"]
+    return orders.standing(
+        status[found["status"]],
+        None,
+        datetime.fromisoformat(found["due"]),
+        datetime.fromisoformat(fixture["now"]),
+    ).value
+
+
 def summary(_: Json, case: Json) -> Json:
     rows = [orders.Scores(*row) for row in case["input"]["rows"]]
     result = orders.summarize(
@@ -587,6 +598,7 @@ ADAPTERS: dict[str, Adapter] = {
     "attendance/distance": distance,
     "quality/rating": rating,
     "quality/summary": summary,
+    "orders/state": order_state,
     "leads/staleness": staleness,
     "invoices/status": invoice_status,
     "invoices/totals": invoice_totals,

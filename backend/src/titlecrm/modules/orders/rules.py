@@ -80,6 +80,11 @@ class Status:
     pauses_clock: bool
     needs_reason: bool
     is_locked: bool
+    name: str = ""
+
+    @property
+    def label(self) -> str:
+        return self.name or self.code
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +122,7 @@ class OrderState:
     paused_at: datetime | None
     due_at: datetime
     lock_version: int
+    number: str = "This order"
 
 
 @dataclass(frozen=True, slots=True)
@@ -346,6 +352,15 @@ def own_move(
     holder: UUID | None,
     actor: UUID | None,
 ) -> Refusal | None:
+    current = _find(statuses, state.status)
+    if current is not None and current.kind == EXCEPTION and actor is not None and holder == actor:
+        resume = _find(statuses, state.resume_status or "")
+        waiting = resume.label if resume is not None else "your stage"
+        return _conflict(
+            "orders.waiting_on_status",
+            f"{state.number} is on {current.label}, so {waiting} waits until a lead or an admin"
+            f" takes it off {current.label}.",
+        )
     onward = allowed_targets(state, statuses)[:1]
     if (
         actor is not None
@@ -359,6 +374,12 @@ def own_move(
         "You can move an order one step on from a stage you hold; anything else is for a lead"
         " or an admin.",
     )
+
+
+def goes_back(statuses: tuple[Status, ...], status: str, to: str | None) -> bool:
+    left = _stage_index(stage_owning(statuses, status))
+    entered = _stage_index(stage_owning(statuses, to)) if to else None
+    return left is not None and entered is not None and entered < left
 
 
 def _effects(

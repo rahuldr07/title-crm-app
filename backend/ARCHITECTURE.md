@@ -809,11 +809,45 @@ request never waits behind the nightly re-placement for longer than that.
   the codes in `confirm`; the resend carries the codes and a reason, stored on the stage and in the event.
   The stage's `overridden` keys a custom rule as `assignment.rule_blocked:<rule name>`, so the replace job
   still re-places a stage that breaks a custom rule added later; an older bare code covers every custom rule.
+- The verb carries the state the lead saw: `assign` expects the stage unplaced and answers 409
+  `assignment.already_placed` when someone placed it first (two leads working one exceptions list),
+  `reassign` and `unassign` expect it placed (409 `assignment.not_placed`). A Sent or Canceled order
+  refuses every placement change, unassign included, with 409 `orders.locked`.
 - Load is one definition: stages placed on a person for a staff-zone day on orders that are not
   cancelled, finished or not. The pick is the lowest load over target as an exact fraction, then roster
   order (`staff_members.created_at, id`), so it is deterministic. A target of 0 never takes work.
 - `visible_orders` shows holders of `orders.view.all` every order and everyone else only the orders where
   they hold or finished a stage.
+- One "waiting on a person" rule: every unfinished stage with no assignee on an order that is not Sent or
+  Canceled is waiting, held orders included. The exceptions list shows each under the engine's cause,
+  or under `unplaced` (naming the engine's pick) when someone could take it now, after an unassign, a
+  reopen or an arrival when nobody was free. Groups and their rows run earliest due first, then by
+  checkpoint, so a past-due order leads. `orders.waiting_count` is the same filter as one SQL count on
+  the partial index `ix_order_stages_waiting`, for the Assignment badge and the dashboard's unassigned
+  figure. A cancelled order leaves the list, the queues and the load at once.
+- Assign all (decision U1) plans an order's remaining stages with `place_order` over
+  `assignment.by_hand(world)`: automatic placement and the target filter are lifted, every other filter
+  stays, and each pick becomes a holder before the next, so department and self-review hold across the
+  plan. A pick goes past target when the person's load before it, counting earlier picks of the same
+  plan, has reached their target; the command then answers 409 `assignment.soft_block` with
+  `confirm: ["assignment.over_target"]` naming each person, load and target, and needs a reason, stored
+  as the override only on those stages. Placements are `manual`, each with a `placed` event whose
+  `source` is `assign_all`. The preview runs the same `placement.rest_of` without the lock.
+- A reopen, or a move back to an earlier stage, takes the assignment lock and carries each reopened
+  stage's `planned_on` forward to the plan day (`placement.carry`, the nightly carry), so its holder
+  sees it in today's queue rather than after the next night.
+- The replace job and the rule dry run (`POST /api/assignment/rules/preview`) share one planner,
+  `placement.plan_replace`, over in-memory stage facts. The dry run builds the world with the draft rule
+  in place (`assignment.draft_world`) and reports, strict and without writing, what a rerun would
+  place, move, keep or clear. It checks the draft's client, product, county and people as saving the
+  rule does (`assignment.loading.check_references`, `check_people`), so it refuses what the save
+  refuses. The route sits on `orders`' assignment router because `assignment` never reads `orders`.
+- A person off work on a day is away for one reason, in this order: a staff holiday, approved
+  whole-day leave (`leave.on_leave`), or off the roster. Capacity shows it; the planner only needs
+  "not available". `assignment.departments_without_cover` lists the pipeline departments with nobody
+  available today, for the "nobody available" alert.
+- While an order sits in an exception status, the holder of the stage it will resume to is refused
+  with 409 `orders.waiting_on_status`, which names the status and says a lead or an admin clears it.
 
 ## 7. Jobs
 

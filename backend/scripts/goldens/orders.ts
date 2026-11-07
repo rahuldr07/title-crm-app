@@ -7,11 +7,13 @@ import type { Lead } from '@/data/types'
 import { INVOICES } from '@/data/business'
 import { CLIENTS } from '@/data/catalog'
 import { balance, monthBounds, outstandingOf, statusOf, sumBy } from '@/domain/invoices/invoices'
-import { emit, money, NOW, type Case } from './lib'
+import { orderState } from '@/domain/orders/orderState'
+import { diverge, emit, money, NOW, type Case } from './lib'
 
 const fields = QC_CRITERIA.map(([, f]) => f)
 
 export function exportOrders(): void {
+  exportOrderState()
   const rate: Case[] = []
   const values = [0, 1, 2, 3, 4, 5, 6]
   for (const acc of values)
@@ -129,4 +131,20 @@ export function exportOrders(): void {
     months.push({ id: m, input: { month: m }, output: monthBounds(m) })
   emit('invoices/month_bounds', { cases: months })
   void dayGap
+}
+
+const HOUR = 3600000
+const CANCELED = 'A cancelled order is not done and counts as late in the prototype; cancellation is terminal (section 13)'
+
+export function exportOrderState(): void {
+  const cases: Case[] = []
+  for (const hours of [-48, -1, -0.001, 0, 0.5, 3.99, 4, 4.01, 24]) {
+    const due = new Date(NOW.getTime() + hours * HOUR)
+    for (const status of ['open', 'done', 'canceled'] as const) {
+      const found = orderState({ due, done: status === 'done' })
+      const c: Case = { id: `${status}/${hours}`, input: { status, due: due.toISOString() }, output: found }
+      cases.push(status === 'canceled' ? diverge(c, 'canceled', CANCELED) : c)
+    }
+  }
+  emit('orders/state', { fixture: { now: NOW.toISOString() }, cases })
 }

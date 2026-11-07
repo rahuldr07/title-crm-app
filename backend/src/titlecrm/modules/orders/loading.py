@@ -70,7 +70,9 @@ async def record_event(
 async def load_statuses(ctx: RequestContext) -> tuple[rules.Status, ...]:
     held: list[WorkflowStatus] = await workflow_statuses(ctx)
     return tuple(
-        rules.Status(s.code, s.kind, s.position, s.pauses_clock, s.needs_reason, s.is_locked)
+        rules.Status(
+            s.code, s.kind, s.position, s.pauses_clock, s.needs_reason, s.is_locked, s.name
+        )
         for s in held
     )
 
@@ -82,6 +84,7 @@ def state_of(order: Order) -> rules.OrderState:
         order.paused_at,
         order.due_at,
         order.lock_version,
+        order.number,
     )
 
 

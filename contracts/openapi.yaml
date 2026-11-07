@@ -12721,6 +12721,174 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/orders/{order_id}/stages/assign-all/preview:
+    post:
+      tags:
+      - orders
+      summary: Preview Assign All Stages
+      operationId: orders_preview_assign_all_stages
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignAllPreview'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/orders/{order_id}/stages/assign-all:
+    post:
+      tags:
+      - orders
+      summary: Assign All Stages
+      operationId: orders_assign_all_stages
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignAll'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignAllOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/orders/{order_id}/stages/{stage}/unassign:
     post:
       tags:
@@ -13001,6 +13169,85 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MyWorkOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/assignment/rules/preview:
+    post:
+      tags:
+      - assignment
+      summary: Preview Rule
+      operationId: assignment_preview_rule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleDraft'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulePreview'
         '400':
           description: Bad Request
           content:
@@ -34031,6 +34278,154 @@ components:
       - label
       - sensitive
       title: AreaOut
+    AssignAll:
+      properties:
+        confirm:
+          items:
+            type: string
+            maxLength: 60
+            pattern: ^[^\x00]*$
+          type: array
+          maxItems: 10
+          title: Confirm
+          default: []
+        override_reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Override Reason
+      type: object
+      title: AssignAll
+    AssignAllLeft:
+      properties:
+        stage:
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__Stage'
+        cause:
+          type: string
+          title: Cause
+        detail:
+          type: string
+          title: Detail
+        trace:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Trace
+      type: object
+      required:
+      - stage
+      - cause
+      - detail
+      - trace
+      title: AssignAllLeft
+    AssignAllOut:
+      properties:
+        day:
+          type: string
+          format: date
+          title: Day
+        picks:
+          items:
+            $ref: '#/components/schemas/AssignAllPick'
+          type: array
+          title: Picks
+        left:
+          items:
+            $ref: '#/components/schemas/AssignAllLeft'
+          type: array
+          title: Left
+        over_target:
+          type: boolean
+          title: Over Target
+        order:
+          $ref: '#/components/schemas/OrderOut'
+      type: object
+      required:
+      - day
+      - picks
+      - left
+      - over_target
+      - order
+      title: AssignAllOut
+    AssignAllPick:
+      properties:
+        stage:
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__Stage'
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        name:
+          type: string
+          title: Name
+        day:
+          type: string
+          format: date
+          title: Day
+        load:
+          type: integer
+          title: Load
+        target:
+          type: integer
+          title: Target
+        over_target:
+          type: boolean
+          title: Over Target
+        reason:
+          type: string
+          title: Reason
+        trace:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Trace
+      type: object
+      required:
+      - stage
+      - staff_member_id
+      - account_id
+      - name
+      - day
+      - load
+      - target
+      - over_target
+      - reason
+      - trace
+      title: AssignAllPick
+    AssignAllPreview:
+      properties:
+        day:
+          type: string
+          format: date
+          title: Day
+        picks:
+          items:
+            $ref: '#/components/schemas/AssignAllPick'
+          type: array
+          title: Picks
+        left:
+          items:
+            $ref: '#/components/schemas/AssignAllLeft'
+          type: array
+          title: Left
+        over_target:
+          type: boolean
+          title: Over Target
+      type: object
+      required:
+      - day
+      - picks
+      - left
+      - over_target
+      title: AssignAllPreview
     AuditEntryOut:
       properties:
         id:
@@ -34145,6 +34540,13 @@ components:
       - uri
       - qr_svg
       title: AuthenticatorSetupOut
+    Away:
+      type: string
+      enum:
+      - holiday
+      - leave
+      - off_roster
+      title: Away
     BadgesOut:
       properties:
         past_due:
@@ -34731,6 +35133,10 @@ components:
         available:
           type: boolean
           title: Available
+        away:
+          anyOf:
+          - $ref: '#/components/schemas/Away'
+          - type: 'null'
       type: object
       required:
       - staff_member_id
@@ -34741,6 +35147,7 @@ components:
       - load
       - room
       - available
+      - away
       title: CapacityRow
     CatalogueOut:
       properties:
@@ -43531,6 +43938,71 @@ components:
       - name
       - kind
       title: RuleCreate
+    RuleDraft:
+      properties:
+        rule:
+          anyOf:
+          - $ref: '#/components/schemas/RuleCreate'
+          - type: 'null'
+        rule_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Rule Id
+        change:
+          anyOf:
+          - $ref: '#/components/schemas/RuleUpdate'
+          - type: 'null'
+      type: object
+      title: RuleDraft
+    RuleEffect:
+      properties:
+        order_id:
+          type: string
+          format: uuid
+          title: Order Id
+        number:
+          type: string
+          title: Number
+        stage:
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__Stage'
+        outcome:
+          type: string
+          title: Outcome
+        from_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: From Id
+        to_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: To Id
+        to_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: To Name
+        because:
+          items:
+            type: string
+          type: array
+          title: Because
+      type: object
+      required:
+      - order_id
+      - number
+      - stage
+      - outcome
+      - from_id
+      - to_id
+      - to_name
+      - because
+      title: RuleEffect
     RuleKind:
       type: string
       enum:
@@ -43551,6 +44023,34 @@ components:
       required:
       - ids
       title: RuleOrder
+    RulePreview:
+      properties:
+        day:
+          type: string
+          format: date
+          title: Day
+        would_place:
+          type: integer
+          title: Would Place
+        stale:
+          type: integer
+          title: Stale
+        would_wait:
+          type: integer
+          title: Would Wait
+        effects:
+          items:
+            $ref: '#/components/schemas/RuleEffect'
+          type: array
+          title: Effects
+      type: object
+      required:
+      - day
+      - would_place
+      - stale
+      - would_wait
+      - effects
+      title: RulePreview
     RuleUpdate:
       properties:
         name:

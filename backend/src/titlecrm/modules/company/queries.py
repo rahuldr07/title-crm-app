@@ -63,6 +63,7 @@ class WorkflowStatus:
     pauses_clock: bool
     needs_reason: bool
     is_locked: bool
+    name: str
 
 
 async def workflow_statuses(ctx: RequestContext) -> list[WorkflowStatus]:
@@ -75,6 +76,7 @@ async def workflow_statuses(ctx: RequestContext) -> list[WorkflowStatus]:
             row.pauses_clock,
             row.needs_reason,
             row.is_locked,
+            row.name,
         )
         for row in rows
     ]

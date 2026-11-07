@@ -1,19 +1,22 @@
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.modules.assignment import (
     GONE,
     Builtin,
     Pick,
+    Placed,
     Soft,
+    Unplaced,
     World,
     bump,
+    by_hand,
     diagnose,
     ensure_settings,
     find_stale,
@@ -118,6 +121,16 @@ def write(ctx: RequestContext, row: OrderStage, made: Placement) -> None:
         row.status = rules.StageStatus.ASSIGNED
 
 
+def carry(row: OrderStage, world: World, loads: Loads) -> bool:
+    who, was = row.assignee_id, row.planned_on
+    if who is None or was is None or was >= world.plan_day:
+        return False
+    bump(loads, who, was, -1)
+    bump(loads, who, world.plan_day)
+    row.planned_on = world.plan_day
+    return True
+
+
 def clear(row: OrderStage) -> None:
     row.assignee_id = None
     row.planned_on = None
@@ -151,29 +164,142 @@ async def auto_place(ctx: RequestContext, order: Order, world: World | None = No
     await ctx.db.flush()
 
 
-async def _open_placed(
-    ctx: RequestContext, member: UUID | None, first: date | None, last: date | None
-) -> list[tuple[Order, OrderStage]]:
-    query = (
-        select(Order, OrderStage)
-        .join(OrderStage, OrderStage.order_id == Order.id)
+CARRIED = "carried"
+REPLACED = "replaced"
+CLEARED = "cleared"
+KEPT = "kept"
+PLACED = "placed"
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    order_id: UUID
+    stage: str
+    kind: str
+    before: UUID | None
+    pick: Pick | Placed | None
+    day: date | None
+    codes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class OpenWork:
+    orders: dict[UUID, Order]
+    rows: dict[UUID, dict[rules.Stage, OrderStage]]
+    visits: list[tuple[UUID, str]]
+
+    @property
+    def days(self) -> set[date]:
+        return {
+            day
+            for order_id, stage in self.visits
+            if (day := self.rows[order_id][rules.Stage(stage)].planned_on) is not None
+        }
+
+    def facts(self) -> dict[UUID, Facts]:
+        return {i: facts_of(order, self.rows[i].values()) for i, order in self.orders.items()}
+
+
+async def open_work(
+    ctx: RequestContext,
+    account: UUID | None,
+    span: tuple[date | None, date | None],
+    *,
+    lock: bool,
+) -> OpenWork:
+    first, last = span
+    placed = (
+        select(OrderStage.order_id, OrderStage.stage)
+        .join(Order, Order.id == OrderStage.order_id)
         .where(
             OrderStage.assignee_id.is_not(None),
             OrderStage.status != rules.StageStatus.FINISHED,
             Order.status_code.not_in(CLOSED),
         )
-        .order_by(Order.received_at, Order.id)
     )
+    if account is not None:
+        placed = placed.where(OrderStage.assignee_id == account)
     if first is not None:
-        query = query.where(OrderStage.planned_on >= first)
+        placed = placed.where(OrderStage.planned_on >= first)
     if last is not None:
-        query = query.where(OrderStage.planned_on <= last)
-    rows = [(o, s) for o, s in (await ctx.db.execute(query)).tuples()]
-    return sorted(rows, key=lambda r: (r[0].received_at, r[0].id, STAGE_ORDER.index(r[1].stage)))
+        placed = placed.where(OrderStage.planned_on <= last)
+    chosen = set((await ctx.db.execute(placed)).tuples().all())
+    waiting = select(OrderStage.order_id).where(
+        OrderStage.assignee_id.is_(None), OrderStage.status != rules.StageStatus.FINISHED
+    )
+    orders = list(
+        await ctx.db.scalars(
+            select(Order)
+            .where(
+                Order.status_code.not_in(CLOSED),
+                or_(Order.id.in_({i for i, _ in chosen}), Order.id.in_(waiting)),
+            )
+            .order_by(Order.received_at, Order.id)
+        )
+    )
+    query = select(OrderStage).where(OrderStage.order_id.in_([o.id for o in orders]))
+    rows: dict[UUID, dict[rules.Stage, OrderStage]] = defaultdict(dict)
+    for row in await ctx.db.scalars(query.with_for_update() if lock else query):
+        rows[row.order_id][row.stage] = row
+    visits = [
+        (order.id, stage.value)
+        for order in orders
+        for stage in STAGE_ORDER
+        if (order.id, stage) in chosen
+    ]
+    return OpenWork({o.id: o for o in orders}, dict(rows), visits)
 
 
-async def _account_of(ctx: RequestContext, member: UUID | None) -> UUID | None:
-    return await account_of_member(ctx, member) if member is not None else None
+def _put(facts: Facts, new: StageFact) -> Facts:
+    return replace(facts, stages=tuple(new if s.stage == new.stage else s for s in facts.stages))
+
+
+def plan_replace(
+    world: World,
+    facts: dict[UUID, Facts],
+    visits: list[tuple[UUID, str]],
+    loads: Loads,
+    *,
+    strict: bool,
+) -> list[Step]:
+    day = world.plan_day
+    steps: list[Step] = []
+    for order_id, stage in visits:
+        known = facts[order_id]
+        held = known.of(stage)
+        old, was = held.assignee, held.planned_on
+        if old is None or was is None:
+            continue
+        stale = find_stale(world, known, stage, loads, strict=strict)
+        if not stale:
+            if was < day:
+                bump(loads, old, was, -1)
+                bump(loads, old, day)
+                facts[order_id] = _put(known, replace(held, planned_on=day))
+                steps.append(Step(order_id, stage, CARRIED, old, None, day))
+            continue
+        bump(loads, old, was, -1)
+        found = diagnose(world, without(known, {stage}), stage, loads, day)
+        codes = tuple(v.code for v in stale)
+        if isinstance(found, Pick):
+            bump(loads, found.person.account_id, day)
+            facts[order_id] = _put(
+                known,
+                replace(held, assignee=found.person.account_id, planned_on=day, overridden=()),
+            )
+            steps.append(Step(order_id, stage, REPLACED, old, found, day, codes))
+        elif any(code in URGENT for code in codes):
+            facts[order_id] = _put(
+                known, replace(held, assignee=None, planned_on=None, overridden=())
+            )
+            steps.append(Step(order_id, stage, CLEARED, old, None, None, codes))
+        else:
+            bump(loads, old, was)
+            steps.append(Step(order_id, stage, KEPT, old, None, was, codes))
+    for order_id, known in facts.items():
+        placed, _ = place_order(world, known, loads, day)
+        steps.extend(Step(order_id, one.stage, PLACED, None, one, one.day) for one in placed)
+    return steps
 
 
 async def replace_stale(
@@ -185,65 +311,39 @@ async def replace_stale(
     rules_changed: bool = False,
 ) -> Replaced:
     await ensure_settings(ctx)
-    account = await _account_of(ctx, member)
+    account = await account_of_member(ctx, member) if member is not None else None
     if member is not None and account is None:
         return Replaced()
-    pairs = await _open_placed(ctx, member, first, last)
-    if account is not None:
-        pairs = [(o, s) for o, s in pairs if s.assignee_id == account]
-    world = await load_world(ctx, {s.planned_on for _, s in pairs if s.planned_on})
-    days = {world.plan_day, *(s.planned_on for _, s in pairs if s.planned_on)}
-    loads = await load_counts(ctx, days)
-    strict = rules_changed and world.rerun
+    work = await open_work(ctx, account, (first, last), lock=True)
+    world = await load_world(ctx, work.days)
+    loads = await load_counts(ctx, {world.plan_day, *work.days})
+    steps = plan_replace(
+        world, work.facts(), work.visits, loads, strict=rules_changed and world.rerun
+    )
     tally: defaultdict[str, int] = defaultdict(int)
-    by_order: dict[UUID, tuple[Order, dict[rules.Stage, OrderStage]]] = {}
-    for order, row in pairs:
-        if order.id not in by_order:
-            by_order[order.id] = (order, await stages_of(ctx, order.id))
-        held = by_order[order.id][1]
-        facts = facts_of(order, held.values())
-        stage = row.stage.value
-        stale = find_stale(world, facts, stage, loads, strict=strict)
-        old, was = row.assignee_id, row.planned_on
-        if old is None or was is None:
-            continue
-        if not stale:
-            target = max(was, world.plan_day)
-            if target != was:
-                bump(loads, old, was, -1)
-                bump(loads, old, target)
-                row.planned_on = target
-                tally["carried"] += 1
-            continue
-        bump(loads, old, was, -1)
-        found = diagnose(world, without(facts, {stage}), stage, loads, world.plan_day)
-        codes = [v.code for v in stale]
-        if isinstance(found, Pick):
-            who = found.person
-            bump(loads, who.account_id, world.plan_day)
+    for step in steps:
+        tally[step.kind] += 1
+        row = work.rows[step.order_id][rules.Stage(step.stage)]
+        order = work.orders[step.order_id]
+        if step.kind == CARRIED:
+            row.planned_on = step.day
+        elif step.pick is not None and step.day is not None:
+            who = step.pick.person
+            source = "replaced" if step.kind == REPLACED else "auto"
             write(
                 ctx,
                 row,
                 Placement(
-                    who.account_id,
-                    world.plan_day,
-                    "replaced",
-                    trace_json(found.trace),
-                    found.reason,
+                    who.account_id, step.day, source, trace_json(step.pick.trace), step.pick.reason
                 ),
             )
-            tally["replaced"] += 1
-            await _announce(ctx, order, stage, (old, who.account_id), codes)
-        elif any(code in URGENT or code == GONE for code in codes):
+        elif step.kind == CLEARED:
             clear(row)
-            tally["cleared"] += 1
-            await _announce(ctx, order, stage, (old, None), codes)
-        else:
-            bump(loads, old, was)
-            tally["kept"] += 1
+        if step.kind in (REPLACED, CLEARED) and step.before is not None:
+            after = step.pick.person.account_id if step.pick is not None else None
+            await _announce(ctx, order, step.stage, (step.before, after), list(step.codes))
     await ctx.db.flush()
-    again = await retry_unplaced(ctx, world, loads)
-    return Replaced(again, tally["replaced"], tally["cleared"], tally["kept"], tally["carried"])
+    return Replaced(tally[PLACED], tally[REPLACED], tally[CLEARED], tally[KEPT], tally[CARRIED])
 
 
 async def _announce(
@@ -264,40 +364,6 @@ async def _announce(
     )
 
 
-async def retry_unplaced(ctx: RequestContext, world: World, loads: Loads) -> int:
-    day = world.plan_day
-    open_orders = list(
-        await ctx.db.scalars(
-            select(Order)
-            .where(
-                Order.status_code.not_in(CLOSED),
-                Order.id.in_(
-                    select(OrderStage.order_id).where(
-                        OrderStage.assignee_id.is_(None),
-                        OrderStage.status != rules.StageStatus.FINISHED,
-                    )
-                ),
-            )
-            .order_by(Order.received_at, Order.id)
-        )
-    )
-    count = 0
-    for order in open_orders:
-        held = await stages_of(ctx, order.id)
-        placed, _ = place_order(world, facts_of(order, held.values()), loads, day)
-        for one in placed:
-            write(
-                ctx,
-                held[rules.Stage(one.stage)],
-                Placement(
-                    one.person.account_id, one.day, "auto", trace_json(one.trace), one.reason
-                ),
-            )
-            count += 1
-    await ctx.db.flush()
-    return count
-
-
 async def has_unplaced(ctx: RequestContext, order_id: UUID) -> bool:
     found = await ctx.db.scalar(
         select(OrderStage.id)
@@ -316,3 +382,36 @@ def own_load(loads: Loads, row: OrderStage, day: date) -> Loads:
         loads = dict(loads)
         bump(loads, row.assignee_id, day, -1)
     return loads
+
+
+@dataclass(frozen=True, slots=True)
+class RestPick:
+    placed: Placed
+    load: int
+    over: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Rest:
+    day: date
+    picks: list[RestPick]
+    left: list[Unplaced]
+
+
+def plan_rest(world: World, facts: Facts, loads: Loads, day: date) -> Rest:
+    start = dict(loads)
+    placed, left = place_order(by_hand(world), facts, loads, day)
+    extra: defaultdict[UUID, int] = defaultdict(int)
+    picks: list[RestPick] = []
+    for one in placed:
+        who = one.person
+        load = start.get((who.account_id, day), 0) + extra[who.account_id]
+        extra[who.account_id] += 1
+        picks.append(RestPick(one, load, world.enforce.target and load >= who.target))
+    return Rest(day, picks, left)
+
+
+async def rest_of(ctx: RequestContext, order: Order, stages: Iterable[OrderStage]) -> Rest:
+    world = await load_world(ctx)
+    loads = await load_counts(ctx, {world.plan_day})
+    return plan_rest(world, facts_of(order, stages), loads, world.plan_day)

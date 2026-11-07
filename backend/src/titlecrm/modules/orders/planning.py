@@ -2,9 +2,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
+from sqlalchemy import select
+
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import zone
-from titlecrm.core.errors import refused
+from titlecrm.core.errors import Conflict, NotFound, refused
 from titlecrm.core.refusal import Refusal
 from titlecrm.modules.assignment import (
     OrderFacts,
@@ -19,9 +21,13 @@ from titlecrm.modules.clients import Quote, quote
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.counties import FAILING, Coverage, coverage_of
 from titlecrm.modules.orders import rules
-from titlecrm.modules.orders.loading import load_statuses
-from titlecrm.modules.orders.placement import load_counts
+from titlecrm.modules.orders.loading import load_statuses, visible_orders
+from titlecrm.modules.orders.models import Order, OrderStage
+from titlecrm.modules.orders.placement import CLOSED, Rest, load_counts, rest_of
 from titlecrm.modules.orders.schemas import (
+    AssignAllLeft,
+    AssignAllPick,
+    AssignAllPreview,
     OrderCreate,
     OrderPreview,
     PreviewAssignee,
@@ -212,3 +218,49 @@ def _assignee(
 async def preview_order(ctx: RequestContext, body: OrderCreate) -> OrderPreview:
     ctx.require("orders.create")
     return preview_of(ctx, body, await plan_order(ctx, body), await staff_zone(ctx))
+
+
+def open_for_placing(order: Order | None) -> Order:
+    if order is None:
+        raise NotFound("orders.not_found", "There is no such order.")
+    if order.status_code in CLOSED:
+        raise Conflict("orders.locked", "A closed order cannot be placed.")
+    return order
+
+
+def rest_out(rest: Rest) -> AssignAllPreview:
+    return AssignAllPreview(
+        day=rest.day,
+        picks=[
+            AssignAllPick(
+                stage=rules.Stage(one.placed.stage),
+                staff_member_id=one.placed.person.member_id,
+                account_id=one.placed.person.account_id,
+                name=one.placed.person.name,
+                day=one.placed.day,
+                load=one.load,
+                target=one.placed.person.target,
+                over_target=one.over,
+                reason=one.placed.reason,
+                trace=trace_json(one.placed.trace),
+            )
+            for one in rest.picks
+        ],
+        left=[
+            AssignAllLeft(
+                stage=rules.Stage(one.stage),
+                cause=one.cause.value,
+                detail=one.detail,
+                trace=trace_json(one.trace),
+            )
+            for one in rest.left
+        ],
+        over_target=any(one.over for one in rest.picks),
+    )
+
+
+async def preview_assign_all(ctx: RequestContext, order_id: UUID) -> AssignAllPreview:
+    ctx.require("assign.manage")
+    order = open_for_placing(await ctx.db.scalar(visible_orders(ctx).where(Order.id == order_id)))
+    stages = await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order.id))
+    return rest_out(await rest_of(ctx, order, stages))

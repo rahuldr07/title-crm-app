@@ -44,6 +44,7 @@ files are committed under `tests/golden/<module>/<function>.json`, and
 | `restCheck` | port with explicit inputs | none yet (BE-25 deferred the break rule) | `attendance/rest_check` (pending) |
 | `ratingComplete`, `ratingAverage`, defect line | port with explicit inputs | `orders.rules.check_scores`, `overall`, `is_defect` | `quality/rating` |
 | `qcAverage`, `ratedPeople` totals | port | `orders.rules.summarize` | `quality/summary` |
+| `orderState` | port with explicit inputs | `orders.rules.standing` | `orders/state` |
 | `staleness`, `needsFollowUp` | port | `leads.rules.staleness`, `needs_follow_up` | `leads/staleness` |
 | `statusOf`, `balance` | port with explicit inputs | `invoices.rules.standing`, `outstanding` | `invoices/status` |
 | `sumBy`, `outstandingOf` | port with explicit inputs | `invoices.rules.total_of`, `outstanding` | `invoices/totals` |
@@ -76,6 +77,7 @@ Every case that differs carries its section 13 defect in its `why`. The classes 
 | overtime at 1x | `payroll/payslip` |
 | gratuity years | `payroll/settlement` |
 | self-review in one direction only | `assignment/self_review` |
+| a cancelled order is not done and counts as late | `orders/state` |
 
 ## Not checked by golden files
 
@@ -113,7 +115,7 @@ Every case that differs carries its section 13 defect in its `why`. The classes 
 | `invoicesNow`, `unbilledOrders`, `usePayments`, `paidSince`, `recordPayment`, `resetPayments` | redesign | invoice and payment tables (BE-33) |
 | `currentLeads`, `useLeads`, `leadById`, `addLead`, `updateLead`, `resetLeads`, `lastTouch`, `leadAge`, `isStale`, `followUpCount` | redesign | leads table (BE-31); staleness itself is in `leads/staleness` |
 | `logged`, `useOrderState`, `workingOn`, `orderStates`, `change`, `docsOf`, `orderById`, `arrivalOrder`, `nextOrderId`, `asArrival`, `addOrder`, `cameThroughIntake`, `allOrders`, `mayOpenOrder`, `ordersFor`, `orderLabel`, `assigneeOn`, `openExceptions`, `useOrders`, `orderAsEdited`, `partiesOf`, `ratingsOf`, `resetOrders` | redesign | order pipeline (BE-15); ids come from counters, not highest plus one |
-| `SOON_HOURS`, `dueMeta`, `deliveryOf`, `orderState`, `orderChipKind`, `pastDue`, `pastDueCount`, `usePastDueCount`, `atRiskCount`, `openCount`, `stageCounts` | port with explicit inputs | `orders.rules.standing`; a cancelled order is not done (section 13) |
+| `SOON_HOURS`, `dueMeta`, `deliveryOf`, `orderChipKind`, `pastDue`, `pastDueCount`, `usePastDueCount`, `atRiskCount`, `openCount`, `stageCounts` | port with explicit inputs | `orders.rules.standing` and the dashboard counts; `orderState` itself is in `orders/state` |
 | `onTime30`, `whereTheTimeWent`, `CAPACITY_AMBER`, `CAPACITY_RED`, `capacityTone` | port with explicit inputs | `reports` module (BE-34) |
 | `stageWorkRefusal`, `headerRefusal`, `FINDINGS_WORK`, `DOC_WORK`, `addDoc`, `setDoc`, `setOrderField`, `targetBreach`, `setAssignee`, `setAssignments`, `addCost`, `NOTE_WORK`, `addNote`, `finishStage` | redesign | order writes with capabilities (BE-15) |
 | `rateRefusal`, `ratedForSending`, `unratedStages`, `sendingRefusal`, `markRated`, `sessionQcEntries` | port with explicit inputs | `orders.rules.rate`, `unrated`, `rating_required` |

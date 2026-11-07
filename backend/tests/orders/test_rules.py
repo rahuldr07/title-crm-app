@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid7
@@ -481,3 +482,32 @@ def test_a_holder_moves_only_one_step_on_from_the_stage_they_hold() -> None:
     assert rules.own_move(at_wip, known, "search_qc", None, me) is not None
     on_hold = rules.OrderState("hold", "wip", NOW, NOW, 1)
     assert rules.own_move(on_hold, known, "wip", me, me) is not None
+
+
+def test_a_holder_waiting_on_an_exception_is_told_which_status_holds_it_and_who_clears_it() -> None:
+    me, other = uuid7(), uuid7()
+    named = tuple(replace(s, name=s.code.replace("_", " ").title()) for s in statuses())
+    on_hold = rules.OrderState("hold", "typing", NOW, NOW, 1, "ORD-00012")
+    refused = rules.own_move(on_hold, named, "typing", me, me)
+    assert refused == Refusal(
+        RefusalKind.CONFLICT,
+        "orders.waiting_on_status",
+        "ORD-00012 is on Hold, so Typing waits until a lead or an admin takes it off Hold.",
+    )
+    unnamed = rules.own_move(on_hold, statuses(), "typing", me, me)
+    assert unnamed is not None
+    assert unnamed.detail.startswith("ORD-00012 is on hold, so typing waits")
+    stranger = rules.own_move(on_hold, named, "typing", other, me)
+    assert stranger is not None
+    assert (stranger.kind, stranger.code) == (RefusalKind.FORBIDDEN, "orders.not_your_stage")
+
+
+def test_only_a_move_into_an_earlier_stage_goes_back() -> None:
+    known = statuses()
+    assert rules.goes_back(known, "typing", "search_qc")
+    assert rules.goes_back(known, "upload", "search")
+    assert not rules.goes_back(known, "wip", "search")
+    assert not rules.goes_back(known, "search_qc", "typing")
+    assert not rules.goes_back(known, "hold", "search")
+    assert not rules.goes_back(known, "typing", "hold")
+    assert not rules.goes_back(known, "typing", None)

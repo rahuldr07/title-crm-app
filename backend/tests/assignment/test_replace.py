@@ -10,6 +10,7 @@ from sqlalchemy import Engine, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.assignment.conftest import BOSS, NIGHTLY, Crew, Hiring, acts, by_stage, seed, staffer
+from tests.assignment.test_placement import mine, staff_today
 from tests.attendance.conftest import holiday
 from tests.conftest import run_jobs
 from tests.orders.test_orders import ORDERS, create
@@ -20,6 +21,7 @@ from titlecrm.core.schedules import dispatch_due
 
 Served = tuple[FastAPI, TestClient]
 ASSIGN = "/api/orders/{id}/stages/{stage}/assign"
+REASSIGN = "/api/orders/{id}/stages/{stage}/reassign"
 PEOPLE_RIGHTS = (*BOSS, "people.manage", "people.view")
 
 
@@ -142,7 +144,7 @@ async def test_a_hand_override_survives_the_job_until_the_override_stops_holding
     third = create(http, ids)
     target = next(o for o in (first, second, third) if holder(http, o, "rts") != str(small.account))
     forced = http.post(
-        ASSIGN.format(id=target["id"], stage="rts"),
+        REASSIGN.format(id=target["id"], stage="rts"),
         json={
             "staff_member_id": str(small.member),
             "confirm": ["assignment.over_target"],
@@ -152,7 +154,7 @@ async def test_a_hand_override_survives_the_job_until_the_override_stops_holding
     if forced.status_code == 409:
         assert forced.json()["confirm"] == ["assignment.over_target"]
         forced = http.post(
-            ASSIGN.format(id=target["id"], stage="rts"),
+            REASSIGN.format(id=target["id"], stage="rts"),
             json={
                 "staff_member_id": str(small.member),
                 "confirm": ["assignment.over_target"],
@@ -262,3 +264,41 @@ def body(ids: dict[str, str]) -> dict[str, Any]:
         "property_city": "Albany",
         "property_state": "NY",
     }
+
+
+async def test_approved_leave_for_today_hands_the_persons_queue_to_others(
+    served: Served, tenant: UUID, crew: Crew, company_engine: AsyncEngine, jobs: None
+) -> None:
+    http = acts(served, tenant)
+    ids = seed(http)
+    made = [create(http, ids) for _ in range(3)]
+    sam = crew["sam"]
+    assert mine(served, tenant, sam)
+    boss = acts(served, tenant, *crew.admin.capabilities, who=crew.admin.account)
+    kinds = boss.post("/api/leave/types/install-defaults")
+    assert kinds.status_code == 201, kinds.text
+    paid = next(t["id"] for t in kinds.json() if t["code"] == "paid")
+    today = staff_today().isoformat()
+    asking = acts(served, tenant, *sam.capabilities, who=sam.account)
+    asked = asking.post(
+        "/api/leave/requests/add",
+        json={"leave_type_id": paid, "starts_on": today, "ends_on": today, "reason": "Wedding"},
+    )
+    assert asked.status_code == 201, asked.text
+    boss = acts(served, tenant, *crew.admin.capabilities, who=crew.admin.account)
+    decided = boss.post(
+        f"/api/leave/requests/{asked.json()['id']}/decide", json={"decision": "approved"}
+    )
+    assert decided.status_code == 204, decided.text
+    await run_jobs(company_engine)
+    assert mine(served, tenant, sam) == []
+    http = acts(served, tenant)
+    for order in made:
+        for stage in ("search", "typing"):
+            assert holder(http, order, stage) not in (None, str(sam.account))
+    rows = {r["name"]: r for r in http.get("/api/assignment/capacity").json()["people"]}
+    assert (rows["Sam"]["available"], rows["Sam"]["away"], rows["Sam"]["load"]) == (
+        False,
+        "leave",
+        0,
+    )
