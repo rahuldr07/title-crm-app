@@ -34,12 +34,9 @@ export function PettyCounts({
                     title={`${fmtDate(x.d)} — counted ${inr(x.counted)}`}
                     detail={
                       <>
-                        Ledger said {inr(should)} · counted by {x.by}
-                        <br />
-                        {drift === 0 ? (
-                          x.note
-                        ) : (
-                          <span className="text-destructive-strong">
+                        Ledger {inr(should)} · {x.by}
+                        {drift === 0 ? (x.note && x.note !== 'Matched.' ? ` · ${x.note}` : '') : (
+                          <span className="block text-destructive-strong">
                             {drift > 0 ? 'Over' : 'Short'} by {inr(Math.abs(drift))} — {x.note}
                           </span>
                         )}

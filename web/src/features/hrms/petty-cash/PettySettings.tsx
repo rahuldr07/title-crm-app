@@ -26,7 +26,7 @@ export function PettySettings({ cfg }: { cfg: PettyConfig }) {
     <Card padded>
       <Label>How this box is run</Label>
       <Fields>
-        <Field label="Float" hint="Topped up to this.">
+        <Field label="Float">
           <Input field mono id="pc-float" inputMode="numeric" prefix="₹" value={grouped(d.value.float)} onChange={(e) => d.set('float', digits(e.target.value))} />
         </Field>
         <Field label="Cash ceiling" hint="Above this, pay by bank transfer.">

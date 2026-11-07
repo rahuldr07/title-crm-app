@@ -18,7 +18,6 @@ import { ClaimsQueue } from '@/features/hrms/payroll/ClaimsQueue'
 export function RunTab({
   month,
   run,
-  stateLabel,
   stateNote,
   action,
   advance,
@@ -35,7 +34,6 @@ export function RunTab({
 }: {
   month: string
   run: RunRecord
-  stateLabel: string
   stateNote: string
   action: ReturnType<typeof nextRunAction>
   advance: () => void
@@ -56,14 +54,11 @@ export function RunTab({
     <>
       <Banner
         tone={run.state === 'paid' ? 'success' : run.state === 'approved' ? 'info' : 'warning'}
-        title={`${month} · ${stateLabel}`}
         action={action ? <Btn onClick={advance}>{action[0]}</Btn> : undefined}
       >
         {stateNote}
         {run.by && (run.state === 'approved' || run.state === 'paid') ? ` Approved by ${run.by}.` : ''}
-        <span className="block text-13">
-          {now ? `Step ${step + 1} of ${steps.length}, ${now.label}: ${now.meta}.` : `All ${steps.length} steps done.`}
-        </span>
+        {now ? ` Step ${step + 1} of ${steps.length}: ${now.label}.` : ` All ${steps.length} steps done.`}
       </Banner>
 
       <Kpis style={{ marginTop: 16 }}>
@@ -113,7 +108,7 @@ export function RunTab({
                   people={people}
                   one={(p) => `${p.n} · ${problem.toLowerCase()}`}
                   many={(n) => `${n} people · ${problem.toLowerCase()}`}
-                  detail="Pay would bounce, so they are left out of the bank file until fixed."
+                  detail="Pay would bounce: left out of the bank file."
                   action="Add account"
                   onAction={(id) => fix(id, 'Bank account')}
                 />
@@ -122,7 +117,7 @@ export function RunTab({
                 people={noDoj}
                 one={(p) => `${p.n} has no joining date`}
                 many={(n) => `${n} people have no joining date`}
-                detail="They are paid a full month even if they joined halfway through it, and gratuity cannot be worked out at all."
+                detail="Paid a full month, and gratuity cannot be worked out."
                 action="Set date"
                 onAction={(id) => fix(id, 'Date of joining')}
               />
@@ -131,7 +126,7 @@ export function RunTab({
                 people={noCtc}
                 one={(p) => `${p.n} has no salary on record`}
                 many={(n) => `${n} people have no salary on record`}
-                detail="They are active and assigned work, but there is nothing to pay. They are left out of the run entirely, which is worse than being paid wrong."
+                detail="Nothing to pay, so left out of the run."
                 action="Set salary"
                 onAction={(id) => fix(id, 'Cost to company')}
               />
@@ -173,7 +168,6 @@ function Check({
 }) {
   return (
     <ListItem
-      wrap
       icon={<span className={`${bad ? 'text-destructive-strong' : 'text-warning-strong'} text-base`}>{bad ? '⚑' : '◷'}</span>}
       title={title}
       detail={detail}

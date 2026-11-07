@@ -74,7 +74,7 @@ function Queue({
           {title} <Chip kind="n" plain>{asks.length}</Chip>
         </h2>
         {mayDecide.length > 1 ? (
-          <Btn variant="outline" onClick={approveAll}>
+          <Btn variant="outline" size="sm" onClick={approveAll}>
             Approve all {mayDecide.length}
           </Btn>
         ) : null}
@@ -181,14 +181,14 @@ export function TodayTab({
         <Kpi
           title="Away today"
           value={onLeave + flagged}
-          detail={`${onLeave} on approved leave${flagged ? ` · ${flagged} marked unavailable or off shift on their record` : ''}`}
+          detail={`${onLeave} leave${flagged ? ` · ${flagged} off` : ''}`}
         />
       </Kpis>
 
       <Fault text={fault} />
       <div id="attQueue" tabIndex={-1}>
         <Queue
-          title="Corrections waiting on you"
+          title="Corrections"
           noun="Correction"
           note="Approving waives that day’s late mark and counts the day as worked."
           asks={corrAsks}

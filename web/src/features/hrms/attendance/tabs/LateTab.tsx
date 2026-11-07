@@ -36,7 +36,7 @@ export function LateTab({
   const { toast } = useUi()
   const [fault, refuse] = useRefusal()
   const clock = useTimeclock()
-  const [part, setPart] = useState<'people' | 'punches'>('people')
+  const [part, setPart] = useState<'people' | 'punches'>('punches')
   const showPeople = part === 'people'
   const showPunches = part === 'punches'
 
@@ -96,6 +96,7 @@ export function LateTab({
 
       {repeat.length ? (
         <Banner
+          top={16}
           tone="warning"
           title={`${repeat.length} ${repeat.length === 1 ? 'person is' : 'people are'} late often enough to be a pattern`}
           action={
@@ -109,16 +110,14 @@ export function LateTab({
         >
           Ask, and move them to a shift that fits.
         </Banner>
-      ) : (
-        <Banner tone="success" title={<>Nobody is repeatedly late</>}>Every late mark in range is a one-off.</Banner>
-      )}
+      ) : null}
 
       <Seg
         label="Show"
         value={part}
         onChange={setPart}
         style={{ marginTop: 16 }}
-        options={[['people', 'Person by person', byPerson.length], ['punches', 'Every late punch', rows.length]]}
+        options={[['punches', 'Every late punch', rows.length], ['people', 'Person by person', byPerson.length]]}
       />
       <Fault text={fault} />
       {showPeople ? (
@@ -128,12 +127,12 @@ export function LateTab({
         min={880}
         mobile="cards"
         cols={[
-          { l: 'Name', w: 200, f: 0 },
+          { l: 'Name', w: 200, f: 0, card: 'primary' },
           { l: 'Shift (IST)', w: 130, f: 0 },
-          { l: 'Times', w: 90, f: 0 },
-          { l: 'Total late', w: 100, f: 0 },
+          { l: 'Times', w: 90, f: 0, card: 'secondary' },
+          { l: 'Total late', w: 100, f: 0, card: 'secondary' },
           { l: 'Worst', w: 110, f: 0 },
-          { l: 'Most recent (IST)' },
+          { l: 'Most recent (IST)', card: 'secondary' },
         ]}
         rows={byPerson.map((x) => {
           const sh = shiftOf(x.p)
@@ -150,16 +149,7 @@ export function LateTab({
                 ),
                 sort: x.p.n,
               },
-              {
-                v: (
-                  <>
-                    {sh.n}
-                    <div className="font-mono tabular-nums text-13">from {sh.from}</div>
-                  </>
-                ),
-                tone: 'gr', small: true,
-                sort: sh.from,
-              },
+              { v: `${sh.n} ${sh.from}`, tone: 'gr', small: true, sort: sh.from },
               { v: x.n, mono: true, tone: x.n >= REPEAT_AT ? 'bad' : undefined },
               { v: hm(x.mins), mono: true, sort: x.mins },
               { v: `${x.worst}m`, mono: true, tone: x.worst >= 45 ? 'warn' : undefined, sort: x.worst },
@@ -182,7 +172,7 @@ export function LateTab({
             ],
           }
         })}
-        emptyText="Nobody has been late in this range. A punch after the shift start and its grace period shows up here."
+        emptyText="Nobody has been late in this range."
       />
       </>
       ) : null}

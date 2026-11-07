@@ -184,9 +184,7 @@ function Scores({
             The whole department misses it, so widen {stageName(weakest[0])}'s share of the clock or staff it.
           </div>
         ) : null}
-        <div className={weakest ? 'mt-1 text-13' : undefined}>
-          {cover}% rated, averaging {averageText(overall)}{evenScores ? ' with almost no spread' : ''}. Requiring a rating before delivery raises coverage.
-        </div>
+        {weakest ? null : <div>Requiring a rating before delivery raises coverage.</div>}
       </Banner>
 
       <FocusKpis

@@ -78,7 +78,6 @@ function Loans() {
     .filter((l) => l.st === 'active' || l.st === 'paused')
     .reduce((a, l) => a + outstanding(l), 0)
   const activeCount = scope.filter((l) => l.st === 'active').length
-  const requestedCount = scope.filter((l) => l.st === 'requested').length
 
   const runs = useRuns()
   const previewMonth = nextPayrollMonth((mn) => runClosed(runs[mn]?.state))
@@ -114,7 +113,7 @@ function Loans() {
     <>
       <PageHead
         title="Loans & advances"
-        sub={`${canAll ? `${waiting.length} waiting on you · ` : ''}${inr(outstandingTotal)} outstanding`}
+        sub={canAll ? undefined : `${inr(outstandingTotal)} outstanding`}
         actions={
           <>
             {canAll ? (
@@ -159,8 +158,7 @@ function Loans() {
  {canAll ? (
       <Kpis>
         <Kpi title="Outstanding" value={inr(outstandingTotal)} valueSize={23} detail={`${openCount} open`} />
-        <Kpi title="Active" value={activeCount} />
-        <Kpi title="Requested" value={requestedCount} tone={requestedCount ? 'warn' : undefined} />
+        <Kpi title="Active" value={activeCount} detail="being repaid" />
         <Kpi
           title={recoveredMonth ? `Recovered · ${recoveredMonth.split(' ')[0]}` : 'Recovered'}
           value={inr(recoveredAmt)}

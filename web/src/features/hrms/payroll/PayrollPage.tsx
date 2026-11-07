@@ -221,7 +221,6 @@ function Payroll() {
           <RunTab
             month={month}
             run={run}
-            stateLabel={stateLabel}
             stateNote={stateNote}
             action={action}
             advance={advance}

@@ -157,7 +157,7 @@ export function StaffTab() {
         cols={[
           { l: 'Name', w: 240, f: 1.4, card: 'primary' },
           { l: 'Departments', w: 200, f: 1.2, card: 'secondary' },
-          { l: 'Role', w: 110, f: 0 },
+          { l: 'Role', w: 110, f: 0, card: 'secondary' },
           { l: 'Load / max', w: 120, f: 0, card: 'secondary' },
           { l: 'Today', w: 150, f: 0, card: 'secondary' },
           { l: '', w: 80, pin: 'end' },

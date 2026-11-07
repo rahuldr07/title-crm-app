@@ -72,25 +72,25 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
             <Card>
               <MatrixTable
                 label={`${stageName(d)} assignments by person and product`}
-                min={296 + products.length * 68}
+                min={336 + products.length * 68}
                 style={{ tableLayout: 'fixed' }}
               >
                 <colgroup>
-                  <col style={{ width: '16rem' }} />
+                  <col style={{ width: 'min(16rem, 40vw)' }} />
+                  <col style={{ width: '5rem' }} />
                   {products.map((p) => (
                     <col key={p} />
                   ))}
-                  <col style={{ width: '5rem' }} />
                 </colgroup>
                 <thead>
                   <tr>
                     <Th>{stageName(d)}</Th>
+                    <Th num>Total</Th>
                     {products.map((p) => (
                       <Th key={p} num title={PRODUCTS.find((x) => x.id === p)?.n ?? p}>
                         {p}
                       </Th>
                     ))}
-                    <Th num>Total</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -113,23 +113,23 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
                             </>
                           ) : null}
                         </td>
+                        <td className="tf-cell-num font-bold bg-muted">{his.length || '—'}</td>
                         {products.map((p) => (
                           <td className="tf-cell-num" key={p} title={`${s.n} · ${p}`}>
                             {val(his.filter((a) => a.o.pr === p).length)}
                           </td>
                         ))}
-                        <td className="tf-cell-num font-bold bg-muted">{his.length || '—'}</td>
                       </tr>
                     )
                   })}
                   <tr>
                     <td className="font-bold">All of {stageName(d)}</td>
+                    <td className="tf-cell-num font-bold bg-muted">{mine.length}</td>
                     {products.map((p) => (
                       <td className="tf-cell-num font-bold bg-muted" key={p}>
                         {mine.filter((a) => a.o.pr === p).length || '—'}
                       </td>
                     ))}
-                    <td className="tf-cell-num font-bold bg-muted">{mine.length}</td>
                   </tr>
                 </tbody>
               </MatrixTable>

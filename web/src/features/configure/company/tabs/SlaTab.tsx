@@ -118,7 +118,7 @@ function ClientPromise() {
     <>
       <Fault text={fault} />
       <SecHead
-        sub="Set these to what you promised each client; the last row is the fallback."
+        sub={null}
         actions={<Btn onClick={addRule}>＋ Add rule</Btn>}
       />
 
@@ -135,9 +135,7 @@ function ClientPromise() {
             under.length === 1 ? 'it takes' : 'they take'
           }`}
         >
-          {under.map((p) => `${p.id} (${p.n}) needs about ${p.h}h`).join(', ')}, but{' '}
-          {under.length === 1 ? 'it has' : 'they have'} no rule, so{' '}
-          {under.length === 1 ? 'it inherits' : 'they inherit'} the {fb.h}h fallback. Add a rule, or the due date is wrong on arrival.
+          {under.map((p) => `${p.id} needs ${p.h}h`).join(', ')}, but the {fb.h}h fallback applies. Add a rule.
         </Banner>
       ) : null}
 
@@ -155,11 +153,12 @@ function ClientPromise() {
           frame={false}
           noun="rules"
           min={800}
+          mobile="cards"
           cols={[
-            { l: 'Client', w: 170, f: 0, sort: false },
-            { l: 'Product', w: 150, f: 0, sort: false },
-            { l: 'Turnaround', sort: false },
-            { l: '', w: 110, f: 0 },
+            { l: 'Client', w: 170, f: 0, sort: false, card: 'primary' },
+            { l: 'Product', w: 150, f: 0, sort: false, card: 'secondary' },
+            { l: 'Turnaround', sort: false, card: 'secondary' },
+            { l: '', w: 110, f: 0, pin: 'end' },
           ]}
           rows={sla.map((s, i) => ({
             id: `${s.cl}-${s.pr}-${i}`,

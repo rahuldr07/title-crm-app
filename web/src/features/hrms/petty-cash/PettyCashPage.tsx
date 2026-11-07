@@ -238,11 +238,9 @@ function PettyCash() {
             <Btn variant="outline" onClick={exportLedger}>
               Export
             </Btn>
-            {due ? null : (
-              <Btn variant="outline" onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
-                Count the box
-              </Btn>
-            )}
+            <Btn variant={due ? 'primary' : 'outline'} onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
+              Count the box
+            </Btn>
             <Btn onClick={addEntry}>＋ Entry</Btn>
           </>
         }
@@ -284,7 +282,7 @@ function PettyCash() {
           value={last ? fmtDate(last.d) : 'never'}
           valueSize="var(--text-lg)"
           tone={due ? 'warn' : undefined}
-          detail={due ? 'a count is due' : last ? `by ${last.by}` : undefined}
+          detail={due ? `${last ? `${daysSince(last.d)} days ago · ` : ''}a count is due` : last ? `by ${last.by}` : undefined}
           detailTone={due ? 'warn' : undefined}
           icon="›"
           hint="Every count of the box"
@@ -292,30 +290,9 @@ function PettyCash() {
         />
       </Kpis>
 
-      {due || noReceipt.length || overLimit.length ? (
-        <Banner
-          tone="warning"
-          title="Needs attention"
-          top={16}
-          action={
-            due ? (
-              <Btn variant="outline" onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
-                Count the box
-              </Btn>
-            ) : undefined
-          }
-        >
-          {due ? <div>Not counted for {last ? daysSince(last.d) : '—'} days.</div> : null}
-          {noReceipt.length ? (
-            <div>
-              {noReceipt.length} payment{noReceipt.length === 1 ? '' : 's'} with no receipt — {inr(total(noReceipt))}.
-            </div>
-          ) : null}
-          {overLimit.length ? (
-            <div>
-              {overLimit.length} payment{overLimit.length === 1 ? '' : 's'} above the {inr(cfg.limit)} cash ceiling, which should have gone by bank transfer.
-            </div>
-          ) : null}
+      {overLimit.length ? (
+        <Banner tone="warning" top={16}>
+          {overLimit.length} payment{overLimit.length === 1 ? '' : 's'} above the {inr(cfg.limit)} cash ceiling should have gone by bank transfer.
         </Banner>
       ) : null}
 
