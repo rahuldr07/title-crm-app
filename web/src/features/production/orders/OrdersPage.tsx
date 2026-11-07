@@ -149,7 +149,6 @@ export default function Orders() {
           raw: o.srv ? (
             <span className="tf-muted text-13">not on the server yet</span>
           ) : (
-            <>
             <Owners
               stages={ASSIGN_STAGES.map((s) => {
                 const a = o.a[s]
@@ -164,8 +163,6 @@ export default function Orders() {
                 }
               })}
             />
-            {gaps ? <div className="tf-cell-sub">{gaps} unassigned</div> : null}
-            </>
           ),
         },
         {
@@ -333,7 +330,7 @@ export default function Orders() {
 
       {mayReport && (staff !== 'all' || dept !== 'all') ? (
         <Banner tone="info" margin="0 0 12px" action={<Btn onClick={openWorkload}>Workload report</Btn>}>
-          For the completed-and-pending breakdown across today’s whole intake, open the workload report.
+          Today’s completed and pending, in full.
         </Banner>
       ) : null}
 

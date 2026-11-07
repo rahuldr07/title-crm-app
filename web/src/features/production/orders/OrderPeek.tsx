@@ -23,7 +23,7 @@ export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order |
       onOpenChange={(open) => !open && onClose()}
       eyebrow={`Order ${order.id}`}
       title={order.prop || order.id}
-      sub={[order.cl, order.pr, products.find((p) => p.id === order.pr)?.n].filter(Boolean).join(' · ')}
+      sub={[[order.co, order.st].filter(Boolean).join(', '), order.cl, order.pr, products.find((p) => p.id === order.pr)?.n].filter(Boolean).join(' · ')}
       actions={
         <>
           {onAssign && !order.srv && ASSIGN_STAGES.some((s) => !order.a[s]) ? (
@@ -37,7 +37,7 @@ export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order |
     >
       <KeyValues
         rows={[
-          ['Address', [order.prop || 'No address on file', [order.co, order.st].filter(Boolean).join(', ')].join(' · ')],
+          ...(order.prop ? [] : ([['Address', 'No address on file']] as [string, string][])),
           ['Status', <Status code={order.stt} />],
           ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /><span className="text-13">{fmtDT(toIst(order.due))} <Zone z="IST" /></span></span>],
           ...(order.srv
@@ -50,7 +50,7 @@ export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order |
                     {whoName(order.a[s] ?? '')}
                   </span>,
                 ]),
-                ...(gaps.length ? ([['Unassigned', `${gaps.length === ASSIGN_STAGES.length ? 'Every stage' : gaps.map((s) => stageName(s)).join(', ')} · nobody on ${gaps.length === 1 ? 'it' : 'them'} yet`]] as [string, string][]) : []),
+                ...(gaps.length ? ([['Unassigned', gaps.length === ASSIGN_STAGES.length ? 'Every stage' : gaps.map((s) => stageName(s)).join(', ')]] as [string, string][]) : []),
               ]),
         ]}
       />

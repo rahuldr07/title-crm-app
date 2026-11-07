@@ -5,9 +5,9 @@ import { Fault } from '@/shared/ui/Fault'
 import { QuickViews } from '@/shared/ui/QuickViews'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Empty, Banner } from '@/shared/ui/Banner'
+import { Empty } from '@/shared/ui/Banner'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -64,10 +64,9 @@ function MailCard({ m, kept, made, onHandle }: { m: MailItem; kept: boolean; mad
           </Inline>
         ) : null}
 
-        <Label>Read from the message</Label>
         <KeyValues rows={m.x.map(([k, v]) => [k, v])} />
 
-        <Inline wrap gap={8} align={false} className="mt-4">
+        <Inline wrap gap={8} align={false} className="mt-3">
           {made ? (
             <Btn variant="outline" onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: made } })}>
               Open {made}
@@ -152,15 +151,9 @@ function Intake() {
         }
       />
 
-      <Banner tone="info" title={<>Nothing is created automatically</>}>We read the message and its attachments and fill the order for you. A person confirms before
-          it becomes work.
-          <div className="mt-1 text-13">
-            An address misread from an email is the failure this step exists to prevent.
-          </div></Banner>
-
       <Fault text={fault} />
       {waiting.length ? (
-        <div className="mt-4 mb-3 flex flex-wrap gap-2">
+        <div className="mb-3 flex flex-wrap gap-2">
           <QuickViews views={views} active={kind} onPick={setKind} />
         </div>
       ) : null}
@@ -169,7 +162,7 @@ function Intake() {
       ) : (
         <Card>
           <Empty icon="✓" action={<Btn size="sm" onClick={() => navigate({ to: '/orders/new' })}>Manual order</Btn>}>
-            {waiting.length ? 'Nothing of this kind is waiting. Pick All to see the rest.' : `Nothing waiting. New mail to ${mailboxAddress(tenant.name)} appears here.`}
+            {waiting.length ? 'Nothing of this kind.' : 'Nothing waiting.'}
           </Empty>
         </Card>
       )}

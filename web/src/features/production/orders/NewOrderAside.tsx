@@ -136,9 +136,7 @@ export function NewOrderAside({
             )}
           </>
         ) : !f.county ? (
-          <Note>
-            Enter a county to check.
-          </Note>
+          <Note>Pick a county to check its links and who would pick it up.</Note>
         ) : county ? (
           <>
             <Inline gap={8}>
@@ -180,8 +178,7 @@ export function NewOrderAside({
               <Chip kind="d">Not on file</Chip>
             </div>
             <Note size="label" top={7}>
-              {f.county}, {f.st} is not in your county record. You can still place the order — the
-              searcher will be working without the links.
+              Not in your county record; the searcher works without links.
             </Note>
             <Btn
               variant="outline"
@@ -194,12 +191,8 @@ export function NewOrderAside({
           </>
         )}
 
-        <AsideLabel>Who would pick it up</AsideLabel>
-        {!f.county ? (
-          <Note size="label" top={7}>
-            Pick a county to see who would pick each stage up.
-          </Note>
-        ) : server ? (
+        {f.county ? <AsideLabel>Who would pick it up</AsideLabel> : null}
+        {!f.county ? null : server ? (
           live ? (
             <>
               {live.who.map((w) =>

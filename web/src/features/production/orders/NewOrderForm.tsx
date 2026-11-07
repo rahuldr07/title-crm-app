@@ -90,7 +90,6 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
             label="Turnaround"
             as="group"
             wide
-            hint="Priority halves the SLA, rush quarters it. The due date on the right follows."
           >
             <Seg
               field
@@ -112,17 +111,11 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
             <Input field id="n-se" />
           </Field>
         </Fields>
-        <Note top={10}>Each name is indexed separately for the judgment and lien search. Put one name per box.</Note>
-      </Card>
-
-      <Card padded top={16}>
-        <Label>Instructions to the searcher</Label>
-        <Textarea
-          label="Instructions to the searcher"
-          id="n-in"
-          placeholder="Anything the abstractor needs to know — carried through verbatim"
-          {...register('instr')}
-        />
+        <Note top={10}>One name per box; each is searched separately.</Note>
+        <div className="mt-4">
+          <Label>Instructions to the searcher</Label>
+        </div>
+        <Textarea label="Instructions to the searcher" id="n-in" placeholder="Carried through verbatim" {...register('instr')} />
       </Card>
     </div>
   )

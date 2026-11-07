@@ -52,7 +52,7 @@ export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOp
           </LinkButton>
           <span className="text-13">{o.prop || 'No address on file'}</span>
           <span className="text-13">
-            {o.cl} · <ProductCode code={o.pr} spelled />
+            {o.cl} · <ProductCode code={o.pr} />
           </span>
           <CardDue o={o} />
         </>
