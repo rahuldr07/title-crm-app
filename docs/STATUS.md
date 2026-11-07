@@ -143,8 +143,7 @@ is live.
   rule change, why someone is away on Capacity, reopened work back in today's queue, the
   `orderState` golden. Left: the `reports` call sites for the Assignment badge, the dashboard's
   unassigned and billing figures and the nobody-available alert (the exports exist), invoice lines
-  by product, and decisions 28, 29, 33, 36, 37 and 38 to move to `backend/decisions/`; per task in
-  `backend/TASKS.md`.
+  by product; per task in `backend/TASKS.md`.
 
 - 6 Nov: fix pass for the 6 Nov audit (1 P0, 16 P1, 70 P2, 72 P3; findings in the session's audit
   folder, not in the repo), in five areas. P0: approved leave, recorded absences and approved
@@ -191,6 +190,49 @@ is live.
   Gates: lint, typecheck, 1,194 tests, knip, build, budget (JS 244.2 / 260 KB, CSS 24.0 / 24 KB,
   23.97 KB, no room left), journeys, smoke (demo, 42/42, 0 problems), the pricing check, the four
   flows scripts and the design detector (0) pass. Owner questions 70–72 added.
+
+- 7 Nov: backend business follow-ups (migration 0057). Invoice lines keep their product and the
+  invoice detail groups them by product and price; the client glance gives lifetime orders; the
+  dashboard's money adds the billing glance (to bill, owed, overdue) with `invoices.view` and
+  `pricing`; the sent columns of an issued invoice are written once in the database; a role from
+  the Sales template now works the leads it owns (leads cut by scope); the contract fuzz accepts the
+  matrix and summary window refusal. Open decisions 8, 9, 20/32, 24, 52–55 and 61 are unchanged.
+
+- 7 Nov: backend orders and reports follow-ups. The Assignment badge (`/api/badges` `exceptions`)
+  and the dashboard's `unassigned` count the stages nobody holds, for viewers with `assign.view`;
+  the departments alert also flags a department whose people are all away today. A canceled order
+  reopens on the stage it left or an earlier one, as on the demo. Reassigning a stage can carry the
+  holder the lead saw (`expected_assignee_id`), and a changed holder is refused with 409 (the web
+  does not send it yet). Taking someone out of a department re-places their stages there through the
+  replacement job. Checkpoints belong to the order, so re-placing a stage leaves them, as recorded
+  in `backend/ARCHITECTURE.md`. No migration.
+
+- 7 Nov: backend access follow-ups. When a second role ends, the person and whoever gave it get a
+  notice (in app and by email, as a security alert); changing someone's job role keeps their second
+  role with its end date and giver; renaming a role refreshes the sessions that show it (the access
+  version changes); another company's or an unknown account answers 404 on its access page.
+  Decisions 28, 29, 33, 36, 37 and 38 (with 15 and 16) moved to
+  `backend/decisions/decisions-2026-11-07.md`. No migration.
+
+- 7 Nov: backend HR follow-ups (migration 0056). A withdrawn candidate is stored as rejected with
+  `withdrawn_at` and `withdrawn_by_id`, so the published stage list is back to its seven values
+  (the reason, the stage left and reopening work as before); once a leaver's settlement is
+  approved, approving their claim for that month or later is refused with 409 (declining still
+  works); a loan paused across an approved pay month names the next open month; a date outside
+  1900 to 2200 gets 422 in leave, attendance and recruitment (a far-past date was a 500); staff read
+  their own attendance without naming themselves, and an admin with no staff record may name a
+  person on attendance and leave reads. The web should show "Withdrew" when `withdrawn_at` is set.
+
+- 7 Nov: backend follow-ups integrated (migrations 0056 for HR and 0057 for billing). The calls
+  the flows pass left are wired (the Assignment badge, the dashboard's unassigned and billing
+  figures, the nobody-available alert, invoice lines by product), so every flow journey runs end to
+  end on the backend. The follow-up notice for unowned leads no longer reaches someone who works
+  only their own leads. Gate: ruff, Pyrefly, import-linter and 6,226 tests with the contract fuzz
+  (399 operations) pass; oasdiff against `main` finds nothing breaking (3 warnings: the email
+  pattern on the leads routes). Left for the web: send `expected_assignee_id` on reassign, offer
+  reopening a canceled order, show "Withdrew", and regenerate its client from the contract. Left
+  on the backend: department scope (decision 61), `leads.value` per lead and `leads.export`, the
+  hour before the job removes an ended second role, and hosting (BE-11, BE-19, BE-24, BE-35).
 
 ## Next
 
