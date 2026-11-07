@@ -116,14 +116,12 @@ export default function SignIn() {
           </div>
           <p className="si-foot">
             <LockIcon size={16} />
-            {DEMO_IDENTITY && !serverAnswered ? 'Encrypted connection · on this demo a session never locks' : 'Encrypted connection · your session ends after 30 minutes away'}
+            {DEMO_IDENTITY && !serverAnswered ? 'Encrypted connection' : 'Encrypted connection · your session ends after 30 minutes away'}
           </p>
         </div>
         {DEMO_IDENTITY && !serverAnswered ? (
           <p className="si-demo">
-            Without the sign-in service, the password is asked for but not checked. Sign in with anyone’s
-            address on the roster to arrive as them; <b className="font-mono">{ADMIN_EMAIL}</b> is the
-            administrator.
+            Demo: any password. Admin is <b className="font-mono">{ADMIN_EMAIL}</b>; any staff email signs in as them.
           </p>
         ) : null}
       </section>

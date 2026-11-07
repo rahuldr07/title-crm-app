@@ -9,7 +9,7 @@ describe('a person page for someone off the production floor', () => {
   })
 
   it('says how much of the desk was carried in', () => {
-    expect(deskNote({ carried: 5 })).toBe('of today’s still to finish · 5 carried in count toward the target')
+    expect(deskNote({ carried: 5 })).toBe('still to finish · 5 carried in')
     expect(deskNote({ carried: 0 })).toBe('still to finish')
   })
 })

@@ -8,7 +8,6 @@ import { Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { useProfile } from '@/domain/company/company'
 import { COTABS } from '@/data/org'
 import { CompanyTab } from '@/features/configure/company/tabs/CompanyTab'
 import { StaffTab } from '@/features/configure/company/tabs/StaffTab'
@@ -20,9 +19,7 @@ import { SlaTab } from '@/features/configure/company/tabs/SlaTab'
 import { PayrollTab } from '@/features/configure/company/tabs/PayrollTab'
 
 function Company() {
-  const { tenant, account } = useSession()
-  const profile = useProfile()
-  const companyName = account?.company_name ?? profile.name
+  const { tenant } = useSession()
 
   const search = useSearch({ from: '/company' })
 
@@ -45,21 +42,18 @@ function Company() {
 
   return (
     <>
-      <PageHead
-        title="Company"
-        sub={companyName}
-      />
+      <PageHead title="Company" />
 
       <Tabs tabs={COTABS} value={tab} onChange={setTab}>
         {tab === 'Company' ? <CompanyTab plan={tenant.plan} /> : null}
 
-        {tab === 'Staff' ? <StaffTab tenantName={companyName} /> : null}
+        {tab === 'Staff' ? <StaffTab /> : null}
 
         {tab === 'Clients' ? <ClientsTab /> : null}
 
         {tab === 'Departments' ? <DepartmentsTab onOpenStaff={() => setTab('Staff')} /> : null}
 
-        {tab === 'Roles' ? <RolesTab tenantName={companyName} /> : null}
+        {tab === 'Roles' ? <RolesTab /> : null}
 
         {tab === 'Workflow' ? <WorkflowTab /> : null}
 

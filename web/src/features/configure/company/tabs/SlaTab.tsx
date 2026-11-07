@@ -39,8 +39,8 @@ export function SlaTab({ sub: given, onSub }: { sub?: string | undefined; onSub:
       {sla.server && sub !== 'Client promise' && !sla.settings ? (
         <Note bottom={14}>
           {sla.caps.view
-            ? 'The server could not be read for these settings, so this tab shows the seed values and cannot be changed. Reload to try again.'
-            : 'Your account cannot view workflow settings on the server, so this tab shows the seed values and cannot be changed.'}
+            ? 'These settings could not be read from the server, so they are seed values and locked. Reload to try again.'
+            : 'Your account cannot view workflow settings on the server, so these are seed values and locked.'}
         </Note>
       ) : null}
       {sla.server && sub === 'Stage budgets' && sla.settings && sla.unread.includes('holidays') ? (
@@ -118,14 +118,13 @@ function ClientPromise() {
     <>
       <Fault text={fault} />
       <SecHead
-        sub="Where due dates come from. These hours are defaults, not your client commitments yet: replace them with what you have promised each client, because every due date is only as right as this table."
+        sub="Set these to what you promised each client; the last row is the fallback."
         actions={<Btn onClick={addRule}>＋ Add rule</Btn>}
       />
 
       {server ? (
         <Note bottom={14}>
-          The check for products promised faster than they take is off while the server is connected: the server does not
-          hold how long each product takes, so it cannot say which are under-promised.
+          The under-promise check is off: the server does not hold how long each product takes.
         </Note>
       ) : null}
 
@@ -138,11 +137,7 @@ function ClientPromise() {
         >
           {under.map((p) => `${p.id} (${p.n}) needs about ${p.h}h`).join(', ')}, but{' '}
           {under.length === 1 ? 'it has' : 'they have'} no rule, so{' '}
-          {under.length === 1 ? 'it inherits' : 'they inherit'} the {fb.h}h fallback.
-          <div className="mt-1 text-13">
-            Either add a rule for {under.length === 1 ? 'it' : 'them'} or accept that the due date
-            will be wrong from the moment the order arrives.
-          </div>
+          {under.length === 1 ? 'it inherits' : 'they inherit'} the {fb.h}h fallback. Add a rule, or the due date is wrong on arrival.
         </Banner>
       ) : null}
 
@@ -169,7 +164,7 @@ function ClientPromise() {
           rows={sla.map((s, i) => ({
             id: `${s.cl}-${s.pr}-${i}`,
             c: [
-              isDefaultRule(s) ? { v: 'Every other order', s: 'no specific rule' } : { v: s.cl },
+              isDefaultRule(s) ? { v: 'Every other order' } : { v: s.cl },
               { v: isDefaultRule(s) ? '—' : s.pr },
               {
                 raw: (
@@ -204,10 +199,6 @@ function ClientPromise() {
         />
       </Card>
 
-      <Note top={10}>
-        The most specific rule wins. The last row is the fallback and cannot be removed: every order needs a
-        turnaround, even one from a client you have no rule for.
-      </Note>
     </>
   )
 }

@@ -1,4 +1,3 @@
-import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
@@ -8,7 +7,7 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { CONNECTORS } from '@/data/integrations'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
-import { Inline } from '@/shared/ui/Layout'
+import { Inline, Note } from '@/shared/ui/Layout'
 
 const VERB: Record<string, string> = {
   Connect: 'Connecting',
@@ -84,16 +83,7 @@ function Integrations() {
         ))}
       </div>
 
-      <Banner
-        tone="info"
-        title="The Titleflow connection is optional, both ways"
-        top={18}
-      >
-        Title CRM works on its own for any abstracting firm. If you also take work from the Titleflow
-        marketplace, connecting means an accepted order lands here ready to assign, and the finished
-        report goes back without anyone re-typing it.
-        <div className="mt-1 text-13">Not connecting costs you nothing; nothing here depends on it.</div>
-      </Banner>
+      <Note top={16}>Titleflow is optional: Title CRM works without it.</Note>
     </>
   )
 }

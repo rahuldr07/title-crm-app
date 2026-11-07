@@ -78,7 +78,7 @@ export function PersonOverview({
         <Kpi
           title="Today"
           value={work.given}
-          detail={away ? `${labelOf(AVAIL, avail)[0].toLowerCase()} today${work.carried ? ` · ${work.carried} carried in wait` : ''}` : work.carried ? `given today, with ${work.carried} carried in · ${work.load} of a ${work.cap} target` : `of a ${work.cap} target`}
+          detail={away ? `${labelOf(AVAIL, avail)[0].toLowerCase()} today${work.carried ? ` · ${work.carried} carried in wait` : ''}` : work.carried ? `given · ${work.carried} carried in · target ${work.cap}` : `given · target ${work.cap}`}
           hint={`${their} day, stage by stage`}
           onClick={() => onTab('Work')}
         />
@@ -165,13 +165,12 @@ export function PersonOverview({
                   <Anchor className="font-mono tabular-nums text-primary" href={`tel:${emergency.emg.mob.replace(/[^\d+]/g, '')}`}>
                     {emergency.emg.mob}
                   </Anchor>
-                  <span className="block text-13">Called first if something happens here.</span>
                 </span>
               }
             />
           ) : emergency.kind === 'none' ? (
             <Banner tone="warning" top={12}>
-              <b>No emergency contact on record.</b> {isMe ? 'Ask a company admin to add one, so somebody is called if something happens here.' : 'This is the field nobody misses until the day it is needed.'}
+              <b>No emergency contact on record.</b> {isMe ? 'Ask a company admin to add one, so somebody is called if something happens here.' : 'Add one so somebody is called if something happens.'}
             </Banner>
           ) : (
             <Note margin="10px 0 0">
@@ -226,7 +225,7 @@ export function PersonOverview({
           )}
           {person.dep.length === 1 ? (
             <Note top={12}>
-              In one department only, so {stageName(person.dep[0] ?? '')} is a person short on the days {isMe ? 'you are' : 'they are'} away.
+              Only in {stageName(person.dep[0] ?? '')}, so it is a person short when {isMe ? 'you are' : 'they are'} away.
             </Note>
           ) : null}
         </Card>
@@ -245,7 +244,6 @@ export function PersonOverview({
             tone={work.room && !away ? 'ok' : 'warn'}
           />
           <Note top={12}>{capacityNote(work, avail, isMe)}</Note>
-          <Note>{their} target is set on {isMe ? 'your' : 'their'} record, not by the department.</Note>
         </Card>
 
         {person.dep.some((d) => COVSTAGES.includes(d)) ? (

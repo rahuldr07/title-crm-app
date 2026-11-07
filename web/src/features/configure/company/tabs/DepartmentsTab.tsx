@@ -16,7 +16,6 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
-import { Note } from '@/shared/ui/Layout'
 import { availOn } from '@/domain/leave/leave'
 import { now } from '@/shared/lib/clock'
 
@@ -86,7 +85,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
     <>
       <Fault text={fault} />
       <SecHead
-        sub="Order stages and who staffs them."
+        sub={null}
         actions={
           <>
             <Btn
@@ -151,10 +150,6 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
           emptyText="No departments yet, so orders have no stages to move through. Add one with ＋ Add department."
         />
       </Card>
-      <Note top={12}>
-        An order passes through the numbered steps in order. An on-demand stage is entered from any step when
-        needed, and the order returns to where it left.
-      </Note>
 
       {thin.length ? (
         <Banner
@@ -167,8 +162,7 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
             </Btn>
           }
         >
-          {thin.map((d) => stageName(d.n)).join(', ')}. If they are away, that stage stops and every order
-          needing it becomes an exception.
+          {thin.map((d) => stageName(d.n)).join(', ')}. If they are away, that stage stops.
         </Banner>
       ) : null}
     </>

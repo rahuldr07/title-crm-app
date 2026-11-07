@@ -15,7 +15,6 @@ import { labelOf } from '@/shared/lib/format'
 import { availOn } from '@/domain/leave/leave'
 import { now } from '@/shared/lib/clock'
 import { loadOf, useDayLoads } from '@/domain/orders/dayLoad'
-import { Note } from '@/shared/ui/Layout'
 import { Field } from '@/shared/ui/Form'
 import { Checkbox } from '@/shared/ui/Controls'
 import { StaffImport } from '@/shared/editors/StaffImport'
@@ -24,7 +23,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { statusText } from '@/domain/people/staff.map'
 import { useSession } from '@/domain/auth/SessionProvider'
 
-export function StaffTab({ tenantName }: { tenantName: string }) {
+export function StaffTab() {
   const navigate = useGo()
   const stageName = useStageName()
   const notBuilt = useNotBuilt()
@@ -112,9 +111,7 @@ export function StaffTab({ tenantName }: { tenantName: string }) {
   return (
     <>
       <SecHead
-        sub={`${list.length} ${showOff ? 'total' : 'active'} in ${tenantName}${
-          off && !showOff ? ` · ${off} disabled` : ''
-        }.`}
+        sub={off && !showOff ? `${off} disabled` : null}
         actions={
           <>
             <Field
@@ -146,8 +143,7 @@ export function StaffTab({ tenantName }: { tenantName: string }) {
             ) : undefined
           }
         >
-          They can be assigned to type an order and to QC that same typing. Assignment blocks it per
-          order, but it is worth deciding whether the pairing should exist at all.
+          Assignment blocks it per order.
         </Banner>
       ) : null}
 
@@ -161,8 +157,8 @@ export function StaffTab({ tenantName }: { tenantName: string }) {
         cols={[
           { l: 'Name', w: 240, f: 1.4, card: 'primary' },
           { l: 'Departments', w: 200, f: 1.2, card: 'secondary' },
-          { l: 'Role', w: 110, f: 0, card: 'secondary' },
-          { l: 'Load / target', w: 120, f: 0, card: 'secondary' },
+          { l: 'Role', w: 110, f: 0 },
+          { l: 'Load / max', w: 120, f: 0, card: 'secondary' },
           { l: 'Today', w: 150, f: 0, card: 'secondary' },
           { l: '', w: 80, pin: 'end' },
         ]}
@@ -170,10 +166,6 @@ export function StaffTab({ tenantName }: { tenantName: string }) {
         emptyText="Nobody matches that."
       />
 
-      <Note top={12}>
-        Load / target is today’s load against the daily maximum. Adding or disabling someone re-runs the
-        day, so capacity and assignment follow immediately.
-      </Note>
     </>
   )
 }

@@ -50,7 +50,6 @@ export function PersonStatutory({ person, maySeePersonal }: { person: Person; ma
               />
             )
           })}
-          <Note top={10}>Each number shows its last four. Show reveals one number at a time.</Note>
         </>
       ) : (
         <Note margin="10px 0 0">{STATUTORY_WITHHELD}</Note>

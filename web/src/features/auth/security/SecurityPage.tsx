@@ -131,8 +131,7 @@ function Devices() {
         emptyText={sessions.isError ? ended(sessions.error) : 'No sessions are open. Sign in again to see this device here.'}
       />
       <Note className="px-5 pb-4" top={12}>
-        You can be signed in on up to 5 devices; a sixth sign-in ends the oldest. A session locks after 30
-        minutes away and ends after 12 hours. Times are India time.
+        Up to 5 devices; a sixth ends the oldest. Locks after 30 minutes away, ends after 12 hours. Times in IST.
       </Note>
     </Card>
   )
@@ -176,7 +175,7 @@ function History() {
         rows={rows}
         emptyText={history.isError ? ended(history.error) : 'Nothing in the last 90 days.'}
       />
-      <Note className="px-5 pb-4" top={12}>A sign-in you don’t recognise means someone may have your password: change it, then sign out everywhere.</Note>
+      <Note className="px-5 pb-4" top={12}>Don’t recognise a sign-in? Change your password, then sign out everywhere.</Note>
     </Card>
   )
 }
@@ -212,8 +211,7 @@ export default function SecurityPage() {
               </Btn>
             }
           >
-            Devices and sign-in history come from the sign-in service, and this session did not come through it.
-            Sign in again through the service to see where your account is open.
+            This session did not come through the sign-in service, so its devices and history are not available.
           </Empty>
         </Card>
       </>

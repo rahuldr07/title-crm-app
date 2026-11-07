@@ -105,17 +105,8 @@ export function StageBudgets() {
       <Fault text={fault} />
 
       <Assumption title="The 50/11/25/10/4 split is a default, not a measurement">
-        The shares follow how the work reads, not how long it takes.{' '}
-        <b>Take a week of finished orders and measure how long each department held them</b> — the
-        median is your split. Until then every checkpoint below is the right shape but not yet your
-        numbers.
+        Measure a week of finished orders per department; the median is your split.
       </Assumption>
-
-      <Note top={14}>
-        Each department gets its own share of the client promise and a checkpoint to hit. If {stageName('Search')}{' '}
-        finishes in the 23rd hour of a 24-hour order, the four stages after it share one hour; with checkpoints the
-        order is flagged at hour 11 instead.
-      </Note>
 
       <div className="mt-4.5 grid grid-cols-1 items-start gap-5 min-[1081px]:grid-cols-2">
         <Card padded>
@@ -171,7 +162,7 @@ export function StageBudgets() {
 
           {ok ? (
             <p className="mt-3 flex items-baseline gap-1.5 text-13 font-semibold text-success-strong">
-              <span aria-hidden="true">✓</span> The shares add up to {r2(tot)}%, so every hour belongs to a department.
+              <span aria-hidden="true">✓</span> Adds up to {r2(tot)}%
             </p>
           ) : (
             <Banner tone="warning" top={12} title={`${diff > 0 ? `${diff}% unallocated` : `${Math.abs(diff)}% over`} · ${r2(tot)}%`}>
@@ -199,12 +190,6 @@ export function StageBudgets() {
             label="Buffer held back at the end"
             id="bufin"
             style={{ marginTop: 16 }}
-            hint={
-              <>
-                The stages divide the remaining {100 - budget.buffer}%. Without a buffer the last upload lands
-                on the deadline itself, and any hiccup is a breach.
-              </>
-            }
           >
             <Inline gap={9}>
               <Input
@@ -219,8 +204,7 @@ export function StageBudgets() {
                 onBlur={(e) => (live ? void saveBuffer(e.target.value) : refuse(setBuffer(me, e.target.value)))}
               />
               <span className="text-13">
-                % · on a 24h order that is {hh((24 * budget.buffer) / 100)} of slack before the
-                client is let down
+                % · {hh((24 * budget.buffer) / 100)} of slack on a 24h order
               </span>
             </Inline>
           </Field>
@@ -266,8 +250,7 @@ export function StageBudgets() {
         <Card padded>
           <Label>What each department must hit</Label>
           <Note margin="6px 0 12px">
-            Cumulative, measured from when the order arrived. Shown for a 24-hour promise
-            {pr === 'base' ? '' : ` on a ${pr}`}.
+            From arrival, on a 24-hour promise{pr === 'base' ? '' : ` (${pr})`}.
           </Note>
           <MatrixTable label="Checkpoint each department must hit" min={340}>
             <thead>
@@ -333,12 +316,6 @@ export function StageBudgets() {
               })}
             </tbody>
           </MatrixTable>
-          <Note top={10}>
-            Because the split is a percentage, a 4-hour rush is governed by the same setting as a
-            72-hour full search. Watch the rush row: {stageName(ASSIGN_STAGES[1] ?? '')} gets{' '}
-            {hh(stageWindows(4, budget.buffer, sh)[1]?.hours ?? 0)}. If that is
-            unrealistic, a rush needs its own split rather than a smaller slice of the same one.
-          </Note>
         </Card>
       </div>
 
@@ -375,14 +352,8 @@ export function StageBudgets() {
             { raw: <Due at={o.due} sent={sent} standing={o.srv?.standing} zone="ET" />, sort: +o.due },
           ],
         }))}
-        emptyText="No open order has missed a departmental checkpoint. Change a share above and this list updates, because it is computed, not stored."
+        emptyText="No open order has missed a department checkpoint."
       />
-      {risky.length ? (
-        <Note top={10}>
-          A flagged order can still be on time for the client: the deadline column is the client's, and the flag is
-          the department checkpoint it has already missed.
-        </Note>
-      ) : null}
     </>
   )
 }

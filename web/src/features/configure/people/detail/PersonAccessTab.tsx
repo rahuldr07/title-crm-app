@@ -53,7 +53,7 @@ function SeedAccess({ person }: { person: Person }) {
         )}
       </div>
       {rows.some((x) => x.wide) ? <Note top={10}>{UNENFORCED_SCOPE}</Note> : null}
-      <Note top={10}>Everyone also has self-service: their own profile, punch, requests and payslips.</Note>
+      <Note top={10}>Plus self-service for everyone.</Note>
     </>
   )
 }
@@ -76,6 +76,7 @@ export function PersonAccessTab({
   const stageName = useStageName()
   const serverStaff = useStaffBook().server
   const depts = useDepartments()
+  const deptKeys = serverStaff ? depts.map((x) => x.n) : STAGES
   const change = (label: string) =>
     onEdit ? (
       <Btn variant="outline" size="sm" onClick={onEdit}>
@@ -118,44 +119,35 @@ export function PersonAccessTab({
             <SeedAccess person={person} />
           )}
           <Note top={12}>
-            These come from the roles, not from the person.{' '}
             {onRoles ? (
               <>
-                Change them under{' '}
-                <LinkButton onClick={onRoles}>Company → Roles</LinkButton>{' '}
-                and everyone holding the role moves with it.
+                From the role: change it under <LinkButton onClick={onRoles}>Company → Roles</LinkButton>.
               </>
             ) : (
-              'A company admin changes them under Company → Roles, and everyone holding the role moves with it.'
+              'From the role: a company admin changes it under Company → Roles.'
             )}
           </Note>
         </Card>
 
         <Card padded>
-          <Label>Departments: what they can be assigned</Label>
+          <Label>Departments</Label>
           <div className="mt-2.5">
             <List>
-              {(serverStaff ? depts.map((x) => x.n) : STAGES).map((d) => {
-                const inIt = person.dep.includes(d)
-                return (
-                  <ListItem
-                    key={d}
-                    icon={<Mark on={inIt} yes="in this department" no="not in it" />}
-                    title={stageName(d)}
-                    detail={
-                      inIt
-                        ? ASSIGN_STAGES.includes(d)
-                          ? 'eligible for automatic assignment'
-                          : 'assigned by hand when needed'
-                        : 'not eligible'
-                    }
-                  />
-                )
-              })}
+              {deptKeys.filter((d) => person.dep.includes(d)).map((d) => (
+                <ListItem
+                  key={d}
+                  icon={<Mark on yes="in this department" no="not in it" />}
+                  title={stageName(d)}
+                  detail={ASSIGN_STAGES.includes(d) ? 'assigned automatically' : 'assigned by hand'}
+                />
+              ))}
             </List>
           </div>
           <Note top={10}>
-            Department decides what work can reach them; the role decides what they can see and do.
+            {(() => {
+              const out = deptKeys.filter((d) => !person.dep.includes(d)).map(stageName)
+              return out.length ? `Not in ${out.join(', ')}.` : 'In every department.'
+            })()}
           </Note>
         </Card>
       </div>
@@ -169,7 +161,7 @@ export function PersonAccessTab({
           <ListItem
             icon={<Mark />}
             title="Daily target"
-            detail={`${person.cap} stages. The engine stops offering work at this number.`}
+            detail={`${person.cap} stages a day`}
             right={change('Change')}
           />
           <ListItem
@@ -192,8 +184,7 @@ export function PersonAccessTab({
           />
         </List>
         <Note top={12}>
-          Disabling keeps every rating and every hour they worked. Removing a person from the staff
-          form takes the record away, so disable them unless the record should never have existed.
+          Disabling keeps their history; removing deletes the record.
           {onEdit ? null : ' Changing this record needs permission to manage staff.'}
         </Note>
       </Card>

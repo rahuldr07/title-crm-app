@@ -39,7 +39,7 @@ function Num({
   draft: DraftState<PayDraft>
   k: keyof PayConfig
   label: string
-  hint: string
+  hint?: string
   suffix?: string
   value: number
   width?: number
@@ -113,15 +113,8 @@ function PayrollSettings() {
 
   return (
     <>
-      <Note bottom={16}>
-        One set of rules, applied to every payslip. Change a number here and the whole register
-        moves — nothing is stored per person except the CTC.
-      </Note>
-
       <Assumption title={`Tax slabs are the new regime as notified for FY 2025-26 — it is now ${fyOf(now())}`}>
-        If the slabs changed for the current year, the TDS here is out by the difference. Real TDS
-        also depends on declarations, other income and prior employment. <b>Have your provider
-        confirm before anyone is paid on these figures.</b>
+        <b>Have your provider confirm TDS before anyone is paid on these figures.</b>
       </Assumption>
 
       <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
@@ -135,7 +128,7 @@ function PayrollSettings() {
                 suffix="%"
                 draft={draft}
                 value={pay.basicPct}
-                hint="The labour codes require at least 50%. Below that the structure is not compliant, and PF and gratuity are understated."
+                hint="Labour codes: at least 50%."
               />
               <Num
                 k="hraPctOfBasic"
@@ -143,7 +136,7 @@ function PayrollSettings() {
                 suffix="% of basic"
                 draft={draft}
                 value={pay.hraPctOfBasic}
-                hint="A share of basic. The balance of the package becomes special allowance."
+                hint="The rest becomes special allowance."
               />
               <Num
                 k="gratuityPct"
@@ -151,7 +144,7 @@ function PayrollSettings() {
                 suffix="% of basic"
                 draft={draft}
                 value={pay.gratuityPct}
-                hint="Set aside monthly against the eventual payout, rather than found at exit."
+                hint="Set aside monthly."
               />
             </Fields>
           </Card>
@@ -162,8 +155,7 @@ function PayrollSettings() {
               title={`Basic is below the ${WAGE_RULE}% the labour codes require`}
               top={12}
             >
-              Every payslip produced at this setting understates PF and gratuity. Raise it before the
-              next run.
+              PF and gratuity are understated. Raise it before the next run.
             </Banner>
           ) : (
             <Banner tone="success" top={12}>
@@ -182,7 +174,7 @@ function PayrollSettings() {
                 suffix="% of wage"
                 draft={draft}
                 value={pay.pfPct}
-                hint="Employee contributes this; the company matches it."
+                hint="The company matches it."
               />
               <Num
                 k="pfWageCeiling"
@@ -190,7 +182,7 @@ function PayrollSettings() {
                 suffix={pay.sym}
                 draft={draft}
                 value={pay.pfWageCeiling}
-                hint="PF is calculated on basic up to this figure unless you contribute on the full basic."
+                hint="PF on basic up to this."
               />
               <Num
                 k="esiPct"
@@ -198,7 +190,7 @@ function PayrollSettings() {
                 suffix="%"
                 draft={draft}
                 value={pay.esiPct}
-                hint="Applies only below the gross limit beside it."
+                
               />
               <Num
                 k="esiGrossLimit"
@@ -206,7 +198,7 @@ function PayrollSettings() {
                 suffix={pay.sym}
                 draft={draft}
                 value={pay.esiGrossLimit}
-                hint="Statutory. Anyone above it is out of ESI entirely."
+                hint="Above it, no ESI."
               />
               <Num
                 k="ptAmount"
@@ -214,7 +206,7 @@ function PayrollSettings() {
                 suffix={`${pay.sym} a month`}
                 draft={draft}
                 value={pay.ptAmount}
-                hint="A state levy. Two offices in two states means two figures."
+                
               />
             </Fields>
           </Card>
@@ -223,7 +215,7 @@ function PayrollSettings() {
             <List>
               <ListItem
                 title="Contribute PF on the full basic"
-                detail={`Rather than capping at the ${inr(pay.pfWageCeiling)} wage. More generous, and more expensive — ${inr(t.erpf)} becomes roughly ${inr(pfOnFull)} a month.`}
+                detail={`Not capped at ${inr(pay.pfWageCeiling)}: ${inr(t.erpf)} becomes about ${inr(pfOnFull)} a month.`}
                 right={
                   <Switch
                     label="Contribute PF on the full basic"
@@ -241,7 +233,7 @@ function PayrollSettings() {
         <Card padded>
           <Label>Where the state levy applies</Label>
           <Fields>
-            <Field label="Professional tax state" hint="Shown on every payslip, so it should say the state you actually pay in.">
+            <Field label="Professional tax state">
               <Select
                 field
                 id="pc-ptState"
@@ -258,7 +250,7 @@ function PayrollSettings() {
               width={90}
               min={1}
               max={28}
-              hint="Day of the following month. Stated on the payslip so nobody has to ask."
+              hint="Day of the following month."
             />
           </Fields>
         </Card>
@@ -268,10 +260,7 @@ function PayrollSettings() {
           {produced.map(([label, value]) => (
             <DetailRow key={label} label={label} value={<b className="font-mono tabular-nums">{inr(value)}</b>} />
           ))}
-          <Note top={12}>
-            Recomputed once you save the settings above, across all {t.list.length} people. If a
-            change here looks wrong, it will look wrong on {t.list.length} payslips.
-          </Note>
+          <Note top={12}>Across {t.list.length} people, once saved.</Note>
         </Card>
       </div>
 

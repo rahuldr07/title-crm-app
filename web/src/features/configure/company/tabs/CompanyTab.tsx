@@ -75,14 +75,11 @@ export function CompanyTab({ plan }: { plan: string }) {
   return (
     <>
     {left ? (
-      <Banner tone="info" margin="0 0 16px" title={`${left} setup step${left === 1 ? '' : 's'} need${left === 1 ? 's' : ''} a look`}>
-        <span className="text-13">
-          Each one changes what the rest of the product does.{' '}
-          <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/onboard' })}>
-            Open the setup checklist
-          </Btn>
-        </span>
-      </Banner>
+      <Banner tone="info" margin="0 0 16px" title={`${left} setup step${left === 1 ? '' : 's'} need${left === 1 ? 's' : ''} a look`} action={
+        <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/onboard' })}>
+          Open the setup checklist
+        </Btn>
+      } />
     ) : null}
     <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
       <Card padded>
@@ -112,7 +109,7 @@ export function CompanyTab({ plan }: { plan: string }) {
               options={Object.entries(US_STATES).map(([k, v]) => [k, `${k} — ${v}`] as const)}
             />
           </Field>
-          <Field label="Operating timezone" hint="Where your team sits. Client deadlines are set under Turnaround & SLA.">
+          <Field label="Operating timezone">
             <Select
               field
               id="co-tz"
@@ -125,7 +122,7 @@ export function CompanyTab({ plan }: { plan: string }) {
             label="Date format"
             hint={
               <>
-                Every screen and export — today reads <b className="font-mono tabular-nums">{fmtDate(now())}</b>.
+                Today reads <b className="font-mono tabular-nums">{fmtDate(now())}</b>.
               </>
             }
           >
@@ -164,8 +161,8 @@ export function CompanyTab({ plan }: { plan: string }) {
             title="Export everything"
             detail={
               pricing
-                ? 'One CSV each for orders and clients with their fees, staff and county coverage, plus invoices while they are kept on this device. Documents and quality history are not included.'
-                : 'One CSV each for orders, clients, staff and county coverage. Fees and invoices are left out: those need permission to see pricing.'
+                ? 'CSVs of orders, clients, staff, coverage and invoices. No documents or quality history.'
+                : 'CSVs of orders, clients, staff and coverage. No fees or invoices.'
             }
             right={
               <Btn

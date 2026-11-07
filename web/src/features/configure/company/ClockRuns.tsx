@@ -78,7 +78,7 @@ export function ClockRuns() {
       as="group"
       hint={
         settings && key !== "run"
-          ? `${hint} The server does not store this yet, so it stays as shown.`
+          ? `${hint} Not on the server yet.`
           : hint
       }
     >
@@ -118,8 +118,8 @@ export function ClockRuns() {
                 ["created", "When the order is created"],
               ],
               clock.start === "email"
-                ? "Starting at arrival is stricter and matches what the client experienced."
-                : "Starting at creation forgives the gap between the email landing and someone opening it — and hides it from your own reporting.",
+                ? "Stricter; matches what the client sees."
+                : "Hides the gap before someone opens the email.",
             )}
             {field(
               "run",
@@ -129,8 +129,8 @@ export function ClockRuns() {
                 ["biz", "Business hours only"],
               ],
               (settings ? runFrom(settings.clock_mode) : clock.run) === "247"
-                ? "You advertise weekend work, so the clock should not stop on Saturday."
-                : "A Friday 4pm order now waits out the weekend: a 4-hour job lands Monday at noon. Check that is what you sell.",
+                ? "Never stops, weekends included."
+                : "Skips nights, weekends and US client holidays; India staff holidays never move a deadline.",
             )}
             {field(
               "tz",
@@ -140,8 +140,8 @@ export function ClockRuns() {
                 ["IST", "IST (team)"],
               ],
               clock.tz === "ET"
-                ? "Both are shown everywhere; this picks which one is the promise."
-                : "The team reads its own clock, but the client’s breach is judged in theirs. Stating it in IST invites an argument you will lose.",
+                ? "Which zone the promise is judged in."
+                : "Clients judge a breach in their own zone, not IST.",
             )}
           </div>
           {settings ? (
@@ -265,21 +265,12 @@ export function ClockRuns() {
               </Field>
             </fieldset>
           ) : null}
-          <Note top={12}>
-            {settings?.clock_mode === "business_hours" ||
-            (!settings && clock.run === "biz")
-              ? "In business hours mode deadlines skip nights, weekends and US client holidays. India staff holidays never move a deadline."
-              : "In 24/7 mode the clock never stops. Switch to business hours and deadlines skip nights, weekends and US client holidays, while India staff holidays still never move a deadline."}
-          </Note>
         </Card>
 
         <Card padded>
           <Label>Pause the clock while waiting on the client</Label>
           {settings && !pauseUnreadable ? (
-            <Note margin="0 0 10px">
-              Each status keeps its own setting. A change here applies to the
-              next move into or out of that status.
-            </Note>
+            <Note margin="0 0 10px">Applies from the next move into or out of a status.</Note>
           ) : null}
           {pauseUnreadable ? (
             <Note margin="0 0 10px">
@@ -297,22 +288,16 @@ export function ClockRuns() {
                 <ListItem
                   key={k}
                   title={name}
-                  detail={v ? "time here is not counted" : "counts against the SLA"}
                   right={<Switch label={`Pause the clock in ${name}`} checked={v} onChange={(on) => void togglePause(k, on)} />}
                 />
               ))}
             </List>
           </fieldset>
-          <Note top={12}>
-            A paused order still shows on the board — it just stops burning the
-            promise.{" "}
-            {paused === 0 && !pauseUnreadable ? (
-              <b className="text-warning-strong">
-                Nothing is paused, so time spent waiting on the client counts
-                against you.
-              </b>
-            ) : null}
-          </Note>
+          {paused === 0 && !pauseUnreadable ? (
+            <Note top={12}>
+              <b className="text-warning-strong">Nothing is paused, so waiting on the client counts against you.</b>
+            </Note>
+          ) : null}
         </Card>
       </div>
 

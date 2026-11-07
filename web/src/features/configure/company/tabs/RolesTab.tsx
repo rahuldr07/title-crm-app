@@ -15,7 +15,7 @@ import { PersonRoles } from '@/features/configure/company/forms/PersonRoles'
 import { AREAS } from '@/domain/auth/registry'
 import { AREA_KEYS } from '@/domain/auth/grants'
 import { roleGrants } from '@/domain/auth/permissions'
-import { COMPANY_TODAY, UNENFORCED_SCOPE, areaCell, cellText } from '@/domain/auth/areaAccess'
+import { COMPANY_TODAY, areaCell, cellText } from '@/domain/auth/areaAccess'
 import { companyStore } from '@/domain/company/companyStore'
 import { useStoreSlice } from '@/shared/lib/store'
 import { fmtDate, iso, parseIso } from '@/shared/lib/format'
@@ -23,7 +23,6 @@ import { now } from '@/shared/lib/clock'
 import { ServerRoleForm, useServerRoleRemoval } from '@/shared/editors/ServerRoleForm'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
-import { Note } from '@/shared/ui/Layout'
 import { CellButton, MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { cx } from '@/shared/ui/style'
 import { useCappedList } from '@/shared/hooks/useCappedList'
@@ -49,7 +48,7 @@ function Holders({ people, tag, onOpen }: { people: Person[]; tag: (p: Person) =
   )
 }
 
-export function RolesTab({ tenantName }: { tenantName: string }) {
+export function RolesTab() {
   const { openModal, closeModal, closeAll, toast } = useUi()
   const { authority } = useSession()
   const ROLELIST = useRoles()
@@ -104,7 +103,7 @@ export function RolesTab({ tenantName }: { tenantName: string }) {
   return (
     <>
       <SecHead
-        sub={`${ROLELIST.length} roles in ${tenantName}`}
+        sub={`${ROLELIST.length} roles`}
         actions={
           <>
             <Btn
@@ -122,8 +121,7 @@ export function RolesTab({ tenantName }: { tenantName: string }) {
       />
       {authority === 'server' && server ? (
         <Banner tone="info" title="The server decides what each role can do">
-          The table shows what the server grants each role. Roles are named, described and removed here;
-          what a role can do changes through a reviewed permission change.
+          Name or remove roles here; what a role can do changes through a reviewed permission change.
         </Banner>
       ) : authority === 'server' ? (
         <Banner tone="warning" title="The server decides what each role can do">
@@ -134,7 +132,7 @@ export function RolesTab({ tenantName }: { tenantName: string }) {
 
       {!server && anyWide ? (
         <Banner tone="info" title="Department scope works company-wide for now" margin="0 0 16px">
-          {UNENFORCED_SCOPE} A cell marked “{COMPANY_TODAY}” is one of them: a role with Orders at department sees every order.
+          Cells marked “{COMPANY_TODAY}” reach every department until it is enforced.
         </Banner>
       ) : null}
 
@@ -283,11 +281,6 @@ export function RolesTab({ tenantName }: { tenantName: string }) {
         </List>
       </Card>
 
-      <Note top={12}>
-        <b>Company admin</b> is the owner: it holds everything and cannot be edited or left empty, only renamed.
-        <b> Staff</b> cannot be deleted. Every other role is edited area by area, and a person can hold one job role
-        plus one second role, with an end date if it is cover.
-      </Note>
     </>
   )
 }

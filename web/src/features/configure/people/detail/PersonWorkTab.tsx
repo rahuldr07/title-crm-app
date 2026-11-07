@@ -129,8 +129,7 @@ export function PersonWorkTab({
             })
           )}
           <Note top={12}>
-            Pale bar is the budget, solid is their median. Judged against people doing the same
-            stages, not against the whole company.
+            Pale bar: budget. Solid: their median.
           </Note>
         </Card>
       ) : null}

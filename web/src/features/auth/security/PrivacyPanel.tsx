@@ -199,7 +199,7 @@ function Requests({ manage }: { manage: boolean }) {
         <CardBody>
           <Fault text={fault} />
           <Note size="body">
-            You can ask for a copy of what is held about you, ask for a correction, or ask for it to be erased. A company administrator answers.
+            Ask for a copy, a correction or erasure. A company administrator answers.
           </Note>
           <div className="flex gap-3 flex-wrap items-end pt-3">
             <Select<RequestKindCode>

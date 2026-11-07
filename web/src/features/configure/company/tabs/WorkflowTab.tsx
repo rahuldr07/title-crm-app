@@ -1,7 +1,6 @@
 import { Refusal } from '@/shared/lib/refusal'
 import { moveStatus, removeStatus, useStatuses } from '@/domain/company/statuses'
 import { useState } from 'react'
-import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions, moveActions } from '@/shared/ui/RowActions'
 import { Card, CardHead, Label } from '@/shared/ui/Card'
@@ -92,7 +91,7 @@ export function WorkflowTab() {
     <>
       <Fault text={fault} />
       <SecHead
-        sub="Order stages and their names."
+        sub={<Seg label="Workflow view" value={tab} onChange={setTab} options={WTABS.map((x) => [x, x] as const)} />}
         actions={
           <Btn
             variant="outline"
@@ -105,7 +104,6 @@ export function WorkflowTab() {
           </Btn>
         }
       />
-      <Seg label="Workflow view" style={{ marginBottom: 18 }} value={tab} onChange={setTab} options={WTABS.map((x) => [x, x] as const)} />
       {tab === 'Stages' ? (
           <>
             <Card>
@@ -160,23 +158,17 @@ export function WorkflowTab() {
 
             {server ? (
               <Note top={12}>
-                The server owns these fourteen statuses. A name and the pause and reason rules can be changed here; adding,
-                deleting, reordering and colours stay seed-side and are off while connected.
+                On the server: names, pause and reason rules change here; adding, deleting, order and colours do not.
               </Note>
             ) : null}
 
-            <Banner tone="info" title="A status in use cannot be deleted" top={16}>
-              Deleting a status that live orders point at would orphan them, so the delete is refused
-              with a count rather than allowed.
-            </Banner>
           </>
         ) : (
           <Card padded>
             <Label>Names used across the product</Label>
             <Note bottom={14}>
-              One name per concept, used on every screen and every export. Renaming here renames it
-              everywhere.
-              {server ? ' Names of order statuses belong to the server while it is connected: change them on the Stages tab.' : ''}
+              Renaming here renames it everywhere.
+              {server ? ' Status names change on the Stages tab.' : ''}
             </Note>
             <MatrixTable label="Names used across the product">
               <thead>
@@ -207,14 +199,6 @@ export function WorkflowTab() {
                 ))}
               </tbody>
             </MatrixTable>
-            <Banner
-              tone="warning"
-              title={'“Sent” and “Completed” were two names for one thing'}
-              top={16}
-            >
-              Reports counted 8,746 Completed while the board counted 8,747 Sent. There is now one
-              name.
-            </Banner>
           </Card>
         )}
     </>

@@ -7,8 +7,7 @@ import type { Person } from '@/data/types'
 import { COVSTAGES } from '@/data/org'
 import type { useLevels } from '@/domain/assignment/levels'
 import { covWord } from '@/domain/assignment/qualification'
-import { Note } from '@/shared/ui/Layout'
-import { List, ListItem } from '@/shared/ui/List'
+import { Inline } from '@/shared/ui/Layout'
 
 export function PersonLevelCard({
   person,
@@ -30,13 +29,7 @@ export function PersonLevelCard({
       <div className="mt-2.5">
         <Field
           label="Level"
-          hint={
-            levelsApi.readOnly
-              ? undefined
-              : levelId
-                ? 'Coverage comes from the level, so changing it here moves them, not the level.'
-                : 'Not restricted — a candidate for anything in their department.'
-          }
+          hint={`${COVSTAGES.map(stageName).join(' and ')} only.`}
         >
           <Select
             field
@@ -52,29 +45,18 @@ export function PersonLevelCard({
         </Field>
       </div>
       {levelId && level ? (
-        <div className="mt-1.5">
-          <List>
-            <ListItem
-              icon={<span className="text-success-strong text-base">◈</span>}
-              title={covWord(levelsApi.covOf(person.id))}
-              detail={`Shared with ${Math.max(0, levelsApi.onLevel(levelId).length - 1)} other${
-                levelsApi.onLevel(levelId).length - 1 === 1 ? '' : 's'
-              } on ${level.n}. Widen the level and they all move together.`}
-              right={
-                onOpenLevel ? (
-                  <Btn variant="outline" size="sm" onClick={() => onOpenLevel(levelId)}>
-                    Open the level
-                  </Btn>
-                ) : null
-              }
-            />
-          </List>
-        </div>
+        <Inline gap={8} className="mt-2.5">
+          <span className="text-13">
+            Shared with {Math.max(0, levelsApi.onLevel(levelId).length - 1)} other
+            {levelsApi.onLevel(levelId).length - 1 === 1 ? '' : 's'} on {level.n}.
+          </span>
+          {onOpenLevel ? (
+            <Btn variant="outline" size="sm" onClick={() => onOpenLevel(levelId)}>
+              Open the level
+            </Btn>
+          ) : null}
+        </Inline>
       ) : null}
-      <Note top={10}>
-        Levels apply to {COVSTAGES.map(stageName).join(' and ')} only — the stages that need local knowledge.
-        Typing and {stageName('RTS')} work from what the searcher found.
-      </Note>
     </Card>
   )
 }
