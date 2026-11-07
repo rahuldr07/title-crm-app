@@ -20,7 +20,7 @@ import { ONTIMETARGET, lateByDay, onTime30, whereTheTimeWent, type OnTime } from
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { celebrationsWithin } from '@/domain/people/celebrations'
 import { SkeletonValue } from '@/shared/ui/Skeleton'
-import { Card } from '@/shared/ui/Card'
+import { Card, Label } from '@/shared/ui/Card'
 import { TeamWishes } from '@/shared/ui/Wishes'
 import { useStaff } from '@/domain/people/roster'
 import { Note } from '@/shared/ui/Layout'
@@ -31,6 +31,8 @@ import { DeliveryColumns } from '@/shared/ui/DeliveryColumns'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { ServerDashboard } from './ServerDashboard'
+
+const LATE_TITLE = 'Late by day, last 14 days · sample history'
 
 function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
   if (ot.pct === null) {
@@ -227,7 +229,14 @@ function Dashboard() {
       <div className="mt-6" />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-2">
         <div>
-          {otLoading ? <Card padded><SkeletonValue /></Card> : <DeliveryColumns title="Late by day, last 14 days · sample history" days={lateDays} />}
+          {otLoading ? (
+            <Card padded>
+              <Label>{LATE_TITLE}</Label>
+              <SkeletonValue />
+            </Card>
+          ) : (
+            <DeliveryColumns title={LATE_TITLE} days={lateDays} />
+          )}
         </div>
         {wishes.length ? <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" /> : null}
       </div>
