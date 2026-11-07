@@ -8,7 +8,7 @@ import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip, Due } from '@/shared/ui/Chip'
 import { Empty, Banner } from '@/shared/ui/Banner'
 import { PersonPicker } from '@/shared/ui/PersonPicker'
-import { SectionHead } from '@/shared/ui/PageHead'
+import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -112,17 +112,14 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
   return (
     <>
       <Fault text={fault} />
-      <Banner
-        tone={exc.length ? 'warning' : 'success'}
-        title={`${exc.length} stage${exc.length === 1 ? '' : 's'} waiting on a person`}
-        action={
+      <SecHead
+        sub={exc.length ? `${onToday} from today, ${exc.length - onToday} from earlier days · earliest due first` : null}
+        actions={
           <Btn variant="outline" size="sm" onClick={() => onTab('Rules')}>
             Change the rules
           </Btn>
         }
-      >
-        {onToday} on today’s {orders.length} orders, {exc.length - onToday} from earlier days. Earliest due first.
-      </Banner>
+      />
 
       {deptOut.length ? (
         <Banner
@@ -142,20 +139,15 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
         >
           {deptOut.map((d) => {
             const members = everyone.filter((s) => s.dep.includes(d))
-            const allOnLeave = members.every((s) => s.avail === 'leave')
             return (
               <span key={d}>
-                {stageName(d)} is staffed by {members.map((s) => s.n).join(', ')} —{' '}
-                {members.length === 1 ? 'one person, and they are' : 'all of whom are'}{' '}
-                {allOnLeave ? 'on leave' : 'unavailable'}.{' '}
+                {members.map((s) => s.n).join(', ')} {members.every((s) => s.avail === 'leave') ? 'on leave' : 'unavailable'}.{' '}
               </span>
             )
           })}
-          Any order that needs it today has nowhere to go.
+          Orders needing it today wait.
         </Banner>
       ) : null}
-
-      <SectionHead>By cause: fix one, clear the group</SectionHead>
 
       {groups.map(([why, list]) => {
         const [label, tone, remedy] = EXCLUSION[why]

@@ -43,9 +43,9 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
   return (
     <>
       {atTarget.length ? (
-        <Banner tone="warning" title={<>{atTarget.length} {atTarget.length === 1 ? 'person is' : 'people are'} at their target
-              with orders still arriving</>}>{atTarget.map((s) => s.n).join(', ')}. Anything else needing{' '}
-            {stagesAffected.map(stageName).join(' or ')} today becomes an exception. Raise a target or bring someone in; it does not re-place what already failed.</Banner>
+        <Banner tone="warning" title={`${atTarget.length} at target, orders still arriving`}>
+          New {stagesAffected.map(stageName).join(' or ')} work becomes an exception. Raise a target or bring someone in.
+        </Banner>
       ) : null}
 
       <Card padded>

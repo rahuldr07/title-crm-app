@@ -8,7 +8,6 @@ import { List, ListItem } from '@/shared/ui/List'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useUi } from '@/shared/ui/UiProvider'
 import { openExceptions, useOrders } from '@/domain/orders/orders'
-import { ASSIGN_STAGES } from '@/data/org'
 import { fmtDate, iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { atRiskCount, openCount, pastDue } from '@/domain/orders/orderCounts'
@@ -167,7 +166,7 @@ function Dashboard() {
           icon="alert"
           value={overdue.length}
           tone={overdue.length ? 'bad' : undefined}
-          detail={overdue.length ? 'client already owed an explanation' : 'nothing overdue'}
+          detail={overdue.length ? 'owe the client a reason' : 'nothing overdue'}
           detailTone={overdue.length ? 'bad' : 'ok'}
           hint="Show the orders that are already late"
           pressed={board === 'late'}
@@ -178,7 +177,7 @@ function Dashboard() {
           icon="clock"
           value={atRisk}
           tone={atRisk ? 'warn' : undefined}
-          detail="act now to stay on time"
+          detail="act now"
           detailTone="warn"
           hint="Show the orders with less than four hours left"
           pressed={board === 'soon'}
@@ -188,7 +187,7 @@ function Dashboard() {
           title="Open orders"
           icon="list"
           value={open}
-          detail={earlier ? `${open - earlier} from today, ${earlier} from earlier days` : `across ${ASSIGN_STAGES.length} stages`}
+          detail={earlier ? `${earlier} from earlier days` : 'all from today'}
           hint="Show everything still moving"
           pressed={board === 'open'}
           onClick={() => pick('open')}
@@ -197,7 +196,7 @@ function Dashboard() {
           title="Unassigned"
           icon="swap"
           value={unassigned}
-          detail="stages waiting on a person"
+          detail="stages need a person"
           hint="Open Assignment › Exceptions"
           onClick={() => navigate({ to: '/assign', search: { tab: 'Exceptions' } })}
         />
@@ -228,8 +227,7 @@ function Dashboard() {
       <div className="mt-6" />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-2">
         <div>
-          {otLoading ? <Card padded><SkeletonValue /></Card> : <DeliveryColumns title="Late by day, last 14 days" days={lateDays} />}
-          <Note top={6}>Sample history, not from the register.</Note>
+          {otLoading ? <Card padded><SkeletonValue /></Card> : <DeliveryColumns title="Late by day, last 14 days · sample history" days={lateDays} />}
         </div>
         {wishes.length ? <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" /> : null}
       </div>
@@ -241,11 +239,7 @@ function Dashboard() {
         <Kpi
           title="Received"
           value={received.length}
-          detail={
-            <>
-              {fmtDate(now())} · every client
-            </>
-          }
+          detail={fmtDate(now())}
           hint="Open the detail"
           onClick={() => navigate({ to: '/reports', search: { tab: 'Received' } })}
         />
@@ -253,7 +247,7 @@ function Dashboard() {
           title="Delivered"
           value={delivered}
           valueTone="ok"
-          detail={<>through every department</>}
+          detail="all departments"
           hint="Open the detail"
           onClick={() => navigate({ to: '/reports', search: { tab: 'Received', focus: 'done' } })}
         />
@@ -261,7 +255,7 @@ function Dashboard() {
           title="Still moving"
           value={moving}
           {...(movingLate ? { valueTone: 'warn' as const, tone: 'warn' as const } : {})}
-          detail={<>of today’s {received.length}, still in the pipeline{movingLate ? `, ${movingLate} late or due soon` : ''}</>}
+          detail={`of ${received.length}${movingLate ? ` · ${movingLate} late or due soon` : ''}`}
           hint="Open the detail"
           onClick={() => navigate({ to: '/reports', search: { tab: 'Received', focus: 'wip' } })}
         />

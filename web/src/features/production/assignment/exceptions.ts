@@ -9,21 +9,21 @@ export const EXCLUSION: Record<Exception['why'], [string, 'warn' | 'bad', string
   unplaced: [
     'Not given to anyone yet',
     'bad',
-    'No rule held these back: nobody has been put on them. They are on orders that came in before placement ran, a stage someone cleared, or Doc Req entered with nobody on it. Pick a person, or open the order and use Assign all.',
+    'No rule held these back. Pick a person, or use Assign all on the order.',
   ],
-  capacity: ['Everyone at their daily target', 'warn', 'Raising a target or adding someone to the department clears all of these.'],
+  capacity: ['Everyone at their daily target', 'warn', 'Raise a target or add someone to the department.'],
   self: [
     'Would be self-review',
     'warn',
-    'The person free for the QC is the one who did the work, and nobody checks their own. Assign someone else from the department.',
+    'The free QC person did the work. Pick someone else.',
   ],
-  unavailable: ['Nobody available', 'bad', 'Everyone in that department is on leave or off shift today.'],
+  unavailable: ['Nobody available', 'bad', 'All on leave or off shift today.'],
   coverage: [
     'Nobody covers that place or product',
     'bad',
-    'This is not a roster problem — the people are there, they are simply not qualified for that state, county or product. Widening somebody’s coverage clears the whole group.',
+    'Nobody is qualified for that state, county or product. Widen someone’s coverage.',
   ],
-  'no-dept': ['No one in the department', 'bad', 'Nobody is a member of that department at all.'],
+  'no-dept': ['No one in the department', 'bad', 'The department has no members.'],
 }
 
 export const outsideCoverage = (e: Exception, p: Person): boolean => COVSTAGES.includes(e.stage) && !covOK(p.id, e)

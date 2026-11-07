@@ -255,30 +255,17 @@ export default function MyWork() {
         }
       />
 
-      <div className="flex flex-col max-[559px]:gap-4">
+      <div className="flex flex-col gap-4">
         <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
 
         <div>
           <MyHero
-            open={open}
-            late={risky.length}
             shift={shift}
             mark={mark}
             rest={rest}
             local={!attendance.server}
             away={away}
-            actions={
-              open[0] || !attendance.server ? (
-                <>
-                  {open[0] ? (
-                    <Btn variant="hero" onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: open[0]?.o.id ?? '' } })}>
-                      Open {open[0].o.id}
-                    </Btn>
-                  ) : null}
-                  {attendance.server ? null : heroActions}
-                </>
-              ) : null
-            }
+            actions={attendance.server ? null : heroActions}
           />
           {attendance.server ? <PunchStrip /> : null}
         </div>
@@ -288,10 +275,7 @@ export default function MyWork() {
             tone="danger"
             title={`${risky.length} of yours ${risky.length === 1 ? 'is' : 'are'} behind where they should be`}
           >
-            They are marked “past your checkpoint” in the queue below.{' '}
-            {risky.some((x) => x.p.doomed)
-              ? 'One or more cannot be finished in time — tell whoever runs your department now, not at five o’clock.'
-              : 'Still recoverable, but the slack is going.'}
+            {risky.some((x) => x.p.doomed) ? 'One or more cannot finish in time: tell your lead now.' : 'Still recoverable, but the slack is going.'}
           </Banner>
         ) : null}
 

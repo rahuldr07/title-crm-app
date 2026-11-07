@@ -5,12 +5,11 @@ import { List, ListItem } from '@/shared/ui/List'
 import { UPDKIND } from '@/data/production'
 import { fmtDate } from '@/shared/lib/format'
 import type { Update } from '@/data/types'
-import { Note } from '@/shared/ui/Layout'
 
 export function YourUpdatesCard({ updates, onAdd }: { updates: Update[]; onAdd: () => void }) {
   return (
     <Card padded>
-      <div className="flex items-start justify-between gap-3 pb-1">
+      <div className="flex items-center justify-between gap-3">
         <Label>What you wrote</Label>
         <Btn size="sm" onClick={onAdd}>
           Add an update
@@ -30,11 +29,7 @@ export function YourUpdatesCard({ updates, onAdd }: { updates: Update[]; onAdd: 
             />
           ))}
         </List>
-      ) : (
-        <Note size="body" margin={0}>
-          Nothing yet.
-        </Note>
-      )}
+      ) : null}
     </Card>
   )
 }

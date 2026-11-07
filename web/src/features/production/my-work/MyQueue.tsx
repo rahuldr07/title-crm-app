@@ -13,7 +13,6 @@ import { fmtDT, fmtHour12 } from '@/shared/lib/format'
 import { Zone } from '@/shared/ui/Zone'
 import { STAGE_STATUS } from '@/domain/assignment/sla'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
-import { Note } from '@/shared/ui/Layout'
 import { queueRows } from './myDay'
 
 export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }) {
@@ -60,7 +59,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
   return (
     <section ref={queue}>
       <SectionHead id="mwQueue">
-        {open.length ? `Your queue: ${open.length} to do` : 'Your queue is clear'}
+        {open.length ? `Your queue: ${open.length} to do, oldest first` : 'Your queue is clear'}
       </SectionHead>
       <DataTable
         noun="stages"
@@ -91,9 +90,6 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
         rows={rows}
         emptyText={chosen.length ? 'Nothing of yours is at the stages you picked. Pick another, or press the same stage again to clear it.' : `Everything assigned to you today is done — ${done} stage${done === 1 ? '' : 's'} finished.`}
       />
-      {open.length ? (
-        <Note top={6}>Oldest first. Checkpoint: your department’s slice of the client’s deadline. J/K move, Enter opens.</Note>
-      ) : null}
     </section>
   )
 }

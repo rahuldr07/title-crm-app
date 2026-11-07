@@ -200,7 +200,7 @@ export function LiveTab({
             const on = hour === h.hr
             return (
               <Press
-                className="flex min-w-9 flex-1 flex-col items-center justify-end gap-1 rounded-md border-0 bg-transparent p-0 cursor-pointer"
+                className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-md border-0 bg-transparent p-0 cursor-pointer"
                 key={h.hr}
                 aria-pressed={on}
                 label={`${h.n} orders at ${hour12(h.hr)}`}
@@ -214,7 +214,7 @@ export function LiveTab({
                     style={{ height: `${(h.n / peak) * 100}%` }}
                   />
                 </span>
-                <span className="font-mono tabular-nums text-xs whitespace-nowrap">{fmtHour12(h.hr).replace(':00', '')}</span>
+                <span className="font-mono tabular-nums text-xs whitespace-nowrap">{fmtHour12(h.hr).replace(':00 ', '')}</span>
               </Press>
             )
           })}
@@ -222,22 +222,23 @@ export function LiveTab({
       </Card>
 
       <SectionHead>
-        {hour ? `Orders that arrived at ${hour12(hour)}` : 'Most recent orders'}: open one for its trace
+        {hour ? `Arrived at ${hour12(hour)}` : 'Most recent orders'}
       </SectionHead>
       <DataTable
         numbered
         min={980}
+        mobile="cards"
         cols={[
-          { l: 'Order', w: 120, f: 0 },
-          { l: 'Arrived', w: 110, f: 0 },
+          { l: 'Order', w: 120, f: 0, card: 'primary' },
+          { l: 'Arrived', w: 110, f: 0, card: 'secondary' },
           { l: 'Product', w: 80, f: 0 },
           { l: 'State', w: 60, f: 0 },
-          ...ASSIGN_STAGES.map((s) => ({ l: stageName(s), w: 96 })),
+          ...ASSIGN_STAGES.map((s) => ({ l: stageName(s), w: 96, card: 'secondary' as const })),
         ]}
         rows={rows}
         emptyText={
           hour
-            ? `No orders arrived at ${hour12(hour)}. Click another hour above, or click this one again to see the most recent orders.`
+            ? `No orders arrived at ${hour12(hour)}. Pick another hour, or this one again to clear it.`
             : 'No orders have arrived today yet.'
         }
       />
