@@ -6,11 +6,12 @@ import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { useShortcuts, type ShortcutKeys } from '@/shared/hooks/useShortcuts'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Chip, Status } from '@/shared/ui/Chip'
+import { Status } from '@/shared/ui/Chip'
 import { Fault } from '@/shared/ui/Fault'
 import { Note } from '@/shared/ui/Layout'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
+import { RowActions } from '@/shared/ui/RowActions'
 import { Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { blockedBy } from '@/shared/lib/buttonProps'
@@ -25,7 +26,6 @@ import { rateRefusal, ratedForSending, ratedStagesOf, unratedStages } from '@/do
 import { statusChoices } from '@/domain/orders/statusMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
-import { orderState, dueMeta } from '@/domain/orders/orderState'
 import { useOrderByNumber, useOrderDetail, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
 import { countyName, useCoverage } from '@/domain/counties/counties'
 import { DOC_REQ, curStageOf, isHeld, orderPlan } from '@/domain/assignment/sla'
@@ -34,7 +34,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useStaff, whoName } from '@/domain/people/roster'
 import type { Order } from '@/data/types'
 import { lastOrdersView } from '@/features/production/orders/ordersView'
-import { OrderAside, OrderGlance } from './OrderAside'
+import { OrderFacts } from './OrderAside'
 import { TabPicker } from './TabPicker'
 import { nobodyOn } from '@/features/production/orders/orderBoard'
 import { OrderAssignmentTab } from './OrderAssignmentTab'
@@ -48,7 +48,7 @@ import { OrderQualityTab } from './OrderQualityTab'
 import { OrderTrack, StepLine } from './OrderTrack'
 import { NotYourOrder } from './OrderUnavailable'
 import { ServerQualityTab } from './ServerQualityTab'
-import { costTotalOf, historyRows, withScore } from './orderDetail'
+import { costTotalOf, historyRows, isStatus, withScore } from './orderDetail'
 import { useOrderFlows } from './useOrderFlows'
 import { useServerMoves } from './useServerMoves'
 
@@ -150,8 +150,8 @@ function OrderView({ base }: { base: Order }) {
   }
 
   const finishButton =
-    !srv && mayFinish && stageNow ? (
-      <Btn variant={assignFirst ? 'outline' : 'primary'} {...blockedBy(unowned, waiting)} onClick={() => flows.finish(stageNow)}>
+    !srv && mayFinish && stageNow && !assignFirst ? (
+      <Btn {...blockedBy(unowned, waiting)} onClick={() => flows.finish(stageNow)}>
         {mine ? `Finish ${stageName(stageNow)}` : `Mark ${stageName(stageNow)} finished`}
       </Btn>
     ) : null
@@ -161,19 +161,20 @@ function OrderView({ base }: { base: Order }) {
     <>
       <OrderKeys {...(srv ? { n: openNext } : { n: openNext, f: () => stageNow && mayFinish && !unowned && !waiting && flows.finish(stageNow), r: rate })} />
       <PageHead
-        parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
         title={o.id}
         sub={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            <Status code={o.stt} />
-            {orderState(o) === 'late' ? <Chip kind="d">{dueMeta(o.due).rel}</Chip> : null}
-            <span>{`${o.prop ? `${o.prop} · ` : ''}${o.cl} · ${o.pr} · ${o.co ? `${countyName(o.co, o.st)}, ` : ''}${o.st}`}</span>
-          </span>
+          <>
+            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Status code={o.stt} />
+              <OrderFacts o={o} pricing={can('pricing')} />
+            </span>
+            <span className="block">{`${o.prop ? `${o.prop} · ` : ''}${o.cl} · ${o.pr} · ${o.co ? `${countyName(o.co, o.st)}, ` : ''}${o.st}`}</span>
+          </>
         }
         actions={
           <>
             <Btn variant="outline" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
-              Open report
+              Report
             </Btn>
             {srv ? (
               <>
@@ -189,19 +190,22 @@ function OrderView({ base }: { base: Order }) {
                   Move
                 </Btn>
               </>
+            ) : can('all') && moves.keys.some((k) => k !== o.stt) ? (
+              <RowActions
+                name={o.id}
+                trigger={<Btn variant="outline">Move</Btn>}
+                actions={moves.keys.filter((k) => k !== o.stt).map((k) => ({ label: st(k), danger: k === 'canc', onSelect: () => isStatus(k) && flows.field('stt', k) }))}
+              />
             ) : null}
-            <span className="contents max-[1079px]:hidden">
-              {assignButton}
-              {finishButton}
-            </span>
+            {assignButton}
+            {finishButton}
           </>
         }
       />
 
       <OrderTrack o={o} statuses={statuses} />
-      <OrderGlance o={o} pricing={can('pricing')} step={<StepLine o={o} statuses={statuses} />} actions={finishButton || assignButton ? <>{assignButton}{finishButton}</> : null} />
+      <StepLine o={o} statuses={statuses} />
 
-      <div className="grid gap-6 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
           <TabPicker tabs={shownTabs} value={tab} onChange={setTab} />
           <div className="max-[639px]:[&>div>[role=tablist]]:hidden">
@@ -282,8 +286,6 @@ function OrderView({ base }: { base: Order }) {
           </Tabs>
           </div>
         </div>
-        <OrderAside o={o} pricing={can('pricing')} />
-      </div>
     </>
   )
 }

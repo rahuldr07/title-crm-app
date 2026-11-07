@@ -12,10 +12,6 @@ export function holdNote(o: Pick<Order, 'id' | 'a'>, to: OrderStatus, back: stri
   if (to !== 'docreq') return `${clock}Taking it off sends it back to ${back}.`
   if (holder) return `${clock}${doc} takes it: ${whoName(holder)}, and finishing it sends it back to ${back}.`
   const team = currentStaff().filter((s) => s.dep.includes(DOC_REQ) && s.active !== false)
-  const one = team.length === 1
-  const away =
-    team.length && !team.some((s) => availOn(s, now()) === 'ok')
-      ? ` ${team.map((s) => s.n).join(' and ')} ${one ? 'is the only person' : 'are everyone'} in ${doc}, and ${one ? 'is' : 'are'} away today.`
-      : ''
-  return `Nobody holds ${doc} on ${o.id}.${away} It waits in Assignment › Exceptions with nobody on it, and the SLA clock keeps running until someone is given ${doc}. Finishing ${doc} sends it back to ${back}.`
+  const away = team.length && !team.some((s) => availOn(s, now()) === 'ok') ? ` (${team.map((s) => s.n).join(' and ')} ${team.length === 1 ? 'is' : 'are'} away)` : ''
+  return `Nobody holds ${doc}${away}; the SLA clock keeps running. Finishing it returns it to ${back}.`
 }

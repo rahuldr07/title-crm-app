@@ -26,19 +26,14 @@ export function AssignAllPreview({ orderId, plan, over }: { orderId: string; pla
                   <span className="font-mono tabular-nums">
                     {load[person.id] ?? 0}/{person.cap}
                   </span>
-                  {past.has(stage) ? ' · this puts them over' : ''}
+                  {past.has(stage) ? ' · over' : ''}
                 </span>
               ) : null
             }
           />
         ))}
       </List>
-      {over.length ? (
-        <Note top={12} size="body">
-          {over.length === 1 ? `${whoName(over[0]?.personId ?? '')} goes` : `${over.length} people go`} past the daily target. Write why, or assign by hand.
-        </Note>
-      ) : null}
-      <Note top={12}>Picked by: {applied.length ? applied.join(' · ') : 'no rule but the department'}.</Note>
+      <Note top={12}>Rules: {applied.length ? applied.join(' · ') : 'department only'}</Note>
     </>
   )
 }

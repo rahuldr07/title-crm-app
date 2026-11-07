@@ -276,16 +276,14 @@ export function NewOrderAside({
           </>
         ) : null}
 
-        <Btn submit busy={working} className="w-full mt-4.5">
-          Create order
-        </Btn>
-        <Btn
-          variant="outline"
-          className="w-full mt-2"
-          onClick={() => navigate({ to: '/orders' })}
-        >
-          Cancel
-        </Btn>
+        <div className="max-[1079px]:hidden">
+          <Btn submit busy={working} className="w-full mt-4.5">
+            Create order
+          </Btn>
+          <Btn variant="outline" className="w-full mt-2" onClick={() => navigate({ to: '/orders' })}>
+            Cancel
+          </Btn>
+        </div>
       </Card>
     </aside>
   )

@@ -165,7 +165,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
           {srv ? (
             <>
               <Field label="Property address" wide as="text"><ReadOnly>{parties.address}</ReadOnly></Field>
-              <Field label="Names run" wide as="text"><ReadOnly>{absent}</ReadOnly></Field>
+              <Field label="Names run" as="text"><ReadOnly>{absent}</ReadOnly></Field>
             </>
           ) : (
             <>
@@ -173,11 +173,11 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
               <Input field id="o-ad" value={parties.address} disabled={!!locks.header}
                 onChange={(e) => field('ad', e.target.value)} />
             </Field>
-            <Field label="Names run" wide>
+            <Field label="Names run">
               <Input
                 field
                 id="o-nr"
-                placeholder="each name indexed separately for judgment and lien"
+                placeholder="Not captured yet"
                 value={parties.namesRun}
                 disabled={!!locks.findings}
                 onChange={(e) => field('nr', e.target.value)}
@@ -217,8 +217,12 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
                 key={r.stage}
                 icon={<span className={cx(r.status === 'finished' && 'text-success-strong', 'text-base')}>{r.status === 'finished' ? '✓' : '○'}</span>}
                 title={stageName(r.name)}
-                detail={r.status === 'finished' ? 'done' : r.checkpoint ? <>by {fmtDT(r.checkpoint)} <Zone z="ET" /></> : 'no checkpoint'}
-                right={<span className="font-mono tabular-nums text-13">{STAGE_STATE[r.status]}</span>}
+                right={
+                  <span className="font-mono tabular-nums text-13">
+                    {r.status === 'finished' ? null : r.checkpoint ? <>by {fmtDT(r.checkpoint)} <Zone z="ET" /> · </> : 'no checkpoint · '}
+                    {STAGE_STATE[r.status]}
+                  </span>
+                }
               />
             ))}
           </List>
@@ -231,31 +235,19 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
           <Banner
             tone="warning"
            
-            title="This order cannot be delivered on time"
+            title="Cannot be delivered on time"
             margin="0 0 14px"
           >
-            The stages still to run need <b>{hh(plan.needs)}</b> of work and{' '}
-            {plan.remaining > 0 ? (
-              <>
-                only <b>{hh(plan.remaining)}</b> remains
-              </>
-            ) : (
-              'the deadline has already passed'
-            )}{' '}
-            — short by <b>{hh(plan.short)}</b>.
-            <div className="mt-1 text-13">
-              Tell the client now, or move it to someone who can compress the remaining stages.
-            </div>
+            Needs <b>{hh(plan.needs)}</b>, {plan.remaining > 0 ? <><b>{hh(plan.remaining)}</b> left</> : 'deadline passed'}, short by <b>{hh(plan.short)}</b>. Tell the client, or move it to someone faster.
           </Banner>
         ) : plan.behind ? (
           <Banner
             tone="warning"
            
-            title="Behind its internal checkpoint"
+            title="Behind its checkpoint"
             margin="0 0 14px"
           >
-            Still deliverable — {hh(plan.remaining)} left against {hh(plan.needs)} of remaining
-            work — but the slack is being spent.
+            Still deliverable: {hh(plan.remaining)} left for {hh(plan.needs)} of work.
           </Banner>
         ) : null}
 
@@ -264,23 +256,14 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
             <ListItem
               key={r.stage}
               icon={
-                <span className={cx(r.done ? 'text-success-strong' : r.behind ? 'text-destructive-strong' : r.current ? 'text-warning-strong' : '', 'text-base')}>
+                <span role="img" aria-label={r.done ? 'Done' : r.behind ? 'Overdue' : r.current ? 'In progress' : 'To come'} className={cx(r.done ? 'text-success-strong' : r.behind ? 'text-destructive-strong' : r.current ? 'text-warning-strong' : '', 'text-base')}>
                   {r.done ? '✓' : r.behind ? '⚑' : r.current ? '◷' : '○'}
                 </span>
               }
               title={stageName(r.stage)}
-              detail={
-                r.done
-                  ? 'done'
-                  : r.behind
-                    ? <>overdue — should have finished by {fmtDT(r.at)} <Zone z="ET" /></>
-                    : r.current
-                      ? <>in progress — due by {fmtDT(r.at)} <Zone z="ET" /></>
-                      : <>by {fmtDT(r.at)} <Zone z="ET" /></>
-              }
               right={
-                <span className="font-mono tabular-nums text-13">
-                  {r.pct}% · {hh(r.hours)}
+                <span className={cx('font-mono tabular-nums text-13', r.behind && 'text-destructive-strong')}>
+                  {r.done ? 'done' : <>by {fmtDT(r.at)} <Zone z="ET" /></>} · {r.pct}% · {hh(r.hours)}
                 </span>
               }
             />
@@ -288,14 +271,13 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
           {o.done ? null : <ListItem
             icon={<span className="text-base">◔</span>}
             title="Buffer"
-            detail={
+            right={
               plan.doomed || plan.remaining <= 0 ? (
-                <span className="text-destructive-strong">Buffer used up — the client deadline is {fmtDT(o.due)} <Zone z="ET" /></span>
+                <span className="font-mono text-13 text-destructive-strong">used up · {plan.buffer}%</span>
               ) : (
-                <>{hh((plan.slaH * plan.buffer) / 100)} of slack before the client deadline at {fmtDT(o.due)} <Zone z="ET" /></>
+                <span className="font-mono tabular-nums text-13">{hh((plan.slaH * plan.buffer) / 100)} slack · {plan.buffer}%</span>
               )
             }
-            right={<span className="font-mono tabular-nums text-13">{plan.buffer}%</span>}
           />}
         </List>
 

@@ -21,7 +21,7 @@ import { previewAssign } from '@/domain/assignment/engine'
 import { findCounty } from '@/domain/counties/links'
 import { useCoverage } from '@/domain/counties/counties'
 import { dueFor, slaRuleFor, tierOf } from '@/domain/assignment/sla'
-import { fmtDT, TZ } from '@/shared/lib/format'
+import { fmtDate, fmtDT, fmtTime, money, TZ } from '@/shared/lib/format'
 import { now, wallNow } from '@/shared/lib/clock'
 import { statusName } from '@/domain/company/statuses'
 import { useClients } from '@/domain/company/clients'
@@ -109,10 +109,7 @@ function NewOrder() {
 
   return (
     <>
-      <PageHead
-        parent={{ to: '/orders', label: 'Orders' }}
-        title="New order"
-      />
+      <PageHead title="New order" />
 
       <Form
         form={form}
@@ -192,7 +189,19 @@ function NewOrder() {
             navigate={navigate}
           />
         </div>
-        <SaveState zone={TZ} />
+        <SaveState zone={TZ} className="max-[1079px]:hidden" />
+        <div className="tf-savebar min-[1080px]:hidden">
+          <span className="grid gap-0.5 text-13">
+            <b>Due {fmtDate(live ? live.dueEt : due.at)}</b>
+            <span className="tabular-nums">
+              {fmtTime(live ? live.dueEt : due.at)} ET{pricing && !server ? ` · ${money(fee)}` : ''}
+            </span>
+            <SaveState zone={TZ} className="contents" />
+          </span>
+          <Btn submit busy={writing}>
+            Create order
+          </Btn>
+        </div>
       </Form>
     </>
   )

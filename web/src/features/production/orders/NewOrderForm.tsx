@@ -4,7 +4,6 @@ import { Field, Fields } from '@/shared/ui/Form'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Input, Select, Textarea } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
-import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
 import { US_STATES } from '@/data/catalog'
 import { useProducts } from '@/domain/clients/clientBook'
@@ -95,7 +94,7 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
               field
               value={tier}
               onChange={(v) => setValue('tier', v, { shouldDirty: true })}
-              options={TIERS.map((x) => [x.id, `${x.n}${pricing && !server && x.up ? ` +${money(x.up)}` : ''}`] as const)}
+              options={TIERS.map((x) => [x.id, `${x.n}${pricing && !server && x.up ? ` +${money(x.up).replace(/\.00$/, '')}` : ''}`] as const)}
             />
           </Field>
         </Fields>
@@ -111,7 +110,6 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
             <Input field id="n-se" />
           </Field>
         </Fields>
-        <Note top={10}>One name per box; each is searched separately.</Note>
         <div className="mt-4">
           <Label>Instructions to the searcher</Label>
         </div>

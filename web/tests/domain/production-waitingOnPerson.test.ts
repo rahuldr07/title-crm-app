@@ -100,7 +100,7 @@ describe('Doc Req with nobody on it', () => {
 
   it('is named before it is confirmed, with who is away', () => {
     const note = holdNote(edited(id), 'docreq', 'Search QC')
-    expect(note).toMatch(/Vikki Sankar is the only person in Doc Req, and is away today/)
+    expect(note).toMatch(/Nobody holds Doc Req \(Vikki Sankar is away\)/)
     expect(note).toMatch(/clock keeps running/)
     expect(note).not.toMatch(/clock stops/)
     expect(holdNote({ id, a: { [DOC_REQ]: 'vs' } }, 'docreq', 'Search QC')).toMatch(/clock stops.*Vikki Sankar/)
