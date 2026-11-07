@@ -590,9 +590,12 @@ does for the frozen columns. Sending the email itself waits on BE-31. A draft's 
 order's product code and name (`product_code`, `product_name`, read through `clients.product_labels`)
 beside the description, so an issued invoice keeps them when the product is renamed; lines written
 before 0057 have none. The invoice detail's `by_product` merges the lines with the same product and
-unit price into one (quantity, amount), in product-code order with lines of no product last
-(`rules.group_lines`, from `linesOf` in `billing.ts`). The billing glance also gives the client's
-`lifetime_orders`, every order not cancelled (`orders.order_count`), and the dashboard's money adds
+unit price into one (quantity, amount), in product-code order with lines of no product last, then
+by unit price (`rules.group_lines`, from `linesOf` in `billing.ts`). Code order is the catalogue's
+order on the server (`GET /api/products` lists it so): a product has no hand-set position, so the
+demo's fixed `PRODUCTS` order, which `linesOf` follows, has nothing to read from (open decision
+73). The billing glance also gives the client's `lifetime_orders`, every order not cancelled
+(`orders.order_count`), and the dashboard's money adds
 the company's to-bill, owed and overdue figures from `invoices.billing_glance` for a viewer who holds
 `invoices.view` as well as `pricing`. A client is removed only when no row refers to it: the
 row is locked `FOR UPDATE` first, so a second removal at the same moment answers 404, then the

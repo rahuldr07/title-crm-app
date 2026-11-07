@@ -233,6 +233,22 @@ is live.
   reopening a canceled order, show "Withdrew", and regenerate its client from the contract. Left
   on the backend: department scope (decision 61), `leads.value` per lead and `leads.export`, the
   hour before the job removes an ended second role, and hosting (BE-11, BE-19, BE-24, BE-35).
+- 7 Nov: second verification of the backend follow-ups, fixed. Someone brought back after their
+  full and final has claims approved again for the months whose run they are in (only the settled
+  month stays refused), and approving a claim and approving a settlement take one lock per person,
+  so a claim approved just before the first settlement is drafted makes that settlement stale
+  instead of being paid nowhere; the claims list adds `can_approve`. A leave balance date outside
+  1900 to 2200 is a 422, not a 500. An order canceled while paused comes back with the paused time
+  credited (the time spent canceled stays with decision 5); `unassign` takes
+  `expected_assignee_id`; the nobody-available alert covers a custom pipeline department; a test
+  pins that re-placing a stage leaves its checkpoint. A role rename no longer refuses its holders'
+  permission changes, and a demoted caller gets 409 `permissions.access_changed` before the reach
+  check. Invoice lines by product stay in code order (decision 73 asks). Gate: ruff, Pyrefly,
+  import-linter and 6,263 tests with the contract fuzz (399 operations) pass; oasdiff against
+  `7caea3a` finds nothing breaking (3 warnings: the email pattern on the leads routes). Left for the
+  web: send `expected_assignee_id` on reassign and unassign, offer Approve only when
+  `can_approve`, and label the rule dry run as what the rules would do, beside "Applies to new
+  orders only".
 
 ## Next
 
@@ -240,7 +256,7 @@ is live.
    phone, every flow on the Vercel demo), then says whether to merge. Things to notice on the walk-through: "Refuse" is now
    "Decline" on attendance, comp-off and the decide buttons; the sheet and the tooltip close without
    an exit animation; table sub-lines are 12 px; Safari loses the thin scrollbar.
-2. Owner answers 41–72 in `docs/open-decisions.md` (secondary text colour D2, a colleague's day
+2. Owner answers 41–73 in `docs/open-decisions.md` (secondary text colour D2, a colleague's day
    load and target, one brand name across Firstkey Title / Title CRM / Keystone Abstract, the admin
    bottom nav, per-screen bulk actions, em-dashes in copy) and the still-open 24–27.
 3. RBAC phase 2 (`plans/rbac.md` section 11), then build the remaining answers in

@@ -600,7 +600,7 @@ of the task can start without it.
   client's `lifetime_orders` (`orders.order_count`, cancelled orders left out); `GET /api/dashboard`
   `money.billing` gives to-bill, owed and overdue from `invoices.billing_glance` with
   `invoices.view` and `pricing`; `sent_at`, `sent_to` and `sent_by_id` are written once in the
-  database too. Still deferred: the email and PDF; open decisions 8, 9, 20/32, 52, 53, 54 and 55
+  database too. Still deferred: the email and PDF; open decisions 8, 9, 20/32, 52, 53, 54, 55 and 73
   keep today's behaviour.
   `tests/flows/test_business_adversarial.py` tries to break these flows: a second company, the
   client's zone against UTC and the staff zone at midnight and month ends, the ageing edges, cents,

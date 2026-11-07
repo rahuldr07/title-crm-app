@@ -12,7 +12,9 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
    Switch to that?
 4. **Sent orders.** May a QC rating still be revised, and may notes and costs be added?
 5. **Reopened orders.** Keep the old due date (rework always shows late), give a new one, or credit
-   the time spent in Sent?
+   the time spent in Sent? A canceled order brought back is the same question: today it keeps its
+   due date, moved only by a pause it was in when canceled, and the time spent canceled is not
+   credited.
 6. **Exception statuses.** May an admin turn off "pauses the clock" or "needs a reason" on Hold,
    Doc Req and the others?
 18. **Orders Export.** Should Orders Export require the `export` capability? Today anyone who
@@ -204,4 +206,8 @@ Each keeps today's behaviour until answered.
     Refuse it, or keep allowing it with the note? Today it is allowed and the row says so. Related to 58.
 72. **A swap with someone on leave.** Refuse a shift swap when either person is on approved leave
     that day, or let the approver go past it? Today Approve asks first ("Approve this swap anyway?").
+73. **Product order on an invoice.** The demo lists an invoice's lines by product in its catalogue
+    order (Current Owner Search, Two Owner Search, Update, ...); the server has no hand-set catalogue
+    order and lists them by product code, as it lists the products. Give products a position the
+    admin sets, or keep code order? Today the server uses code order.
 
