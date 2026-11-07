@@ -50,18 +50,16 @@ export function MyHero({
         <>
           {late
             ? `${late} of them ${late === 1 ? 'is' : 'are'} past an internal checkpoint, marked in the queue below.`
-            : first
-              ? 'Nothing is past an internal checkpoint.'
-              : 'New work appears here the moment it is assigned to you.'}
+            : null}
           {local ? (
             <>
-              <br />
+              {late ? <br /> : null}
               {shift.n} · {shift.from}–{shift.to} <Zone z="IST" />
               {mark?.out ? ` · ${hm(worked(mark))} worked` : ''}
               {mark?.late ? ` · ${mark.late} minutes late` : ''}
               {mark
                 ? ` · ${mark.where}${mark.acc ? `, accurate to ${mark.acc} m` : ''}`
-                : ' · checking in asks the browser where you are'}
+                : ' · check-in reads your location'}
               {mark?.breakMins
                 ? ` · break ${mark.breakMins} minutes${mark.breakIn && !mark.breakOut ? ', on a break now' : ''}`
                 : ''}

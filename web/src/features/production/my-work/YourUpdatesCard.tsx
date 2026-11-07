@@ -9,7 +9,7 @@ import { Note } from '@/shared/ui/Layout'
 
 export function YourUpdatesCard({ updates, onAdd }: { updates: Update[]; onAdd: () => void }) {
   return (
-    <Card padded top={18}>
+    <Card padded>
       <div className="flex items-start justify-between gap-3 pb-1">
         <Label>What you wrote</Label>
         <Btn size="sm" onClick={onAdd}>
@@ -32,13 +32,9 @@ export function YourUpdatesCard({ updates, onAdd }: { updates: Update[]; onAdd: 
         </List>
       ) : (
         <Note size="body" margin={0}>
-          Nothing yet. A handover note written today is the thing that saves someone an hour
-          tomorrow.
+          Nothing yet.
         </Note>
       )}
-      <Note top={12}>
-        Updates cannot be edited once posted. That is what makes them worth reading back.
-      </Note>
     </Card>
   )
 }

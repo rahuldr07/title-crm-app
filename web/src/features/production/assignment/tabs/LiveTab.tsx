@@ -52,7 +52,7 @@ export function LiveTab({
     onClick: () => showTrace(o),
     c: [
       { v: o.id, mono: true, s: o.cl },
-      { raw: <span className="font-mono tabular-nums">{fmtHour12(o.hr)} <Zone z={TZ} /></span>, sort: o.hr },
+      { raw: <span className="font-mono tabular-nums whitespace-nowrap">{fmtHour12(o.hr)} <Zone z={TZ} /></span>, sort: o.hr },
       { v: o.pr },
       { v: o.st, mono: true },
       ...stages.map(([, who]) => ({
@@ -148,24 +148,14 @@ export function LiveTab({
   }
 
   const counts = run.hourly.map((x) => x.n).filter(Boolean)
-  const pace = counts.length ? `Between ${Math.min(...counts)} and ${Math.max(...counts)} an hour. ` : ''
 
   return (
     <>
-      <Banner
-        tone="info"
-        title={`Assigning as orders arrive: ${orders.length} so far today`}
-      >
-        {pace}Each one is placed across all {ASSIGN_STAGES.length} stages the moment it lands, so nothing waits for a
-        person to start a batch.
-        <div className="mt-1 text-13">Exceptions collect in their own queue rather than holding up the rest.</div>
-      </Banner>
-
       <Kpis>
         <Kpi
           title="Arrived today"
           value={orders.length}
-          detail={`across ${run.hourly.length} hours`}
+          detail={counts.length ? `${Math.min(...counts)}–${Math.max(...counts)} an hour` : 'none yet'}
           icon="inbox"
           hint="Every arrival, hour filter cleared"
           onClick={() => {
@@ -205,7 +195,7 @@ export function LiveTab({
 
       <SectionHead id={ARRIVALS}>Arrivals by hour, {TZ}: choose an hour to filter</SectionHead>
       <Card padded>
-        <div className="flex h-44 items-stretch gap-1.5 overflow-x-auto">
+        <div className="flex h-30 items-stretch gap-1.5 overflow-x-auto">
           {run.hourly.map((h) => {
             const on = hour === h.hr
             return (
@@ -232,28 +222,25 @@ export function LiveTab({
       </Card>
 
       <SectionHead>
-        {hour ? `Orders that arrived at ${hour12(hour)}` : 'Most recent orders'}: open one to see why it went where it did
+        {hour ? `Orders that arrived at ${hour12(hour)}` : 'Most recent orders'}: open one for its trace
       </SectionHead>
       <DataTable
         numbered
         min={980}
         cols={[
-          { l: 'Order', w: 130, f: 0 },
-          { l: 'Arrived', w: 100, f: 0 },
-          { l: 'Product', w: 90, f: 0 },
-          { l: 'State', w: 80, f: 0 },
+          { l: 'Order', w: 120, f: 0 },
+          { l: 'Arrived', w: 110, f: 0 },
+          { l: 'Product', w: 80, f: 0 },
+          { l: 'State', w: 60, f: 0 },
           ...ASSIGN_STAGES.map((s) => ({ l: stageName(s), w: 96 })),
         ]}
         rows={rows}
         emptyText={
           hour
             ? `No orders arrived at ${hour12(hour)}. Click another hour above, or click this one again to see the most recent orders.`
-            : 'No orders have arrived today yet. Each one is placed across every stage the moment it lands, and shows here.'
+            : 'No orders have arrived today yet.'
         }
       />
-      <Note top={12}>
-        Every row is one order across all five stages. Click it for the rule-by-rule trace of how each name was chosen.
-      </Note>
     </>
   )
 }

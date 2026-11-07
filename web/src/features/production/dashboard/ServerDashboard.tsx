@@ -4,7 +4,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
-import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { useStageName } from '@/domain/company/naming'
@@ -54,15 +54,6 @@ export function ServerDashboard() {
         </Banner>
       ) : (
         <>
-          <Hero
-            eyebrow="Right now"
-            title={
-              d.past_due
-                ? `${d.past_due} ${d.past_due === 1 ? 'order is' : 'orders are'} past due, and ${d.due_within_4h} due within 4 hours.`
-                : `Nothing is past due, and ${d.due_within_4h} due within 4 hours.`
-            }
-            text={d.past_due ? 'Each of them is already owed an explanation.' : 'Every order is inside its deadline.'}
-          />
           <Kpis>
             <Kpi
               title="Past due"
@@ -124,7 +115,7 @@ export function ServerDashboard() {
         onClear={() => setChosen([])}
       />
       <Note top={8}>
-        The tiles above are counted by the server. The stages and rows here come from the orders loaded in this browser, so they can differ when more are open than were loaded.
+        Tiles from the server; rows from the orders loaded here, so they can differ.
       </Note>
 
       {d ? (
@@ -171,7 +162,7 @@ export function ServerDashboard() {
       ) : null}
 
       <Note top={12}>
-        These figures come from the server, counted in India time for the day and week. The seed-only panels (birthdays, unplaced stages) are not shown while connected.
+        Server figures, counted in India time. Seed-only panels are hidden while connected.
       </Note>
     </>
   )

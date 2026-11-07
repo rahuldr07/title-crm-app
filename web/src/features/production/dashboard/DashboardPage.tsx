@@ -2,26 +2,24 @@ import { useStageName } from '@/domain/company/naming'
 import { useMemo, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
-import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { List, ListItem } from '@/shared/ui/List'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useUi } from '@/shared/ui/UiProvider'
 import { openExceptions, useOrders } from '@/domain/orders/orders'
 import { ASSIGN_STAGES } from '@/data/org'
-import { fmtDate, fmtTime, iso } from '@/shared/lib/format'
+import { fmtDate, iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { atRiskCount, openCount, pastDue } from '@/domain/orders/orderCounts'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { receivedOn } from '@/domain/orders/received'
 import { curStageOf } from '@/domain/assignment/sla'
 import { isOpen, orderState } from '@/domain/orders/orderState'
-import { useClients } from '@/domain/company/clients'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { ONTIMETARGET, lateByDay, onTime30, whereTheTimeWent, type OnTime } from '@/domain/orders/metrics'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { celebrationsWithin } from '@/domain/people/celebrations'
-import { Zone } from '@/shared/ui/Zone'
 import { SkeletonValue } from '@/shared/ui/Skeleton'
 import { Card } from '@/shared/ui/Card'
 import { TeamWishes } from '@/shared/ui/Wishes'
@@ -34,7 +32,6 @@ import { DeliveryColumns } from '@/shared/ui/DeliveryColumns'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { ServerDashboard } from './ServerDashboard'
-
 
 function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
   if (ot.pct === null) {
@@ -84,10 +81,7 @@ function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
           </List>
         </>
       ) : null}
-      <Note top={12}>
-        The percentage is worked out from the deliveries themselves, not stored. If one stage
-        dominates the list above, that is a budget or staffing problem rather than a person problem.
-      </Note>
+      <Note top={12}>If one stage dominates, that is a budget or staffing problem, not a person problem.</Note>
     </>
   )
 }
@@ -97,7 +91,6 @@ function Dashboard() {
   const staff = useStaff()
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
-  const clients = useClients()
   const [board, setBoard] = useState<Board>('late')
   const [chosen, setChosen] = useState<string[]>([])
 
@@ -166,23 +159,6 @@ function Dashboard() {
         }
       />
 
-      <Hero
-        eyebrow={
-          <>
-            Right now · {fmtTime(now())} <Zone z="ET" />
-          </>
-        }
-        title={
-          overdue.length
-            ? `${overdue.length} ${overdue.length === 1 ? 'order is' : 'orders are'} past due, and ${atRisk} due within 4 hours.`
-            : `Nothing is past due, and ${atRisk} due within 4 hours.`
-        }
-        text={
-          overdue[0]
-            ? `${clients.find((c) => c.n === overdue[0]?.cl)?.dn ?? overdue[0].cl} is already owed an explanation on ${overdue[0].id}.`
-            : 'Every order is inside its deadline.'
-        }
-      />
 
       <div className="flex flex-col">
       <Kpis>
@@ -253,7 +229,7 @@ function Dashboard() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-2">
         <div>
           {otLoading ? <Card padded><SkeletonValue /></Card> : <DeliveryColumns title="Late by day, last 14 days" days={lateDays} />}
-          <Note top={6}>Sample history — not from the order register. The Today figures below are from the register.</Note>
+          <Note top={6}>Sample history, not from the register.</Note>
         </div>
         {wishes.length ? <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" /> : null}
       </div>

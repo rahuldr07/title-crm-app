@@ -140,7 +140,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
       <Fault text={fault} />
       <Banner
         tone="info"
-        title="Applied in order, top to bottom — each one narrows what is left"
+        title="Applied top to bottom, each narrowing what is left"
       >
         {Object.entries(RULE_KIND).map(([k, v], i) => (
           <span key={k}>
@@ -242,9 +242,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
         </List>
         <CardBody>
           <Note margin={0}>
-            <b>Department membership</b> and <b>self-review</b> cannot be switched off — doing so would let the system
-            do something it should never do. <b>Fill the emptiest first</b> is locked for a different reason: there has
-            to be some way to choose between two equally eligible people.
+            Locked: <b>Department membership</b> and <b>self-review</b> guard against wrong work; <b>Fill the emptiest first</b> breaks ties.
           </Note>
         </CardBody>
       </Card>
@@ -257,7 +255,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
         <Card padded>
           <Label>Test a change before it goes live</Label>
           <Note>
-            Run the current rules against today’s {run.today.length} orders and see what would move.
+            Run today’s {run.today.length} orders through the current rules. Nobody’s queue changes.
           </Note>
           <Btn className="w-full mt-3" onClick={() => showDryRun()}>
             Dry run against today
@@ -265,9 +263,6 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
           <Btn variant="outline" className="w-full mt-2" onClick={ruleHistory}>
             Rule change history
           </Btn>
-          <Note top={12}>
-            A dry run never touches anyone’s queue. It reports what the rules <i>would</i> have done.
-          </Note>
         </Card>
       </div>
     </>

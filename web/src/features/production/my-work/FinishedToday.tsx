@@ -14,7 +14,7 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
   return (
     <>
       <SectionHead id="mwDone">Finished today: {done}</SectionHead>
-      <Card className="max-w-3xl">
+      <Card>
         <List bare>
           {list.shown.map((i, idx) => (
             <ListItem

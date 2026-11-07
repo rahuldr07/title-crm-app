@@ -25,7 +25,7 @@ export function CriteriaCard({
     <Card padded>
       <Label>What you’re doing well, and where marks come off</Label>
       <Note size="label" margin="0 0 6px">
-        The bar is how many times marks came off for each; the line under the name is its average out of 5.
+        Bar: times marks came off. Under the name: average out of 5.
       </Note>
       {axes.map((a) => (
         <BarRow

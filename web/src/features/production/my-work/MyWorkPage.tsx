@@ -256,11 +256,9 @@ export default function MyWork() {
       />
 
       <div className="flex flex-col max-[559px]:gap-4">
-        <div className="max-[559px]:order-[-3]">
-          <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
-        </div>
+        <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
 
-        <div className="max-[559px]:order-[-2]">
+        <div>
           <MyHero
             open={open}
             late={risky.length}
@@ -285,52 +283,9 @@ export default function MyWork() {
           {attendance.server ? <PunchStrip /> : null}
         </div>
 
-        <div>
-          <Kpis>
-            <Kpi
-              title="On your desk"
-              icon="inbox"
-              value={open.length}
-              valueTone={open.length ? 'warn' : 'ok'}
-              tone={open.length ? 'warn' : undefined}
-              detail={open.length ? 'still to finish' : 'nothing outstanding'}
-              hint="Your queue"
-              onClick={() => focusSection('mwQueue')}
-            />
-            <Kpi
-              title="Finished today"
-              icon="check"
-              value={wk.done}
-              valueTone="ok"
-              detail={wk.given ? `${wk.pct}% of the ${wk.given} stage${wk.given === 1 ? '' : 's'} given to you today` : 'nothing given to you today'}
-              hint="What you finished"
-              onClick={myDone}
-            />
-            <Kpi
-              title="Running late"
-              icon="alert"
-              value={risky.length}
-              valueTone={risky.length ? 'bad' : 'ok'}
-              tone={risky.length ? 'bad' : undefined}
-              detail="past an internal checkpoint"
-              hint="Which ones, and by how much"
-              onClick={myLate}
-            />
-            <Kpi
-              title="Room left today"
-              icon="target"
-              value={away ? '—' : wk.room}
-              detail={away ? 'you are on leave today' : `of a ${me.cap} target, after ${wk.carried} carried in and ${wk.given} given today`}
-              hint="How the target is set"
-              onClick={myCapacity}
-            />
-          </Kpis>
-        </div>
-
         {risky.length ? (
           <Banner
             tone="danger"
-            top={16}
             title={`${risky.length} of yours ${risky.length === 1 ? 'is' : 'are'} behind where they should be`}
           >
             They are marked “past your checkpoint” in the queue below.{' '}
@@ -342,9 +297,36 @@ export default function MyWork() {
 
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 max-[559px]:contents min-[1500px]:grid-cols-[minmax(0,1fr)_340px]">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 max-[559px]:contents">
-            <div className="max-[559px]:order-[-1]">
-              <MyQueue open={open} done={wk.done} />
-            </div>
+            <MyQueue open={open} done={wk.done} />
+            <Kpis>
+              <Kpi
+                title="Finished today"
+                icon="check"
+                value={wk.done}
+                valueTone="ok"
+                detail={wk.given ? `${wk.pct}% of ${wk.given} given today` : 'nothing given today'}
+                hint="What you finished"
+                onClick={myDone}
+              />
+              <Kpi
+                title="Running late"
+                icon="alert"
+                value={risky.length}
+                valueTone={risky.length ? 'bad' : 'ok'}
+                tone={risky.length ? 'bad' : undefined}
+                detail="past a checkpoint"
+                hint="Which ones, and by how much"
+                onClick={myLate}
+              />
+              <Kpi
+                title="Room left today"
+                icon="target"
+                value={away ? '—' : wk.room}
+                detail={away ? 'you are on leave today' : `of ${me.cap} · ${wk.carried} carried in, ${wk.given} new`}
+                hint="How the target is set"
+                onClick={myCapacity}
+              />
+            </Kpis>
             {wk.done ? <FinishedToday finished={finished} done={wk.done} /> : null}
             <YourUpdatesCard updates={myUpdates} onAdd={addUpdate} />
           </div>

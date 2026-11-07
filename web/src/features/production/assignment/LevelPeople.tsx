@@ -116,8 +116,7 @@ export function LevelPeople({
           ))}
         </List>
         <Note top={12}>
-          Levels govern <b>{COVSTAGES.map(stageName).join(' and ')}</b> only — the stages where local knowledge is what is being
-          bought. Typing and {stageName('RTS')} work from what the searcher found.
+          Levels apply to <b>{COVSTAGES.map(stageName).join(' and ')}</b> only.
         </Note>
       </Card>
     </>

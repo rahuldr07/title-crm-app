@@ -23,9 +23,7 @@ export function TimingCard({ t }: { t: StageWork | null }) {
               className="absolute left-[70%] -top-1 h-4.5 w-0.5 rounded-full bg-foreground"
             />
           </div>
-          <Note size="label" margin="6px 0 0">
-            The mark is the time allowed. Short of it is faster; past it is over.
-          </Note>
+          <Note size="label" margin="6px 0 0">The mark is the time allowed.</Note>
           <Note top={12}>
             {t.erratic
               ? `Your typical order is comfortably inside budget. What costs you is the spread — ${t.over} of ${t.c} ran long. Those are worth a look: if the long ones have something in common, that is the thing to raise, not your pace.`
@@ -34,10 +32,6 @@ export function TimingCard({ t }: { t: StageWork | null }) {
                 : t.vsPeers <= -10
                   ? `Others on the same stages land inside budget ${t.expected}% of the time against your ${t.onBudget}%. That is a real gap, and it is worth asking whether the budget matches the work you are given before treating it as pace.`
                   : 'You track the budget about as closely as everyone else on the same stages.'}
-          </Note>
-          <Note>
-            The budget is your department’s slice of the client’s promise — set under
-            Turnaround &amp; SLA, not by you.
           </Note>
         </>
       ) : (

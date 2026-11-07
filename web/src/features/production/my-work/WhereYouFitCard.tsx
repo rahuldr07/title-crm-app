@@ -38,9 +38,6 @@ export function WhereYouFitCard({
           You are not in a department, so nothing can be assigned to you.
         </Note>
       )}
-      <Note top={12}>
-        Your share of what your department handled today.
-      </Note>
     </Card>
   )
 }

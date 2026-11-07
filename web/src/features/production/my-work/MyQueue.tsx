@@ -89,13 +89,10 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
           { l: 'Open', w: 110, f: 0, pin: 'end', sort: false },
         ]}
         rows={rows}
-        emptyText={chosen.length ? 'Nothing of yours is at the stages you picked. Pick another, or press the same stage again to clear it.' : `Everything assigned to you today is done — ${done} stage${done === 1 ? '' : 's'} finished. New work appears here the moment it is assigned to you.`}
+        emptyText={chosen.length ? 'Nothing of yours is at the stages you picked. Pick another, or press the same stage again to clear it.' : `Everything assigned to you today is done — ${done} stage${done === 1 ? '' : 's'} finished.`}
       />
       {open.length ? (
-        <Note top={10}>
-          Ordered by when it arrived. Your checkpoint is your department’s slice of the client’s
-          promise — not the client deadline itself, which is later. J and K move between rows, Enter opens one.
-        </Note>
+        <Note top={6}>Oldest first. Checkpoint: your department’s slice of the client’s deadline. J/K move, Enter opens.</Note>
       ) : null}
     </section>
   )

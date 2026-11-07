@@ -29,10 +29,7 @@ export function EngineSettings({
             return (
               <Field key={k} as="text" label={label}>
                 <ReadOnly>{opts.find((o) => o[0] === 'rerun')?.[1] ?? 'Re-run today’s'}</ReadOnly>
-                <div className="tf-help">
-                  Fixed on this board: a rule change re-places today’s work. “{opts.find((o) => o[0] === 'new')?.[1]}” becomes a choice once
-                  placement runs on the server.
-                </div>
+                <div className="tf-help">Fixed here. “{opts.find((o) => o[0] === 'new')?.[1]}” comes with the server.</div>
               </Field>
             )
           return (
@@ -48,9 +45,7 @@ export function EngineSettings({
           )
         })}
         {engine.trigger !== 'arrival' || engine.commit !== 'auto' ? (
-          <Banner tone="warning" className="m-0"><b>The board still shows placement on arrival.</b> The setting is saved; the board
-              models placement on arrival only, and drawing the others would be inventing a
-              result.</Banner>
+          <Banner tone="warning" className="m-0"><b>The board still shows placement on arrival.</b> Saved; the board models arrival only.</Banner>
         ) : null}
       </div>
     </Card>

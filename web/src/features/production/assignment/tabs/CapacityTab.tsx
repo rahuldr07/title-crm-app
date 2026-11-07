@@ -4,8 +4,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { routeNeeds } from '@/domain/auth/permissions'
 import { BarRow } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardHead, Label } from '@/shared/ui/Card'
-import { DataTable } from '@/shared/ui/DataTable'
+import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { AVAIL } from '@/data/people'
 import { availOn } from '@/domain/leave/leave'
@@ -46,11 +45,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
       {atTarget.length ? (
         <Banner tone="warning" title={<>{atTarget.length} {atTarget.length === 1 ? 'person is' : 'people are'} at their target
               with orders still arriving</>}>{atTarget.map((s) => s.n).join(', ')}. Anything else needing{' '}
-            {stagesAffected.map(stageName).join(' or ')} today becomes an exception.
-            <div className="mt-1 text-13">
-              Raising a target or bringing someone in clears it prospectively — it does not re-place
-              what already failed.
-            </div></Banner>
+            {stagesAffected.map(stageName).join(' or ')} today becomes an exception. Raise a target or bring someone in; it does not re-place what already failed.</Banner>
       ) : null}
 
       <Card padded>
@@ -82,14 +77,18 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
             )
           })}
         </Inline>
-        <Note top={12}>
-          Total capacity consumed as the day fills. Amber from {CAPACITY_AMBER}%, red only past {CAPACITY_RED}%, the point at which
-          the next arrival becomes an exception. People below follow the same rule against their own target.
-        </Note>
+        <Note top={8}>Amber from {CAPACITY_AMBER}%, red past {CAPACITY_RED}%: the next arrival becomes an exception.</Note>
       </Card>
 
-      <Card padded top={18}>
-        <Label>Per person: today’s load (carried in + placed today) against target</Label>
+      <Card padded top={16}>
+        <div className="flex items-start justify-between gap-3">
+          <Label>Per person: load against target</Label>
+          {mayEditStaff ? (
+            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>
+              Edit staff
+            </Btn>
+          ) : null}
+        </div>
         {groups.map(([dep, people]) => (
           <div key={dep} className="mt-3">
             <h3 className="m-0 mb-1 text-13 font-semibold">
@@ -134,54 +133,9 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
             })}
           </div>
         ))}
-        <Note size="label" top={10}>
-          Grouped by department, least room left first. The first segment is the work they carried in and the second, “+N”, is what
-          today’s automatic placement added. Amber from 90% of the target, red only past it.
-        </Note>
+        <Note size="label" top={10}>Least room first. First segment carried in, “+N” placed today.</Note>
       </Card>
 
-      <Card top={18}>
-        <CardHead
-          title="Availability today"
-          actions={
-            mayEditStaff ? (
-              <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>
-                Edit staff
-              </Btn>
-            ) : null
-          }
-        />
-        <DataTable
-          frame={false}
-          noun="staff"
-          paged={false}
-          min={640}
-          cols={[
-            { l: 'Staff', w: 170 },
-            { l: 'Departments' },
-            { l: 'Target', w: 80, f: 0 },
-            { l: 'Load today', w: 100, f: 0 },
-            { l: 'Room left', w: 90, f: 0 },
-            { l: 'Status', w: 130, f: 0 },
-          ]}
-          rows={rostered.map((s) => {
-            const total = loadOf(loads, s.id)
-            const [status, kind] = labelOf(AVAIL, availOf(s))
-            return {
-              id: s.id,
-              c: [
-                { v: <b>{s.n}</b>, sort: s.n },
-                { v: s.dep.map(stageName).join(', ') },
-                { v: s.cap, mono: true },
-                { v: total, mono: true },
-                { v: Math.max(0, s.cap - total), mono: true, sort: s.cap - total, ...(loadTone(total, s.cap) ? { tone: loadTone(total, s.cap) } : {}) },
-                { v: status, chip: kind },
-              ],
-            }
-          })}
-          emptyText="Nobody is on the assignment roster yet."
-        />
-      </Card>
     </>
   )
 }

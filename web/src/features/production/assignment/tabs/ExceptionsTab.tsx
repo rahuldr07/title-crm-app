@@ -121,13 +121,8 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
           </Btn>
         }
       >
-        {onToday} on today’s {orders.length} orders and {exc.length - onToday} on orders from earlier days: every open order
-        with a stage nobody holds, earliest due first. Everything else has an owner.
+        {onToday} on today’s {orders.length} orders, {exc.length - onToday} from earlier days. Earliest due first.
       </Banner>
-      <Note top={8} bottom={12}>
-        {stageName('Doc Req')} is given out only when an order enters it, so it shows here for an order waiting on{' '}
-        {stageName('Doc Req')} with nobody on it.
-      </Note>
 
       {deptOut.length ? (
         <Banner
@@ -157,11 +152,10 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
             )
           })}
           Any order that needs it today has nowhere to go.
-          <div className="mt-1 text-13">This is why a department with one member is worth watching.</div>
         </Banner>
       ) : null}
 
-      <SectionHead>Grouped by why: fixing the cause clears the whole group</SectionHead>
+      <SectionHead>By cause: fix one, clear the group</SectionHead>
 
       {groups.map(([why, list]) => {
         const [label, tone, remedy] = EXCLUSION[why]

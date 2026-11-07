@@ -281,8 +281,7 @@ function MyPerformance() {
               yLabel="Marks lost"
             />
             <Note top={6}>
-              Every mark under 5 on accuracy, completeness or format, added up for the week. Lower is better; a week with no
-              checks is left out.
+              Lower is better. Weeks with no checks are left out.
             </Note>
           </>
         ) : (
