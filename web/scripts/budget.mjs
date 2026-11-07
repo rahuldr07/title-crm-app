@@ -53,8 +53,11 @@ const measure = async (route, session) => {
   const tab = await ctx.newPage()
   await (await ctx.newCDPSession(tab)).send('Emulation.setCPUThrottlingRate', { rate: 4 })
   await tab.addInitScript(() => {
-    window.__vitals = { lcp: 0, cls: 0 }
-    new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__vitals.lcp = e.startTime)))
+    window.__vitals = { lcp: 0, cls: 0, el: '' }
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => {
+      window.__vitals.lcp = e.startTime
+      window.__vitals.el = `${e.element?.tagName ?? '?'}.${String(e.element?.className ?? '').split(' ')[0]} "${(e.element?.textContent ?? '').slice(0, 40)}"`
+    }))
       .observe({ type: 'largest-contentful-paint', buffered: true })
     new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) window.__vitals.cls += e.value }))
       .observe({ type: 'layout-shift', buffered: true })
@@ -86,6 +89,7 @@ try {
     const runs = []
     for (let i = 0; i < LOADS; i++) runs.push(await measure(route, session))
     check(`${route} LCP`, median(runs.map((r) => r.lcp)), LIMIT.lcp, (ms) => (ms / 1000).toFixed(2) + ' s')
+    if (median(runs.map((r) => r.lcp)) > LIMIT.lcp) runs.forEach((r) => console.log(`        ${(r.lcp / 1000).toFixed(2)} s  ${r.el}`))
     check(`${route} CLS`, median(runs.map((r) => r.cls)), LIMIT.cls, (v) => v.toFixed(3))
   }
 } finally {
