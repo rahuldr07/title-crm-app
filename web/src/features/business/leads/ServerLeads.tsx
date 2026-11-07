@@ -176,7 +176,7 @@ export function ServerLeads() {
         ]}
       />
       <Note top={12}>
-        {warn && bad ? `Amber after ${warn} days without contact, red after ${bad}. ` : ''}A lead also needs following up when its follow-up date arrives. Won, lost and “not now” leads are left alone.
+        {warn && bad ? `Amber after ${warn} days without contact, red after ${bad}. ` : ''}Also due on its follow-up date.
       </Note>
     </>
   )

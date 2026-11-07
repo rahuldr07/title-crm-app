@@ -207,7 +207,6 @@ function LeadDetail() {
         age={age}
         stale={stale}
         onClient={toClient}
-        onToggleFlag={toggleFlag}
       />
 
       <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px] min-[1081px]:grid-rows-[auto_1fr]">
@@ -245,7 +244,7 @@ function LeadDetail() {
                     Add note
                   </Btn>
                   <span className="text-13 text-muted-foreground ml-auto">
-                    Adding a note restarts the {STALE_WARN}-day clock
+                    Restarts the {STALE_WARN}-day clock
                   </span>
                 </Inline>
                 <SaveState zone={TZ} />
@@ -276,12 +275,9 @@ function LeadDetail() {
             <CardBody>
             <KeyValues
               rows={[
-                ['Owner', whoName(lead.own)],
-                ['Location', lead.loc],
                 ...(can('pricing') ? [['Deal value', lead.deal ? <span className="font-mono tabular-nums">{money(lead.deal)}</span> : '—'] satisfies [ReactNode, ReactNode]] : []),
                 ['First contact', <span className="font-mono tabular-nums">{firstContact ? fmtDate(firstContact) : '—'}</span>],
                 ['Last contact', <span className="font-mono tabular-nums">{fmtDate(lastTouch(lead))}</span>],
-                ['Notes', String(lead.notes.length)],
               ]}
             />
             <Btn variant="outline" size="sm" className="w-full mt-3" onClick={editLead}>

@@ -50,7 +50,7 @@ export function DraftForm({ clients, clientId, month, orderId, onCancel, onDone 
           </Field>
         )}
       </Fields>
-      <Note top={8}>The draft takes every delivered, unbilled order of that month at the fee it was priced at. Nothing is final until you issue it.</Note>
+      <Note top={8}>Takes the month’s delivered, unbilled orders. Nothing is final until issued.</Note>
       <Actions onCancel={onCancel} verb="Create draft" busy={busy} />
     </form>
   )
@@ -71,7 +71,7 @@ export function IssueForm({ invoice, onCancel, onDone }: { invoice: WireInvoice;
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
       <Fault text={fault} />
       <Note size="body">
-        {invoice.client_name} · {usd(invoice.total)} · {invoice.line_count} line{invoice.line_count === 1 ? '' : 's'}. Issuing gives it a number and fixes the client’s details on it.
+        {invoice.client_name} · {usd(invoice.total)} · {invoice.line_count} line{invoice.line_count === 1 ? '' : 's'}. Issuing numbers it and fixes the client’s details.
       </Note>
       <Fields>
         <Field label="Issued on" hint="YYYY-MM-DD. Empty means today in the client’s time zone." wide>

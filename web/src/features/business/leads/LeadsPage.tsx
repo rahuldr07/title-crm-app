@@ -1,7 +1,7 @@
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
-import { Btn, LinkButton } from '@/shared/ui/Button'
+import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { Seg } from '@/shared/ui/Tabs'
@@ -103,6 +103,7 @@ function Leads() {
     <>
       <PageHead
         title="Leads"
+        sub={fu ? `${flagged} flagged · ${quiet} gone quiet${pipeline && can('pricing') ? ` · ${money(pipeline)} open pipeline` : ''}` : pipeline && can('pricing') ? `${money(pipeline)} open pipeline` : undefined}
         actions={
           <>
             <Seg
@@ -118,31 +119,6 @@ function Leads() {
           </>
         }
       />
-
-      <p className="mb-3 flex flex-wrap items-baseline gap-x-1.5 text-sm">
-        <span>
-          <b className="tabular-nums">{open.length}</b> open
-        </span>
-        <span aria-hidden="true">·</span>
-        {fu ? (
-          <span className="text-warning-strong">
-            <LinkButton className="h-auto p-0 align-baseline font-bold" aria-pressed={pill === 'follow'} onClick={() => setPill(pill === 'follow' ? 'all' : 'follow')}>
-              {`${fu} need${fu === 1 ? 's' : ''} follow-up`}
-            </LinkButton>
-            : {flagged} flagged, {quiet} gone quiet
-          </span>
-        ) : (
-          <span>none need follow-up</span>
-        )}
-        {pipeline && can('pricing') ? (
-          <>
-            <span aria-hidden="true">·</span>
-            <span>
-              <b className="font-mono tabular-nums">{money(pipeline)}</b> open pipeline
-            </span>
-          </>
-        ) : null}
-      </p>
 
       <LeadsView
         rows={rows}
@@ -161,7 +137,7 @@ function Leads() {
       />
 
       <Note top={12}>
-        Amber after {STALE_WARN} days without contact, red after {STALE_BAD}. Won, lost and “not now” leads are left alone.
+        Amber after {STALE_WARN} days without contact, red after {STALE_BAD}.
       </Note>
     </>
   )

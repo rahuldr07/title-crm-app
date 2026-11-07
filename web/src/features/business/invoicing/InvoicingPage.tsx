@@ -1,7 +1,7 @@
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
-import { Tabs } from '@/shared/ui/Tabs'
+import { Seg, Tabs } from '@/shared/ui/Tabs'
 import { Btn } from '@/shared/ui/Button'
 import { QuickViews } from '@/shared/ui/QuickViews'
 import { inBar } from '@/shared/ui/style'
@@ -41,7 +41,7 @@ import { InvoiceTable } from '@/shared/editors/invoices/InvoiceTable'
 import { owedFirst } from '@/shared/editors/invoices/owedFirst'
 import { issueWhy } from '@/shared/editors/invoices/billableFirst'
 import { useInvoiceActions } from '@/shared/editors/invoices/useInvoiceActions'
-import { periodOf, periodOptions, rangeLabelOf, rangeOfPeriod, scopeLabel, statusPills as pillsOf } from './invoiceView'
+import { MEASURES, periodOf, periodOptions, rangeLabelOf, rangeOfPeriod, scopeLabel, statusPills as pillsOf, type Measure } from './invoiceView'
 import { InvoicePeek } from '@/shared/editors/invoices/InvoicePeek'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { FilterBar } from '@/shared/ui/FilterBar'
@@ -56,6 +56,7 @@ function Invoicing() {
   const [dates, setDates] = useState(false)
   const [status, setStatus] = useState('all')
   const [openId, setOpenId] = useState<string | null>(null)
+  const [measure, setMeasure] = useState<Measure>('amt')
   const clients = useClients()
   useInvoiceStore()
   const all = invoicesNow(clients)
@@ -210,7 +211,7 @@ function Invoicing() {
                   active={status}
                   onPick={setStatus}
                 />
-              ) : null}
+              ) : <Seg label="Show" value={measure} onChange={setMeasure} options={MEASURES} />}
             </>
           }
           summary={filterSummary(rows.length, all.length, 'invoices', filtered ? [scope] : [])}
@@ -277,6 +278,7 @@ function Invoicing() {
             client={client}
             month={month}
             range={range}
+            measure={measure}
             setClient={setClient}
             setMonth={setMonth}
             onCell={() => {

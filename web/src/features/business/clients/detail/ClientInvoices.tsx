@@ -1,13 +1,11 @@
 import { useState } from 'react'
-import { Btn } from '@/shared/ui/Button'
-import { Inline } from '@/shared/ui/Layout'
 import { balance } from '@/domain/invoices/invoices'
 import type { Client, Invoice } from '@/data/types'
 import { InvoiceTable } from '@/shared/editors/invoices/InvoiceTable'
 import { InvoicePeek } from '@/shared/editors/invoices/InvoicePeek'
 import { useInvoiceActions } from '@/shared/editors/invoices/useInvoiceActions'
 
-export function ClientInvoices({ client, invoices, onBilling }: { client: Client; invoices: Invoice[]; onBilling: () => void }) {
+export function ClientInvoices({ client, invoices }: { client: Client; invoices: Invoice[] }) {
   const actions = useInvoiceActions(() => undefined)
   const [openId, setOpenId] = useState<string | null>(null)
   const opened = invoices.find((x) => x.id === openId) ?? null
@@ -19,14 +17,6 @@ export function ClientInvoices({ client, invoices, onBilling }: { client: Client
 
   return (
     <>
-      <Inline gap={8} className="mb-2.5 justify-end">
-        <Btn size="sm" variant="outline" onClick={onBilling}>
-          Open Invoicing
-        </Btn>
-        <Btn size="sm" onClick={() => actions.newInvoice(client.n)}>
-          New invoice
-        </Btn>
-      </Inline>
       <InvoiceTable
         oneClient
         rows={invoices}

@@ -1,8 +1,6 @@
-import { useState } from 'react'
 import { Card } from '@/shared/ui/Card'
 import { CellButton, MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Note } from '@/shared/ui/Layout'
-import { Seg } from '@/shared/ui/Tabs'
 import { monthInRange, type DateRange } from '@/domain/invoices/invoices'
 import type { Client, Invoice } from '@/data/types'
 import { cellFor, figure, grandTotal, MEASURES, monthTotal, type Measure } from './invoiceView'
@@ -19,6 +17,7 @@ export function InvoiceMatrix({
   setClient,
   setMonth,
   onCell,
+  measure,
 }: {
   all: Invoice[]
   months: string[]
@@ -29,17 +28,14 @@ export function InvoiceMatrix({
   setClient: (c: string) => void
   setMonth: (m: string) => void
   onCell: () => void
+  measure: Measure
 }) {
-  const [measure, setMeasure] = useState<Measure>('amt')
   const months = every.filter((m) => monthInRange(m, range))
   const hidden = every.length - months.length
   const what = MEASURES.find(([k]) => k === measure)?.[1] ?? 'Invoiced'
   const billed = clients.filter((c) => all.some((i) => i.cl === c.n))
   return (
     <>
-      <div className="mb-2.5 flex flex-wrap items-center gap-3">
-        <Seg label="Show" value={measure} onChange={setMeasure} options={MEASURES} />
-      </div>
       <Card>
         <MatrixTable
           label={`${what} amount by client and month, in US dollars`}
@@ -99,9 +95,8 @@ export function InvoiceMatrix({
         </MatrixTable>
       </Card>
       <Note top={10}>
-        {measure === 'amt' ? 'Amounts invoiced' : measure === 'out' ? 'Amounts still owed, in amber where a balance remains' : 'Amounts overdue, in red where a balance is past due'}, in US dollars, for every invoice whatever its status: Show picks what is counted. The bottom row totals each month, the right column totals each client, and the corner is everything
-        {range.from || range.to ? ' inside the date range' : ''}. Click a month, a client or a figure to filter to it. Clients with no invoices yet are left out.
-        {hidden ? ` ${hidden} month${hidden === 1 ? '' : 's'} outside the period ${hidden === 1 ? 'is' : 'are'} left out.` : ''}
+        Click a month, client or figure to filter.
+        {hidden ? ` ${hidden} month${hidden === 1 ? '' : 's'} outside the period left out.` : ''}
       </Note>
     </>
   )

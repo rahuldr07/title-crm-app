@@ -31,8 +31,7 @@ export function Ageing({ all, clients, onClient }: { all: Invoice[]; clients: Cl
         emptyText="Nothing is owed. Every invoice is paid."
       />
       <Note top={10}>
-        What each client still owes, by days past the due date its terms give, on {fmtDate(now())} ET. Open a client to see its
-        invoices, the longest overdue first, and record a payment there.
+        Days past due, as of {fmtDate(now())} ET.
       </Note>
     </>
   )

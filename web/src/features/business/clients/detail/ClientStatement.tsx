@@ -25,7 +25,7 @@ export function ClientStatement({ client: c }: { client: Client }) {
     <>
       <Inline gap={8} wrap className="mb-2.5 items-baseline justify-between">
         <Note size="body" margin={0}>
-          Statement of account as of {fmtDate(today)} ET · <b className="font-mono tabular-nums">{money(s.owed)}</b> owed
+          As of {fmtDate(today)} ET · <b className="font-mono tabular-nums">{money(s.owed)}</b> owed
           {s.overdue ? <>, <b className="font-mono tabular-nums text-destructive-strong">{money(s.overdue)}</b> past due</> : null}.
         </Note>
         {c.e.trim() ? (
@@ -89,7 +89,7 @@ export function ClientStatement({ client: c }: { client: Client }) {
           emptyText={`Nothing has been invoiced to ${c.n} yet, so the statement is empty.`}
         />
       </Card>
-      <Note top={10}>Dates are Eastern. Invoices billed and paid before this register are one line; a part payment made before it shows on the day its invoice was issued.</Note>
+      <Note top={10}>Dates are Eastern.</Note>
     </>
   )
 }

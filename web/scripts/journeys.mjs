@@ -326,7 +326,7 @@ const admin = async () => {
   console.log('\nlead detail: the status moves, and winning it drops the flag')
   await open(page, '/leads/l1')
   const status = page.getByRole('main').getByRole('combobox', { name: 'Status' })
-  const clearFlag = page.getByRole('button', { name: 'Clear flag' })
+  const clearFlag = page.getByRole('button', { name: '✓ Flagged for follow-up' })
   const setStatus = async (option) => {
     await status.click()
     await page.getByRole('option', { name: option, exact: true }).click()

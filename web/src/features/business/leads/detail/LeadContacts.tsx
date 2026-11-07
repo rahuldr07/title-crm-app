@@ -2,7 +2,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import type { LeadContact } from '@/data/types'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Inline } from '@/shared/ui/Layout'
 import { RowActions } from '@/shared/ui/RowActions'
 import { ReachLink, telOf } from '@/shared/editors/ReachLink'
 
@@ -62,9 +62,6 @@ export function LeadContacts({
       >
         ＋ Add contact
       </Btn>
-      <Note size="label" top={10}>
-        A firm usually has an orders desk, a manager and someone who signs. Keep them separate.
-      </Note>
       </CardBody>
     </Card>
   )

@@ -42,7 +42,7 @@ export function ClientPrefixes({ client: c, prefixes }: { client: Client; prefix
   return (
     <Card>
       <CardHead
-        title={`Order number prefixes that belong to ${c.n}`}
+        title="Order prefixes"
         actions={
           <Btn size="sm" onClick={add}>
             ＋ Add
@@ -53,7 +53,7 @@ export function ClientPrefixes({ client: c, prefixes }: { client: Client; prefix
       {prefixes.length ? (
         <>
           <Note size="label" margin={0} className="px-4 pt-3">
-            Incoming mail carrying one of these prefixes resolves to {c.n}.
+            Incoming mail with these prefixes goes to {c.n}.
           </Note>
           <List bare>
             {prefixes.map((p) => (

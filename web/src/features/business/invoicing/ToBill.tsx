@@ -47,8 +47,7 @@ export function ToBill({ all, clients, onInvoice, onClient }: { all: Invoice[]; 
         emptyText="Every delivered order is on an invoice. Orders appear here once they are sent to the client."
       />
       <Note top={10}>
-        An order is ready to invoice once it is sent. Each line is billed at the price fixed on the order when it came in,
-        which was the client’s price for that product at the time; a price changed since applies to orders that arrive after it.
+        Each line bills the price fixed on the order when it came in.
       </Note>
     </>
   )

@@ -316,7 +316,7 @@ export function ServerInvoicing() {
         ) : null}
       </Tabs>
       <Note top={12}>
-        A draft takes its lines from delivered orders at the fee they were priced at. Issuing fixes the number, the date and the client’s details; after that only payments and credit notes change it. <Chip kind="n">server</Chip>
+        Once issued, only payments and credit notes change an invoice. <Chip kind="n">server</Chip>
       </Note>
     </>
   )

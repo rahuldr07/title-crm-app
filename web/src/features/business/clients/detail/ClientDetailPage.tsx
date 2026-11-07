@@ -89,7 +89,7 @@ function ClientDetail() {
     <>
       {figures && !nOrders && !fig.invoices ? (
         <Note size="body" margin="0 0 16px">
-          No orders or invoices for {c.n} yet. Their orders, invoiced, paid and outstanding show here once the first order is taken in.
+          No orders or invoices yet.
         </Note>
       ) : <div className="mb-4"><Kpis>
         <Kpi
@@ -130,8 +130,7 @@ function ClientDetail() {
 
       {server ? (
         <Note top={12}>
-          Orders, invoiced, paid and outstanding are not on the server yet, so they show a dash here. Email, phone and deal
-          value are not either.
+          Figures, email, phone and deal value: not on the server yet.
         </Note>
       ) : null}
 
@@ -146,7 +145,7 @@ function ClientDetail() {
             </Btn>
           }
         >
-          {money(fig.unbilledAmt)} of work sent to {c.n} and on no invoice yet. New invoice drafts it at the price on each order.
+          {money(fig.unbilledAmt)} on no invoice yet.
         </Banner>
       ) : null}
 
@@ -155,8 +154,6 @@ function ClientDetail() {
         <CardBody>
         <KeyValues
           rows={[
-            ['Name', c.n],
-            ['Client code', <span className="font-mono tabular-nums">{c.dn}</span>],
             [
               'Email',
               c.e ? (
@@ -185,12 +182,12 @@ function ClientDetail() {
         title={`What you’ve promised ${c.n}`}
         actions={
           <Btn size="sm" variant="outline" onClick={openSla}>
-            Edit in Turnaround settings →
+            Edit turnaround
           </Btn>
         }
       />
       <Note size="label" margin={0} className="px-4 pt-3 pb-2">
-        The clock runs {(CLOCK_RUN[clock.run] ?? clock.run).toLowerCase()} for every client. Promises are set under Company › Turnaround &amp; SLA.
+        Clock runs {(CLOCK_RUN[clock.run] ?? clock.run).toLowerCase()}.
       </Note>
       <DataTable
         frame={false}
@@ -210,7 +207,7 @@ function ClientDetail() {
             ],
           }
         })}
-        emptyText={`No SLA set. Orders for ${c.n} fall back to the 24h default. Set a turnaround for each product you have promised them.`}
+        emptyText={`No SLA set. Orders for ${c.n} fall back to the 24h default.`}
         emptyAction={
           <Btn size="sm" onClick={openSla}>
             Set turnaround
@@ -229,6 +226,7 @@ function ClientDetail() {
         actions={
           <>
             {c.active === false ? <Chip kind="n">Inactive</Chip> : null}
+            {tab === 'Invoices' ? <Btn onClick={() => actions.newInvoice(c.n)}>New invoice</Btn> : null}
             <Btn variant="outline" onClick={() => editClient(c.n)}>
               Edit client
             </Btn>
@@ -254,7 +252,7 @@ function ClientDetail() {
       >
         {tab === 'Overview' ? overview : null}
         {tab === 'Turnaround' ? turnaround : null}
-        {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} onBilling={() => navigate({ to: '/billing' })} /> : null}
+        {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} /> : null}
         {tab === 'Statement' ? <ClientStatement client={c} /> : null}
         {tab === 'Prices' ? <ClientPrices client={c} /> : null}
         {tab === 'Order prefixes' ? <ClientPrefixes client={c} prefixes={prefixes} /> : null}

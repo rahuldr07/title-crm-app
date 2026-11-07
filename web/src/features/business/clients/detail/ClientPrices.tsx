@@ -35,7 +35,7 @@ export function ClientPrices({ client: c }: { client: Client }) {
     <Card>
       <CardHead title={`What ${c.n} pays per order`} />
       <Note size="label" margin={0} className="px-4 pt-3 pb-2">
-        {own ? `${own} product${own === 1 ? '' : 's'} at an agreed price; the rest at the standard price.` : 'Every product at the standard price.'} A rush or priority tier adds its surcharge on top.
+        {own ? `${own} at an agreed price. ` : ''}Rush and priority add their surcharge on top.
       </Note>
       <DataTable
         frame={false}

@@ -117,8 +117,7 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
         emptyText={`No rate card prices ${clientName} yet. Add one, or a card for every client.`}
       />
       <Note className="px-5 pb-4" top={10}>
-        The newest card whose day has come is in force, and a card for this client beats one for every client. This client’s own cards are listed first, then the cards for every client. Amounts are exact
-        dollars and cents from the server.
+        The newest card in force wins; this client’s own cards beat cards for every client.
       </Note>
     </Card>
   )

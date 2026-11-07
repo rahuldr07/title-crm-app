@@ -9,7 +9,7 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Checkbox, Input, Select, Textarea } from '@/shared/ui/Controls'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Inline } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -68,7 +68,7 @@ function FirstNote() {
   return (
     <Card padded top={16}>
       <Heading>What you know so far</Heading>
-      <div id="nl-note-hint" className="tf-help mb-2">Required. This becomes the first note.</div>
+      <div id="nl-note-hint" className="tf-help mb-2">Required. Becomes the first note.</div>
       <Textarea
         label="What you know so far"
         id="nl-note"
@@ -89,10 +89,6 @@ function FirstNote() {
           </Btn>
         ))}
       </Inline>
-      <Note top={10}>
-        The follow-up clock runs from it, so a lead with nothing recorded is a lead nobody will
-        chase. A starter is added where your cursor is, after what you have typed.
-      </Note>
     </Card>
   )
 }
@@ -219,10 +215,6 @@ function NewLead() {
                 <Input field id="nl-cp" type="tel" />
               </Field>
             </Fields>
-            <Note top={10}>
-              One is enough to start. Add the rest, such as the orders desk or whoever signs, once you
-              know who they are.
-            </Note>
           </Card>
 
           <FirstNote />
@@ -238,9 +230,6 @@ function NewLead() {
               onChange={(v) => form.setValue('own', v, { shouldDirty: true })}
               options={staff.filter((s) => s.active !== false).map((s) => [s.id, s.n] as const)}
             />
-            <Note size="label" top={7}>
-              Whoever will actually chase it.
-            </Note>
 
             <div className="mt-5">
               <Side>Follow-up</Side>
@@ -261,7 +250,7 @@ function NewLead() {
                 <span>
                   <b>Flag it now</b>
                   <div className="text-13 text-muted-foreground">
-                    Surfaces it immediately rather than waiting for it to go quiet.
+                    Otherwise amber after {STALE_WARN} days with no note, red after {STALE_BAD}.
                   </div>
                 </span>
               }
@@ -273,10 +262,6 @@ function NewLead() {
                 className="-mt-0.5"
               />
             </Field>
-            <Note size="label" top={9}>
-              Otherwise it turns amber on its own after {STALE_WARN} days with no note, red after{' '}
-              {STALE_BAD}. Nothing to schedule.
-            </Note>
 
             <div className="mt-5">
               <Side>Check</Side>
