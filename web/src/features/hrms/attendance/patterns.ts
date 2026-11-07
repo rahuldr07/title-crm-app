@@ -19,25 +19,25 @@ function absencePattern(p: Pick<Person, 'id' | 'doj'>, leave: readonly Leave[]):
   if (lop >= 3) {
     flags.push([
       `${lop} unpaid days across ${PAYMONTHS.length} months`,
-      'Unpaid days mean the balance ran out or a day went unrecorded. Worth knowing why before it becomes a deduction they resent.',
+      'Balance ran out or a day went unrecorded.',
     ])
   }
   if (mondays >= 3) {
     flags.push([
       `${mondays} absences began on a Monday`,
-      'A pattern rather than a coincidence at three. Usually says something about the weekend shift, not the person.',
+      'Often the weekend shift, not the person.',
     ])
   }
   if (fridays >= 3) {
     flags.push([
       `${fridays} absences began on a Friday`,
-      'Same reading as Mondays: look at what Friday is like before treating it as attendance.',
+      'Look at what Friday is like first.',
     ])
   }
   if (single >= 5) {
     flags.push([
       `${single} single-day absences`,
-      'Frequent short absences read differently from one long one, and are harder for a department to plan around.',
+      'Harder to plan around than one long one.',
     ])
   }
 

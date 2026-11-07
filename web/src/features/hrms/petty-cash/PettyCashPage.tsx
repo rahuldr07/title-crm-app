@@ -305,10 +305,10 @@ function PettyCash() {
             ) : undefined
           }
         >
-          {due ? <div>Nobody has counted the box for {last ? daysSince(last.d) : '—'} days, so the {inr(balance)} on paper is a figure rather than a fact.</div> : null}
+          {due ? <div>Not counted for {last ? daysSince(last.d) : '—'} days.</div> : null}
           {noReceipt.length ? (
             <div>
-              {noReceipt.length} payment{noReceipt.length === 1 ? '' : 's'} with no receipt — {inr(total(noReceipt))}. Open “Without a receipt” above to see them.
+              {noReceipt.length} payment{noReceipt.length === 1 ? '' : 's'} with no receipt — {inr(total(noReceipt))}.
             </div>
           ) : null}
           {overLimit.length ? (

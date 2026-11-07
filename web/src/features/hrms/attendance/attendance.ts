@@ -12,10 +12,10 @@ export const monthRows = (list: readonly Person[], month: string) =>
 
 export const monthNote = (month: string, state: RunState): string =>
   state === 'draft'
-    ? `Built from approved leave, recorded absences and approved corrections: the figures the ${month} payroll run reads. A leave or correction decision moves them until payroll locks the month. Leave is counted in working days, so a Sunday inside a request is a rest day.`
+    ? `Moves with leave and correction decisions until ${month} payroll locks.`
     : state === 'locked'
-      ? `${month} payroll has locked these figures. A leave or correction decided since does not change them.`
-      : `${month} payroll was approved with these figures. A leave or correction decided since does not change a closed month.`
+      ? `Locked by ${month} payroll.`
+      : `Closed with ${month} payroll.`
 
 export const punchRows = (punches: readonly Punch[]) =>
   punches.map((l, i) => ({ l, id: `${l.who}-${l.t}-${i}`, day: +parseUsDate(l.d) }))

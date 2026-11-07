@@ -26,10 +26,10 @@ export function PettySettings({ cfg }: { cfg: PettyConfig }) {
     <Card padded>
       <Label>How this box is run</Label>
       <Fields>
-        <Field label="Float" hint="Topped back up to this when it runs low.">
+        <Field label="Float" hint="Topped up to this.">
           <Input field mono id="pc-float" inputMode="numeric" prefix="₹" value={grouped(d.value.float)} onChange={(e) => d.set('float', digits(e.target.value))} />
         </Field>
-        <Field label="Cash ceiling" hint="Anything above goes by bank transfer against an invoice.">
+        <Field label="Cash ceiling" hint="Above this, pay by bank transfer.">
           <Input field mono id="pc-limit" inputMode="numeric" prefix="₹" value={grouped(d.value.limit)} onChange={(e) => d.set('limit', digits(e.target.value))} />
         </Field>
         <Field label="Who holds the box">

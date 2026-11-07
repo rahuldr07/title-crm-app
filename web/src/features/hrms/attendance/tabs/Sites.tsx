@@ -27,12 +27,12 @@ export function Sites() {
             value={<b className="font-mono tabular-nums">{x.radius} m</b>}
           />
         ))}
-        <Note top={10}>A check-in outside every radius is marked away from site, not refused.</Note>
+        <Note top={10}>Outside every radius is marked away, not refused.</Note>
       </Card>
       <Card padded>
         <Label>Face check</Label>
         <Note size="body" margin={0}>
-          Face check is not available. A punch records the time and, when the device allows it, the location, not who is holding the device.
+          Not available. A punch records time and location, not who holds the device.
         </Note>
       </Card>
     </div>

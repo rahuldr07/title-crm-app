@@ -131,7 +131,6 @@ export function MyAttendance() {
         }))}
         emptyText="No corrections or swaps asked for yet. Anything you ask for shows here with its decision."
       />
-      <Note top={12}>These are your own records. A company admin or your lead sees the same figures.</Note>
     </>
   )
 }

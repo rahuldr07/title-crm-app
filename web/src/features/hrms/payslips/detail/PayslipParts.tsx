@@ -62,7 +62,7 @@ export function DraftMark({ state }: { state: string }) {
         </text>
       </svg>
       <Banner tone="warning" title="DRAFT — not final">
-        This payroll run is {state}. The figures can still change, nothing has been paid on them, and the person cannot see this payslip yet.
+        Run is {state}: figures can change, nothing paid, not visible to the person yet.
       </Banner>
     </>
   )

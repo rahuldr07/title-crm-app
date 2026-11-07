@@ -1,26 +1,21 @@
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { Assumption, Banner } from '@/shared/ui/Banner'
+import { Banner } from '@/shared/ui/Banner'
 import { Avatar } from '@/shared/ui/Avatar'
-import { Btn, LinkButton, Pill } from '@/shared/ui/Button'
+import { Btn, Pill } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
-import { useSession } from '@/domain/auth/SessionProvider'
-import { useGo } from '@/shared/hooks/useGo'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
-import { useTimeRules } from '@/domain/attendance/timeRules'
 import { hm, shiftOf } from '@/domain/attendance/workingDay'
 import { whoName } from '@/domain/people/roster'
 import type { Person } from '@/data/types'
 import { DataTable } from '@/shared/ui/DataTable'
 import { lateByPerson } from '@/features/hrms/attendance/attendance'
 import { fmtDate } from '@/shared/lib/format'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Inline } from '@/shared/ui/Layout'
 import { FilterBar } from '@/shared/ui/FilterBar'
 import { Seg } from '@/shared/ui/Tabs'
-import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useState } from 'react'
 
 const REPEAT_AT = 3
@@ -41,13 +36,9 @@ export function LateTab({
   const { toast } = useUi()
   const [fault, refuse] = useRefusal()
   const clock = useTimeclock()
-  const { lateGraceMins } = useTimeRules()
-  const go = useGo()
-  const { can } = useSession()
-  const phone = useMediaQuery('(max-width: 639px)')
   const [part, setPart] = useState<'people' | 'punches'>('people')
-  const showPeople = !phone || part === 'people'
-  const showPunches = !phone || part === 'punches'
+  const showPeople = part === 'people'
+  const showPunches = part === 'punches'
 
   const open = clock.late.filter((x) => !x.waived)
   const waived = clock.late.filter((x) => x.waived)
@@ -91,7 +82,10 @@ export function LateTab({
           valueTone={repeat.length ? 'bad' : 'ok'}
           tone={repeat.length ? 'bad' : undefined}
           detail={`${REPEAT_AT} or more times in the range`}
-          onClick={() => onFilter('repeat')}
+          onClick={() => {
+              setPart('punches')
+              onFilter('repeat')
+            }}
         />
         <Kpi
           title="Time lost"
@@ -105,33 +99,34 @@ export function LateTab({
           tone="warning"
           title={`${repeat.length} ${repeat.length === 1 ? 'person is' : 'people are'} late often enough to be a pattern`}
           action={
-            <Btn variant="outline" size="sm" onClick={() => onFilter('repeat')}>
+            <Btn variant="outline" size="sm" onClick={() => {
+              setPart('punches')
+              onFilter('repeat')
+            }}>
               Show them
             </Btn>
           }
         >
-          A pattern is usually a shift that does not fit someone’s commute or household. The useful next step is asking, and moving them to a shift that works, not a warning.
+          Ask, and move them to a shift that fits.
         </Banner>
       ) : (
-        <Banner tone="success" title={<>Nobody is repeatedly late</>}>Every late mark in range is a one-off. Worth leaving alone.</Banner>
+        <Banner tone="success" title={<>Nobody is repeatedly late</>}>Every late mark in range is a one-off.</Banner>
       )}
 
-      {phone ? (
-        <Seg
-          label="Show"
-          value={part}
-          onChange={setPart}
-          style={{ marginTop: 16 }}
-          options={[['people', 'Person by person', byPerson.length], ['punches', 'Every late punch', rows.length]]}
-        />
-      ) : null}
+      <Seg
+        label="Show"
+        value={part}
+        onChange={setPart}
+        style={{ marginTop: 16 }}
+        options={[['people', 'Person by person', byPerson.length], ['punches', 'Every late punch', rows.length]]}
+      />
       <Fault text={fault} />
       {showPeople ? (
       <>
-      <SectionHead>Person by person</SectionHead>
       <DataTable
         noun="people"
         min={880}
+        mobile="cards"
         cols={[
           { l: 'Name', w: 200, f: 0 },
           { l: 'Shift (IST)', w: 130, f: 0 },
@@ -194,7 +189,6 @@ export function LateTab({
 
       {showPunches ? (
       <>
-      <SectionHead>Every late punch</SectionHead>
       <FilterBar label="Filter late logins" facets={<>
         {filters.map(([k, label, n]) => (
           <Pill key={k} on={filter === k} count={n} onClick={() => onFilter(k)}>
@@ -282,25 +276,6 @@ export function LateTab({
       />
       </>
       ) : null}
-      <Assumption title="Waiving is a record, not an erasure">
-        A waived mark stays in the log and in the export; it simply stops counting towards the
-        pattern. <b>Attendance figures people cannot see the workings of are the ones they stop
-        trusting</b>, so nothing here is deleted, only annotated.
-      </Assumption>
-      <Note top={12}>
-        Grace period: {lateGraceMins} minutes,{' '}
-        {can('people') ? (
-          <>
-            set under{' '}
-            <LinkButton label="Open attendance rules" onClick={() => go({ to: '/attend', search: { tab: 'Rules' } })}>
-              Rules
-            </LinkButton>
-            .
-          </>
-        ) : (
-          'set by a company admin.'
-        )}
-      </Note>
     </>
   )
 }

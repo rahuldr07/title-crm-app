@@ -51,14 +51,9 @@ export function PettyCounts({
           </List>
         ) : (
           <Note size="body" margin="10px 0 0">
-            Nobody has counted the box yet, so the ledger figure has never been checked against
-            what is actually in it.
+            Nobody has counted the box yet.
           </Note>
         )}
-        <Note top={12}>
-          Counted by somebody other than the person holding the box. A custodian who checks
-          their own float is not a control.
-        </Note>
       </div>
     </Card>
   )

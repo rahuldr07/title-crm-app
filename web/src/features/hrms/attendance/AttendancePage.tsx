@@ -40,7 +40,6 @@ function Attendance() {
   const { toast } = useUi()
   const clock = useTimeclock()
 
-  const { can } = useSession()
   const search = useSearch({ from: '/attend' })
   const tab = attendanceTab(search.tab)
   const setTab = (t: Tab) => navigate({ to: '/attend', search: t === 'Today' ? {} : { tab: t }, replace: true })
@@ -79,12 +78,10 @@ function Attendance() {
       : tab === 'By month'
         ? `${month} · ${list.length} people`
         : tab === 'Roster'
-          ? 'A week at a time, four weeks ahead, with holidays, leave and swaps already in it'
+          ? 'Four weeks ahead, with holidays, leave and swaps'
           : tab === 'Late logins'
             ? `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late`
-            : can('people')
-              ? 'Late logins and overtime, what they produce now, and where a punch counts as on site'
-              : 'The time rules, and where a punch counts as on site'
+            : 'Late, overtime and sites'
 
   const exportMonth = () => {
     const out = downloadCSV(csvName(`attendance-${month.replace(' ', '-')}`), [

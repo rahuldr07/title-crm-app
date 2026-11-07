@@ -79,7 +79,7 @@ function Queue({
           </Btn>
         ) : null}
       </Inline>
-      <Note bottom={8}>{note}</Note>
+      <Note bottom={8} size="small">{note}</Note>
       <List>{children}</List>
     </>
   )
@@ -190,7 +190,7 @@ export function TodayTab({
         <Queue
           title="Corrections waiting on you"
           noun="Correction"
-          note="Approving a correction records their account of the day beside the punches and waives that day’s late mark. A day recorded with no punch then counts as worked, in a month payroll has not locked yet."
+          note="Approving waives that day’s late mark and counts the day as worked."
           asks={corrAsks}
           decide={correction}
         >
@@ -213,7 +213,7 @@ export function TodayTab({
         <Queue
           title="Overtime to approve"
           noun="Overtime"
-          note="Approving overtime adds the hours to their next payslip at the ordinary rate."
+          note="Paid on the next payslip at the ordinary rate."
           asks={otAsks}
           decide={overtime}
         >
@@ -232,7 +232,7 @@ export function TodayTab({
         <Queue
           title="Shift swaps"
           noun="Swap"
-          note="The colleague taking the shift has agreed. A swap needs you because it changes who is covering that day."
+          note="The colleague taking it has agreed."
           asks={swapAsks}
           decide={swap}
         >
@@ -318,7 +318,6 @@ export function TodayTab({
             )
           })}
         </div>
-        <Note top={12}>Live, by department. A department at 0 in, once its shift has started, needs cover.</Note>
       </Card>
     </>
   )

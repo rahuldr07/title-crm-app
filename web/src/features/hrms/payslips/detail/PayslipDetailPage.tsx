@@ -239,8 +239,7 @@ function SeedPayslipDetail() {
               <Row key={label} label={label} value={v} />
             ))}
             <Note top={10}>
-              These do not come out of your pay. They are part of your cost to company, which is why the
-              CTC on your letter is higher than twelve times the gross above.
+              Not from your pay; part of your cost to company.
             </Note>
           </Card>
           <Card padded className="bg-muted">

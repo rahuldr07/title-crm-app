@@ -150,7 +150,7 @@ function RuleEditor() {
           value={time.lateGraceMins}
           suffix="minutes"
           step={5}
-          hint="A punch inside the grace is not recorded as late at all. Zero is allowed, and it is harsher than most people expect: a commute is not a decision."
+          hint="A punch inside the grace is not late."
           onChange={(v) => set('lateGraceMins', v)}
         />
       </Group>
@@ -163,7 +163,7 @@ function RuleEditor() {
             <Outcome label="Claims this year" value={ot.claims} />
             <Outcome label="Waiting on a decision" value={ot.pending} warn={!!ot.pending} />
             <Outcome label="Approved so far" value={ot.approved} />
-            <Note top={8}>Changing the rate moves overtime cost for everyone at once.</Note>
+            <Note top={8}>A change applies to everyone at once.</Note>
           </>
         }
       >
@@ -173,7 +173,7 @@ function RuleEditor() {
           value={time.otRate}
           suffix="× the ordinary hourly rate"
           step={0.25}
-          hint="Worked out from each person's own salary, so it follows a raise without anyone updating a table."
+          hint="From each person's own salary."
           onChange={(v) => set('otRate', v)}
         />
         <DurationField
@@ -181,7 +181,7 @@ function RuleEditor() {
           label="Counts as overtime after"
           value={time.otAfterMins}
           suffix="hours in a day"
-          hint="Measured on the punches, after breaks are taken off."
+          hint="On the punches, less breaks."
           onChange={(v) => set('otAfterMins', v)}
         />
         <DurationField
@@ -189,7 +189,7 @@ function RuleEditor() {
           label="Most in a month"
           value={time.otMonthlyCapMins}
           suffix="hours"
-          hint="Beyond it a claim is flagged rather than refused, because the work was still done."
+          hint="Beyond it a claim is flagged, not refused."
           onChange={(v) => set('otMonthlyCapMins', v)}
         />
         <Field
@@ -200,7 +200,7 @@ function RuleEditor() {
               <b>Overtime must be approved before it is paid</b>
               <span className="block text-13">
                 {time.otNeedsApproval ? (
-                  'A claim waits for a decision and reaches the payslip only once approved.'
+                  'Paid only once approved.'
                 ) : (
                   <span className="text-warning-strong">Off: every claim is paid as submitted.</span>
                 )}

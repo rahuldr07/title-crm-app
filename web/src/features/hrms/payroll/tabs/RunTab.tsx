@@ -113,7 +113,7 @@ export function RunTab({
                   people={people}
                   one={(p) => `${p.n} · ${problem.toLowerCase()}`}
                   many={(n) => `${n} people · ${problem.toLowerCase()}`}
-                  detail="Their payslip is produced but a salary sent to this account would bounce. They are left out of the bank file until it is fixed."
+                  detail="Pay would bounce, so they are left out of the bank file until fixed."
                   action="Add account"
                   onAction={(id) => fix(id, 'Bank account')}
                 />
@@ -139,7 +139,7 @@ export function RunTab({
                 <Check
                   key={`lop-${x.p.id}`}
                   title={`${x.p.n} · ${x.unpaid} unpaid day${x.unpaid === 1 ? '' : 's'}`}
-                  detail={`${inr(x.lopAmt)} less than the monthly salary of ${inr(x.st.gross)}. Confirm the days are right before this becomes a payslip.`}
+                  detail={`${inr(x.lopAmt)} less than the monthly salary of ${inr(x.st.gross)}.`}
                   action="Payslip"
                   onAction={() => openPayslip(x.p.id)}
                 />

@@ -284,7 +284,7 @@ function LeaveScreen() {
           {balances}
         </>
       )}
-      <LeaveTypesCard />
+      {can('people') ? null : <LeaveTypesCard />}
     </>
   )
 
@@ -299,7 +299,7 @@ function LeaveScreen() {
               ? manager
                 ? `Your requests and balances · approved by ${manager.n}`
                 : 'Your requests and balances'
-              : `${pendingAll.length} waiting${waitingOnMe.length ? ` · ${waitingOnMe.length} from people who report to you` : ''}${can('leave.approve') ? ' · you can decide every one' : ''}`
+              : `${pendingAll.length} waiting${waitingOnMe.length ? ` · ${waitingOnMe.length} from people who report to you` : ''}`
         }
         actions={
           <>

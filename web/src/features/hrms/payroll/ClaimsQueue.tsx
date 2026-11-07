@@ -38,7 +38,7 @@ export function ClaimsQueue({ month }: { month: string }) {
           />
         ))}
       </List>
-      <Note top={8}>An approved claim is paid on top of net pay this month and is not taxed. Approve or decline before the run is approved; after that a claim waits for next month.</Note>
+      <Note top={8}>Paid untaxed on top of net pay. Decide before the run is approved, or it waits a month.</Note>
     </>
   )
 }

@@ -5,7 +5,6 @@ import { inr } from '@/domain/company/money'
 import type { PettyConfig } from '@/data/types'
 import type { LedgerRow } from './petty'
 import { DataTable } from '@/shared/ui/DataTable'
-import { Note } from '@/shared/ui/Layout'
 
 export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: PettyConfig; onAdd: () => void }) {
   return (
@@ -49,16 +48,13 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
             ],
           }
         })}
-        emptyText="No entries yet. The first one is normally the opening float going in — until then the box holds nothing and there is nothing to reconcile."
+        emptyText="No entries yet. Start with the opening float."
         emptyAction={
           <Btn size="sm" onClick={onAdd}>
             ＋ First entry
           </Btn>
         }
       />
-      <Note top={10}>
-        <b>Previous + credit − debit = new balance</b>, computed from the entries.
-      </Note>
     </>
   )
 }

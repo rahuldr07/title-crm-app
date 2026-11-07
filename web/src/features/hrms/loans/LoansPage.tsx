@@ -30,7 +30,6 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useLoansBook } from '@/domain/loans/loansBook'
 import { ServerLoans } from './server/ServerLoans'
 import { FilterBar } from '@/shared/ui/FilterBar'
-import { Banner } from '@/shared/ui/Banner'
 
 
 const TABS: [LoanStatus | 'all', string][] = [
@@ -177,7 +176,7 @@ function Loans() {
             <Card padded>
               <b className="text-base">No loans or advances</b>
               <Note top={6}>
-                Ask for a salary advance or a staff loan with New request. An admin who can see pay decides it, and the instalments come off your payslips from the month after it is approved.
+                Instalments come off your payslips from the month after approval.
               </Note>
             </Card>
           ) : null}
@@ -233,9 +232,7 @@ function Loans() {
                   { v: labelOf(LNSTATUS, l.st)[0], chip: labelOf(LNSTATUS, l.st)[1] },
                   {
                     raw:
-                      canAll && l.st === 'requested' && l.who !== me.id ? (
-                        <span className="text-13">Decide it above</span>
-                      ) : canAll && l.st === 'active' ? (
+                      canAll && l.st === 'active' ? (
                         <Btn variant="outline" size="sm" onClick={() => confirm('pause', l)}>
                           Pause
                         </Btn>
@@ -277,7 +274,6 @@ function Loans() {
                 Nothing due next run.
               </Note>
             )}
-            <Banner tone="success" className="text-13 mt-3">Injected automatically when the run advances.</Banner>
           </Card>
           ) : null}
 
@@ -297,9 +293,7 @@ function Loans() {
                 <b>1 loan + 1 advance</b>
               </Inline>
             </div>
-            <Banner tone="warning" className="mt-3"><div className="text-13">
-                A request is decided by an admin who can see pay, never the person who asked for it.
-              </div></Banner>
+            <Note top={10} size="small">Never decided by the person who asked.</Note>
           </Card>
         </Inline>
     </>

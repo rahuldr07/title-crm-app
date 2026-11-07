@@ -29,7 +29,7 @@ const at = (d: Date) =>
     </>
   )
 import { useGo } from '@/shared/hooks/useGo'
-import { MANUAL, activityFor, loanProgress, outstanding, scheduleFor } from '@/domain/loans/loans'
+import { MANUAL, activityFor, loanProgress, scheduleFor } from '@/domain/loans/loans'
 import { useLoanConfirm } from '@/features/hrms/loans/useLoanConfirm'
 import { recordRepayment, useLoans } from '@/domain/loans/loanStore'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -195,8 +195,6 @@ function LoanDetail() {
                 ['Type', labelOf(LNKIND, loan.kind)[0]],
                 ['Principal', inr(loan.amt)],
                 ['EMI', inr(loan.emi)],
-                ['Paid so far', inr(loan.paid)],
-                ['Balance', inr(outstanding(loan))],
                 ['Purpose', loan.note],
               ]}
             />

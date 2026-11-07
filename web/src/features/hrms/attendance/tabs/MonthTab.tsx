@@ -72,6 +72,7 @@ export function MonthTab({
       <DataTable
         noun="people"
         min={920}
+        mobile="cards"
         cols={[
           { l: 'Name', w: 190, f: 0 },
           { l: 'Department', w: 130, f: 0 },

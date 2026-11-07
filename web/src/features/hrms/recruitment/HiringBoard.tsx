@@ -3,7 +3,6 @@ import { Kanban } from '@/shared/ui/Kanban'
 import type { MoveResult } from '@/shared/lib/kanban'
 import type { KanbanColumn } from '@/shared/ui/KanbanParts'
 import { Btn } from '@/shared/ui/Button'
-import { Inline, Note } from '@/shared/ui/Layout'
 
 export interface BoardProps<T> {
   label: string
@@ -37,19 +36,16 @@ export function HiringBoard<T>({ label, columns, items, idOf, columnOf, nameOf, 
   }
   return (
     <div className={fill ? 'tf-fill' : undefined} ref={box}>
-      <Inline justify="space-between" wrap gap={8} className="mb-2">
-        <Note margin={0}>Drag a card by its grip to move it on a stage.{wide ? ` The board scrolls sideways through to ${last}.` : ''}</Note>
-        {wide ? (
-          <span className="flex gap-1.5 max-[639px]:hidden">
-            <Btn variant="outline" size="sm" onClick={() => slide('start')}>
-              ← First stage
-            </Btn>
-            <Btn variant="outline" size="sm" onClick={() => slide('end')}>
-              {last} →
-            </Btn>
-          </span>
-        ) : null}
-      </Inline>
+      {wide ? (
+        <span className="flex justify-end gap-1.5 mb-2 max-[639px]:hidden">
+          <Btn variant="outline" size="sm" onClick={() => slide('start')}>
+            ← First stage
+          </Btn>
+          <Btn variant="outline" size="sm" onClick={() => slide('end')}>
+            {last} →
+          </Btn>
+        </span>
+      ) : null}
       <Kanban
         fill={fill}
         label={`${label}, scrolls sideways`}
