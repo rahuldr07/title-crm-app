@@ -27,6 +27,11 @@ is live.
 - 7 Nov: the dashboard's order table names who holds each order's current stage ("Working on it",
   "Nobody yet" when unheld) in place of the property, and its Stage filter tucks every empty stage
   behind "Show empty".
+- 7 Nov: UI density pass across every area. Repeated facts, explainer banners and footnotes cut to
+  one line or removed (causes, refusals, zones and "not on the server yet" kept). The order page's
+  side panel is one Due card and on phones its finish button sits in one card with the step line;
+  My work shows the queue straight after the hero; Link monitor and Late logins turn into cards on
+  phones. Shared components (`Kpis`, `.tf-metric`, `FilterBar`, invoice dialogs) left for a later pass.
 
 - 28–29 Oct: production flow fixed. Stage holders move their own stage, the QC holder rates, leads
   move and rate any order, the stage's worker is recorded.
