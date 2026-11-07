@@ -284,6 +284,9 @@ def widest(scopes: Iterable[PermissionScope]) -> PermissionScope | None:
     return _widest(found) if found else None
 
 
+CUT_BY_SCOPE = frozenset({"leads.view", "leads.manage"})
+
+
 def bridges(held: PermissionScope, needed: PermissionScope) -> bool:
     return WIDTH[held] >= WIDTH[needed] or (held is DEPT and needed is COMP)
 
@@ -293,7 +296,10 @@ def capabilities_from(grants: Mapping[str, PermissionScope]) -> frozenset[str]:
         old
         for old, targets in LEGACY.items()
         if old != IMPERSONATE
-        and all(key in grants and bridges(grants[key], scope) for key, scope in targets)
+        and all(
+            key in grants and (old in CUT_BY_SCOPE or bridges(grants[key], scope))
+            for key, scope in targets
+        )
     )
 
 

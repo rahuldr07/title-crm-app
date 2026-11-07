@@ -11,7 +11,13 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound
 from titlecrm.modules.auth import active_account_ids, active_accounts_by_email
 from titlecrm.modules.clients import ClientCreate, add_client
-from titlecrm.modules.leads.loading import contacts_of, lock_lead, present_detail, thresholds
+from titlecrm.modules.leads.loading import (
+    contacts_of,
+    keep_own,
+    lock_lead,
+    present_detail,
+    thresholds,
+)
 from titlecrm.modules.leads.models import (
     Lead,
     LeadActivity,
@@ -35,6 +41,7 @@ from titlecrm.modules.leads.schemas import (
     LeadUpdate,
     LeadWin,
 )
+from titlecrm.modules.permissions import covers
 
 IMPORT_ROWS = 1000
 NOT_CSV = "The file is not valid CSV."
@@ -52,11 +59,17 @@ IMPORT_COLUMNS = (
     "note",
 )
 PRICING_NEEDED = "Setting an expected value needs the pricing permission."
+COMPANY_ONLY = "This needs leads.manage for the whole company, not only your own leads."
 
 
 def _require_pricing(ctx: RequestContext) -> None:
     if "pricing" not in ctx.capabilities:
         raise Forbidden("permissions.missing", PRICING_NEEDED)
+
+
+def _require_company(ctx: RequestContext) -> None:
+    if not covers(ctx, "leads.manage", own=False):
+        raise Forbidden("leads.company_only", COMPANY_ONLY)
 
 
 async def _require_owner(ctx: RequestContext, owner_id: UUID) -> None:
@@ -117,9 +130,14 @@ async def create_lead(ctx: RequestContext, body: LeadCreate) -> LeadDetail:
     await ctx.set_command("leads.create")
     if body.expected_value is not None:
         _require_pricing(ctx)
-    if body.owner_id is not None:
-        await _require_owner(ctx, body.owner_id)
-    return await present_detail(ctx, await _make_lead(ctx, body))
+    owner = body.owner_id
+    if owner is None and not covers(ctx, "leads.manage", own=False):
+        owner = ctx.user_id
+    keep_own(ctx, owner)
+    if owner is not None:
+        await _require_owner(ctx, owner)
+    made = await _make_lead(ctx, body.model_copy(update={"owner_id": owner}))
+    return await present_detail(ctx, made)
 
 
 async def change_lead(ctx: RequestContext, lead_id: UUID, body: LeadUpdate) -> LeadDetail:
@@ -128,6 +146,8 @@ async def change_lead(ctx: RequestContext, lead_id: UUID, body: LeadUpdate) -> L
     changes = body.model_dump(exclude_unset=True)
     if "expected_value" in changes:
         _require_pricing(ctx)
+    if "owner_id" in changes:
+        keep_own(ctx, changes["owner_id"])
     if changes.get("owner_id") is not None:
         await _require_owner(ctx, changes["owner_id"])
     found = await lock_lead(ctx, lead_id)
@@ -303,6 +323,7 @@ async def lose_lead(ctx: RequestContext, lead_id: UUID, body: LeadLose) -> LeadD
 async def change_settings(ctx: RequestContext, body: LeadSettingsUpdate) -> LeadSettingsOut:
     ctx.require("leads.manage")
     await ctx.set_command("leads.change_settings")
+    _require_company(ctx)
     await ctx.db.execute(
         insert(LeadSettings)
         .values(tenant_id=ctx.tenant_id, **body.model_dump())
@@ -344,6 +365,7 @@ def _read_import(text: str) -> list[dict[str, str | None]]:
 async def import_leads(ctx: RequestContext, body: ImportRequest) -> ImportReport:
     ctx.require("leads.manage")
     await ctx.set_command("leads.import")
+    _require_company(ctx)
     rows = _read_import(body.csv)
     cells = [
         {k: (v or "").strip() for k, v in row.items() if k in IMPORT_COLUMNS and isinstance(v, str)}

@@ -17,7 +17,7 @@ from titlecrm.modules.notifications.delivery import Notice, notify
 from titlecrm.modules.notifications.models import OutgoingEmail
 from titlecrm.modules.notifications.rules import Kind
 from titlecrm.modules.orders import LateOrder, late_orders
-from titlecrm.modules.permissions import accounts_holding, describe_role
+from titlecrm.modules.permissions import accounts_holding, accounts_reaching_all, describe_role
 from titlecrm.modules.staff import colleagues, member_of_account
 
 BREACH_LOOKBACK = timedelta(days=2)
@@ -112,7 +112,7 @@ async def announce_follow_ups(work: Work) -> None:
         if not counts:
             return
         day = local_date(ctx.now, zone(await staff_zone(ctx)))
-        managers = await accounts_holding(ctx, "leads.manage")
+        managers = await accounts_reaching_all(ctx, "leads.manage")
         for entry in counts:
             who = managers if entry.owner_id is None else {entry.owner_id}
             await notify(

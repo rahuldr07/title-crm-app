@@ -7,7 +7,7 @@ from sqlalchemy import Select, func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
-from titlecrm.core.errors import NotFound
+from titlecrm.core.errors import Forbidden, NotFound
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.leads import rules
 from titlecrm.modules.leads.models import (
@@ -18,6 +18,9 @@ from titlecrm.modules.leads.models import (
     LeadSettings,
 )
 from titlecrm.modules.leads.schemas import ActivityOut, ContactOut, LeadDetail, LeadOut
+from titlecrm.modules.permissions import covers, scoped
+
+OWN_ONLY = "At your scope you work only the leads you own."
 
 
 async def thresholds(ctx: RequestContext) -> rules.Thresholds:
@@ -28,7 +31,12 @@ async def thresholds(ctx: RequestContext) -> rules.Thresholds:
 
 
 def visible_leads(ctx: RequestContext) -> Select[tuple[Lead]]:
-    return select(Lead)
+    return select(Lead).where(scoped(ctx, "leads.view", own=Lead.owner_id == ctx.user_id))
+
+
+def keep_own(ctx: RequestContext, owner_id: UUID | None) -> None:
+    if not covers(ctx, "leads.manage", own=owner_id is not None and owner_id == ctx.user_id):
+        raise Forbidden("leads.not_yours", OWN_ONLY)
 
 
 async def lock_lead(ctx: RequestContext, lead_id: UUID) -> Lead:
@@ -40,6 +48,7 @@ async def lock_lead(ctx: RequestContext, lead_id: UUID) -> Lead:
     )
     if found is None:
         raise NotFound("leads.not_found", "There is no such lead.")
+    keep_own(ctx, found.owner_id)
     return found
 
 

@@ -20,7 +20,6 @@ AWAITING_CALLER: set[str] = {
     "titlecrm.modules.leave.on_leave",
     "titlecrm.modules.orders.waiting_count",
     "titlecrm.modules.assignment.departments_without_cover",
-    "titlecrm.modules.permissions.scoped",
 }
 
 

@@ -15,6 +15,7 @@ from tests.company.test_company import problem
 from tests.conftest import provision
 from tests.core.test_dependencies import serve
 from tests.permissions.conftest import person
+from titlecrm.core.catalogue import TEMPLATES, capabilities_from
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, UserActor
 from titlecrm.core.database import transaction
@@ -637,3 +638,62 @@ def test_the_pipeline_counts_and_values_every_stage_past_one_page(
     assert sum(count for count, _ in totals.values()) == len(listed)
     plain = admin(served, tenant, "leads.view")
     assert {row["value"] for row in plain.get(f"{LEADS}/pipeline").json()} == {None}
+
+
+def as_template(
+    served: tuple[FastAPI, TestClient], tenant: UUID, template: str, account: UUID
+) -> TestClient:
+    app, http = served
+    grants = TEMPLATES[template].grants
+    who = Identity(tenant, UserActor(account), capabilities_from(grants), granted=grants)
+    app.dependency_overrides[identity] = lambda: who
+    return http
+
+
+async def test_a_role_from_the_sales_template_works_only_the_leads_it_owns(
+    served: tuple[FastAPI, TestClient], tenant: UUID, company_engine: AsyncEngine
+) -> None:
+    assert {"leads.view", "leads.manage"} <= capabilities_from(TEMPLATES["sales"].grants)
+    rep = await person(company_engine, tenant)
+    boss = admin(served, tenant)
+    theirs = make(boss, "Elsewhere Title", owner_id=str(PEOPLE[tenant]))
+    make(boss, "Nobody Title")
+    sales = as_template(served, tenant, "sales", rep)
+    mine = make(sales, "Rep Title")
+    assert mine["owner_id"] == str(rep)
+    assert [row["id"] for row in sales.get(LEADS).json()] == [mine["id"]]
+    assert problem(sales.get(f"{LEADS}/{theirs['id']}")) == (404, "leads.not_found")
+    assert sales.get(f"{LEADS}/follow-ups/count").status_code == 200
+    url = f"{LEADS}/{mine['id']}"
+    logged = sales.post(f"{url}/activities/add", json={"kind": "call", "summary": "Called"})
+    assert logged.status_code == 201, logged.text
+    assert sales.post(f"{url}/change", json={"flagged": True}).status_code == 200
+    given = sales.post(f"{url}/change", json={"owner_id": str(PEOPLE[tenant])})
+    assert problem(given) == (403, "leads.not_yours")
+    assert problem(sales.post(f"{url}/change", json={"owner_id": None})) == (
+        403,
+        "leads.not_yours",
+    )
+    other = sales.post(f"{LEADS}/add", json=lead_body("Gift Title", owner_id=str(PEOPLE[tenant])))
+    assert problem(other) == (403, "leads.not_yours")
+    assert problem(sales.post(f"{url}/change", json={"expected_value": "10.00"})) == (
+        403,
+        "permissions.missing",
+    )
+    assert problem(sales.post(f"{url}/win", json={"client_code": "REP"})) == (
+        403,
+        "permissions.missing",
+    )
+    assert sales.post(f"{url}/lose", json={"reason": "Went elsewhere"}).status_code == 200
+    stages = {row["status"]: row["count"] for row in sales.get(f"{LEADS}/pipeline").json()}
+    assert sum(stages.values()) == stages["lost"] == 1
+    assert problem(sales.post(f"{LEADS}/import", json={"csv": CSV_HEAD})) == (
+        403,
+        "leads.company_only",
+    )
+    thresholds = {"stale_warn_days": 2, "stale_bad_days": 4}
+    assert problem(sales.post(f"{LEADS}/settings/change", json=thresholds)) == (
+        403,
+        "leads.company_only",
+    )
+    assert len(admin(served, tenant).get(LEADS).json()) == 3

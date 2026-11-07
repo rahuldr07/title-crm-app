@@ -13,6 +13,7 @@ from titlecrm.core.catalogue import (
     PERMISSIONS,
     TEMPLATES,
     PermissionScope,
+    bridges,
     capabilities_from,
     widest,
 )
@@ -438,6 +439,14 @@ async def changes(ctx: RequestContext, wanted: ChangeFilter) -> list[ChangeEntry
 
 async def accounts_holding(ctx: RequestContext, capability: str) -> set[UUID]:
     return await _holding(ctx, capability)
+
+
+async def accounts_reaching_all(ctx: RequestContext, permission: str) -> set[UUID]:
+    return {
+        account
+        for account, grants in (await _effective(ctx)).items()
+        if permission in grants and bridges(grants[permission], PermissionScope.COMPANY)
+    }
 
 
 def scoped(

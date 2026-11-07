@@ -621,8 +621,12 @@ of the task can start without it.
   `GET /api/leads/pipeline` (count and expected value per status, the value null without
   `pricing`), and the list's `q` also matches the location and every live contact's name and email.
   A win copies the main contact's email (or the `billing_email` sent) and phone to the new client,
-  and the expected value as its deal value when the actor holds `pricing`. Still deferred: who sees
-  Leads (open decision 24) and department-scoped lead visibility (RBAC phase 2).
+  and the expected value as its deal value when the actor holds `pricing`. Leads are cut by the
+  actor's scope (`permissions.scoped`): at own scope, as the Sales template grants, a person sees
+  and works only the leads they own, a lead they add is theirs, import and the settings need
+  company scope, and the follow-up notice for unowned leads skips them. Still deferred: who sees Leads (open decision 24), department-scoped lead
+  visibility (a department grant works company-wide, open decision 61), `leads.value` per lead
+  (values stay behind `pricing`) and `leads.export` (the export stays on `leads.view`).
 
 ### Phase 4 · Order intake
 

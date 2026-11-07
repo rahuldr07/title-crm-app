@@ -15,7 +15,8 @@ from tests.conftest import provision, run_jobs
 from tests.core.test_dependencies import serve
 from tests.leads import test_leads as lead_tests
 from tests.orders import test_orders as order_tests
-from tests.permissions.conftest import join_role, person
+from tests.permissions.conftest import company, join_role, person
+from tests.permissions.test_resolver import custom_role
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
@@ -31,7 +32,7 @@ from titlecrm.modules.notifications import jobs
 from titlecrm.modules.notifications.delivery import Notice, notify
 from titlecrm.modules.notifications.models import Notification, OutgoingEmail
 from titlecrm.modules.notifications.rules import Kind
-from titlecrm.modules.permissions.models import BuiltinRole
+from titlecrm.modules.permissions.models import BuiltinRole, RoleMember
 
 BASE = "/api/notifications"
 OWN = "notifications.own"
@@ -465,6 +466,10 @@ async def test_lead_follow_ups_go_to_the_owner_or_to_the_lead_managers(
     owner_id = await person(company_engine, tenant)
     manager = await person(company_engine, tenant)
     await join_role(company_engine, tenant, manager, BuiltinRole.ADMIN)
+    rep = await person(company_engine, tenant)
+    sales = await custom_role(company_engine, tenant, {"leads.view": "own", "leads.manage": "own"})
+    async with transaction(company_engine, company(tenant)) as ctx:
+        ctx.db.add(RoleMember(tenant_id=tenant, role_id=sales, account_id=rep))
     lead_tests.make(http, "Owned A", owner_id=str(owner_id), next_follow_up_on="2020-01-01")
     lead_tests.make(http, "Owned B", owner_id=str(owner_id), flagged=True)
     lead_tests.make(http, "Unowned", next_follow_up_on="2020-01-01")
@@ -475,6 +480,7 @@ async def test_lead_follow_ups_go_to_the_owner_or_to_the_lead_managers(
     seen = {(row.account_id, row.title) for row in rows}
     assert (owner_id, "2 leads to follow up") in seen
     assert (manager, "1 lead to follow up") in seen
+    assert rep not in {account for account, _ in seen}
     assert len(rows) == len(seen)
     mails = await stored(company_engine, tenant, OutgoingEmail)
     assert len(mails) == len(rows)

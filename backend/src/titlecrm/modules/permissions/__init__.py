@@ -11,6 +11,7 @@ from titlecrm.modules.permissions.membership import run_guarded as run_guarded
 from titlecrm.modules.permissions.membership import set_departments as set_departments
 from titlecrm.modules.permissions.membership import set_role as set_role
 from titlecrm.modules.permissions.queries import accounts_holding as accounts_holding
+from titlecrm.modules.permissions.queries import accounts_reaching_all as accounts_reaching_all
 from titlecrm.modules.permissions.queries import capabilities_of as capabilities_of
 from titlecrm.modules.permissions.queries import covers as covers
 from titlecrm.modules.permissions.queries import scoped as scoped

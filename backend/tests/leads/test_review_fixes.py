@@ -49,7 +49,12 @@ async def test_locking_a_lead_does_not_block_a_new_activity_on_it(
 ) -> None:
     http = admin(served, tenant)
     lead_id = UUID(make(http)["id"])
-    who = RequestContext(scope=Scope.TENANT, actor=UserActor(PEOPLE[tenant]), tenant_id=tenant)
+    who = RequestContext(
+        scope=Scope.TENANT,
+        actor=UserActor(PEOPLE[tenant]),
+        tenant_id=tenant,
+        capabilities=frozenset({"leads.view", "leads.manage"}),
+    )
 
     async def add_activity() -> None:
         async with transaction(company_engine, who) as scoped:

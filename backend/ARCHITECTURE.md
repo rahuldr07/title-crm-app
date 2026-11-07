@@ -1551,7 +1551,15 @@ Permissions:
   `core.catalogue.capabilities_from()`, the reverse of `LEGACY`: an old key is held when every
   permission it stands for is held at its scope or wider, a department grant standing for a
   company-wide key until the screens enforce department scope (open decision 61), and the
-  self-service keys going to every account with a live role. `RequestContext.grants` and
+  self-service keys going to every account with a live role. `leads.view` and `leads.manage`
+  (`CUT_BY_SCOPE`) are held at any scope, because `leads` cuts every read and write by the scope:
+  `visible_leads` is `permissions.scoped(ctx, 'leads.view', own=owner is me)`, a write on a lead
+  outside the `leads.manage` scope answers 403 `leads.not_yours`, a lead made at own scope is owned
+  by its maker and cannot be given away, and importing and the staleness settings need company scope
+  (403 `leads.company_only`). So a role from the Sales template works the leads it owns, and the
+  follow-up notice for unowned leads goes only to `permissions.accounts_reaching_all(ctx,
+  'leads.manage')`, the accounts whose grant reaches every lead. Values
+  stay behind `pricing` until `leads.value` is enforced per lead. `RequestContext.grants` and
   `ctx.scope_of(permission)` read them (a context built with old keys only, as the tests' injected
   identities are, derives them through `grants_of()`); `ctx.scope` was already the transaction's
   scope, hence `scope_of`. A support session never sees `pay.view`, `people.personal`,
