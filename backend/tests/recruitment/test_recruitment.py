@@ -69,6 +69,22 @@ async def join(
         return await service.join_candidate(ctx, who, JoinCreate(joined_on=JOINED, **extra))
 
 
+async def test_a_name_the_schema_keeps_is_stored_as_sent(
+    company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
+        job = await service.create_opening(ctx, OpeningCreate(title="\x1f", seats=1, reason="\x1f"))
+        person = await service.create_candidate(
+            ctx, CandidateCreate(opening_id=job.id, full_name="\x1f", source="  Naukri  ")
+        )
+    assert (job.title, job.reason, person.full_name, person.source) == (
+        "\x1f",
+        "\x1f",
+        "\x1f",
+        "Naukri",
+    )
+
+
 async def test_a_candidate_walks_the_pipeline_and_joining_creates_the_staff_record(
     company_engine: AsyncEngine, tenant: UUID, payroll: Payroll, owner: Engine
 ) -> None:

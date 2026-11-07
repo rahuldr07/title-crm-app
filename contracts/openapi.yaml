@@ -36438,7 +36438,7 @@ components:
           anyOf:
           - type: string
             maxLength: 254
-            pattern: ^[^@\s\x00\x85\ufeff]+@[^@\s\x00\x85\ufeff]+\.[^@\s\x00\x85\ufeff]+$
+            pattern: ^[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+@[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+\.[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$
           - type: 'null'
           title: Billing Email
         phone:
@@ -36637,7 +36637,7 @@ components:
           anyOf:
           - type: string
             maxLength: 254
-            pattern: ^[^@\s\x00\x85\ufeff]+@[^@\s\x00\x85\ufeff]+\.[^@\s\x00\x85\ufeff]+$
+            pattern: ^[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+@[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+\.[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$
           - type: 'null'
           title: Billing Email
         phone:
@@ -36895,7 +36895,7 @@ components:
           anyOf:
           - type: string
             maxLength: 254
-            pattern: ^[^@\s\x00\x85\ufeff]+@[^@\s\x00\x85\ufeff]+\.[^@\s\x00\x85\ufeff]+$
+            pattern: ^[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+@[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+\.[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$
           - type: 'null'
           title: Email
         phone:
@@ -36972,7 +36972,7 @@ components:
           anyOf:
           - type: string
             maxLength: 254
-            pattern: ^[^@\s\x00\x85\ufeff]+@[^@\s\x00\x85\ufeff]+\.[^@\s\x00\x85\ufeff]+$
+            pattern: ^[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+@[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+\.[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$
           - type: 'null'
           title: Email
         phone:
@@ -40089,7 +40089,7 @@ components:
           anyOf:
           - type: string
             maxLength: 254
-            pattern: ^[^@\s\x00\x85\ufeff]+@[^@\s\x00\x85\ufeff]+\.[^@\s\x00\x85\ufeff]+$
+            pattern: ^[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+@[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+\.[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$
           - type: 'null'
           title: Billing Email
       type: object

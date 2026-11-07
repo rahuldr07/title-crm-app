@@ -395,7 +395,7 @@ async def create_role(ctx: RequestContext, body: RoleCreate) -> RoleOut:
         .values(
             id=made,
             tenant_id=ctx.tenant_id,
-            name=body.name.strip(),
+            name=body.name,
             description=body.description,
             template_key=body.from_template if template else None,
             template_version=template.version if template else None,
@@ -444,8 +444,6 @@ async def change_role(ctx: RequestContext, role: UUID, body: RoleUpdate) -> Role
     changes = body.model_dump(exclude_unset=True, exclude={"grants", "reason"})
     if changes.get("name") is None:
         changes.pop("name", None)
-    else:
-        changes["name"] = changes["name"].strip()
     taken = changes.get("name") is not None and await ctx.db.scalar(
         select(Role.id).where(Role.name == changes["name"], Role.id != role)
     )

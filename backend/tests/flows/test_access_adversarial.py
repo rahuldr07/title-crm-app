@@ -208,6 +208,8 @@ async def test_a_blank_role_name_is_refused_on_create_and_rename(company: Compan
     assert "" not in company.roles()
     made = ok(company.post("owner", f"{ROLES}/add", {"name": "  Floor  "}), 201)
     assert made["name"] == "Floor"
+    separator = ok(company.post("owner", f"{ROLES}/add", {"name": "\x1f"}), 201)
+    assert separator["name"] == "\x1f"
     assert problem(company.post("owner", f"{ROLES}/add", {"name": "Floor"})) == (
         409,
         "permissions.role_name_taken",

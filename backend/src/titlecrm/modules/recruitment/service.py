@@ -53,11 +53,11 @@ async def create_opening(ctx: RequestContext, body: OpeningCreate) -> OpeningOut
         raise NotFound("recruitment.department_not_found", "There is no such department.")
     made = Opening(
         tenant_id=ctx.tenant_id,
-        title=body.title.strip(),
+        title=body.title,
         department_id=body.department_id,
         seats=body.seats,
         employment_type=body.employment_type,
-        reason=body.reason.strip(),
+        reason=body.reason,
         requested_by_id=ctx.user_id,
         status=rules.OpeningStatus.OPEN,
         opened_at=ctx.now,
@@ -92,7 +92,7 @@ async def create_candidate(ctx: RequestContext, body: CandidateCreate) -> Candid
     made = Candidate(
         tenant_id=ctx.tenant_id,
         opening_id=opening.id,
-        full_name=body.full_name.strip(),
+        full_name=body.full_name,
         experience_years=body.experience_years,
         source=body.source,
         note=body.note,

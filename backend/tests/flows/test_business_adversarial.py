@@ -701,7 +701,7 @@ def test_an_email_the_contract_allows_is_one_the_server_takes(world: World) -> N
         LeadWin.model_json_schema()["properties"]["billing_email"]["anyOf"][0]["pattern"],
     ]
     admin = world.acting("admin")
-    for odd in ("\x85", "﻿"):
+    for odd in ("\x85", "\ufeff", "\xa0", "\x1c"):
         email = f"a{odd}b@c.example"
         assert [re.fullmatch(found, email, re.ASCII) for found in patterns] == [None] * 4
         made = admin.post(

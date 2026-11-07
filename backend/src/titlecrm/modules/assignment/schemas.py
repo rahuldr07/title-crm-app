@@ -1,14 +1,22 @@
 from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StrictBool, model_validator
+from pydantic import BaseModel, Field, StrictBool, StringConstraints, model_validator
 
 from titlecrm.core.schemas import Text
 from titlecrm.modules.assignment.rules import OnChange, RuleKind
 
 FILLED = r"^[^\x00]*[^\s\x00][^\x00]*$"
-Name = Annotated[Text, Field(min_length=1, max_length=120, pattern=FILLED)]
-LevelName = Annotated[Text, Field(min_length=1, max_length=80, pattern=FILLED)]
+Name = Annotated[
+    Text,
+    StringConstraints(strip_whitespace=True),
+    Field(min_length=1, max_length=120, pattern=FILLED),
+]
+LevelName = Annotated[
+    Text,
+    StringConstraints(strip_whitespace=True),
+    Field(min_length=1, max_length=80, pattern=FILLED),
+]
 Note = Annotated[Text, Field(max_length=500)]
 State = Annotated[Text, Field(pattern=r"^[A-Z]{2}$")]
 Stage = Annotated[Text, Field(pattern=r"^(search|search_qc|typing|typing_qc|rts)$")]

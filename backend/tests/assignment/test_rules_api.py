@@ -94,6 +94,12 @@ def test_rules_are_checked_for_a_condition_a_name_and_real_people(
     assert add_rule(http, name="", kind="block", state="NY").status_code == 422
     assert add_rule(http, name="  ", kind="block", state="NY").status_code == 422
     assert http.post(f"{BASE}/levels/add", json={"name": " "}).status_code == 422
+    separator = add_rule(http, name="\x1f", kind="block", state="NJ")
+    assert (separator.status_code, separator.json()["name"]) == (201, "\x1f")
+    level = http.post(f"{BASE}/levels/add", json={"name": "\x1f", "all_states": True})
+    assert (level.status_code, level.json()["name"]) == (201, "\x1f")
+    padded = add_rule(http, name="  Padded  ", kind="block", state="CT")
+    assert padded.json()["name"] == "Padded"
     ghost = add_rule(
         http,
         name="Ghost",

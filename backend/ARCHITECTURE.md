@@ -1706,7 +1706,14 @@ Tests check all three.
 test gate fails when the committed file differs from the app. CI runs oasdiff (pinned by digest)
 against the contract of the pull request's base, or of the commit before the push, and fails on a
 breaking change; a base that cannot be found fails the step rather than skipping it. Schemathesis generates
-requests for every operation in-process, against the test database. The front end generates its
+requests for every operation in-process, against the test database. A published `pattern` names
+the characters it refuses rather than using `\s`: the server matches with Rust's Unicode classes,
+the fuzzer generates as if `\s` were ASCII and the front end reads the pattern as ECMA-262, so
+`\s` means three different sets (the email pattern refuses `@`, the C0 and C1 controls, space,
+no-break space and the Unicode spaces by code point). A text field the schema trims
+(`strip_whitespace`) is stored as the schema left it; a service never trims it again, since
+Python's `str.strip()` also removes separators such as U+001F that the schema keeps, which turned
+a valid one-character name into an empty one the table refuses. The front end generates its
 client and types from the committed file (`web` task A1).
 
 ## 12. Time and money in rules

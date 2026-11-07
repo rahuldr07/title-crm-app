@@ -20,11 +20,13 @@ from titlecrm.core.schemas import ClientZone, Instant, IsoDay, Money, NonNegativ
 ClientCode = Annotated[Text, Field(pattern=r"^[A-Z0-9]{2,8}$")]
 ProductCode = Annotated[Text, Field(pattern=r"^[A-Z0-9_]{2,16}$")]
 Name = Annotated[Text, Field(min_length=1, max_length=120)]
+EMAIL_CHAR = r"[^@\x00-\x20\x7f-\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
+EMAIL_PATTERN = rf"^{EMAIL_CHAR}+@{EMAIL_CHAR}+\.{EMAIL_CHAR}+$"
 Email = Annotated[
     Text,
     Field(
         max_length=254,
-        pattern=r"^[^@\s\x00\x85\ufeff]+@[^@\s\x00\x85\ufeff]+\.[^@\s\x00\x85\ufeff]+$",
+        pattern=EMAIL_PATTERN,
     ),
     AfterValidator(str.lower),
 ]

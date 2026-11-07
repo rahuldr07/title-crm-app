@@ -114,7 +114,7 @@ async def create_rule(ctx: RequestContext, body: RuleCreate) -> CustomRuleOut:
     last = await ctx.db.scalar(select(func.max(AssignmentRule.position)))
     made = AssignmentRule(
         tenant_id=ctx.tenant_id,
-        name=body.name.strip(),
+        name=body.name,
         kind=body.kind,
         enabled=body.enabled,
         position=(last or 0) + 1,
@@ -143,7 +143,7 @@ async def change_rule(ctx: RequestContext, rule: UUID, body: RuleUpdate) -> Cust
     for name, value in changes.items():
         if name in {"name", "enabled"} and value is None:
             continue
-        setattr(row, name, value.strip() if name == "name" and value else value)
+        setattr(row, name, value)
     if body.person_ids is not None:
         await _write_people(ctx, rule, await check_people(ctx, body.person_ids))
     await _store(ctx)
@@ -230,7 +230,7 @@ async def create_level(ctx: RequestContext, body: LevelCreate) -> LevelOut:
     await lock_assignment(ctx)
     made = AssignmentLevel(
         tenant_id=ctx.tenant_id,
-        name=body.name.strip(),
+        name=body.name,
         note=body.note,
         all_states=body.all_states,
         states=sorted(set(body.states)),
