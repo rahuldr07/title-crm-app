@@ -88,3 +88,31 @@ async def test_a_loan_is_asked_for_decided_by_someone_else_and_recovered_through
     ok(move(hr, "admin", loan, "resume"), 204)
     actions = [e["action"] for e in ok(hr.act("admin").get(f"{LOANS}/{loan}"))["events"]]
     assert actions == ["requested", "approved", "paused", "resumed"]
+
+
+async def test_a_month_approved_while_the_loan_was_paused_moves_the_next_instalment_on(
+    hr: HR,
+) -> None:
+    loan = ask(hr)
+    decide(hr, loan)
+    hr.clock.set(date(2026, 11, 3), 11)
+    october = ok(hr.act("admin").post(f"{PAYROLL}/runs/add", json={"month": "2026-10"}), 201)
+    ok(hr.act("second").post(f"{PAYROLL}/runs/{october['id']}/approve"))
+    ok(move(hr, "admin", loan, "pause"), 204)
+    hr.clock.set(date(2026, 12, 2), 11)
+    november = ok(hr.act("admin").post(f"{PAYROLL}/runs/add", json={"month": "2026-11"}), 201)
+    ok(hr.act("second").post(f"{PAYROLL}/runs/{november['id']}/approve"))
+    slip = ok(hr.act("admin").get(f"{PAYROLL}/runs/{november['id']}/payslips/{hr.member('asha')}"))
+    assert [d["label"] for d in slip["deductions"] if d["code"] == "other"] == []
+    ok(move(hr, "admin", loan, "resume"), 204)
+    detail = ok(hr.act("asha").get(f"{LOANS}/{loan}"))
+    assert detail["loan"]["next_period"] == "2026-12"
+    assert [(r["period"], r["paid"]) for r in detail["schedule"]] == [
+        ("2026-10", True),
+        ("2026-12", False),
+    ]
+    december = ok(hr.act("admin").post(f"{PAYROLL}/runs/add", json={"month": "2026-12"}), 201)
+    slip = ok(hr.act("admin").get(f"{PAYROLL}/runs/{december['id']}/payslips/{hr.member('asha')}"))
+    assert {"code": "other", "label": "Salary advance recovery", "amount": "4000.00"} in slip[
+        "deductions"
+    ]

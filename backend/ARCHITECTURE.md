@@ -297,8 +297,8 @@ above do not already give. Kraken, Polar and PostHog, at far larger scale, do no
 | Lead won | `leads` calls `clients.create_client` in the same transaction; the client stores the lead id under a unique constraint, and starts with the main contact's email and phone and, when the actor holds `pricing`, the lead's expected value as its deal value |
 | Recruit joined | `recruitment` calls `staff.create_staff` in the same transaction; the staff record stores the candidate id under a unique constraint |
 | Leave over balance | `payroll` reads unpaid leave from `leave` when it computes a run; the attendance month reads the same per-day allocation through `GET /api/leave/days`, because `attendance` cannot import `leave` |
-| Reimbursement claim approved | nothing is written to a run: `payroll` reads the month's approved claims as reimbursements when it computes the draft, and approval freezes them with the rest of the payslip |
-| Pay run approved | `payroll` writes the snapshots, calls `loans.record_recoveries`, and queues one `payroll.render_payslip` per payslip on the `pdf` queue |
+| Reimbursement claim approved | nothing is written to a run: `payroll` reads the month's approved claims as reimbursements when it computes the draft, and approval freezes them with the rest of the payslip; once the claimant's full and final is approved, a claim for its month or later is refused (409 `payroll.claim_after_settlement`, declining still works), because the leaver is in no later run and the frozen settlement pays nothing more |
+| Pay run approved | `payroll` writes the snapshots, calls `loans.record_recoveries`, and queues one `payroll.render_payslip` per payslip on the `pdf` queue; `record_recoveries` also stamps the month as `last_run_period` on every open loan of the run's people, paused ones included, so a loan's next instalment month and schedule skip a month approved while it was paused (`loans` cannot read `payroll`'s runs) |
 | Draft order confirmed | `intake` calls `orders.create_order` in the same transaction |
 
 ## 4. A request, start to finish
@@ -811,6 +811,10 @@ request never waits behind the nightly re-placement for longer than that.
   then the month's run row, which approval holds, so the claim is either on the frozen payslip or
   refused with 409 `payroll.claim_month_closed`. Two admins making the same month's run at once get
   one run and one 409 `payroll.run_exists` from the unique index.
+- A leaver's claim is approved while their settlement is approved. Deciding locks the claim, the
+  month's run and then the claimant's settlement row, which approval holds while it recomputes, so
+  either the claim is refused with 409 `payroll.claim_after_settlement` or the settlement is refused
+  as stale and drafted again with the claim in it.
 
 ### The assignment engine
 
@@ -1713,8 +1717,17 @@ the fuzzer generates as if `\s` were ASCII and the front end reads the pattern a
 no-break space and the Unicode spaces by code point). A text field the schema trims
 (`strip_whitespace`) is stored as the schema left it; a service never trims it again, since
 Python's `str.strip()` also removes separators such as U+001F that the schema keeps, which turned
-a valid one-character name into an empty one the table refuses. The front end generates its
-client and types from the committed file (`web` task A1).
+a valid one-character name into an empty one the table refuses. oasdiff counts a value added to a
+response enum and a pattern added to a request field as breaking, so a published enum or field
+never grows that way: a new state is a new field. A candidate marked withdrawn (decision U3) is
+closed out as `rejected`, with the reason, `left_stage` and reopening as for a rejection, and
+`withdrawn_at` and `withdrawn_by_id` set; the event history still records the move as
+`withdrawn`. Dates in `leave`, `attendance` and `recruitment` publish as plain `format: date`, as
+they always did, while the server refuses a date outside 1900 to 2200 with 422 like every other
+`IsoDay`. Reads of one's own attendance (`days`, `late`, `punches`) name no `staff_member_id`, as
+leave's do; naming a person needs `view` unless it is the caller, and an account with no staff
+record that holds `view` may name anyone it can see. The front end generates its client and types
+from the committed file (`web` task A1).
 
 ## 12. Time and money in rules
 

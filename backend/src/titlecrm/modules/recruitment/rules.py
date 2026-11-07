@@ -11,7 +11,6 @@ class Stage(StrEnum):
     VERIFICATION = "verification"
     JOINED = "joined"
     REJECTED = "rejected"
-    WITHDRAWN = "withdrawn"
 
 
 class Employment(StrEnum):
@@ -34,7 +33,11 @@ PIPELINE = (
     Stage.VERIFICATION,
     Stage.JOINED,
 )
-CLOSED_OUT = (Stage.REJECTED, Stage.WITHDRAWN)
+WITHDRAWN = "withdrawn"
+
+
+def standing(stage: Stage, withdrawn: bool) -> str:
+    return WITHDRAWN if withdrawn else stage.value
 
 
 def next_stage(stage: Stage) -> Stage | None:
@@ -44,13 +47,13 @@ def next_stage(stage: Stage) -> Stage | None:
     return PIPELINE[index] if index < len(PIPELINE) else None
 
 
-def advance(stage: Stage, opening: OpeningStatus) -> Stage | Refusal:
+def advance(stage: Stage, opening: OpeningStatus, withdrawn: bool) -> Stage | Refusal:
     target = next_stage(stage)
     if target is None:
         return Refusal(
             RefusalKind.CONFLICT,
             "recruitment.no_next",
-            f"A candidate who is {stage.value} cannot move on.",
+            f"A candidate who is {standing(stage, withdrawn)} cannot move on.",
         )
     if target is Stage.JOINED:
         return Refusal(
@@ -65,7 +68,9 @@ def advance(stage: Stage, opening: OpeningStatus) -> Stage | Refusal:
     return target
 
 
-def check_join(stage: Stage, opening: OpeningStatus, filled: int, seats: int) -> Refusal | None:
+def check_join(
+    stage: Stage, withdrawn: bool, opening: OpeningStatus, filled: int, seats: int
+) -> Refusal | None:
     if stage is Stage.JOINED:
         return Refusal(
             RefusalKind.CONFLICT, "recruitment.already_joined", "This candidate has already joined."
@@ -74,7 +79,8 @@ def check_join(stage: Stage, opening: OpeningStatus, filled: int, seats: int) ->
         return Refusal(
             RefusalKind.CONFLICT,
             "recruitment.not_verified",
-            f"Only a candidate who has passed verification can join: this one is {stage.value}.",
+            "Only a candidate who has passed verification can join: this one is"
+            f" {standing(stage, withdrawn)}.",
         )
     if opening is OpeningStatus.CLOSED or filled >= seats:
         return Refusal(
@@ -85,12 +91,12 @@ def check_join(stage: Stage, opening: OpeningStatus, filled: int, seats: int) ->
     return None
 
 
-def move_back(stage: Stage) -> Stage | Refusal:
+def move_back(stage: Stage, withdrawn: bool) -> Stage | Refusal:
     if stage not in PIPELINE or stage is Stage.JOINED:
         return Refusal(
             RefusalKind.CONFLICT,
             "recruitment.cannot_move_back",
-            f"A candidate who is {stage.value} cannot move back.",
+            f"A candidate who is {standing(stage, withdrawn)} cannot move back.",
         )
     index = PIPELINE.index(stage)
     if index == 0:
@@ -102,24 +108,26 @@ def move_back(stage: Stage) -> Stage | Refusal:
     return PIPELINE[index - 1]
 
 
-def _check_close(stage: Stage, code: str, verb: str) -> Refusal | None:
-    if stage is Stage.JOINED or stage in CLOSED_OUT:
+def _check_close(stage: Stage, withdrawn: bool, code: str, verb: str) -> Refusal | None:
+    if stage in (Stage.JOINED, Stage.REJECTED):
         return Refusal(
-            RefusalKind.CONFLICT, code, f"A candidate who is {stage.value} cannot be {verb}."
+            RefusalKind.CONFLICT,
+            code,
+            f"A candidate who is {standing(stage, withdrawn)} cannot be {verb}.",
         )
     return None
 
 
-def check_reject(stage: Stage) -> Refusal | None:
-    return _check_close(stage, "recruitment.cannot_reject", "rejected")
+def check_reject(stage: Stage, withdrawn: bool) -> Refusal | None:
+    return _check_close(stage, withdrawn, "recruitment.cannot_reject", "rejected")
 
 
-def check_withdraw(stage: Stage) -> Refusal | None:
-    return _check_close(stage, "recruitment.cannot_withdraw", "marked withdrawn")
+def check_withdraw(stage: Stage, withdrawn: bool) -> Refusal | None:
+    return _check_close(stage, withdrawn, "recruitment.cannot_withdraw", "marked withdrawn")
 
 
 def check_reopen(stage: Stage) -> Refusal | None:
-    if stage not in CLOSED_OUT:
+    if stage is not Stage.REJECTED:
         return Refusal(
             RefusalKind.CONFLICT,
             "recruitment.not_rejected",

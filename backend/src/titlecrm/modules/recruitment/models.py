@@ -54,20 +54,20 @@ class Candidate(CompanyRecord):
         ForeignKeyConstraint(
             ["tenant_id", "staff_member_id"], ["staff_members.tenant_id", "staff_members.id"]
         ),
+        to_account("withdrawn_by_id"),
         one_of("stage", Stage),
         CheckConstraint("length(full_name) BETWEEN 1 AND 120", name="name"),
         CheckConstraint("experience_years BETWEEN 0 AND 60", name="experience"),
         CheckConstraint("(stage = 'joined') = (staff_member_id IS NOT NULL)", name="joined"),
-        CheckConstraint(
-            "(stage IN ('rejected', 'withdrawn')) = (rejected_reason IS NOT NULL)",
-            name="rejected",
-        ),
+        CheckConstraint("(stage = 'rejected') = (rejected_reason IS NOT NULL)", name="rejected"),
         CheckConstraint(
             "left_stage IN ('applied', 'screened', 'interview', 'offer', 'verification')",
             name="left_stage",
         ),
+        CheckConstraint("(stage = 'rejected') = (left_stage IS NOT NULL)", name="left"),
         CheckConstraint(
-            "(stage IN ('rejected', 'withdrawn')) = (left_stage IS NOT NULL)", name="left"
+            "stage = 'rejected' OR (withdrawn_at IS NULL AND withdrawn_by_id IS NULL)",
+            name="withdrawn",
         ),
         Index(
             "uq_recruit_candidates_staff_member_id",
@@ -87,6 +87,8 @@ class Candidate(CompanyRecord):
     stage: Mapped[Stage] = mapped_column(Choice(Stage), server_default=text("'applied'"))
     rejected_reason: Mapped[str | None]
     left_stage: Mapped[Stage | None] = mapped_column(Choice(Stage))
+    withdrawn_at: Mapped[datetime | None]
+    withdrawn_by_id: Mapped[UUID | None]
     staff_member_id: Mapped[UUID | None]
     applied_at: Mapped[datetime]
     joined_at: Mapped[datetime | None]

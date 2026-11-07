@@ -88,6 +88,8 @@ async def candidate_outs(ctx: RequestContext, rows: Sequence[Candidate]) -> list
             stage_since=since.get(r.id, r.applied_at),
             rejected_reason=r.rejected_reason,
             left_stage=r.left_stage,
+            withdrawn_at=r.withdrawn_at,
+            withdrawn_by_id=r.withdrawn_by_id,
             staff_member_id=r.staff_member_id,
             applied_at=r.applied_at,
             joined_at=r.joined_at,

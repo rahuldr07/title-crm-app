@@ -38,3 +38,15 @@ def test_a_claim_is_decided_once_by_someone_else_while_its_month_is_open() -> No
         assert code(found) == "payroll.claim_month_closed"
         assert found is not None
         assert "2026-10" in found.detail
+
+
+def test_a_claim_from_the_settled_month_on_is_paid_nowhere_once_the_settlement_is_approved() -> (
+    None
+):
+    assert claims.check_payable("2026-10", None) is None
+    assert claims.check_payable("2026-09", "2026-10") is None
+    for month in ("2026-10", "2026-11"):
+        found = claims.check_payable(month, "2026-10")
+        assert found is not None
+        assert found.code == "payroll.claim_after_settlement"
+        assert month in found.detail

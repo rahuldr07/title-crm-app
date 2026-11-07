@@ -62,7 +62,7 @@ from titlecrm.modules.leave.schemas import (
     RequestOut,
     TypeOut,
 )
-from titlecrm.modules.staff import Colleague, department_names
+from titlecrm.modules.staff import Colleague, department_names, member_of_account
 
 OTHERS = "You can see only your own leave."
 
@@ -102,9 +102,10 @@ async def cover_rule_list(ctx: RequestContext) -> list[CoverRuleOut]:
 
 
 async def _subject(ctx: RequestContext, wanted: UUID | None) -> Colleague:
-    mine = await my_member(ctx)
-    if wanted is None or wanted == mine:
-        return await person(ctx, mine)
+    if wanted is None:
+        return await person(ctx, await my_member(ctx))
+    if ctx.user_id and wanted == await member_of_account(ctx, ctx.user_id):
+        return await person(ctx, wanted)
     ctx.require("leave.view")
     allowed = {p.id for p in await visible_people(ctx)}
     if wanted not in allowed:

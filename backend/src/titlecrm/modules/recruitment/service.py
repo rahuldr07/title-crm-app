@@ -28,16 +28,16 @@ from titlecrm.modules.staff import StaffCreate, department_names, hire_staff
 async def _event(
     ctx: RequestContext,
     candidate: UUID,
-    before: rules.Stage | None,
-    after: rules.Stage,
+    before: str | None,
+    after: str,
     note: str | None = None,
 ) -> None:
     ctx.db.add(
         Event(
             tenant_id=ctx.tenant_id,
             candidate_id=candidate,
-            from_stage=before.value if before else None,
-            to_stage=after.value,
+            from_stage=before,
+            to_stage=after,
             actor_id=ctx.user_id,
             note=note,
             occurred_at=ctx.now,
@@ -101,7 +101,7 @@ async def create_candidate(ctx: RequestContext, body: CandidateCreate) -> Candid
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    await _event(ctx, made.id, None, rules.Stage.APPLIED)
+    await _event(ctx, made.id, None, rules.Stage.APPLIED.value)
     [shown] = await candidate_outs(ctx, [made])
     return shown
 
@@ -112,12 +112,12 @@ async def advance_candidate(ctx: RequestContext, candidate_id: UUID) -> Candidat
     found = await candidate_or_404(ctx, candidate_id, lock=True)
     opening = await opening_or_404(ctx, found.opening_id)
     before = found.stage
-    after = rules.advance(before, opening.status)
+    after = rules.advance(before, opening.status, found.withdrawn_at is not None)
     if isinstance(after, Refusal):
         raise refused(after)
     found.stage = after
     await ctx.db.flush()
-    await _event(ctx, found.id, before, after)
+    await _event(ctx, found.id, before.value, after.value)
     [shown] = await candidate_outs(ctx, [found])
     return shown
 
@@ -127,30 +127,34 @@ async def move_back_candidate(ctx: RequestContext, candidate_id: UUID) -> Candid
     await ctx.set_command("recruitment.move_back_candidate")
     found = await candidate_or_404(ctx, candidate_id, lock=True)
     before = found.stage
-    after = rules.move_back(before)
+    after = rules.move_back(before, found.withdrawn_at is not None)
     if isinstance(after, Refusal):
         raise refused(after)
     found.stage = after
     await ctx.db.flush()
-    await _event(ctx, found.id, before, after)
+    await _event(ctx, found.id, before.value, after.value)
     [shown] = await candidate_outs(ctx, [found])
     return shown
 
 
 async def _close_out(
-    ctx: RequestContext, candidate_id: UUID, to: rules.Stage, reason: str
+    ctx: RequestContext, candidate_id: UUID, withdrawing: bool, reason: str
 ) -> CandidateOut:
     found = await candidate_or_404(ctx, candidate_id, lock=True)
-    check = rules.check_reject if to is rules.Stage.REJECTED else rules.check_withdraw
-    problem = check(found.stage)
+    check = rules.check_withdraw if withdrawing else rules.check_reject
+    problem = check(found.stage, found.withdrawn_at is not None)
     if problem is not None:
         raise refused(problem)
     before = found.stage
-    found.stage = to
+    found.stage = rules.Stage.REJECTED
     found.left_stage = before
     found.rejected_reason = reason
+    if withdrawing:
+        found.withdrawn_at = ctx.now
+        found.withdrawn_by_id = ctx.user_id
     await ctx.db.flush()
-    await _event(ctx, found.id, before, to, reason)
+    after = rules.standing(rules.Stage.REJECTED, withdrawing)
+    await _event(ctx, found.id, before.value, after, reason)
     [shown] = await candidate_outs(ctx, [found])
     return shown
 
@@ -160,7 +164,7 @@ async def reject_candidate(
 ) -> CandidateOut:
     ctx.require("recruitment.manage")
     await ctx.set_command("recruitment.reject_candidate")
-    return await _close_out(ctx, candidate_id, rules.Stage.REJECTED, body.reason)
+    return await _close_out(ctx, candidate_id, False, body.reason)
 
 
 async def withdraw_candidate(
@@ -168,7 +172,7 @@ async def withdraw_candidate(
 ) -> CandidateOut:
     ctx.require("recruitment.manage")
     await ctx.set_command("recruitment.withdraw_candidate")
-    return await _close_out(ctx, candidate_id, rules.Stage.WITHDRAWN, body.reason)
+    return await _close_out(ctx, candidate_id, True, body.reason)
 
 
 async def reopen_candidate(ctx: RequestContext, candidate_id: UUID) -> CandidateOut:
@@ -178,13 +182,15 @@ async def reopen_candidate(ctx: RequestContext, candidate_id: UUID) -> Candidate
     problem = rules.check_reopen(found.stage)
     if problem is not None:
         raise refused(problem)
-    before = found.stage
+    before = rules.standing(found.stage, found.withdrawn_at is not None)
     after = rules.reopen_at(found.left_stage)
     found.stage = after
     found.left_stage = None
     found.rejected_reason = None
+    found.withdrawn_at = None
+    found.withdrawn_by_id = None
     await ctx.db.flush()
-    await _event(ctx, found.id, before, after)
+    await _event(ctx, found.id, before, after.value)
     [shown] = await candidate_outs(ctx, [found])
     return shown
 
@@ -196,7 +202,11 @@ async def join_candidate(ctx: RequestContext, candidate_id: UUID, body: JoinCrea
     found = await candidate_or_404(ctx, candidate_id, lock=True)
     opening = await opening_or_404(ctx, found.opening_id, lock=True)
     problem = rules.check_join(
-        found.stage, opening.status, await filled(ctx, opening.id), opening.seats
+        found.stage,
+        found.withdrawn_at is not None,
+        opening.status,
+        await filled(ctx, opening.id),
+        opening.seats,
     )
     if problem is not None:
         raise refused(problem)
@@ -224,6 +234,6 @@ async def join_candidate(ctx: RequestContext, candidate_id: UUID, body: JoinCrea
     found.staff_member_id = person.id
     found.joined_at = ctx.now
     await ctx.db.flush()
-    await _event(ctx, found.id, rules.Stage.VERIFICATION, rules.Stage.JOINED)
+    await _event(ctx, found.id, rules.Stage.VERIFICATION.value, rules.Stage.JOINED.value)
     [shown] = await candidate_outs(ctx, [found])
     return JoinedOut(candidate=shown, staff=person)

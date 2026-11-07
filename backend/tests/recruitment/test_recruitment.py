@@ -297,11 +297,13 @@ async def test_a_withdrawn_candidate_keeps_the_reason_and_reopens_at_the_stage_l
     await advance_to(company_engine, tenant, payroll.admin, who, Stage.OFFER)
     async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
         out = await service.withdraw_candidate(ctx, who, WithdrawCreate(reason="Took another"))
-    assert (out.stage, out.rejected_reason, out.left_stage) == (
-        Stage.WITHDRAWN,
+    assert (out.stage, out.rejected_reason, out.left_stage, out.withdrawn_at) == (
+        Stage.REJECTED,
         "Took another",
         Stage.OFFER,
+        NOW,
     )
+    assert out.withdrawn_by_id is not None
     for refused_move in (service.advance_candidate, service.move_back_candidate):
         with pytest.raises(Conflict):
             async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
@@ -313,12 +315,27 @@ async def test_a_withdrawn_candidate_keeps_the_reason_and_reopens_at_the_stage_l
     with pytest.raises(Conflict) as joining:
         await join(company_engine, tenant, payroll.admin, who)
     assert joining.value.code == "recruitment.not_verified"
+    assert "withdrawn" in joining.value.detail
     async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
         back = await service.reopen_candidate(ctx, who)
-    assert (back.stage, back.rejected_reason, back.left_stage) == (Stage.OFFER, None, None)
+    assert (back.stage, back.rejected_reason, back.left_stage, back.withdrawn_at) == (
+        Stage.OFFER,
+        None,
+        None,
+        None,
+    )
     async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
         rejected = await service.reject_candidate(ctx, who, RejectCreate(reason="No show"))
-    assert rejected.left_stage is Stage.OFFER
+    assert (rejected.left_stage, rejected.withdrawn_at) == (Stage.OFFER, None)
+    async with transaction(
+        company_engine, ctx_for(tenant, payroll.admin, NOW), read_only=True
+    ) as ctx:
+        history = await queries.candidate(ctx, who)
+    assert [(e.from_stage, e.to_stage) for e in history.events][-3:] == [
+        ("offer", "withdrawn"),
+        ("withdrawn", "offer"),
+        ("offer", "rejected"),
+    ]
     async with transaction(company_engine, ctx_for(tenant, payroll.admin, NOW)) as ctx:
         assert (await service.reopen_candidate(ctx, who)).stage is Stage.OFFER
 

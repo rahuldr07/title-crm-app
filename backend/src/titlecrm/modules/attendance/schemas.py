@@ -10,6 +10,7 @@ from pydantic import (
     Field,
     Strict,
     StrictBool,
+    WithJsonSchema,
     model_validator,
 )
 
@@ -21,11 +22,14 @@ from titlecrm.modules.attendance.rules import DayStatus, Direction, Flag
 MOST_DAYS = 62
 
 
+PLAIN_DAY = {"type": "string", "format": "date"}
+
+
 def _either(value: object) -> object:
     return value.isoformat() if isinstance(value, date) else value
 
 
-IsoDay = Annotated[date, BeforeValidator(_either), _IsoDay]
+IsoDay = Annotated[_IsoDay, BeforeValidator(_either), WithJsonSchema(PLAIN_DAY)]
 Name = Annotated[Text, Field(min_length=1, max_length=120)]
 Reason = Annotated[Text, Field(min_length=1, max_length=500)]
 Latitude = Annotated[float, Strict(), Field(ge=-90, le=90, allow_inf_nan=False)]

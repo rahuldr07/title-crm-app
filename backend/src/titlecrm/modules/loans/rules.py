@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -197,13 +197,13 @@ def is_due(taken_on: date, period: str) -> bool:
 
 
 def next_due(
-    status: Status, taken_on: date | None, last_recovered: str | None, left: Decimal, today: date
+    status: Status, taken_on: date | None, behind: Collection[str], left: Decimal, today: date
 ) -> str | None:
     if status is Status.REQUESTED:
         return next_period(period_of(today))
     if status not in OPEN or taken_on is None or left <= 0:
         return None
-    return next_period(max(period_of(taken_on), last_recovered or ""))
+    return next_period(max([period_of(taken_on), *behind]))
 
 
 def monthly_perquisite(kind: Kind, amount: Decimal, opening: Decimal, policy: Policy) -> Decimal:
@@ -213,7 +213,11 @@ def monthly_perquisite(kind: Kind, amount: Decimal, opening: Decimal, policy: Po
 
 
 def schedule(
-    terms: Terms, taken_on: date, recovered: Sequence[tuple[str, Decimal]], policy: Policy
+    terms: Terms,
+    taken_on: date,
+    recovered: Sequence[tuple[str, Decimal]],
+    last_run: str | None,
+    policy: Policy,
 ) -> list[Row]:
     kind, amount, emi = terms.kind, terms.amount, terms.emi
     rows: list[Row] = []
@@ -232,6 +236,7 @@ def schedule(
         )
         balance -= paid
         last = period
+    last = max(last, last_run or "")
     while balance > 0:
         last = next_period(last)
         step = min(emi, balance)

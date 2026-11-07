@@ -232,17 +232,18 @@ def see_leave_in_the_month(hr: HR) -> None:
     assert days["2026-10-14"] == "absent"
     assert problem(hr.act("cara").get(f"{ATTEND}/days", params=month)) == DENIED
     own = {**month, "staff_member_id": hr.member("cara")}
-    assert (
-        problem(
-            hr.act("cara").get(
-                f"{ATTEND}/days", params={"first": "2026-10-12", "last": "2026-10-16"}
-            )
-        )
-        == DENIED
-    )
     mine = ok(hr.act("cara").get(f"{ATTEND}/days", params=own))
     assert {d["staff_member_id"] for d in mine} == {hr.member("cara")}
     assert [d["status"] for d in mine] == ["absent"] * 4 + ["upcoming"]
+    unnamed = {"first": "2026-10-12", "last": "2026-10-16"}
+    assert ok(hr.act("cara").get(f"{ATTEND}/days", params=unnamed)) == mine
+    for path in ("late", "punches"):
+        seen = ok(hr.act("cara").get(f"{ATTEND}/{path}", params=unnamed))
+        assert {x["staff_member_id"] for x in seen} <= {hr.member("cara")}
+    everyone = {
+        d["staff_member_id"] for d in ok(hr.act("lead").get(f"{ATTEND}/days", params=unnamed))
+    }
+    assert hr.member("asha") in everyone
 
 
 async def test_punches_late_marks_corrections_overtime_swaps_and_leave_make_the_month(

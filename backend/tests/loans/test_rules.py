@@ -95,7 +95,9 @@ def test_the_last_instalment_is_only_what_is_left() -> None:
 
 
 def test_the_schedule_ends_on_the_remainder_and_rolls_over_the_year() -> None:
-    rows = rules.schedule(terms(rules.Kind.ADVANCE, "2500", "1000"), date(2026, 11, 5), [], POLICY)
+    rows = rules.schedule(
+        terms(rules.Kind.ADVANCE, "2500", "1000"), date(2026, 11, 5), [], None, POLICY
+    )
     assert [(r.period, r.amount) for r in rows] == [
         ("2026-12", D(1000)),
         ("2027-01", D(1000)),
@@ -108,6 +110,7 @@ def test_recovered_months_lead_the_schedule_as_paid() -> None:
         terms(rules.Kind.ADVANCE, "2500", "1000"),
         date(2026, 8, 5),
         [("2026-09", D(1000))],
+        None,
         POLICY,
     )
     assert [(r.period, r.paid) for r in rows] == [
@@ -119,13 +122,17 @@ def test_recovered_months_lead_the_schedule_as_paid() -> None:
 
 
 def test_perquisite_is_benchmark_interest_on_the_opening_balance_of_large_loans() -> None:
-    rows = rules.schedule(terms(rules.Kind.LOAN, "120000", "60000"), date(2026, 8, 5), [], POLICY)
+    rows = rules.schedule(
+        terms(rules.Kind.LOAN, "120000", "60000"), date(2026, 8, 5), [], None, POLICY
+    )
     assert rows[0].perquisite == D("900.00")
     assert rows[1].perquisite == D("450.00")
-    small = rules.schedule(terms(rules.Kind.LOAN, "20000", "10000"), date(2026, 8, 5), [], POLICY)
+    small = rules.schedule(
+        terms(rules.Kind.LOAN, "20000", "10000"), date(2026, 8, 5), [], None, POLICY
+    )
     assert {r.perquisite for r in small} == {D(0)}
     advance = rules.schedule(
-        terms(rules.Kind.ADVANCE, "40000", "20000"), date(2026, 8, 5), [], POLICY
+        terms(rules.Kind.ADVANCE, "40000", "20000"), date(2026, 8, 5), [], None, POLICY
     )
     assert {r.perquisite for r in advance} == {D(0)}
 
@@ -137,7 +144,7 @@ def test_perquisite_is_benchmark_interest_on_the_opening_balance_of_large_loans(
 def test_a_schedule_always_repays_exactly_the_amount(amount: int, parts: int) -> None:
     emi = max(1, amount // parts)
     rows = rules.schedule(
-        terms(rules.Kind.LOAN, str(amount), str(emi)), date(2026, 8, 5), [], POLICY
+        terms(rules.Kind.LOAN, str(amount), str(emi)), date(2026, 8, 5), [], None, POLICY
     )
     assert sum((r.amount for r in rows), D(0)) == D(amount)
     assert len(rows) == rules.months_needed(D(amount), D(emi))
@@ -147,10 +154,28 @@ def test_the_next_instalment_month_follows_the_status_and_the_recoveries() -> No
     today = date(2026, 12, 9)
     taken = date(2026, 8, 20)
     left = D(4000)
-    assert rules.next_due(rules.Status.REQUESTED, None, None, D(10000), today) == "2027-01"
-    assert rules.next_due(rules.Status.ACTIVE, taken, None, left, today) == "2026-09"
-    assert rules.next_due(rules.Status.ACTIVE, taken, "2026-10", left, today) == "2026-11"
-    assert rules.next_due(rules.Status.PAUSED, taken, "2026-12", left, today) == "2027-01"
-    assert rules.next_due(rules.Status.ACTIVE, taken, "2026-10", D(0), today) is None
+    assert rules.next_due(rules.Status.REQUESTED, None, [], D(10000), today) == "2027-01"
+    assert rules.next_due(rules.Status.ACTIVE, taken, [], left, today) == "2026-09"
+    assert rules.next_due(rules.Status.ACTIVE, taken, ["2026-10"], left, today) == "2026-11"
+    assert rules.next_due(rules.Status.PAUSED, taken, ["2026-12"], left, today) == "2027-01"
+    assert rules.next_due(rules.Status.ACTIVE, taken, ["2026-10"], D(0), today) is None
     for done in (rules.Status.REJECTED, rules.Status.CANCELLED, rules.Status.CLOSED):
-        assert rules.next_due(done, taken, "2026-10", left, today) is None
+        assert rules.next_due(done, taken, ["2026-10"], left, today) is None
+
+
+def test_a_month_whose_run_was_approved_while_the_loan_was_paused_is_skipped() -> None:
+    today = date(2026, 12, 9)
+    taken = date(2026, 9, 20)
+    left = D(4000)
+    for status in (rules.Status.ACTIVE, rules.Status.PAUSED):
+        assert rules.next_due(status, taken, ["2026-10", "2026-11"], left, today) == "2026-12"
+    assert rules.next_due(rules.Status.ACTIVE, taken, ["2026-10", "2026-09"], left, today) == (
+        "2026-11"
+    )
+    rows = rules.schedule(
+        terms(rules.Kind.ADVANCE, "10000", "6000"), taken, [("2026-10", D(6000))], "2026-11", POLICY
+    )
+    assert [(r.period, r.amount, r.paid) for r in rows] == [
+        ("2026-10", D(6000), True),
+        ("2026-12", D(4000), False),
+    ]

@@ -105,10 +105,12 @@ def walk_the_pipeline(client: TestClient, team: UUID) -> tuple[str, str]:
         post(client, f"{HIRING}/candidates/{meera}/withdraw", {"reason": "Took another offer"})
     )
     assert (out["stage"], out["left_stage"], out["rejected_reason"]) == (
-        "withdrawn",
+        "rejected",
         "offer",
         "Took another offer",
     )
+    assert out["withdrawn_at"] is not None
+    assert out["withdrawn_by_id"] is not None
     assert problem(post(client, f"{HIRING}/candidates/{meera}/advance")) == (
         409,
         "recruitment.no_next",

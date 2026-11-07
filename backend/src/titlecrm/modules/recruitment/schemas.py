@@ -3,19 +3,21 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, Field, StringConstraints, WithJsonSchema
 
 from titlecrm.core.schemas import Instant, Page, Text
 from titlecrm.core.schemas import IsoDay as _IsoDay
 from titlecrm.modules.recruitment.rules import Employment, OpeningStatus, Stage
 from titlecrm.modules.staff import Code, Email, Phone, StaffOut
 
+PLAIN_DAY = {"type": "string", "format": "date"}
+
 
 def _either(value: object) -> object:
     return value.isoformat() if isinstance(value, date) else value
 
 
-IsoDay = Annotated[date, BeforeValidator(_either), _IsoDay]
+IsoDay = Annotated[_IsoDay, BeforeValidator(_either), WithJsonSchema(PLAIN_DAY)]
 Title = Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Reason = Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 Seats = Annotated[int, Field(ge=1, le=50)]
@@ -74,6 +76,8 @@ class CandidateOut(BaseModel):
     stage_since: Instant
     rejected_reason: str | None
     left_stage: Stage | None
+    withdrawn_at: Instant | None
+    withdrawn_by_id: UUID | None
     staff_member_id: UUID | None
     applied_at: Instant
     joined_at: Instant | None

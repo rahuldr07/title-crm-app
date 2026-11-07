@@ -64,3 +64,14 @@ def check_decide(
             " File the claim again for the next month.",
         )
     return None
+
+
+def check_payable(month: str, settled: str | None) -> Refusal | None:
+    if settled is not None and month >= settled:
+        return Refusal(
+            RefusalKind.CONFLICT,
+            "payroll.claim_after_settlement",
+            f"This person's full and final for {settled} is already approved, so a claim for"
+            f" {month} would be paid nowhere. Decline it instead.",
+        )
+    return None

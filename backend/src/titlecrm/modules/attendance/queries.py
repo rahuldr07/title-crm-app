@@ -56,7 +56,7 @@ from titlecrm.modules.attendance.schemas import (
     TodayOut,
 )
 from titlecrm.modules.company import staff_holidays
-from titlecrm.modules.staff import Colleague, colleagues, members_in_departments
+from titlecrm.modules.staff import Colleague, colleagues, member_of_account, members_in_departments
 
 OTHERS = "You can see only your own attendance."
 
@@ -106,10 +106,10 @@ async def today(ctx: RequestContext) -> TodayOut:
 
 
 async def _scope(ctx: RequestContext, wanted: UUID | None) -> list[Colleague]:
-    if wanted is not None:
-        mine = await my_member(ctx)
-        if wanted == mine:
-            return await _only(ctx, [mine])
+    if wanted is None and "attendance.view" not in ctx.capabilities:
+        return await _only(ctx, [await my_member(ctx)])
+    if wanted is not None and ctx.user_id and wanted == await member_of_account(ctx, ctx.user_id):
+        return await _only(ctx, [wanted])
     ctx.require("attendance.view")
     people = await visible_people(ctx)
     if wanted is not None:

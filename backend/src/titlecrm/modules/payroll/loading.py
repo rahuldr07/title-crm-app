@@ -27,6 +27,7 @@ from titlecrm.modules.payroll.models import (
     Run,
     Settings,
     Settlement,
+    SettlementStatus,
     Structure,
 )
 from titlecrm.modules.payroll.rules import pay, runs, views
@@ -219,6 +220,15 @@ async def extras_of(ctx: RequestContext, period: str, member: UUID) -> Decimal:
         )
     )
     return Decimal(adjusted or 0) + Decimal(claimed or 0)
+
+
+async def settled_from(ctx: RequestContext, member: UUID) -> str | None:
+    found = await ctx.db.scalar(
+        select(Settlement).where(Settlement.staff_member_id == member).with_for_update()
+    )
+    if found is None or found.status is SettlementStatus.DRAFT:
+        return None
+    return month_key(found.last_working_on)
 
 
 async def run_or_404(ctx: RequestContext, run_id: UUID, lock: bool = False) -> Run:

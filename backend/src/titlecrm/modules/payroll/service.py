@@ -549,6 +549,9 @@ async def decide_claim(ctx: RequestContext, claim_id: UUID, body: ClaimDecisionC
         found.period_month,
     )
     if problem is None and body.decision is claims.ClaimDecision.APPROVED:
+        settled = await loading.settled_from(ctx, found.staff_member_id)
+        problem = claims.check_payable(found.period_month, settled)
+    if problem is None and body.decision is claims.ClaimDecision.APPROVED:
         held = await loading.extras_of(ctx, found.period_month, found.staff_member_id)
         problem = runs.check_extras(held, found.amount)
     if problem is not None:

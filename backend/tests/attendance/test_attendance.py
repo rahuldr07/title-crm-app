@@ -547,8 +547,11 @@ async def test_a_lead_sees_their_department_and_staff_see_only_themselves(
     async with transaction(
         company_engine, acting(tenant, world["asha"], now), read_only=True
     ) as ctx:
-        with pytest.raises(Forbidden):
-            await queries.days(ctx, wanted)
+        own = await queries.days(ctx, wanted)
+        assert {d.staff_member_id for d in own} == {world["asha"].member}
+        assert {d.staff_member_id for d in await queries.late_logins(ctx, wanted)} <= {
+            world["asha"].member
+        }
         with pytest.raises(Forbidden):
             await queries.days(
                 ctx, DayFilter(first=MONDAY, last=MONDAY, staff_member_id=world["ben"].member)

@@ -59,6 +59,7 @@ class Loan(CompanyRecord):
             "(status IN ('active', 'paused', 'closed')) = (taken_on IS NOT NULL)", name="taken"
         ),
         CheckConstraint("(status = 'closed') = (closed_at IS NOT NULL)", name="closed"),
+        CheckConstraint("last_run_period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'", name="last_run_period"),
         Index(
             "uq_loans_open_kind",
             "tenant_id",
@@ -83,6 +84,7 @@ class Loan(CompanyRecord):
     decision_note: Mapped[str | None]
     taken_on: Mapped[date | None]
     closed_at: Mapped[datetime | None]
+    last_run_period: Mapped[str | None]
 
 
 class LoanEvent(CompanyRecord):

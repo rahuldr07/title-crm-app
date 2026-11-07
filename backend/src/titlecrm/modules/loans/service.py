@@ -2,7 +2,7 @@ from collections.abc import Collection
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
@@ -271,6 +271,15 @@ async def record_recoveries(
     ctx: RequestContext, period: str, run_id: UUID, members: Collection[UUID]
 ) -> int:
     await _lock_open(ctx, members)
+    await ctx.db.execute(
+        update(Loan)
+        .where(
+            Loan.staff_member_id.in_(list(members)),
+            Loan.status.in_(rules.OPEN),
+            or_(Loan.last_run_period.is_(None), Loan.last_run_period < period),
+        )
+        .values(last_run_period=period)
+    )
     wanted = await deductions_for(ctx, period, members)
     taken = 0
     for member, items in wanted.items():

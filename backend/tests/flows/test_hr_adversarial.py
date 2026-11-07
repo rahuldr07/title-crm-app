@@ -3,15 +3,16 @@ from collections.abc import Awaitable, Callable
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid7
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
+from tests.attendance.conftest import Someone
 from tests.conftest import provision, run_jobs
 from tests.flows.hr import DENIED, HR, crew, hr_fixture, ok, problem
-from tests.permissions.conftest import resolved
+from tests.permissions.conftest import person, resolved
 from titlecrm.core.context import RequestContext, Resolved, Scope, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity, identity
@@ -323,11 +324,12 @@ async def test_withdrawing_and_rejecting_one_candidate_at_once_keeps_one_and_ans
     assert len(refusals) == 1
     assert refusals[0] in {(409, "recruitment.cannot_reject"), (409, "recruitment.cannot_withdraw")}
     shown = ok(hr.act("admin").get(f"{HIRING}/candidates/{person}"))
-    assert shown["candidate"]["stage"] in {"withdrawn", "rejected"}
+    assert shown["candidate"]["stage"] == "rejected"
     assert shown["candidate"]["left_stage"] == "applied"
+    outcome = "withdrawn" if shown["candidate"]["withdrawn_at"] else "rejected"
     moves = [(e["from_stage"], e["to_stage"]) for e in shown["events"]]
     assert moves[0] == (None, "applied")
-    assert moves[1:] == [("applied", shown["candidate"]["stage"])]
+    assert moves[1:] == [("applied", outcome)]
 
 
 async def test_each_hiring_step_run_twice_is_refused_the_second_time(hr: HR) -> None:
@@ -612,3 +614,107 @@ async def test_a_leavers_approved_claims_are_paid_once_in_the_settlement(hr: HR)
     ben = {"staff_member_id": hr.member("ben"), "last_working_on": "2026-10-31"}
     settled = ok(hr.act("admin").post(f"{PAYROLL}/settlements/preview", json=ben))
     assert [x["label"] for x in settled["lines"] if x["label"].startswith("Claim: ")] == []
+
+
+async def test_a_day_outside_1900_to_2200_is_refused_as_invalid_on_every_hr_read(hr: HR) -> None:
+    far = {"first": "0002-01-01", "last": "0002-01-05"}
+    late = {"first": "9999-12-27", "last": "9999-12-31"}
+    for path in (f"{LEAVE}/days", f"{LEAVE}/calendar", "/api/attendance/days"):
+        for wanted in (far, late):
+            assert problem(hr.act("admin").get(path, params=wanted)) == (422, "invalid"), path
+    edge = {"first": "1900-01-01", "last": "1900-01-02"}
+    assert ok(hr.act("admin").get(f"{LEAVE}/days", params=edge)) == []
+    person_id = candidate(hr)["id"]
+    joined = hr.act("admin").post(
+        f"{HIRING}/candidates/{person_id}/join", json={"joined_on": "0002-01-01"}
+    )
+    assert problem(joined) == (422, "invalid")
+
+
+async def test_a_claim_the_approved_settlement_cannot_pay_is_refused_and_can_still_be_declined(
+    hr: HR,
+) -> None:
+    hr.clock.set(date(2026, 9, 15), 10)
+    september = file_claim(hr, "asha", "Train", "300.00")
+    assert september["month"] == "2026-09"
+    hr.clock.set(date(2026, 10, 15), 10)
+    october = file_claim(hr, "asha", "Taxi", "640.00")
+    late = file_claim(hr, "asha", "Courier", "120.00")
+    hr.clock.set(date(2026, 11, 2), 18)
+    leave_on(hr, "asha", "2026-10-20")
+    body = {"staff_member_id": hr.member("asha"), "last_working_on": "2026-10-20"}
+    made = ok(hr.act("admin").post(f"{PAYROLL}/settlements/add", json=body), 201)
+    ok(decide_claim(hr, "admin", october["id"]))
+    stale = hr.act("second").post(f"{PAYROLL}/settlements/{made['id']}/approve")
+    assert problem(stale) == (409, "payroll.settlement_stale")
+    ok(hr.act("admin").post(f"{PAYROLL}/settlements/{made['id']}/discard"), 204)
+    made = ok(hr.act("admin").post(f"{PAYROLL}/settlements/add", json=body), 201)
+    ok(hr.act("second").post(f"{PAYROLL}/settlements/{made['id']}/approve"), 204)
+    assert problem(decide_claim(hr, "admin", late["id"])) == (
+        409,
+        "payroll.claim_after_settlement",
+    )
+    declined = ok(decide_claim(hr, "admin", late["id"], "declined"))
+    assert declined["status"] == "declined"
+    ok(decide_claim(hr, "admin", september["id"]))
+    run = ok(hr.act("admin").post(f"{PAYROLL}/runs/add", json={"month": "2026-09"}), 201)["id"]
+    assert [r["label"] for r in payslip(hr, run, "asha")["reimbursements"]] == ["Claim: Train"]
+    [settled] = [
+        s for s in ok(hr.act("admin").get(f"{PAYROLL}/settlements")) if s["id"] == made["id"]
+    ]
+    claimed = [x["label"] for x in settled["lines"] if x["label"].startswith("Claim: ")]
+    assert (settled["status"], claimed) == ("approved", ["Claim: Taxi"])
+
+
+@pytest.mark.concurrency
+async def test_a_claim_approved_while_the_settlement_is_approved_is_paid_once_or_refused(
+    hr: HR,
+) -> None:
+    hr.clock.set(date(2026, 10, 15), 10)
+    claim = UUID(file_claim(hr, "asha", "Taxi", "640.00")["id"])
+    hr.clock.set(date(2026, 11, 2), 18)
+    leave_on(hr, "asha", "2026-10-20")
+    body = {"staff_member_id": hr.member("asha"), "last_working_on": "2026-10-20"}
+    made = UUID(ok(hr.act("admin").post(f"{PAYROLL}/settlements/add", json=body), 201)["id"])
+    settled, decided = await asyncio.gather(
+        attempt(hr, as_(hr, "second"), lambda ctx: payroll.approve_settlement(ctx, made)),
+        attempt(
+            hr,
+            as_(hr, "admin"),
+            lambda ctx: payroll.decide_claim(ctx, claim, ClaimDecisionCreate(decision="approved")),
+        ),
+    )
+    [found] = [s for s in ok(hr.act("admin").get(f"{PAYROLL}/settlements")) if s["id"] == str(made)]
+    paid = [x["amount"] for x in found["lines"] if x["label"] == "Claim: Taxi"]
+    if isinstance(decided, tuple):
+        assert (decided, settled, found["status"], paid) == (
+            (409, "payroll.claim_after_settlement"),
+            None,
+            "approved",
+            [],
+        )
+    else:
+        assert settled == (409, "payroll.settlement_stale")
+        assert (found["status"], paid) == ("draft", [])
+
+
+async def test_an_admin_with_no_staff_record_reads_a_named_persons_days_and_leave(
+    hr: HR,
+) -> None:
+    hr.people["owner"] = Someone(
+        await person(hr.engine, hr.tenant), uuid7(), hr.people["admin"].capabilities
+    )
+    named = {**OCTOBER, "staff_member_id": hr.member("asha")}
+    for path in ("/api/attendance/days", "/api/attendance/late", f"{LEAVE}/days"):
+        found = ok(hr.act("owner").get(path, params=named))
+        assert {x["staff_member_id"] for x in found} <= {hr.member("asha")}, path
+    who = {"staff_member_id": hr.member("asha")}
+    balances = ok(hr.act("owner").get(f"{LEAVE}/balances", params=who))
+    assert balances["staff_member_id"] == hr.member("asha")
+    own = {"first": "2026-10-01", "last": "2026-10-31"}
+    assert problem(
+        hr.act("owner", without=("attendance.view",)).get("/api/attendance/days", params=own)
+    ) == (
+        422,
+        "attendance.no_staff_record",
+    )

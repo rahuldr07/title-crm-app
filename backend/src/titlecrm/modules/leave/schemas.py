@@ -10,6 +10,7 @@ from pydantic import (
     Field,
     Strict,
     StrictBool,
+    WithJsonSchema,
     model_validator,
 )
 
@@ -20,11 +21,14 @@ from titlecrm.modules.leave.rules import Accrual, CoverMode, Decision, ExtraKind
 MOST_DAYS = 366
 
 
+PLAIN_DAY = {"type": "string", "format": "date"}
+
+
 def _either(value: object) -> object:
     return value.isoformat() if isinstance(value, date) else value
 
 
-IsoDay = Annotated[date, BeforeValidator(_either), _IsoDay]
+IsoDay = Annotated[_IsoDay, BeforeValidator(_either), WithJsonSchema(PLAIN_DAY)]
 Name = Annotated[Text, Field(min_length=1, max_length=80)]
 Reason = Annotated[Text, Field(min_length=1, max_length=500)]
 Code = Annotated[Text, Field(pattern=r"^[a-z][a-z0-9_]{1,39}$")]

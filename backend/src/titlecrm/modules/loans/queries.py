@@ -67,7 +67,7 @@ async def preview(ctx: RequestContext, body: PreviewCreate) -> PreviewOut:
     rows = (
         []
         if problems or rules.months_needed(body.amount, body.emi) > min(rule.max_months, 120)
-        else rules.schedule(terms, local_date(ctx.now, zone(await staff_zone(ctx))), [], rule)
+        else rules.schedule(terms, local_date(ctx.now, zone(await staff_zone(ctx))), [], None, rule)
     )
     return PreviewOut(
         allowed=not problems,
@@ -119,6 +119,7 @@ async def detail(ctx: RequestContext, loan_id: UUID) -> LoanDetailOut:
             rules.Terms(found.kind, found.amount, found.emi),
             found.taken_on,
             [(r.period, r.amount) for r in paid],
+            found.last_run_period,
             await policy(ctx),
         )
         if found.taken_on is not None and found.status in (*rules.OPEN, rules.Status.CLOSED)

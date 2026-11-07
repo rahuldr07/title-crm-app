@@ -36033,6 +36033,18 @@ components:
           anyOf:
           - $ref: '#/components/schemas/titlecrm__modules__recruitment__rules__Stage'
           - type: 'null'
+        withdrawn_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Withdrawn At
+        withdrawn_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Withdrawn By Id
         staff_member_id:
           anyOf:
           - type: string
@@ -36062,6 +36074,8 @@ components:
       - stage_since
       - rejected_reason
       - left_stage
+      - withdrawn_at
+      - withdrawn_by_id
       - staff_member_id
       - applied_at
       - joined_at
@@ -50184,7 +50198,6 @@ components:
       - verification
       - joined
       - rejected
-      - withdrawn
       title: Stage
     titlecrm__modules__recruitment__schemas__EventOut:
       properties:

@@ -162,7 +162,7 @@ async def loan_outs(
             next_period=rules.next_due(
                 r.status,
                 r.taken_on,
-                lasts.get(r.id),
+                [p for p in (lasts.get(r.id), r.last_run_period) if p],
                 rules.outstanding(r.amount, totals.get(r.id, rules.ZERO)),
                 today,
             ),
