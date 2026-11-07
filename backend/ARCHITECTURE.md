@@ -846,9 +846,10 @@ request never waits behind the nightly re-placement for longer than that.
   still re-places a stage that breaks a custom rule added later; an older bare code covers every custom rule.
 - The verb carries the state the lead saw: `assign` expects the stage unplaced and answers 409
   `assignment.already_placed` when someone placed it first (two leads working one exceptions list),
-  `reassign` and `unassign` expect it placed (409 `assignment.not_placed`). `assign` and `reassign`
-  also take an optional `expected_assignee_id`, the holder the lead saw (an account id, as the stage
-  shows it); a different holder answers 409 `assignment.holder_changed`. The assignment lock
+  `reassign` and `unassign` expect it placed (409 `assignment.not_placed`). `assign`, `reassign`
+  and `unassign` (an optional body) also take an optional `expected_assignee_id`, the holder the lead
+  saw (an account id, as the stage shows it); a different holder answers 409
+  `assignment.holder_changed`. The assignment lock
   serialises two leads reassigning one stage, so the second sees the first's holder and is refused
   rather than overwriting it. A client that leaves the field out keeps the last write. A Sent or
   Canceled order refuses every placement change, unassign included, with 409 `orders.locked`.
@@ -884,8 +885,8 @@ request never waits behind the nightly re-placement for longer than that.
   refuses. The route sits on `orders`' assignment router because `assignment` never reads `orders`.
 - A person off work on a day is away for one reason, in this order: a staff holiday, approved
   whole-day leave (`leave.on_leave`), or off the roster. Capacity shows it; the planner only needs
-  "not available". `assignment.departments_without_cover` lists the pipeline departments with nobody
-  available today; `reports` raises the `thin_departments` alert ("{departments} has nobody
+  "not available". `assignment.departments_without_cover` lists which of the departments it is given
+  (`reports` passes every pipeline department, built-in or not) have nobody available today; `reports` raises the `thin_departments` alert ("{departments} has nobody
   available") for a pipeline department with nobody in it or nobody available today.
 - A stage's checkpoint is the order's receipt plus the stage's cumulative share of the window
   (`sla.rules.stage_checkpoints`), a fact of the order and not of who holds the stage or the day
@@ -1835,7 +1836,9 @@ Search to WIP or RTS to Upload finishes nothing, and Search finishes on entering
 move back into an earlier stage reopens that stage and every later one.
 
 A cancel keeps the main status the order left in `resume_status_code` (its status, or the one an
-exception would resume to). `orders.reopen` brings a Sent order back on any main status (the last
+exception would resume to), and ends a running pause with its credit like any other move out of a
+pausing status, so an order canceled on Hold or a held Doc Req comes back with the paused time
+added; the time it spends canceled is not credited (open decision 5). `orders.reopen` brings a Sent order back on any main status (the last
 by default) and a Canceled one on the status it left or an earlier one (that status by default;
 409 `orders.reopen_forward` past it; with none on record, only the first), never forward and never
 into an exception. The reopen clears the cancellation fields, whose reason and note stay on the

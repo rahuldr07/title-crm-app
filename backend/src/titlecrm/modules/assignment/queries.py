@@ -1,4 +1,4 @@
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import replace
 from datetime import date
 from uuid import UUID
@@ -42,9 +42,9 @@ async def levels(ctx: RequestContext) -> list[LevelOut]:
     return await level_rows(ctx)
 
 
-async def departments_without_cover(ctx: RequestContext) -> list[str]:
+async def departments_without_cover(ctx: RequestContext, codes: Sequence[str]) -> list[str]:
     world = await load_world(ctx)
-    return rules.uncovered(world, world.today)
+    return rules.uncovered(world, world.today, codes)
 
 
 async def away_on(ctx: RequestContext, world: rules.World, day: date) -> dict[UUID, rules.Away]:

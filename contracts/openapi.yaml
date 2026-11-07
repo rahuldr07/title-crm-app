@@ -12985,6 +12985,14 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/titlecrm__modules__orders__rules__Stage'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/StageUnassign'
+              - type: 'null'
+              title: Body
       responses:
         '200':
           description: Successful Response
@@ -47200,6 +47208,16 @@ components:
       - in_progress
       - finished
       title: StageStatus
+    StageUnassign:
+      properties:
+        expected_assignee_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Expected Assignee Id
+      type: object
+      title: StageUnassign
     Staleness:
       type: string
       enum:

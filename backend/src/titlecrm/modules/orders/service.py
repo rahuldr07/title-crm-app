@@ -83,6 +83,7 @@ from titlecrm.modules.orders.schemas import (
     RatingOut,
     ReplaceOut,
     StageAssign,
+    StageUnassign,
 )
 from titlecrm.modules.sla import SlaCalendar, load_calendar
 
@@ -541,6 +542,15 @@ async def change_quality_settings(
     return settings_out(row)
 
 
+def _check_holder(expected: UUID | None, row: OrderStage) -> None:
+    if expected not in (None, row.assignee_id):
+        raise Conflict(
+            "assignment.holder_changed",
+            "Someone changed who holds that stage after you opened it; reload to see who has it"
+            " now.",
+        )
+
+
 async def _place_by_hand(
     ctx: RequestContext, order_id: UUID, stage: rules.Stage, body: StageAssign, *, again: bool
 ) -> OrderOut:
@@ -559,12 +569,7 @@ async def _place_by_hand(
             "assignment.already_placed",
             "Someone placed that stage after you opened it; reload, or reassign it instead.",
         )
-    if body.expected_assignee_id not in (None, row.assignee_id):
-        raise Conflict(
-            "assignment.holder_changed",
-            "Someone changed who holds that stage after you opened it; reload to see who has it"
-            " now.",
-        )
+    _check_holder(body.expected_assignee_id, row)
     world = await load_world(ctx, {body.planned_on} if body.planned_on else ())
     day = body.planned_on or world.plan_day
     if day < world.today:
@@ -707,7 +712,9 @@ async def assign_all(ctx: RequestContext, order_id: UUID, body: AssignAll) -> As
     return AssignAllOut(**dict(rest_out(rest)), order=await present(ctx, order))
 
 
-async def unassign_stage(ctx: RequestContext, order_id: UUID, stage: rules.Stage) -> OrderOut:
+async def unassign_stage(
+    ctx: RequestContext, order_id: UUID, stage: rules.Stage, body: StageUnassign
+) -> OrderOut:
     ctx.require("assign.manage")
     await lock_assignment(ctx)
     await ctx.set_command("orders.unassign_stage")
@@ -715,6 +722,7 @@ async def unassign_stage(ctx: RequestContext, order_id: UUID, stage: rules.Stage
     row = (await stages_of(ctx, order.id))[stage]
     if row.status is rules.StageStatus.FINISHED or row.assignee_id is None:
         raise Conflict("assignment.not_placed", "That stage has no one to take off it.")
+    _check_holder(body.expected_assignee_id, row)
     before = row.assignee_id
     clear(row)
     await ctx.db.flush()

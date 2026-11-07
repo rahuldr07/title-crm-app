@@ -241,8 +241,9 @@ async def alerts(ctx: RequestContext) -> list[AlertOut]:
             )
         )
     if "departments.view" in held:
-        away = set(await departments_without_cover(ctx))
-        thin = [d.name for d in await pipeline_departments(ctx) if d.people == 0 or d.name in away]
+        pipeline = await pipeline_departments(ctx)
+        away = set(await departments_without_cover(ctx, [d.code for d in pipeline]))
+        thin = [d.name for d in pipeline if d.people == 0 or d.name in away]
         if thin:
             found.append(
                 AlertOut(

@@ -407,6 +407,7 @@ def test_cancel_needs_a_reason_and_is_terminal() -> None:
     )
     result = change(rules.cancel(state("wip"), STATUSES, seen("wip", reason="Client withdrew")))
     assert (result.status, result.reason, result.paused_at) == ("canceled", "Client withdrew", None)
+    assert result.resumed_from is None
     assert result.resume_status == "wip"
     assert refusal(rules.cancel(state("sent"), STATUSES, seen("sent", reason="x"))) == (
         RefusalKind.CONFLICT,
@@ -422,6 +423,7 @@ def test_cancel_works_from_an_exception_status() -> None:
     held = state("hold", resume="wip", paused=NOW)
     result = change(rules.cancel(held, STATUSES, seen("hold", reason="Dead file")))
     assert (result.status, result.resume_status, result.paused_at) == ("canceled", "wip", None)
+    assert result.resumed_from == NOW
 
 
 def test_only_a_sent_or_canceled_order_reopens_and_only_with_a_reason() -> None:

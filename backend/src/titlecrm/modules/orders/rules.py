@@ -440,7 +440,9 @@ def cancel(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> Chang
     if _blank(seen.reason):
         return _invalid("orders.reason_required", "Canceling an order needs a reason.")
     left = state.status if current.kind == MAIN else state.resume_status
-    return Change(CANCELED, left, None, state.due_at, None, (), (), None, seen.reason, seen.note)
+    return Change(
+        CANCELED, left, None, state.due_at, state.paused_at, (), (), None, seen.reason, seen.note
+    )
 
 
 def _reopen_target(statuses: tuple[Status, ...], to: str | None) -> Status | None:

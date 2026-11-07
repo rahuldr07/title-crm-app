@@ -44,6 +44,7 @@ from titlecrm.modules.orders.schemas import (
     ReplaceOut,
     RulePreview,
     StageAssign,
+    StageUnassign,
     WorkFilter,
 )
 
@@ -214,8 +215,10 @@ async def assign_all_stages(order_id: UUID, body: AssignAll, ctx: Command) -> As
 
 
 @router.post("/{order_id:uuid}/stages/{stage}/unassign")
-async def unassign_stage(order_id: UUID, stage: Stage, ctx: Command) -> OrderOut:
-    return await service.unassign_stage(ctx, order_id, stage)
+async def unassign_stage(
+    order_id: UUID, stage: Stage, ctx: Command, body: StageUnassign | None = None
+) -> OrderOut:
+    return await service.unassign_stage(ctx, order_id, stage, body or StageUnassign())
 
 
 assignment_router.include_router(assignment_settings_router)

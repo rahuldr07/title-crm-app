@@ -513,12 +513,12 @@ def away(free: bool, holiday: bool, on_leave: bool) -> Away | None:
     return Away.LEAVE if on_leave else Away.OFF_ROSTER
 
 
-def uncovered(world: World, day: date) -> list[str]:
+def uncovered(world: World, day: date, codes: Sequence[str]) -> list[str]:
     return [
-        world.names.get(stage, stage)
-        for stage in STAGES
+        world.names.get(code, code)
+        for code in codes
         if not any(
-            stage in p.departments and world.availability.free(p.member_id, day)
+            code in p.departments and world.availability.free(p.member_id, day)
             for p in world.people
         )
     ]

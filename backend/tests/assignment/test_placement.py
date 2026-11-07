@@ -579,8 +579,9 @@ async def test_a_department_whose_people_are_all_away_today_has_no_cover(
     company_engine: AsyncEngine, tenant: UUID, crew: Crew
 ) -> None:
     async with transaction(company_engine, company(tenant), read_only=True) as ctx:
-        assert await departments_without_cover(ctx) == []
+        assert await departments_without_cover(ctx, STAGES) == []
     for name in ("tom", "rita"):
         await off_roster(company_engine, tenant, crew.admin, crew[name])
     async with transaction(company_engine, company(tenant), read_only=True) as ctx:
-        assert await departments_without_cover(ctx) == ["RTS"]
+        assert await departments_without_cover(ctx, STAGES) == ["RTS"]
+        assert await departments_without_cover(ctx, ["rts", "search"]) == ["RTS"]

@@ -341,6 +341,10 @@ class StageAssign(BaseModel):
     override_reason: Reason | None = None
 
 
+class StageUnassign(BaseModel):
+    expected_assignee_id: UUID | None = None
+
+
 class AssignAll(BaseModel):
     confirm: Annotated[list[Annotated[Text, Field(max_length=60)]], Field(max_length=10)] = []
     override_reason: Reason | None = None
