@@ -1258,7 +1258,7 @@ section is the specification; this file adds only where it sits:
   `GET /api/auth/me` lists them as `withheld`. Lead approvals and `auth.sessions.revoke` stay
   unflagged: the production floor has not tested passkeys, and incident response must work from an
   admin's phone. The views, `holders`, `account_permissions`, the change command and the
-  last-manager check read the unfiltered set, because holding a capability does not depend on how
+  Owner floor read the unfiltered set, because holding a capability does not depend on how
   one signed in. An admin without a passkey signs in with an authenticator, steps up, adds a
   passkey and signs in with it; once an account whose session withholds capabilities has a
   passkey, passkeys are added or removed only from a passkey session (403
@@ -1377,36 +1377,35 @@ Permissions:
 
 - A capability is a string named `<module>.<verb>` or `<module>.<noun>.<verb>` (`leave.approve`,
   `auth.sessions.revoke`), listed in the global `capabilities` table, which only migrations change:
-  a module adds its own with `migrations/helpers.add_capabilities()`, which also grants each new
-  one to its `default_roles` in every existing company (never restoring a grant an admin removed),
-  and its downgrade calls `remove_capabilities()`.
-- `permissions` owns `roles` (three built in per company: admin, lead, staff), `role_members`,
-  `department_members` (the department foreign key arrives with the departments table in
-  BE-12/13), `grants` (one row per capability and subject, an `allow` or a `deny`, given to exactly
-  one of a role, a department or a person) and the append-only `permission_events`. Two
-  `security_invoker` views resolve them: `capability_sources` lists every grant reaching every
-  active account and says through what (the "why"), and `effective_capabilities` keeps a capability
-  only when every source is an allow (`bool_and`), so any deny beats any allow across roles,
-  departments and person grants, and a person allow never lifts a role or department deny. A
-  disabled or invited account appears in neither.
-- Default grants follow the owner's decisions of 25 Sep 2026: the lead role approves leave,
-  overtime, attendance corrections and shift swaps; the admin role approves those too (the backstop
-  for a lead's own request), plus loans, pay runs and payslip publishing, and holds
-  `permissions.view`, `permissions.manage`, `audit.view`, `auth.sessions.revoke`,
-  `auth.accounts.invite` and `auth.second_factors.reset`. The lead role also moves any order and
-  rates (`orders.move`, `quality.rate`). Every role holds `orders.move.own` and `quality.rate.own`:
-  the assignee of the stage that owns the order's status moves it one step on, and the QC stage's
-  assignee rates the stage it checks; a finished stage's worker is its assignee, else the mover.
-  The routes require the `.own` key, so a custom role that moves or rates any order holds both keys.
+  a module adds its own with `migrations/helpers.add_capabilities()` and its downgrade calls
+  `remove_capabilities()`. Since migration 0048 the role grants `add_capabilities()` still writes
+  to `grants` resolve to nothing: an old key is held only through the permissions its `LEGACY`
+  entry names (below), which the test pinning `LEGACY` to the table forces a new key to state.
+- `permissions` owns `roles` (three built in per company: the Owner, keyed `admin` and named
+  Company admin, `lead` and `staff`), `role_members`, `department_members`, `role_grants`, the
+  append-only `permission_events`, and `grants`, which since migration 0048 holds only person
+  grants of `platform.impersonate`; `capability_sources` and `effective_capabilities` resolve those
+  for `start_impersonation()`. A disabled or invited account appears in no resolver view.
+- Default roles follow decision 38: the Owner holds everything; Lead holds the Team lead template
+  (department scope: it approves leave, overtime, corrections and swaps for its departments, moves,
+  edits, cancels and reopens orders, rates and places work) and Staff the Processor template (own
+  scope: orders.view, work, move and rate). Against the old keys Lead loses `reports.export` and
+  gains `orders.cancel`, `orders.reopen`, `quality.view` and `recruitment.view`, and every member
+  gains the member reads (`company.view`, `counties.view`, `departments.view`,
+  `settings.workflow.view`); tests pin both differences. `orders.move.own` and `quality.rate.own`
+  are the own scope of `orders.move` and `quality.rate`: the assignee of the stage that owns the
+  order's status moves it one step on, and the QC stage's assignee rates the stage it checks; a
+  finished stage's worker is its assignee, else the mover. A wider scope holds the own key too.
 - The first admin of a company comes from provisioning: BE-12's platform-scope call that creates
-  the first account also inserts its `role_members` row for the admin role, in the same
-  transaction, and tests that the account holds `permissions.manage`. Nothing else can make the
-  first manager.
+  the first account also inserts its `role_members` row for the Owner role (primary), in the
+  same transaction, and tests that the account holds every permission. Nothing else can make the
+  first Owner.
 - `core.dependencies.identity` resolves the caller's set once per request, after `identify`, in
   one short read-only company transaction through `app.state.resolve`, which `main.py` binds to
-  `permissions.capabilities_of`. It returns the held set and the passkey-only capabilities it held
-  back (`core.context.Resolved`); both replace whatever `identify` returned, and with no hook the
-  caller holds nothing. Nothing is cached across requests, so a new grant or deny applies
+  `permissions.capabilities_of`. It returns the held set, the passkey-only capabilities it held
+  back, the grants, the live roles and the access version (`core.context.Resolved`, below); they
+  replace whatever `identify` returned, and with no hook the caller holds nothing. Nothing is
+  cached across requests, so a change applies
   on the person's next request without a new token (the documented deviation from "rotate the
   token on privilege change" in `TASKS.md`). `ctx.require(cap)` is the check; there is no second
   place permissions are decided in Python.
@@ -1414,39 +1413,121 @@ Permissions:
   else, and every `require` names a catalog capability as a literal; tests check both. Exported
   cross-module functions and jobs do not (section 3); the test skips every name the module's
   `__init__.py` re-exports.
-- Grants and memberships change only through `POST /api/permissions/changes` (with
-  `POST /api/permissions/changes/preview`, which runs the same code and always rolls back). It
+- `POST /api/permissions/changes` (with `POST /api/permissions/changes/preview`, which runs the
+  same code and always rolls back) edits role grants by old key and role memberships for the
+  screens not yet migrated; the role editor and access endpoints below are the new way. It
   needs `permissions.manage`, a step-up and a reason. A department membership edit is refused with
   422 `permissions.department_via_staff`: departments change only through the staff edit, which
   writes `department_members` and `staff_departments` together. It takes the advisory lock
   `permissions:<company>`, then reads the committed effective set and refuses with 403 if the
   caller no longer holds `permissions.manage` (a manager demoted while waiting cannot undo it),
   applies the edits in order inside a SAVEPOINT, reads the set again and refuses with 409
-  `permissions.last_manager` when nobody would hold `permissions.manage`. A change writes a
+  `permissions.last_owner` when no active account would be left in the Owner role. A change writes a
   `permission_events` row (the change, what was gained and lost), a security event and the audit
   rows carrying its command and reason, all in one transaction. A role or person from another
-  company fails the composite foreign key and answers 404 like a missing one. BE-13's account
-  disabling and role deletion must take the same lock and run the same last-manager check.
-- Nobody gives what they do not hold. A permission change, a role or department placement and every
-  guarded change refuse with 403 `permissions.beyond_own` when someone would gain a capability the
-  person making the change does not hold. Placing someone in a role or department compares that
-  role's or department's allow grants, so an invited account cannot be given more than its inviter
-  holds. The capabilities the staff role gets by default are exempt, so anyone allowed to hire can.
-- Allowing `orders.move` or `quality.rate` on a role, department or person also allows its
-  `.own` version there unless a grant for it already exists, so a custom role never holds the wide
-  key without the base one the route requires; a deny on the `.own` key still wins.
+  company answers 404 like a missing one. Account disabling and role deletion take the same lock
+  and run the same Owner floor.
 - People (BE-13): `staff_members` may exist without an account; inviting calls `auth.create_invited_account`
   (seat check under the seats lock), then `permissions.set_role` and `set_departments`. Any role other than
-  `staff` needs `permissions.manage` and a step-up. Leaving or deleting a custom role runs inside
-  `permissions.run_guarded`: the `permissions:<company>` lock, a SAVEPOINT, and the last-manager check.
+  `staff` needs `permissions.manage` and a step-up; `set_role` replaces only the primary
+  membership, keeping a second role. Leaving or deleting a custom role runs inside
+  `permissions.run_guarded`: the `permissions:<company>` lock, a SAVEPOINT, and the Owner floor.
+  Reactivating someone who left checks the reactivator's reach over the person's live roles
+  (`permissions.check_restored`, 403 `permissions.beyond_own`), since the account gets them back,
+  at once or when an invited one accepts.
   Leaving disables the account, ends its sessions and drops its department membership, records `left` and
   `cleanup_marked` events and sets `cleanup_requested_at`; the jobs that unassign open stages, future leave,
   open loans and levels read that marker when their modules exist. Pay identifiers are sealed per column and
   row, fingerprinted per field, never returned; `POST /api/staff/{id}/pay/reveal` needs `people.pay.view` and a
   step-up and writes a staff event and a security event.
-- `GET /api/permissions/capabilities/{capability}/holders` answers who holds a capability and why
-  (every source, denies included); `GET /api/permissions/accounts/{id}` lists one account's roles,
-  departments, capabilities and sources. Both need `permissions.view`.
+- `GET /api/permissions/capabilities/{capability}/holders` answers who holds an old key and through
+  which roles; `GET /api/permissions/accounts/{id}` lists one account's roles, memberships (primary,
+  end date), departments, old keys and effective access: each permission at its widest scope with
+  the roles it comes from and their end dates. Both need `permissions.view`.
+- **Roles by area and scope (RBAC phase 2 and 4, decisions 28, 29, 38).** `plans/rbac.md` is the
+  design. Migration 0048 adds the global, migration-written `permission_catalogue`,
+  `permission_scopes` and `role_templates` (the eight templates of the plan's 6.5, versioned, the
+  same content as `core.catalogue.TEMPLATES`; a test pins the tables to the code), `roles.is_owner`
+  (one per company, a unique partial index), `template_key`, `template_version` and `reviewed_at`,
+  `role_members.is_primary`, `ends_at` and `given_by` (a primary row has no end; two partial unique
+  indexes allow one primary and one second role per account), and the company table `role_grants`
+  (role, permission, scope; a foreign key to `permission_scopes`, so only an offered scope can be
+  granted). Its backfill makes `admin` the Owner, gives `lead` the Team lead template and `staff`
+  the Processor template, maps a custom role's allow grants through `LEGACY` at the widest scope,
+  keeps the earliest membership as primary and the next as second, and writes one
+  `permission_events` row per company listing every person or department grant, every deny and
+  every third membership it then deletes (decision 29). Only person allow grants of
+  `platform.impersonate` stay in `grants`: support access is a platform flag, read by
+  `start_impersonation()` through `effective_capabilities`.
+- Migration 0049's `security_invoker` views resolve them: `grant_sources` lists every live
+  membership (`ends_at` NULL or later than `now()`) of an active account with each grant it brings,
+  the Owner role bringing every catalogue permission at its widest scope, future ones included;
+  `effective_grants` keeps the widest scope per permission across at most two live roles. An
+  expired second role gives nothing from the moment it ends, whether or not the job has run.
+  `install_default_roles()` now writes the Owner and the two templates' grants.
+- `permissions.capabilities_of` reads `grant_sources` once per request and returns
+  `core.context.Resolved` with the grants (`{permission: scope}`), the live roles and an access
+  version. The old keys every route still requires are computed from the grants by
+  `core.catalogue.capabilities_from()`, the reverse of `LEGACY`: an old key is held when every
+  permission it stands for is held at its scope or wider, a department grant standing for a
+  company-wide key until the screens enforce department scope (open decision 61), and the
+  self-service keys going to every account with a live role. `RequestContext.grants` and
+  `ctx.scope_of(permission)` read them (a context built with old keys only, as the tests' injected
+  identities are, derives them through `grants_of()`); `ctx.scope` was already the transaction's
+  scope, hence `scope_of`. A support session never sees `pay.view`, `people.personal`,
+  `people.reveal_ids`, the exports or the new names of the blocked keys (decision 37), and
+  `payroll.view` and `people.pay.view` join `BLOCKED_IN_SUPPORT`. Passkey-only permissions are held
+  back per key, old and new.
+- The access version is a digest of the resolved grants, the live roles with their end dates and
+  the support flag, not the `accounts.access_version` counter of the plan's 7.5: it changes the
+  moment any of them does, an expiry included, with no write on every role or grant change and no
+  column to keep in step. `core.dependencies.identity` sends it as `X-Access-Version` on every
+  response the identity resolves for, and `GET /api/auth/me` returns it with `roles` (id, name,
+  primary, end) and `grants`; `capabilities` keeps the old keys for `web/server` and the screens not
+  yet migrated.
+- Every change runs in `membership.guarded()`: the `permissions:<company>` lock, a SAVEPOINT, the
+  effective grants of every account before and after, and two checks. Beyond-own
+  (`rules.check_reach`, 403 `permissions.beyond_own`) compares (permission, scope) pairs for
+  every gain, loss and narrowing, so taking away needs holding too, and placing someone in a role
+  checks that role's grants even while the account is still invited; the invite default role's
+  template grants are exempt, so anyone allowed to hire can place a new person in it. Leaving and
+  disabling check only gains. The Owner floor (`rules.check_owners`, 409 `permissions.last_owner`)
+  refuses a change that leaves no active account in the Owner role; it replaces the last-manager
+  check, and only an Owner can make an Owner, since only the Owner holds everything. The lock is
+  taken by `membership.lock()`, which then resolves the caller's own access again and answers 409
+  `permissions.access_changed` when its digest no longer matches the one the request started with:
+  someone demoted while their change waited for the lock cannot act on the access they had (two
+  Owners demoting each other at once leave one). Creating, renaming and removing a role take the
+  lock before reading the role, so two renames to one name answer 409
+  `permissions.role_name_taken`, not a unique-key crash.
+- Role editor: `GET /api/permissions/templates`; `POST /roles/add` from a template, as a copy or
+  with explicit `grants`, and `/roles/{id}/change` with `grants`, each needing a step-up and a
+  reason when it grants anything and refusing a permission or scope the catalogue does not offer
+  (422); the Owner role's grants answer 409 `permissions.owner_fixed`, its name stays editable;
+  saving stamps `reviewed_at`, and `RoleOut.new_permissions` lists those added after it.
+  `POST /roles/preview` reports gains, losses and narrowings per holder, sensitive first.
+  `/roles/{id}/remove` needs `move_to` while the role has holders (422
+  `permissions.move_to_needed`); only the Owner and the invite default role are protected. A
+  person whose job role is removed while `move_to` is already their second role keeps that role
+  as their job role, with no end date. A role name is trimmed and may not be blank. The role list,
+  a role's holders and a person's memberships show live memberships only: an ended second role
+  drops out at its end date, not when the expiry job runs.
+  `POST /api/permissions/accounts/{id}/access` (and `/preview`) sets the job role and at most one
+  second role with an optional end date, refusing the Owner as a second role, a second role equal
+  to the job role, a past date (`rules.check_second`) and one's own access. `/changes` stays for
+  the old screens and edits role grants by old key only; person and department grants (422
+  `permissions.roles_only`) and denies (422 `permissions.no_deny`) are gone. Its membership edits
+  apply removals before additions, so a swap works in either order; they refuse the Owner as a
+  second role (409 `permissions.owner_second`) and a change that leaves someone a second role but
+  no job role (409 `permissions.job_role_needed`). Every change writes a
+  `permission_events` row naming its roles (the history filters on `role_id`) and a security event.
+- `permissions.expire_roles` runs at :07 every hour in the platform scope: the allowlisted
+  `expired_role_members()` names the companies with an ended second role, and for each the job
+  deletes the ended rows under the permissions lock and writes `role_expired` permission and
+  security events naming who gave the role. It queues `notifications.role_expired` (the person's
+  `account_id`, `role_id`, `ends_at` and `given_by` when known) to tell the person and the giver,
+  once the outbound module registers that job; until then only the events are written, as
+  `core.security.watch()` does for its job.
 - The permission catalogue (`core/catalogue.py`) is the role model `plans/rbac.md` moves to. Until
   its phase 2 renames the keys, it sits beside `capabilities` and enforces nothing: the old keys
   share names with new ones of a different meaning (`orders.view`, `leave.manage`), so both cannot be
@@ -1458,12 +1539,25 @@ Permissions:
   `LEGACY` names exactly the `capabilities` table, so a new capability needs its mapping.
 - Visibility inside a company ("which orders may this person open") is a query filter in
   `queries.py` (`visible_orders(ctx)`), used by the list, the detail, the badge count and every
-  write's `lock_order`. Row-level security keeps companies apart; it does not encode roles.
+  write's `lock_order`. Row-level security keeps companies apart; it does not encode roles. The
+  shared filter that replaces the hand-written ones is `permissions.scoped(ctx, permission, own=,
+  department=)`, a `ColumnElement[bool]`: none for no grant, the caller's own expression at own
+  scope, own or the caller's department expression at department scope, everything at company
+  scope; `permissions.covers()` is the same rule in Python for one record. Permissions cannot read
+  business tables, so each caller passes its own and department expressions. A department grant
+  with no department expression passed works company-wide (open decision 61, "whole company
+  today"). Staff personal details follow it (decision 36: `people.personal` at company scope, at
+  department scope with a shared department, or one's own record); leave and attendance decide at
+  company scope from `ctx.scope_of('leave.approve')` or `('attendance.approve')`, and otherwise for
+  the decider's departments. A grep test refuses new `in ctx.capabilities` tests outside
+  `permissions` beyond today's allow-listed files, which move as each group adopts `scoped()`.
 - The hard floors no grant can lift (overriding a hard block, approving your own request, a
   petty-cash custodian counting their own box) live in `core/floors.py` as pure checks that take
   account ids, never capabilities, and return a `Refusal`; the rules of leave, attendance, loans,
   petty cash and assignment call them. Callers pass account ids on both sides (mapping staff to
-  account), or `own_request` silently passes. A test pins exactly three.
+  account), or `own_request` silently passes. The fourth, `own_work`, refuses an approver who
+  prepared or last changed the thing approved (decision 33; payroll calls it at run approval). A
+  test pins exactly four.
 - `GET /api/audit/entries` (`audit.view`) pages the audit log newest first by the `(at, id)` pair,
   since every row one transaction writes shares its `at`; a cursor sends both halves or neither
   (422 otherwise), and `table`, `row_id` and `actor_id` filter it.
@@ -1807,7 +1901,7 @@ A rule that only lives in this file will be broken. Each rule below has a check 
 | `core` imports no module; `infrastructure` imports only `core`; rules import no ORM, Pydantic, web framework or outside client | import-linter contracts in `pyproject.toml` |
 | Group directions; other modules reached only through `__init__.py` (`reports` may also read `models.py`); `infrastructure` only from `jobs.py` and outbound modules, plus the one synchronous call from `auth.passwords` to `infrastructure.pwned` (a password cannot be queued); business modules import exactly what they declare; no cycles | `tests/architecture/test_modules.py`, reading the import graph with grimp against `dependencies.py` |
 | No clock, random or id generation in rules | ruff banned-API settings scoped to `**/rules.py` and `**/rules/` |
-| Every public service or query function calls `ctx.require()` (or `require_member()`) first, except those other modules call through `__init__.py`; every `ctx.require()` names a catalog capability as a literal; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` (the capability check also reads `capabilities`) |
+| Every public service or query function calls `ctx.require()` (or `require_member()` or `require_self()`) first, except those other modules call through `__init__.py`; every `ctx.require()` names a catalog capability as a literal and every `ctx.scope_of()`, `permissions.scoped()` and `permissions.covers()` a catalogue permission; no new `in ctx.capabilities` test outside `permissions` beyond the files allow-listed in `HAND_WRITTEN_SCOPE`; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` (the capability check also reads `capabilities`) |
 | Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` (from BE-05, which writes `defer`) and a runtime check in `defer` |
 | Row-level security enabled (not forced) on every company table with exactly the tenant policy, `USING` and `WITH CHECK` alike; views run with the caller's rights; every function pins its `search_path` with `pg_temp` last; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/test_catalog.py`, reading the models and the PostgreSQL catalog |
 | `reports` never writes | its transactions are read-only; PostgreSQL refuses the write |

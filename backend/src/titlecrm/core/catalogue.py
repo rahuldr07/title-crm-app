@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
@@ -272,3 +272,130 @@ def grants_of(capabilities: Iterable[str]) -> dict[str, PermissionScope]:
                 fitting = [s for s in PERMISSIONS[implied].scopes if WIDTH[s] <= WIDTH[scope]]
                 found.setdefault(implied, []).extend(fitting[-1:])
     return {key: _widest(scopes) for key, scopes in sorted(found.items()) if scopes}
+
+
+IMPERSONATE = "platform.impersonate"
+LEVEL_ORDER = (V, W, M, ST)
+OWNER_GRANTS = {key: row.scopes[-1] for key, row in PERMISSIONS.items()}
+
+
+def widest(scopes: Iterable[PermissionScope]) -> PermissionScope | None:
+    found = list(scopes)
+    return _widest(found) if found else None
+
+
+def bridges(held: PermissionScope, needed: PermissionScope) -> bool:
+    return WIDTH[held] >= WIDTH[needed] or (held is DEPT and needed is COMP)
+
+
+def capabilities_from(grants: Mapping[str, PermissionScope]) -> frozenset[str]:
+    return frozenset(
+        old
+        for old, targets in LEGACY.items()
+        if old != IMPERSONATE
+        and all(key in grants and bridges(grants[key], scope) for key, scope in targets)
+    )
+
+
+def clip(key: str, scope: PermissionScope) -> PermissionScope | None:
+    return widest(s for s in PERMISSIONS[key].scopes if WIDTH[s] <= WIDTH[scope])
+
+
+def area_grants(area: str, level: Level, scope: PermissionScope) -> dict[str, PermissionScope]:
+    top = LEVEL_ORDER.index(level)
+    found: dict[str, PermissionScope] = {}
+    for key, row in PERMISSIONS.items():
+        if row.area != area or row.level is SW or LEVEL_ORDER.index(row.level) > top:
+            continue
+        fitting = clip(key, scope)
+        if fitting is not None:
+            found[key] = fitting
+    return found
+
+
+LEVEL_CODES = {"V": V, "W": W, "M": M, "St": ST}
+SCOPE_CODES = {"O": OWN, "D": DEPT, "C": COMP}
+
+
+def build(rows: str, switches: str = "") -> dict[str, PermissionScope]:
+    found: dict[str, PermissionScope] = {}
+    for part in rows.split():
+        area, level, scope = part.split(":")
+        found |= area_grants(area, LEVEL_CODES[level], SCOPE_CODES[scope])
+    for part in switches.split():
+        key, _, scope = part.partition(":")
+        found[key] = SCOPE_CODES[scope] if scope else PERMISSIONS[key].scopes[-1]
+    return dict(sorted(found.items()))
+
+
+@dataclass(frozen=True, slots=True)
+class Template:
+    name: str
+    description: str
+    grants: dict[str, PermissionScope]
+    version: int = 1
+
+
+ACCESS = (
+    "roles.view roles.manage audit.view security.sessions security.factors security.sign_in"
+    " security.support privacy.manage"
+)
+TEMPLATES = {
+    "admin": Template(
+        "Admin",
+        "Runs the system, holds no money",
+        build(
+            "orders:M:C quality:St:C assignment:St:C reports:V:C leads:W:C clients:M:C"
+            " attendance:V:C leave:V:C hiring:V:C people:St:C company:St:C",
+            f"orders.export:C reports.export:C {ACCESS}",
+        ),
+    ),
+    "ops": Template(
+        "Ops manager",
+        "Runs production across departments",
+        build(
+            "orders:M:C quality:St:C assignment:St:C reports:V:C clients:V:C attendance:M:C"
+            " leave:W:C people:V:C company:St:C",
+            "orders.export:C reports.export:C",
+        ),
+    ),
+    "lead": Template(
+        "Team lead",
+        "Runs a department and gives the work out",
+        build(
+            "orders:M:D quality:W:D assignment:M:D reports:V:D attendance:M:D leave:W:D"
+            " hiring:V:D people:V:D",
+            "orders.export:D",
+        ),
+    ),
+    "processor": Template(
+        "Processor", "Works the orders assigned to them", build("orders:W:O quality:W:O")
+    ),
+    "qc": Template(
+        "QC",
+        "Checks and rates stages",
+        build("orders:W:O quality:W:O", "quality.view:D"),
+    ),
+    "sales": Template(
+        "Sales",
+        "Wins clients and keeps the leads",
+        build("orders:V:C leads:W:O clients:V:C", "leads.value:O clients.rates"),
+    ),
+    "accounts": Template(
+        "Accounts",
+        "Invoices, payments, rates and petty cash",
+        build(
+            "orders:V:C reports:V:C leads:V:C clients:M:C invoices:M:C petty_cash:M:C",
+            "orders.fees:C orders.export:C reports.export:C leads.value:C leads.export:C"
+            " clients.rates clients.rates_edit invoices.export",
+        ),
+    ),
+    "hr": Template(
+        "HR",
+        "People, attendance, leave and payroll",
+        build(
+            "attendance:St:C leave:St:C payroll:M:C loans:St:C hiring:M:C people:St:C",
+            "payroll.export people.personal:C people.reveal_ids roles.view privacy.manage",
+        ),
+    ),
+}

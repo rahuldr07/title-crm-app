@@ -6,7 +6,7 @@ from fastapi import APIRouter, Response
 
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.core.schemas import Page
-from titlecrm.modules.reports import queries, service
+from titlecrm.modules.reports import queries, service, setup
 from titlecrm.modules.reports.rules import ReportKind
 from titlecrm.modules.reports.schemas import (
     AlertOut,
@@ -16,6 +16,7 @@ from titlecrm.modules.reports.schemas import (
     ExportOut,
     ReportFilter,
     ReportOut,
+    SetupStepOut,
 )
 
 router = APIRouter(prefix="/api", tags=["reports"])
@@ -24,6 +25,11 @@ router = APIRouter(prefix="/api", tags=["reports"])
 @router.get("/dashboard")
 async def get_dashboard(ctx: Query) -> DashboardOut:
     return await queries.dashboard(ctx)
+
+
+@router.get("/setup")
+async def get_setup(ctx: Query) -> list[SetupStepOut]:
+    return await setup.setup_steps(ctx)
 
 
 @router.get("/alerts")

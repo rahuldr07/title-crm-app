@@ -19,6 +19,7 @@ from titlecrm.modules.auth import (
     enable_account,
 )
 from titlecrm.modules.permissions import (
+    check_restored,
     clear_department,
     default_role,
     describe_role,
@@ -439,6 +440,7 @@ async def reactivate(ctx: RequestContext, member: UUID) -> StaffOut:
     await ctx.db.flush()
     if was_left and found.account_id is not None:
         await _gate_account(ctx, found)
+        await check_restored(ctx, found.account_id)
         await enable_account(ctx, found.account_id)
         wanted = await _member_departments(ctx, member)
         await set_departments(ctx, found.account_id, wanted)

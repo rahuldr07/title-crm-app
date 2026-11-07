@@ -10,6 +10,8 @@ from titlecrm.modules.auth import (
     account_statuses,
 )
 from titlecrm.modules.permissions import (
+    covers,
+    departments_of,
     roles_of,
 )
 from titlecrm.modules.staff.models import (
@@ -69,12 +71,13 @@ async def shape(ctx: RequestContext, members: list[StaffMember]) -> list[StaffOu
     accounts = [member.account_id for member in members if member.account_id is not None]
     statuses = await account_statuses(ctx, accounts) if accounts else {}
     roles = await roles_of(ctx, accounts) if accounts else {}
-    manager = "people.manage" in ctx.capabilities
+    mine = await departments_of(ctx, ctx.user_id) if ctx.user_id else frozenset()
 
     def personal[T](member: StaffMember, value: T) -> T | None:
-        return (
-            value if manager or (member.account_id and member.account_id == ctx.user_id) else None
-        )
+        own = member.account_id is not None and member.account_id == ctx.user_id
+        shared = bool(mine.intersection(departments.get(member.id, [])))
+        shown = own or covers(ctx, "people.personal", own=own, department=shared)
+        return value if shown and ctx.impersonation is None else None
 
     return [
         StaffOut(

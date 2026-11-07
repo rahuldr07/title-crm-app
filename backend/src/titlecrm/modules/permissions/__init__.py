@@ -1,3 +1,4 @@
+from titlecrm.modules.permissions.membership import check_restored as check_restored
 from titlecrm.modules.permissions.membership import clear_department as clear_department
 from titlecrm.modules.permissions.membership import default_role as default_role
 from titlecrm.modules.permissions.membership import departments_of as departments_of
@@ -11,3 +12,5 @@ from titlecrm.modules.permissions.membership import set_departments as set_depar
 from titlecrm.modules.permissions.membership import set_role as set_role
 from titlecrm.modules.permissions.queries import accounts_holding as accounts_holding
 from titlecrm.modules.permissions.queries import capabilities_of as capabilities_of
+from titlecrm.modules.permissions.queries import covers as covers
+from titlecrm.modules.permissions.queries import scoped as scoped

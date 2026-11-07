@@ -382,6 +382,43 @@ of the task can start without it.
   email-change flows; failure counters and throttling; step-up; the security test suite (pytest,
   Playwright, ZAP). Exactly as in "Sign-in design" above, placed as `ARCHITECTURE.md` section 10 says.
 - **BE-09 · Permissions and audit** · depends on BE-08 · **In review** (capabilities catalog, built-in roles, grants by role, department and person, the two resolver views, `ctx.require()` wired through `app.state.resolve`, the change command and its preview under the per-company lock with the last-manager rule, permission events, the "why" reads, the hard floors in `core/floors.py`, admin sign-out of another account (`auth.sessions.revoke`), `auth.accounts.invite` for the admin role, `/api/auth/me` capabilities, the audit read and its indexes, and the partition roll-forward job built; managing one's own sessions needs no capability; visibility filters go to BE-15, pgaudit to BE-11, the roles, catalog and history reads to BE-13)
+  Roles by area and scope (RBAC phases 2 and 4 of `plans/rbac.md`, decisions 28, 29, 33, 36,
+  37, 38; migrations 0048 to 0050): the global `permission_catalogue`, `permission_scopes` and
+  versioned `role_templates` (the eight templates); `role_grants` (permission and scope, only an
+  offered scope); `roles.is_owner` (one per company), `template_key`, `template_version`,
+  `reviewed_at`; `role_members.is_primary`, `ends_at`, `given_by`, with at most one job role and
+  one second role per account. The backfill makes Company admin the Owner, Lead the Team lead
+  template and Staff the Processor template, maps custom roles through `LEGACY`, and records in one
+  permission event per company every person or department grant, deny and third membership it
+  removes (decision 29); only person grants of `platform.impersonate` stay. `grant_sources` and
+  `effective_grants` resolve live memberships (an ended second role gives nothing at once; the
+  Owner holds every permission at its widest scope, future ones included); the resolver returns
+  grants, roles and an access version beside the old keys, which `capabilities_from()` derives so
+  every route and `web/server` keep working; `ctx.scope_of()`, `ctx.require_self()`;
+  `GET /api/auth/me` adds `roles` and `access_version`, sent on every response as
+  `X-Access-Version`. Beyond-own compares (permission, scope) for gains, losses and narrowings;
+  the Owner floor (409 `permissions.last_owner`) replaces the last-manager rule. Role editor:
+  templates, create from a template, as a copy or with grants, change grants (Owner fixed, 409
+  `permissions.owner_fixed`), impact preview per holder with sensitive changes first, step-up and
+  reason, the "New" list, remove with `move_to`, history by role. Access: job role plus a second
+  role until a date, with preview and refusals, effective access with the source roles, and the
+  hourly `permissions.expire_roles` job with `role_expired` events. Shared filter
+  `permissions.scoped()`/`covers()`, used for personal details (decision 36: `people.personal`) and
+  leave and attendance decisions at company scope; support sessions read no pay, IDs, personal
+  details or exports (decision 37); the fourth floor `own_work` (decision 33). The setup checklist
+  is `GET /api/setup` in `reports` (profile, staffed pipeline departments, priced clients, invited
+  staff, held roles, promise rules, this year's holidays, each calendar's year read in its own
+  zone). Flows: `tests/flows/test_access_*.py`, with the edge cases in `test_access_adversarial.py`.
+  Deferred: the sensitive-data row policies of phase 3; renaming the old keys at each `require`
+  (phases 6 to 11, one module at a time, so `orders`, `loans`, `petty_cash`, `leads`, `reports`
+  and the rest keep the files `HAND_WRITTEN_SCOPE` allow-lists until they adopt `scoped()`;
+  `permissions.scoped` waits for its first caller in `AWAITING_CALLER`); the notice to the person
+  and the giver when a second role ends (the expiry job queues `notifications.role_expired` once
+  the outbound module registers it); a timing
+  test on the design-scale seed; the payroll approval calling `floors.own_work`. Department scope
+  works company-wide wherever no department filter exists yet (open decision 61), so the Team lead
+  template now also cancels and reopens orders as the demo does; the production flow tests that
+  expect a lead to be refused there predate this phase.
   Capabilities and grant tables by role, department and person; one resolver view where any deny beats
   any allow; `ctx.require()` and the check that every service function calls it; visibility filters in
   `queries.py`; reverse lookup with a "why" column; impact preview inside a SAVEPOINT that is rolled
@@ -419,6 +456,11 @@ of the task can start without it.
   transaction, its `role_members` row for the admin role, with a test that the first account holds
   `permissions.manage` (BE-09 hands this over: nothing else can make a company's first manager).
 - **BE-13 · People, departments, roles** · depends on BE-09, BE-07 · **In review** (migration 0023: `departments` seeded per company with the five stages and their QC pairing, `staff_members` with no account needed, `staff_departments`, `staff_pay_details` with PAN, Aadhaar, UAN, ESIC number and bank account sealed plus HMAC lookups unique per company, append-only `staff_events`, foreign keys from `department_members` and `grants` to `departments`; capabilities `people.view`, `people.manage`, `people.pay.view`, `people.pay.manage`, `departments.view`, `departments.manage`; `/api/staff` (add, change, invite, role, notice, leave, reactivate, history, pay, pay/set, pay/reveal, CSV import with a per-row report), `/api/departments`, and `/api/permissions/roles`, `/capabilities`, `/changes` with role add, change and remove. Leaving disables the account, ends its sessions, drops membership under the permissions lock with the last-manager check, writes `left` and `cleanup_marked` events and stamps `cleanup_requested_at`. Deferred: the clean-up jobs themselves wait for BE-17, BE-26 and BE-28, which read `cleanup_requested_at`; shift, level and site columns; per-person visibility filters)
+  With RBAC phase 2: assigning a job role replaces only the primary membership and keeps a second
+  role; departments carry no grants any more (decision 29), so moving people between departments
+  needs only `people.manage`; personal details are returned with `people.personal` at company
+  scope, at department scope for a shared department, or for one's own record, and never in a
+  support session (decisions 36 and 37).
   Staff records including the payroll identity fields (PAN, UAN, ESIC number, bank account and IFSC
   encrypted; joining date; date of birth; tax regime; CTC); departments with QC pairing; role and grant
   APIs. Specify what deactivating or removing a person does to their stages, future leave, open loans

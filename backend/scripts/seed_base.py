@@ -24,6 +24,7 @@ from scripts.seed_data import (
     OrderSpec,
     Person,
 )
+from titlecrm.core.catalogue import OWNER_GRANTS
 from titlecrm.core.context import RequestContext, Scope, UserActor
 from titlecrm.core.database import transaction
 
@@ -167,6 +168,7 @@ class Seeder:
             actor=UserActor(actor),
             tenant_id=self.tenant,
             capabilities=self.capabilities,
+            granted=OWNER_GRANTS,
             now=now,
             stepped_up_at=now,
             passkey_session=True,

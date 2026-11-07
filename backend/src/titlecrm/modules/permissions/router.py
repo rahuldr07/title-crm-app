@@ -8,6 +8,9 @@ from titlecrm.core.dependencies import Command, Query
 from titlecrm.core.schemas import Text
 from titlecrm.modules.permissions import queries, service
 from titlecrm.modules.permissions.schemas import (
+    AccessCreate,
+    AccessImpactPreview,
+    AccessOut,
     AccountPermissionsOut,
     CapabilityOut,
     CatalogueOut,
@@ -19,7 +22,10 @@ from titlecrm.modules.permissions.schemas import (
     PermissionImpactPreview,
     RoleCreate,
     RoleOut,
+    RolePreviewCreate,
+    RoleRemove,
     RoleUpdate,
+    TemplateOut,
 )
 
 router = APIRouter(prefix="/api/permissions", tags=["permissions"])
@@ -33,6 +39,16 @@ async def holders(capability: Annotated[Text, Path(max_length=100)], ctx: Query)
 @router.get("/accounts/{account_id:uuid}")
 async def account_permissions(account_id: UUID, ctx: Query) -> AccountPermissionsOut:
     return await queries.account_permissions(ctx, account_id)
+
+
+@router.post("/accounts/{account_id:uuid}/access/preview")
+async def preview_access(account_id: UUID, body: AccessCreate, ctx: Command) -> AccessImpactPreview:
+    return await service.preview_access(ctx, account_id, body)
+
+
+@router.post("/accounts/{account_id:uuid}/access")
+async def change_access(account_id: UUID, body: AccessCreate, ctx: Command) -> AccessOut:
+    return await service.change_access(ctx, account_id, body)
 
 
 @router.post("/changes/preview")
@@ -50,6 +66,16 @@ async def roles(ctx: Query) -> list[RoleOut]:
     return await queries.roles(ctx)
 
 
+@router.get("/templates")
+async def templates(ctx: Query) -> list[TemplateOut]:
+    return await queries.templates(ctx)
+
+
+@router.post("/roles/preview")
+async def preview_role(body: RolePreviewCreate, ctx: Command) -> AccessImpactPreview:
+    return await service.preview_role(ctx, body)
+
+
 @router.post("/roles/add", status_code=201)
 async def create_role(body: RoleCreate, ctx: Command) -> RoleOut:
     return await service.create_role(ctx, body)
@@ -61,8 +87,8 @@ async def change_role(role_id: UUID, body: RoleUpdate, ctx: Command) -> RoleOut:
 
 
 @router.post("/roles/{role_id:uuid}/remove", status_code=204)
-async def remove_role(role_id: UUID, ctx: Command) -> None:
-    await service.remove_role(ctx, role_id)
+async def remove_role(role_id: UUID, ctx: Command, body: RoleRemove | None = None) -> None:
+    await service.remove_role(ctx, role_id, body)
 
 
 @router.get(

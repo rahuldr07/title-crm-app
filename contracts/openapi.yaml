@@ -5302,6 +5302,180 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/accounts/{account_id}/access/preview:
+    post:
+      tags:
+      - permissions
+      summary: Preview Access
+      operationId: permissions_preview_access
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessImpactPreview'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/accounts/{account_id}/access:
+    post:
+      tags:
+      - permissions
+      summary: Change Access
+      operationId: permissions_change_access
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Account Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/permissions/changes/preview:
     post:
       tags:
@@ -5476,6 +5650,161 @@ paths:
                   $ref: '#/components/schemas/RoleOut'
                 type: array
                 title: Response Permissions Roles
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/templates:
+    get:
+      tags:
+      - permissions
+      summary: Templates
+      operationId: permissions_templates
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TemplateOut'
+                type: array
+                title: Response Permissions Templates
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/permissions/roles/preview:
+    post:
+      tags:
+      - permissions
+      summary: Preview Role
+      operationId: permissions_preview_role
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolePreviewCreate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessImpactPreview'
         '400':
           description: Bad Request
           content:
@@ -5716,6 +6045,14 @@ paths:
           type: string
           format: uuid
           title: Role Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/RoleRemove'
+              - type: 'null'
+              title: Body
       responses:
         '204':
           description: Successful Response
@@ -7107,6 +7444,15 @@ paths:
             format: uuid
           - type: 'null'
           title: Before Id
+      - name: role_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Role Id
       - name: limit
         in: query
         required: false
@@ -18367,6 +18713,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DashboardOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/setup:
+    get:
+      tags:
+      - reports
+      summary: Get Setup
+      operationId: reports_get_setup
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SetupStepOut'
+                type: array
+                title: Response Reports Get Setup
         '400':
           description: Bad Request
           content:
@@ -32597,6 +33019,124 @@ paths:
                 $ref: '#/components/schemas/ProblemOut'
 components:
   schemas:
+    AccessChangeOut:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        permission:
+          type: string
+          title: Permission
+        scope:
+          anyOf:
+          - $ref: '#/components/schemas/PermissionScope'
+          - type: 'null'
+        was:
+          anyOf:
+          - $ref: '#/components/schemas/PermissionScope'
+          - type: 'null'
+        sensitive:
+          type: boolean
+          title: Sensitive
+      type: object
+      required:
+      - account_id
+      - permission
+      - scope
+      - was
+      - sensitive
+      title: AccessChangeOut
+    AccessCreate:
+      properties:
+        role_id:
+          type: string
+          format: uuid
+          title: Role Id
+        second_role_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Second Role Id
+        second_ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Second Ends At
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Reason
+      type: object
+      required:
+      - role_id
+      - reason
+      title: AccessCreate
+    AccessImpactPreview:
+      properties:
+        holders:
+          type: integer
+          title: Holders
+        gains:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Gains
+        losses:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Losses
+        narrowings:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Narrowings
+      type: object
+      required:
+      - holders
+      - gains
+      - losses
+      - narrowings
+      title: AccessImpactPreview
+    AccessOut:
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          title: Event Id
+        memberships:
+          items:
+            $ref: '#/components/schemas/MembershipOut'
+          type: array
+          title: Memberships
+        gains:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Gains
+        losses:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Losses
+        narrowings:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Narrowings
+      type: object
+      required:
+      - event_id
+      - memberships
+      - gains
+      - losses
+      - narrowings
+      title: AccessOut
     AccountPermissionsOut:
       properties:
         account_id:
@@ -32625,6 +33165,18 @@ components:
             $ref: '#/components/schemas/GrantSourceOut'
           type: array
           title: Sources
+        memberships:
+          items:
+            $ref: '#/components/schemas/MembershipOut'
+          type: array
+          title: Memberships
+          default: []
+        grants:
+          items:
+            $ref: '#/components/schemas/EffectiveGrantOut'
+          type: array
+          title: Grants
+          default: []
       type: object
       required:
       - account_id
@@ -35197,6 +35749,24 @@ components:
       required:
       - client_id
       title: DraftCreate
+    EffectiveGrantOut:
+      properties:
+        permission:
+          type: string
+          title: Permission
+        scope:
+          $ref: '#/components/schemas/PermissionScope'
+        sources:
+          items:
+            $ref: '#/components/schemas/RoleSourceOut'
+          type: array
+          title: Sources
+      type: object
+      required:
+      - permission
+      - scope
+      - sources
+      title: EffectiveGrantOut
     EligibleOut:
       properties:
         work_on:
@@ -37764,6 +38334,17 @@ components:
           anyOf:
           - $ref: '#/components/schemas/ImpersonationBannerOut'
           - type: 'null'
+        roles:
+          items:
+            $ref: '#/components/schemas/MeRoleOut'
+          type: array
+          title: Roles
+          default: []
+        access_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Access Version
       type: object
       required:
       - account_id
@@ -37781,6 +38362,31 @@ components:
       - withheld
       - impersonation
       title: MeOut
+    MeRoleOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        primary:
+          type: boolean
+          title: Primary
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+      type: object
+      required:
+      - id
+      - name
+      - primary
+      - ends_at
+      title: MeRoleOut
     MemberOf:
       type: string
       enum:
@@ -37809,6 +38415,31 @@ components:
       - subject_id
       - member
       title: MembershipEdit
+    MembershipOut:
+      properties:
+        role_id:
+          type: string
+          format: uuid
+          title: Role Id
+        name:
+          type: string
+          title: Name
+        primary:
+          type: boolean
+          title: Primary
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+      type: object
+      required:
+      - role_id
+      - name
+      - primary
+      - ends_at
+      title: MembershipOut
     MoneyEntry:
       properties:
         label:
@@ -39786,6 +40417,24 @@ components:
             $ref: '#/components/schemas/HeldOut'
           type: array
           title: Lost
+        gains:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Gains
+          default: []
+        losses:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Losses
+          default: []
+        narrowings:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Narrowings
+          default: []
       type: object
       required:
       - event_id
@@ -39804,6 +40453,24 @@ components:
             $ref: '#/components/schemas/HeldOut'
           type: array
           title: Lost
+        gains:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Gains
+          default: []
+        losses:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Losses
+          default: []
+        narrowings:
+          items:
+            $ref: '#/components/schemas/AccessChangeOut'
+          type: array
+          title: Narrowings
+          default: []
       type: object
       required:
       - gained
@@ -41581,10 +42248,63 @@ components:
             pattern: ^[^\x00]*$
           - type: 'null'
           title: Description
+        from_template:
+          anyOf:
+          - type: string
+            maxLength: 40
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: From Template
+        copy_of:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Copy Of
+        grants:
+          anyOf:
+          - patternProperties:
+              ^[^\x00]*$:
+                $ref: '#/components/schemas/PermissionScope'
+            propertyNames:
+              maxLength: 100
+            type: object
+            maxProperties: 200
+          - type: 'null'
+          title: Grants
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Reason
       type: object
       required:
       - name
       title: RoleCreate
+    RoleHolderOut:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        primary:
+          type: boolean
+          title: Primary
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+      type: object
+      required:
+      - account_id
+      - primary
+      - ends_at
+      title: RoleHolderOut
     RoleOut:
       properties:
         id:
@@ -41615,6 +42335,48 @@ components:
             type: string
           type: array
           title: Capabilities
+        is_owner:
+          type: boolean
+          title: Is Owner
+          default: false
+        protected:
+          type: boolean
+          title: Protected
+          default: false
+        grants:
+          additionalProperties:
+            $ref: '#/components/schemas/PermissionScope'
+          type: object
+          title: Grants
+          default: {}
+        template_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Template Key
+        template_version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Template Version
+        reviewed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Reviewed At
+        holders:
+          items:
+            $ref: '#/components/schemas/RoleHolderOut'
+          type: array
+          title: Holders
+          default: []
+        new_permissions:
+          items:
+            type: string
+          type: array
+          title: New Permissions
+          default: []
       type: object
       required:
       - id
@@ -41625,6 +42387,73 @@ components:
       - members
       - capabilities
       title: RoleOut
+    RolePreviewCreate:
+      properties:
+        role_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Role Id
+        grants:
+          patternProperties:
+            ^[^\x00]*$:
+              $ref: '#/components/schemas/PermissionScope'
+          propertyNames:
+            maxLength: 100
+          type: object
+          maxProperties: 200
+          title: Grants
+      type: object
+      required:
+      - grants
+      title: RolePreviewCreate
+    RoleRemove:
+      properties:
+        move_to:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Move To
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Reason
+      type: object
+      title: RoleRemove
+    RoleSourceOut:
+      properties:
+        role_id:
+          type: string
+          format: uuid
+          title: Role Id
+        name:
+          type: string
+          title: Name
+        scope:
+          $ref: '#/components/schemas/PermissionScope'
+        primary:
+          type: boolean
+          title: Primary
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+      type: object
+      required:
+      - role_id
+      - name
+      - scope
+      - primary
+      - ends_at
+      title: RoleSourceOut
     RoleUpdate:
       properties:
         name:
@@ -41642,6 +42471,25 @@ components:
             pattern: ^[^\x00]*$
           - type: 'null'
           title: Description
+        grants:
+          anyOf:
+          - patternProperties:
+              ^[^\x00]*$:
+                $ref: '#/components/schemas/PermissionScope'
+            propertyNames:
+              maxLength: 100
+            type: object
+            maxProperties: 200
+          - type: 'null'
+          title: Grants
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Reason
       type: object
       title: RoleUpdate
     RosterDayOut:
@@ -42404,6 +43252,29 @@ components:
       required:
       - paid_on
       title: SettlementPay
+    SetupStepOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        done:
+          type: boolean
+          title: Done
+        count:
+          type: integer
+          title: Count
+        missing:
+          items:
+            type: string
+          type: array
+          title: Missing
+      type: object
+      required:
+      - key
+      - done
+      - count
+      - missing
+      title: SetupStepOut
     Severity:
       type: string
       enum:
@@ -43884,6 +44755,33 @@ components:
       - new
       - old
       title: TaxRegime
+    TemplateOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        version:
+          type: integer
+          title: Version
+        name:
+          type: string
+          title: Name
+        description:
+          type: string
+          title: Description
+        grants:
+          additionalProperties:
+            $ref: '#/components/schemas/PermissionScope'
+          type: object
+          title: Grants
+      type: object
+      required:
+      - key
+      - version
+      - name
+      - description
+      - grants
+      title: TemplateOut
     TenantChange:
       properties:
         plan:

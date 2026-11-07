@@ -9,7 +9,7 @@ from titlecrm.metadata import metadata
 
 TABLES = metadata().tables
 SELF_SCOPED = {"tenants": "id"}
-GLOBAL = {"capabilities"}
+GLOBAL = {"capabilities", "permission_catalogue", "permission_scopes", "role_templates"}
 PLATFORM = {
     "platform_accounts",
     "platform_passkeys",
@@ -17,7 +17,12 @@ PLATFORM = {
     "platform_events",
     "job_failures",
 }
-VIEWS = {"capability_sources": "read", "effective_capabilities": "read"}
+VIEWS = {
+    "capability_sources": "read",
+    "effective_capabilities": "read",
+    "grant_sources": "read",
+    "effective_grants": "read",
+}
 DEFINERS = {
     "purge_logs",
     "provision_tenant",
@@ -47,6 +52,7 @@ DEFINERS = {
     "platform_export_file",
     "start_impersonation",
     "end_impersonation",
+    "expired_role_members",
 }
 PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")

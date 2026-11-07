@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import ColumnElement, select, text, tuple_
 
+from titlecrm.core.catalogue import PermissionScope, widest
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
@@ -94,6 +95,9 @@ async def person(ctx: RequestContext, member: UUID) -> Colleague:
     return found[0]
 
 
+COMPANY = PermissionScope.COMPANY
+
+
 async def decider_of(ctx: RequestContext) -> rules.Decider:
     account = ctx.user_id
     if account is None:
@@ -101,17 +105,26 @@ async def decider_of(ctx: RequestContext) -> rules.Decider:
     return rules.Decider(
         account_id=account,
         member_id=await member_of_account(ctx, account),
-        is_admin="leave.manage" in ctx.capabilities,
+        is_admin=COMPANY in (ctx.scope_of("leave.approve"), ctx.scope_of("leave.manage")),
         departments=await departments_of(ctx, account),
     )
 
 
 async def visible_people(ctx: RequestContext) -> list[Colleague]:
     everyone = [p for p in await colleagues(ctx) if p.status != "left"]
-    if "leave.manage" in ctx.capabilities:
+    seen = widest(
+        scope
+        for scope in (
+            ctx.scope_of("leave.view"),
+            ctx.scope_of("leave.approve"),
+            ctx.scope_of("leave.manage"),
+        )
+        if scope is not None
+    )
+    if seen is COMPANY:
         return everyone
     mine = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
-    if "leave.view" in ctx.capabilities or "leave.approve" in ctx.capabilities:
+    if seen is not None:
         decider = await decider_of(ctx)
         return [p for p in everyone if p.id == mine or p.department_ids & decider.departments]
     return [p for p in everyone if p.id == mine]

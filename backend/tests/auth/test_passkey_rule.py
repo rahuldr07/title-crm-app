@@ -23,12 +23,19 @@ from tests.auth.test_reauthentication import (
 from tests.auth.test_second_factor import enrol_passkey, passkey_answer
 from tests.auth.test_second_factor import password as sign_in
 from tests.auth.test_second_factors import held, passkey_row, register, unhurried, write
-from tests.permissions.conftest import grant, join_role, role_of
+from tests.permissions.conftest import company, grant, join_role, role_of
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.flows import LOOKUP, digest
-from titlecrm.modules.permissions.models import BuiltinRole, Capability, GrantEffect
+from titlecrm.modules.permissions.models import (
+    BuiltinRole,
+    Capability,
+    GrantEffect,
+    Role,
+    RoleGrant,
+    RoleMember,
+)
 
 PASSKEY_ONLY = {
     "permissions.view",
@@ -64,12 +71,12 @@ def me(client: TestClient) -> dict[str, Any]:
     return client.get("/api/auth/me").json()
 
 
-def give_leave(client: TestClient, who: UUID) -> object:
+def give_leave(client: TestClient, role: UUID) -> object:
     body = {
         "grants": [
             {
-                "kind": "person",
-                "subject_id": str(who),
+                "kind": "role",
+                "subject_id": str(role),
                 "capability": "leave.approve",
                 "effect": "allow",
             }
@@ -83,15 +90,18 @@ async def test_admin_capabilities_are_withheld_from_an_authenticator_session(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
     who = await member(client, company_engine, tenant, "password+totp")
+    staff = await role_of(company_engine, tenant, BuiltinRole.STAFF)
     found = me(client)
     assert "permissions.manage" not in found["capabilities"]
     assert set(found["withheld"]) == PASSKEY_ONLY
+    assert "roles.manage" not in found["grants"]
     stepped_up(owner, client)
-    assert problem(give_leave(client, who)) == (403, "auth.passkey_required")
+    assert problem(give_leave(client, staff)) == (403, "auth.passkey_required")
     use(client, await signed_in(company_engine, tenant, who, "password+passkey"))
     assert me(client)["withheld"] == []
+    assert me(client)["grants"]["roles.manage"] == "company"
     stepped_up(owner, client)
-    assert problem(give_leave(client, who)) == (201, "")
+    assert problem(give_leave(client, staff)) == (201, "")
 
 
 async def test_lead_capabilities_and_admin_sign_out_need_no_passkey(
@@ -103,26 +113,31 @@ async def test_lead_capabilities_and_admin_sign_out_need_no_passkey(
     assert capabilities.isdisjoint(PASSKEY_ONLY)
 
 
-async def test_a_person_grant_of_a_passkey_only_capability_is_withheld_too(
+async def test_a_passkey_only_capability_from_any_role_is_withheld_too(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     who = await member(client, company_engine, tenant, "password+totp", role=None)
-    await grant(company_engine, tenant, "audit.view", GrantEffect.ALLOW, account_id=who)
+    auditors = uuid7()
+    async with transaction(company_engine, company(tenant)) as ctx:
+        ctx.db.add(Role(id=auditors, tenant_id=tenant, name="Auditors"))
+        await ctx.db.flush()
+        ctx.db.add(
+            RoleGrant(tenant_id=tenant, role_id=auditors, permission="audit.view", scope="company")
+        )
+        ctx.db.add(RoleMember(tenant_id=tenant, role_id=auditors, account_id=who))
     found = me(client)
-    assert (found["account_id"], found["capabilities"], found["withheld"]) == (
-        str(who),
-        [],
-        ["audit.view"],
-    )
+    assert found["account_id"] == str(who)
+    assert "audit.view" not in found["capabilities"]
+    assert found["withheld"] == ["audit.view"]
     assert problem(client.get("/api/audit/entries")) == (403, "auth.passkey_required")
 
 
-async def test_a_deny_still_beats_a_passkey_session(
+async def test_a_person_grant_other_than_support_gives_nothing(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     for method in ("password+passkey", "password+totp"):
-        who = await member(client, company_engine, tenant, method)
-        await grant(company_engine, tenant, "permissions.view", GrantEffect.DENY, account_id=who)
+        who = await member(client, company_engine, tenant, method, role=BuiltinRole.STAFF)
+        await grant(company_engine, tenant, "permissions.view", GrantEffect.ALLOW, account_id=who)
         found = me(client)
         assert "permissions.view" not in found["capabilities"]
         assert "permissions.view" not in found["withheld"]
@@ -265,12 +280,22 @@ async def test_the_session_carries_scoped_grants_beside_the_old_keys(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     await member(client, company_engine, tenant, "password+passkey", role=BuiltinRole.STAFF)
-    found = me(client)
+    response = client.get("/api/auth/me")
+    found = response.json()
     assert "orders.view" in found["capabilities"]
-    assert found["grants"] == {"orders.view": "own", "orders.move": "own", "quality.rate": "own"}
+    assert found["grants"] == {
+        "orders.move": "own",
+        "orders.view": "own",
+        "orders.work": "own",
+        "quality.rate": "own",
+    }
+    assert [(role["name"], role["primary"], role["ends_at"]) for role in found["roles"]] == [
+        ("Staff", True, None)
+    ]
+    assert response.headers["X-Access-Version"] == found["access_version"]
     await member(client, company_engine, tenant, "password+passkey", role=BuiltinRole.LEAD)
     found = me(client)
     assert (found["grants"]["orders.view"], found["grants"]["leave.approve"]) == (
-        "company",
+        "department",
         "department",
     )

@@ -1,4 +1,4 @@
-from uuid import UUID
+from uuid import UUID, uuid7
 
 import pytest
 from fastapi import FastAPI
@@ -7,7 +7,7 @@ from sqlalchemy import Engine, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.conftest import provision
-from tests.permissions.conftest import company, grant, held, join_role, person
+from tests.permissions.conftest import company, join_role, person, resolved, second
 from tests.staff.conftest import (
     DEPARTMENTS,
     ROLES,
@@ -20,7 +20,7 @@ from tests.staff.conftest import (
 )
 from titlecrm.core.crypto import seal, unseal
 from titlecrm.core.database import transaction
-from titlecrm.modules.permissions.models import BuiltinRole, GrantEffect
+from titlecrm.modules.permissions.models import BuiltinRole, Role, RoleGrant
 from titlecrm.modules.staff.models import StaffMember
 
 type Served = tuple[FastAPI, TestClient]
@@ -282,7 +282,7 @@ async def test_notice_leaving_and_reactivation_with_cleanup_marker(
     assert back["account_status"] in {"active", "invited"}
 
 
-async def test_the_last_manager_cannot_be_disabled_by_leaving(
+async def test_the_last_owner_cannot_be_disabled_by_leaving(
     served: Served, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     app, http = served
@@ -295,7 +295,7 @@ async def test_the_last_manager_cannot_be_disabled_by_leaving(
         )
     act_as(app, tenant, *admin_caps(), who=await person(company_engine, tenant))
     refused = http.post(f"{STAFF}/{me['id']}/leave", json={"left_on": "2026-10-01", "reason": "x"})
-    assert problem(refused) == (409, "permissions.last_manager")
+    assert problem(refused) == (409, "permissions.last_owner")
     still = http.get(f"{STAFF}/{me['id']}").json()
     assert (still["employment_status"], still["account_status"]) == ("active", "active")
 
@@ -525,32 +525,6 @@ async def test_removing_a_department_clears_members_grants_and_pairing(
     ).json()
     person = add(http, "Dept Person", department_ids=[dept["id"]])
     http.post(f"{STAFF}/{person['id']}/invite", json={})
-    change = http.post(
-        "/api/permissions/changes",
-        json={
-            "grants": [
-                {
-                    "kind": "department",
-                    "subject_id": dept["id"],
-                    "capability": "loans.approve",
-                    "effect": "allow",
-                }
-            ],
-            "reason": "test",
-        },
-    )
-    assert change.status_code == 201, change.text
-    act_as(
-        app,
-        tenant,
-        *admin_caps(),
-        who=who,
-        step_up=False,
-    )
-    assert problem(http.post(f"{DEPARTMENTS}/{dept['id']}/remove")) == (
-        401,
-        "auth.step_up_required",
-    )
     act_as(app, tenant, *admin_caps(), who=who)
     assert http.post(f"{DEPARTMENTS}/{dept['id']}/remove").status_code == 204
     assert dept["id"] not in [d["id"] for d in http.get(DEPARTMENTS).json()]
@@ -600,52 +574,36 @@ async def test_roles_are_created_renamed_listed_and_deleted(
     assert problem(http.post(f"{ROLES}/{role['id']}/remove")) == (401, "auth.step_up_required")
     act_as(app, tenant, *admin_caps(), who=who)
     assert problem(http.post(f"{ROLES}/{admin['id']}/remove")) == (409, "permissions.built_in_role")
-    assert http.post(f"{ROLES}/{role['id']}/remove").status_code == 204
-    after = http.get(f"{STAFF}/{held['id']}").json()
+    assert problem(http.post(f"{ROLES}/{role['id']}/remove")) == (
+        422,
+        "permissions.move_to_needed",
+    )
     staff_role = next(r for r in http.get(ROLES).json() if r["key"] == "staff")
+    moved = http.post(f"{ROLES}/{role['id']}/remove", json={"move_to": staff_role["id"]})
+    assert moved.status_code == 204, moved.text
+    after = http.get(f"{STAFF}/{held['id']}").json()
     assert after["role_id"] == staff_role["id"]
     assert problem(http.post(f"{ROLES}/{role['id']}/remove")) == (404, "permissions.role_not_found")
 
 
-async def test_deleting_the_only_role_that_grants_manage_is_refused(
+async def test_only_the_owner_and_the_default_role_are_protected(
     served: Served, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     app, http = served
-    who = await sign_in_admin(app, company_engine, tenant)
-    admin_role = next(r for r in http.get(ROLES).json() if r["key"] == "admin")
-    custom = http.post(f"{ROLES}/add", json={"name": "Managers"}).json()
-    grant = http.post(
-        "/api/permissions/changes",
-        json={
-            "grants": [
-                {
-                    "kind": "role",
-                    "subject_id": custom["id"],
-                    "capability": "permissions.manage",
-                    "effect": "allow",
-                }
-            ],
-            "memberships": [
-                {
-                    "account_id": str(who),
-                    "kind": "role",
-                    "subject_id": admin_role["id"],
-                    "member": False,
-                },
-                {
-                    "account_id": str(who),
-                    "kind": "role",
-                    "subject_id": custom["id"],
-                    "member": True,
-                },
-            ],
-            "reason": "test",
-        },
-    )
-    assert grant.status_code == 201, grant.text
-    refused = http.post(f"{ROLES}/{custom['id']}/remove")
-    assert problem(refused) == (409, "permissions.last_manager")
-    assert next(r for r in http.get(ROLES).json() if r["id"] == custom["id"])["members"] == 1
+    await sign_in_admin(app, company_engine, tenant)
+    roles = {role["key"]: role for role in http.get(ROLES).json() if role["key"]}
+    assert [(key, role["protected"]) for key, role in roles.items()] == [
+        ("admin", True),
+        ("lead", False),
+        ("staff", True),
+    ]
+    for key in ("admin", "staff"):
+        assert problem(http.post(f"{ROLES}/{roles[key]['id']}/remove")) == (
+            409,
+            "permissions.built_in_role",
+        )
+    assert http.post(f"{ROLES}/{roles['lead']['id']}/remove").status_code == 204
+    assert "lead" not in [role["key"] for role in http.get(ROLES).json()]
 
 
 async def test_capabilities_and_changes_are_listed(
@@ -699,9 +657,19 @@ async def test_a_manager_places_people_only_in_roles_within_their_own_reach(
     assert http.post(f"{STAFF}/{made['id']}/invite", json={}).status_code == 200
     lead = await person(company_engine, tenant)
     await join_role(company_engine, tenant, lead, BuiltinRole.LEAD)
-    for capability in ("permissions.manage", "people.manage"):
-        await grant(company_engine, tenant, capability, GrantEffect.ALLOW, account_id=lead)
-    act_as(app, tenant, *await held(company_engine, tenant, lead), who=lead)
+    managers = uuid7()
+    async with transaction(company_engine, company(tenant)) as ctx:
+        ctx.db.add(Role(id=managers, tenant_id=tenant, name="Managers"))
+        await ctx.db.flush()
+        for permission in ("roles.manage", "people.manage"):
+            ctx.db.add(
+                RoleGrant(
+                    tenant_id=tenant, role_id=managers, permission=permission, scope="company"
+                )
+            )
+    await second(company_engine, tenant, lead, managers)
+    found = await resolved(company_engine, tenant, lead)
+    act_as(app, tenant, *found.held, who=lead, granted=found.grants)
     refused = http.post(f"{STAFF}/{made['id']}/role", json={"role_id": roles["admin"]})
     assert problem(refused) == (403, "permissions.beyond_own")
     placed = http.post(f"{STAFF}/{made['id']}/role", json={"role_id": roles["lead"]})

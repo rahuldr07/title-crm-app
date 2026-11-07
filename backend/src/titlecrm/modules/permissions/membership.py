@@ -1,28 +1,39 @@
 from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID, uuid7
 
-from sqlalchemy import any_, delete, literal, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from titlecrm.core.catalogue import OWNER_GRANTS, TEMPLATES, PermissionScope
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import NotFound, refused
+from titlecrm.core.errors import Conflict, NotFound, refused
+from titlecrm.core.jobs import app, defer
 from titlecrm.core.security import record
 from titlecrm.modules.permissions import rules
 from titlecrm.modules.permissions.models import (
-    EFFECTIVE,
+    EFFECTIVE_GRANTS,
+    GRANT_SOURCES,
     BuiltinRole,
-    Capability,
     DepartmentMember,
     Grant,
-    GrantEffect,
     PermissionEvent,
     Role,
+    RoleGrant,
     RoleMember,
 )
-from titlecrm.modules.permissions.rules import Held
+from titlecrm.modules.permissions.queries import capabilities_of
+from titlecrm.modules.permissions.rules import Access, Change, Impact
 
 LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+ROLES_MANAGE = "roles.manage"
+NOTICE = "notifications.role_expired"
+ACCESS_CHANGED = (
+    "Your own access changed while this was being saved; reload the page and try again."
+)
+
+type Effective = dict[UUID, dict[str, PermissionScope]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,62 +42,124 @@ class RoleRef:
     name: str
     built_in: bool
     is_default: bool
+    is_owner: bool = False
 
 
-async def effective(ctx: RequestContext) -> frozenset[Held]:
-    rows = await ctx.db.execute(select(EFFECTIVE.c.account_id, EFFECTIVE.c.capability))
-    return frozenset(Held(row.account_id, row.capability) for row in rows)
+@dataclass(frozen=True, slots=True)
+class Outcome:
+    impact: Impact
+    before: Effective
+    after: Effective
 
 
-def held(ctx: RequestContext) -> frozenset[str] | None:
-    return None if ctx.user_id is None else ctx.capabilities
+@dataclass(frozen=True, slots=True)
+class Seat:
+    role_id: UUID
+    primary: bool
+    ends_at: datetime | None
 
 
-async def base(ctx: RequestContext) -> frozenset[str]:
-    staff = BuiltinRole.STAFF.value
-    found = await ctx.db.scalars(
-        select(Capability.key).where(literal(staff) == any_(Capability.default_roles))
-    )
-    return frozenset(found)
-
-
-async def guarded(ctx: RequestContext, apply: Callable[[], Awaitable[None]]) -> None:
+async def lock(ctx: RequestContext) -> None:
     await ctx.db.execute(LOCK, {"key": f"permissions:{ctx.tenant_id}"})
-    before = await effective(ctx)
+    if ctx.access_version is None or ctx.user_id is None:
+        return
+    if (await capabilities_of(ctx)).version != ctx.access_version:
+        raise Conflict("permissions.access_changed", ACCESS_CHANGED)
+
+
+async def effective(ctx: RequestContext) -> Effective:
+    rows = await ctx.db.execute(
+        select(
+            EFFECTIVE_GRANTS.c.account_id, EFFECTIVE_GRANTS.c.permission, EFFECTIVE_GRANTS.c.scope
+        )
+    )
+    found: Effective = {}
+    for account, permission, scope in rows.tuples():
+        found.setdefault(account, {})[permission] = PermissionScope(scope)
+    return found
+
+
+async def owners(ctx: RequestContext) -> int:
+    counted = await ctx.db.scalar(
+        select(func.count(GRANT_SOURCES.c.account_id.distinct())).where(GRANT_SOURCES.c.is_owner)
+    )
+    return int(counted or 0)
+
+
+def held(ctx: RequestContext) -> Access | None:
+    return None if ctx.user_id is None else ctx.grants
+
+
+async def exempt(ctx: RequestContext) -> Access:
+    template = await ctx.db.scalar(select(Role.template_key).where(Role.key == BuiltinRole.STAFF))
+    return TEMPLATES[template].grants if template in TEMPLATES else {}
+
+
+async def role_access(ctx: RequestContext, role: UUID) -> dict[str, PermissionScope]:
+    found = await ctx.db.get(Role, role)
+    if found is None:
+        raise NotFound("permissions.role_not_found", "There is no such role.")
+    if found.is_owner:
+        return dict(OWNER_GRANTS)
+    rows = await ctx.db.execute(
+        select(RoleGrant.permission, RoleGrant.scope).where(RoleGrant.role_id == role)
+    )
+    return dict(rows.tuples().all())
+
+
+async def guarded(
+    ctx: RequestContext,
+    apply: Callable[[], Awaitable[None]],
+    *,
+    keep: bool = True,
+    losses: bool = True,
+) -> Outcome:
+    await lock(ctx)
+    before, owned = await effective(ctx), await owners(ctx)
     nested = await ctx.db.begin_nested()
     try:
         await apply()
-        after = await effective(ctx)
+        after, owning = await effective(ctx), await owners(ctx)
     except BaseException:
         await nested.rollback()
         raise
-    reach = rules.check_reach(held(ctx), rules.impact(before, after).gained, await base(ctx))
-    if reach is not None:
-        await nested.rollback()
-        raise refused(reach)
-    refusal = rules.check_managers(after)
-    if refusal is not None and rules.check_managers(before) is None:
-        await nested.rollback()
+    found = rules.impact(before, after)
+    changes = found.changes if losses else found.gained
+    refusal = rules.check_reach(held(ctx), changes, await exempt(ctx)) or rules.check_owners(
+        owned, owning
+    )
+    await (nested.commit() if keep and refusal is None else nested.rollback())
+    if refusal is not None:
         raise refused(refusal)
-    await nested.commit()
+    return Outcome(found, before, after)
 
 
 async def describe_role(ctx: RequestContext, role: UUID) -> RoleRef:
     found = await ctx.db.get(Role, role)
     if found is None:
         raise NotFound("permissions.role_not_found", "There is no such role.")
-    return RoleRef(found.id, found.name, found.key is not None, found.key is BuiltinRole.STAFF)
+    return RoleRef(
+        found.id,
+        found.name,
+        found.key is not None,
+        found.key is BuiltinRole.STAFF,
+        found.is_owner,
+    )
 
 
 async def default_role(ctx: RequestContext) -> UUID:
     return (await ctx.db.scalars(select(Role.id).where(Role.key == BuiltinRole.STAFF))).one()
 
 
+async def owner_role(ctx: RequestContext) -> UUID | None:
+    return await ctx.db.scalar(select(Role.id).where(Role.is_owner))
+
+
 async def roles_of(ctx: RequestContext, accounts: list[UUID]) -> dict[UUID, UUID]:
     rows = await ctx.db.execute(
         select(RoleMember.account_id, RoleMember.role_id)
         .where(RoleMember.account_id.in_(accounts))
-        .order_by(RoleMember.created_at, RoleMember.id)
+        .order_by(RoleMember.is_primary.desc(), RoleMember.created_at, RoleMember.id)
     )
     found: dict[UUID, UUID] = {}
     for account, role in rows:
@@ -94,39 +167,76 @@ async def roles_of(ctx: RequestContext, accounts: list[UUID]) -> dict[UUID, UUID
     return found
 
 
-async def check_roles(
-    ctx: RequestContext, account: UUID, roles: Collection[UUID], *, departments: bool = False
-) -> None:
-    subject = Grant.department_id if departments else Grant.role_id
-    given = await ctx.db.scalars(
-        select(Grant.capability).where(subject.in_(roles), Grant.effect == GrantEffect.ALLOW)
+async def seats_of(ctx: RequestContext, account: UUID) -> list[Seat]:
+    rows = await ctx.db.execute(
+        select(RoleMember.role_id, RoleMember.is_primary, RoleMember.ends_at)
+        .where(RoleMember.account_id == account)
+        .order_by(RoleMember.is_primary.desc(), RoleMember.created_at)
     )
-    gained = tuple(Held(account, capability) for capability in set(given))
-    refusal = rules.check_reach(held(ctx), gained, await base(ctx))
+    return [Seat(role, primary, ends_at) for role, primary, ends_at in rows.tuples()]
+
+
+async def check_roles(
+    ctx: RequestContext, account: UUID, roles: Collection[UUID], keeping: Collection[UUID] = ()
+) -> None:
+    gained = [
+        Change(account, permission, None, scope)
+        for role in roles
+        if role not in keeping
+        for permission, scope in (await role_access(ctx, role)).items()
+    ]
+    refusal = rules.check_reach(held(ctx), gained, await exempt(ctx))
     if refusal is not None:
         raise refused(refusal)
 
 
-async def set_role(ctx: RequestContext, account: UUID, role: UUID) -> None:
-    await describe_role(ctx, role)
-    await check_roles(ctx, account, [role])
+async def check_restored(ctx: RequestContext, account: UUID) -> None:
+    live = [
+        seat.role_id
+        for seat in await seats_of(ctx, account)
+        if seat.ends_at is None or seat.ends_at > ctx.now
+    ]
+    await check_roles(ctx, account, live)
+
+
+async def place(
+    ctx: RequestContext,
+    account: UUID,
+    seats: list[Seat],
+    *,
+    keep: bool = True,
+) -> Outcome:
+    current = [seat.role_id for seat in await seats_of(ctx, account)]
+    await check_roles(ctx, account, [seat.role_id for seat in seats], current)
 
     async def apply() -> None:
-        await ctx.db.execute(
-            delete(RoleMember).where(RoleMember.account_id == account, RoleMember.role_id != role)
-        )
-        await ctx.db.execute(
-            pg_insert(RoleMember)
-            .values(id=uuid7(), tenant_id=ctx.tenant_id, role_id=role, account_id=account)
-            .on_conflict_do_nothing()
-        )
+        await ctx.db.execute(delete(RoleMember).where(RoleMember.account_id == account))
+        await ctx.db.flush()
+        for seat in seats:
+            await ctx.db.execute(
+                pg_insert(RoleMember).values(
+                    id=uuid7(),
+                    tenant_id=ctx.tenant_id,
+                    role_id=seat.role_id,
+                    account_id=account,
+                    is_primary=seat.primary,
+                    ends_at=seat.ends_at,
+                    given_by=ctx.user_id,
+                )
+            )
 
-    await guarded(ctx, apply)
+    return await guarded(ctx, apply, keep=keep)
+
+
+async def set_role(ctx: RequestContext, account: UUID, role: UUID) -> None:
+    await describe_role(ctx, role)
+    seats = [Seat(role, True, None)] + [
+        seat for seat in await seats_of(ctx, account) if not seat.primary and seat.role_id != role
+    ]
+    await place(ctx, account, seats)
 
 
 async def set_departments(ctx: RequestContext, account: UUID, departments: list[UUID]) -> None:
-    await check_roles(ctx, account, departments, departments=True)
-
     async def apply() -> None:
         await ctx.db.execute(
             delete(DepartmentMember).where(
@@ -160,7 +270,7 @@ async def clear_department(ctx: RequestContext, department: UUID) -> None:
 
 
 async def run_guarded(ctx: RequestContext, apply: Callable[[], Awaitable[None]]) -> None:
-    await guarded(ctx, apply)
+    await guarded(ctx, apply, losses=False)
 
 
 async def departments_of(ctx: RequestContext, account: UUID) -> frozenset[UUID]:
@@ -180,13 +290,18 @@ async def grant_carrying(ctx: RequestContext, departments: Collection[UUID]) -> 
 
 
 async def is_privileged(ctx: RequestContext, account: UUID, departments: Collection[UUID]) -> bool:
-    role = (await roles_of(ctx, [account])).get(account)
-    if role is not None and not (await describe_role(ctx, role)).is_default:
-        return True
+    for seat in await seats_of(ctx, account):
+        if not (await describe_role(ctx, seat.role_id)).is_default:
+            return True
     if await grant_carrying(ctx, departments):
         return True
     own = await ctx.db.scalar(select(Grant.id).where(Grant.account_id == account).limit(1))
-    return own is not None or Held(account, rules.MANAGE) in await effective(ctx)
+    managing = await ctx.db.scalar(
+        select(EFFECTIVE_GRANTS.c.account_id).where(
+            EFFECTIVE_GRANTS.c.account_id == account, EFFECTIVE_GRANTS.c.permission == ROLES_MANAGE
+        )
+    )
+    return own is not None or managing is not None
 
 
 async def log_department_move(
@@ -212,3 +327,49 @@ async def log_department_move(
         )
     )
     await record(ctx, "permissions.department_moved", ctx.user_id, {"event": str(event), **moved})
+
+
+async def expire_due(ctx: RequestContext) -> int:
+    await lock(ctx)
+    ended = (
+        await ctx.db.execute(
+            delete(RoleMember)
+            .where(RoleMember.ends_at.is_not(None), RoleMember.ends_at <= func.now())
+            .returning(
+                RoleMember.account_id, RoleMember.role_id, RoleMember.ends_at, RoleMember.given_by
+            )
+        )
+    ).all()
+    for account, role, ends_at, given_by in ended:
+        expired = {
+            "account_id": str(account),
+            "role_id": str(role),
+            "ends_at": ends_at.isoformat(),
+            "given_by": str(given_by) if given_by else None,
+        }
+        event = uuid7()
+        await ctx.db.execute(
+            pg_insert(PermissionEvent).values(
+                id=event,
+                tenant_id=ctx.tenant_id,
+                actor_id=None,
+                reason="The second role reached its end date",
+                detail={
+                    "change": {"role_expired": expired},
+                    "roles": [str(role)],
+                    "gained": [],
+                    "lost": [],
+                },
+            )
+        )
+        await record(ctx, "permissions.role_expired", account, {"event": str(event), **expired})
+        if NOTICE in app.tasks:
+            await defer(
+                ctx,
+                NOTICE,
+                account_id=account,
+                role_id=role,
+                ends_at=ends_at,
+                **({"given_by": given_by} if given_by else {}),
+            )
+    return len(ended)

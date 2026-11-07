@@ -24,6 +24,16 @@ def own_box(counter: UUID, custodian: UUID) -> Refusal | None:
     return None
 
 
+def own_work(approver: UUID, workers: Collection[UUID]) -> Refusal | None:
+    if approver in workers:
+        return Refusal(
+            RefusalKind.FORBIDDEN,
+            "permissions.own_work",
+            "You prepared or changed this, so someone else has to approve it.",
+        )
+    return None
+
+
 def hard_block(blocks: Sequence[str]) -> Refusal | None:
     if blocks:
         return Refusal(

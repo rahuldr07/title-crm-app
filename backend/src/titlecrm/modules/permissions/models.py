@@ -1,10 +1,12 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -15,10 +17,13 @@ from sqlalchemy import (
     false,
     func,
     table,
+    text,
+    true,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
+from titlecrm.core.catalogue import PermissionScope
 from titlecrm.core.orm import Base, Choice, CompanyRecord, company_table_args, one_of, table_args
 
 
@@ -61,17 +66,55 @@ class Capability(Base):
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
 
+class PermissionEntry(Base):
+    __tablename__ = "permission_catalogue"
+    __table_args__ = table_args(access="read", audited=False)
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    area: Mapped[str]
+    level: Mapped[str]
+    sensitive: Mapped[bool]
+    needs_passkey: Mapped[bool]
+    added_in: Mapped[date]
+
+
+class PermissionScopeEntry(Base):
+    __tablename__ = "permission_scopes"
+    __table_args__ = table_args(one_of("scope", PermissionScope), access="read", audited=False)
+
+    permission: Mapped[str] = mapped_column(
+        ForeignKey("permission_catalogue.key"), primary_key=True
+    )
+    scope: Mapped[PermissionScope] = mapped_column(Choice(PermissionScope), primary_key=True)
+
+
+class RoleTemplate(Base):
+    __tablename__ = "role_templates"
+    __table_args__ = table_args(access="read", audited=False)
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    version: Mapped[int]
+    name: Mapped[str]
+    description: Mapped[str]
+    grants: Mapped[dict[str, Any]]
+
+
 class Role(CompanyRecord):
     __tablename__ = "roles"
     __table_args__ = company_table_args(
         one_of("key", BuiltinRole),
         UniqueConstraint("tenant_id", "key"),
         UniqueConstraint("tenant_id", "name"),
+        Index("uq_roles_owner", "tenant_id", unique=True, postgresql_where=text("is_owner")),
     )
 
     key: Mapped[BuiltinRole | None] = mapped_column(Choice(BuiltinRole))
     name: Mapped[str]
     description: Mapped[str | None]
+    is_owner: Mapped[bool] = mapped_column(server_default=false())
+    template_key: Mapped[str | None]
+    template_version: Mapped[int | None]
+    reviewed_at: Mapped[datetime | None]
 
 
 class RoleMember(CompanyRecord):
@@ -79,12 +122,47 @@ class RoleMember(CompanyRecord):
     __table_args__ = company_table_args(
         to_role(),
         to_account(),
+        to_account("given_by"),
         UniqueConstraint("tenant_id", "role_id", "account_id"),
         Index("ix_role_members_account_id", "account_id"),
+        Index(
+            "uq_role_members_primary",
+            "tenant_id",
+            "account_id",
+            unique=True,
+            postgresql_where=text("is_primary"),
+        ),
+        Index(
+            "uq_role_members_second",
+            "tenant_id",
+            "account_id",
+            unique=True,
+            postgresql_where=text("NOT is_primary"),
+        ),
+        Index("ix_role_members_ends_at", "ends_at", postgresql_where=text("ends_at IS NOT NULL")),
+        CheckConstraint("NOT (is_primary AND ends_at IS NOT NULL)", name="primary_undated"),
     )
 
     role_id: Mapped[UUID]
     account_id: Mapped[UUID]
+    is_primary: Mapped[bool] = mapped_column(server_default=true())
+    ends_at: Mapped[datetime | None]
+    given_by: Mapped[UUID | None]
+
+
+class RoleGrant(CompanyRecord):
+    __tablename__ = "role_grants"
+    __table_args__ = company_table_args(
+        to_role(),
+        ForeignKeyConstraint(
+            ["permission", "scope"], ["permission_scopes.permission", "permission_scopes.scope"]
+        ),
+        UniqueConstraint("tenant_id", "role_id", "permission"),
+    )
+
+    role_id: Mapped[UUID]
+    permission: Mapped[str]
+    scope: Mapped[PermissionScope] = mapped_column(Choice(PermissionScope))
 
 
 class DepartmentMember(CompanyRecord):
@@ -148,4 +226,20 @@ SOURCES = table(
 )
 EFFECTIVE = table(
     "effective_capabilities", column("account_id", Uuid()), column("capability", Text())
+)
+GRANT_SOURCES = table(
+    "grant_sources",
+    column("account_id", Uuid()),
+    column("role_id", Uuid()),
+    column("is_primary", Boolean()),
+    column("ends_at", DateTime(timezone=True)),
+    column("is_owner", Boolean()),
+    column("permission", Text()),
+    column("scope", Text()),
+)
+EFFECTIVE_GRANTS = table(
+    "effective_grants",
+    column("account_id", Uuid()),
+    column("permission", Text()),
+    column("scope", Text()),
 )

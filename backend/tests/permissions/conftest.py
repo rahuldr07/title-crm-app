@@ -5,7 +5,8 @@ from uuid import UUID, uuid7
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from titlecrm.core.context import RequestContext, Scope, UserActor
+from titlecrm.core.catalogue import OWNER_GRANTS, TEMPLATES, capabilities_from
+from titlecrm.core.context import RequestContext, Resolved, Scope, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.modules.auth.models import Account, AccountStatus
 from titlecrm.modules.permissions import capabilities_of
@@ -114,6 +115,11 @@ ADMIN = LEAD | {
 }
 
 
+OWNER = capabilities_from(OWNER_GRANTS)
+TEAM_LEAD = capabilities_from(TEMPLATES["lead"].grants)
+PROCESSOR = capabilities_from(TEMPLATES["processor"].grants)
+
+
 def company(
     tenant: UUID, who: UUID | None = None, *, passkey_session: bool = False
 ) -> RequestContext:
@@ -154,6 +160,21 @@ async def join_role(engine: AsyncEngine, tenant: UUID, account: UUID, key: Built
     return role
 
 
+async def second(
+    engine: AsyncEngine, tenant: UUID, account: UUID, role: UUID, ends_at: datetime | None = None
+) -> None:
+    async with transaction(engine, company(tenant)) as ctx:
+        ctx.db.add(
+            RoleMember(
+                tenant_id=tenant,
+                role_id=role,
+                account_id=account,
+                is_primary=False,
+                ends_at=ends_at,
+            )
+        )
+
+
 async def new_department(engine: AsyncEngine, tenant: UUID) -> UUID:
     made = uuid7()
     async with transaction(engine, company(tenant)) as ctx:
@@ -175,20 +196,28 @@ async def grant(
         ctx.db.add(Grant(tenant_id=tenant, capability=capability, effect=effect, **subject))
 
 
-async def held(engine: AsyncEngine, tenant: UUID, account: UUID) -> frozenset[str]:
+async def resolved(
+    engine: AsyncEngine, tenant: UUID, account: UUID, *, passkey_session: bool = True
+) -> Resolved:
     async with transaction(
-        engine, company(tenant, account, passkey_session=True), read_only=True
+        engine, company(tenant, account, passkey_session=passkey_session), read_only=True
     ) as ctx:
-        return (await capabilities_of(ctx)).held
+        return await capabilities_of(ctx)
+
+
+async def held(engine: AsyncEngine, tenant: UUID, account: UUID) -> frozenset[str]:
+    return (await resolved(engine, tenant, account)).held
 
 
 async def signed_in_as(
     engine: AsyncEngine, tenant: UUID, account: UUID, step_up: timedelta | None = timedelta(0)
 ) -> RequestContext:
     now = datetime.now(UTC)
+    found = await resolved(engine, tenant, account)
     return replace(
         company(tenant, account),
-        capabilities=await held(engine, tenant, account),
+        capabilities=found.held,
+        granted=found.grants,
         now=now,
         stepped_up_at=None if step_up is None else now - step_up,
     )

@@ -3,7 +3,14 @@ from enum import StrEnum
 from typing import Annotated, Any, Self
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, Field, StrictBool, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    Field,
+    StrictBool,
+    StringConstraints,
+    model_validator,
+)
 
 from titlecrm.core.catalogue import Level, PermissionScope
 from titlecrm.core.schemas import Instant, Text
@@ -46,15 +53,29 @@ class HeldOut(BaseModel):
     capability: str
 
 
+class AccessChangeOut(BaseModel):
+    account_id: UUID
+    permission: str
+    scope: PermissionScope | None
+    was: PermissionScope | None
+    sensitive: bool
+
+
 class PermissionImpactPreview(BaseModel):
     gained: list[HeldOut]
     lost: list[HeldOut]
+    gains: list[AccessChangeOut] = []
+    losses: list[AccessChangeOut] = []
+    narrowings: list[AccessChangeOut] = []
 
 
 class PermissionChangeOut(BaseModel):
     event_id: UUID
     gained: list[HeldOut]
     lost: list[HeldOut]
+    gains: list[AccessChangeOut] = []
+    losses: list[AccessChangeOut] = []
+    narrowings: list[AccessChangeOut] = []
 
 
 class GrantSourceOut(BaseModel):
@@ -70,25 +91,98 @@ class HolderOut(BaseModel):
     sources: list[GrantSourceOut]
 
 
+class RoleSourceOut(BaseModel):
+    role_id: UUID
+    name: str
+    scope: PermissionScope
+    primary: bool
+    ends_at: Instant | None
+
+
+class EffectiveGrantOut(BaseModel):
+    permission: str
+    scope: PermissionScope
+    sources: list[RoleSourceOut]
+
+
+class MembershipOut(BaseModel):
+    role_id: UUID
+    name: str
+    primary: bool
+    ends_at: Instant | None
+
+
 class AccountPermissionsOut(BaseModel):
     account_id: UUID
     roles: list[UUID]
     departments: list[UUID]
     capabilities: list[str]
     sources: list[GrantSourceOut]
+    memberships: list[MembershipOut] = []
+    grants: list[EffectiveGrantOut] = []
 
 
-RoleName = Annotated[Text, Field(min_length=1, max_length=80)]
+RoleName = Annotated[
+    Text, StringConstraints(strip_whitespace=True), Field(min_length=1, max_length=80)
+]
+Reason = Annotated[Text, Field(min_length=1, max_length=500)]
+GrantMap = Annotated[
+    dict[Annotated[Text, Field(max_length=100)], PermissionScope], Field(max_length=200)
+]
 
 
 class RoleCreate(BaseModel):
     name: RoleName
     description: Annotated[Text, Field(max_length=300)] | None = None
+    from_template: Annotated[Text, Field(max_length=40)] | None = None
+    copy_of: UUID | None = None
+    grants: GrantMap | None = None
+    reason: Reason | None = None
 
 
 class RoleUpdate(BaseModel):
     name: RoleName | None = None
     description: Annotated[Text, Field(max_length=300)] | None = None
+    grants: GrantMap | None = None
+    reason: Reason | None = None
+
+
+class RoleRemove(BaseModel):
+    move_to: UUID | None = None
+    reason: Reason | None = None
+
+
+class RolePreviewCreate(BaseModel):
+    role_id: UUID | None = None
+    grants: GrantMap
+
+
+class AccessImpactPreview(BaseModel):
+    holders: int
+    gains: list[AccessChangeOut]
+    losses: list[AccessChangeOut]
+    narrowings: list[AccessChangeOut]
+
+
+class AccessCreate(BaseModel):
+    role_id: UUID
+    second_role_id: UUID | None = None
+    second_ends_at: AwareDatetime | None = None
+    reason: Reason
+
+
+class AccessOut(BaseModel):
+    event_id: UUID
+    memberships: list[MembershipOut]
+    gains: list[AccessChangeOut]
+    losses: list[AccessChangeOut]
+    narrowings: list[AccessChangeOut]
+
+
+class RoleHolderOut(BaseModel):
+    account_id: UUID
+    primary: bool
+    ends_at: Instant | None
 
 
 class RoleOut(BaseModel):
@@ -99,6 +193,22 @@ class RoleOut(BaseModel):
     built_in: bool
     members: int
     capabilities: list[str]
+    is_owner: bool = False
+    protected: bool = False
+    grants: dict[str, PermissionScope] = {}
+    template_key: str | None = None
+    template_version: int | None = None
+    reviewed_at: Instant | None = None
+    holders: list[RoleHolderOut] = []
+    new_permissions: list[str] = []
+
+
+class TemplateOut(BaseModel):
+    key: str
+    version: int
+    name: str
+    description: str
+    grants: dict[str, PermissionScope]
 
 
 class CapabilityOut(BaseModel):
@@ -111,6 +221,7 @@ class CapabilityOut(BaseModel):
 class ChangeFilter(BaseModel):
     before_at: AwareDatetime | None = None
     before_id: UUID | None = None
+    role_id: UUID | None = None
     limit: Annotated[int, Field(ge=1, le=200)] = 50
 
     @model_validator(mode="after")
