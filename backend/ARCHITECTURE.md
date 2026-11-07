@@ -1593,13 +1593,15 @@ Permissions:
   refuses a change that leaves no active account in the Owner role; it replaces the last-manager
   check, and only an Owner can make an Owner, since only the Owner holds everything. The lock is
   taken by `membership.lock()`, which then resolves the caller's own access again and answers 409
-  `permissions.access_changed` when its digest no longer matches the one the request started with:
-  someone demoted while their change waited for the lock cannot act on the access they had (two
-  Owners demoting each other at once leave one). Creating, renaming and removing a role take the
+  `permissions.access_changed` when its digest, worked out with the role names the request started
+  with, no longer matches the one the request started with: someone demoted while their change
+  waited for the lock cannot act on the access they had (two Owners demoting each other at once
+  leave one), while a rename alone, which changes no one's reach, does not interrupt its holders.
+  `membership.place()` takes the lock before its own reach check, so a stale caller is told their
+  access changed rather than that the change is beyond them. Creating, renaming and removing a role take the
   lock before reading the role, so two renames to one name answer 409
   `permissions.role_name_taken`, not a unique-key crash. A change that renames a role and edits
-  its grants saves the name after the grants: the name is in the access version, so renaming the
-  editor's own role first would make the guarded step's lock answer `access_changed`.
+  its grants saves the name after the grants.
 - Role editor: `GET /api/permissions/templates`; `POST /roles/add` from a template, as a copy or
   with explicit `grants`, and `/roles/{id}/change` with `grants`, each needing a step-up and a
   reason when it grants anything and refusing a permission or scope the catalogue does not offer

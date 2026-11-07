@@ -1,5 +1,6 @@
 import hashlib
 import json
+from collections.abc import Mapping
 from datetime import datetime
 from uuid import UUID
 
@@ -104,7 +105,7 @@ def _digest(grants: dict[str, PermissionScope], roles: list[HeldRole], impersona
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
 
 
-async def capabilities_of(ctx: RequestContext) -> Resolved:
+async def capabilities_of(ctx: RequestContext, names: Mapping[UUID, str] | None = None) -> Resolved:
     rows = (
         await ctx.db.execute(
             select(
@@ -122,7 +123,8 @@ async def capabilities_of(ctx: RequestContext) -> Resolved:
     roles: dict[UUID, HeldRole] = {}
     found: dict[str, list[PermissionScope]] = {}
     for row in rows:
-        roles.setdefault(row.role_id, HeldRole(row.role_id, row.name, row.is_primary, row.ends_at))
+        name = names.get(row.role_id, row.name) if names else row.name
+        roles.setdefault(row.role_id, HeldRole(row.role_id, name, row.is_primary, row.ends_at))
         if row.permission is not None:
             found.setdefault(row.permission, []).append(PermissionScope(row.scope))
     grants = {key: scope for key, scopes in sorted(found.items()) if (scope := widest(scopes))}

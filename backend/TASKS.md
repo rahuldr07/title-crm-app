@@ -411,7 +411,10 @@ of the task can start without it.
   zone). When a second role ends, `notifications.role_expired` tells the person and whoever gave it
   (a `security_alert` notice, since a new kind would break the contract). Changing a job role
   rewrites only the memberships that change, so a second role keeps its end date and giver; a
-  renamed role changes the access version; another company's account, or an unknown one, answers
+  renamed role changes the access version, but the permissions lock compares the caller's access
+  with the role names the request started with, so a rename alone does not refuse its holders'
+  changes, and `place()` locks before its reach check, so a demoted caller gets 409
+  `permissions.access_changed` rather than 403; another company's account, or an unknown one, answers
   404 on `GET /api/permissions/accounts/{id}`. Flows: `tests/flows/test_access_*.py`, with the edge
   cases in `test_access_adversarial.py`.
   Deferred: the sensitive-data row policies of phase 3; renaming the old keys at each `require`

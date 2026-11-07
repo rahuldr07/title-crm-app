@@ -63,7 +63,8 @@ async def lock(ctx: RequestContext) -> None:
     await ctx.db.execute(LOCK, {"key": f"permissions:{ctx.tenant_id}"})
     if ctx.access_version is None or ctx.user_id is None:
         return
-    if (await capabilities_of(ctx)).version != ctx.access_version:
+    names = {role.id: role.name for role in ctx.roles}
+    if (await capabilities_of(ctx, names)).version != ctx.access_version:
         raise Conflict("permissions.access_changed", ACCESS_CHANGED)
 
 
@@ -206,6 +207,7 @@ async def place(
     *,
     keep: bool = True,
 ) -> Outcome:
+    await lock(ctx)
     current = await seats_of(ctx, account)
     await check_roles(
         ctx, account, [seat.role_id for seat in seats], [seat.role_id for seat in current]
