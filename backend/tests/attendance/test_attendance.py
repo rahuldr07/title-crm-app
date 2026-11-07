@@ -30,7 +30,7 @@ from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity, identity
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, Problem
 from titlecrm.main import create_app
-from titlecrm.modules.attendance import available_on, queries, service
+from titlecrm.modules.attendance import available_on, pay_facts, queries, service
 from titlecrm.modules.attendance.models import Punch, RosterEntry
 from titlecrm.modules.attendance.schemas import (
     CorrectionCreate,
@@ -393,6 +393,41 @@ async def test_the_monthly_overtime_cap_is_enforced(
         assert capped.value.code == "attendance.overtime_cap"
 
 
+async def test_a_claim_is_approved_at_once_when_the_company_turns_approval_off(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    day = await shift(company_engine, tenant, world["admin"], ("india", "09:30", 540))
+    await roster(company_engine, tenant, world["admin"], world["asha"], day)
+    await worked_day(company_engine, tenant, world["asha"], MONDAY, ((9, 30), (20, 0), False))
+    now = moment(date(2026, 10, 7), 10)
+    async with transaction(company_engine, acting(tenant, world["admin"], now)) as ctx:
+        await service.change_settings(
+            ctx,
+            SettingsUpdate(
+                late_grace_minutes=10,
+                overtime_min_minutes=15,
+                overtime_monthly_cap_minutes=1200,
+                overtime_needs_approval=False,
+                overtime_rate_bps=20000,
+            ),
+        )
+    async with transaction(company_engine, acting(tenant, world["asha"], now)) as ctx:
+        claim = await service.claim_overtime(
+            ctx, OvertimeCreate(work_on=MONDAY, minutes=60, reason="Rush")
+        )
+    assert (claim.decision, claim.decision_note, claim.can_decide) == (
+        "approved",
+        "Approval is not required.",
+        False,
+    )
+    async with transaction(company_engine, acting(tenant, world["lead"], now)) as ctx:
+        assert await queries.overtime(ctx, PendingFilter(pending=True)) == []
+        with pytest.raises(Conflict):
+            await service.decide_overtime(ctx, claim.id, DecisionCreate(decision="refused"))
+        facts = await pay_facts(ctx, [world["asha"].member], date(2026, 10, 1), date(2026, 10, 31))
+    assert facts[world["asha"].member].claims == ((MONDAY, 60),)
+
+
 async def test_a_swap_needs_the_cover_to_agree_then_the_lead_moves_the_shifts(
     company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
 ) -> None:
@@ -613,6 +648,34 @@ async def test_the_api_punches_and_reads_today(
     rostered = http.get("/api/attendance/roster?first=2026-10-05&last=2026-10-11")
     assert rostered.status_code == 200
     assert len(rostered.json()) == 6
+
+
+async def test_the_api_sets_a_weekly_pattern_from_json_day_numbers(
+    served: tuple[FastAPI, TestClient], tenant: UUID, world: dict[str, Someone]
+) -> None:
+    app, http = served
+    admin = world["admin"]
+    app.dependency_overrides[identity] = lambda: Identity(
+        tenant, UserActor(admin.account), admin.capabilities
+    )
+    made = http.post(
+        "/api/attendance/shifts/add",
+        json={"code": "india", "name": "India", "starts_at": "09:30", "duration_minutes": 540},
+    ).json()
+    week = {str(day): made["id"] for day in range(1, 6)}
+    pattern = {"staff_member_id": str(world["asha"].member), "days": week}
+    assert http.post("/api/attendance/roster/pattern", json=pattern).status_code == 204
+    shown = http.get(
+        "/api/attendance/roster",
+        params={
+            "first": "2026-10-05",
+            "last": "2026-10-11",
+            "staff_member_id": pattern["staff_member_id"],
+        },
+    )
+    assert shown.status_code == 200, shown.text
+    bad = {**pattern, "days": {"8": made["id"]}}
+    assert http.post("/api/attendance/roster/pattern", json=bad).status_code == 422
 
 
 async def test_a_correction_cannot_claim_a_time_in_the_future(

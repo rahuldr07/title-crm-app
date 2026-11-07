@@ -58,3 +58,31 @@ def test_rejecting_and_bringing_back() -> None:
     assert code_of(rules.check_reject(Stage.JOINED)) == "recruitment.cannot_reject"
     assert rules.check_reopen(Stage.REJECTED) is None
     assert code_of(rules.check_reopen(Stage.OFFER)) == "recruitment.not_rejected"
+
+
+def test_moving_back_goes_one_stage_and_never_before_applied() -> None:
+    assert rules.move_back(Stage.INTERVIEW) is Stage.SCREENED
+    assert rules.move_back(Stage.VERIFICATION) is Stage.OFFER
+    first = rules.move_back(Stage.APPLIED)
+    assert isinstance(first, rules.Refusal)
+    assert first.code == "recruitment.no_previous"
+    for stage in (Stage.JOINED, Stage.REJECTED, Stage.WITHDRAWN):
+        found = rules.move_back(stage)
+        assert isinstance(found, rules.Refusal)
+        assert found.code == "recruitment.cannot_move_back"
+
+
+def test_withdrawing_needs_a_candidate_still_in_the_pipeline() -> None:
+    assert rules.check_withdraw(Stage.OFFER) is None
+    for stage in (Stage.JOINED, Stage.REJECTED, Stage.WITHDRAWN):
+        assert code_of(rules.check_withdraw(stage)) == "recruitment.cannot_withdraw"
+    assert code_of(rules.check_reject(Stage.WITHDRAWN)) == "recruitment.cannot_reject"
+
+
+def test_a_closed_out_candidate_reopens_at_the_stage_they_left() -> None:
+    assert rules.check_reopen(Stage.WITHDRAWN) is None
+    assert rules.reopen_at(Stage.INTERVIEW) is Stage.INTERVIEW
+    assert rules.reopen_at(None) is Stage.APPLIED
+    stuck = rules.advance(Stage.WITHDRAWN, OpeningStatus.OPEN)
+    assert isinstance(stuck, rules.Refusal)
+    assert stuck.code == "recruitment.no_next"

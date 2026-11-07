@@ -84,7 +84,7 @@ class ShiftOut(BaseModel):
 
 class PatternSet(BaseModel):
     staff_member_id: UUID
-    days: dict[Annotated[int, Strict(), Field(ge=1, le=7)], UUID | None]
+    days: dict[Annotated[int, Field(ge=1, le=7)], UUID | None]
 
 
 class EntrySet(BaseModel):

@@ -17,8 +17,10 @@ from titlecrm.modules.leave.schemas import (
     CompOffOut,
     CoverRuleOut,
     CoverRuleSet,
+    DayFilter,
     DecisionCreate,
     EligibleOut,
+    LeaveDayOut,
     PatternOut,
     PolicyOut,
     PolicyUpdate,
@@ -123,6 +125,11 @@ async def cancel_request(request_id: UUID, ctx: Command) -> None:
 @router.get("/calendar")
 async def get_calendar(wanted: Annotated[RangeFilter, fastapi.Query()], ctx: Query) -> CalendarOut:
     return await queries.calendar(ctx, wanted)
+
+
+@router.get("/days")
+async def list_days(wanted: Annotated[DayFilter, fastapi.Query()], ctx: Query) -> list[LeaveDayOut]:
+    return await queries.leave_days(ctx, wanted)
 
 
 @router.get("/patterns")

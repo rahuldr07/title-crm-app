@@ -17,6 +17,7 @@ from titlecrm.modules.recruitment.schemas import (
     OpeningFilter,
     OpeningOut,
     RejectCreate,
+    WithdrawCreate,
 )
 
 router = APIRouter(prefix="/api/recruitment", tags=["recruitment"])
@@ -64,6 +65,18 @@ async def advance_candidate(candidate_id: UUID, ctx: Command) -> CandidateOut:
 @router.post("/candidates/{candidate_id:uuid}/reject")
 async def reject_candidate(candidate_id: UUID, body: RejectCreate, ctx: Command) -> CandidateOut:
     return await service.reject_candidate(ctx, candidate_id, body)
+
+
+@router.post("/candidates/{candidate_id:uuid}/back")
+async def move_back_candidate(candidate_id: UUID, ctx: Command) -> CandidateOut:
+    return await service.move_back_candidate(ctx, candidate_id)
+
+
+@router.post("/candidates/{candidate_id:uuid}/withdraw")
+async def withdraw_candidate(
+    candidate_id: UUID, body: WithdrawCreate, ctx: Command
+) -> CandidateOut:
+    return await service.withdraw_candidate(ctx, candidate_id, body)
 
 
 @router.post("/candidates/{candidate_id:uuid}/reopen")

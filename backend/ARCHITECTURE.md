@@ -290,13 +290,14 @@ above do not already give. Kraken, Polar and PostHog, at far larger scale, do no
 | Flow | Mechanism |
 | --- | --- |
 | Leave approved, cancelled or changed | `leave` queues `orders.replace_unavailable_staff(staff_id, from, to)`; the job re-checks availability, so it is safe to run twice or after a cancellation |
-| Staff deactivated or removed | `staff` queues `orders.replace_unavailable_staff`, plus the clean-up jobs BE-13 specifies for future leave, open loans and assignment levels |
+| Staff deactivated or removed | `staff` queues `orders.replace_unavailable_staff`, plus the clean-up jobs BE-13 specifies for future leave, open loans and assignment levels; the leave one is `leave.cancel_after_leaving(staff_id)`, which reads the person's last day when it runs (nothing once they are reactivated, and the latest day if the leaving was recorded again before it ran), cancels waiting and approved requests that start after it, re-sequences unpaid days, queues re-placement and declines waiting comp-off claims, and is safe to run twice |
 | Level, coverage or assignment rule changed | `assignment` queues `orders.replace_unavailable_staff` for the stages the change affects |
 | Order delivered | nothing is written; `invoices` finds delivered, uninvoiced orders by query |
 | Invoice issued | `invoices` locks, takes the next number, writes the frozen invoice and its lines (unique per order) |
 | Lead won | `leads` calls `clients.create_client` in the same transaction; the client stores the lead id under a unique constraint |
 | Recruit joined | `recruitment` calls `staff.create_staff` in the same transaction; the staff record stores the candidate id under a unique constraint |
-| Leave over balance | `payroll` reads unpaid leave from `leave` when it computes a run |
+| Leave over balance | `payroll` reads unpaid leave from `leave` when it computes a run; the attendance month reads the same per-day allocation through `GET /api/leave/days`, because `attendance` cannot import `leave` |
+| Reimbursement claim approved | nothing is written to a run: `payroll` reads the month's approved claims as reimbursements when it computes the draft, and approval freezes them with the rest of the payslip |
 | Pay run approved | `payroll` writes the snapshots, calls `loans.record_recoveries`, and queues one `payroll.render_payslip` per payslip on the `pdf` queue |
 | Draft order confirmed | `intake` calls `orders.create_order` in the same transaction |
 
@@ -788,6 +789,10 @@ request never waits behind the nightly re-placement for longer than that.
   queue behind the same company lock; whichever runs second sees the other's result.
 - Two people in one department file leave at the same moment in "block" mode. The department lock
   makes one of them see the other's request.
+- A reimbursement claim is decided while its month's run is approved. Deciding locks the claim and
+  then the month's run row, which approval holds, so the claim is either on the frozen payslip or
+  refused with 409 `payroll.claim_month_closed`. Two admins making the same month's run at once get
+  one run and one 409 `payroll.run_exists` from the unique index.
 
 ### The assignment engine
 
@@ -1749,7 +1754,21 @@ Payroll rules the code states (BE-27):
 - Nobody approves an adjustment or a settlement that pays them (`core.floors.own_request`, checked
   against the account and the staff id). A run's ordinary salary lines are not an adjustment: an admin
   who is also on the payroll may approve the month, because otherwise a one-admin company cannot run
-  payroll.
+  payroll. An approved reimbursement claim of the month counts as an extra that pays its claimant.
+- Nobody approves a run they prepared or changed (`core.floors.own_work`, decision 33): the
+  creator of the run and everyone who added an adjustment to it are its workers.
+- A reimbursement claim goes to the first pay month still open: the earliest month with a draft
+  run up to the staff-zone month, otherwise the staff-zone month moved past every approved or
+  published one. It is decided once, by someone other than the claimant, while that month's run is
+  still a draft or not yet made; once the run is approved the claim is settled and is filed again
+  for the next month. A leaver is out of the runs from their settlement month on, so the settlement
+  pays their approved claims of that month (unless its approved run already paid them) and of every
+  later month.
+- A payslip figure is stored as `numeric(14,2)` and shown as `Money`, both under 10^12. So one
+  person's adjustments and approved claims for a month stay under 10^11 (409
+  `payroll.extras_too_large` when an adjustment is added or a claim approved), which leaves room for
+  a salary of any `Money` CTC. Amounts in words go past a thousand crore by naming crores of crores
+  ("One Lakh Crore").
 
 ## 13. Porting the TypeScript rules
 

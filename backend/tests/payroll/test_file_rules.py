@@ -25,6 +25,15 @@ def test_amounts_in_words_follow_the_indian_system() -> None:
     assert words.in_words(99_999) == "Ninety Nine Thousand Nine Hundred Ninety Nine Only"
 
 
+def test_amounts_of_a_thousand_crore_and_more_are_spoken_in_crores() -> None:
+    assert words.in_words(25_000_000_000) == "Two Thousand Five Hundred Crore Only"
+    assert words.in_words(10**12) == "One Lakh Crore Only"
+    assert words.in_words(-(10**12 - 1)) == (
+        "Minus Ninety Nine Thousand Nine Hundred Ninety Nine Crore Ninety Nine Lakh"
+        " Ninety Nine Thousand Nine Hundred Ninety Nine Only"
+    )
+
+
 def test_a_bank_file_lists_only_payable_people_in_a_generic_neft_layout() -> None:
     lines = [
         files.BankLine("Zed", "Zed Z", "222", "HDFC0001234", D("5000.50")),
@@ -194,6 +203,17 @@ def test_nobody_approves_a_run_that_pays_themselves() -> None:
     assert runs.check_approver(account, None, [other]) is None
 
 
+def test_nobody_approves_a_run_they_prepared_or_changed() -> None:
+    account, member, other = uuid7(), uuid7(), uuid7()
+    found = runs.check_approver(account, member, [other], [other, account])
+    assert found is not None
+    assert found.code == "permissions.own_work"
+    assert runs.check_approver(account, member, [other], [other]) is None
+    paid = runs.check_approver(account, member, [member], [account])
+    assert paid is not None
+    assert paid.code == "permissions.own_request"
+
+
 def test_publishing_waits_for_every_document() -> None:
     ready = runs.DocumentState(uuid7(), "A", True)
     waiting = runs.DocumentState(uuid7(), "B", False)
@@ -229,3 +249,11 @@ def test_a_name_cannot_add_fields_or_rows_to_the_ecr_file() -> None:
     assert "\r\n" not in text
     assert text.split("#~#")[:2] == ["100000000001", "ASHA~~12"]
     assert len(text.split("#~#")) == 11
+
+
+def test_a_persons_extras_for_a_month_stay_under_ten_thousand_crore() -> None:
+    assert runs.check_extras(Decimal("60000000000"), Decimal("39999999999.99")) is None
+    found = runs.check_extras(Decimal("60000000000"), Decimal("40000000000"))
+    assert found is not None
+    assert found.code == "payroll.extras_too_large"
+    assert runs.check_extras(Decimal(0), Decimal("999999999999.99")) is not None

@@ -10,6 +10,10 @@ from titlecrm.modules.payroll import filing, queries, service
 from titlecrm.modules.payroll.schemas import (
     AdjustmentCreate,
     AdjustmentOut,
+    ClaimCreate,
+    ClaimDecisionCreate,
+    ClaimFilter,
+    ClaimOut,
     CostOut,
     DeclarationFilter,
     DeclarationOut,
@@ -189,6 +193,18 @@ async def form_138(body: Form138Filter, ctx: Command) -> Form138Out:
     return await filing.form_138(ctx, body)
 
 
+@router.get("/claims")
+async def list_claims(
+    wanted: Annotated[ClaimFilter, fastapi.Query()], ctx: Query
+) -> list[ClaimOut]:
+    return await queries.claim_list(ctx, wanted)
+
+
+@router.post("/claims/{claim_id:uuid}/decide")
+async def decide_claim(claim_id: UUID, body: ClaimDecisionCreate, ctx: Command) -> ClaimOut:
+    return await service.decide_claim(ctx, claim_id, body)
+
+
 @router.get("/settlements")
 async def list_settlements(
     wanted: Annotated[Page, fastapi.Query()], ctx: Query
@@ -224,6 +240,16 @@ async def pay_settlement(settlement_id: UUID, body: SettlementPay, ctx: Command)
 @slips_router.get("")
 async def my_payslips(ctx: Query) -> list[MyPayslipOut]:
     return await queries.my_payslips(ctx)
+
+
+@slips_router.get("/claims")
+async def my_claims(ctx: Query) -> list[ClaimOut]:
+    return await queries.my_claims(ctx)
+
+
+@slips_router.post("/claims/add", status_code=201)
+async def file_claim(body: ClaimCreate, ctx: Command) -> ClaimOut:
+    return await service.file_claim(ctx, body)
 
 
 @slips_router.get("/{payslip_id:uuid}")

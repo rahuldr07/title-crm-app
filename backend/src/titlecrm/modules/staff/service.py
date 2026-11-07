@@ -73,6 +73,7 @@ from titlecrm.modules.staff.schemas import (
 )
 
 REPLACE_JOB = "orders.replace_unavailable_staff"
+CANCEL_LEAVE_JOB = "leave.cancel_after_leaving"
 TAKEN = {
     "uq_staff_members_tenant_id_work_email": (
         "staff.email_taken",
@@ -351,6 +352,13 @@ async def _clean_up(ctx: RequestContext, found: StaffMember, why: str) -> None:
         staff_id=found.id,
         queueing_lock=f"{REPLACE_JOB}:{ctx.tenant_id}:{found.id}",
     )
+    if found.left_on is not None:
+        await defer(
+            ctx,
+            CANCEL_LEAVE_JOB,
+            staff_id=found.id,
+            queueing_lock=f"{CANCEL_LEAVE_JOB}:{ctx.tenant_id}:{found.id}",
+        )
     await _event(
         ctx,
         found.id,

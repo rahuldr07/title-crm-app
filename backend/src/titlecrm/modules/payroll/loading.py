@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
@@ -19,6 +19,7 @@ from titlecrm.modules.loans import Deduction, deductions_for, perquisites_for
 from titlecrm.modules.payroll.models import (
     Adjustment,
     AdjustmentKind,
+    Claim,
     Declaration,
     Document,
     Payslip,
@@ -29,6 +30,7 @@ from titlecrm.modules.payroll.models import (
     Structure,
 )
 from titlecrm.modules.payroll.rules import pay, runs, views
+from titlecrm.modules.payroll.rules.claims import ClaimStatus
 from titlecrm.modules.payroll.rules.rates import RateRow, Rates, resolve
 from titlecrm.modules.payroll.rules.tax import financial_year
 from titlecrm.modules.staff import Payee, payees
@@ -165,13 +167,17 @@ def to_adjustments(
     declared: Decimal,
     loans: Sequence[Deduction] = (),
     perquisite: Decimal = Decimal(0),
+    claims: Sequence[Claim] = (),
 ) -> pay.Adjustments:
     def pick(kind: AdjustmentKind) -> tuple[pay.Entry, ...]:
         return tuple(pay.Entry(r.label, r.amount) for r in rows if r.kind is kind)
 
     return pay.Adjustments(
         pick(AdjustmentKind.ARREARS),
-        pick(AdjustmentKind.REIMBURSEMENT),
+        (
+            *pick(AdjustmentKind.REIMBURSEMENT),
+            *(pay.Entry(f"Claim: {c.label}", c.amount) for c in claims),
+        ),
         (*pick(AdjustmentKind.DEDUCTION), *(pay.Entry(d.label, d.amount) for d in loans)),
         declared,
         perquisite,
@@ -180,6 +186,39 @@ def to_adjustments(
 
 async def run_by_month(ctx: RequestContext, month: date) -> Run | None:
     return await ctx.db.scalar(select(Run).where(Run.period_month == month_key(month)))
+
+
+async def run_states(ctx: RequestContext) -> dict[str, runs.RunStatus]:
+    rows = await ctx.db.execute(select(Run.period_month, Run.status))
+    return dict(rows.tuples().all())
+
+
+async def approved_claims(
+    ctx: RequestContext, period: str, ids: Collection[UUID] | None = None
+) -> dict[UUID, list[Claim]]:
+    query = select(Claim).where(Claim.period_month == period, Claim.status == ClaimStatus.APPROVED)
+    if ids is not None:
+        query = query.where(Claim.staff_member_id.in_(list(ids)))
+    found: dict[UUID, list[Claim]] = defaultdict(list)
+    for row in await ctx.db.scalars(query.order_by(Claim.filed_at, Claim.id)):
+        found[row.staff_member_id].append(row)
+    return found
+
+
+async def extras_of(ctx: RequestContext, period: str, member: UUID) -> Decimal:
+    adjusted = await ctx.db.scalar(
+        select(func.coalesce(func.sum(Adjustment.amount), 0))
+        .join(Run, Run.id == Adjustment.run_id)
+        .where(Run.period_month == period, Adjustment.staff_member_id == member)
+    )
+    claimed = await ctx.db.scalar(
+        select(func.coalesce(func.sum(Claim.amount), 0)).where(
+            Claim.period_month == period,
+            Claim.staff_member_id == member,
+            Claim.status == ClaimStatus.APPROVED,
+        )
+    )
+    return Decimal(adjusted or 0) + Decimal(claimed or 0)
 
 
 async def run_or_404(ctx: RequestContext, run_id: UUID, lock: bool = False) -> Run:
@@ -276,6 +315,7 @@ async def load_scene(
         leave[item.staff_member_id].append(item)
     owed = await loan_deductions(ctx, month_key(month), ids)
     perqs = await perquisites_for(ctx, month_key(month), ids)
+    claimed = await approved_claims(ctx, month_key(month), ids)
     return Scene(
         month=month,
         last=last,
@@ -292,6 +332,7 @@ async def load_scene(
                 declared.get(p.id, Decimal(0)),
                 owed.get(p.id, []),
                 perqs.get(p.id, Decimal(0)),
+                claimed.get(p.id, []),
             )
             for p in people
         },
@@ -421,7 +462,19 @@ async def paid_extras_for(ctx: RequestContext, run: Run) -> list[UUID]:
             Adjustment.kind.in_([AdjustmentKind.ARREARS, AdjustmentKind.REIMBURSEMENT]),
         )
     )
-    return list(rows)
+    return [*rows, *(await approved_claims(ctx, run.period_month))]
+
+
+async def workers_of(ctx: RequestContext, run: Run) -> list[UUID]:
+    rows = await ctx.db.scalars(
+        select(Adjustment.created_by_id).where(
+            Adjustment.run_id == run.id, Adjustment.created_by_id.is_not(None)
+        )
+    )
+    return [
+        *([run.created_by_id] if run.created_by_id else []),
+        *(r for r in rows if r is not None),
+    ]
 
 
 async def document_states(ctx: RequestContext, run: Run) -> list[runs.DocumentState]:

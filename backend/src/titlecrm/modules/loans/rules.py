@@ -196,6 +196,16 @@ def is_due(taken_on: date, period: str) -> bool:
     return period_of(taken_on) < period
 
 
+def next_due(
+    status: Status, taken_on: date | None, last_recovered: str | None, left: Decimal, today: date
+) -> str | None:
+    if status is Status.REQUESTED:
+        return next_period(period_of(today))
+    if status not in OPEN or taken_on is None or left <= 0:
+        return None
+    return next_period(max(period_of(taken_on), last_recovered or ""))
+
+
 def monthly_perquisite(kind: Kind, amount: Decimal, opening: Decimal, policy: Policy) -> Decimal:
     if kind is not Kind.LOAN or amount <= policy.exempt_below:
         return ZERO

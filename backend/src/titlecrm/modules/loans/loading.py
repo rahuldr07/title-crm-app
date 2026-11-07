@@ -6,7 +6,9 @@ from uuid import UUID
 from sqlalchemy import func, select, text
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
+from titlecrm.modules.company import staff_zone
 from titlecrm.modules.loans import rules
 from titlecrm.modules.loans.models import Loan, LoanSettings, Recovery
 from titlecrm.modules.loans.schemas import (
@@ -108,6 +110,17 @@ async def recovered_totals(ctx: RequestContext, ids: Sequence[UUID]) -> dict[UUI
     return dict(rows.tuples().all())
 
 
+async def last_periods(ctx: RequestContext, ids: Sequence[UUID]) -> dict[UUID, str]:
+    if not ids:
+        return {}
+    rows = await ctx.db.execute(
+        select(Recovery.loan_id, func.max(Recovery.period))
+        .where(Recovery.loan_id.in_(ids))
+        .group_by(Recovery.loan_id)
+    )
+    return dict(rows.tuples().all())
+
+
 async def recoveries_of(ctx: RequestContext, loan_id: UUID) -> list[Recovery]:
     rows = await ctx.db.scalars(
         select(Recovery).where(Recovery.loan_id == loan_id).order_by(Recovery.period)
@@ -126,6 +139,8 @@ async def loan_outs(
     ctx: RequestContext, rows: Sequence[Loan], can_decide: bool, mine: UUID | None
 ) -> list[LoanOut]:
     totals = await recovered_totals(ctx, [r.id for r in rows])
+    lasts = await last_periods(ctx, [r.id for r in rows])
+    today = local_date(ctx.now, zone(await staff_zone(ctx)))
     names = {c.id: c.full_name for c in await colleagues(ctx, {r.staff_member_id for r in rows})}
     return [
         LoanOut(
@@ -144,6 +159,13 @@ async def loan_outs(
             decided_by_id=r.decided_by_id,
             decision_note=r.decision_note,
             taken_on=r.taken_on,
+            next_period=rules.next_due(
+                r.status,
+                r.taken_on,
+                lasts.get(r.id),
+                rules.outstanding(r.amount, totals.get(r.id, rules.ZERO)),
+                today,
+            ),
             can_decide=can_decide
             and r.status is rules.Status.REQUESTED
             and r.staff_member_id != mine,

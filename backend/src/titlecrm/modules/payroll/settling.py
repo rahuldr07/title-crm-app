@@ -11,9 +11,10 @@ from titlecrm.modules.leave import encashable_days, pay_leave
 from titlecrm.modules.loans import open_balance
 from titlecrm.modules.payroll import loading
 from titlecrm.modules.payroll.loading import run_by_month
-from titlecrm.modules.payroll.models import Payslip, Settlement
+from titlecrm.modules.payroll.models import Claim, Payslip, Settlement
 from titlecrm.modules.payroll.rules import pay, settlement
 from titlecrm.modules.payroll.rules import rates as rate_rules
+from titlecrm.modules.payroll.rules.claims import ClaimStatus, following
 from titlecrm.modules.payroll.rules.runs import RunStatus
 from titlecrm.modules.payroll.schemas import MoneyEntry, SettlementCreate
 from titlecrm.modules.staff import payees
@@ -112,12 +113,35 @@ async def build_settlement(
     leave_all = await pay_leave(ctx, [who.id], month, body.last_working_on)
     spec = loading.structure_for(scene.structures, who.id, body.last_working_on)
     owed = await open_balance(ctx, who.id, lock=for_update)
+    run = await run_by_month(ctx, month)
+    in_run = False
+    if run is not None and run.status is not RunStatus.DRAFT:
+        in_run = bool(
+            await ctx.db.scalar(
+                select(func.count())
+                .select_from(Payslip)
+                .where(Payslip.run_id == run.id, Payslip.staff_member_id == who.id)
+            )
+        )
+    key = loading.month_key(month)
+    claimed = await ctx.db.scalars(
+        select(Claim)
+        .where(
+            Claim.staff_member_id == who.id,
+            Claim.status == ClaimStatus.APPROVED,
+            Claim.period_month >= (following(key) if in_run else key),
+        )
+        .order_by(Claim.period_month, Claim.filed_at, Claim.id)
+    )
     adjustments = pay.Adjustments(
         deductions=(
             *(pay.Entry(e.label, e.amount) for e in body.recoveries),
             *(pay.Entry(label, left) for label, left in owed.values()),
         ),
-        reimbursements=tuple(pay.Entry(e.label, e.amount) for e in body.additions),
+        reimbursements=(
+            *(pay.Entry(e.label, e.amount) for e in body.additions),
+            *(pay.Entry(f"Claim: {c.label}", c.amount) for c in claimed),
+        ),
         declared=scene.declared.get(who.id, ZERO),
     )
     base = pay.Inputs(
@@ -136,16 +160,6 @@ async def build_settlement(
     known = await loading.known_slips(ctx, [who.id], month)
     earlier, assumed = pay.earlier_for(base, known.get(who.id, {}), assumed_gross)
     base = replace(base, earlier=earlier)
-    run = await run_by_month(ctx, month)
-    in_run = False
-    if run is not None and run.status is not RunStatus.DRAFT:
-        in_run = bool(
-            await ctx.db.scalar(
-                select(func.count())
-                .select_from(Payslip)
-                .where(Payslip.run_id == run.id, Payslip.staff_member_id == who.id)
-            )
-        )
     days = await encashable_days(ctx, who.id, body.last_working_on)
     found = settlement.Leaving(base, gratuity_spec, days, body.fixed_term, in_run)
     done = settlement.settle(found)

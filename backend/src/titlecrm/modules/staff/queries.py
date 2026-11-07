@@ -12,13 +12,16 @@ from titlecrm.core.errors import NotFound
 from titlecrm.core.orm import paged
 from titlecrm.core.schemas import Page
 from titlecrm.modules.auth import account_statuses
+from titlecrm.modules.staff import rules
 from titlecrm.modules.staff.loading import (
+    COLUMN,
     ctc_entries,
     department_rows,
     get_member,
     one,
     pay_out,
     shape,
+    today_in,
 )
 from titlecrm.modules.staff.models import (
     Department,
@@ -27,14 +30,16 @@ from titlecrm.modules.staff.models import (
     StaffMember,
     StaffPay,
 )
-from titlecrm.modules.staff.rules import EmploymentStatus
+from titlecrm.modules.staff.rules import EmploymentStatus, PayField
 from titlecrm.modules.staff.schemas import (
+    ChecklistOut,
     CtcEntryOut,
     DepartmentOut,
     EventOut,
     PayOut,
     StaffFilter,
     StaffOut,
+    StepOut,
 )
 
 
@@ -89,6 +94,47 @@ async def pay(ctx: RequestContext, member: UUID) -> PayOut:
     await get_member(ctx, member)
     row = await ctx.db.scalar(select(StaffPay).where(StaffPay.staff_member_id == member))
     return pay_out(member, row)
+
+
+async def checklist(ctx: RequestContext, member: UUID) -> ChecklistOut:
+    ctx.require("people.manage")
+    found = await get_member(ctx, member)
+    held = await ctx.db.scalars(
+        select(StaffDepartment.department_id).where(StaffDepartment.staff_member_id == member)
+    )
+    pay: rules.PayFacts | None = None
+    if "people.pay.view" in ctx.capabilities:
+        row = await ctx.db.scalar(select(StaffPay).where(StaffPay.staff_member_id == member))
+
+        def has(field: PayField) -> bool:
+            return row is not None and getattr(row, f"{COLUMN[field]}_encrypted") is not None
+
+        pay = rules.PayFacts(
+            annual_ctc=row.annual_ctc if row else Decimal(0),
+            bank=has(PayField.BANK_ACCOUNT) and row is not None and row.bank_ifsc is not None,
+            pan=has(PayField.PAN),
+            uan=has(PayField.UAN),
+            aadhaar=has(PayField.AADHAAR),
+        )
+    steps = rules.joining_steps(
+        rules.JoinerFacts(
+            status=found.employment_status,
+            joined_on=found.joined_on,
+            work_email=found.work_email,
+            departments=len(list(held)),
+            emergency_name=found.emergency_contact_name,
+            emergency_phone=found.emergency_contact_phone_e164,
+            pay=pay,
+        ),
+        today_in(ctx),
+    )
+    return ChecklistOut(
+        staff_member_id=member,
+        applies=steps is not None,
+        done=sum(1 for s in steps or [] if s.done),
+        total=len(steps or []),
+        steps=[StepOut(key=s.key, label=s.label, why=s.why, done=s.done) for s in steps or []],
+    )
 
 
 async def pay_history(ctx: RequestContext, member: UUID) -> list[CtcEntryOut]:

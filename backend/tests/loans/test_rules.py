@@ -141,3 +141,16 @@ def test_a_schedule_always_repays_exactly_the_amount(amount: int, parts: int) ->
     )
     assert sum((r.amount for r in rows), D(0)) == D(amount)
     assert len(rows) == rules.months_needed(D(amount), D(emi))
+
+
+def test_the_next_instalment_month_follows_the_status_and_the_recoveries() -> None:
+    today = date(2026, 12, 9)
+    taken = date(2026, 8, 20)
+    left = D(4000)
+    assert rules.next_due(rules.Status.REQUESTED, None, None, D(10000), today) == "2027-01"
+    assert rules.next_due(rules.Status.ACTIVE, taken, None, left, today) == "2026-09"
+    assert rules.next_due(rules.Status.ACTIVE, taken, "2026-10", left, today) == "2026-11"
+    assert rules.next_due(rules.Status.PAUSED, taken, "2026-12", left, today) == "2027-01"
+    assert rules.next_due(rules.Status.ACTIVE, taken, "2026-10", D(0), today) is None
+    for done in (rules.Status.REJECTED, rules.Status.CANCELLED, rules.Status.CLOSED):
+        assert rules.next_due(done, taken, "2026-10", left, today) is None

@@ -15103,6 +15103,87 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/staff/{staff_id}/checklist:
+    get:
+      tags:
+      - staff
+      summary: Get Checklist
+      operationId: staff_get_checklist
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Staff Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/staff/{staff_id}/pay:
     get:
       tags:
@@ -23929,6 +24010,106 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/leave/days:
+    get:
+      tags:
+      - leave
+      summary: List Days
+      operationId: leave_list_days
+      parameters:
+      - name: first
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: First
+      - name: last
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+          title: Last
+      - name: staff_member_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Staff Member Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveDayOut'
+                title: Response Leave List Days
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/leave/patterns:
     get:
       tags:
@@ -29805,6 +29986,214 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/payroll/claims:
+    get:
+      tags:
+      - payroll
+      summary: List Claims
+      operationId: payroll_list_claims
+      parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 200
+          title: Limit
+      - name: month
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
+          - type: 'null'
+          title: Month
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ClaimStatus'
+          - type: 'null'
+          title: Status
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClaimOut'
+                title: Response Payroll List Claims
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/payroll/claims/{claim_id}/decide:
+    post:
+      tags:
+      - payroll
+      summary: Decide Claim
+      operationId: payroll_decide_claim
+      parameters:
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Claim Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimDecisionCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/payroll/settlements:
     get:
       tags:
@@ -30320,6 +30709,161 @@ paths:
                   $ref: '#/components/schemas/MyPayslipOut'
                 type: array
                 title: Response Payroll My Payslips
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/payslips/claims:
+    get:
+      tags:
+      - payroll
+      summary: My Claims
+      operationId: payroll_my_claims
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ClaimOut'
+                type: array
+                title: Response Payroll My Claims
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/payslips/claims/add:
+    post:
+      tags:
+      - payroll
+      summary: File Claim
+      operationId: payroll_file_claim
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimOut'
         '400':
           description: Bad Request
           content:
@@ -32691,6 +33235,174 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/recruitment/candidates/{candidate_id}/back:
+    post:
+      tags:
+      - recruitment
+      summary: Move Back Candidate
+      operationId: recruitment_move_back_candidate
+      parameters:
+      - name: candidate_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Candidate Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/recruitment/candidates/{candidate_id}/withdraw:
+    post:
+      tags:
+      - recruitment
+      summary: Withdraw Candidate
+      operationId: recruitment_withdraw_candidate
+      parameters:
+      - name: candidate_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Candidate Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/recruitment/candidates/{candidate_id}/reopen:
     post:
       tags:
@@ -33644,6 +34356,11 @@ components:
             format: date
           - type: 'null'
           title: Last Counted On
+        last_counted_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Counted By Name
         count_due:
           type: boolean
           title: Count Due
@@ -33664,6 +34381,7 @@ components:
       - count_every_days
       - balance
       - last_counted_on
+      - last_counted_by_name
       - count_due
       - unvouched
       - retired
@@ -33898,11 +34616,19 @@ components:
           title: Note
         stage:
           $ref: '#/components/schemas/titlecrm__modules__recruitment__rules__Stage'
+        stage_since:
+          type: string
+          format: date-time
+          title: Stage Since
         rejected_reason:
           anyOf:
           - type: string
           - type: 'null'
           title: Rejected Reason
+        left_stage:
+          anyOf:
+          - $ref: '#/components/schemas/titlecrm__modules__recruitment__rules__Stage'
+          - type: 'null'
         staff_member_id:
           anyOf:
           - type: string
@@ -33929,7 +34655,9 @@ components:
       - source
       - note
       - stage
+      - stage_since
       - rejected_reason
+      - left_stage
       - staff_member_id
       - applied_at
       - joined_at
@@ -34109,6 +34837,148 @@ components:
       - detail
       - blocks_bank_file
       title: CheckOut
+    ChecklistOut:
+      properties:
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        applies:
+          type: boolean
+          title: Applies
+        done:
+          type: integer
+          title: Done
+        total:
+          type: integer
+          title: Total
+        steps:
+          items:
+            $ref: '#/components/schemas/StepOut'
+          type: array
+          title: Steps
+      type: object
+      required:
+      - staff_member_id
+      - applies
+      - done
+      - total
+      - steps
+      title: ChecklistOut
+    ClaimCreate:
+      properties:
+        label:
+          type: string
+          maxLength: 80
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Label
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - label
+      - amount
+      title: ClaimCreate
+    ClaimDecision:
+      type: string
+      enum:
+      - approved
+      - declined
+      title: ClaimDecision
+    ClaimDecisionCreate:
+      properties:
+        decision:
+          $ref: '#/components/schemas/ClaimDecision'
+        note:
+          anyOf:
+          - type: string
+            maxLength: 300
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - decision
+      title: ClaimDecisionCreate
+    ClaimOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        staff_name:
+          type: string
+          title: Staff Name
+        month:
+          type: string
+          title: Month
+        label:
+          type: string
+          title: Label
+        amount:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+          examples:
+          - '13945.90'
+        status:
+          $ref: '#/components/schemas/ClaimStatus'
+        filed_at:
+          type: string
+          format: date-time
+          title: Filed At
+        decided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Decided At
+        decided_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Decided By Id
+        decision_note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Decision Note
+        can_decide:
+          type: boolean
+          title: Can Decide
+      type: object
+      required:
+      - id
+      - staff_member_id
+      - staff_name
+      - month
+      - label
+      - amount
+      - status
+      - filed_at
+      - decided_at
+      - decided_by_id
+      - decision_note
+      - can_decide
+      title: ClaimOut
+    ClaimStatus:
+      type: string
+      enum:
+      - waiting
+      - approved
+      - declined
+      title: ClaimStatus
     ClientCreate:
       properties:
         code:
@@ -34846,6 +35716,11 @@ components:
             format: uuid
           - type: 'null'
           title: Counted By Id
+        counted_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Counted By Name
         note:
           anyOf:
           - type: string
@@ -34874,6 +35749,7 @@ components:
       - counted
       - counted_at
       - counted_by_id
+      - counted_by_name
       - note
       - expected
       - variance
@@ -37631,6 +38507,44 @@ components:
       - left_on
       - reason
       title: LeaveCreate
+    LeaveDayOut:
+      properties:
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        day:
+          type: string
+          format: date
+          title: Day
+        leave_type_id:
+          type: string
+          format: uuid
+          title: Leave Type Id
+        type_name:
+          type: string
+          title: Type Name
+        weight:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Weight
+        unpaid:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Unpaid
+      type: object
+      required:
+      - staff_member_id
+      - day
+      - leave_type_id
+      - type_name
+      - weight
+      - unpaid
+      title: LeaveDayOut
     LedgerRowOut:
       properties:
         id:
@@ -38159,6 +39073,11 @@ components:
             format: date
           - type: 'null'
           title: Taken On
+        next_period:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Period
         can_decide:
           type: boolean
           title: Can Decide
@@ -38179,6 +39098,7 @@ components:
       - decided_by_id
       - decision_note
       - taken_on
+      - next_period
       - can_decide
       title: LoanOut
     MarkedRead:
@@ -44446,6 +45366,29 @@ components:
           title: Needs Reason
       type: object
       title: StatusUpdate
+    StepOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        label:
+          type: string
+          title: Label
+        why:
+          type: string
+          title: Why
+        done:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Done
+      type: object
+      required:
+      - key
+      - label
+      - why
+      - done
+      title: StepOut
     StepUpOut:
       properties:
         until:
@@ -45442,6 +46385,18 @@ components:
       - storage_bytes
       - storage_measured
       title: UsageOut
+    WithdrawCreate:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: WithdrawCreate
     WorkItem:
       properties:
         order_id:
@@ -47171,6 +48126,7 @@ components:
       - verification
       - joined
       - rejected
+      - withdrawn
       title: Stage
     titlecrm__modules__recruitment__schemas__EventOut:
       properties:

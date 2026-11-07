@@ -11,6 +11,7 @@ class Stage(StrEnum):
     VERIFICATION = "verification"
     JOINED = "joined"
     REJECTED = "rejected"
+    WITHDRAWN = "withdrawn"
 
 
 class Employment(StrEnum):
@@ -33,6 +34,7 @@ PIPELINE = (
     Stage.VERIFICATION,
     Stage.JOINED,
 )
+CLOSED_OUT = (Stage.REJECTED, Stage.WITHDRAWN)
 
 
 def next_stage(stage: Stage) -> Stage | None:
@@ -83,21 +85,48 @@ def check_join(stage: Stage, opening: OpeningStatus, filled: int, seats: int) ->
     return None
 
 
-def check_reject(stage: Stage) -> Refusal | None:
-    if stage in (Stage.JOINED, Stage.REJECTED):
+def move_back(stage: Stage) -> Stage | Refusal:
+    if stage not in PIPELINE or stage is Stage.JOINED:
         return Refusal(
             RefusalKind.CONFLICT,
-            "recruitment.cannot_reject",
-            f"A candidate who is {stage.value} cannot be rejected.",
+            "recruitment.cannot_move_back",
+            f"A candidate who is {stage.value} cannot move back.",
+        )
+    index = PIPELINE.index(stage)
+    if index == 0:
+        return Refusal(
+            RefusalKind.CONFLICT,
+            "recruitment.no_previous",
+            f"A candidate at {stage.value} is at the first stage.",
+        )
+    return PIPELINE[index - 1]
+
+
+def _check_close(stage: Stage, code: str, verb: str) -> Refusal | None:
+    if stage is Stage.JOINED or stage in CLOSED_OUT:
+        return Refusal(
+            RefusalKind.CONFLICT, code, f"A candidate who is {stage.value} cannot be {verb}."
         )
     return None
+
+
+def check_reject(stage: Stage) -> Refusal | None:
+    return _check_close(stage, "recruitment.cannot_reject", "rejected")
+
+
+def check_withdraw(stage: Stage) -> Refusal | None:
+    return _check_close(stage, "recruitment.cannot_withdraw", "marked withdrawn")
 
 
 def check_reopen(stage: Stage) -> Refusal | None:
-    if stage is not Stage.REJECTED:
+    if stage not in CLOSED_OUT:
         return Refusal(
             RefusalKind.CONFLICT,
             "recruitment.not_rejected",
-            "Only a rejected candidate can be brought back.",
+            "Only a rejected or withdrawn candidate can be brought back.",
         )
     return None
+
+
+def reopen_at(left: Stage | None) -> Stage:
+    return left if left in PIPELINE and left is not Stage.JOINED else Stage.APPLIED

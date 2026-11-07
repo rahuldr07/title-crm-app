@@ -8,6 +8,7 @@ from titlecrm.core.dependencies import Command, Query
 from titlecrm.core.schemas import Page
 from titlecrm.modules.staff import queries, service
 from titlecrm.modules.staff.schemas import (
+    ChecklistOut,
     CtcEntryOut,
     DepartmentCreate,
     DepartmentOut,
@@ -89,6 +90,11 @@ async def record_leaving(staff_id: UUID, body: LeaveCreate, ctx: Command) -> Sta
 @router.post("/{staff_id:uuid}/reactivate")
 async def reactivate(staff_id: UUID, ctx: Command) -> StaffOut:
     return await service.reactivate(ctx, staff_id)
+
+
+@router.get("/{staff_id:uuid}/checklist")
+async def get_checklist(staff_id: UUID, ctx: Query) -> ChecklistOut:
+    return await queries.checklist(ctx, staff_id)
 
 
 @router.get("/{staff_id:uuid}/pay")

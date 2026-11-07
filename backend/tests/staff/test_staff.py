@@ -1,4 +1,6 @@
+from datetime import datetime, timedelta
 from uuid import UUID, uuid7
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import FastAPI
@@ -261,6 +263,14 @@ async def test_notice_leaving_and_reactivation_with_cleanup_marker(
             text("SELECT count(*) FROM department_members WHERE account_id = :a"),
             {"a": body["account_id"]},
         ).scalar_one()
+        queued = db.execute(
+            text(
+                "SELECT args->>'staff_id' FROM procrastinate.procrastinate_jobs"
+                " WHERE task_name = 'leave.cancel_after_leaving' AND args->>'staff_id' = :m"
+            ),
+            {"m": made["id"]},
+        ).scalars()
+        assert list(queued) == [made["id"]]
     assert members == 0
     assert body["department_ids"] == [search]
     assert [row["id"] for row in http.get(STAFF).json()] == []
@@ -674,3 +684,54 @@ async def test_a_manager_places_people_only_in_roles_within_their_own_reach(
     assert problem(refused) == (403, "permissions.beyond_own")
     placed = http.post(f"{STAFF}/{made['id']}/role", json={"role_id": roles["lead"]})
     assert placed.status_code == 200, placed.text
+
+
+async def test_a_new_joiners_checklist_counts_what_is_done_and_hides_pay_without_access(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    who = await sign_in_admin(app, company_engine, tenant)
+    search = department(http, "search")
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    made = add(http, "Ravi Naidu", department_ids=[search], joined_on=today.isoformat())
+    path = f"{STAFF}/{made['id']}/checklist"
+    first = http.get(path).json()
+    assert (first["applies"], first["done"], first["total"]) == (True, 3, 9)
+    assert [s["key"] for s in first["steps"] if s["done"]] == ["login", "dep", "doj"]
+    http.post(
+        f"{STAFF}/{made['id']}/pay/set",
+        json={
+            "pan": "abcde1234f",
+            "bank_account": "123456789012",
+            "bank_ifsc": "hdfc0001234",
+            "annual_ctc": "360000.00",
+        },
+    )
+    http.post(
+        f"{STAFF}/{made['id']}/change",
+        json={"emergency_contact_name": "Lata", "emergency_contact_phone_e164": "+919800000000"},
+    )
+    paid = http.get(path).json()
+    assert paid["done"] == 7
+    assert {s["key"] for s in paid["steps"] if not s["done"]} == {"uan", "aadhaar"}
+    act_as(app, tenant, "people.view", "people.manage", who=who)
+    hidden = http.get(path).json()
+    assert hidden["done"] == 4
+    assert {s["key"] for s in hidden["steps"] if s["done"] is None} == {
+        "ctc",
+        "bank",
+        "pan",
+        "uan",
+        "aadhaar",
+    }
+    act_as(app, tenant, "people.view", who=who)
+    assert problem(http.get(path)) == (403, "permissions.missing")
+    act_as(app, tenant, *admin_caps(), who=who)
+    old = add(http, "Old Hand", joined_on=(today - timedelta(days=91)).isoformat())
+    assert http.get(f"{STAFF}/{old['id']}/checklist").json() == {
+        "staff_member_id": old["id"],
+        "applies": False,
+        "done": 0,
+        "total": 0,
+        "steps": [],
+    }

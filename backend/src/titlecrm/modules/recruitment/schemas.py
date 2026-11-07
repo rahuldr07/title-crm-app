@@ -71,7 +71,9 @@ class CandidateOut(BaseModel):
     source: str
     note: str
     stage: Stage
+    stage_since: Instant
     rejected_reason: str | None
+    left_stage: Stage | None
     staff_member_id: UUID | None
     applied_at: Instant
     joined_at: Instant | None
@@ -91,6 +93,10 @@ class CandidateDetailOut(BaseModel):
 
 
 class RejectCreate(BaseModel):
+    reason: Reason
+
+
+class WithdrawCreate(BaseModel):
     reason: Reason
 
 

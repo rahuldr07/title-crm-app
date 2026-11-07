@@ -84,6 +84,7 @@ class LoanOut(BaseModel):
     decided_by_id: UUID | None
     decision_note: str | None
     taken_on: date | None
+    next_period: str | None
     can_decide: bool
 
 

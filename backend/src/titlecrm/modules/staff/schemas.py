@@ -159,6 +159,21 @@ class PayOut(BaseModel):
     ctc_effective_on: date | None
 
 
+class StepOut(BaseModel):
+    key: str
+    label: str
+    why: str
+    done: bool | None
+
+
+class ChecklistOut(BaseModel):
+    staff_member_id: UUID
+    applies: bool
+    done: int
+    total: int
+    steps: list[StepOut]
+
+
 class CtcEntryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
