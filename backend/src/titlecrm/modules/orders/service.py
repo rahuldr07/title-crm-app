@@ -417,6 +417,11 @@ async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -
     )
     if isinstance(change, Refusal):
         raise refused(change)
+    if order.status_code == rules.CANCELED:
+        order.cancelled_at = None
+        order.cancelled_by_id = None
+        order.cancel_reason = None
+        order.cancel_note = None
     order.reopened_at = ctx.now
     order.reopened_by_id = ctx.user_id
     order.reopen_reason = body.reason
@@ -553,6 +558,12 @@ async def _place_by_hand(
         raise Conflict(
             "assignment.already_placed",
             "Someone placed that stage after you opened it; reload, or reassign it instead.",
+        )
+    if body.expected_assignee_id not in (None, row.assignee_id):
+        raise Conflict(
+            "assignment.holder_changed",
+            "Someone changed who holds that stage after you opened it; reload to see who has it"
+            " now.",
         )
     world = await load_world(ctx, {body.planned_on} if body.planned_on else ())
     day = body.planned_on or world.plan_day

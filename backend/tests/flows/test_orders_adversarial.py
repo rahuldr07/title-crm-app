@@ -269,6 +269,49 @@ async def test_two_leads_assigning_one_waiting_stage_at_once_get_one_placement_a
     assert [e["data"]["to"] for e in placed] == [None, str(winner.account)]
 
 
+def test_a_reassign_from_a_holder_who_changed_is_answered_409(desk: Desk) -> None:
+    order = add(desk.as_(desk.admin), desk.ids)
+    lead = desk.as_(desk.lead)
+    first = desk.holder(order, "search")
+    taker = other_in(desk, order, "search", "sam", "sue")
+    path = stage_path(order, "search", "reassign")
+    seen_first = {"expected_assignee_id": str(first.account)}
+    ok(lead.post(path, json={"staff_member_id": str(taker.member), **seen_first}))
+    stale = {"staff_member_id": str(first.member), **seen_first}
+    refused(lead.post(path, json=stale), 409, "assignment.holder_changed")
+    assert by_stage(fetch(lead, order))["search"]["assignee_id"] == str(taker.account)
+    fresh = {**stale, "expected_assignee_id": str(taker.account)}
+    assert by_stage(ok(lead.post(path, json=fresh)))["search"]["assignee_id"] == str(first.account)
+
+
+@pytest.mark.concurrency
+async def test_two_leads_reassigning_one_placed_stage_at_once_get_one_change_and_one_409(
+    desk: Desk,
+) -> None:
+    order = add(desk.as_(desk.admin), desk.ids)
+    seen_holder = UUID(by_stage(order)["search"]["assignee_id"])
+    taker = other_in(desk, order, "search", "sam", "sue")
+    gate = asyncio.Barrier(2)
+    body = StageAssign(staff_member_id=taker.member, expected_assignee_id=seen_holder)
+
+    def put() -> Step:
+        return lambda ctx: service.reassign_stage(ctx, UUID(order["id"]), Stage.SEARCH, body)
+
+    outcomes = await asyncio.gather(
+        attempt(desk.engine, as_of(desk, desk.lead), gate, put()),
+        attempt(desk.engine, as_of(desk, desk.admin), gate, put()),
+    )
+    assert sorted(outcomes) == ["assignment.holder_changed", "done"]
+    after = fetch(desk.as_(desk.lead), order)
+    assert by_stage(after)["search"]["assignee_id"] == str(taker.account)
+    manual = [
+        e for e in after["events"] if e["kind"] == "placed" and e["data"]["source"] == "manual"
+    ]
+    assert [(e["data"]["from"], e["data"]["to"]) for e in manual] == [
+        (str(seen_holder), str(taker.account))
+    ]
+
+
 @pytest.mark.concurrency
 async def test_a_cancel_and_a_move_at_the_same_moment_leave_one_winner(desk: Desk) -> None:
     order = add(desk.as_(desk.admin), desk.ids)

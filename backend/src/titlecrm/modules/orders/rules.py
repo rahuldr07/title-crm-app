@@ -260,7 +260,10 @@ def _stale(state: OrderState, seen: Seen) -> Refusal | None:
 
 def _locked(current: Status) -> Refusal:
     if current.code == CANCELED:
-        return _conflict("orders.locked", "A canceled order cannot be changed.")
+        return _conflict(
+            "orders.locked",
+            "A canceled order cannot be changed; an admin can reopen it with a reason.",
+        )
     return _conflict(
         "orders.locked", "A sent order is closed; an admin can reopen it with a reason."
     )
@@ -436,13 +439,24 @@ def cancel(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> Chang
         return _invalid("orders.unknown_status", "The company lacks the Canceled status.")
     if _blank(seen.reason):
         return _invalid("orders.reason_required", "Canceling an order needs a reason.")
-    return Change(CANCELED, None, None, state.due_at, None, (), (), None, seen.reason, seen.note)
+    left = state.status if current.kind == MAIN else state.resume_status
+    return Change(CANCELED, left, None, state.due_at, None, (), (), None, seen.reason, seen.note)
 
 
 def _reopen_target(statuses: tuple[Status, ...], to: str | None) -> Status | None:
     chain = main_chain(statuses)
     target = _find(statuses, to) if to else (chain[-1] if chain else None)
     return target if target is not None and target.kind == MAIN else None
+
+
+def _canceled_on(state: OrderState, statuses: tuple[Status, ...]) -> Status | None:
+    if state.status != CANCELED:
+        return None
+    chain = main_chain(statuses)
+    left = _find(statuses, state.resume_status or "")
+    if left is not None and left.kind == MAIN:
+        return left
+    return chain[0] if chain else None
 
 
 def _not_reopenable(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> Refusal | None:
@@ -452,10 +466,8 @@ def _not_reopenable(state: OrderState, statuses: tuple[Status, ...], seen: Seen)
     current = _find(statuses, state.status)
     if current is None:
         return _invalid("orders.unknown_status", "The order is in a status the company lacks.")
-    if current.code == CANCELED:
-        return _locked(current)
-    if current.code != SENT:
-        return _conflict("orders.not_sent", "Only a sent order can be reopened.")
+    if current.code not in (SENT, CANCELED):
+        return _conflict("orders.not_sent", "Only a sent or canceled order can be reopened.")
     if _blank(seen.reason):
         return _invalid("orders.reason_required", "Reopening an order needs a reason.")
     return None
@@ -465,9 +477,16 @@ def reopen(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> Chang
     refused = _not_reopenable(state, statuses, seen)
     if refused is not None:
         return refused
-    target = _reopen_target(statuses, seen.to)
+    left = _canceled_on(state, statuses)
+    target = _reopen_target(statuses, seen.to or (left.code if left else None))
     if target is None:
         return _invalid("orders.reopen_target", "An order reopens into a main status.")
+    if left is not None and target.position > left.position:
+        return _conflict(
+            "orders.reopen_forward",
+            f"{state.number} was canceled on {left.label}, so it comes back on {left.label} or an"
+            " earlier status, and finishing that stage moves it on.",
+        )
     return Change(
         target.code,
         None,

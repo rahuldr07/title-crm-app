@@ -291,6 +291,7 @@ above do not already give. Kraken, Polar and PostHog, at far larger scale, do no
 | --- | --- |
 | Leave approved, cancelled or changed | `leave` queues `orders.replace_unavailable_staff(staff_id, from, to)`; the job re-checks availability, so it is safe to run twice or after a cancellation |
 | Staff deactivated or removed | `staff` queues `orders.replace_unavailable_staff`, plus the clean-up jobs BE-13 specifies for future leave, open loans and assignment levels; the leave one is `leave.cancel_after_leaving(staff_id)`, which reads the person's last day when it runs (nothing once they are reactivated, and the latest day if the leaving was recorded again before it ran), cancels waiting and approved requests that start after it, re-sequences unpaid days, queues re-placement and declines waiting comp-off claims, and is safe to run twice |
+| A person taken out of a department | `staff` queues `orders.replace_unavailable_staff(staff_id)` (queueing lock per person) when a change leaves someone with an account out of a department they were in; department membership is a hard block, so the job moves their placed stages in that department and keeps the rest |
 | Level, coverage or assignment rule changed | `assignment` queues `orders.replace_unavailable_staff` for the stages the change affects |
 | Order delivered | nothing is written; `invoices` finds delivered, uninvoiced orders by query |
 | Invoice issued | `invoices` locks, takes the next number, writes the frozen invoice and its lines (unique per order) |
@@ -833,8 +834,12 @@ request never waits behind the nightly re-placement for longer than that.
   still re-places a stage that breaks a custom rule added later; an older bare code covers every custom rule.
 - The verb carries the state the lead saw: `assign` expects the stage unplaced and answers 409
   `assignment.already_placed` when someone placed it first (two leads working one exceptions list),
-  `reassign` and `unassign` expect it placed (409 `assignment.not_placed`). A Sent or Canceled order
-  refuses every placement change, unassign included, with 409 `orders.locked`.
+  `reassign` and `unassign` expect it placed (409 `assignment.not_placed`). `assign` and `reassign`
+  also take an optional `expected_assignee_id`, the holder the lead saw (an account id, as the stage
+  shows it); a different holder answers 409 `assignment.holder_changed`. The assignment lock
+  serialises two leads reassigning one stage, so the second sees the first's holder and is refused
+  rather than overwriting it. A client that leaves the field out keeps the last write. A Sent or
+  Canceled order refuses every placement change, unassign included, with 409 `orders.locked`.
 - Load is one definition: stages placed on a person for a staff-zone day on orders that are not
   cancelled, finished or not. The pick is the lowest load over target as an exact fraction, then roster
   order (`staff_members.created_at, id`), so it is deterministic. A target of 0 never takes work.
@@ -1800,6 +1805,14 @@ A stage finishes when the order enters a status that belongs to a later stage, o
 Search to WIP or RTS to Upload finishes nothing, and Search finishes on entering Search QC. A
 move back into an earlier stage reopens that stage and every later one.
 
+A cancel keeps the main status the order left in `resume_status_code` (its status, or the one an
+exception would resume to). `orders.reopen` brings a Sent order back on any main status (the last
+by default) and a Canceled one on the status it left or an earlier one (that status by default;
+409 `orders.reopen_forward` past it; with none on record, only the first), never forward and never
+into an exception. The reopen clears the cancellation fields, whose reason and note stay on the
+`cancelled` event, reopens the target's stage and every later one, and re-places them under the
+assignment lock.
+
 An attendance day is the staff-zone date of the shift's start. A punch is stored with that `work_on`: the nearest rostered shift whose window, widened by four hours on each side, holds the moment, else the staff-zone date of the punch. Worked minutes, late minutes and overtime are computed from the punches and the roster on read and never stored.
 
 ### Rounding
@@ -1898,7 +1911,8 @@ fixes) beside `output`, so every divergence is written down where it is tested.
 - A closed pay run reads the live overtime rate, attendance, claims and arrears; all of them are
   frozen in the run.
 - `compOffEarned` reads the seed instead of the live requests.
-- A cancelled order is not "done" and counts as late; cancellation becomes terminal.
+- A cancelled order is not "done" and counts as late; cancellation becomes terminal for moves,
+  and only a reopen brings the order back, on the stage it left or an earlier one.
 - The SLA pause for exception statuses is configured and never applied; it is applied.
 - `previewAssign` checks availability now while `runDay` checks it at receipt; one rule takes
   `on: date`.

@@ -9,7 +9,17 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.assignment.conftest import BOSS, NIGHTLY, Crew, Hiring, acts, by_stage, seed, staffer
+from tests.assignment.conftest import (
+    BOSS,
+    NIGHTLY,
+    Crew,
+    Hiring,
+    acts,
+    by_stage,
+    codes,
+    seed,
+    staffer,
+)
 from tests.assignment.test_placement import mine, staff_today
 from tests.attendance.conftest import holiday
 from tests.conftest import run_jobs
@@ -302,3 +312,34 @@ async def test_approved_leave_for_today_hands_the_persons_queue_to_others(
         "leave",
         0,
     )
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_a_person_moved_out_of_a_department_hands_its_stages_on_through_the_job(
+    served: Served, tenant: UUID, crew: Crew, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acts(served, tenant, *PEOPLE_RIGHTS)
+    ids = seed(http)
+    made = [create(http, ids) for _ in range(4)]
+    mover = crew["sam"]
+    searched = [o for o in made if holder(http, o, "search") == str(mover.account)]
+    typed = [o["id"] for o in made if holder(http, o, "typing") == str(mover.account)]
+    assert searched
+    typing = (await codes(company_engine, tenant))["typing"]
+    kept = http.post(f"/api/staff/{mover.member}/change", json={"full_name": "Sam R"})
+    assert kept.status_code == 200, kept.text
+    assert pending(owner, tenant) == 0
+    moved = http.post(f"/api/staff/{mover.member}/change", json={"department_ids": [str(typing)]})
+    assert moved.status_code == 200, moved.text
+    assert pending(owner, tenant) == 1
+    await run_jobs(company_engine)
+    for order in searched:
+        assert holder(http, order, "search") not in (None, str(mover.account))
+        placed = [
+            e for e in http.get(f"{ORDERS}/{order['id']}").json()["events"] if e["kind"] == "placed"
+        ]
+        assert (placed[-1]["data"]["source"], placed[-1]["data"]["from"]) == (
+            "replaced",
+            str(mover.account),
+        )
+    assert [o["id"] for o in made if holder(http, o, "typing") == str(mover.account)] == typed

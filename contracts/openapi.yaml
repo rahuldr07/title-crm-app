@@ -46955,6 +46955,12 @@ components:
           type: string
           format: uuid
           title: Staff Member Id
+        expected_assignee_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Expected Assignee Id
         planned_on:
           anyOf:
           - type: string

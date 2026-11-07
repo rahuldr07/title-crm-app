@@ -195,6 +195,13 @@ async def _write_departments(ctx: RequestContext, member: StaffMember, wanted: l
         await log_department_move(
             ctx, member.account_id, moved[0], moved[1], f"staff.{member.id}.departments"
         )
+    if member.account_id is not None and before - set(wanted):
+        await defer(
+            ctx,
+            REPLACE_JOB,
+            staff_id=member.id,
+            queueing_lock=f"{REPLACE_JOB}:{ctx.tenant_id}:{member.id}",
+        )
 
 
 def _fields(body: StaffCreate | StaffUpdate, *, only_set: bool) -> dict[str, Any]:

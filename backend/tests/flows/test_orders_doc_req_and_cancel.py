@@ -66,16 +66,18 @@ def test_doc_req_pauses_the_order_and_a_cancelled_order_leaves_every_count(desk:
         "canceled",
         None,
     )
-    assert (gone["cancel_reason"], gone["cancel_note"]) == (
+    assert (gone["cancel_reason"], gone["cancel_note"], gone["resume_status"]) == (
         "Client withdrew the file",
         "Duplicate file",
+        "search",
     )
     refused(go(desk.as_(desk.lead), gone, "search"), 409, "orders.locked")
-    refused(
-        admin.post(f"{ORDERS}/{order['id']}/reopen", json={**seen(gone), **reason}),
+    forward = refused(
+        admin.post(f"{ORDERS}/{order['id']}/reopen", json={**seen(gone), **reason, "to": "wip"}),
         409,
-        "orders.locked",
+        "orders.reopen_forward",
     )
+    assert forward["detail"].startswith(f"{gone['number']} was canceled on Search")
 
     assert all(number != order["number"] for number, _ in queue(desk, searcher))
     assert load(desk) == 5
@@ -87,3 +89,22 @@ def test_doc_req_pauses_the_order_and_a_cancelled_order_leaves_every_count(desk:
     refused(lead.post(f"{ORDERS}/{order['id']}/stages/assign-all", json={}), 409, "orders.locked")
     assert by_stage(gone)["rts"]["assignee_id"] is None
     assert by_stage(gone)["search"]["assignee_id"] == str(searcher.account)
+
+    back = ok(
+        desk.as_(desk.admin).post(
+            f"{ORDERS}/{order['id']}/reopen",
+            json={**seen(gone), "reason": "The client sent the file again"},
+        )
+    )
+    assert (back["status"], back["resume_status"], back["cancelled_at"], back["cancel_reason"]) == (
+        "search",
+        None,
+        None,
+        None,
+    )
+    assert back["reopen_reason"] == "The client sent the file again"
+    assert (order["number"], "search") in queue(desk, searcher)
+    assert by_stage(back)["rts"]["assignee_id"] is not None
+    assert load(desk) == 10
+    board = ok(desk.as_(desk.lead).get("/api/dashboard"))
+    assert board["open_orders"] == 2

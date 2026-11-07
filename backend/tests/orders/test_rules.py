@@ -407,6 +407,7 @@ def test_cancel_needs_a_reason_and_is_terminal() -> None:
     )
     result = change(rules.cancel(state("wip"), STATUSES, seen("wip", reason="Client withdrew")))
     assert (result.status, result.reason, result.paused_at) == ("canceled", "Client withdrew", None)
+    assert result.resume_status == "wip"
     assert refusal(rules.cancel(state("sent"), STATUSES, seen("sent", reason="x"))) == (
         RefusalKind.CONFLICT,
         "orders.locked",
@@ -420,17 +421,17 @@ def test_cancel_needs_a_reason_and_is_terminal() -> None:
 def test_cancel_works_from_an_exception_status() -> None:
     held = state("hold", resume="wip", paused=NOW)
     result = change(rules.cancel(held, STATUSES, seen("hold", reason="Dead file")))
-    assert result.status == "canceled"
+    assert (result.status, result.resume_status, result.paused_at) == ("canceled", "wip", None)
 
 
-def test_only_a_sent_order_reopens_and_only_with_a_reason() -> None:
+def test_only_a_sent_or_canceled_order_reopens_and_only_with_a_reason() -> None:
     assert refusal(rules.reopen(state("wip"), STATUSES, seen("wip", reason="x"))) == (
         RefusalKind.CONFLICT,
         "orders.not_sent",
     )
-    assert refusal(rules.reopen(state("canceled"), STATUSES, seen("canceled", reason="x"))) == (
-        RefusalKind.CONFLICT,
-        "orders.locked",
+    assert refusal(rules.reopen(state("canceled", "typing"), STATUSES, seen("canceled"))) == (
+        RefusalKind.INVALID,
+        "orders.reason_required",
     )
     assert refusal(rules.reopen(state("sent"), STATUSES, seen("sent"))) == (
         RefusalKind.INVALID,
@@ -457,6 +458,44 @@ def test_reopening_to_an_earlier_status_reopens_its_stages() -> None:
         RefusalKind.INVALID,
         "orders.reopen_target",
     )
+
+
+def test_a_canceled_order_comes_back_on_the_status_it_left_or_an_earlier_one() -> None:
+    gone = replace(state("canceled", "typing"), number="ORD-00012")
+    back = change(rules.reopen(gone, STATUSES, seen("canceled", reason="Client is back")))
+    assert (back.status, back.resume_status, back.paused_at) == ("typing", None, None)
+    assert back.reopen_stages == (Stage.TYPING, Stage.TYPING_QC, Stage.RTS)
+    assert back.start_stage is Stage.TYPING
+    earlier = change(rules.reopen(gone, STATUSES, seen("canceled", to="wip", reason="Re-search")))
+    assert (earlier.status, earlier.start_stage) == ("wip", Stage.SEARCH)
+    assert earlier.reopen_stages == rules.STAGE_ORDER
+    for later in ("typing_qc", "rts", "upload"):
+        forward = rules.reopen(gone, STATUSES, seen("canceled", to=later, reason="x"))
+        assert refusal(forward) == (RefusalKind.CONFLICT, "orders.reopen_forward")
+    assert isinstance(forward, Refusal)
+    assert forward.detail.startswith("ORD-00012 was canceled on typing, so it comes back on")
+    assert refusal(rules.reopen(gone, STATUSES, seen("canceled", to="hold", reason="x"))) == (
+        RefusalKind.INVALID,
+        "orders.reopen_target",
+    )
+
+
+def test_a_canceled_order_with_no_status_on_record_comes_back_only_at_the_start() -> None:
+    gone = state("canceled")
+    back = change(rules.reopen(gone, STATUSES, seen("canceled", reason="Client is back")))
+    assert back.status == "search"
+    assert refusal(rules.reopen(gone, STATUSES, seen("canceled", to="wip", reason="x"))) == (
+        RefusalKind.CONFLICT,
+        "orders.reopen_forward",
+    )
+
+
+def test_cancel_then_reopen_round_trips_through_a_held_order() -> None:
+    held = state("hold", resume="search_qc", paused=NOW)
+    gone = change(rules.cancel(held, STATUSES, seen("hold", reason="Dead file")))
+    after = state(gone.status, gone.resume_status)
+    back = change(rules.reopen(after, STATUSES, seen("canceled", reason="Alive again")))
+    assert (back.status, back.start_stage) == ("search_qc", Stage.SEARCH_QC)
 
 
 def test_a_canceled_order_is_not_done_and_a_sent_one_is() -> None:

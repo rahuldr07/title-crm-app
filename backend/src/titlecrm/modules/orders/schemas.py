@@ -335,6 +335,7 @@ class RatingEntry(BaseModel):
 
 class StageAssign(BaseModel):
     staff_member_id: UUID
+    expected_assignee_id: UUID | None = None
     planned_on: IsoDay | None = None
     confirm: Annotated[list[Annotated[Text, Field(max_length=60)]], Field(max_length=10)] = []
     override_reason: Reason | None = None

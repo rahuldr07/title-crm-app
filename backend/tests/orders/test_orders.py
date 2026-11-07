@@ -309,12 +309,25 @@ def test_cancel_and_reopen_record_who_why_and_notes(
     assert body["cancelled_by_id"] is not None
     assert body["cancelled_at"] is not None
     assert problem(move(http, {**order, **body}, "search")) == (409, "orders.locked")
-    assert problem(
-        http.post(
-            f"{url}/reopen",
-            json={"expected_status": "canceled", "lock_version": 1, "reason": "x"},
-        )
-    ) == (409, "orders.locked")
+    back = {"expected_status": "canceled", "lock_version": 1, "reason": "Not a duplicate"}
+    assert problem(http.post(f"{url}/reopen", json={**back, "to": "wip"})) == (
+        409,
+        "orders.reopen_forward",
+    )
+    reopened = http.post(f"{url}/reopen", json=back)
+    assert reopened.status_code == 200, reopened.text
+    again = reopened.json()
+    assert (again["status"], again["standing"], again["reopen_reason"]) == (
+        "search",
+        "open",
+        "Not a duplicate",
+    )
+    assert (again["cancelled_at"], again["cancelled_by_id"], again["cancel_note"]) == (None,) * 3
+    events = http.get(url).json()["events"]
+    assert [(e["kind"], e["reason"]) for e in events[-2:]] == [
+        ("cancelled", "Duplicate"),
+        ("reopened", "Not a duplicate"),
+    ]
 
 
 def test_reopen_a_sent_order_with_a_reason(
