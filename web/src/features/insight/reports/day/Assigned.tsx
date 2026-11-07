@@ -1,7 +1,6 @@
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
-import { Banner } from '@/shared/ui/Banner'
 import { Btn, Press } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Controls'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
@@ -43,20 +42,7 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
 
   return (
     <>
-      <Banner
-        tone="info"
-        title={`${as.length} assignments across ${ASSIGN_STAGES.length} departments, ${scope}`}
-        action={
-          <Btn variant="outline" onClick={onOpenStaff}>
-            Per-person detail
-          </Btn>
-        }
-      >
-        Every order passes through each department, so one order appears once per row of stages. A person
-        listed with no orders was eligible but not needed.
-      </Banner>
-
-      <div className="mt-4 mb-1 flex">
+      <div className="mb-1 flex flex-wrap items-center gap-3">
         <Select
           label="Filter by department"
           style={{ minWidth: 250, width: 'auto' }}
@@ -67,6 +53,12 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
             ...ASSIGN_STAGES.map((d) => [d, `${stageName(d)} (${as.filter((a) => a.stage === d).length})`] as const),
           ]}
         />
+        <span className="text-13">
+          {as.length} assignments across {ASSIGN_STAGES.length} departments, {scope}
+        </span>
+        <Btn variant="outline" className="ml-auto" onClick={onOpenStaff}>
+          Per-person detail
+        </Btn>
       </div>
 
       {shown.map((d) => {
@@ -147,8 +139,7 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
       })}
 
       <Note top={10}>
-        Counts come from the assignment engine, not from a separate tally, so this and the Assignment screen
-        can never disagree.
+        A person with no orders was eligible but not needed.
       </Note>
     </>
   )

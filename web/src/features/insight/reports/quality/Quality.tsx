@@ -139,9 +139,6 @@ function Scores({
     )
   }
 
-  const qlo = people.length ? Math.min(...people.map((p) => p.o)) : 0
-  const qhi = people.length ? Math.max(...people.map((p) => p.o)) : 0
-  const vs = people.filter((p) => p.tw).map((p) => p.tw!.vsPeers)
   const weak = weakDepartments(tw)
   const [weakest] = weak
   const stageTotal = twp.reduce((a, x) => a + x.c, 0)
@@ -184,14 +181,11 @@ function Scores({
       >
         {weakest ? (
           <div>
-            A miss rate the whole department shares points at the budget or the staffing, not the people. Widen{' '}
-            {stageName(weakest[0])}'s share of the clock, or put more people in it.
+            The whole department misses it, so widen {stageName(weakest[0])}'s share of the clock or staff it.
           </div>
         ) : null}
         <div className={weakest ? 'mt-1 text-13' : undefined}>
-          {cover}% of the work in this range was rated, averaging {averageText(overall)} out of 5
-          {evenScores ? ' with almost no spread, so the scores rank nobody' : ''}. Making a rating mandatory before
-          delivery raises coverage.
+          {cover}% rated, averaging {averageText(overall)}{evenScores ? ' with almost no spread' : ''}. Requiring a rating before delivery raises coverage.
         </div>
       </Banner>
 
@@ -250,9 +244,6 @@ function Scores({
       {focus === 'all' ? (
         <>
           <SectionHead>By person</SectionHead>
-          <Note bottom={10}>
-            {people.length} rated in this range. Open a row for their ratings, reasons and time against budget.
-          </Note>
           <DataTable
             noun="people"
             min={860}
@@ -320,10 +311,7 @@ function Scores({
 
           {people.length ? (
             <Note top={12}>
-              Quality runs {qlo.toFixed(2)} to {qhi.toFixed(2)}, a spread of {(qhi - qlo).toFixed(2)}. Against peers on
-              the same stages, hit rates run {Math.min(...vs)} to +{Math.max(...vs)} points, and{' '}
-              {outlierNote(people)}{' '}
-              How scoring works explains why on-budget is read against peers.
+              Against peers on the same stages, {outlierNote(people)}
             </Note>
           ) : null}
         </>

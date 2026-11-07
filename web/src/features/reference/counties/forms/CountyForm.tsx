@@ -1,10 +1,8 @@
 import { Refusal } from '@/shared/lib/refusal'
 import { LinkPill } from '@/shared/ui/LinkPill'
-import { everyText, notifyText } from '@/domain/counties/linkCheckText'
 import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
 import { daysSince } from '@/shared/lib/format'
 import { countyName, removeCounty, saveCounty, useCoverage } from '@/domain/counties/counties'
-import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
@@ -28,7 +26,7 @@ export function CountyForm({
   onDone: () => void
   onCancel: () => void
 }) {
-  const { counties, linkTypes, check, server } = useCoverage()
+  const { counties, linkTypes, server } = useCoverage()
   const writes = useCoverageWrites()
   const form = useZodForm(countySchema(counties, county), {
     n: county?.n ?? '',
@@ -131,7 +129,7 @@ export function CountyForm({
           label="Recorder index starts"
           wide
           name="idx"
-          hint="A search that has to go deeper than this needs a courthouse trip. Quoting uses it."
+          hint="Older than this needs a courthouse trip."
         >
           <Input field mono id="cy-i" placeholder="leave blank if manual" autoComplete="off" />
         </Field>
@@ -178,13 +176,6 @@ export function CountyForm({
           )
         })}
       </div>
-
-      <Banner tone="info" margin="16px 0 0">
-        <span className="text-13">
-          All {linkTypes.length} are checked automatically every {everyText(check.every)}. Anything
-          that stops working is reported to {notifyText(check.notify)}.
-        </span>
-      </Banner>
 
       <FormActions>
         {county ? (

@@ -48,7 +48,6 @@ function Reports() {
 
   const go = (next: SeedTab, pick: { sw?: string; dw?: string } = {}) =>
     navigate({ to: '/reports', search: { ...reportSearch(next, 'Received', pick), ...period } })
-  const openDept = (d: string) => go('By department', { dw: d })
   const openStaff = (id: string) => go('By staff', { sw: id })
 
   const needsHistory = tab === 'Turnaround' || tab === 'Quality'
@@ -97,7 +96,7 @@ function Reports() {
         {tab === 'Received' ? <Received day={day} initialFocus={tabParam === 'Received' ? focus : undefined} /> : null}
         {tab === 'Assigned' ? <Assigned day={day} onOpenStaff={() => go('By staff')} /> : null}
         {tab === 'By staff' ? (
-          <ByStaff key={person ?? 'all'} initial={person} onOpenDept={openDept} />
+          <ByStaff key={person ?? 'all'} initial={person} />
         ) : null}
         {tab === 'By department' ? (
           <ByDepartment

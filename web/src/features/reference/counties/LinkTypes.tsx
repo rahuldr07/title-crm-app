@@ -46,8 +46,7 @@ export function LinkTypes({
     <>
       <Fault text={fault} />
       <Note bottom={14}>
-        Every county holds one link of each type. Adding a type gives all {counties.length} counties
-        a new empty slot, and the checker picks it up on its next run.
+        A new type adds an empty slot to all {counties.length} counties.
       </Note>
       <List>
         {linkTypes.map((t, i) => {
@@ -150,10 +149,7 @@ function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) =
          
           title={`All ${counties.length} counties get an empty slot`}
           margin="16px 0 0"
-        >
-          Nothing is invented — each one shows as <b>no link on file</b> until someone fills it in,
-          and the checker starts covering it on the next run.
-        </Banner>
+        />
       )}
 
       <FormActions>

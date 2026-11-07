@@ -189,8 +189,7 @@ export function ByDepartment({
           emptyText="No department has been set up yet. Add departments under Company, and their work appears here."
         />
         <Note top={12}>
-          {stageName('Doc Req')} shows no tasks because it is an exception branch: work only enters it when an order needs a
-          document, so it is never part of the automatic pass, and its staffing is not counted above.
+          {stageName('Doc Req')} is an exception branch, outside the automatic pass and the counts above.
         </Note>
           </>
         )}

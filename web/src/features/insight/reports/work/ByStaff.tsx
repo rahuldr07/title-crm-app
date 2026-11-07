@@ -14,8 +14,6 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { WorkFocus } from './WorkFocus'
 import { useLiveWork } from '@/domain/orders/liveWork'
-import { pipelineToday } from '@/domain/orders/orders'
-import { ASSIGN_STAGES } from '@/data/org'
 import { AVAIL } from '@/data/people'
 import { useStaff } from '@/domain/people/roster'
 import { BarGrid, Split } from '@/shared/ui/Bar'
@@ -23,7 +21,7 @@ import { labelOf } from '@/shared/lib/format'
 import { loadOf, useDayLoads } from '@/domain/orders/dayLoad'
 import { Inline, Note } from '@/shared/ui/Layout'
 
-export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined; onOpenDept: (d: string) => void }) {
+export function ByStaff({ initial }: { initial?: string | undefined }) {
   const everyone = useStaff()
   const loads = useDayLoads(everyone)
   const { work, worked, totDone, totPend } = useLiveWork()
@@ -50,18 +48,11 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
   const r = sel !== 'all' ? work[sel] : null
 
   if (!r) {
-    const byDep: Record<string, typeof worked> = {}
-    worked.forEach((x) =>
-      x.s.dep.forEach((d) => {
-        ;(byDep[d] = byDep[d] ?? []).push(x)
-      }),
-    )
 
     return (
       <>
         <EmbedHead
           title="Staff workload"
-          sub={`${pipelineToday().orders.length} orders across ${worked.length} people`}
           actions={picker}
         />
 
@@ -153,31 +144,9 @@ export function ByStaff({ initial, onOpenDept }: { initial?: string | undefined;
           emptyText="Nobody has stage work today. People appear here as soon as the engine assigns them an order."
         />
         <Note top={12}>
-          The filled part of each bar is completed, the rest still pending. Open anyone for their orders.
+          Filled: completed. Open anyone for their orders.
         </Note>
 
-        <SectionHead>By department</SectionHead>
-        <Kpis>
-          {ASSIGN_STAGES.map((d) => {
-            const list = byDep[d] ?? []
-            const dn = list.reduce((a, x) => a + (x.stages[d]?.done ?? 0), 0)
-            const pd = list.reduce((a, x) => a + (x.stages[d]?.pend ?? 0), 0)
-            return (
-              <Kpi
-                key={d}
-                title={stageName(d)}
-                value={dn + pd}
-                onClick={() => onOpenDept(d)}
-                detail={
-                  <>
-                    <span className="text-success-strong">{dn} done</span> <span className="text-muted-foreground">·</span>{' '}
-                    <span className={pd ? 'text-warning-strong' : 'text-muted-foreground'}>{pd} pending</span>
-                  </>
-                }
-              />
-            )
-          })}
-        </Kpis>
           </>
         )}
       </>

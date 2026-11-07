@@ -1,9 +1,8 @@
 import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
-import { BarRow } from '@/shared/ui/Bar'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card } from '@/shared/ui/Card'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { FocusHead, FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { PhoneCards } from '@/features/insight/reports/PhoneCards'
@@ -19,7 +18,6 @@ import { receivedCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { useClients } from '@/domain/company/clients'
 import { Note } from '@/shared/ui/Layout'
-import { Chip } from '@/shared/ui/Chip'
 
 const val = (n: number) => (n ? <b className="font-mono tabular-nums">{n}</b> : <span className="text-muted-foreground">—</span>)
 
@@ -129,7 +127,6 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
       {focus === 'all' ? (
         <>
           <SectionHead>By client and stage</SectionHead>
-          <Note bottom={10}>Where every order received is sitting right now.</Note>
           {phone && clients.length ? (
             <PhoneCards
               label="Orders by client and current stage"
@@ -219,13 +216,10 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
           </Card>
           )}
           <Note top={10}>
-            A stage column counts orders <i>currently</i> in that stage, so the stage columns add up to WIP, and
-            WIP plus Completed equals Received. {stageName('Doc Req')} is raised by hand when a document is missing, which is why it is usually
-            empty.
+            Stage columns count orders in that stage now and add up to WIP. {stageName('Doc Req')} is raised by hand, so it is usually empty.
           </Note>
 
           <SectionHead>By client and product</SectionHead>
-          <Note bottom={10}>What kind of work came in.</Note>
           {phone && clients.length ? (
             <PhoneCards
               label="Orders by client and product"
@@ -295,36 +289,6 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
           </Card>
           )}
 
-          {products.length ? (
-            <Card padded top={14}>
-              <Label>Product mix, {scope}</Label>
-              {products
-                .map((p) => ({ p, n: os.filter((o) => o.pr === p).length }))
-                .sort((a, b) => b.n - a.n)
-                .map((r) => (
-                  <BarRow
-                    key={r.p}
-                    cols="minmax(14rem, max-content) 1fr 74px"
-                    padding="5px 0"
-                    label={
-                      <>
-                        <Chip kind="n" plain>
-                          <span className="font-mono">{r.p}</span>
-                        </Chip>{' '}
-                        <span className="text-13">{PRODUCTS.find((x) => x.id === r.p)?.n}</span>
-                      </>
-                    }
-                    value={r.n}
-                    max={os.length}
-                    right={
-                      <>
-                        {r.n} · {os.length ? Math.round((r.n / os.length) * 100) : 0}%
-                      </>
-                    }
-                  />
-                ))}
-            </Card>
-          ) : null}
         </>
       ) : null}
     </>

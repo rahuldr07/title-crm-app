@@ -104,7 +104,7 @@ export function TurnaroundOverview({
       <Card padded top={18}>
         <Label>Where the time goes</Label>
         <Note margin="6px 0 14px">
-          Median hours per department against the budget it was given. The pale bar is the budget from{' '}
+          Median hours against the pale bar, the budget from{' '}
           {mayOpenCompany ? (
             <Press className="text-primary font-semibold" onClick={onBudgets}>
               Company → Stage budgets
@@ -112,7 +112,7 @@ export function TurnaroundOverview({
           ) : (
             'Company → Stage budgets'
           )}
-          ; the solid bar is what actually happened.
+          .
         </Note>
         {stages.map((x) => (
           <BarRow
@@ -136,8 +136,8 @@ export function TurnaroundOverview({
           <Note top={12}>
             <b>{stageName(worst.st)}</b> misses its checkpoint on {worst.overPct}% of orders —{' '}
             {worst.overPct > 25
-              ? 'either the budget is wrong or the department is under-resourced, and the two need telling apart before anything is fixed.'
-              : 'which is within tolerance. No stage is systematically starved.'}
+              ? 'check its budget or its staffing.'
+              : 'within tolerance.'}
           </Note>
         ) : null}
       </Card>
@@ -193,12 +193,6 @@ export function TurnaroundOverview({
         })}
         emptyText="Nothing was late in this range. Pick a longer range above to look further back."
       />
-      {late.length ? (
-        <Note top={10}>
-          Every late delivery is attributed to the stage that actually overran, not to whoever happened
-          to be holding it at the deadline.
-        </Note>
-      ) : null}
     </>
   )
 }

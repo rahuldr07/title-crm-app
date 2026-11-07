@@ -8,9 +8,9 @@ import { DayPicker } from './day/DayPicker'
 import type { SeedTab } from './reportView'
 
 const FIXED: Partial<Record<SeedTab, string>> = {
-  'By staff': 'Today, live. This report counts the work in hand right now, so there is no period to choose.',
-  'By department': 'Today, live. This report counts the work in hand right now, so there is no period to choose.',
-  Money: 'Every month on file. Billing closes by calendar month, so the months are the period.',
+  'By staff': 'Live: work in hand right now.',
+  'By department': 'Live: work in hand right now.',
+  Money: 'By calendar month, every month on file.',
 }
 
 export function ReportPeriod({
@@ -32,12 +32,7 @@ export function ReportPeriod({
     return (
       <>
         <RangeBar id="r" value={range} onChange={onRange} />
-        <Banner title="Sample history — not from the order register">
-          {tab === 'Quality'
-            ? 'Quality reads the design’s 90-day sample of deliveries and ratings, with what is sent or rated here added on.'
-            : 'Turnaround reads the design’s 90-day sample of deliveries, with what is sent here added on.'}{' '}
-          The sample shares no order with the register, so a day here will not match Received or the Dashboard.
-        </Banner>
+        <Banner title="Sample history, not the order register: days here will not match Received or the Dashboard." />
       </>
     )
   return <FilterBar label="Period" summary={FIXED[tab]} />

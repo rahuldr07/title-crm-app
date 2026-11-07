@@ -5,8 +5,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { blockedBy } from '@/shared/lib/buttonProps'
-import { Card, CardHead, Label } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
+import { Card, Label } from '@/shared/ui/Card'
 import { LinkPill } from '@/shared/ui/LinkPill'
 import { List, ListItem } from '@/shared/ui/List'
 import { Field, Fields } from '@/shared/ui/Form'
@@ -18,7 +17,7 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { useUi } from '@/shared/ui/UiProvider'
 import { LSTATE, lastCheckAge, linkStats, nextLinkCheck, useBrokenLinks, type FlatLink } from '@/domain/counties/links'
 import { daysSince, fmtDate, fmtDT, fmtTime, TZ } from '@/shared/lib/format'
-import { NOTIFY, everyText, notifyText } from '@/domain/counties/linkCheckText'
+import { NOTIFY, everyText } from '@/domain/counties/linkCheckText'
 import { WebLink } from '@/shared/ui/WebLink'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { now } from '@/shared/lib/clock'
@@ -34,15 +33,9 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 const EVERY = [1, 2, 3, 7, 14]
 
-const DEMO_CHECK = 'This demo cannot reach county sites, so it has no check to run. Links keep what the last check found, and a changed address waits as Never checked: open it from Fix to check it yourself.'
+const DEMO_CHECK = 'The demo cannot reach county sites. Open a link from Fix to check it yourself.'
 
-const CAUSES: [LinkStatus, string][] = [
-  ['broken', 'The page does not load at all — 404, timeout, or the host has gone'],
-  ['moved', 'It redirects somewhere else. Still works, but the address on file is stale'],
-  ['auth', 'It now asks for a login that the searchers do not have'],
-  ['slow', 'It answers, but slowly enough to hold up a search'],
-  ['none', 'No address on file. Nothing to check, and nothing for the searcher to open'],
-]
+const CAUSES: LinkStatus[] = ['broken', 'moved', 'auth', 'slow', 'none']
 
 function LinkMonitor() {
   const staff = useStaff()
@@ -63,13 +56,10 @@ function LinkMonitor() {
   const due = now() >= nextLinkCheck()
   const lastRun = lastCheckAge() ?? 'never'
 
-  const byCause = CAUSES.map(([s]) => [s, bad.filter((x) => x.l.s === s)] as const).filter(
-    ([, list]) => list.length,
-  )
+  const byCause = CAUSES.flatMap((s) => bad.filter((x) => x.l.s === s))
 
   const admins = staff.filter((s) => s.r === 'admin' && s.active !== false).map((s) => s.n)
   const every = server ? 'night' : everyText(check.every)
-  const countiesHit = new Set(bad.map((x) => x.c.n)).size
 
   const toCoverage = (f?: 'ok' | 'gap') =>
     navigate({ to: '/counties', search: f ? { f } : {} })
@@ -115,20 +105,7 @@ function LinkMonitor() {
       />
 
       <Fault text={fault} />
-      {bad.length ? (
-        <Banner
-          tone="danger"
-         
-          title={`${bad.length} link${bad.length === 1 ? ' is' : 's are'} not working`}
-        >
-          Across {countiesHit} {countiesHit === 1 ? 'county' : 'counties'}. A searcher working{' '}
-          {bad.length === 1 ? 'that county' : 'those counties'} is doing it without the portal.
-          <div className="mt-1 text-13">
-            Found by the check that ran {lastRun}. Notifying{' '}
-            <b>{notifyText(check.notify)}</b>.
-          </div>
-        </Banner>
-      ) : (
+      {bad.length ? null : (
         <Banner tone="success" title="Every link is working">
           Last checked {lastRun}.
         </Banner>
@@ -184,82 +161,71 @@ function LinkMonitor() {
       {bad.length ? (
         <>
           <div ref={broken}>
-            <SectionHead>What is broken, by what went wrong</SectionHead>
+            <SectionHead>Not working</SectionHead>
           </div>
-          {byCause.map(([s, list]) => (
-            <Card key={s} bottom={13}>
-              <CardHead
-                title={<LinkPill status={s} />}
-                actions={
-                  <Chip kind={LSTATE[s][1]}>
-                    {list.length} link{list.length === 1 ? '' : 's'}
-                  </Chip>
-                }
-              />
-              <DataTable
-                frame={false}
-                noun="links"
-                min={820}
-                paged={false}
-                cols={[
-                  { l: 'County', w: 160, f: 0 },
-                  { l: 'Link', w: 120, f: 0 },
-                  { l: 'What happened' },
-                  { l: 'Broken for', w: 130, f: 0 },
-                  { l: '', w: 120, f: 0 },
-                ]}
-                rows={list.map((x) => {
-                  const days = x.l.since ? daysSince(x.l.since) : null
-                  return {
-                    id: `${x.c.st}-${x.c.n}-${x.k}`,
-                    c: [
-                      { v: <b>{x.c.n}</b>, s: x.c.st, sort: x.c.n },
-                      { v: x.lbl },
-                      {
-                        raw: (
-                          <>
-                            <div className="text-13">{x.l.err || '—'}</div>
-                            <div className="tf-cell-sub font-mono tabular-nums text-13">
-                              {x.l.u ? <WebLink address={x.l.u} /> : 'no address'}
-                            </div>
-                            {x.l.at ? (
-                              <div className="tf-cell-sub text-13">
-                                Checked {fmtDT(x.l.at)} {TZ}
-                                {x.l.ms !== undefined ? ` · ${x.l.ms} ms` : ''}
-                              </div>
-                            ) : null}
-                          </>
-                        ),
-                        sort: x.l.err || undefined,
-                      },
-                      {
-                        v: (
-                          <span className={days !== null && days > 7 ? 'text-destructive-strong' : 'text-warning-strong'}>
-                            {days !== null ? `${days} days` : '—'}
-                          </span>
-                        ),
-                        mono: true,
-                        sort: days ?? undefined,
-                      },
-                      {
-                        raw: mayEdit ? (
-                          <Btn
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Fix the ${x.lbl} link for ${x.c.n}`}
-                            onClick={() => fix(x)}
-                          >
-                            Fix
-                          </Btn>
-                        ) : null,
-                      },
-                    ],
-                  }
-                })}
-                emptyText="Every link that failed this way has been fixed. Run the check again to confirm."
-              />
-            </Card>
-          ))}
+          <DataTable
+            noun="links"
+            min={820}
+            mobile="cards"
+            paged={false}
+            cols={[
+              { l: 'County', w: 160, f: 0, card: 'primary' },
+              { l: 'Link', w: 120, f: 0, card: 'secondary' },
+              { l: 'Problem', w: 150, f: 0, card: 'secondary' },
+              { l: 'What happened', card: 'secondary' },
+              { l: 'Broken for', w: 110, f: 0, card: 'secondary' },
+              ...(mayEdit ? [{ l: '', w: 90, f: 0, pin: 'end' as const }] : []),
+            ]}
+            rows={byCause.map((x) => {
+              const days = x.l.since ? daysSince(x.l.since) : null
+              return {
+                id: `${x.c.st}-${x.c.n}-${x.k}`,
+                c: [
+                  { v: <b>{x.c.n}</b>, s: x.c.st, sort: x.c.n },
+                  { v: x.lbl },
+                  { raw: <LinkPill status={x.l.s} />, sort: LSTATE[x.l.s][0] },
+                  {
+                    raw: (
+                      <>
+                        <div className="text-13">{x.l.err || '—'}</div>
+                        <div className="tf-cell-sub font-mono tabular-nums text-13 wrap-anywhere">
+                          {x.l.u ? <WebLink address={x.l.u} /> : 'no address'}
+                        </div>
+                        {x.l.at ? (
+                          <div className="tf-cell-sub text-13">
+                            Checked {fmtDT(x.l.at)} {TZ}
+                            {x.l.ms !== undefined ? ` · ${x.l.ms} ms` : ''}
+                          </div>
+                        ) : null}
+                      </>
+                    ),
+                    sort: x.l.err || undefined,
+                  },
+                  {
+                    v: (
+                      <span className={days !== null && days > 7 ? 'text-destructive-strong' : 'text-warning-strong'}>
+                        {days !== null ? `${days} days` : '—'}
+                      </span>
+                    ),
+                    mono: true,
+                    sort: days ?? undefined,
+                  },
+                  ...(mayEdit
+                    ? [
+                        {
+                          raw: (
+                            <Btn variant="outline" size="sm" aria-label={`Fix the ${x.lbl} link for ${x.c.n}`} onClick={() => fix(x)}>
+                              Fix
+                            </Btn>
+                          ),
+                        },
+                      ]
+                    : []),
+                ],
+              }
+            })}
+            emptyText="Every link that failed has been fixed. Run the check again to confirm."
+          />
         </>
       ) : null}
 
@@ -267,14 +233,11 @@ function LinkMonitor() {
         <SectionHead>The check</SectionHead>
       </div>
       <Fault text={scheduleFault} />
-      <div className="pair">
+      <div className="max-w-140">
         <Card padded>
           <Label>Schedule</Label>
           <Fields>
-            <Field
-              label="Run every"
-              hint="County portals change without warning. Three days keeps it fresh without hammering them."
-            >
+            <Field label="Run every">
               <Select
                 field
                 id="lc-e"
@@ -315,31 +278,10 @@ function LinkMonitor() {
                 detail={check.last ? `${fmtDT(check.last)} ${TZ}` : 'Not yet run'}
                 right={<span className="font-mono tabular-nums text-13">{lastRun}</span>}
               />
-              <ListItem
-                title="Next run"
-                detail={`${fmtDT(nextLinkCheck())} ${TZ}`}
-                right={
-                  <span className={`${due ? "text-warning-strong" : "text-muted-foreground"} font-mono tabular-nums text-13`}>
-                    {due ? 'due now' : 'scheduled'}
-                  </span>
-                }
-              />
             </List>
           </div>
         </Card>
 
-        <Card padded>
-          <Label>What counts as broken</Label>
-          <List>
-            {CAUSES.map(([s, what]) => (
-              <ListItem key={s} wrap icon={<LinkPill status={s} />} title={<span className="font-normal">{what}</span>} />
-            ))}
-          </List>
-          <Note top={12}>
-            A redirect is reported rather than followed silently — a county that moved its portal
-            usually changed how the search works too.
-          </Note>
-        </Card>
       </div>
     </>
   )

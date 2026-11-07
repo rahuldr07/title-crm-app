@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
-import { Banner } from '@/shared/ui/Banner'
 import { Btn, Pill, Press } from '@/shared/ui/Button'
 import { WebLink } from '@/shared/ui/WebLink'
 import { Combobox } from '@/shared/ui/Combobox'
@@ -14,7 +13,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { webHref, daysSince, fmtDT, TZ } from '@/shared/lib/format'
 import { COUNTY_EDITOR, LINK_TYPE_EDITOR, countyName, useCoverage } from '@/domain/counties/counties'
 import { refusal } from '@/domain/auth/permissions'
-import { LSTATE, brokenLinks, lastCheckAge, linkGaps, linkStats } from '@/domain/counties/links'
+import { LSTATE, linkGaps, linkStats } from '@/domain/counties/links'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { CountyForm } from '@/features/reference/counties/forms/CountyForm'
 import { FixLink } from '@/shared/ui/FixLink'
@@ -36,7 +35,6 @@ function Counties() {
   const { can, me } = useSession()
   const notBuilt = useNotBuilt()
   const { counties, linkTypes, check, server } = useCoverage()
-  const checkedAge = lastCheckAge()
   const search = useSearch({ from: '/counties' })
   const [query, setQuery] = useState('')
   const [only, setOnly] = useState('')
@@ -79,8 +77,6 @@ function Counties() {
   }, [counties, linkTypes, filter, query, only])
 
   const stats = linkStats()
-  const bad = brokenLinks()
-  const badCounties = [...new Set(bad.map((x) => x.c.n))]
   const hidePhone = 'max-[639px]:hidden'
   const more = [
     ...(editsTypes ? [{ label: 'Link types', onSelect: () => manageTypes() }] : []),
@@ -180,23 +176,7 @@ function Counties() {
         }
       />
 
-      {bad.length ? (
-        <Banner
-          tone="danger"
-          title={`${bad.length} link${bad.length === 1 ? '' : 's'} stopped working in ${badCounties.length} count${badCounties.length === 1 ? 'y' : 'ies'}`}
-          action={
-            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/linkcheck' })}>
-              See them
-            </Btn>
-          }
-        >
-          {badCounties.join(', ')}. Found by the check{' '}
-          {checkedAge ?? 'not yet'}.
-        </Banner>
-      ) : null}
-
       <FilterBar
-        className="mt-4"
         label="Which counties"
         compact
         more={<RowActions name="counties" actions={more} />}
@@ -222,7 +202,6 @@ function Counties() {
         mobile="cards"
         cols={[
           { l: 'County', w: 150, f: 0, card: 'primary' },
-          { l: 'State', w: 70, f: 0, card: 'secondary' },
           { l: 'Index from', w: 120, f: 0, hideBelow: 'xl', card: 'hide' },
           ...linkTypes.map((t) => ({ l: t.n, w: 120, card: 'secondary' as const })),
           ...(isAdmin ? [{ l: '', w: 100, f: 0, pin: 'end' as const }] : []),
@@ -230,8 +209,7 @@ function Counties() {
         rows={rows.map((c) => ({
           id: `${c.st}-${c.n}`,
           c: [
-            { v: <b>{c.n}</b>, sort: c.n },
-            { v: c.st, mono: true },
+            { v: <b>{c.n}</b>, s: c.st, sort: c.n },
             { v: c.idx ?? <span className="text-warning-strong">manual</span>, mono: true, sort: c.idx ?? 'manual' },
             ...linkTypes.map((t) => {
               const l = linkOf(c, t.k)
@@ -250,7 +228,7 @@ function Counties() {
                         <LinkPill status={l.s} />
                       </Press>
                     ) : (
-                      <span className="inline-flex flex-wrap items-center gap-x-2" title={tip}>
+                      <span className="inline-flex items-center gap-x-2" title={tip}>
                         <LinkPill status={l.s} />
                         {href ? (
                           <span className="text-13">
@@ -309,19 +287,7 @@ function Counties() {
       />
 
       <Note top={12}>
-        {stats.covered} of {stats.total} links are on file.{' '}
-        {isAdmin ? 'Select any status to see the address, open it or fix it. ' : 'Select a status to open the county’s site. '}All {linkTypes.length} types are checked
-        automatically every {everyText(check.every)}
-        {editsTypes ? (
-          <>
-            {' — '}
-            <Press className="text-primary font-semibold" onClick={() => manageTypes()}>
-              add another type
-            </Press>{' '}
-            and every county gets a slot for it
-          </>
-        ) : null}
-        .{readOnly ? ` ${readOnly}` : ''}
+        {stats.covered} of {stats.total} links on file · checked every {everyText(check.every)}.{readOnly ? ` ${readOnly}` : ''}
       </Note>
     </>
   )

@@ -125,7 +125,7 @@ export function ServerQuality() {
             </>
           )}
           <Note top={12}>
-            Every figure is computed by the server from the ratings in the period. Time-against-budget and the QC log are not on the server yet, so they are left out. <Chip kind="n">server</Chip>
+            Time against budget and the QC log are not on the server yet. <Chip kind="n">server</Chip>
           </Note>
         </>
       )}

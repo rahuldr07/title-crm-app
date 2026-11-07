@@ -30,8 +30,8 @@ export function ServerReport({ kind, title, window }: { kind: ReportKind; title:
     <>
       <Banner tone="info" margin={12}>
         {windowed(kind)
-          ? `${from} to ${to}, grouped by ${groupText(r.group)}. Every figure follows this range.`
-          : `Counts the orders open now, grouped by ${groupText(r.group)}. The date range does not apply.`}
+          ? `${from} to ${to}, by ${groupText(r.group)}.`
+          : `Orders open now, by ${groupText(r.group)}. The date range does not apply.`}
       </Banner>
       {kind === 'received_delivered' ? (
         <div className="mb-4">

@@ -98,10 +98,7 @@ export function MoneyTab() {
         emptyText="No invoices have been raised yet, so there is nothing to total by month. Invoices raised on the Billing screen appear here."
       />
       <Note top={10}>
-        “Paid against it” is what has been paid on that month’s invoices, whenever it arrived: the register
-        records how much of an invoice is paid, not the day the money came in. A month’s invoice is issued on its
-        first day for the work delivered before it, so a client on short terms can be overdue before the month ends. Payroll cost is in rupees and
-        billing in dollars, so there is no margin here until an exchange rate is set.
+        “Paid against it” is paid on that month’s invoices, whenever it arrived. No margin until an exchange rate is set.
       </Note>
 
       <SectionHead>Ageing of what is owed</SectionHead>
