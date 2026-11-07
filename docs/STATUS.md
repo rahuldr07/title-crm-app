@@ -28,10 +28,13 @@ is live.
   "Nobody yet" when unheld) in place of the property, and its Stage filter tucks every empty stage
   behind "Show empty".
 - 7 Nov: UI density pass across every area. Repeated facts, explainer banners and footnotes cut to
-  one line or removed (causes, refusals, zones and "not on the server yet" kept). The order page's
-  side panel is one Due card and on phones its finish button sits in one card with the step line;
-  My work shows the queue straight after the hero; Link monitor and Late logins turn into cards on
-  phones. Shared components (`Kpis`, `.tf-metric`, `FilterBar`, invoice dialogs) left for a later pass.
+  one line or removed (causes, refusals, zones and "not on the server yet" kept). The order page has
+  no side panel: due (ET and IST), fee and time in stage sit under the title, actions (Report, Move,
+  Assign all or Finish) in the header, and tabs use the full width; a new order keeps Create order
+  in a bar at the foot of a phone. KPI tiles and the hero are shorter, segmented controls are 44 px
+  on phones, and phone tables became cards on Live, Client promise and Late logins. Left for later:
+  the shared `FilterBar` "Showing N of N" line, the invoice dialogs' helper text, the Roles matrix
+  on a phone and the person page's repeated contact details.
 
 - 28–29 Oct: production flow fixed. Stage holders move their own stage, the QC holder rates, leads
   move and rate any order, the stage's worker is recorded.
