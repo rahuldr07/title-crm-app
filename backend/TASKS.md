@@ -415,10 +415,10 @@ of the task can start without it.
   `permissions.scoped` waits for its first caller in `AWAITING_CALLER`); the notice to the person
   and the giver when a second role ends (the expiry job queues `notifications.role_expired` once
   the outbound module registers it); a timing
-  test on the design-scale seed; the payroll approval calling `floors.own_work`. Department scope
-  works company-wide wherever no department filter exists yet (open decision 61), so the Team lead
-  template now also cancels and reopens orders as the demo does; the production flow tests that
-  expect a lead to be refused there predate this phase.
+  test on the design-scale seed. Department scope works company-wide wherever no department
+  filter exists yet (open decision 61), so the Team lead template now also cancels and reopens
+  orders as the demo does, and the production flow tests refuse a staff member there instead.
+  Payroll calls `floors.own_work` at run approval (BE-27).
   Capabilities and grant tables by role, department and person; one resolver view where any deny beats
   any allow; `ctx.require()` and the check that every service function calls it; visibility filters in
   `queries.py`; reverse lookup with a "why" column; impact preview inside a SAVEPOINT that is rolled
@@ -503,6 +503,9 @@ of the task can start without it.
   (decision M1 against the demo, open decisions 40 and 50), revising ratings, notes and costs on a
   sent order (4), the due date on reopen (5), the exception toggles (6), finishing a stage nobody
   holds (27) and an order already late when paused (50).
+  Not matched yet: the demo (redesign-navy `cde2c35`) brings a cancelled order back on the stage
+  it left or an earlier one, while the backend refuses any change to a canceled order (409
+  `orders.locked`).
   Flows pass (migration 0053): a holder whose order sits in an exception status is told
   `orders.waiting_on_status` ("ORD-00012 is on Hold, so Typing waits until a lead or an admin takes
   it off Hold."), from the status names `company.workflow_statuses` now carries; a reopen or a move
