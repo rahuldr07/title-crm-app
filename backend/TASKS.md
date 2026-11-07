@@ -481,6 +481,13 @@ of the task can start without it.
   lookup), promise rules with a provisioned 24h fallback, and 14 seeded statuses per company
   (migration 0016). Deferred: stage budgets and clock settings (`sla_settings`), budget splits, client
   contacts, `delivery_method`.
+  Business flows (migration 0054): `clients.billing_email` (lower-cased), `phone` and `deal_value`
+  (shown and set only with `pricing`, 403 `permissions.missing` otherwise, and kept out of the audit
+  log); `POST /api/clients/{id}/remove` deletes a client nothing refers to and answers 409
+  `clients.in_use` ("mark it inactive instead") when an order, invoice, rate card, promise rule or
+  lead conversion does. Still deferred: order-number prefixes (they route email intake, BE-24),
+  several contacts per client, and rate cards edited in place versus a new card per change (open
+  decision 3).
 
 ### Phase 2 · Production
 
@@ -558,6 +565,31 @@ of the task can start without it.
   Deferred: sending an invoice by email and the PDF (BE-31 and the `pdf` queue), QuickBooks ids,
   invoice-level cost lines, voiding a payment, and a credit note that returns its orders to the
   unbilled list.
+  Business flows (migration 0055): `GET /api/invoices/to-bill` (delivered, uninvoiced orders per
+  client and delivery month, or per client invoiced for every order, with count, amount, oldest
+  delivery and the open draft that blocks a new one), `/glance` (unbilled orders, amount and clients
+  to bill, then invoices, orders, billed, paid, credited, owed, overdue and overdue invoices, for the
+  company or one `client_id`), `/ageing` (not yet due, 1–30, 31–60, 61–90 and over 90 days per
+  client in its zone, with totals), `/summary` (the same figures by invoice month or by client,
+  issue window of at most 366 days) and `/statement?client_id=` (charges and credits in date order
+  with a running balance, open invoices with days late, owed and overdue), all with
+  `invoices.view` and `pricing`. `POST /api/invoices/{id}/mark-sent` (`invoices.manage`,
+  `pricing`) records `sent_at`, `sent_to` and `sent_by_id` once, refusing 409
+  `invoices.not_issued`, `invoices.already_sent` and `invoices.no_billing_email`; the register and
+  the export filter by `sent`. `tests/flows/test_business_*.py` drive the seven order-to-cash
+  journeys through the API as admin, lead, staff and leads given only the sales or billing
+  permissions. Still deferred: invoice lines by product (needs the product on
+  `orders.DeliveredOrder`), a client's lifetime order count (needs an
+  orders export), adding `/glance` to `GET /api/dashboard` (a two-line change in `reports`), the
+  email and PDF; open decisions 8, 9, 20/32, 52, 53, 54 and 55 keep today's behaviour.
+  `tests/flows/test_business_adversarial.py` tries to break these flows: a second company, the
+  client's zone against UTC and the staff zone at midnight and month ends, the ageing edges, cents,
+  steps run twice, an issued and sent invoice after its client and rate change, the accounts
+  template and legacy keys, and races on send, win, draft, settle and remove. It fixed a 500 on
+  winning a lead worth 100000000000.00 or more (the deal value now takes the lead's range) and a
+  client removed twice at once (the row is locked first, so the second answers 404), and the email
+  pattern now names U+0085 and U+FEFF, so the contract's `\s` (ECMA) and the server's (Rust) refuse
+  the same addresses.
 - **BE-23 · Leads** · depends on BE-12 · **In review**
   Leads, contacts, statuses, staleness computed at read time, import. A won lead calls
   `clients.create_client` in the same transaction, unique on the lead id (missing in the prototype).
@@ -569,6 +601,16 @@ of the task can start without it.
   the client through `clients.add_client` (needs `clients.manage` too) and answers 409 the second
   time; lose keeps a reason. Deferred: a reason catalog for lost leads (free text for now), lead
   reassignment in bulk, and the web wiring.
+  Business flows (no migration): `GET /api/leads/export.csv` (the seed's columns with the owner's
+  email, the value column only with `pricing`, formulas defused, 422 `leads.export_too_large` past
+  5000; gated on `leads.view` until RBAC phase 2 moves it to `leads.export`),
+  `GET /api/leads/duplicates?company_name=&email=` (leads and clients the seed's `sameCompany` word
+  match finds, and leads sharing a live contact's email; a warning, never a block),
+  `GET /api/leads/pipeline` (count and expected value per status, the value null without
+  `pricing`), and the list's `q` also matches the location and every live contact's name and email.
+  A win copies the main contact's email (or the `billing_email` sent) and phone to the new client,
+  and the expected value as its deal value when the actor holds `pricing`. Still deferred: who sees
+  Leads (open decision 24) and department-scoped lead visibility (RBAC phase 2).
 
 ### Phase 4 · Order intake
 

@@ -270,3 +270,163 @@ def credit_amount(requested: Decimal | None, owed: Decimal) -> Decimal | Refusal
             f"A credit note cannot exceed the {owed:.2f} still owed on this invoice.",
         )
     return requested
+
+
+class AgeBucket(StrEnum):
+    NOT_YET_DUE = "not_yet_due"
+    DAYS_1_30 = "days_1_30"
+    DAYS_31_60 = "days_31_60"
+    DAYS_61_90 = "days_61_90"
+    OVER_90 = "over_90"
+
+
+AGE_LIMITS = (
+    (0, AgeBucket.NOT_YET_DUE),
+    (30, AgeBucket.DAYS_1_30),
+    (60, AgeBucket.DAYS_31_60),
+    (90, AgeBucket.DAYS_61_90),
+)
+
+
+def days_past_due(due: date, today: date) -> int:
+    return max(0, (today - due).days)
+
+
+def age_bucket(days: int) -> AgeBucket:
+    for limit, bucket in AGE_LIMITS:
+        if days <= limit:
+            return bucket
+    return AgeBucket.OVER_90
+
+
+def check_send(
+    *, number: str | None, sent_on: date | None, client: str, email: str | None
+) -> Refusal | None:
+    if number is None:
+        return _refuse(
+            RefusalKind.CONFLICT, "invoices.not_issued", "Only an issued invoice can be sent."
+        )
+    if sent_on is not None:
+        return _refuse(
+            RefusalKind.CONFLICT,
+            "invoices.already_sent",
+            f"{number} was already sent on {sent_on.isoformat()}.",
+        )
+    if not email:
+        return _refuse(
+            RefusalKind.CONFLICT,
+            "invoices.no_billing_email",
+            f"{client} has no billing email — add one on the client first.",
+        )
+    return None
+
+
+class EntryKind(StrEnum):
+    INVOICE = "invoice"
+    PAYMENT = "payment"
+    CREDIT_NOTE = "credit_note"
+
+
+@dataclass(frozen=True, slots=True)
+class Billed:
+    invoice_id: UUID
+    number: str
+    issued_on: date
+    month: str | None
+    orders: int
+    total: Decimal
+    due: date
+    balance: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class Received:
+    invoice_id: UUID
+    number: str
+    on: date
+    method: PaymentMethod
+    reference: str | None
+    amount: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class Credited:
+    invoice_id: UUID
+    number: str
+    on: date
+    note_number: str
+    reason: str
+    amount: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class StatementLine:
+    on: date
+    kind: EntryKind
+    invoice_id: UUID
+    description: str
+    charge: Decimal
+    credit: Decimal
+    running: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class OpenItem:
+    invoice: Billed
+    days_late: int
+
+
+@dataclass(frozen=True, slots=True)
+class Statement:
+    lines: list[StatementLine]
+    open: list[OpenItem]
+    owed: Decimal
+    overdue: Decimal
+
+
+def _charge(billed: Billed) -> tuple[date, EntryKind, UUID, str, Decimal, Decimal]:
+    noun = "order" if billed.orders == 1 else "orders"
+    parts = [f"Invoice {billed.number}", billed.month, f"{billed.orders} {noun}"]
+    text = " · ".join(part for part in parts if part)
+    return billed.issued_on, EntryKind.INVOICE, billed.invoice_id, text, billed.total, ZERO
+
+
+def _payment(paid: Received) -> tuple[date, EntryKind, UUID, str, Decimal, Decimal]:
+    how = " ".join(part for part in (paid.method.value.upper(), paid.reference) if part)
+    text = f"Payment on {paid.number} · {how}"
+    return paid.on, EntryKind.PAYMENT, paid.invoice_id, text, ZERO, paid.amount
+
+
+def _credit(note: Credited) -> tuple[date, EntryKind, UUID, str, Decimal, Decimal]:
+    text = f"Credit note {note.note_number} on {note.number} · {note.reason}"
+    return note.on, EntryKind.CREDIT_NOTE, note.invoice_id, text, ZERO, note.amount
+
+
+def statement(
+    invoices: Sequence[Billed],
+    payments: Sequence[Received],
+    credits: Sequence[Credited],
+    today: date,
+) -> Statement:
+    events = [
+        *map(_charge, invoices),
+        *map(_payment, payments),
+        *map(_credit, credits),
+    ]
+    running = ZERO
+    lines: list[StatementLine] = []
+    for on, kind, invoice_id, text, charge, credit in sorted(
+        events, key=lambda event: (event[0], event[4] <= 0)
+    ):
+        running = USD_CENTS(running + charge - credit)
+        lines.append(StatementLine(on, kind, invoice_id, text, charge, credit, running))
+    still = sorted(
+        (item for item in invoices if item.balance > 0), key=lambda item: (item.due, item.number)
+    )
+    items = [OpenItem(item, days_past_due(item.due, today)) for item in still]
+    return Statement(
+        lines,
+        items,
+        running,
+        total_of(item.invoice.balance for item in items if item.days_late > 0),
+    )

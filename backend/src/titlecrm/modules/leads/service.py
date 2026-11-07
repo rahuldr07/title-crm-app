@@ -11,7 +11,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound
 from titlecrm.modules.auth import active_account_ids, active_accounts_by_email
 from titlecrm.modules.clients import ClientCreate, add_client
-from titlecrm.modules.leads.loading import lock_lead, present_detail, thresholds
+from titlecrm.modules.leads.loading import contacts_of, lock_lead, present_detail, thresholds
 from titlecrm.modules.leads.models import (
     Lead,
     LeadActivity,
@@ -257,12 +257,17 @@ async def win_lead(ctx: RequestContext, lead_id: UUID, body: LeadWin) -> LeadDet
         raise Conflict("leads.already_won", f"{found.company_name} has already become a client.")
     if found.status == "lost":
         raise Conflict("leads.lost", "A lost lead must be reopened before it can be won.")
+    contacts = (await contacts_of(ctx, [found.id])).get(found.id, [])
+    main = contacts[0] if contacts else None
     client = await add_client(
         ctx,
         ClientCreate(
             code=body.client_code,
             name=body.client_name or found.company_name,
             timezone=body.timezone,
+            billing_email=body.billing_email or (main.email if main else None),
+            phone=main.phone if main else None,
+            deal_value=found.expected_value if "pricing" in ctx.capabilities else None,
         ),
     )
     linked = await ctx.db.scalar(

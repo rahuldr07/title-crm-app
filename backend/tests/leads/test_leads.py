@@ -457,3 +457,183 @@ def test_an_unknown_owner_is_refused_and_a_known_one_is_kept(
     made = make(http, owner_id=str(PEOPLE[tenant]))
     assert made["owner_id"] == str(PEOPLE[tenant])
     assert len(http.get(LEADS, params={"owner_id": str(PEOPLE[tenant])}).json()) == 1
+
+
+def test_a_change_cannot_win_or_lose_a_lead(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = make(http)
+    for status in ("won", "lost"):
+        refused = http.post(f"{LEADS}/{made['id']}/change", json={"status": status})
+        assert refused.status_code == 422, status
+    assert http.get(f"{LEADS}/{made['id']}").json()["status"] == "new"
+
+
+def test_an_open_stage_move_keeps_the_flag(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = make(http, flagged=True)
+    for status in ("contacted", "interested", "not_now", "new"):
+        moved = http.post(f"{LEADS}/{made['id']}/change", json={"status": status}).json()
+        assert (moved["status"], moved["flagged"], moved["needs_follow_up"]) == (
+            status,
+            True,
+            True,
+        )
+    lost = http.post(f"{LEADS}/{made['id']}/lose", json={"reason": "No budget"}).json()
+    assert lost["flagged"] is False
+
+
+def test_a_win_starts_the_client_from_the_main_contact_and_the_deal_value(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    made = make(
+        http,
+        expected_value="12500.50",
+        contacts=[
+            {"full_name": "Eli", "email": "eli@acme.example"},
+            {
+                "full_name": "Dana",
+                "email": "Dana@Acme.example",
+                "phone": "+1 555 0100",
+                "is_main": True,
+            },
+        ],
+    )
+    won = http.post(f"{LEADS}/{made['id']}/win", json={"client_code": "ACME"}).json()
+    client = http.get(f"/api/clients/{won['client_id']}").json()
+    assert (client["billing_email"], client["phone"], client["deal_value"]) == (
+        "dana@acme.example",
+        "+1 555 0100",
+        "12500.50",
+    )
+    chosen = make(http, "Beta Title", expected_value="10.00")
+    won = http.post(
+        f"{LEADS}/{chosen['id']}/win",
+        json={"client_code": "BETA", "billing_email": "Billing@Beta.example"},
+    ).json()
+    assert http.get(f"/api/clients/{won['client_id']}").json()["billing_email"] == (
+        "billing@beta.example"
+    )
+    unpriced = make(http, "Gamma Title", expected_value="99.00")
+    plain = admin(served, tenant, "leads.view", "leads.manage", "clients.manage", "clients.view")
+    won = plain.post(f"{LEADS}/{unpriced['id']}/win", json={"client_code": "GAMA"}).json()
+    assert plain.get(f"/api/clients/{won['client_id']}").json()["deal_value"] is None
+    assert (
+        admin(served, tenant).get(f"/api/clients/{won['client_id']}").json()["deal_value"] is None
+    )
+
+
+def test_the_search_reaches_the_location_and_every_contact(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    make(http, "Acme Title", location_note="Albany, NY")
+    other = make(
+        http,
+        "Beta Abstract",
+        contacts=[{"full_name": "Quinn Ortiz", "email": "q@beta.example"}],
+    )
+    gone = http.post(
+        f"{LEADS}/{other['id']}/contacts/add", json={"full_name": "Zed Former", "is_main": True}
+    ).json()
+    http.post(f"{LEADS}/{other['id']}/contacts/{gone['id']}/remove")
+
+    def names(q: str) -> list[str]:
+        return [row["company_name"] for row in http.get(LEADS, params={"q": q}).json()]
+
+    assert names("albany") == ["Acme Title"]
+    assert names("quinn") == ["Beta Abstract"]
+    assert names("beta.example") == ["Beta Abstract"]
+    assert names("dana@") == ["Acme Title"]
+    assert names("zed former") == []
+    assert names("100%") == []
+
+
+def test_the_export_writes_the_seed_columns_and_the_value_only_with_pricing(
+    served: tuple[FastAPI, TestClient], tenant: UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    http = admin(served, tenant)
+    make(http, "=HYPERLINK(1)", expected_value="250.00", next_follow_up_on="2026-12-01")
+    make(http, "Plain Title", owner_id=str(PEOPLE[tenant]))
+    shown = http.get(f"{LEADS}/export.csv")
+    assert shown.headers["content-type"].startswith("text/csv")
+    lines = shown.text.splitlines()
+    assert lines[0] == (
+        "Company,Location,Status,Owner email,Main contact,Email,Last contact,Days idle,"
+        "Follow up,Expected value"
+    )
+    first = next(line for line in lines if "HYPERLINK" in line)
+    assert first.startswith("'=HYPERLINK(1)")
+    assert first.endswith(",0,2026-12-01,250.00")
+    assert f"{PEOPLE[tenant].hex}@acme.example" in next(line for line in lines if "Plain" in line)
+    plain = admin(served, tenant, "leads.view")
+    unpriced = plain.get(f"{LEADS}/export.csv").text.splitlines()
+    assert unpriced[0].endswith("Days idle,Follow up")
+    assert "250.00" not in "".join(unpriced)
+    narrowed = http.get(f"{LEADS}/export.csv", params={"q": "plain"}).text.splitlines()
+    assert len(narrowed) == 2
+    monkeypatch.setattr(queries, "EXPORT_LIMIT", 1)
+    assert problem(http.get(f"{LEADS}/export.csv")) == (422, "leads.export_too_large")
+    assert problem(admin(served, tenant, "leads.manage").get(f"{LEADS}/export.csv")) == (
+        403,
+        "permissions.missing",
+    )
+
+
+def test_duplicates_warn_of_a_similar_lead_a_shared_email_and_an_existing_client(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    maverick = make(http, "Maverick Title of Texas")
+    shared = make(http, "Lone Star", contacts=[{"full_name": "Jo", "email": "jo@star.example"}])
+    make(http, "Mavis Abstract")
+    http.post("/api/clients/add", json={"code": "MORR", "name": "Morris James"})
+
+    def found(**params: str) -> tuple[list[str], list[str]]:
+        body = http.get(f"{LEADS}/duplicates", params=params).json()
+        return [row["id"] for row in body["leads"]], [row["code"] for row in body["clients"]]
+
+    assert found(company_name="Maverick") == ([maverick["id"]], [])
+    assert found(company_name="Maver") == ([], [])
+    assert found(company_name="Morris") == ([], ["MORR"])
+    assert found(email="JO@star.example") == ([shared["id"]], [])
+    assert found(company_name="Maverick", email="jo@star.example") == (
+        [shared["id"], maverick["id"]],
+        [],
+    )
+    assert found() == ([], [])
+    assert http.post(f"{LEADS}/add", json=lead_body("Maverick")).status_code == 201
+    assert problem(admin(served, tenant, "leads.manage").get(f"{LEADS}/duplicates")) == (
+        403,
+        "permissions.missing",
+    )
+
+
+def test_the_pipeline_counts_and_values_every_stage_past_one_page(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    make(http, "A", expected_value="100.00")
+    make(http, "B", expected_value="50.50", status="interested")
+    make(http, "C", status="interested")
+    lost = make(http, "D", expected_value="7.00")
+    http.post(f"{LEADS}/{lost['id']}/lose", json={"reason": "Price"})
+    totals = {
+        row["status"]: (row["count"], row["value"]) for row in http.get(f"{LEADS}/pipeline").json()
+    }
+    assert totals == {
+        "new": (1, "100.00"),
+        "contacted": (0, "0.00"),
+        "interested": (2, "50.50"),
+        "not_now": (0, "0.00"),
+        "won": (0, "0.00"),
+        "lost": (1, "7.00"),
+    }
+    listed = http.get(LEADS).json()
+    assert sum(count for count, _ in totals.values()) == len(listed)
+    plain = admin(served, tenant, "leads.view")
+    assert {row["value"] for row in plain.get(f"{LEADS}/pipeline").json()} == {None}

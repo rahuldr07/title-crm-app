@@ -17,6 +17,7 @@ class Client(CompanyRecord):
         CheckConstraint("rush_divisor >= 1", name="rush_divisor"),
         CheckConstraint("rush_minimum_hours >= 1", name="rush_minimum_hours"),
         CheckConstraint("payment_terms_days BETWEEN 0 AND 365", name="payment_terms_days"),
+        CheckConstraint("deal_value >= 0", name="deal_value"),
     )
 
     code: Mapped[str]
@@ -28,6 +29,9 @@ class Client(CompanyRecord):
     rush_divisor: Mapped[int | None]
     rush_minimum_hours: Mapped[int | None]
     timezone: Mapped[str] = mapped_column(server_default=text("'America/New_York'"))
+    billing_email: Mapped[str | None]
+    phone: Mapped[str | None]
+    deal_value: Mapped[Decimal | None]
 
 
 class Product(CompanyRecord):

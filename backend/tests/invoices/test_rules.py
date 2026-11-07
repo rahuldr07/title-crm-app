@@ -171,3 +171,125 @@ def test_a_cell_that_could_run_as_a_formula_is_quoted_whatever_precedes_it() -> 
         assert defuse(risky).startswith("'"), risky
     for safe in ("Acme", "A=B", "", "12.50", "'=1"):
         assert defuse(safe) == safe
+
+
+@pytest.mark.parametrize(
+    ("days", "bucket"),
+    [
+        (0, "not_yet_due"),
+        (1, "days_1_30"),
+        (30, "days_1_30"),
+        (31, "days_31_60"),
+        (60, "days_31_60"),
+        (61, "days_61_90"),
+        (90, "days_61_90"),
+        (91, "over_90"),
+        (400, "over_90"),
+    ],
+)
+def test_ageing_buckets_close_on_their_last_day(days: int, bucket: str) -> None:
+    assert rules.age_bucket(days).value == bucket
+
+
+def test_days_past_due_start_the_day_after_the_due_date() -> None:
+    due = date(2026, 11, 14)
+    assert rules.days_past_due(due, date(2026, 11, 1)) == 0
+    assert rules.days_past_due(due, due) == 0
+    assert rules.days_past_due(due, date(2026, 11, 15)) == 1
+    assert rules.days_past_due(due, date(2027, 2, 12)) == 90
+
+
+def test_sending_needs_an_issued_unsent_invoice_and_a_billing_email() -> None:
+    def code(
+        number: str | None = "INV-2026-0001",
+        sent_on: date | None = None,
+        email: str | None = "a@b.co",
+    ) -> str | None:
+        found = rules.check_send(number=number, sent_on=sent_on, client="NTC", email=email)
+        return found.code if found else None
+
+    assert code() is None
+    assert code(number=None) == "invoices.not_issued"
+    assert code(sent_on=date(2026, 11, 2)) == "invoices.already_sent"
+    assert code(email=None) == "invoices.no_billing_email"
+    assert code(email="") == "invoices.no_billing_email"
+    refused = rules.check_send(
+        number="INV-2026-0001", sent_on=date(2026, 11, 2), client="NTC", email=None
+    )
+    assert refused is not None
+    assert refused.detail == "INV-2026-0001 was already sent on 2026-11-02."
+    missing = rules.check_send(number="INV-2026-0001", sent_on=None, client="NTC", email=None)
+    assert missing is not None
+    assert missing.detail == "NTC has no billing email — add one on the client first."
+
+
+def billed(number: str, issued: date, total: str, balance: str, due: date) -> rules.Billed:
+    return rules.Billed(
+        uuid7(), number, issued, "2026-10", 2, Decimal(total), due, Decimal(balance)
+    )
+
+
+def test_a_statement_runs_a_balance_in_date_order_with_charges_first_on_a_day() -> None:
+    first = billed("INV-2026-0001", date(2026, 10, 1), "100.00", "0.00", date(2026, 10, 31))
+    second = billed("INV-2026-0002", date(2026, 10, 20), "60.00", "35.00", date(2026, 11, 19))
+    third = billed("INV-2026-0003", date(2026, 9, 1), "40.00", "40.00", date(2026, 10, 1))
+    made = rules.statement(
+        [first, second, third],
+        [
+            rules.Received(
+                first.invoice_id,
+                first.number,
+                date(2026, 10, 20),
+                rules.PaymentMethod.ACH,
+                "1188",
+                Decimal("70.00"),
+            ),
+            rules.Received(
+                second.invoice_id,
+                second.number,
+                date(2026, 10, 25),
+                rules.PaymentMethod.CHECK,
+                None,
+                Decimal("25.00"),
+            ),
+        ],
+        [
+            rules.Credited(
+                first.invoice_id,
+                first.number,
+                date(2026, 10, 5),
+                "CN-0001",
+                "Wrong county",
+                Decimal("30.00"),
+            )
+        ],
+        date(2026, 11, 6),
+    )
+    assert [(line.on.isoformat(), line.kind.value, line.running) for line in made.lines] == [
+        ("2026-09-01", "invoice", Decimal("40.00")),
+        ("2026-10-01", "invoice", Decimal("140.00")),
+        ("2026-10-05", "credit_note", Decimal("110.00")),
+        ("2026-10-20", "invoice", Decimal("170.00")),
+        ("2026-10-20", "payment", Decimal("100.00")),
+        ("2026-10-25", "payment", Decimal("75.00")),
+    ]
+    assert made.lines[1].description == "Invoice INV-2026-0001 · 2026-10 · 2 orders"
+    assert made.lines[2].description == "Credit note CN-0001 on INV-2026-0001 · Wrong county"
+    assert made.lines[4].description == "Payment on INV-2026-0001 · ACH 1188"
+    assert made.lines[5].description == "Payment on INV-2026-0002 · CHECK"
+    assert made.owed == Decimal("75.00")
+    assert [(item.invoice.number, item.days_late) for item in made.open] == [
+        ("INV-2026-0003", 36),
+        ("INV-2026-0002", 0),
+    ]
+    assert made.overdue == Decimal("40.00")
+
+
+def test_an_empty_statement_owes_nothing() -> None:
+    made = rules.statement([], [], [], date(2026, 11, 6))
+    assert (made.lines, made.open, made.owed, made.overdue) == (
+        [],
+        [],
+        Decimal("0.00"),
+        Decimal("0.00"),
+    )

@@ -7,8 +7,11 @@ from fastapi import APIRouter, Response
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.invoices import queries, service
 from titlecrm.modules.invoices.schemas import (
+    AgeingOut,
     CreditNoteCreate,
     DraftCreate,
+    GlanceFilter,
+    GlanceOut,
     InvoiceDetail,
     InvoiceFilter,
     InvoiceIssue,
@@ -18,6 +21,11 @@ from titlecrm.modules.invoices.schemas import (
     MatrixFilter,
     MatrixOut,
     PaymentCreate,
+    StatementFilter,
+    StatementOut,
+    SummaryFilter,
+    SummaryOut,
+    ToBillOut,
     UnbilledFilter,
     UnbilledOrderOut,
 )
@@ -42,6 +50,35 @@ async def unbilled_orders(
 @router.get("/matrix")
 async def invoice_matrix(wanted: Annotated[MatrixFilter, fastapi.Query()], ctx: Query) -> MatrixOut:
     return await queries.matrix(ctx, wanted)
+
+
+@router.get("/to-bill")
+async def to_bill(ctx: Query) -> list[ToBillOut]:
+    return await queries.to_bill(ctx)
+
+
+@router.get("/glance")
+async def billing_glance(wanted: Annotated[GlanceFilter, fastapi.Query()], ctx: Query) -> GlanceOut:
+    return await queries.glance(ctx, wanted)
+
+
+@router.get("/ageing")
+async def ageing(ctx: Query) -> AgeingOut:
+    return await queries.ageing(ctx)
+
+
+@router.get("/summary")
+async def money_summary(
+    wanted: Annotated[SummaryFilter, fastapi.Query()], ctx: Query
+) -> SummaryOut:
+    return await queries.summary(ctx, wanted)
+
+
+@router.get("/statement")
+async def client_statement(
+    wanted: Annotated[StatementFilter, fastapi.Query()], ctx: Query
+) -> StatementOut:
+    return await queries.statement(ctx, wanted)
 
 
 @router.get(
@@ -73,6 +110,11 @@ async def get_invoice(invoice_id: UUID, ctx: Query) -> InvoiceDetail:
 @router.post("/{invoice_id:uuid}/issue")
 async def issue_invoice(invoice_id: UUID, body: InvoiceIssue, ctx: Command) -> InvoiceDetail:
     return await service.issue_invoice(ctx, invoice_id, body)
+
+
+@router.post("/{invoice_id:uuid}/mark-sent")
+async def mark_sent(invoice_id: UUID, ctx: Command) -> InvoiceDetail:
+    return await service.mark_sent(ctx, invoice_id)
 
 
 @router.post("/{invoice_id:uuid}/void")

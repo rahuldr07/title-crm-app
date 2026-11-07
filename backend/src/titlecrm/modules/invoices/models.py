@@ -22,6 +22,7 @@ class Invoice(CompanyRecord):
         ForeignKeyConstraint(["tenant_id", "client_id"], ["clients.tenant_id", "clients.id"]),
         to_account("created_by_id"),
         to_account("issued_by_id"),
+        to_account("sent_by_id"),
         Index("ix_invoices_tenant_id_client_id_issued_on", "tenant_id", "client_id", "issued_on"),
         Index(
             "uq_invoices_open_draft",
@@ -40,6 +41,10 @@ class Invoice(CompanyRecord):
         ),
         CheckConstraint("voided_at IS NULL OR issued_on IS NULL", name="void_only_drafts"),
         CheckConstraint("subtotal >= 0 AND total >= 0", name="amounts"),
+        CheckConstraint(
+            "(sent_at IS NULL) = (sent_to IS NULL) AND (sent_at IS NULL OR issued_on IS NOT NULL)",
+            name="sent_when_issued",
+        ),
     )
 
     number: Mapped[str | None]
@@ -54,6 +59,9 @@ class Invoice(CompanyRecord):
     void_note: Mapped[str | None]
     created_by_id: Mapped[UUID | None]
     issued_by_id: Mapped[UUID | None]
+    sent_at: Mapped[datetime | None]
+    sent_to: Mapped[str | None]
+    sent_by_id: Mapped[UUID | None]
 
 
 class InvoiceLine(CompanyRecord):

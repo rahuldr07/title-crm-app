@@ -294,7 +294,7 @@ above do not already give. Kraken, Polar and PostHog, at far larger scale, do no
 | Level, coverage or assignment rule changed | `assignment` queues `orders.replace_unavailable_staff` for the stages the change affects |
 | Order delivered | nothing is written; `invoices` finds delivered, uninvoiced orders by query |
 | Invoice issued | `invoices` locks, takes the next number, writes the frozen invoice and its lines (unique per order) |
-| Lead won | `leads` calls `clients.create_client` in the same transaction; the client stores the lead id under a unique constraint |
+| Lead won | `leads` calls `clients.create_client` in the same transaction; the client stores the lead id under a unique constraint, and starts with the main contact's email and phone and, when the actor holds `pricing`, the lead's expected value as its deal value |
 | Recruit joined | `recruitment` calls `staff.create_staff` in the same transaction; the staff record stores the candidate id under a unique constraint |
 | Leave over balance | `payroll` reads unpaid leave from `leave` when it computes a run; the attendance month reads the same per-day allocation through `GET /api/leave/days`, because `attendance` cannot import `leave` |
 | Reimbursement claim approved | nothing is written to a run: `payroll` reads the month's approved claims as reimbursements when it computes the draft, and approval freezes them with the rest of the payslip |
@@ -572,6 +572,24 @@ The number is `INV-<issue year>-<4 digits>`; the sequence does not restart each 
 use their own counter, `CN-<4 digits>`. Payments and credit notes are checked against the balance
 while the invoice row is locked, so two payments cannot overpay it.
 
+### Billing figures
+
+The to-bill list, the billing glance, ageing, the money summary and a client's statement are reads,
+computed from the same invoice summaries the register uses, each day taken in the client's own zone.
+An invoice is one day late on the day after `due_on`; the ageing buckets close on days 0, 30, 60 and
+90 (`invoices/rules.py`, from `aging.ts`). The statement lists issued invoices as charges and payments
+and credit notes as credits, in date order with a day's charges first, and its last running balance
+is what the client owes. The to-bill list groups delivered, uninvoiced orders by client and delivery
+month (one group for a client invoiced per order) and names the open draft that would turn a new
+draft for that month into 409 `invoices.already_billed`. Marking an invoice sent stores `sent_at`,
+`sent_to` (the client's billing email at that moment) and `sent_by_id`; they sit outside the frozen
+columns, are written once, and are refused for a draft and for a client with no billing email.
+Sending the email itself waits on BE-31. A client is removed only when no row refers to it: the
+row is locked `FOR UPDATE` first, so a second removal at the same moment answers 404, then the
+delete runs in a savepoint and a foreign-key refusal answers 409 `clients.in_use`. A deal value
+takes the same range as the lead's expected value it is copied from (`numeric(14,2)`, not
+negative), so winning any lead the API accepted cannot fail on it.
+
 ### Money and time columns
 
 - Money: `numeric(14,2)`, `Decimal` in Python, a fixed-point string on the wire (`"13945.90"`).
@@ -647,7 +665,7 @@ Two layers, because they answer different questions.
   0011 is excused from Squawk's rule for that alone) while `audit_log` held only test data. A column
   the trigger must not copy (a ciphertext) is named in `audit(table, exclude=...)`. So are money
   columns (`invoices`, `invoice_lines`, `payments`, `credit_notes`, `orders.fee` and
-  `fee_breakdown`, `leads.expected_value`, `staff_pay_details.annual_ctc`), because `audit.view` does
+  `fee_breakdown`, `leads.expected_value`, `clients.deal_value`, `staff_pay_details.annual_ctc`), because `audit.view` does
   not imply `pricing`. History that has to be kept is a table of its own: `staff_ctc_history` is
   append-only and read only with `people.pay.view`.
 - **DDL and role changes.** pgaudit, set up by BE-11 on the managed database:

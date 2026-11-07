@@ -1,13 +1,17 @@
 import csv
 import io
+from collections import defaultdict
+from collections.abc import Sequence
 from datetime import date
+from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Date, Select, and_, case, func, literal, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
-from titlecrm.core.errors import Invalid
+from titlecrm.core.errors import Invalid, NotFound
 from titlecrm.core.export import defuse
 from titlecrm.core.orm import paged
 from titlecrm.modules.clients import BillingClient, billing_clients
@@ -16,6 +20,11 @@ from titlecrm.modules.invoices.loading import find, present, summaries
 from titlecrm.modules.invoices.models import CreditNote, Invoice, InvoiceLine, Payment
 from titlecrm.modules.invoices.rules import ZERO
 from titlecrm.modules.invoices.schemas import (
+    AgeingBuckets,
+    AgeingOut,
+    AgeingRow,
+    GlanceFilter,
+    GlanceOut,
     InvoiceDetail,
     InvoiceFilter,
     InvoiceOut,
@@ -24,10 +33,20 @@ from titlecrm.modules.invoices.schemas import (
     MatrixClient,
     MatrixFilter,
     MatrixOut,
+    MoneyFigures,
+    OpenItemOut,
+    StatementFilter,
+    StatementLineOut,
+    StatementOut,
+    SummaryBy,
+    SummaryFilter,
+    SummaryOut,
+    SummaryRow,
+    ToBillOut,
     UnbilledFilter,
     UnbilledOrderOut,
 )
-from titlecrm.modules.orders import delivered_order_count, delivered_orders
+from titlecrm.modules.orders import DeliveredOrder, delivered_order_count, delivered_orders
 
 COLUMNS = (
     "Invoice",
@@ -73,7 +92,11 @@ async def _today_by_client(ctx: RequestContext) -> ColumnElement[date]:
     )
 
 
-def _status_clause(status: rules.InvoiceStatus, today: ColumnElement[date]) -> ColumnElement[bool]:
+def _billed() -> Select[tuple[UUID | None]]:
+    return select(InvoiceLine.order_id).where(InvoiceLine.order_id.is_not(None))
+
+
+def _settlement() -> tuple[ColumnElement[Decimal], ColumnElement[Decimal]]:
     paid = (
         select(func.coalesce(func.sum(Payment.amount), 0))
         .where(Payment.invoice_id == Invoice.id)
@@ -84,6 +107,20 @@ def _status_clause(status: rules.InvoiceStatus, today: ColumnElement[date]) -> C
         .where(CreditNote.invoice_id == Invoice.id)
         .scalar_subquery()
     )
+    return paid, credited
+
+
+def _owing() -> ColumnElement[bool]:
+    paid, credited = _settlement()
+    return and_(
+        Invoice.issued_on.is_not(None),
+        Invoice.voided_at.is_(None),
+        Invoice.total - paid - credited > 0,
+    )
+
+
+def _status_clause(status: rules.InvoiceStatus, today: ColumnElement[date]) -> ColumnElement[bool]:
+    paid, credited = _settlement()
     issued = and_(Invoice.issued_on.is_not(None), Invoice.voided_at.is_(None))
     settled = Invoice.total - paid - credited <= 0
     late = and_(~settled, Invoice.due_on < today)
@@ -115,14 +152,23 @@ async def _filtered(
     return query
 
 
+async def _where(
+    ctx: RequestContext, query: Select[tuple[Invoice]], wanted: InvoiceFilter
+) -> Select[tuple[Invoice]]:
+    if wanted.client_id is not None:
+        query = query.where(Invoice.client_id == wanted.client_id)
+    if wanted.sent is not None:
+        query = query.where(
+            Invoice.sent_at.is_not(None) if wanted.sent else Invoice.sent_at.is_(None)
+        )
+    query = _issued_between(query, wanted.issued_from, wanted.issued_to)
+    return await _filtered(ctx, query, wanted.status, wanted.month)
+
+
 async def invoices(ctx: RequestContext, wanted: InvoicePage) -> list[InvoiceOut]:
     ctx.require("invoices.view")
     ctx.require("pricing")
-    query = select(Invoice)
-    if wanted.client_id is not None:
-        query = query.where(Invoice.client_id == wanted.client_id)
-    query = _issued_between(query, wanted.issued_from, wanted.issued_to)
-    query = await _filtered(ctx, query, wanted.status, wanted.month)
+    query = await _where(ctx, select(Invoice), wanted)
     found = paged(query, Invoice.created_at, Invoice.id, wanted.cursor, wanted.limit)
     rows = await ctx.db.scalars(found)
     return await summaries(ctx, list(rows))
@@ -140,7 +186,7 @@ async def unbilled(ctx: RequestContext, wanted: UnbilledFilter) -> list[Unbilled
     waiting = await delivered_orders(
         ctx,
         client_id=wanted.client_id,
-        excluding=select(InvoiceLine.order_id).where(InvoiceLine.order_id.is_not(None)),
+        excluding=_billed(),
         after=(wanted.after_delivered_at, wanted.after_id)
         if wanted.after_delivered_at is not None and wanted.after_id is not None
         else None,
@@ -218,15 +264,7 @@ async def matrix(ctx: RequestContext, wanted: MatrixFilter) -> MatrixOut:
 async def export_csv(ctx: RequestContext, wanted: InvoiceFilter) -> str:
     ctx.require("invoices.view")
     ctx.require("pricing")
-    query = select(Invoice).where(Invoice.number.is_not(None))
-    if wanted.client_id is not None:
-        query = query.where(Invoice.client_id == wanted.client_id)
-    query = await _filtered(
-        ctx,
-        _issued_between(query, wanted.issued_from, wanted.issued_to),
-        wanted.status,
-        wanted.month,
-    )
+    query = await _where(ctx, select(Invoice).where(Invoice.number.is_not(None)), wanted)
     found = list(
         await ctx.db.scalars(
             query.order_by(Invoice.created_at.desc(), Invoice.id.desc()).limit(EXPORT_LIMIT + 1)
@@ -261,6 +299,236 @@ async def export_csv(ctx: RequestContext, wanted: InvoiceFilter) -> str:
 
 
 async def unbilled_total(ctx: RequestContext) -> int:
-    return await delivered_order_count(
-        ctx, excluding=select(InvoiceLine.order_id).where(InvoiceLine.order_id.is_not(None))
+    return await delivered_order_count(ctx, excluding=_billed())
+
+
+def _ageing_figures(items: Sequence[tuple[rules.AgeBucket, Decimal]]) -> dict[str, Any]:
+    return {
+        **{
+            bucket.value: rules.total_of(amount for held, amount in items if held is bucket)
+            for bucket in rules.AgeBucket
+        },
+        "total": rules.total_of(amount for _, amount in items),
+        "invoices": len(items),
+    }
+
+
+async def ageing(ctx: RequestContext) -> AgeingOut:
+    ctx.require("invoices.view")
+    ctx.require("pricing")
+    found = list(
+        await ctx.db.scalars(
+            select(Invoice).where(_owing()).order_by(Invoice.issued_on, Invoice.id)
+        )
+    )
+    rows = await summaries(ctx, found)
+    clients = await billing_clients(ctx, {row.client_id for row in rows})
+    owed: dict[UUID, list[tuple[rules.AgeBucket, Decimal]]] = defaultdict(list)
+    for row in rows:
+        today = local_date(ctx.now, zone(clients[row.client_id].timezone))
+        late = rules.days_past_due(row.due_on or today, today)
+        owed[row.client_id].append((rules.age_bucket(late), row.outstanding))
+    listed = [
+        AgeingRow(
+            client_id=client_id,
+            client_code=clients[client_id].code,
+            client_name=clients[client_id].name,
+            **_ageing_figures(items),
+        )
+        for client_id, items in owed.items()
+    ]
+    return AgeingOut(
+        rows=sorted(listed, key=lambda row: (-row.total, row.client_code)),
+        totals=AgeingBuckets(
+            **_ageing_figures([item for items in owed.values() for item in items])
+        ),
+    )
+
+
+def _figures(rows: Sequence[InvoiceOut]) -> dict[str, Any]:
+    late = [row for row in rows if row.status is rules.InvoiceStatus.OVERDUE]
+    return {
+        "invoices": len(rows),
+        "orders": sum(row.line_count for row in rows),
+        "billed": rules.total_of(row.total for row in rows),
+        "paid": rules.total_of(row.paid for row in rows),
+        "credited": rules.total_of(row.credited for row in rows),
+        "owed": rules.total_of(row.outstanding for row in rows),
+        "overdue": rules.total_of(row.outstanding for row in late),
+        "overdue_invoices": len(late),
+    }
+
+
+async def glance(ctx: RequestContext, wanted: GlanceFilter) -> GlanceOut:
+    ctx.require("invoices.view")
+    ctx.require("pricing")
+    waiting = await delivered_orders(ctx, client_id=wanted.client_id, excluding=_billed())
+    query = select(Invoice).where(Invoice.issued_on.is_not(None))
+    if wanted.client_id is not None:
+        query = query.where(Invoice.client_id == wanted.client_id)
+    rows = await summaries(ctx, list(await ctx.db.scalars(query.order_by(Invoice.issued_on))))
+    return GlanceOut(
+        **_figures(rows),
+        unbilled_orders=len(waiting),
+        unbilled_amount=rules.total_of(order.fee for order in waiting),
+        clients_to_bill=len({order.client_id for order in waiting}),
+    )
+
+
+async def summary(ctx: RequestContext, wanted: SummaryFilter) -> SummaryOut:
+    ctx.require("invoices.view")
+    ctx.require("pricing")
+    rows = await _issued_invoices(ctx, None, wanted.issued_from, wanted.issued_to)
+    groups: dict[str | UUID, list[InvoiceOut]] = defaultdict(list)
+    for row in rows:
+        key = (row.month or "") if wanted.by is SummaryBy.MONTH else row.client_id
+        groups[key].append(row)
+    listed = [
+        SummaryRow(
+            month=items[0].month if wanted.by is SummaryBy.MONTH else None,
+            client_id=items[0].client_id if wanted.by is SummaryBy.CLIENT else None,
+            client_code=items[0].client_code if wanted.by is SummaryBy.CLIENT else None,
+            client_name=items[0].client_name if wanted.by is SummaryBy.CLIENT else None,
+            **_figures(items),
+        )
+        for items in groups.values()
+    ]
+    if wanted.by is SummaryBy.MONTH:
+        listed.sort(key=lambda row: row.month or "")
+    else:
+        listed.sort(key=lambda row: (-row.billed, row.client_code or ""))
+    return SummaryOut(rows=listed, totals=MoneyFigures(**_figures(rows)))
+
+
+async def to_bill(ctx: RequestContext) -> list[ToBillOut]:
+    ctx.require("invoices.view")
+    ctx.require("pricing")
+    waiting = await delivered_orders(ctx, excluding=_billed())
+    clients = await billing_clients(ctx, {order.client_id for order in waiting})
+    groups: dict[tuple[UUID, str | None], list[DeliveredOrder]] = defaultdict(list)
+    for order in waiting:
+        client = clients[order.client_id]
+        month = (
+            None
+            if client.invoices_every_order
+            else rules.delivery_month(order.delivered_at, zone(client.timezone))
+        )
+        groups[(client.id, month)].append(order)
+    drafts = await ctx.db.execute(
+        select(Invoice.client_id, Invoice.period_month, Invoice.id).where(
+            Invoice.issued_on.is_(None),
+            Invoice.voided_at.is_(None),
+            Invoice.period_month.is_not(None),
+            Invoice.client_id.in_(list(clients)),
+        )
+    )
+    held = {(client_id, month): draft_id for client_id, month, draft_id in drafts.tuples()}
+    listed = [
+        ToBillOut(
+            client_id=client_id,
+            client_code=clients[client_id].code,
+            client_name=clients[client_id].name,
+            invoices_every_order=clients[client_id].invoices_every_order,
+            month=month,
+            orders=len(items),
+            amount=rules.total_of(order.fee for order in items),
+            oldest_delivered_at=items[0].delivered_at,
+            open_draft_id=held.get((client_id, month)),
+        )
+        for (client_id, month), items in groups.items()
+    ]
+    return sorted(listed, key=lambda row: (row.client_code, row.month or ""))
+
+
+async def statement(ctx: RequestContext, wanted: StatementFilter) -> StatementOut:
+    ctx.require("invoices.view")
+    ctx.require("pricing")
+    client = (await billing_clients(ctx, [wanted.client_id])).get(wanted.client_id)
+    if client is None:
+        raise NotFound("clients.client_not_found", "There is no such client.")
+    today = local_date(ctx.now, zone(client.timezone))
+    found = await ctx.db.scalars(
+        select(Invoice)
+        .where(Invoice.client_id == client.id, Invoice.issued_on.is_not(None))
+        .order_by(Invoice.issued_on, Invoice.number)
+    )
+    rows = await summaries(ctx, list(found))
+    numbers = {row.id: row.number or "" for row in rows}
+    payments = await ctx.db.scalars(
+        select(Payment)
+        .where(Payment.invoice_id.in_(list(numbers)))
+        .order_by(Payment.received_on, Payment.created_at, Payment.id)
+    )
+    notes = await ctx.db.scalars(
+        select(CreditNote)
+        .where(CreditNote.invoice_id.in_(list(numbers)))
+        .order_by(CreditNote.issued_on, CreditNote.number)
+    )
+    made = rules.statement(
+        [
+            rules.Billed(
+                row.id,
+                numbers[row.id],
+                row.issued_on or today,
+                row.month,
+                row.line_count,
+                row.total,
+                row.due_on or today,
+                row.outstanding,
+            )
+            for row in rows
+        ],
+        [
+            rules.Received(
+                paid.invoice_id,
+                numbers[paid.invoice_id],
+                paid.received_on,
+                paid.method,
+                paid.reference,
+                paid.amount,
+            )
+            for paid in payments
+        ],
+        [
+            rules.Credited(
+                note.invoice_id,
+                numbers[note.invoice_id],
+                note.issued_on,
+                note.number,
+                note.reason_note,
+                note.amount,
+            )
+            for note in notes
+        ],
+        today,
+    )
+    return StatementOut(
+        client_id=client.id,
+        client_code=client.code,
+        client_name=client.name,
+        today=today,
+        lines=[
+            StatementLineOut(
+                on=line.on,
+                kind=line.kind,
+                invoice_id=line.invoice_id,
+                description=line.description,
+                charge=line.charge,
+                credit=line.credit,
+                running=line.running,
+            )
+            for line in made.lines
+        ],
+        open=[
+            OpenItemOut(
+                invoice_id=item.invoice.invoice_id,
+                number=item.invoice.number,
+                due_on=item.invoice.due,
+                days_late=item.days_late,
+                balance=item.invoice.balance,
+            )
+            for item in made.open
+        ],
+        owed=made.owed,
+        overdue=made.overdue,
     )

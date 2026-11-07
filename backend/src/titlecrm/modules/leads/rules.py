@@ -52,3 +52,55 @@ def needs_follow_up(touch: Touch, today: date, now: datetime, limits: Thresholds
 
 def valid_email(value: str) -> bool:
     return EMAIL.fullmatch(value) is not None
+
+
+SHARED_WORDS = frozenset(
+    {
+        "the",
+        "of",
+        "and",
+        "title",
+        "titles",
+        "abstract",
+        "abstracting",
+        "co",
+        "company",
+        "corp",
+        "corporation",
+        "inc",
+        "llc",
+        "llp",
+        "ltd",
+        "services",
+        "service",
+        "group",
+        "agency",
+    }
+)
+WORD_BREAK = re.compile(r"[^a-z0-9]+")
+SHORTEST_NAME = 3
+SHORTEST_PREFIX_WORD = 4
+
+
+def all_words(text: str) -> list[str]:
+    return [word for word in WORD_BREAK.split(text.lower()) if word]
+
+
+def name_words(text: str) -> list[str]:
+    return [word for word in all_words(text) if word not in SHARED_WORDS]
+
+
+def same_company(typed: str, name: str) -> bool:
+    if len(typed.strip()) < SHORTEST_NAME:
+        return False
+    mine, theirs = name_words(typed), name_words(name)
+    if not mine or not theirs:
+        return False
+    if min(len("".join(mine)), len("".join(theirs))) < SHORTEST_NAME:
+        return all_words(typed) == all_words(name)
+    if mine == theirs:
+        return True
+    return len(mine) < len(theirs) and all(
+        len(word) >= SHORTEST_PREFIX_WORD and word == theirs[index]
+        for index, word in enumerate(mine)
+    )

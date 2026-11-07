@@ -126,6 +126,12 @@ is live.
   attendance decisions (a Team lead still decides anyone's, as today), the rest of RBAC phase 2
   (every other check still reads the old capabilities, compiled from the role's areas), and the
   owner calls 47 and 48 in `docs/open-decisions.md`.
+- 6 Nov: the order-to-cash flows run on the backend (migrations 0054, 0055): client billing email,
+  phone and deal value, client removal when nothing refers to it, a win that starts the client
+  from the lead, lead export, duplicate warning, pipeline totals and wider search, and invoice
+  to-bill, glance, ageing, money summary, statement and mark-sent. Lines by product wait on the
+  orders export (`backend/TASKS.md`, BE-14, BE-22, BE-23). Open decisions 3, 8, 9, 20/32, 24, 52,
+  53, 54 and 55 are unchanged.
 
 ## Next
 
