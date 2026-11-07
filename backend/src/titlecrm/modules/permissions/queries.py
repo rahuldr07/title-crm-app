@@ -3,7 +3,7 @@ import json
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, false, func, literal, or_, select, true, tuple_
+from sqlalchemy import ColumnElement, exists, false, func, literal, or_, select, true, tuple_
 
 from titlecrm.core.catalogue import (
     AREAS,
@@ -26,6 +26,7 @@ from titlecrm.modules.permissions.models import (
     BuiltinRole,
     Capability,
     DepartmentMember,
+    Grant,
     GrantEffect,
     PermissionEvent,
     Role,
@@ -89,7 +90,12 @@ def _digest(grants: dict[str, PermissionScope], roles: list[HeldRole], impersona
     body = {
         "grants": grants,
         "roles": sorted(
-            [str(role.id), role.primary, role.ends_at.isoformat() if role.ends_at else None]
+            [
+                str(role.id),
+                role.name,
+                role.primary,
+                role.ends_at.isoformat() if role.ends_at else None,
+            ]
             for role in roles
         ),
         "impersonates": impersonates,
@@ -218,6 +224,15 @@ async def holders(ctx: RequestContext, capability: str) -> list[HolderOut]:
 
 async def account_permissions(ctx: RequestContext, account: UUID) -> AccountPermissionsOut:
     ctx.require("permissions.view")
+    known = await ctx.db.scalar(
+        select(
+            exists().where(RoleMember.account_id == account)
+            | exists().where(DepartmentMember.account_id == account)
+            | exists().where(Grant.account_id == account)
+        )
+    )
+    if not known:
+        raise NotFound("permissions.unknown_subject", "There is no such person.")
     memberships = (
         await ctx.db.execute(
             select(RoleMember.role_id, Role.name, RoleMember.is_primary, RoleMember.ends_at)

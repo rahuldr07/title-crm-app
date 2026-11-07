@@ -206,13 +206,21 @@ async def place(
     *,
     keep: bool = True,
 ) -> Outcome:
-    current = [seat.role_id for seat in await seats_of(ctx, account)]
-    await check_roles(ctx, account, [seat.role_id for seat in seats], current)
+    current = await seats_of(ctx, account)
+    await check_roles(
+        ctx, account, [seat.role_id for seat in seats], [seat.role_id for seat in current]
+    )
+    stale = [seat.role_id for seat in current if seat not in seats]
+    fresh = [seat for seat in seats if seat not in current]
 
     async def apply() -> None:
-        await ctx.db.execute(delete(RoleMember).where(RoleMember.account_id == account))
+        await ctx.db.execute(
+            delete(RoleMember).where(
+                RoleMember.account_id == account, RoleMember.role_id.in_(stale)
+            )
+        )
         await ctx.db.flush()
-        for seat in seats:
+        for seat in fresh:
             await ctx.db.execute(
                 pg_insert(RoleMember).values(
                     id=uuid7(),

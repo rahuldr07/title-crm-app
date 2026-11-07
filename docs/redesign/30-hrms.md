@@ -101,7 +101,7 @@ The backend's HRMS permissions (seeded grants, `mig/0011_permissions.py`, `0029_
 | `recruitment.view` / `.manage` | See openings and the candidate pipeline / Manage openings and move candidates | admin |
 | `people.view` / `.manage` / `.pay.view` / `.pay.manage` | Staff records without pay / add, change, invite, disable, import / see pay details and reveal PAN, UAN, ESIC, bank / set pay details, CTC and tax regime | viewers / admin |
 
-Passkey-only capabilities are dropped from a session that was not signed in with a passkey when 2FA is required or in a support session (`M/permissions/queries.py:37-40`); the refusal is **"This needs a sign-in with a passkey or security key; add one in your settings, then sign in with it."** (`backend/src/titlecrm/core/context.py:35-38`). In a support (impersonation) session `payroll.approve`, `payroll.publish`, `loans.approve` and `people.pay.manage` are blocked with **"This is not allowed in a support session; ask the person to do it themselves."** (`context.py:15-26`). Reading payroll in a support session is still allowed — open decision 16 (`docs/open-decisions.md`).
+Passkey-only capabilities are dropped from a session that was not signed in with a passkey when 2FA is required or in a support session (`M/permissions/queries.py:37-40`); the refusal is **"This needs a sign-in with a passkey or security key; add one in your settings, then sign in with it."** (`backend/src/titlecrm/core/context.py:35-38`). In a support (impersonation) session `payroll.approve`, `payroll.publish`, `loans.approve` and `people.pay.manage` are blocked with **"This is not allowed in a support session; ask the person to do it themselves."** (`context.py:15-26`). Reading payroll in a support session is blocked too on the backend: decision 16, settled by 37 (`backend/decisions/decisions-2026-11-07.md`).
 
 ### 1.4 One record, many views
 
@@ -1401,7 +1401,7 @@ Pay months: the seed uses labels `"Mar 2026" … "Jul 2026"` (`PAYMONTHS`, `web/
 | Nav "My payslips" (Production group, glyph ₹) | shown only to those **without** `pricing` (`web/src/domain/auth/permissions.ts:88`). Also in the phone BottomNav (<820 px, no `all`): My work, Orders, Leave, My payslips, More (`web/src/app/BottomNav.tsx:7`) | same nav rule; screen needs `payslips.own` (`MyPayslipsPage.tsx:160`). Granted to admin, lead and staff (`0037_payroll.py:30`) |
 | `/payslips/$personId` | no route guard. A person who is not the caller needs `pricing`; you may always open your own (`PayslipDetailPage.tsx:64,86`) | `needs={[]}`. "own" when `personId === 'me'` or the account lacks `payroll.view` (`ServerPayslipDetail.tsx:46`). Team path → `GET /api/payroll/runs/{run}/payslips/{staff}` needs `payroll.view` and returns **draft (live) and approved** payslips (`backend/.../payroll/queries.py:283-296`). Own path → `GET /api/payslips/{id}` needs `payslips.own`, the caller's own staff record and a **published** run, otherwise 404 "There is no such payslip." (`queries.py:323-332`) |
 
-Open decision 16 (`docs/open-decisions.md`): support staff viewing a company's account can read payslips and the register. Approve and publish are blocked, reading is not.
+Decision 16, settled by 37 (`backend/decisions/decisions-2026-11-07.md`): support staff viewing a company's account no longer read payslips or the register on the backend; approve and publish stay blocked.
 
 ---
 

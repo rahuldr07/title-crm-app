@@ -1491,7 +1491,9 @@ Permissions:
 - People (BE-13): `staff_members` may exist without an account; inviting calls `auth.create_invited_account`
   (seat check under the seats lock), then `permissions.set_role` and `set_departments`. Any role other than
   `staff` needs `permissions.manage` and a step-up; `set_role` replaces only the primary
-  membership, keeping a second role. Leaving or deleting a custom role runs inside
+  membership, keeping a second role. Placing someone (`membership.place`, behind `set_role` and the
+  access command) deletes and inserts only the memberships that change, so a kept second role keeps
+  its end date and who gave it, even one that has ended but the hourly job has not removed yet. Leaving or deleting a custom role runs inside
   `permissions.run_guarded`: the `permissions:<company>` lock, a SAVEPOINT, and the Owner floor.
   Reactivating someone who left checks the reactivator's reach over the person's live roles
   (`permissions.check_restored`, 403 `permissions.beyond_own`), since the account gets them back,
@@ -1504,7 +1506,10 @@ Permissions:
 - `GET /api/permissions/capabilities/{capability}/holders` answers who holds an old key and through
   which roles; `GET /api/permissions/accounts/{id}` lists one account's roles, memberships (primary,
   end date), departments, old keys and effective access: each permission at its widest scope with
-  the roles it comes from and their end dates. Both need `permissions.view`.
+  the roles it comes from and their end dates. Both need `permissions.view`. An account with no
+  membership, department or person grant in the company answers 404 `permissions.unknown_subject`,
+  as another company's account does; `permissions` may not read `auth`'s accounts, and every
+  account a company makes is given a job role.
 - **Roles by area and scope (RBAC phase 2 and 4, decisions 28, 29, 38).** `plans/rbac.md` is the
   design. Migration 0048 adds the global, migration-written `permission_catalogue`,
   `permission_scopes` and `role_templates` (the eight templates of the plan's 6.5, versioned, the
@@ -1539,8 +1544,8 @@ Permissions:
   `people.reveal_ids`, the exports or the new names of the blocked keys (decision 37), and
   `payroll.view` and `people.pay.view` join `BLOCKED_IN_SUPPORT`. Passkey-only permissions are held
   back per key, old and new.
-- The access version is a digest of the resolved grants, the live roles with their end dates and
-  the support flag, not the `accounts.access_version` counter of the plan's 7.5: it changes the
+- The access version is a digest of the resolved grants, the live roles with their names and end
+  dates, and the support flag (a renamed role changes it, since `GET /api/auth/me` names the roles), not the `accounts.access_version` counter of the plan's 7.5: it changes the
   moment any of them does, an expiry included, with no write on every role or grant change and no
   column to keep in step. `core.dependencies.identity` sends it as `X-Access-Version` on every
   response the identity resolves for, and `GET /api/auth/me` returns it with `roles` (id, name,
@@ -1560,7 +1565,9 @@ Permissions:
   someone demoted while their change waited for the lock cannot act on the access they had (two
   Owners demoting each other at once leave one). Creating, renaming and removing a role take the
   lock before reading the role, so two renames to one name answer 409
-  `permissions.role_name_taken`, not a unique-key crash.
+  `permissions.role_name_taken`, not a unique-key crash. A change that renames a role and edits
+  its grants saves the name after the grants: the name is in the access version, so renaming the
+  editor's own role first would make the guarded step's lock answer `access_changed`.
 - Role editor: `GET /api/permissions/templates`; `POST /roles/add` from a template, as a copy or
   with explicit `grants`, and `/roles/{id}/change` with `grants`, each needing a step-up and a
   reason when it grants anything and refusing a permission or scope the catalogue does not offer
@@ -1586,9 +1593,11 @@ Permissions:
   `expired_role_members()` names the companies with an ended second role, and for each the job
   deletes the ended rows under the permissions lock and writes `role_expired` permission and
   security events naming who gave the role. It queues `notifications.role_expired` (the person's
-  `account_id`, `role_id`, `ends_at` and `given_by` when known) to tell the person and the giver,
-  once the outbound module registers that job; until then only the events are written, as
-  `core.security.watch()` does for its job.
+  `account_id`, `role_id`, `ends_at` and `given_by` when known), which tells the person and the
+  giver through `notify` (by default in app and by email; the end date read in the staff zone; one
+  notice each per role and end date). The notice uses the `security_alert` kind: a kind of its own would add a value to
+  `NotificationOut.kind`, a breaking change to the contract. A process that has not loaded the
+  outbound jobs writes only the events, as `core.security.watch()` does for its job.
 - The permission catalogue (`core/catalogue.py`) is the role model `plans/rbac.md` moves to. Until
   its phase 2 renames the keys, it sits beside `capabilities` and enforces nothing: the old keys
   share names with new ones of a different meaning (`orders.view`, `leave.manage`), so both cannot be

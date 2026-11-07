@@ -192,7 +192,7 @@ async def test_an_expired_second_role_gives_nothing_at_once(
     assert [role.primary for role in found.roles] == [True]
 
 
-async def test_the_access_version_moves_with_any_change_to_roles_or_grants(
+async def test_the_access_version_moves_with_any_change_to_roles_grants_or_role_names(
     company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     who = await person(company_engine, tenant)
@@ -202,7 +202,13 @@ async def test_the_access_version_moves_with_any_change_to_roles_or_grants(
     staff = await role_of(company_engine, tenant, BuiltinRole.STAFF)
     async with transaction(company_engine, company(tenant)) as ctx:
         ctx.db.add(RoleGrant(tenant_id=tenant, role_id=staff, permission="leads.view", scope="own"))
-    assert (await resolved(company_engine, tenant, who)).version != first
+    widened = (await resolved(company_engine, tenant, who)).version
+    assert widened != first
+    async with transaction(company_engine, company(tenant)) as ctx:
+        await ctx.db.execute(update(Role).where(Role.id == staff).values(name="Processor"))
+    renamed = await resolved(company_engine, tenant, who)
+    assert renamed.version not in (first, widened)
+    assert [role.name for role in renamed.roles] == ["Processor"]
 
 
 async def test_passkey_permissions_are_held_back_from_a_password_session(

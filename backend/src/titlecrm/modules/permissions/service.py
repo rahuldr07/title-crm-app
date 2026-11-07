@@ -449,10 +449,6 @@ async def change_role(ctx: RequestContext, role: UUID, body: RoleUpdate) -> Role
     )
     if taken:
         raise Conflict("permissions.role_name_taken", "Another role already has that name.")
-    for name, value in changes.items():
-        setattr(found, name, value)
-    found.reviewed_at = ctx.now
-    await ctx.db.flush()
     if grants is not None and reason is not None:
         before = await role_access(ctx, role)
         _own_reach(ctx, role, before, grants)
@@ -467,6 +463,10 @@ async def change_role(ctx: RequestContext, role: UUID, body: RoleUpdate) -> Role
             ),
             outcome,
         )
+    for name, value in changes.items():
+        setattr(found, name, value)
+    found.reviewed_at = ctx.now
+    await ctx.db.flush()
     return (await _role_rows(ctx, role))[0]
 
 

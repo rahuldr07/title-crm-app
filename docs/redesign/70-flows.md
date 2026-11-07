@@ -123,7 +123,7 @@ the order's County links tab uses the corrected link.
 The platform operator uses `/platform` to see tenants and start a support session
 (impersonation). The impersonation banner is always visible. While impersonating, the backend
 blocks capabilities such as payroll approve/publish, loan approve and second-factor reset.
-Open decision 16 is whether support can still read payroll.
+Decision 16 (support reading payroll) is settled by 37 (`backend/decisions/decisions-2026-11-07.md`): it cannot.
 
 ## Cross-cutting findings to settle in the redesign
 

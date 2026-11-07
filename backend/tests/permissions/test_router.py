@@ -109,16 +109,16 @@ async def test_effective_access_names_each_permissions_scope_and_source_roles(
         ("HR cover", True)
     ]
     assert set(by_key) == set(TEMPLATES["lead"].grants) | {"pay.view"}
-    nobody = uuid7()
-    assert client.get(f"/api/permissions/accounts/{nobody}").json() == {
-        "account_id": str(nobody),
-        "roles": [],
-        "departments": [],
-        "capabilities": [],
-        "sources": [],
-        "memberships": [],
-        "grants": [],
-    }
+    nobody = client.get(f"/api/permissions/accounts/{uuid7()}")
+    assert (nobody.status_code, nobody.json()["code"]) == (404, "permissions.unknown_subject")
+    placed = await person(company_engine, tenant)
+    await join_department(company_engine, tenant, placed, department)
+    found = client.get(f"/api/permissions/accounts/{placed}").json()
+    assert (found["departments"], found["memberships"], found["grants"]) == (
+        [str(department)],
+        [],
+        [],
+    )
 
 
 async def test_permission_reads_need_permissions_view(

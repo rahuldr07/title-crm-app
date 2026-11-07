@@ -1,15 +1,20 @@
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid7
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from tests.conftest import run_jobs
 from tests.permissions.conftest import company, held, join_role, person, second
+from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
-from titlecrm.core.jobs import app
-from titlecrm.modules.permissions.jobs import NAME, sweep
+from titlecrm.core.jobs import Work, app
+from titlecrm.modules.notifications.jobs import announce_role_expired
+from titlecrm.modules.permissions.jobs import sweep
 from titlecrm.modules.permissions.membership import NOTICE
 from titlecrm.modules.permissions.models import BuiltinRole, Role, RoleGrant
 
@@ -101,15 +106,36 @@ async def test_the_expiry_lookup_runs_only_in_the_platform_scope(
             await ctx.db.execute(text("SELECT * FROM expired_role_members()"))
 
 
+def notices(owner: Engine, tenant: UUID) -> list[Any]:
+    with owner.connect() as db:
+        return list(
+            db.execute(
+                text(
+                    "SELECT account_id, kind, title, body, link FROM notifications"
+                    " WHERE tenant_id = :t ORDER BY created_at, id"
+                ),
+                {"t": tenant},
+            ).all()
+        )
+
+
 @pytest.mark.usefixtures("jobs")
-async def test_the_ended_role_is_handed_to_the_notice_job_once_it_exists(
-    company_engine: AsyncEngine, tenant: UUID, owner: Engine, monkeypatch: pytest.MonkeyPatch
+async def test_the_person_and_the_giver_are_told_once_when_the_second_role_ends(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
-    monkeypatch.setitem(app.tasks, NOTICE, app.tasks[NAME])
+    assert NOTICE in app.tasks
+    giver = await person(company_engine, tenant)
     who = await person(company_engine, tenant)
     await join_role(company_engine, tenant, who, BuiltinRole.STAFF)
     role = await cover_until(company_engine, tenant, who, datetime.now(UTC) + timedelta(hours=1))
-    end(owner, who)
+    with owner.begin() as db:
+        db.execute(
+            text(
+                "UPDATE role_members SET given_by = :g, ends_at = '2026-11-01T20:00:00Z'"
+                " WHERE role_id = :r"
+            ),
+            {"g": giver, "r": role},
+        )
     await sweep(company_engine)
     with owner.connect() as db:
         queued = db.execute(
@@ -119,8 +145,50 @@ async def test_the_ended_role_is_handed_to_the_notice_job_once_it_exists(
             ),
             {"n": NOTICE, "a": str(who)},
         ).scalar_one()
-    assert (queued["role_id"], queued["tenant_id"], "given_by" in queued) == (
+    assert (queued["role_id"], queued["tenant_id"], queued["given_by"]) == (
         str(role),
         str(tenant),
-        False,
+        str(giver),
     )
+    await run_jobs(company_engine)
+    await sweep(company_engine)
+    await run_jobs(company_engine)
+    assert [
+        (row.account_id, row.kind, row.title, row.body, row.link) for row in notices(owner, tenant)
+    ] == [
+        (
+            who,
+            "security_alert",
+            "Your second role has ended",
+            "Payroll cover ended on 2 Nov 2026, as planned. Your job role is unchanged.",
+            None,
+        ),
+        (
+            giver,
+            "security_alert",
+            "A colleague's second role has ended",
+            "Payroll cover, which you gave until 2 Nov 2026, has ended.",
+            None,
+        ),
+    ]
+
+
+async def test_the_notice_names_no_giver_and_survives_a_removed_role(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    who = await person(company_engine, tenant)
+    work = Work(
+        RequestContext(scope=Scope.TENANT, actor=SystemActor(NOTICE), tenant_id=tenant),
+        company_engine,
+    )
+    ended = datetime(2026, 11, 30, 23, 59, 59, tzinfo=ZoneInfo("America/New_York"))
+    gone = uuid7()
+    await announce_role_expired(work, who, gone, ended)
+    await announce_role_expired(work, who, gone, ended, who)
+    assert [(row.account_id, row.title, row.body) for row in notices(owner, tenant)] == [
+        (
+            who,
+            "Your second role has ended",
+            "The second role ended on 1 Dec 2026, as planned. Your job role is unchanged.",
+        )
+    ]

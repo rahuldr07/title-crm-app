@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import update
 
 from titlecrm.core.dates import local_date, zone
+from titlecrm.core.errors import NotFound
 from titlecrm.core.jobs import Work, task
 from titlecrm.infrastructure import email
 from titlecrm.modules.auth import security_findings
@@ -16,7 +17,8 @@ from titlecrm.modules.notifications.delivery import Notice, notify
 from titlecrm.modules.notifications.models import OutgoingEmail
 from titlecrm.modules.notifications.rules import Kind
 from titlecrm.modules.orders import LateOrder, late_orders
-from titlecrm.modules.permissions import accounts_holding
+from titlecrm.modules.permissions import accounts_holding, describe_role
+from titlecrm.modules.staff import colleagues, member_of_account
 
 BREACH_LOOKBACK = timedelta(days=2)
 WATCH_LOOKBACK = timedelta(hours=2)
@@ -149,3 +151,44 @@ async def watch_security(work: Work) -> None:
 @task("notifications.sweep_security", attempts=3)
 async def sweep_security(work: Work) -> None:
     await announce_security(work, SWEEP_LOOKBACK)
+
+
+@task("notifications.role_expired", attempts=3)
+async def announce_role_expired(
+    work: Work, account_id: UUID, role_id: UUID, ends_at: datetime, given_by: UUID | None = None
+) -> None:
+    async with work.write() as ctx:
+        try:
+            role = (await describe_role(ctx, role_id)).name
+        except NotFound:
+            role = "The second role"
+        day = local_date(ends_at, zone(await staff_zone(ctx)))
+        ended = f"{day.day} {day:%b %Y}"
+        key = f"role-expired:{account_id}:{role_id}:{ends_at.isoformat()}"
+        await notify(
+            ctx,
+            [account_id],
+            Kind.SECURITY_ALERT,
+            Notice(
+                "Your second role has ended",
+                f"{role} ended on {ended}, as planned. Your job role is unchanged.",
+                None,
+                key,
+            ),
+        )
+        if given_by is None or given_by == account_id:
+            return
+        member = await member_of_account(ctx, account_id)
+        named = await colleagues(ctx, [member] if member else [])
+        who = named[0].full_name if named else "A colleague"
+        await notify(
+            ctx,
+            [given_by],
+            Kind.SECURITY_ALERT,
+            Notice(
+                f"{who}'s second role has ended",
+                f"{role}, which you gave until {ended}, has ended.",
+                f"/staff/{member}" if member else None,
+                key,
+            ),
+        )

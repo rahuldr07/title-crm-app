@@ -145,13 +145,15 @@ async def test_a_second_company_cannot_see_or_change_the_first_companys_access(
     }
     assert problem(other.post("owner", CHANGES, legacy)) == (404, "permissions.unknown_subject")
 
-    seen = ok(other.get("owner", ACCOUNT.format(asha)))
-    assert (seen["roles"], seen["memberships"], seen["grants"], seen["capabilities"]) == (
-        [],
-        [],
-        [],
-        [],
+    assert problem(other.get("owner", ACCOUNT.format(asha))) == (
+        404,
+        "permissions.unknown_subject",
     )
+    assert problem(other.get("owner", ACCOUNT.format(uuid7()))) == (
+        404,
+        "permissions.unknown_subject",
+    )
+    assert ok(other.get("owner", ACCOUNT.format(bob)))["memberships"][0]["name"] == "Staff"
     assert ok(other.get("owner", HISTORY, role_id=night["id"])) == []
     holders = ok(other.get("owner", "/api/permissions/capabilities/orders.view/holders"))
     assert str(asha) not in {h["account_id"] for h in holders}
@@ -541,3 +543,104 @@ async def test_wrong_role_scope_or_shape_is_refused_with_the_right_error(company
     )
     ok(company.post("owner", remove), 204)
     assert problem(company.post("owner", remove)) == (404, "permissions.role_not_found")
+
+
+def seats(company: Company, account: UUID) -> list[tuple[Any, ...]]:
+    with company.owner.connect() as db:
+        rows = db.execute(
+            text(
+                "SELECT id, role_id, is_primary, ends_at, given_by, created_at FROM role_members"
+                " WHERE account_id = :a ORDER BY is_primary DESC"
+            ),
+            {"a": account},
+        ).all()
+    return [tuple(row) for row in rows]
+
+
+async def test_changing_the_job_role_keeps_the_second_role_its_end_and_who_gave_it(
+    company: Company,
+) -> None:
+    uma = await company.hire("uma")
+    meera = await company.hire("meera", BuiltinRole.ADMIN)
+    roles = company.roles()
+    night = ok(
+        company.post(
+            "owner",
+            f"{ROLES}/add",
+            {"name": "Night shift", "from_template": "processor", "reason": "Night floor"},
+        ),
+        201,
+    )
+    cover = {
+        "role_id": roles["Staff"]["id"],
+        "second_role_id": roles["Lead"]["id"],
+        "second_ends_at": later(3),
+        "reason": "Covers the lead",
+    }
+    ok(company.post("owner", ACCESS.format(uma), cover))
+    second = seats(company, uma)[1]
+    assert second[4] == company.accounts["owner"]
+
+    role = f"{STAFF}/{company.members['uma']}/role"
+    ok(company.post("meera", role, {"role_id": night["id"]}))
+    assert held_roles(company, "uma") == [("Night shift", True, False), ("Lead", False, True)]
+    job, kept = seats(company, uma)
+    assert kept == second
+    assert (job[1], job[4]) == (UUID(night["id"]), meera)
+
+    with company.owner.begin() as db:
+        db.execute(
+            text(
+                "UPDATE role_members SET ends_at = now() - interval '1 minute'"
+                " WHERE account_id = :a AND NOT is_primary"
+            ),
+            {"a": uma},
+        )
+    ok(company.post("meera", role, {"role_id": roles["Staff"]["id"]}))
+    assert held_roles(company, "uma") == [("Staff", True, False)]
+    assert seats(company, uma)[1][0] == second[0]
+    await sweep(company.engine)
+    expired = [
+        entry["detail"]["change"]["role_expired"]
+        for entry in ok(company.get("owner", HISTORY, role_id=roles["Lead"]["id"]))
+        if "role_expired" in entry["detail"]["change"]
+    ]
+    assert [(e["account_id"], e["given_by"]) for e in expired] == [
+        (str(uma), str(company.accounts["owner"]))
+    ]
+
+
+async def test_renaming_a_held_role_moves_the_access_version_and_the_session_names_it(
+    company: Company,
+) -> None:
+    await company.hire("asha")
+    before = company.get("asha", "/api/auth/me")
+    staff = company.roles()["Staff"]["id"]
+    ok(company.post("owner", f"{ROLES}/{staff}/change", {"name": "Processor"}))
+    after = company.get("asha", "/api/auth/me")
+    assert after.headers["X-Access-Version"] != before.headers["X-Access-Version"]
+    assert [r["name"] for r in ok(after)["roles"]] == ["Processor"]
+    assert ok(after)["access_version"] == after.headers["X-Access-Version"]
+
+
+async def test_renaming_ones_own_role_and_changing_its_grants_at_once_is_one_change(
+    company: Company,
+) -> None:
+    arun = await company.hire("arun")
+    admin = ok(
+        company.post(
+            "owner",
+            f"{ROLES}/add",
+            {"name": "Admin", "from_template": "admin", "reason": "Runs the system"},
+        ),
+        201,
+    )
+    ok(company.post("owner", ACCESS.format(arun), {"role_id": admin["id"], "reason": "Arun"}))
+    before = company.get("arun", "/api/auth/me")
+    narrower = {k: v for k, v in admin["grants"].items() if k != "counties.manage"}
+    body = {"name": "Administrator", "grants": narrower, "reason": "No county edits"}
+    changed = ok(company.post("arun", f"{ROLES}/{admin['id']}/change", body))
+    assert (changed["name"], "counties.manage" in changed["grants"]) == ("Administrator", False)
+    after = company.get("arun", "/api/auth/me")
+    assert after.headers["X-Access-Version"] != before.headers["X-Access-Version"]
+    assert [r["name"] for r in ok(after)["roles"]] == ["Administrator"]

@@ -157,7 +157,7 @@ form's alert banner. Server-side, every write re-checks; the web refusal is a co
   `payroll.approve`, `payroll.publish`, `loans.approve`, `auth.second_factors.reset`,
   `auth.accounts.invite`, `auth.sign_in_policy.manage`, `auth.support_access.manage`,
   `auth.sessions.revoke`, `company.export`, `privacy.requests.manage`, `reports.export`
-  (`backend/.../core/context.py:18-33`). Open decision 16: support can still *read* payroll.
+  (`backend/.../core/context.py:18-33`). Decision 16, settled by 37 (`backend/decisions/decisions-2026-11-07.md`): a support session no longer reads pay on the backend.
 
 ---
 
@@ -1319,8 +1319,8 @@ and do."
   for clean-up. Their ratings and hours stay in every report."
 
 Server privacy rule: phone, address, birth date, emergency contact and personal email are blanked
-unless the viewer holds `people.manage` or is that person (web `CLAUDE.md` invariant 3). Open
-decision 15: leads currently see every staff member's personal details on the server.
+unless the viewer holds `people.manage` or is that person (web `CLAUDE.md` invariant 3). On the backend,
+decision 15 is settled by 36 (`backend/decisions/decisions-2026-11-07.md`): only `people.personal` holders see a staff member's personal details on the server.
 
 ### 4.5 `/platform` — Platform console
 

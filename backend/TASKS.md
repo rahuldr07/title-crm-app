@@ -408,13 +408,16 @@ of the task can start without it.
   details or exports (decision 37); the fourth floor `own_work` (decision 33). The setup checklist
   is `GET /api/setup` in `reports` (profile, staffed pipeline departments, priced clients, invited
   staff, held roles, promise rules, this year's holidays, each calendar's year read in its own
-  zone). Flows: `tests/flows/test_access_*.py`, with the edge cases in `test_access_adversarial.py`.
+  zone). When a second role ends, `notifications.role_expired` tells the person and whoever gave it
+  (a `security_alert` notice, since a new kind would break the contract). Changing a job role
+  rewrites only the memberships that change, so a second role keeps its end date and giver; a
+  renamed role changes the access version; another company's account, or an unknown one, answers
+  404 on `GET /api/permissions/accounts/{id}`. Flows: `tests/flows/test_access_*.py`, with the edge
+  cases in `test_access_adversarial.py`.
   Deferred: the sensitive-data row policies of phase 3; renaming the old keys at each `require`
   (phases 6 to 11, one module at a time, so `orders`, `loans`, `petty_cash`, `leads`, `reports`
-  and the rest keep the files `HAND_WRITTEN_SCOPE` allow-lists until they adopt `scoped()`;
-  `permissions.scoped` waits for its first caller in `AWAITING_CALLER`); the notice to the person
-  and the giver when a second role ends (the expiry job queues `notifications.role_expired` once
-  the outbound module registers it); a timing
+  and the rest keep the files `HAND_WRITTEN_SCOPE` allow-lists until they adopt `scoped()`, which
+  `leads` already reads its own scope through); a timing
   test on the design-scale seed. Department scope works company-wide wherever no department
   filter exists yet (open decision 61), so the Team lead template now also cancels and reopens
   orders as the demo does, and the production flow tests refuse a staff member there instead.
@@ -699,7 +702,8 @@ of the task can start without it.
   unread count, mark one or all read, get and set preferences, each limited to the caller's own rows.
   Producers as `notifications` jobs: broken county links after each link check, late orders and lead
   follow-ups on nightly schedules (08:30 and 08:00 staff time, installed for every company by
-  `install_notification_defaults`). Deferred: the `integrations` module (Slack, Zapier hooks, signed
+  `install_notification_defaults`), and a second role's end (`notifications.role_expired`, queued
+  by `permissions.expire_roles`, to the person and whoever gave it). Deferred: the `integrations` module (Slack, Zapier hooks, signed
   outgoing webhooks, QuickBooks Online, Gmail and Microsoft Graph mailboxes, Titleflow), which all need
   credentials and external setup; a per-company recipient setting for link alerts (counties.manage
   holders for now); the web wiring of C10.
