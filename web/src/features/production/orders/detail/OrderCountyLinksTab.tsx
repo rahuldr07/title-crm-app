@@ -45,7 +45,7 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
     })
   return (
     <Card>
-      <CardHead title={`County research links for ${co}, ${st}`} />
+      <CardHead title={`Research links · ${co}, ${st}`} />
       {county ? (
         <>
           <List bare>
@@ -85,13 +85,13 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
           </List>
           <div className="px-4 pb-4">
             {gaps && (gaps.missing.length || gaps.broken.length) ? (
-              <Banner tone="warning" title="The searcher is short of at least one link here" margin="16px 0 0">
+              <Banner tone="warning" title="Links missing or failing" margin="16px 0 0">
                 {gaps.missing.length ? <>Not on file: {names(gaps.missing)}. </> : null}
                 {gaps.broken.length ? <>Failing the link check: {names(gaps.broken)}. </> : null}
                 Checked every {check.every} {check.every === 1 ? 'day' : 'days'}; last run {lastCheckAge() ?? 'never'}.
               </Banner>
             ) : (
-              <p className="text-success-strong text-13 mt-3">All {linkTypes.length} links working as of the last check.</p>
+              <p className="text-success-strong text-13 mt-3">All {linkTypes.length} links working at the last check.</p>
             )}
           </div>
         </>

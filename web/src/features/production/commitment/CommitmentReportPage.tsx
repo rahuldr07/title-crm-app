@@ -19,7 +19,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
 import { packageDocs, reportOrder } from './commitment'
 
-const NOT_ON_SERVER = 'This order is on the server, which does not hold vesting or the legal description yet, so they are not captured here.'
+const NOT_ON_SERVER = 'Vesting and the legal description are not on the server yet.'
 
 const TABS = ['Capture', 'Preview', 'Documents'] as const
 type Tab = (typeof TABS)[number]
@@ -52,7 +52,6 @@ export default function CommitmentReport() {
   const captured = [vesting, legal].filter((v) => v.trim()).length
   const locked = onServer ? NOT_ON_SERVER : stageWorkRefusal(me, o.id, FINDINGS_WORK)
 
-
   return (
     <>
       <PageHead title="Commitment report" actions={tab === 'Preview' ? <Btn variant="outline" onClick={() => window.print()}>Print or save as PDF</Btn> : undefined} />
@@ -68,23 +67,21 @@ export default function CommitmentReport() {
       <Tabs tabs={[...TABS]} value={tab} onChange={(t) => setView({ tab: t })}>
         {tab === 'Capture' ? (
           <Card>
-            <CardHead title="Which order" />
             <CardBody>
-            {locked ? <Note bottom={12}>{locked}</Note> : null}
+            <Field
+              label="Order"
+              hint={`Product: ${product}${can('all') ? '' : ` · ${orders.length} order${orders.length === 1 ? '' : 's'} you are on`}`}
+            >
+              <Select
+                field
+                mono
+                value={o.id}
+                onChange={(id) => setView({ order: id })}
+                options={orders.map((x) => [x.id, orderLabel(x)] as const)}
+              />
+            </Field>
+            {locked ? <Note top={12} bottom={12}>{locked}</Note> : null}
             <Fields>
-              <Field
-                label="Order"
-                wide
-                hint={`Product: ${product}.${can('all') ? '' : ` The ${orders.length} order${orders.length === 1 ? '' : 's'} you are on. Your account cannot see the rest.`}`}
-              >
-                <Select
-                  field
-                  mono
-                  value={o.id}
-                  onChange={(id) => setView({ order: id })}
-                  options={orders.map((x) => [x.id, orderLabel(x)] as const)}
-                />
-              </Field>
               <Field label="Vesting" wide>
                 <Input
                   disabled={!!locked}
@@ -108,7 +105,7 @@ export default function CommitmentReport() {
             </Fields>
             <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-3 text-13">
               <span>
-                <b>{captured} of 2</b> captured: vesting {vesting ? 'done' : 'to do'}, legal description {legal ? 'done' : 'to do'}. Saved as you type.
+                <b>{captured} of 2</b> captured · saved as you type
               </span>
               <LinkButton className="ml-auto" onClick={() => setView({ tab: 'Preview' })}>
                 Preview →
@@ -122,14 +119,14 @@ export default function CommitmentReport() {
 
         {tab === 'Documents' ? (
           <Card>
-            <CardHead title="Documents in the package" />
+            <CardHead title="Package" />
             <List>
               {packageDocs(o).map(({ name, ready, after, cancelled }) => (
                 <ListItem
                   key={name}
                   icon={<span className={ready ? 'text-success-strong text-base' : 'text-base'}>{ready ? '✓' : '○'}</span>}
                   title={name}
-                  detail={ready ? 'Ready to send' : cancelled ? 'Not sent: the order was cancelled' : after ? `Ready once ${stageName(after)} is finished` : 'Goes with the order when it is sent'}
+                  detail={ready ? undefined : cancelled ? 'The order was cancelled' : after ? `Ready once ${stageName(after)} is finished` : 'Goes with the order when sent'}
                   right={<Chip kind={ready ? 'v' : 'n'}>{ready ? 'Ready' : cancelled ? 'Cancelled' : 'Pending'}</Chip>}
                 />
               ))}

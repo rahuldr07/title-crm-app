@@ -209,7 +209,7 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged, onAssignTab }: Flo
       ) : stageNow === DOC_REQ ? (
         `The order goes back to ${stageName(next)}${owner ? `, ${whoName(owner)}` : ''}.`
       ) : owner ? (
-        `The order moves on to ${stageName(next)}.`
+        `Hands to ${stageName(next)}: ${whoName(owner)}.`
       ) : (
         <>
           The order moves on to {stageName(next)}, which nobody holds yet, so it will wait in Exceptions until someone is assigned.
@@ -228,7 +228,6 @@ export function useOrderFlows({ o, w, refuse, onDefectLogged, onAssignTab }: Flo
           ) : null}
         </>
       ),
-      facts: [['Hands to', next ? `${stageName(next)}: ${owner ? whoName(owner) : 'nobody yet'}` : 'The client (Sent)']],
       confirm: `Finish ${stageName(stageNow)}`,
       cancel: 'Not yet',
       onConfirm: () => {

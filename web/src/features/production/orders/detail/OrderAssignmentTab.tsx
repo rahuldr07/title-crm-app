@@ -29,7 +29,7 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
     <>
       <Card>
         <CardHead
-          title={open ? `Who owns each stage · ${open} unassigned` : 'Who owns each stage'}
+          title={open ? `Stage owners · ${open} unassigned` : 'Stage owners'}
           actions={
             <Btn variant={open && !locked ? 'primary' : 'outline'} size="sm" {...blockedBy(locked, !open && 'Every stage already has an owner.')} onClick={onAssignAll}>
               Assign all
@@ -59,7 +59,7 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
                     {a ? (
                       <LinkButton onClick={() => navigate({ to: '/staff/$personId', params: { personId: a } })}>{whoName(a)}</LinkButton>
                     ) : branch ? (
-                      'Exception branch, given out when the order needs it'
+                      'Given out when needed'
                     ) : (
                       'Unassigned'
                     )}
@@ -98,8 +98,7 @@ export function OrderAssignmentTab({ assign, everyone, locked, navigate, onAssig
 
       {filtered ? (
       <Banner tone="info" title="Self-review is blocked" top={16}>
-        A person cannot QC a stage they performed, so anyone who worked {stageName('Typing')} is filtered out of the {stageName('Typing QC')} list on that order, and the same for {stageName('Search')} and {stageName('Search QC')}.
-        <div className="mt-1 text-13">Configured under Quality → Segregation of duties.</div>
+        Whoever worked {stageName('Search')} or {stageName('Typing')} is left out of its QC list.
       </Banner>
       ) : null}
     </>

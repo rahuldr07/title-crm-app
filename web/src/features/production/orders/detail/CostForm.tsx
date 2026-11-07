@@ -3,7 +3,6 @@ import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input } from '@/shared/ui/Controls'
-import { Note } from '@/shared/ui/Layout'
 import { costSchema } from './costSchema'
 
 export function CostForm({
@@ -33,10 +32,6 @@ export function CostForm({
           <Input field mono type="number" step="0.01" min="0" placeholder="12.50" />
         </Field>
       </Fields>
-      <Note top={4}>
-        Pass-through costs are billed on at cost. They do not touch the product fee.
-      </Note>
-
       <FormActions>
         <Btn variant="outline" onClick={onCancel}>
           Cancel

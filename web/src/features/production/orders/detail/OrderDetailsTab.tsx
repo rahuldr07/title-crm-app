@@ -11,9 +11,7 @@ import { useBook, useProducts } from '@/domain/clients/clientBook'
 import type { EditedOrder, OrderEdits, OrderParties } from '@/domain/orders/orders'
 import { hh, type OrderPlan } from '@/domain/assignment/sla'
 import { usd } from '@/domain/clients/clients.map'
-import { istText } from '@/domain/orders/orders.map'
-import { fmtDT, isDate, parseUsDate, toIst, TZ, TZ2, usDate } from '@/shared/lib/format'
-import { now } from '@/shared/lib/clock'
+import { fmtDT, isDate, parseUsDate, TZ, usDate } from '@/shared/lib/format'
 import { isStatus } from './orderDetail'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { Note } from '@/shared/ui/Layout'
@@ -28,7 +26,6 @@ interface Props {
   plan: OrderPlan
   pricing: boolean
   statusKeys: readonly string[]
-  statusWhy: string | null
   mayOpenCompany: boolean
   navigate: Go
   field: <K extends keyof OrderEdits>(key: K, value: OrderEdits[K]) => void
@@ -37,7 +34,7 @@ interface Props {
   mayMove: boolean
 }
 
-export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusWhy, mayOpenCompany, navigate, field, locks, statusNote = null, mayMove }: Props) {
+export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpenCompany, navigate, field, locks, statusNote = null, mayMove }: Props) {
   const sla = plan.rule
   const srv = o.srv
   const products = useProducts()
@@ -56,20 +53,12 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
           </Banner>
         ) : null}
         <Fields>
-          <Field label="Order no" as="text">
-            <ReadOnly>
-              <span className="font-mono tabular-nums">{o.id}</span>
-            </ReadOnly>
-          </Field>
           {srv ? (
             <Field label="Product" as="text">
               <ReadOnly>{serverProduct ? `${serverProduct.code} — ${serverProduct.name}` : o.pr}</ReadOnly>
             </Field>
           ) : (
-            <Field
-              label="Product"
-              hint="Changing the product re-reads the SLA, so the due date and every stage checkpoint move with it."
-            >
+            <Field label="Product" hint="Moves the due date with it.">
               <Select
                 field
                 value={o.pr}
@@ -81,15 +70,15 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             </Field>
           )}
           {srv ? (
-            <Field label="Stage" hint={statusNote ?? 'Use Move at the top of the page; the server checks the move.'}>
+            <Field label="Stage" hint={statusNote ?? 'Use Move above.'}>
               <ReadOnly>{statusName(o.stt, statuses)}</ReadOnly>
             </Field>
           ) : !mayMove ? (
-            <Field label="Stage" as="text" hint="Finish the stage at the top of the page to move the order on.">
+            <Field label="Stage" as="text" hint="Finish your stage above to move it on.">
               <ReadOnly>{statusName(o.stt, statuses)}</ReadOnly>
             </Field>
           ) : (
-            <Field label="Stage" hint={statusWhy ?? undefined}>
+            <Field label="Stage">
               <Select<string>
                 field
                 value={o.stt}
@@ -107,9 +96,6 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               </ReadOnly>
             </Field>
           ) : null}
-          <Field label="Client" as="text">
-            <ReadOnly>{o.cl}</ReadOnly>
-          </Field>
           {srv ? (
             <>
               <Field label="Borrower" as="text"><ReadOnly>{absent}</ReadOnly></Field>
@@ -140,7 +126,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
                 }}
               />
             </Field>
-            <Field label="Prior effective date" hint="Update searches run forward from here.">
+            <Field label="Prior effective date">
               <DatePicker
                 field
                 zone={TZ}
@@ -199,12 +185,6 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             </Field>
             </>
           )}
-        </Fields>
-      </Card>
-
-      <Card padded top={16}>
-        <Label>Turnaround</Label>
-        <Fields>
           <Field label="Received" as="text">
             <ReadOnly>
               <span className="font-mono tabular-nums">
@@ -219,35 +199,18 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
                 : `${sla.cl} × ${sla.pr} — ${sla.h}h`}
             </ReadOnly>
           </Field>
-          <Field label="Due" as="text">
-            <ReadOnly>
-              <span className={cx('font-mono tabular-nums', o.due < now() && 'text-destructive-strong')}>
-                {fmtDT(o.due)} {TZ}
-              </span>
-            </ReadOnly>
-          </Field>
-          <Field label="Local time" as="text">
-            <ReadOnly>
-              <span className="font-mono tabular-nums">
-                {srv ? `${istText(srv.dueIso)} ${TZ2}` : `${fmtDT(toIst(o.due))} ${TZ2}`}
-              </span>
-            </ReadOnly>
-          </Field>
         </Fields>
-        {o.flag ? (
-          <Banner tone="warning" title="Clock paused" margin="14px 0 0">
-            {o.flag}
-            <div className="mt-1 text-13">Time waiting on the client is not counted against the SLA.</div>
-          </Banner>
-        ) : null}
       </Card>
+
+      {o.flag ? (
+        <Banner tone="warning" title="Clock paused" top={16} bottom={0}>
+          {o.flag}
+        </Banner>
+      ) : null}
 
       {srv ? (
         <Card padded top={16}>
           <Label>Stage checkpoints</Label>
-          <Note margin="6px 0 14px">
-            The latest each stage can finish and still leave the rest of the pipeline its time, worked out by the server from the company’s stage budgets and calendar.
-          </Note>
           <List>
             {srv.stages.map((r) => (
               <ListItem
@@ -262,13 +225,9 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
         </Card>
       ) : (
       <Card padded top={16}>
-        <Label>Stage checkpoints</Label>
-        <Note margin="6px 0 14px">
-          The {plan.slaH}-hour promise divided between the departments. Each row is the latest
-          that stage can finish and still leave the rest of the pipeline the time it needs.
-        </Note>
+        <Label>{`Stage checkpoints · ${plan.slaH}h promise`}</Label>
 
-        {plan.doomed ? (
+        {o.done ? null : plan.doomed ? (
           <Banner
             tone="warning"
            
@@ -286,7 +245,6 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
             — short by <b>{hh(plan.short)}</b>.
             <div className="mt-1 text-13">
               Tell the client now, or move it to someone who can compress the remaining stages.
-              Waiting does not make this better.
             </div>
           </Banner>
         ) : plan.behind ? (
@@ -327,7 +285,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               }
             />
           ))}
-          <ListItem
+          {o.done ? null : <ListItem
             icon={<span className="text-base">◔</span>}
             title="Buffer"
             detail={
@@ -338,27 +296,14 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, statusW
               )
             }
             right={<span className="font-mono tabular-nums text-13">{plan.buffer}%</span>}
-          />
+          />}
         </List>
 
-        <Note top={12}>
-          Set under{' '}
-          {mayOpenCompany ? (
-            <LinkButton
-              onClick={() =>
-                navigate({
-                  to: '/company',
-                  search: { tab: 'Turnaround & SLA', sub: 'Stage budgets' },
-                })
-              }
-            >
-              Turnaround &amp; SLA → Stage budgets
-            </LinkButton>
-          ) : (
-            'Company → Turnaround & SLA → Stage budgets, by whoever runs the company'
-          )}
-          .
-        </Note>
+        {mayOpenCompany ? (
+          <Note top={12}>
+            <LinkButton onClick={() => navigate({ to: '/company', search: { tab: 'Turnaround & SLA', sub: 'Stage budgets' } })}>Stage budgets</LinkButton>
+          </Note>
+        ) : null}
       </Card>
       )}
     </>

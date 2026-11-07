@@ -54,7 +54,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
       <Fault text={fault} />
       <Card>
         <CardHead
-          title="Documents in the package"
+          title="Documents"
           actions={
             <>
               <Btn
@@ -62,10 +62,10 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                 size="sm"
                 onClick={() => notBuilt('Upload', 'somewhere to put the file')}
               >
-                Upload file
+                Upload
               </Btn>
               <Btn size="sm" {...blockedBy(locked)} onClick={() => refuse(addDoc(me, orderId))}>
-                ＋ Add record by hand
+                ＋ Add by hand
               </Btn>
             </>
           }
@@ -73,13 +73,12 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
         <DataTable
           frame={false}
           noun="documents"
-          min={720}
+          min={560}
           cols={[
             { l: 'Doc type · book/page', f: 1.1 },
-            { l: 'Extraction', w: 150, f: 0 },
-            { l: 'Recorded', w: 130, f: 0 },
-            { l: 'Instrument no', w: 150, f: 0 },
-            { l: 'Image', w: 110, f: 0 },
+            { l: 'Extraction', w: 130, f: 0 },
+            { l: 'Recorded · instrument', w: 170, f: 0 },
+            { l: 'Image', w: 90, f: 0 },
           ]}
           rows={docs.map((d) => ({
             id: d.id,
@@ -87,8 +86,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
               ? [
                   { v: d.kind, s: <span className="font-mono tabular-nums">{d.bookPage || 'no book/page'}</span> },
                   extraction(d),
-                  { v: d.recorded ? fmtUsDate(d.recorded) : '—', mono: true, sort: recordedSort(d.recorded) },
-                  { v: d.instrument || '—', mono: true },
+                  { v: d.recorded ? fmtUsDate(d.recorded) : '—', s: <span className="font-mono tabular-nums">{d.instrument || 'no instrument no'}</span>, mono: true, sort: recordedSort(d.recorded) },
                   image(d),
                 ]
               : [
@@ -116,38 +114,33 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
                   extraction(d),
                   {
                     raw: (
-                      <Input
-                        mono
-                        label="Recording date"
-                        {...blockedBy(locked)}
-                        placeholder="MM/DD/YYYY"
-                        value={d.recorded}
-                        onChange={(e) => refuse(setDoc(me, orderId, d.id, 'recorded', e.target.value))}
-                      />
-                    ),
-                  },
-                  {
-                    raw: (
-                      <Input
-                        mono
-                        label="Instrument number"
-                        {...blockedBy(locked)}
-                        value={d.instrument}
-                        onChange={(e) => refuse(setDoc(me, orderId, d.id, 'instrument', e.target.value))}
-                      />
+                      <div className="grid gap-2">
+                        <Input
+                          mono
+                          label="Recording date"
+                          {...blockedBy(locked)}
+                          placeholder="MM/DD/YYYY"
+                          value={d.recorded}
+                          onChange={(e) => refuse(setDoc(me, orderId, d.id, 'recorded', e.target.value))}
+                        />
+                        <Input
+                          mono
+                          label="Instrument number"
+                          placeholder="Instrument no"
+                          {...blockedBy(locked)}
+                          value={d.instrument}
+                          onChange={(e) => refuse(setDoc(me, orderId, d.id, 'instrument', e.target.value))}
+                        />
+                      </div>
                     ),
                   },
                   image(d),
                 ],
           }))}
-          emptyText="No documents are in the package yet. Add one with ＋ Add record by hand as you read it off the county index."
+          emptyText="No documents yet."
         />
       </Card>
       {locked ? <Note top={12}>{locked}</Note> : null}
-      <Note top={12}>
-        An empty row shows <b>no</b> extraction status. A document is only “Verified” once a
-        person has confirmed the reading against the image.
-      </Note>
     </>
   )
 }

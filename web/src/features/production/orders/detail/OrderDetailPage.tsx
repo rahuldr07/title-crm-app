@@ -45,14 +45,14 @@ import { OrderDocumentsTab } from './OrderDocumentsTab'
 import { OrderHistoryTab } from './OrderHistoryTab'
 import { OrderNotesTab } from './OrderNotesTab'
 import { OrderQualityTab } from './OrderQualityTab'
-import { OrderTrack } from './OrderTrack'
+import { OrderTrack, StepLine } from './OrderTrack'
 import { NotYourOrder } from './OrderUnavailable'
 import { ServerQualityTab } from './ServerQualityTab'
 import { costTotalOf, historyRows, withScore } from './orderDetail'
 import { useOrderFlows } from './useOrderFlows'
 import { useServerMoves } from './useServerMoves'
 
-const SERVER_NOTE = 'The server does not hold this field yet, so it cannot be edited on a record that came from it.'
+const SERVER_NOTE = 'Read-only: the server does not hold these fields yet.'
 
 const TABS = ['Details', 'Assignment', 'Quality', 'Documents', 'Costs', 'History', 'Notes', 'County links'] as const
 type Tab = (typeof TABS)[number]
@@ -115,9 +115,7 @@ function OrderView({ base }: { base: Order }) {
   const { serverMoves, moveOff, cancelOff, reopenOff, wireStatuses } = server
 
   const notOnServer = (what: string): ReactNode => (
-    <Banner tone="info" title={`${what} are not on the server yet`}>
-      They stay in the seed data, which is not this company’s, so this tab is off for a record that came from the server.
-    </Banner>
+    <Banner tone="info" title={`${what} are not on the server yet`} />
   )
 
   const postNote = () => {
@@ -193,15 +191,15 @@ function OrderView({ base }: { base: Order }) {
               </>
             ) : null}
             <span className="contents max-[1079px]:hidden">
-              {finishButton}
               {assignButton}
+              {finishButton}
             </span>
           </>
         }
       />
 
       <OrderTrack o={o} statuses={statuses} />
-      <OrderGlance o={o} className="mb-4 min-[1080px]:hidden" actions={finishButton || assignButton ? <>{finishButton}{assignButton}</> : null} />
+      <OrderGlance o={o} pricing={can('pricing')} step={<StepLine o={o} statuses={statuses} />} actions={finishButton || assignButton ? <>{assignButton}{finishButton}</> : null} />
 
       <div className="grid gap-6 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
@@ -216,7 +214,6 @@ function OrderView({ base }: { base: Order }) {
                 plan={plan}
                 pricing={can('pricing')}
                 statusKeys={moves.keys}
-                statusWhy={moves.why}
                 mayMove={can('all')}
                 mayOpenCompany={mayOpenCompany}
                 navigate={navigate}
@@ -285,7 +282,7 @@ function OrderView({ base }: { base: Order }) {
           </Tabs>
           </div>
         </div>
-        <OrderAside o={o} pricing={can('pricing')} people={tab !== 'Assignment'} />
+        <OrderAside o={o} pricing={can('pricing')} />
       </div>
     </>
   )

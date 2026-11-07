@@ -24,7 +24,7 @@ function Reasoned({ children }: { children?: React.ReactNode }) {
       <Field label="Reason" name="reason" wide>
         <Textarea field label="Reason" />
       </Field>
-      <Field label="Note" name="note" wide hint="Optional. Kept with the order’s history.">
+      <Field label="Note" name="note" wide hint="Optional.">
         <Textarea field label="Note" />
       </Field>
       {children}
@@ -52,7 +52,6 @@ export function MoveForm({ order, choices, onCancel, onSubmit }: { order: string
         </Field>
         <Reasoned />
       </Fields>
-      <Note top={4}>The server checks that nobody moved {order} after you opened it, and tells you if they did.</Note>
       <FormActions>
         <Btn variant="outline" onClick={onCancel}>
           Cancel

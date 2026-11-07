@@ -31,7 +31,7 @@ export function DefectForm({
 
       <Field
         label="What was wrong"
-        hint="A defect without a reason teaches nobody anything — this is the line that appears on the Quality report."
+        hint="Shown on the Quality report."
         name="note"
       >
         <Textarea field rows={3} placeholder="Book/Page transposed from the index" />

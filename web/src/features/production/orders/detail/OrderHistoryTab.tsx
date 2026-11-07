@@ -27,11 +27,7 @@ export function OrderHistoryTab({ rows, server = false, problem = null }: { rows
           />
         </CardBody>
       </Card>
-      <Note top={12}>
-        {server
-          ? 'Every status change is recorded by the server with who and when. Assignments, notes and ratings are not on the server yet.'
-          : 'Every status change, assignment, field edit, cost, note and QC rating is recorded with who and when.'}
-      </Note>
+      {server ? <Note top={12}>Assignments, notes and ratings are not on the server yet.</Note> : null}
     </>
   )
 }

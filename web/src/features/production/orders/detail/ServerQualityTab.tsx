@@ -30,14 +30,13 @@ import type { ServerOrder } from '@/data/types'
 
 const FIELDS = ['accuracy', 'completeness', 'format'] as const
 
-
 function Scores({ draft, set, label }: { draft: Draft; set: (next: Draft) => void; label: string }) {
   return (
-    <Fields style={{ gap: 11 }}>
-      {QC_CRITERIA.map(([name, , question], i) => {
+    <Fields style={{ gap: 11, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))' }}>
+      {QC_CRITERIA.map(([name], i) => {
         const key = FIELDS[i] ?? 'accuracy'
         return (
-          <Field key={name} label={name} hint={question}>
+          <Field key={name} label={name}>
             <Select
               field
               label={`${name} for ${label}`}
@@ -125,7 +124,7 @@ function StageRow({ srv, order, stage, rating, defectAt }: { srv: ServerOrder; o
             </div>
           ) : null}
           <Scores draft={draft} set={setDraft} label={person ? who(person, me) : title} />
-          <small>{isDefectDraft(draft, defectAt) ? `This will count as a defect. ${defectLine(defectAt)}` : defectLine(defectAt)}</small>
+          {isDefectDraft(draft, defectAt) ? <small>{`This will count as a defect. ${defectLine(defectAt)}`}</small> : null}
           <Inline gap={9}>
             <Btn busy={pending} onClick={() => void submit()}>
               {rating ? 'Save the new rating' : 'Save rating'}
@@ -158,15 +157,13 @@ export function ServerQualityTab({ srv, order }: { srv: ServerOrder; order: stri
 
   return (
     <>
-      <Banner tone={ratings.data && !unrated.length ? 'success' : 'warning'} title={ratings.data && !unrated.length ? 'Rated — both worked stages scored' : 'Search and Typing are scored by whoever checks them'}>
-        Each worked stage is scored 1 to 5 on accuracy, completeness and formatting, by someone other than the person who did it, while its QC stage is open.{' '}
-        {settings.required ? 'This company asks for a rating before an order is Sent.' : settings.required === false ? 'Ratings are not required before sending.' : ''}
-        <div className="mt-1 text-13">
-          Scale: {QC_SCALE.map(([n, label]) => `${n} ${label}`).join(' · ')}. <b>1 is the worst outcome, 5 the best.</b> {defectLine(settings.defectAt)}
-        </div>
-      </Banner>
+      {ratings.data && unrated.length ? (
+        <Banner tone="warning" title={settings.required ? 'A rating is required before this order is Sent' : 'Not rated yet'}>
+          Scored 1 to 5 by someone other than who did the stage, while its QC stage is open. {defectLine(settings.defectAt)}
+        </Banner>
+      ) : null}
       <Card>
-        <CardHead title="Rate the people on this order" actions={<span className="tf-muted text-13">{RATED_STAGES.length} rated stages</span>} />
+        <CardHead title="Rate the people on this order" />
         {ratings.isError ? (
           <Banner tone="danger" margin="12px">
             The ratings could not be read from the server. Reload to try again.

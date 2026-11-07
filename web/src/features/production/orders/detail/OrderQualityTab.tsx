@@ -57,38 +57,14 @@ export function OrderQualityTab({
   const checked = worked.map((s) => stageName(s)).join(' and ')
   return (
     <>
-      {worked.length ? (
-      <Banner
-        tone={rated ? 'success' : 'warning'}
-        title={
-          rated
-            ? 'Rated: every checked stage is scored'
-            : required
-              ? 'A rating is required before this order can be marked Sent'
-              : 'This order has stages that are not rated yet'
-        }
-      >
-        {rated
-          ? `${checked} ${worked.length === 1 ? 'was' : 'were'} scored on all three criteria.`
-          : required
-            ? `${checked} ${worked.length === 1 ? 'needs a score' : 'each need a score'} from whoever holds the QC stage that checks them, or someone who sees every order. An unrated stage blocks delivery.`
-            : `${checked} can be scored by whoever holds the QC stage that checks them, or someone who sees every order. This company does not hold delivery for a rating.`}
-        <div className="mt-1 text-13">
-          Scale: {QC_SCALE.map(([n, label]) => `${n} ${label}`).join(' · ')}.{' '}
-          <b>1 is the worst outcome, 5 the best.</b>
-        </div>
-      </Banner>
+      {worked.length && !rated && required ? (
+        <Banner tone="warning" title="A rating is required before this order can be marked Sent">
+          {`${checked} ${worked.length === 1 ? 'needs a score' : 'each need a score'}. An unrated stage blocks delivery.`}
+        </Banner>
       ) : null}
 
       <Card>
-        <CardHead
-          title="Rate the people on this order"
-          actions={
-            <span className="tf-muted text-13">
-              {worked.length} stage{worked.length === 1 ? '' : 's'} to rate
-            </span>
-          }
-        />
+        <CardHead title="Rate the people on this order" />
         {worked.length ? (
           <List bare>
             {worked.map((s) => (
@@ -106,9 +82,9 @@ export function OrderQualityTab({
                   ) : !rateable.includes(s) ? (
                     <small>{whyNot[s]}</small>
                   ) : (
-                    <Fields style={{ gap: 11 }}>
-                      {QC_CRITERIA.map(([name, field, question]) => (
-                        <Field key={name} label={name} hint={question}>
+                    <Fields style={{ gap: 11, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))' }}>
+                      {QC_CRITERIA.map(([name, field]) => (
+                        <Field key={name} label={name}>
                           <Select
                             field
                             label={`${name} for ${whoName(assign[s])}`}
@@ -162,9 +138,6 @@ export function OrderQualityTab({
             <Btn variant="outline" onClick={onDefect}>
               Log a defect instead
             </Btn>
-            <span className="tf-muted text-13 ml-auto self-center">
-              A defect attaches to the field and page — that is what feeds the rulebook.
-            </span>
           </Inline>
         ) : null}
       </Card>
