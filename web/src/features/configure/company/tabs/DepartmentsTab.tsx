@@ -108,13 +108,14 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
           features={{ menu: false }}
           noun="departments"
           min={940}
+          mobile="cards"
           cols={[
-            { l: 'Department', w: 170, f: 0, sort: false },
+            { l: 'Department', w: 170, f: 0, sort: false, card: 'primary' },
             { l: 'What it does', sort: false },
             { l: 'In the pipeline', w: 130, f: 0, sort: false },
-            { l: 'People', w: 110, f: 0, sort: false },
-            { l: 'Available', w: 110, f: 0, sort: false },
-            { l: 'Today’s work', w: 120, f: 0, sort: false },
+            { l: 'People', w: 110, f: 0, sort: false, card: 'secondary' },
+            { l: 'Available', w: 110, f: 0, sort: false, card: 'secondary' },
+            { l: 'Today’s work', w: 120, f: 0, sort: false, card: 'secondary' },
             { l: '', w: 64, f: 0 },
           ]}
           rows={depts.map((d, i) => {

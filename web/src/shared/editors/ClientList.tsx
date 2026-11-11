@@ -107,19 +107,20 @@ export function ClientList() {
         noun="clients"
         total={list.length}
         min={pricing ? 1000 : 720}
+        mobile="cards"
         search="Search name, code or email"
         cols={[
-          { l: 'Client', w: 190, f: 1.2 },
-          { l: 'Contact', w: 200, f: 1.1 },
-          { l: 'Orders, all time', w: 120, num: true },
+          { l: 'Client', w: 190, f: 1.2, card: 'primary' },
+          { l: 'Contact', w: 200, f: 1.1, card: 'secondary' },
+          { l: 'Orders, all time', w: 120, num: true, card: pricing ? 'hide' : 'secondary' },
           ...(pricing
             ? [
                 { l: 'Invoiced', w: 120, num: true },
-                { l: 'Outstanding', w: 120, num: true },
-                { l: 'Overdue', w: 120, num: true },
+                { l: 'Outstanding', w: 120, num: true, card: 'secondary' as const },
+                { l: 'Overdue', w: 120, num: true, card: 'secondary' as const },
               ]
             : []),
-          { l: 'Status', w: 100 },
+          { l: 'Status', w: 100, card: 'secondary' },
         ]}
         rows={rows}
         emptyText="No client matches that."

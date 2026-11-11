@@ -1,3 +1,4 @@
+import { companyStore } from '@/domain/company/companyStore'
 import { lazy, Suspense, useState, type RefObject } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
@@ -87,8 +88,9 @@ export function TopBar({
     mine: (id) => id === me.id,
     lead: (id) => leadById(id)?.co,
     staffParent: !roster || can(roster),
+    role: (id) => companyStore.get().roles.find((r) => r.id === id)?.n,
   })
-  const shown = crumbs.length > 1 || drawer.offCanvas ? crumbs : []
+  const shown = drawer.offCanvas ? (crumbs.length === 1 ? crumbs : []) : crumbs.length > 1 ? crumbs : []
 
   return (
     <header className="tf-topbar">

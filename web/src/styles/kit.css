@@ -354,9 +354,9 @@ a.tf-kpi:hover, button.tf-kpi:hover { border-color: color-mix(in oklab, var(--pr
 .tf-table-box:has(.tf-cell-pin) .tf-edge { right: calc(var(--pin-w) + 1px); border-radius: 0; }
 .tf-edge__more { position: absolute; top: var(--space-2); right: var(--space-2); padding: var(--space-0-5) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--card); color: var(--foreground); font: var(--weight-semibold) var(--text-xs)/1.4 var(--font-sans); white-space: nowrap; box-shadow: var(--shadow-sm); pointer-events: auto; cursor: pointer; }
 .tf-cards { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.tf-cards__item { position: relative; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.tf-cards__item { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
 .tf-cards__item.is-flagged { background: var(--alert-surface); }
-.tf-cards__main { flex: 1; min-width: 0; display: grid; gap: var(--space-1-5); }
+.tf-cards__main { flex: 1 1 14rem; min-width: 0; display: grid; gap: var(--space-1-5); }
 .tf-cards__open { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
 .tf-cards__open:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .tf-cards__item :is(a, button, input, [tabindex]):not(.tf-cards__open) { position: relative; z-index: 1; }

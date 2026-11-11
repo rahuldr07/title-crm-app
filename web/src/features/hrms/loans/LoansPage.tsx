@@ -195,14 +195,15 @@ function Loans() {
               frame={false}
               noun="loans"
               min={990}
+              mobile="cards"
               cols={[
-                { l: 'Person', w: 180, f: 1.6 },
-                { l: 'Type', w: 130, f: 0 },
+                { l: 'Person', w: 180, f: 1.6, card: 'primary' },
+                { l: 'Type', w: 130, f: 0, card: 'secondary' },
                 { l: 'Principal', w: 100, f: 0, num: true },
                 { l: 'EMI', w: 90, f: 0, num: true },
-                { l: 'Balance', w: 100, f: 0, num: true },
+                { l: 'Balance', w: 100, f: 0, num: true, card: 'secondary' },
                 { l: 'Next', w: 90, f: 0 },
-                { l: 'Status', w: 110, f: 0 },
+                { l: 'Status', w: 110, f: 0, card: 'secondary' },
                 { l: '', w: 190, f: 0, sort: false },
               ]}
               rows={loanRows(sorted, staff, payments).map(({ l, person, balance, next, month }) => ({

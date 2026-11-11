@@ -1,4 +1,4 @@
-import { createContext, use, useRef, type CSSProperties, type ReactNode } from 'react'
+import { createContext, use, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { FieldContext } from './fieldContext'
 import { nameOf, type Named } from './naming'
 import { RadioGroup, RadioGroupItem } from './primitives/radio-group'
@@ -55,6 +55,13 @@ export function Tabs<T extends string>({
   const current = String(names.indexOf(value))
   const strip = useRef<HTMLDivElement>(null)
   const more = useMoreRight(strip, names.length)
+  useEffect(() => {
+    const box = strip.current
+    const on = box?.querySelector<HTMLElement>('[data-state="active"]')
+    if (!box || !on) return
+    if (on.offsetLeft < box.scrollLeft || on.offsetLeft + on.offsetWidth > box.scrollLeft + box.clientWidth)
+      box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2
+  }, [current])
 
   return (
     <Root

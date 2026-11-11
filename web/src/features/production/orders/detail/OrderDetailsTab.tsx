@@ -215,6 +215,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
             {srv.stages.map((r) => (
               <ListItem
                 key={r.stage}
+                wrap
                 icon={<span className={cx(r.status === 'finished' && 'text-success-strong', 'text-base')}>{r.status === 'finished' ? '✓' : '○'}</span>}
                 title={stageName(r.name)}
                 right={
@@ -255,6 +256,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
           {plan.rows.map((r) => (
             <ListItem
               key={r.stage}
+              wrap
               icon={
                 <span role="img" aria-label={r.done ? 'Done' : r.behind ? 'Overdue' : r.current ? 'In progress' : 'To come'} className={cx(r.done ? 'text-success-strong' : r.behind ? 'text-destructive-strong' : r.current ? 'text-warning-strong' : '', 'text-base')}>
                   {r.done ? '✓' : r.behind ? '⚑' : r.current ? '◷' : '○'}
@@ -269,6 +271,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
             />
           ))}
           {o.done ? null : <ListItem
+            wrap
             icon={<span className="text-base">◔</span>}
             title="Buffer"
             right={

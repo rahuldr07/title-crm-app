@@ -5,6 +5,7 @@ import { Chip } from '@/shared/ui/Chip'
 import { Checkbox } from '@/shared/ui/Controls'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Seg } from '@/shared/ui/Tabs'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { AREAS, PERMISSIONS, type Permission, type PermissionScope } from '@/domain/auth/registry'
 import { SCOPES, type Grants } from '@/domain/auth/grants'
 import {
@@ -74,6 +75,7 @@ function Tick({ label, state, disabled, onChange }: { label: string; state: 'on'
 const sensitive = (r: Row) => AREAS[r.area].sensitive
 
 export function RoleGrid({ g, onChange, locked }: { g: Grants; onChange: (g: Grants) => void; locked: boolean }) {
+  const phone = useMediaQuery('(max-width: 639px)')
   const [prefs, setPrefs] = useState<Prefs>({})
   const [more, setMore] = useState<string[]>([])
   const [open, setOpen] = useState<string[]>(() => {
@@ -155,7 +157,7 @@ export function RoleGrid({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
 
   const moreRow = (r: Row) => (
     <tr>
-      <td colSpan={ACTIONS.length + 2}>
+      <td colSpan={ACTIONS.length + 1}>
         <span className="flex flex-wrap gap-x-5 gap-y-2 text-13" role="group" aria-label={`${r.label}: more actions`}>
           {r.more.map((k: Permission) => (
             <span key={k} className="tf-choice items-center">
@@ -174,51 +176,72 @@ export function RoleGrid({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
     </tr>
   )
 
-  const row = (r: Row) => {
-    const any = [...seePerms(r), ...actPerms(r)].some((k) => g[k])
+  const head = (r: Row) => {
     const shown = more.includes(r.area)
     return (
-      <Fragment key={r.area}>
-        <tr>
-          <td style={any ? { boxShadow: 'inset 3px 0 0 var(--primary)' } : undefined}>
-            <span className="grid justify-items-start gap-1">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">{r.label}</span>
-                {sensitive(r) ? <Chip kind="r">Sensitive</Chip> : null}
-              </span>
-              {r.more.length ? (
-                <LinkButton
-                  aria-expanded={shown}
-                  onClick={() => setMore((o) => (shown ? o.filter((x) => x !== r.area) : [...o, r.area]))}
-                >
-                  {shown ? 'Fewer actions' : `${r.more.length} more actions`}
-                  {countHeld(g, r.more) ? ` · ${countHeld(g, r.more)} on` : ''}
-                </LinkButton>
-              ) : null}
-            </span>
-          </td>
-          <td>
-            <span className="grid gap-1.5">
-              {split(r) ? (
-                <>
-                  {scopeSeg(r, 'see')}
-                  {scopeSeg(r, 'act')}
-                </>
-              ) : (
-                scopeSeg(r, seePerms(r).length && actPerms(r).length ? 'both' : seePerms(r).length ? 'see' : 'act')
-              )}
-            </span>
-          </td>
-          {ACTIONS.map(([a]) => (
-            <td key={a} className="text-center">
-              {cell(r, a)}
-            </td>
-          ))}
-        </tr>
-        {shown ? moreRow(r) : null}
-      </Fragment>
+      <span className="grid justify-items-start gap-1.5">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">{r.label}</span>
+          {sensitive(r) ? <Chip kind="r">Sensitive</Chip> : null}
+        </span>
+        {split(r) ? (
+          <>
+            {scopeSeg(r, 'see')}
+            {scopeSeg(r, 'act')}
+          </>
+        ) : (
+          scopeSeg(r, seePerms(r).length && actPerms(r).length ? 'both' : seePerms(r).length ? 'see' : 'act')
+        )}
+        {r.more.length ? (
+          <LinkButton aria-expanded={shown} onClick={() => setMore((o) => (shown ? o.filter((x) => x !== r.area) : [...o, r.area]))}>
+            {shown ? 'Fewer actions' : `${r.more.length} more actions`}
+            {countHeld(g, r.more) ? ` · ${countHeld(g, r.more)} on` : ''}
+          </LinkButton>
+        ) : null}
+      </span>
     )
   }
+
+  const row = (r: Row) => (
+    <Fragment key={r.area}>
+      <tr>
+        <td>{head(r)}</td>
+        {ACTIONS.map(([a]) => (
+          <td key={a} className="text-center">
+            {cell(r, a)}
+          </td>
+        ))}
+      </tr>
+      {more.includes(r.area) ? moreRow(r) : null}
+    </Fragment>
+  )
+
+  const card = (r: Row) => (
+    <li key={r.area} className="grid gap-3 border-t p-4">
+      {head(r)}
+      <span className="flex flex-wrap gap-x-5 gap-y-3 text-13" role="group" aria-label={`${r.label}: actions`}>
+        {ACTIONS.flatMap(([a, w]) => {
+          const ks = r.cells[a]
+          return ks ? [
+            <span key={a} className="tf-choice items-center">
+              {cell(r, a)}
+              <span aria-hidden="true">{w}</span>
+            </span>,
+          ] : []
+        })}
+      </span>
+      {more.includes(r.area) ? (
+        <span className="flex flex-wrap gap-x-5 gap-y-3 text-13" role="group" aria-label={`${r.label}: more actions`}>
+          {r.more.map((k) => (
+            <span key={k} className="tf-choice items-center">
+              <Tick label={PERMISSIONS[k].label} state={g[k] ? 'on' : 'off'} disabled={locked} onChange={(on) => onChange(setPerms(g, [k], on ? scopeOf(r, 'act') : null))} />
+              <span aria-hidden="true">{PERMISSIONS[k].label}</span>
+            </span>
+          ))}
+        </span>
+      ) : null}
+    </li>
+  )
 
   return (
     <div className="grid min-w-0 gap-3">
@@ -247,19 +270,19 @@ export function RoleGrid({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
                 <Glyph d="m6 9 6 6 6-6" turn={isOpen} />
               </Press>
             </div>
-            {isOpen ? (
-              <MatrixTable label={`${m.label}: what this role can do`} min={680} style={{ tableLayout: 'fixed' }}>
+            {isOpen && phone ? (
+              <ul className="m-0 list-none p-0">{m.rows.map(card)}</ul>
+            ) : isOpen ? (
+              <MatrixTable label={`${m.label}: what this role can do`} min={620} style={{ tableLayout: 'fixed' }}>
                 <colgroup>
-                  <col style={{ width: '17%' }} />
-                  <col style={{ width: '12.5rem' }} />
+                  <col style={{ width: '34%' }} />
                   {ACTIONS.map(([a]) => (
                     <col key={a} />
                   ))}
                 </colgroup>
                 <thead>
                   <tr>
-                    <Th>Sub-module</Th>
-                    <Th>Whose records</Th>
+                    <Th>Sub-module and whose records</Th>
                     {ACTIONS.map(([a, w]) => (
                       <Th key={a} className="text-center">
                         {w}

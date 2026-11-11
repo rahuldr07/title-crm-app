@@ -13,13 +13,14 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
       <DataTable
         noun="entries"
         min={1020}
+        mobile="cards"
         cols={[
-          { l: 'Date', w: 105, f: 0 },
-          { l: 'What for' },
+          { l: 'Date', w: 105, f: 0, card: 'secondary' },
+          { l: 'What for', card: 'primary' },
           { l: 'Who', w: 150, f: 0 },
           { l: 'Credit', w: 120, f: 0, num: true },
           { l: 'Debit', w: 120, f: 0, num: true },
-          { l: 'Balance', w: 120, f: 0, num: true },
+          { l: 'Balance', w: 120, f: 0, num: true, card: 'secondary' },
           { l: 'Voucher', w: 130, f: 0 },
         ]}
         rows={rows.map((e) => {

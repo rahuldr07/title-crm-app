@@ -35,7 +35,7 @@ export function PageHead({
 
 export function SectionHead({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <h2 className="tf-heading mx-0.5 mt-6 mb-3" id={id}>
+    <h2 className="tf-heading mt-6 mb-3" id={id}>
       {children}
     </h2>
   )

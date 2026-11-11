@@ -24,6 +24,16 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 11 Nov: UI audit across 46 screens at 1440 and 390 px. Fixed: petty cash, loans, clients, payslips
+  and departments show cards on phones; a card's action drops below its facts when space is tight;
+  the phone top bar hides the breadcrumb where the page has a back link, and names a new loan and a
+  role; a tab strip scrolls its active tab into view; order checkpoint rows wrap; month strips centre
+  the chosen month; section headings line up with cards; the role editor puts whose records under
+  the sub-module name and shows cards on phones; zero counts on the person page are not green.
+  Left for the owner: Exceptions grouped by order, the dashboard's KPI sizes, one month picker for
+  Payroll and Payslips, chip rows that scroll versus wrap, counties and reports on phones, the
+  person page's repeated contact details, client names before codes.
+
 - 11 Nov: roles by module and action (`docs/superpowers/specs/2026-11-11-role-editor-design.md`).
   The role editor is a page (`/roles/$roleId`, `new` for a new one): five modules of sub-modules
   against six fixed actions (View, Create, Edit, Approve, Export, Configure), one "Whose records"

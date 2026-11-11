@@ -171,12 +171,13 @@ export function ThisMonthTab({
             <DataTable
               noun="payslips"
               min={730}
+              mobile="cards"
               cols={[
-                { l: 'Name', w: 200, f: 0 },
-                { l: 'Department', w: 140, f: 0 },
-                { l: 'Gross', w: 130, f: 0, num: true },
+                { l: 'Name', w: 200, f: 0, card: 'primary' },
+                { l: 'Department', w: 140, f: 0, card: 'secondary' },
+                { l: 'Gross', w: 130, f: 0, num: true, card: 'secondary' },
                 { l: 'Deductions', w: 130, f: 0, num: true },
-                { l: 'Net', w: 130, f: 0, num: true },
+                { l: 'Net', w: 130, f: 0, num: true, card: 'secondary' },
               ]}
               rows={rows.map((x) => ({
                 id: x.p.id,

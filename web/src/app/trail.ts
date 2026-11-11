@@ -12,11 +12,12 @@ export interface TrailContext {
   mine: (personId: string) => boolean
   lead: (leadId: string) => string | undefined
   staffParent: boolean
+  role?: (roleId: string) => string | undefined
 }
 
 const OWN_PAGES: Record<string, string> = { security: 'Sign-in & security', onboard: 'Set up' }
 
-const SUB_PAGES: Record<string, string> = { 'orders/new': 'New order', 'leads/new': 'New lead', 'leave/calendar': 'Calendar' }
+const SUB_PAGES: Record<string, string> = { 'orders/new': 'New order', 'leads/new': 'New lead', 'leave/calendar': 'Calendar', 'loans/new': 'New request' }
 
 const up = (route: string): Crumb => ({ label: ROUTE_LABEL[route] ?? route, to: `/${route}` })
 
@@ -26,6 +27,7 @@ function detail(route: string, id: string, ctx: TrailContext): Crumb[] | null {
   const person = ctx.name(id) ?? id
   if (route === 'leads') return [up(route), { label: ctx.lead(id) ?? id }]
   if (route === 'orders' || route === 'loans' || route === 'clients') return [up(route), { label: id }]
+  if (route === 'roles') return [{ label: 'Roles', to: '/company', search: { tab: 'Roles' } }, { label: id === 'new' ? 'New role' : (ctx.role?.(id) ?? id) }]
   if (route === 'payslips') return [ctx.mine(id) ? up('mypay') : up('payslips'), { label: person }]
   if (route === 'staff') return [...(ctx.staffParent ? [{ label: 'Staff', to: '/company', search: { tab: 'Staff' } }] : []), { label: person }]
   return null
