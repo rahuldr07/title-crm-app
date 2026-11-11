@@ -20,9 +20,6 @@ export const widest = (a: PermissionScope | undefined, b: PermissionScope | unde
 
 export const isPermission = (k: string): k is Permission => k in PERMISSIONS
 export const inArea = (area: Area): Permission[] => KEYS.filter((k) => PERMISSIONS[k].area === area)
-export const switchesOf = (area: Area): Permission[] => inArea(area).filter((k) => PERMISSIONS[k].level === 'switch')
-export const levelsOf = (area: Area): Level[] =>
-  LEVELS.filter((lv) => lv === 'none' || inArea(area).some((k) => PERMISSIONS[k].level === lv))
 
 export function clip(k: Permission, sc: PermissionScope): PermissionScope | undefined {
   const allowed = PERMISSIONS[k].scopes as readonly PermissionScope[]
@@ -58,7 +55,7 @@ export function setRow(g: Grants, area: Area, lv: Level, sc: PermissionScope): G
   return { ...out, ...expandRow(area, lv, sc) }
 }
 
-export function setOne(g: Grants, k: Permission, sc: PermissionScope | null): Grants {
+function setOne(g: Grants, k: Permission, sc: PermissionScope | null): Grants {
   const out: Grants = { ...g }
   if (sc) out[k] = sc
   else delete out[k]

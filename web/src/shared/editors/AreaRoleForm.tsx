@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Tabs } from '@/shared/ui/Tabs'
 import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -14,16 +15,22 @@ import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { TZ, fmtDate, fmtDT, parseIso } from '@/shared/lib/format'
 import { saveRole, useRoleLog, useRoles, usePerms } from '@/domain/auth/roles'
 import { OWNER_ROLE, grantsOf, roleGrants } from '@/domain/auth/permissions'
-import { TEMPLATES, beyondHeld, seedCaps, sentences, type Grants } from '@/domain/auth/grants'
+import { TEMPLATES, beyondHeld, seedCaps, type Grants } from '@/domain/auth/grants'
+import { MODULES, POWERS, SENSITIVE, countHeld, summarise } from '@/domain/auth/modules'
 import { PERMISSIONS } from '@/domain/auth/registry'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStaff, whoName } from '@/domain/people/roster'
 import { useStoreSlice } from '@/shared/lib/store'
 import { companyStore } from '@/domain/company/companyStore'
-import { AreaRows } from './AreaRows'
+import { RoleGrid } from './RoleGrid'
+import { RoleSwitches } from './RoleSwitches'
 import { areaRoleSchema } from './areaRoleSchema'
 import { impactFacts } from './roleImpact'
-import { UNENFORCED_SCOPE } from '@/domain/auth/areaAccess'
+import { UNENFORCED_SCOPE, areaCell } from '@/domain/auth/areaAccess'
+
+type Tab = 'Modules' | 'Sensitive data' | 'Admin powers'
+
+const FLOORS = 'Always applies, whatever the role: nobody decides their own request, approves work they prepared or changed, or counts a petty-cash box they look after.'
 
 export function AreaRoleForm({
   id,
@@ -48,6 +55,14 @@ export function AreaRoleForm({
   const owner = id === OWNER_ROLE
   const [g, setG] = useState<Grants>(r ? roleGrants(r) : {})
   const [start, setStart] = useState('empty')
+  const [tab, setTab] = useState<Tab>('Modules')
+  const summary = MODULES.flatMap((m) =>
+    m.rows.flatMap((row) => {
+      const cell = summarise(g, row) ? areaCell(g, row.area) : null
+      return cell ? [`${row.label}: ${cell.text}`] : []
+    }),
+  )
+  const extras = [...SENSITIVE, ...POWERS].filter((k) => g[k]).map((k) => PERMISSIONS[k].label)
   const form = useZodForm(
     areaRoleSchema((name) => isDuplicateName(roles, name, (x) => x.n, (x) => x.id === id)),
     { n: r?.n ?? '', desc: r?.desc ?? '' },
@@ -67,7 +82,7 @@ export function AreaRoleForm({
     <Form
       form={form}
       onSubmit={({ n, desc }) => {
-        if (!owner && !Object.keys(g).length) return alert.fail('A role that can do nothing is not much use. Give it at least one area.')
+        if (!owner && !Object.keys(g).length) return alert.fail('A role that can do nothing is not much use. Tick at least one action.')
         const k = owner ? null : beyondHeld(grantsOf(me), r ? roleGrants(r) : {}, g)
         if (k)
           return alert.fail(
@@ -123,29 +138,50 @@ export function AreaRoleForm({
       ) : null}
 
       <div className="mt-4.5">
-        <Label>Areas</Label>
+        <Tabs<Tab>
+          tabs={[
+            ['Modules', null],
+            ['Sensitive data', countHeld(g, SENSITIVE) || null],
+            ['Admin powers', countHeld(g, POWERS) || null],
+          ]}
+          value={tab}
+          onChange={setTab}
+        >
+          {tab === 'Modules' ? (
+            <RoleGrid g={g} onChange={setG} locked={owner} />
+          ) : (
+            <>
+              <Note top={0} size="small">
+                {tab === 'Sensitive data'
+                  ? 'Extra data inside screens the role can already open. Leave these off unless the job needs them.'
+                  : 'Powers over the whole company and its security. Each change is logged, and some ask for a passkey.'}
+              </Note>
+              <RoleSwitches keys={tab === 'Sensitive data' ? SENSITIVE : POWERS} g={g} onChange={setG} locked={owner} />
+            </>
+          )}
+        </Tabs>
       </div>
-      <AreaRows g={g} onChange={setG} locked={owner} />
       {Object.values(g).includes('department') ? (
         <Note top={8} size="small">
           {UNENFORCED_SCOPE}
         </Note>
       ) : null}
+      <Note top={8} size="small">
+        {FLOORS}
+      </Note>
 
       <div className="mt-4.5">
         <Label>People with this role can…</Label>
       </div>
-      {sentences(g).length ? (
-        <details className="mt-2 text-13">
-          <summary className="cursor-pointer font-semibold">Show all {sentences(g).length}</summary>
-          <ul className="mt-2 grid list-disc gap-1 pl-5">
-            {sentences(g).map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-        </details>
+      {summary.length || extras.length ? (
+        <ul className="mt-2 grid list-disc gap-1 pl-5 text-13">
+          {summary.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+          {extras.length ? <li>Also: {extras.map((x) => x.toLowerCase()).join('; ')}</li> : null}
+        </ul>
       ) : (
-        <Note top={8}>Nothing yet. Pick a level on an area above.</Note>
+        <Note top={8}>Nothing yet. Tick an action in the grid above.</Note>
       )}
       <Note top={8} size="small">
         Everyone also has self-service: their own profile, punch, requests and payslips. On this demo the screens check{' '}

@@ -230,6 +230,7 @@ const routeTree = rootRoute.addChildren([
     }),
     component: page(() => import('@/features/configure/company/CompanyPage')),
   }),
+  screen('/roles/$roleId', () => import('@/features/configure/company/detail/RoleDetailPage')),
   screen('/onboard', () => import('@/features/configure/onboarding/OnboardingPage')),
   screen('/platform', () => import('@/features/platform/PlatformPage')),
   screen('/security', () => import('@/features/auth/security/SecurityPage')),

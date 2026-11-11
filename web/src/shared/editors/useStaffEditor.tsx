@@ -56,6 +56,7 @@ export function useStaffEditor() {
   const newRoleFor = (id: string | undefined, typed: Partial<Person>, save: StaffSave | undefined) =>
     openModal({
       title: 'Add a role',
+      size: 'lg',
       body: (
         <AreaRoleForm
           onCancel={() => editStaff(id, typed, save)}

@@ -8,16 +8,16 @@ import { must } from './must'
 const OWNER: Actor = { id: 'hw', r: 'admin' }
 const uma = () => must(personById('us'), 'Uma')
 
-describe('the Roles matrix says what a scope does today', () => {
+describe('the Roles matrix says which actions a role has and whose records', () => {
   it('marks a department scope as working across the whole company, as the Lead really does', () => {
     const cell = areaCell(roleGrants(roleOf('lead')), 'orders')
-    expect(cell).toEqual({ text: 'Manage · department', wide: true })
-    expect(cellText(cell)).toBe('Manage · department (whole company today)')
+    expect(cell).toEqual({ text: 'View, Edit, Export, 3 more · their department', words: 'View, Edit, Export, 3 more', scope: 'Their department', wide: true })
+    expect(cellText(cell)).toBe('View, Edit, Export, 3 more · their department (whole company today)')
     expect(can({ id: 'sk', r: 'lead' }, 'all')).toBe(true)
   })
 
   it('leaves an own or company scope as it is, and a missing area as a dash', () => {
-    expect(areaCell(roleGrants(roleOf('staff')), 'orders')).toEqual({ text: 'Work · their own', wide: false })
+    expect(areaCell(roleGrants(roleOf('staff')), 'orders')).toEqual({ text: 'View, Edit · their own', words: 'View, Edit', scope: 'Their own', wide: false })
     expect(areaCell(roleGrants(roleOf('admin')), 'orders')?.wide).toBe(false)
     expect(cellText(areaCell(roleGrants(roleOf('staff')), 'payroll'))).toBe('—')
   })
@@ -35,7 +35,7 @@ describe('a person’s access reads by area, with the role each comes from', () 
     expect(setSecondRole(OWNER, 'us', 'lead', '2026-08-30')).toBeNull()
     const rows = areaAccess(uma())
     const orders = must(rows.find((r) => r.area === 'orders'), 'orders')
-    expect(orders.text).toBe('Manage · department')
+    expect(orders.text).toBe('View, Edit, Export, 3 more · their department')
     expect(orders.from).toEqual(['Staff', 'Lead until 08/30/2026'])
     expect(rows.find((r) => r.area === 'assignment')?.from).toEqual(['Lead until 08/30/2026'])
     expect(heldRoles(uma()).second).toEqual({ n: 'Lead', until: '2026-08-30' })

@@ -17,7 +17,7 @@ const routes = [
   '/leave/calendar', '/loans', '/loans/new', '/loans/L1',
   '/',
   '/payslips/pd',
-  '/staff/pd', '/clients/MGR', '/leads/l1', '/leads/new',
+  '/staff/pd', '/clients/MGR', '/leads/l1', '/leads/new', '/roles/lead', '/roles/new',
   '/staff/nobody', '/clients/NOPE', '/leads/nope',
 ]
 

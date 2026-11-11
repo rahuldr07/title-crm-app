@@ -24,6 +24,14 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 11 Nov: roles by module and action (`docs/superpowers/specs/2026-11-11-role-editor-design.md`).
+  The role editor is a page (`/roles/$roleId`, `new` for a new one): five modules of sub-modules
+  against six fixed actions (View, Create, Edit, Approve, Export, Configure), one "Whose records"
+  picker per row that splits into Sees / Acts on only when they differ, one-off actions under
+  "N more", and Sensitive data and Admin powers tabs. The Roles overview groups by module and reads
+  "View, Edit · Their own". Seed path only, no backend change; the map lives in
+  `src/domain/auth/modules.ts` and a test holds every permission to one place in it.
+
 - 7 Nov: the dashboard's order table names who holds each order's current stage ("Working on it",
   "Nobody yet" when unheld) in place of the property, and its Stage filter tucks every empty stage
   behind "Show empty".

@@ -10,10 +10,11 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useRoles, usePerms } from '@/domain/auth/roles'
 import { useStaff } from '@/domain/people/roster'
 import { useRoleRemoval } from '@/shared/editors/useRoleRemoval'
-import { AreaRoleForm } from '@/shared/editors/AreaRoleForm'
+import { useGo } from '@/shared/hooks/useGo'
 import { PersonRoles } from '@/features/configure/company/forms/PersonRoles'
-import { AREAS } from '@/domain/auth/registry'
+import { Fragment } from 'react'
 import { AREA_KEYS } from '@/domain/auth/grants'
+import { MODULES, POWERS, SENSITIVE, countHeld } from '@/domain/auth/modules'
 import { roleGrants } from '@/domain/auth/permissions'
 import { COMPANY_TODAY, areaCell, cellText } from '@/domain/auth/areaAccess'
 import { companyStore } from '@/domain/company/companyStore'
@@ -51,6 +52,7 @@ function Holders({ people, tag, onOpen }: { people: Person[]; tag: (p: Person) =
 export function RolesTab() {
   const { openModal, closeModal, closeAll, toast } = useUi()
   const { authority } = useSession()
+  const navigate = useGo()
   const ROLELIST = useRoles()
   const PERMS = usePerms()
   const STAFF = useStaff()
@@ -73,7 +75,12 @@ export function RolesTab() {
     downloadCSV(csvName('roles'), [
       ...(server
         ? [['Permission', 'Key', ...ROLELIST.map((r) => r.n)], ...PERMS.map((p) => [p.n, p.k, ...ROLELIST.map((r) => (r.p.includes(p.k) ? 'yes' : 'no'))])]
-        : [['Area', ...ROLELIST.map((r) => r.n)], ...AREA_KEYS.map((a) => [AREAS[a].label, ...ROLELIST.map((r) => cellText(cells[r.id]?.[a] ?? null))])]),
+        : [
+            ['Module', 'Sub-module', ...ROLELIST.map((r) => r.n)],
+            ...MODULES.flatMap((m) => m.rows.map((row) => [m.label, row.label, ...ROLELIST.map((r) => cellText(cells[r.id]?.[row.area] ?? null))])),
+            ['Extra', 'Sensitive data', ...ROLELIST.map((r) => `${countHeld(roleGrants(r), SENSITIVE)} of ${SENSITIVE.length}`)],
+            ['Extra', 'Admin powers', ...ROLELIST.map((r) => `${countHeld(roleGrants(r), POWERS)} of ${POWERS.length}`)],
+          ]),
       [],
       ['Role', 'Description', 'People', 'Holders'],
       ...ROLELIST.map((r) => [
@@ -85,16 +92,12 @@ export function RolesTab() {
     ])
 
   const editRole = (id?: string) =>
-    openModal({
+    server ? openModal({
       title: id ? `Edit ${ROLELIST.find((r) => r.id === id)?.n ?? ''}` : 'Add a role',
       body: (
-        server ? (
-          <ServerRoleForm id={id} onCancel={closeModal} onRemove={(x) => confirmRemove(x)} onDone={(m) => { closeModal(); toast(m) }} />
-        ) : (
-          <AreaRoleForm id={id} onCancel={closeModal} onRemove={(x) => confirmRemove(x)} onDone={(m) => { closeModal(); toast(m) }} />
-        )
+        <ServerRoleForm id={id} onCancel={closeModal} onRemove={(x) => confirmRemove(x)} onDone={(m) => { closeModal(); toast(m) }} />
       ),
-    })
+    }) : navigate({ to: '/roles/$roleId', params: { roleId: id ?? 'new' } })
 
   const removeServer = useServerRoleRemoval()
   const removeLocal = useRoleRemoval()
@@ -138,10 +141,10 @@ export function RolesTab() {
 
       {!server ? (
         <Card>
-          <MatrixTable label="What each role can do, by area" min={200 + ROLELIST.length * 130}>
+          <MatrixTable label="What each role can do, by module" min={200 + ROLELIST.length * 150}>
             <thead>
               <tr>
-                <Th className="min-w-44 max-[560px]:w-[40vw] max-[560px]:min-w-0">Area</Th>
+                <Th className="min-w-44 max-[560px]:w-[40vw] max-[560px]:min-w-0">Module</Th>
                 {ROLELIST.map((r) => (
                   <Th key={r.id} className="text-center min-w-30">
                     <CellButton title={`Edit ${r.n}`} onClick={() => editRole(r.id)}>
@@ -155,18 +158,53 @@ export function RolesTab() {
               </tr>
             </thead>
             <tbody>
-              {AREA_KEYS.map((area) => (
-                <tr key={area}>
-                  <td>{AREAS[area].label}</td>
-                  {ROLELIST.map((r) => {
-                    const c = cells[r.id]?.[area]
-                    return (
-                      <td key={r.id} className="text-center text-13">
-                        {c ? c.text : '—'}
-                        {c?.wide ? <span className="block text-xs">{COMPANY_TODAY}</span> : null}
-                      </td>
-                    )
-                  })}
+              {MODULES.map((m) => (
+                <Fragment key={m.key}>
+                  <tr>
+                    <Th scope="colgroup" colSpan={ROLELIST.length + 1}>
+                      {m.label}
+                    </Th>
+                  </tr>
+                  {m.rows.map((row) => (
+                    <tr key={row.area}>
+                      <td>{row.label}</td>
+                      {ROLELIST.map((r) => {
+                        const c = cells[r.id]?.[row.area]
+                        return (
+                          <td key={r.id} className="text-center text-13">
+                            {c ? (
+                              <>
+                                {c.words}
+                                {c.scope ? <span className="block text-xs">{c.scope}{c.wide ? ` (${COMPANY_TODAY})` : ''}</span> : null}
+                              </>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  ))}
+                </Fragment>
+              ))}
+              <tr>
+                <Th scope="colgroup" colSpan={ROLELIST.length + 1}>
+                  Extra
+                </Th>
+              </tr>
+              {(
+                [
+                  ['Sensitive data', SENSITIVE],
+                  ['Admin powers', POWERS],
+                ] as const
+              ).map(([label, keys]) => (
+                <tr key={label}>
+                  <td>{label}</td>
+                  {ROLELIST.map((r) => (
+                    <td key={r.id} className="text-center text-13">
+                      {countHeld(roleGrants(r), keys) ? `${countHeld(roleGrants(r), keys)} of ${keys.length}` : '—'}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>
