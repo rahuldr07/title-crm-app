@@ -80,12 +80,12 @@ try {
   await admin.getByRole('button', { name: '＋ New role' }).click()
   d = admin.getByRole('main')
   await d.getByRole('heading', { name: 'New role' }).waitFor()
-  await pick(d, 'Start from', 'Template: HR')
+  await d.getByRole('button', { name: /^Start from HR:/ }).click()
   await d.getByRole('textbox', { name: 'Name' }).fill('HR approver')
   await d.getByRole('checkbox', { name: /^Payroll, View/ }).uncheck()
   await d.getByRole('checkbox', { name: /^Loans, View/ }).uncheck()
   const said = await d.innerText()
-  check(/Leave: View, Edit, Approve, Configure · everyone/.test(said) && !/Payroll:/.test(said), 'the editor reads the role back by module, without pay')
+  check(/Leave · View, Edit, Approve, Configure · everyone/.test(said) && !/Payroll ·/.test(said), 'the editor reads the role back by module, without pay')
   await d.getByRole('button', { name: 'Create role' }).click()
   let c = admin.getByRole('dialog', { name: /Create HR approver/ })
   check(/Nothing changes until you give it to someone/.test(await c.innerText()), 'saving shows the impact first')
@@ -127,7 +127,7 @@ try {
 
   console.log('phone')
   const phone = await signIn(await context(390), ADMIN)
-  for (const p of ['/company?tab=Roles', '/onboard', '/company?tab=Departments']) {
+  for (const p of ['/company?tab=Roles', '/roles/new', '/onboard', '/company?tab=Departments']) {
     await go(phone, p)
     check(!(await wide(phone)), `${p} does not scroll sideways at 390`)
   }
