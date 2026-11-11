@@ -149,7 +149,7 @@ function LinkMonitor() {
         <Kpi
           title="Next check"
           value={due ? 'Due now' : `${DAYS[nextLinkCheck().getDay()] ?? ''} ${fmtTime(nextLinkCheck())}`}
-          valueSize="var(--text-3xl)"
+          valueSize="var(--text-page)"
           tone={due ? 'warn' : undefined}
           detail={`${due ? '' : `${TZ} · `}${fmtDate(nextLinkCheck())} · every ${every}`}
           icon="›"
@@ -188,7 +188,7 @@ function LinkMonitor() {
                     raw: (
                       <>
                         <div className="text-13">{x.l.err || '—'}</div>
-                        <div className="tf-cell-sub font-mono tabular-nums text-13 wrap-anywhere">
+                        <div className="tf-cell-sub font-mono tabular-nums text-13 max-w-80 truncate" title={x.l.u || undefined}>
                           {x.l.u ? <WebLink address={x.l.u} /> : 'no address'}
                         </div>
                         {x.l.at ? (

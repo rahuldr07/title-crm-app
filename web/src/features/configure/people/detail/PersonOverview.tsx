@@ -3,7 +3,6 @@ import { Meter, BarGrid } from '@/shared/ui/Bar'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { DetailList, DetailRow } from '@/shared/ui/DetailList'
 import { Anchor } from '@/shared/ui/Anchor'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -126,11 +125,7 @@ export function PersonOverview({
         <>
           <Banner
             tone={STANDING_TONE[shownSd[1]]}
-            title={
-              <>
-                <Chip kind={shownSd[1]}>{shownSd[0]}</Chip> {shownSd[2]}
-              </>
-            }
+            title={shownSd[2]}
             action={
               <Btn variant="outline" size="sm" onClick={() => onTab('Quality')}>
                 The detail

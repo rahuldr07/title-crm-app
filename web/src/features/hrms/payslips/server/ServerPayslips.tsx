@@ -109,7 +109,7 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
             <Kpi title="Payslips out" value={d.totals.people} detail="visible to each person" />
             <Kpi title="Total net" value={rupees(d.totals.net)} valueTone="ok" valueSize="var(--text-page)" detail="as credited" icon="›" hint="Gross less deductions" onClick={credited} />
             <Kpi title="With a deduction for unpaid days" value={withLop.length} valueTone={withLop.length ? 'warn' : 'ok'} tone={withLop.length ? 'warn' : undefined} detail="the ones people query" icon="›" hint="Filter the list to just these" onClick={() => setOnly('lop')} />
-            <Kpi title="Published" value={run.published_at ? fmtDate(dayDate(istDay(new Date(run.published_at)))) : '—'} valueSize="var(--text-lg)" detail="open the run" icon="›" onClick={() => go({ to: '/payroll' })} />
+            <Kpi title="Published" value={run.published_at ? fmtDate(dayDate(istDay(new Date(run.published_at)))) : '—'} valueSize="var(--text-page)" detail="open the run" icon="›" onClick={() => go({ to: '/payroll' })} />
           </Kpis>
           <FilterBar label="Which payslips" search={{ label: 'Find a person or department', value: query, onChange: setQuery }} facets={<>
             <Pill on={only === 'all'} onClick={() => setOnly('all')}>

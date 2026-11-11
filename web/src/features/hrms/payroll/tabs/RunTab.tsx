@@ -71,14 +71,14 @@ export function RunTab({
         <Kpi
           title="Gross earnings"
           value={inr(totals.gross)}
-          valueSize="var(--text-3xl)"
+          valueSize="var(--text-page)"
           detail="before deductions"
           onClick={() => setTab('Register')}
         />
         <Kpi
           title="Deductions"
           value={inr(totals.ded)}
-          valueSize="var(--text-3xl)"
+          valueSize="var(--text-page)"
           detail={deductionParts(totals)
             .map(([k, v]) => `${k} ${inr(v)}`)
             .join(' · ')}
@@ -87,7 +87,7 @@ export function RunTab({
         <Kpi
           title="Net payable"
           value={inr(totals.net)}
-          valueSize="var(--text-3xl)"
+          valueSize="var(--text-page)"
           valueTone={run.state === 'paid' ? 'ok' : undefined}
           detail={noBank.length ? `to ${totals.list.length - noBank.length} of ${totals.list.length} accounts · ${noBank.length} need bank details` : `to ${totals.list.length} bank accounts`}
           onClick={() => setTab('Register')}

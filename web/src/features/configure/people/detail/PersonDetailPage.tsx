@@ -150,7 +150,6 @@ function PersonDetail({ personId }: { personId: string }) {
         dis={dis}
         isMe={isMe}
         mayEdit={!!edit}
-        maySeePersonal={maySeePersonal}
       />
 
       <div className="mt-4">

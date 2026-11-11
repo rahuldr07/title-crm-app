@@ -30,9 +30,15 @@ is live.
   role; a tab strip scrolls its active tab into view; order checkpoint rows wrap; month strips centre
   the chosen month; section headings line up with cards; the role editor puts whose records under
   the sub-module name and shows cards on phones; zero counts on the person page are not green.
-  Left for the owner: Exceptions grouped by order, the dashboard's KPI sizes, one month picker for
-  Payroll and Payslips, chip rows that scroll versus wrap, counties and reports on phones, the
-  person page's repeated contact details, client names before codes.
+  Second pass: Exceptions shows one row per order with a picker per stage; every KPI figure is
+  `--text-page` and the dashboard puts Billing after Today; Payroll and Payslips share one month
+  strip (`shared/editors/PayMonthStrip.tsx`); filter chips on phones are one scrolling row with a
+  fade; counties open on broken links on phones; report phone cards show totals first and fold the
+  rest under "Show N more", with product codes named; the person page shows contact details and
+  the standing chip once; Clients lists the display name first (the seed clients have only codes,
+  so they still read MGR until a name is set); My performance with nothing checked shows one empty
+  state and no green zeros; link monitor addresses truncate instead of breaking mid-word. CSS is at
+  24.0 of 24 KB.
 
 - 11 Nov: roles by module and action (`docs/superpowers/specs/2026-11-11-role-editor-design.md`).
   The role editor is a page (`/roles/$roleId`, `new` for a new one): five modules of sub-modules

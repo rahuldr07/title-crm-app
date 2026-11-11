@@ -25,7 +25,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 import { Zone } from '@/shared/ui/Zone'
 import { fmtDT } from '@/shared/lib/format'
-import { EXCLUSION, byCause, exceptionRows, outsideCoverage, type ExceptionRow } from '@/features/production/assignment/exceptions'
+import { EXCLUSION, byCause, byOrder, exceptionRows, outsideCoverage, type ExceptionRow } from '@/features/production/assignment/exceptions'
 
 function stagesIn(list: readonly ExceptionRow[], name: (k: string) => string): string {
   const n = list.reduce<Record<string, number>>((acc, { e }) => ({ ...acc, [e.stage]: (acc[e.stage] ?? 0) + 1 }), {})
@@ -157,7 +157,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
               title={label}
               actions={
                 <Chip kind={tone === 'bad' ? 'd' : 'r'}>
-                  {list.length} stage{list.length === 1 ? '' : 's'}
+                  {byOrder(list).length} order{byOrder(list).length === 1 ? '' : 's'} · {list.length} stage{list.length === 1 ? '' : 's'}
                 </Chip>
               }
             />
@@ -168,61 +168,68 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
             </CardBody>
             <DataTable
               frame={false}
-              noun="stages"
+              noun="orders"
               numbered
               min={940}
               mobile="cards"
-              paged={list.length > 25}
+              paged={byOrder(list).length > 25}
               cols={[
                 { l: 'Order', w: 150, f: 0, card: 'primary' },
-                { l: 'Stage', w: 110, f: 0, card: 'secondary' },
                 { l: 'Due', w: 170, f: 0, card: 'secondary' },
-                { l: 'Checkpoint', w: 190, f: 0, card: 'secondary' },
+                { l: 'First checkpoint', w: 190, f: 0, card: 'secondary' },
                 { l: 'Product', w: 90, f: 0, hideBelow: 'lg' },
-                { l: 'What you can do', pin: 'end', sort: false },
+                { l: 'Stages to place', pin: 'end', sort: false },
               ]}
-              rows={list.map(({ e, id, people, order, by, behind }) => ({
-                id,
-                c: [
-                  { v: e.o.id, mono: true, s: `${e.o.cl} · ${e.o.co ? `${e.o.co}, ${e.o.st}` : e.o.st}` },
-                  { v: stageName(e.stage) },
-                  order ? { sort: +order.due, raw: <Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /> } : { v: '' },
-                  by
-                    ? {
-                        sort: +by,
-                        raw: (
-                          <span className="font-mono tabular-nums whitespace-nowrap">
-                            {fmtDT(by)} <Zone z="ET" />
-                          </span>
-                        ),
-                        s: behind ? 'already behind it' : `${stageName(e.stage)} done by then`,
-                        bad: behind,
-                      }
-                    : { v: 'None', s: 'an exception branch has no checkpoint' },
-                  { v: e.o.pr },
-                  {
-                    raw: (
-                      <div className="min-w-48 max-w-72">
-                        <PersonPicker
-                          label={`Assign ${e.o.id} ${stageName(e.stage)} manually`}
-                          stage={e.stage}
-                          people={people}
-                          value=""
-                          placeholder="Choose someone"
-                          onChange={(who) => assign(e, who)}
-                          onOverTarget={(p) => assign(e, p.id)}
-                          note={(p) => (outsideCoverage(e, p) ? 'Outside their coverage' : undefined)}
-                        />
-                        {e.why === 'coverage' && e.near?.length ? (
-                          <div className="tf-muted mt-1 text-13">
-                            Closest: {e.near.slice(0, 2).map(whoName).join(', ')} — {e.o.st} but not {e.o.co}
-                          </div>
-                        ) : null}
-                      </div>
-                    ),
-                  },
-                ],
-              }))}
+              rows={byOrder(list).map((rs) => {
+                const [{ e, order }] = rs as [ExceptionRow, ...ExceptionRow[]]
+                const first = rs.find((r) => r.by)
+                return {
+                  id: e.o.id,
+                  c: [
+                    { v: e.o.id, mono: true, s: `${e.o.cl} · ${e.o.co ? `${e.o.co}, ${e.o.st}` : e.o.st}` },
+                    order ? { sort: +order.due, raw: <Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /> } : { v: '' },
+                    first?.by
+                      ? {
+                          sort: +first.by,
+                          raw: (
+                            <span className="font-mono tabular-nums whitespace-nowrap">
+                              {fmtDT(first.by)} <Zone z="ET" />
+                            </span>
+                          ),
+                          s: rs.some((r) => r.behind) ? 'already behind it' : `${stageName(first.e.stage)} done by then`,
+                          bad: rs.some((r) => r.behind),
+                        }
+                      : { v: 'None', s: 'an exception branch has no checkpoint' },
+                    { v: e.o.pr },
+                    {
+                      raw: (
+                        <div className="grid min-w-64 max-w-96 grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
+                          {rs.map(({ e: x, people }) => (
+                            <div key={x.stage} className="contents">
+                              <div className="text-13 font-semibold">{stageName(x.stage)}</div>
+                              <PersonPicker
+                                label={`Assign ${x.o.id} ${stageName(x.stage)} manually`}
+                                stage={x.stage}
+                                people={people}
+                                value=""
+                                placeholder="Choose someone"
+                                onChange={(who) => assign(x, who)}
+                                onOverTarget={(p) => assign(x, p.id)}
+                                note={(p) => (outsideCoverage(x, p) ? 'Outside their coverage' : undefined)}
+                              />
+                              {x.why === 'coverage' && x.near?.length ? (
+                                <div className="tf-muted col-start-2 text-13">
+                                  Closest: {x.near.slice(0, 2).map(whoName).join(', ')} — {x.o.st} but not {x.o.co}
+                                </div>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                      ),
+                    },
+                  ],
+                }
+              })}
               emptyText="Every stage held for this reason has been placed. Nothing here needs a person."
             />
           </Card>

@@ -131,12 +131,12 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
             <PhoneCards
               label="Orders by client and current stage"
               rows={[
+                { id: 'all', title: 'All clients', list: os, done },
                 ...clients.map((c) => {
                   const mine = os.filter((o) => o.cl === c)
                   const cd = mine.filter((o) => !stageOf(o)).length
                   return { id: c, title: c, list: mine, done: cd }
                 }),
-                ...(clients.length ? [{ id: 'all', title: 'All clients', list: os, done }] : []),
               ].map((r) => ({
                 id: r.id,
                 title: r.title,
@@ -224,17 +224,17 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
             <PhoneCards
               label="Orders by client and product"
               rows={[
+                { id: 'all', title: 'All clients', list: os },
                 ...clients.map((c) => ({ id: c, title: c, list: os.filter((o) => o.cl === c) })),
-                ...(clients.length ? [{ id: 'all', title: 'All clients', list: os }] : []),
               ].map((r) => ({
                 id: r.id,
                 title: r.title,
                 facts: [
+                  ['Total', r.list.length],
                   ...products.flatMap((p): [string, number][] => {
                     const n = ofProduct(r.list, p)
-                    return n ? [[p, n]] : []
+                    return n ? [[PRODUCTS.find((x) => x.id === p)?.n ?? p, n]] : []
                   }),
-                  ['Total', r.list.length],
                 ],
               }))}
             />
@@ -288,7 +288,11 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
             </MatrixTable>
           </Card>
           )}
-
+          {products.length ? (
+            <Note top={10}>
+              {products.flatMap((p) => { const n = PRODUCTS.find((x) => x.id === p)?.n ?? p; return n.startsWith(p) ? [] : [`${p}: ${n}`] }).join(' · ')}
+            </Note>
+          ) : null}
         </>
       ) : null}
     </>

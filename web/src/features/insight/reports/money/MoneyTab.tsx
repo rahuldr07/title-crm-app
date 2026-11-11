@@ -49,19 +49,19 @@ export function MoneyTab() {
   return (
     <>
       <Kpis>
-        <Kpi title="Billed" valueSize="var(--text-3xl)" value={money(all.billed)} detail={`${all.invoices} invoices · ${all.orders.toLocaleString()} orders`} />
-        <Kpi title="Paid" valueSize="var(--text-3xl)" value={money(all.paid)} valueTone="ok" detail={`${rate}% of what was billed`} />
-        <Kpi title="Still owed" valueSize="var(--text-3xl)" value={money(all.owed)} valueTone={all.owed ? 'warn' : 'ok'} detail="billed and not yet paid" />
+        <Kpi title="Billed" valueSize="var(--text-page)" value={money(all.billed)} detail={`${all.invoices} invoices · ${all.orders.toLocaleString()} orders`} />
+        <Kpi title="Paid" valueSize="var(--text-page)" value={money(all.paid)} valueTone="ok" detail={`${rate}% of what was billed`} />
+        <Kpi title="Still owed" valueSize="var(--text-page)" value={money(all.owed)} valueTone={all.owed ? 'warn' : 'ok'} detail="billed and not yet paid" />
         <Kpi
           title="Overdue"
-          valueSize="var(--text-3xl)"
+          valueSize="var(--text-page)"
           value={money(all.overdue)} valueTone={all.overdue ? 'bad' : 'ok'}
           tone={all.overdue ? 'bad' : undefined}
           detail="past the client’s terms"
         />
         <Kpi
           title="Ready to invoice"
-          valueSize="var(--text-3xl)"
+          valueSize="var(--text-page)"
           value={money(glance.unbilledAmt)}
           valueTone={glance.unbilled ? 'warn' : 'ok'}
           detail={`${glance.unbilled.toLocaleString()} delivered orders · ${glance.clientsToBill} client${glance.clientsToBill === 1 ? '' : 's'}`}

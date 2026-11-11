@@ -280,7 +280,7 @@ function PettyCash() {
         <Kpi
           title="Last counted"
           value={last ? fmtDate(last.d) : 'never'}
-          valueSize="var(--text-lg)"
+          valueSize="var(--text-page)"
           tone={due ? 'warn' : undefined}
           detail={due ? `${last ? `${daysSince(last.d)} days ago · ` : ''}a count is due` : last ? `by ${last.by}` : undefined}
           detailTone={due ? 'warn' : undefined}

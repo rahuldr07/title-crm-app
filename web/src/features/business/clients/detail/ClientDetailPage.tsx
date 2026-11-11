@@ -95,7 +95,7 @@ function ClientDetail() {
         <Kpi
           title="Orders"
           value={figures ? nOrders.toLocaleString() : '—'}
-          valueSize="var(--text-3xl)"
+          valueSize="var(--text-page)"
           detail={figures ? `all time · ${listed.toLocaleString()} in Orders` : 'not on the server yet'}
           hint={`${c.n}’s orders in the register`}
           onClick={() => navigate({ to: '/orders', search: { cl: c.n, pill: 'all' } })}
@@ -103,7 +103,7 @@ function ClientDetail() {
         <Kpi
           title="Invoiced"
           value={figures ? money(total) : '—'}
-          valueSize="var(--text-3xl)"
+          valueSize="var(--text-page)"
           detail={figures ? 'all time' : 'not on the server yet'}
           hint="Every invoice"
           onClick={server ? undefined : () => setTab('Invoices')}
@@ -111,7 +111,7 @@ function ClientDetail() {
         <Kpi
           title="Paid"
           value={figures ? money(paid) : '—'}
-          valueSize="var(--text-3xl)"
+          valueSize="var(--text-page)"
           detail={figures ? `${collected}% collected` : 'not on the server yet'}
           hint="Every invoice"
           onClick={server ? undefined : () => setTab('Invoices')}
@@ -119,13 +119,13 @@ function ClientDetail() {
         <Kpi
           title="Outstanding"
           value={figures ? money(outstanding) : '—'}
-          valueSize="var(--text-3xl)"
+          valueSize="var(--text-page)"
           tone={figures && outstanding > 0 ? 'warn' : undefined}
           detail={!figures ? 'not on the server yet' : outstanding > 0 ? 'still to collect' : 'all paid'}
           hint="The statement"
           onClick={server ? undefined : () => setTab('Statement')}
         />
-        {can('pricing') && c.deal ? <Kpi title="Deal value" value={money(c.deal)} valueSize="var(--text-3xl)" detail="agreed when won" /> : null}
+        {can('pricing') && c.deal ? <Kpi title="Deal value" value={money(c.deal)} valueSize="var(--text-page)" detail="agreed when won" /> : null}
       </Kpis></div>}
 
       {server ? (

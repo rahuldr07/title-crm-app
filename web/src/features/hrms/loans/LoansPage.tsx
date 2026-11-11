@@ -157,12 +157,12 @@ function Loans() {
 
  {canAll ? (
       <Kpis>
-        <Kpi title="Outstanding" value={inr(outstandingTotal)} valueSize={23} detail={`${openCount} open`} />
+        <Kpi title="Outstanding" value={inr(outstandingTotal)} valueSize="var(--text-page)" detail={`${openCount} open`} />
         <Kpi title="Active" value={activeCount} detail="being repaid" />
         <Kpi
           title={recoveredMonth ? `Recovered · ${recoveredMonth.split(' ')[0]}` : 'Recovered'}
           value={inr(recoveredAmt)}
-          valueSize={23}
+          valueSize="var(--text-page)"
           valueTone="ok"
         />
       </Kpis>

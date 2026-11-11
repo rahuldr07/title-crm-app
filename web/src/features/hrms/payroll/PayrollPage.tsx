@@ -3,7 +3,7 @@ import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
-import { Btn, Pill } from '@/shared/ui/Button'
+import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Tabs } from '@/shared/ui/Tabs'
@@ -31,10 +31,9 @@ import { Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { ServerPayroll } from './server/ServerPayroll'
-import { FilterBar } from '@/shared/ui/FilterBar'
 import { useStaffEditor } from '@/shared/editors/useStaffEditor'
 import { focusField } from './fixField'
-import { useSelectedInView } from '@/shared/hooks/useSelectedInView'
+import { PayMonthStrip } from '@/shared/editors/PayMonthStrip'
 
 function Payroll() {
   const navigate = useGo()
@@ -53,7 +52,6 @@ function Payroll() {
   const setMonth = (m: string) => view(tab, m)
 
   const run = runIn(runs, month)
-  const strip = useSelectedInView<HTMLDivElement>(month)
   const [stateLabel, , stateNote] = runStateOf(run.state)
   const totals = payTotals(month)
 
@@ -202,18 +200,7 @@ function Payroll() {
         }
       />
 
-      <div ref={strip}>
-        <FilterBar label="Payroll month" compact views={<>
-          {PAYMONTHS.map((m) => {
-            const [label] = runStateOf(runIn(runs, m).state)
-            return (
-              <Pill key={m} on={month === m} onClick={() => setMonth(m)}>
-                {m} <span className="font-normal">· {label}</span>
-              </Pill>
-            )
-          })}
-        </>} />
-      </div>
+      <PayMonthStrip month={month} onChange={setMonth} />
 
       <Fault text={fault} />
       <Tabs tabs={TABS} value={tab} onChange={setTab}>

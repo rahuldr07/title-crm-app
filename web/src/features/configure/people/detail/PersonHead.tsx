@@ -19,14 +19,12 @@ export function PersonHead({
   dis,
   isMe,
   mayEdit,
-  maySeePersonal,
 }: {
   person: Person
   sd: ReturnType<typeof standing> | null
   dis: boolean
   isMe: boolean
   mayEdit: boolean
-  maySeePersonal: boolean
 }) {
   const stageName = useStageName()
   return (
@@ -56,12 +54,6 @@ export function PersonHead({
                 <span className="text-warning-strong">in no department, so nothing can be assigned to {isMe ? 'you' : 'them'}</span>
               )}
             </div>
-            {person.e || (maySeePersonal && person.mob) ? (
-              <div className="text-13 mt-0.5 flex flex-wrap gap-x-3 font-mono tabular-nums">
-                {person.e ? <span className="min-w-0 truncate" title={person.e}>{person.e}</span> : null}
-                {maySeePersonal && person.mob ? <span className="whitespace-nowrap">{person.mob}</span> : null}
-              </div>
-            ) : null}
           </div>
         </Inline>
         {mayEdit ? null : (

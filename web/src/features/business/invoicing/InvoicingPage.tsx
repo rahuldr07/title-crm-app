@@ -224,21 +224,21 @@ function Invoicing() {
               <Kpi
                 title="Invoiced"
                 value={money(invoiced)}
-                valueSize="var(--text-3xl)"
+                valueSize="var(--text-page)"
                 detail={filtered ? `${rows.length} invoice${rows.length === 1 ? '' : 's'} · ${scope}` : `${rows.length} invoice${rows.length === 1 ? '' : 's'}`}
                 onClick={() => setStatus('all')}
               />
               <Kpi
                 title="Paid"
                 value={money(paid)}
-                valueSize="var(--text-3xl)"
+                valueSize="var(--text-page)"
                 detail={`${invoiced ? Math.round((paid / invoiced) * 100) : 0}% collected`}
                 onClick={() => setStatus('paid')}
               />
               <Kpi
                 title="Outstanding"
                 value={money(out)}
-                valueSize="var(--text-3xl)"
+                valueSize="var(--text-page)"
                 detail={out > 0 ? 'still to collect' : 'all paid'}
                 hint="Ageing by client"
                 onClick={() => setTab('Ageing')}
@@ -246,7 +246,7 @@ function Invoicing() {
               <Kpi
                 title="Overdue"
                 value={money(outstandingOf(overdue))}
-                valueSize="var(--text-3xl)"
+                valueSize="var(--text-page)"
                 tone={overdue.length ? 'bad' : undefined}
                 detail={`${overdue.length} invoice${overdue.length === 1 ? '' : 's'}`}
                 detailTone={overdue.length ? 'bad' : undefined}

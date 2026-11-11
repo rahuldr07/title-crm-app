@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { Btn, Pill, Press } from '@/shared/ui/Button'
 import { WebLink } from '@/shared/ui/WebLink'
 import { Combobox } from '@/shared/ui/Combobox'
@@ -38,11 +39,8 @@ function Counties() {
   const search = useSearch({ from: '/counties' })
   const [query, setQuery] = useState('')
   const [only, setOnly] = useState('')
+  const phone = useMediaQuery('(max-width: 639px)')
 
-  const FILTERS: Filter[] = ['all', 'bad', 'gap', 'ok']
-  const filter: Filter = FILTERS.includes(search.f as Filter) ? (search.f as Filter) : 'all'
-  const setFilter = (f: Filter) =>
-    navigate({ to: '/counties', search: f === 'all' ? {} : { f }, replace: true })
 
   const isAdmin = can(COUNTY_EDITOR)
   const editsTypes = can(LINK_TYPE_EDITOR) && !server
@@ -57,6 +55,12 @@ function Counties() {
       ok: counties.filter((c) => linkTypes.every((t) => linkOf(c, t.k).s === 'ok')).length,
     }
   }, [counties, linkTypes])
+
+  const FILTERS: Filter[] = ['all', 'bad', 'gap', 'ok']
+  const initial: Filter = phone && counts.bad ? 'bad' : 'all'
+  const filter: Filter = FILTERS.includes(search.f as Filter) ? (search.f as Filter) : initial
+  const setFilter = (f: Filter) =>
+    navigate({ to: '/counties', search: f === initial ? {} : { f }, replace: true })
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()

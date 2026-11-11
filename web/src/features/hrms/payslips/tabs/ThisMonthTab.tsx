@@ -4,12 +4,10 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { List, ListItem } from '@/shared/ui/List'
 import { focusElement } from '@/shared/ui/focus'
 import { useUi } from '@/shared/ui/UiProvider'
-import { PAYMONTHS } from '@/data/hrms'
 import { runStateOf, useRuns } from '@/domain/payroll/payruns'
 import type { PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
@@ -18,6 +16,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { fmtUsDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { PayMonthStrip } from '@/shared/editors/PayMonthStrip'
 
 export function ThisMonthTab({
   month,
@@ -89,16 +88,7 @@ export function ThisMonthTab({
 
   return (
     <>
-      <FilterBar label="Month" facets={<>
-        {PAYMONTHS.map((m) => {
-          const r = runs[m]
-          return (
-            <Pill key={m} on={month === m} onClick={() => setMonth(m)}>
-              {m} <Chip kind={runStateOf(r?.state ?? 'draft')[1]}>{runStateOf(r?.state ?? 'draft')[0]}</Chip>
-            </Pill>
-          )
-        })}
-      </>} />
+      <PayMonthStrip month={month} onChange={setMonth} />
 
       {!run?.published ? (
         <Card padded>
@@ -151,7 +141,7 @@ export function ThisMonthTab({
             <Kpi
               title="Approved by"
               value={(run.by ?? '—').split(' ')[0]}
-              valueSize="var(--text-lg)"
+              valueSize="var(--text-page)"
               detail={run.at ? `${fmtUsDate(run.at)} · open the run` : 'open the run'}
               hint="Open the run it was approved on"
               onClick={() => navigate({ to: '/payroll', search: { m: month } })}

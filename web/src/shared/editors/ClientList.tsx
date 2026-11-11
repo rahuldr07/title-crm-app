@@ -57,7 +57,7 @@ export function ClientList() {
     search: `${c.n} ${c.dn} ${c.e ?? ''}`,
     label: `Open ${c.n}`,
     c: [
-      { v: <span className="text-primary font-semibold">{c.n}</span>, sort: c.n, s: c.dn && c.dn !== c.n ? <span className="font-mono">{c.dn}</span> : undefined },
+      { v: <span className="text-primary font-semibold">{c.dn || c.n}</span>, sort: c.dn || c.n, s: c.dn && c.dn !== c.n ? <span className="font-mono">{c.n}</span> : undefined },
       { v: c.e || '—', s: c.p ? <span className="font-mono tabular-nums">{c.p}</span> : undefined },
       { v: f ? f.orders.toLocaleString() : '—', mono: true, sort: f?.orders },
       ...(pricing

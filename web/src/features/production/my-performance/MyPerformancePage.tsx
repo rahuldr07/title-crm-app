@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { useOrders } from '@/domain/orders/orders'
 import { dayLoadOf } from '@/domain/orders/dayLoad'
-import { Banner } from '@/shared/ui/Banner'
+import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -158,7 +158,7 @@ function MyPerformance() {
           title="Today"
           icon="check"
           value={
-            <span className={today.done >= me.cap ? 'text-success-strong' : undefined}>
+            <span className={me.cap && today.done >= me.cap ? 'text-success-strong' : undefined}>
               {today.done} of {me.cap}
             </span>
           }
@@ -209,12 +209,12 @@ function MyPerformance() {
         <Kpi
           title="No issues"
           icon="shield"
-          value={qcLog.isPending ? <SkeletonValue /> : <span className="text-success-strong">{clean}</span>}
+          value={qcLog.isPending ? <SkeletonValue /> : <span className={clean ? 'text-success-strong' : undefined}>{clean}</span>}
           detail={
             qcLog.isPending ? (
               <SkeletonText className="w-4/5" />
             ) : (
-              `${rows.length ? Math.round((clean / rows.length) * 100) : 0}% of the checks`
+              rows.length ? `${Math.round((clean / rows.length) * 100)}% of the checks` : 'nothing checked yet'
             )
           }
           hint="The ones with nothing raised"
@@ -227,7 +227,7 @@ function MyPerformance() {
             qcLog.isPending ? (
               <SkeletonValue />
             ) : (
-              <span className={habits.length ? 'text-warning-strong' : 'text-success-strong'}>{habits.length}</span>
+              <span className={habits.length ? 'text-warning-strong' : undefined}>{habits.length}</span>
             )
           }
           tone={habits.length ? 'warn' : undefined}
@@ -236,8 +236,10 @@ function MyPerformance() {
               <SkeletonText className="w-4/5" />
             ) : habits.length ? (
               'the same issue more than once'
-            ) : (
+            ) : rows.length ? (
               'nothing came up twice'
+            ) : (
+              'nothing checked yet'
             )
           }
           hint="The ones worth changing a habit for"
@@ -262,6 +264,22 @@ function MyPerformance() {
         />
       </Kpis>
 
+      {!qcLog.isPending && !loading && !rows.length ? (
+        <>
+          <Card top={16}>
+            <Empty icon="○">
+              None of your work was checked in this period ({range.label}). Your score, marks lost and repeats show here once a
+              colleague reviews your work. Widen the range above to look further back.
+            </Empty>
+          </Card>
+          {t ? (
+            <div className="mt-4.5">
+              <TimingCard t={t} />
+            </div>
+          ) : null}
+        </>
+      ) : (
+      <>
       <Card padded top={16}>
         <Label>Marks lost, week by week</Label>
         {qcLog.isPending ? (
@@ -326,6 +344,8 @@ function MyPerformance() {
 
           {can('assign') && dept ? <DepartmentFaults dept={dept} top={deptTop} /> : null}
         </>
+      )}
+      </>
       )}
     </>
   )

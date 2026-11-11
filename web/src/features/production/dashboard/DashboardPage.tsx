@@ -241,8 +241,6 @@ function Dashboard() {
         {wishes.length ? <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" /> : null}
       </div>
 
-      {can('pricing') ? <MoneyGlance /> : null}
-
       <SectionHead>Today</SectionHead>
       <Kpis>
         <Kpi
@@ -269,6 +267,8 @@ function Dashboard() {
           onClick={() => navigate({ to: '/reports', search: { tab: 'Received', focus: 'wip' } })}
         />
       </Kpis>
+
+      {can('pricing') ? <MoneyGlance /> : null}
     </>
   )
 }

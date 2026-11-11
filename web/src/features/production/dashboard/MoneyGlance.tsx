@@ -8,7 +8,7 @@ import { invoicesNow } from '@/domain/invoices/invoices'
 import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
 import { money } from '@/shared/lib/format'
 
-const FIT = 'var(--text-3xl)'
+const FIT = 'var(--text-page)'
 
 export function MoneyGlance() {
   const navigate = useGo()

@@ -63,3 +63,9 @@ export const byCause = (rows: readonly ExceptionRow[]): [Exception['why'], Excep
   for (const r of rows) groups.set(r.e.why, [...(groups.get(r.e.why) ?? []), r])
   return [...groups]
 }
+
+export const byOrder = (rows: readonly ExceptionRow[]): ExceptionRow[][] => {
+  const orders = new Map<string, ExceptionRow[]>()
+  for (const r of rows) orders.set(r.e.o.id, [...(orders.get(r.e.o.id) ?? []), r])
+  return [...orders.values()]
+}
