@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Anchor } from '@/shared/ui/Anchor'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
@@ -202,7 +203,6 @@ export function ServerIntake() {
   const dismissed = useDrafts('dismissed')
   const waitingCount = useWaitingCount()
   const [fault, refuse] = useRefusal()
-  const { toast } = useUi()
   const lists = view === 'waiting' ? [review, ready] : view === 'created' ? [created] : [dismissed]
   const shown = lists.flatMap((q) => q.data ?? []).sort((a, b) => b.message.received_at.localeCompare(a.message.received_at))
   const loading = lists.some((q) => q.isLoading)
@@ -210,12 +210,6 @@ export function ServerIntake() {
   const capped = lists.some((q) => (q.data?.length ?? 0) >= 200)
   const waiting = waitingCount.data?.count ?? (review.data?.length ?? 0) + (ready.data?.length ?? 0)
   const mailbox = address.data?.address ?? null
-
-  const copy = () =>
-    void navigator.clipboard
-      .writeText(mailbox ?? '')
-      .then(() => toast({ title: 'Address copied', tone: 'mini' }))
-      .catch(() => refuse('The address could not be copied. Select it and copy it by hand.'))
 
   return (
     <>
@@ -228,11 +222,7 @@ export function ServerIntake() {
         <div className="text-13">Forward or CC client order emails to</div>
         <Inline wrap gap={10} className="mt-1">
           <b className="font-mono break-all">{mailbox ?? (address.isLoading ? 'Loading…' : 'No address yet. Someone who manages order intake opens this page to create it.')}</b>
-          {mailbox ? (
-            <Btn size="sm" variant="outline" onClick={copy}>
-              Copy
-            </Btn>
-          ) : null}
+          {mailbox ? <CopyButton value={mailbox} what="intake address" /> : null}
         </Inline>
         <Note top={8}>Each email becomes a draft below. Nothing becomes an order until a person presses Create order.</Note>
       </Card>

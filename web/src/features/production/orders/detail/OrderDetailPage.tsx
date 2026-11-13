@@ -11,6 +11,7 @@ import { Fault } from '@/shared/ui/Fault'
 import { Note } from '@/shared/ui/Layout'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { RowActions } from '@/shared/ui/RowActions'
 import { Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -19,7 +20,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { refusal } from '@/domain/auth/permissions'
 import { nextInQueue, useQueue } from '@/domain/orders/dayLoad'
 import { useQcRules } from '@/domain/quality/qcRules'
-import { docsOf, mayOpenOrder, ratingsOf, orderAsEdited, orderById, partiesOf, useOrderState, waitingOn, workingOn, type QcField, type StageRating } from '@/domain/orders/orders'
+import { docsOf, mayOpenOrder, onServerOrder, ratingsOf, orderAsEdited, orderById, partiesOf, useOrderState, waitingOn, workingOn, type QcField, type StageRating } from '@/domain/orders/orders'
 import { DOC_WORK, FINDINGS_WORK, NOTE_WORK, addNote, headerRefusal, stageWorkRefusal } from '@/domain/orders/orderWrites'
 import { billedRefusal } from '@/domain/orders/billedLock'
 import { rateRefusal, ratedForSending, ratedStagesOf, unratedStages } from '@/domain/orders/ratings'
@@ -72,7 +73,7 @@ function OrderView({ base }: { base: Order }) {
   const st = (k: string) => statusName(k, statuses)
   const stageName = useStageName()
   const navigate = useGo()
-  const { me, can } = useSession()
+  const { me, can, account } = useSession()
   const mayOpenCompany = useMayOpen('company')
   const { toast } = useUi()
   const notBuilt = useNotBuilt()
@@ -116,6 +117,7 @@ function OrderView({ base }: { base: Order }) {
   const ratingRequired = qcRules.find((r) => r.k === 'mand')?.on ?? false
 
   const { serverMoves, moveOff, cancelOff, reopenOff, wireStatuses } = server
+  const viewOnly = !!srv && !can('all') && !onServerOrder(account?.account_id, o)
 
   const notOnServer = (what: string): ReactNode => (
     <Banner tone="info" title={`${what} are not on the server yet`} />
@@ -165,10 +167,14 @@ function OrderView({ base }: { base: Order }) {
       <OrderKeys {...(srv ? { n: openNext } : { n: openNext, f: () => stageNow && mayFinish && !unowned && !waiting && flows.finish(stageNow), r: rate })} />
       <PageHead
         title={o.id}
+        copy="order number"
         sub={
           <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
             <Status code={o.stt} />
-            {[o.prop, o.co ? `${countyName(o.co, o.st)}, ${o.st}` : o.st].filter(Boolean).join(' · ')}
+            <span className="inline-flex items-center gap-1">
+              {[o.prop, o.co ? `${countyName(o.co, o.st)}, ${o.st}` : o.st].filter(Boolean).join(' · ')}
+              {o.prop ? <CopyButton value={[o.prop, o.co ? `${countyName(o.co, o.st)}, ${o.st}` : o.st].filter(Boolean).join(', ')} what="address" /> : null}
+            </span>
           </span>
         }
         actions={
@@ -176,7 +182,7 @@ function OrderView({ base }: { base: Order }) {
             <Btn variant="outline" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
               Report
             </Btn>
-            {srv ? (
+            {viewOnly ? null : srv ? (
               <>
                 <Btn variant="outline" busy={writing} {...blockedBy(cancelOff, o.stt === 'canc' && 'This order is already cancelled.', !mayCancel(srv.code, wireStatuses) && 'This order is locked or finished, so it cannot be cancelled.')} onClick={server.openCancel}>
                   Cancel order
@@ -203,6 +209,11 @@ function OrderView({ base }: { base: Order }) {
         }
       />
 
+      {viewOnly ? (
+        <Banner tone="info" title="View only" margin="0 0 12px">
+          You are not on this order, so you can follow it here but not change it. Your own work is under My work.
+        </Banner>
+      ) : null}
       <StepLine o={o} statuses={statuses} />
       <OrderSummary o={o} statuses={statuses} pricing={can('pricing')} />
 
@@ -274,7 +285,7 @@ function OrderView({ base }: { base: Order }) {
               />
             ) : null}
 
-            {tab === 'Notes' && srv ? <ServerNotesTab uuid={srv.uuid} order={o.id} /> : null}
+            {tab === 'Notes' && srv ? <ServerNotesTab uuid={srv.uuid} order={o.id} locked={viewOnly ? 'You are not on this order, so you cannot add notes to it.' : null} /> : null}
             {tab === 'Notes' && !srv ? (
               <>
                 <Fault text={noteFault} />

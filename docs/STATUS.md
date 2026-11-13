@@ -23,6 +23,21 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 13 Nov (not committed): staff follow every order, on the owner's word. Backend migration `0061`
+  gives the Staff (`processor`) and QC templates `orders.view` at company scope (roles still
+  matching the old template follow; customised ones are left alone); a note needs `orders.work`
+  reaching the order (403 `orders.not_your_order`), so Sales and Accounts, who hold none, can no
+  longer add notes; the full late-order alert goes to `orders.move` holders beyond own scope, so
+  Sales and Accounts no longer get it; the past-due badge counts only one's own orders at own
+  scope. Every order now carries `client_code`, `client_name`, `product_code` and
+  `product_name`, because staff cannot read `/clients`. Front end: Orders lists every order for
+  staff with an "At my stage" pill; someone else's order says "View only", offers no Cancel or
+  Move and refuses notes. My work for a server account is a new screen (`ServerMyWork`): real
+  date, the server's queue with checkpoint and due, load against target, punch clock, month and
+  leave; no seed figures. Copy buttons on order numbers, addresses, file and parcel numbers,
+  emails, phones, invoice numbers and county links. Checked as JP Ramesh on `keystone-test`.
+  Still open: owner avatars say "not on the server yet" though stages carry assignees (staff
+  cannot read `/staff` for names).
 - 13 Nov: the whole product flow walked once on the backend (`keystone-test`), each step as the
   person who does it: an order email became a draft (file number, product, address, county and
   borrowers read; client chosen by hand, since no client has that sender on file), the admin

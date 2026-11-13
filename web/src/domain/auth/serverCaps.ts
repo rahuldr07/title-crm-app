@@ -10,9 +10,11 @@ const DERIVED: Readonly<Record<string, readonly string[]>> = {
   export: ['company.manage'],
 }
 
+const RUNS_ORDERS = ['orders.move', 'dashboard.view']
+
 export function capabilitiesFor(held: readonly string[]): string[] {
   const derived = Object.entries(DERIVED)
-    .filter(([, from]) => from.some((k) => held.includes(k)))
+    .filter(([need, from]) => from.some((k) => held.includes(k)) && (need !== 'all' || RUNS_ORDERS.some((k) => held.includes(k))))
     .map(([need]) => need)
   return [...new Set([...held, 'own', ...derived])]
 }

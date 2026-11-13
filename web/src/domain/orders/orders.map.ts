@@ -92,8 +92,8 @@ export function orderFrom(w: WireOrder, look: Lookups): Order {
   }
   const order: Order = {
     id: w.number,
-    cl: look.clients.get(w.client_id) ?? 'Unknown client',
-    pr: look.products.get(w.product_id) ?? 'Unknown product',
+    cl: look.clients.get(w.client_id) ?? w.client_name,
+    pr: look.products.get(w.product_id) ?? w.product_code,
     stt: key,
     st: w.property_state,
     co: w.county_id ? (look.counties.get(w.county_id) ?? '') : '',

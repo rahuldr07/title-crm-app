@@ -57,7 +57,20 @@ export interface PlaceBody {
 
 export const fetchExceptions = () => http.get('/assignment/exceptions', { schema: Exceptions })
 export const fetchCapacity = () => http.get('/assignment/capacity', { schema: Capacity })
-export const fetchMyWork = () => http.get('/assignment/my-work', { schema: z.object({ target: z.nullable(z.number()), load: z.number() }) })
+const WorkItem = z.object({
+  order_id: z.string(),
+  number: z.string(),
+  stage: Stage,
+  status: z.string(),
+  checkpoint_at: z.nullable(z.string()),
+  due_at: z.string(),
+  order_status: z.string(),
+})
+
+export type WireWorkItem = z.infer<typeof WorkItem>
+
+export const fetchMyWork = () =>
+  http.get('/assignment/my-work', { schema: z.object({ target: z.nullable(z.number()), load: z.number(), items: z.array(WorkItem) }) })
 export const replaceNow = () => http.post('/assignment/replace', undefined, { schema: Replace })
 
 const stagePath = (orderId: string, stage: WireStageCode, verb: 'assign' | 'reassign' | 'unassign') =>

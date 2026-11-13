@@ -40,13 +40,16 @@ import { qcAverage, scoreBand } from '@/domain/quality/quality'
 import { celebrationsWithin } from '@/domain/people/celebrations'
 import { now } from '@/shared/lib/clock'
 import { useStaff, whoName } from '@/domain/people/roster'
-import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
+import { ServerMyWork } from './ServerMyWork'
 
-export default function MyWork() {
+export default function MyWorkRoute() {
+  const { account } = useSession()
+  return account ? <ServerMyWork /> : <MyWork />
+}
+
+function MyWork() {
   const staff = useStaff()
-  const { me, can, account } = useSession()
-  const serverWork = useServerMyWork()
-  const target = account ? serverWork.data?.target : me.cap
+  const { me, can } = useSession()
   const stageName = useStageName()
   const { openModal, closeModal, toast } = useUi()
   const clock = useTimeclock()
@@ -222,7 +225,7 @@ export default function MyWork() {
     </>
   )
 
-  if (!account && !me.dep.length && !open.length)
+  if (!me.dep.length && !open.length)
     return (
       <>
         <PageHead title={`Good ${greeting(now().getHours())}, ${me.n.split(' ')[0]}`} sub="No department" />
@@ -236,7 +239,7 @@ export default function MyWork() {
     <>
       <PageHead
         title={`Good ${greeting(now().getHours())}, ${me.n.split(' ')[0]}`}
-        sub={account ? (target == null ? undefined : `Target ${target} a day`) : `${me.dep.map(stageName).join(' · ') || 'No department'} · target ${me.cap} a day`}
+        sub={`${me.dep.map(stageName).join(' · ') || 'No department'} · target ${me.cap} a day`}
         actions={
           <>
             <Btn variant="outline" onClick={openNeedsYou}>

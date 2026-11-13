@@ -5,6 +5,7 @@ import { Chip } from '@/shared/ui/Chip'
 import { List, ListItem } from '@/shared/ui/List'
 import { FixLink } from '@/shared/ui/FixLink'
 import { WebLink } from '@/shared/ui/WebLink'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { useUi } from '@/shared/ui/UiProvider'
 import type { Go } from '@/shared/hooks/useGo'
 import type { County, LinkType } from '@/data/types'
@@ -64,8 +65,8 @@ export function OrderCountyLinksTab({ co, st, county, navigate }: Props) {
                   }
                   detail={
                     l?.u ? (
-                      <span className="wrap-anywhere">
-                        <WebLink address={l.u} about={`${t.n} for ${county.n}`} />
+                      <span className="wrap-anywhere [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center">
+                        <WebLink address={l.u} about={`${t.n} for ${county.n}`} /> <CopyButton value={l.u} what={`${t.n} link`} />
                         {l.err ? <span className="block text-warning-strong">{`${l.err}, for ${l.since ? `${daysSince(l.since)} days` : 'a short while'}`}</span> : null}
                       </span>
                     ) : (

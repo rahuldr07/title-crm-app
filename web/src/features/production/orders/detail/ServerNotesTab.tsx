@@ -19,7 +19,7 @@ import { etWall } from '@/domain/orders/orders.map'
 import { useOrderPage, useOrderPageWrites } from '@/domain/orders/useOrderPage'
 import { useOrderWritesPending } from '@/domain/orders/useOrdersServer'
 
-export function ServerNotesTab({ uuid, order }: { uuid: string; order: string }) {
+export function ServerNotesTab({ uuid, order, locked = null }: { uuid: string; order: string; locked?: string | null }) {
   const { account } = useSession()
   const staff = useStaff()
   const page = useOrderPage(uuid)
@@ -30,7 +30,7 @@ export function ServerNotesTab({ uuid, order }: { uuid: string; order: string })
   const [text, setText] = useState('')
   const [fault, setFault] = useState<string | null>(null)
   const me = { accountId: account?.account_id, name: account?.name }
-  const unread = page.failed ? 'The notes could not be read from the server. Reload to try again.' : null
+  const unread = page.failed ? 'The notes could not be read from the server. Reload to try again.' : locked
 
   const post = async () => {
     const refused = await writes.addNote(text.trim())

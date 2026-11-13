@@ -18,6 +18,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { LSTATE, lastCheckAge, linkStats, nextLinkCheck, useBrokenLinks, type FlatLink } from '@/domain/counties/links'
 import { daysSince, fmtDate, fmtDT, fmtTime, TZ } from '@/shared/lib/format'
 import { NOTIFY, everyText } from '@/domain/counties/linkCheckText'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { WebLink } from '@/shared/ui/WebLink'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { now } from '@/shared/lib/clock'
@@ -188,8 +189,15 @@ function LinkMonitor() {
                     raw: (
                       <>
                         <div className="text-13">{x.l.err || '—'}</div>
-                        <div className="tf-cell-sub font-mono tabular-nums text-13 max-w-80 truncate" title={x.l.u || undefined}>
-                          {x.l.u ? <WebLink address={x.l.u} /> : 'no address'}
+                        <div className="tf-cell-sub flex max-w-80 items-center gap-1 font-mono tabular-nums text-13" title={x.l.u || undefined}>
+                          {x.l.u ? (
+                            <>
+                              <span className="min-w-0 truncate [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center">
+                                <WebLink address={x.l.u} />
+                              </span>
+                              <CopyButton value={x.l.u} what="link" />
+                            </>
+                          ) : 'no address'}
                         </div>
                         {x.l.at ? (
                           <div className="tf-cell-sub text-13">

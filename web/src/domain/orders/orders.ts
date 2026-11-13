@@ -201,10 +201,13 @@ function seedOrders(): EditedOrder[] {
   return [...created.get(), ...ORDERS, ...run].map((o) => orderAsEdited(o))
 }
 
-export const mayOpenOrder = (viewer: Actor, o: Pick<Order, 'a'>): boolean =>
-  can(viewer, 'all') || Object.values(o.a).includes(viewer.id)
+export const mayOpenOrder = (viewer: Actor, o: Pick<Order, 'a' | 'srv'>): boolean =>
+  !!o.srv || can(viewer, 'all') || Object.values(o.a).includes(viewer.id)
 
-export const ordersFor = <T extends Pick<Order, 'a'>>(viewer: Actor, orders: readonly T[]): T[] =>
+export const onServerOrder = (accountId: string | undefined, o: Pick<Order, 'srv'>): boolean =>
+  !!accountId && !!o.srv?.stages.some((s) => s.assignee === accountId || s.finishedBy === accountId)
+
+export const ordersFor = <T extends Pick<Order, 'a' | 'srv'>>(viewer: Actor, orders: readonly T[]): T[] =>
   orders.filter((o) => mayOpenOrder(viewer, o))
 
 export const orderLabel = (o: Pick<Order, 'id' | 'pr' | 'prop'>): string => [o.id, o.pr, o.prop].filter(Boolean).join(' — ')

@@ -16,6 +16,10 @@ const order = (over: Partial<WireOrder> = {}) =>
   ({
     client_id: 'c1',
     product_id: 'p1',
+    client_code: 'MGR',
+    client_name: 'Meridian',
+    product_code: 'FS',
+    product_name: 'Full search',
     client_file_number: null,
     property_street: '12 main st',
     property_city: 'Johnstown',

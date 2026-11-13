@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
@@ -29,6 +31,7 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
     <>
       <KeyValues
         rows={[
+          ...(i.number ? ([['Invoice', <span className="inline-flex items-center gap-1 font-mono">{i.number}<CopyButton value={i.number} what="invoice number" /></span>]] as [string, ReactNode][]) : []),
           ['Client', `${i.client_name} (${i.client_code})`],
           ['Status', <Chip kind={kind}>{label}</Chip>],
           ['Month', i.month ?? '—'],

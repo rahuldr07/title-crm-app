@@ -3,6 +3,7 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { Input, Textarea } from '@/shared/ui/Controls'
 import { Note } from '@/shared/ui/Layout'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -126,10 +127,16 @@ export function ServerOrderEdit({ srv, order }: { srv: ServerOrder; order: strin
       <div className="p-4">
         <Fields>
           <Field label="Client file number" as="text">
-            <span className="font-mono">{d?.client_file_number ?? 'Not captured yet'}</span>
+            <span className="inline-flex items-center gap-1 font-mono">
+              {d?.client_file_number ?? 'Not captured yet'}
+              {d?.client_file_number ? <CopyButton value={d.client_file_number} what="file number" /> : null}
+            </span>
           </Field>
           <Field label="Parcel ID" as="text">
-            <span className="font-mono">{d?.parcel_number ?? 'Not captured yet'}</span>
+            <span className="inline-flex items-center gap-1 font-mono">
+              {d?.parcel_number ?? 'Not captured yet'}
+              {d?.parcel_number ? <CopyButton value={d.parcel_number} what="parcel ID" /> : null}
+            </span>
           </Field>
           <Field label="Effective date" as="text">
             <span>{dayText(d?.effective_on ?? null)}</span>

@@ -1,13 +1,14 @@
 import { wallNow } from '@/shared/lib/clock'
 import { feeCell } from '@/domain/orders/orderFee'
 import { useNaming, useStageName } from '@/domain/company/naming'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { OrderPeek } from './OrderPeek'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Owners } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn, IconButton } from '@/shared/ui/Button'
+import { Btn, IconButton, Pill } from '@/shared/ui/Button'
 import { Glyph } from '@/shared/ui/IntentIcon'
 import { Seg } from '@/shared/ui/Tabs'
 import { FilterBar, StagePipeline } from '@/shared/ui/FilterBar'
@@ -126,7 +127,12 @@ export default function Orders() {
       search: searchText(o),
       c: [
         {
-          v: o.id,
+          v: (
+            <span className="inline-flex items-center gap-1">
+              {o.id}
+              <CopyButton value={o.id} what="order number" />
+            </span>
+          ),
           mono: true,
           sort: o.id,
           s: (
@@ -250,6 +256,11 @@ export default function Orders() {
 
   const facets = (
     <>
+      {can('all') ? null : (
+        <Pill on={owner === me.id} onClick={() => setView({ own: owner === me.id ? 'all' : me.id })}>
+          At my stage
+        </Pill>
+      )}
       <Combobox
         facet
         multi
@@ -315,7 +326,7 @@ export default function Orders() {
     <>
       <PageHead
         title="Orders"
-        sub={can('all') ? undefined : `Only the ${scope.length} order${scope.length === 1 ? '' : 's'} you're on`}
+        sub={can('all') ? undefined : book.server ? 'Every order, to follow along. You change only the stages given to you.' : `Only the ${scope.length} order${scope.length === 1 ? '' : 's'} you're on`}
         actions={
           <>
             <Seg label="View" value={board ? 'board' : 'list'} onChange={(v) => setView({ view: v === 'board' ? 'board' : '' })} options={[['list', 'List'], ['board', 'Board']]} />

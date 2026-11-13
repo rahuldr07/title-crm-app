@@ -4,6 +4,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { DetailList, DetailRow } from '@/shared/ui/DetailList'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { Anchor } from '@/shared/ui/Anchor'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Loading, Skeleton, SkeletonText, SkeletonValue } from '@/shared/ui/Skeleton'
@@ -146,7 +147,10 @@ export function PersonOverview({
             gap={14}
             rows={contactRows(person, maySeePersonal).map(([k, v]): [string, React.ReactNode] => [
               k,
-              <span className="wrap-anywhere">{v}</span>,
+              <span className="inline-flex items-center gap-1 wrap-anywhere">
+                {v}
+                {k === 'Address' ? null : <CopyButton value={v} what={k === 'Email' ? 'email address' : 'mobile number'} />}
+              </span>,
             ])}
           />
           {emergency.kind === 'known' ? (

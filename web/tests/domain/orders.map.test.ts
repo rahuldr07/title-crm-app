@@ -14,6 +14,10 @@ const wire = (over: Partial<WireOrder> = {}): WireOrder => ({
   number: 'ORD-00001',
   client_id: 'c1',
   product_id: 'p1',
+  client_code: 'MGR',
+  client_name: 'Meridian',
+  product_code: 'FS',
+  product_name: 'Full search',
   client_file_number: null,
   tier: 'standard',
   status: 'search',
@@ -95,9 +99,9 @@ describe('orderFrom', () => {
     expect(o.sentAt?.getHours()).toBe(9)
   })
 
-  it('names unknown clients and products instead of dropping them', () => {
+  it('takes the client and product from the order when the books cannot be read', () => {
     const o = orderFrom(wire({ client_id: 'zz', product_id: 'yy', county_id: null }), look)
-    expect([o.cl, o.pr, o.co]).toEqual(['Unknown client', 'Unknown product', ''])
+    expect([o.cl, o.pr, o.co]).toEqual(['Meridian', 'FS', ''])
   })
 
   it('maps stage checkpoints and finished stages', () => {

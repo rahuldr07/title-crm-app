@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/shared/lib/cn'
 
 const pill =
-  'flex items-center gap-2 rounded-md px-3 py-1.5 pointer-coarse:min-h-11 max-[639px]:min-h-11 text-13 font-medium text-foreground transition-[background,color] duration-130 ease-[ease] hover:bg-background aria-pressed:bg-tone-brand-soft aria-pressed:font-semibold aria-pressed:text-primary'
+  'flex items-center gap-2 rounded-md px-3 py-1.5 pointer-coarse:min-h-11 max-[639px]:min-h-11 text-13 font-medium text-foreground transition-[background,color] duration-130 ease-[ease] hover:bg-background aria-pressed:bg-tone-brand-soft aria-pressed:font-bold aria-pressed:text-primary aria-pressed:inset-ring aria-pressed:inset-ring-primary'
 
 export const buttonVariants = cva('', {
   variants: {
