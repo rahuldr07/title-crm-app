@@ -52,6 +52,12 @@ class Order(CompanyRecord):
             postgresql_where=text("status_code NOT IN ('sent', 'canceled') AND paused_at IS NULL"),
         ),
         Index(
+            "ix_orders_open",
+            "tenant_id",
+            "due_at",
+            postgresql_where=text("status_code NOT IN ('sent', 'canceled')"),
+        ),
+        Index(
             "ix_orders_delivered",
             "tenant_id",
             "delivered_at",
@@ -147,6 +153,12 @@ class OrderStage(CompanyRecord):
             "tenant_id",
             "planned_on",
             postgresql_where=text("assignee_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_order_stages_finished_by",
+            "tenant_id",
+            "finished_by_id",
+            postgresql_where=text("finished_by_id IS NOT NULL"),
         ),
         Index(
             "ix_order_stages_waiting",

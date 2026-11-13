@@ -573,7 +573,6 @@ def test_a_rule_dry_run_refuses_what_saving_the_rule_would_refuse(desk: Desk) ->
     for rule, code in (
         ({"kind": "cover", "client_id": NOBODY, "person_ids": [sam]}, "clients.client_not_found"),
         ({"kind": "cover", "product_id": NOBODY, "person_ids": [sam]}, "clients.product_not_found"),
-        ({"kind": "block", "county_id": NOBODY}, "counties.not_found"),
         ({"kind": "cover", "stage": "search", "person_ids": [NOBODY]}, "staff.not_found"),
     ):
         drafted = {"name": "Check", **rule}

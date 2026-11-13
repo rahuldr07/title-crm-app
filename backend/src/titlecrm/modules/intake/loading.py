@@ -1,0 +1,154 @@
+from collections import defaultdict
+from collections.abc import Sequence
+from uuid import UUID
+
+from sqlalchemy import select
+
+from titlecrm.core.config import settings
+from titlecrm.core.context import RequestContext
+from titlecrm.core.errors import Conflict, NotFound
+from titlecrm.modules.intake import rules
+from titlecrm.modules.intake.models import (
+    DraftStatus,
+    IntakeAddress,
+    IntakeAttachment,
+    IntakeDraft,
+    IntakeMessage,
+)
+from titlecrm.modules.intake.schemas import (
+    AddressOut,
+    AttachmentOut,
+    DraftDetail,
+    DraftOut,
+    MessageOut,
+)
+from titlecrm.modules.orders import OrderLikeness, open_order_like, order_numbers
+from titlecrm.modules.permissions import covers
+
+OPEN = (DraftStatus.READY, DraftStatus.NEEDS_REVIEW)
+CLOSED = "This draft is already decided; reopen it first if it was dismissed."
+
+
+def facts(draft: IntakeDraft) -> dict[str, object]:
+    return {name: getattr(draft, name) for name in rules.REQUIRED}
+
+
+async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
+    found = None
+    if draft.client_id is not None:
+        found = await open_order_like(
+            ctx,
+            OrderLikeness(
+                draft.client_id,
+                draft.client_file_number,
+                draft.property_street,
+                draft.property_city,
+                draft.property_state,
+            ),
+        )
+    draft.duplicate_of_order_id = found.id if found else None
+    whole = not rules.missing(facts(draft)) and found is None
+    draft.status = DraftStatus.READY if whole else DraftStatus.NEEDS_REVIEW
+
+
+async def find_draft(ctx: RequestContext, draft_id: UUID, *, lock: bool = False) -> IntakeDraft:
+    query = select(IntakeDraft).where(IntakeDraft.id == draft_id)
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    found = await ctx.db.scalar(query)
+    if found is None:
+        raise NotFound("intake.draft_not_found", "There is no such draft.")
+    return found
+
+
+def require_open(draft: IntakeDraft) -> None:
+    if draft.status not in OPEN:
+        raise Conflict("intake.draft_closed", CLOSED)
+
+
+async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[DraftDetail]:
+    ids = [draft.message_id for draft in drafts]
+    messages = {
+        row.id: row
+        for row in await ctx.db.scalars(select(IntakeMessage).where(IntakeMessage.id.in_(ids)))
+    }
+    files: dict[UUID, list[AttachmentOut]] = defaultdict(list)
+    for row in await ctx.db.scalars(
+        select(IntakeAttachment)
+        .where(IntakeAttachment.message_id.in_(ids))
+        .order_by(IntakeAttachment.message_id, IntakeAttachment.position)
+    ):
+        files[row.message_id].append(
+            AttachmentOut(
+                id=row.id, filename=row.filename, content_type=row.content_type, size=row.size
+            )
+        )
+    orders = {
+        found
+        for draft in drafts
+        for found in (draft.duplicate_of_order_id, draft.order_id)
+        if found is not None
+    }
+    numbers = await order_numbers(ctx, orders) if orders else {}
+    shown: list[DraftDetail] = []
+    for draft in drafts:
+        message = messages[draft.message_id]
+        shown.append(
+            DraftDetail(
+                id=draft.id,
+                status=draft.status,
+                message=MessageOut(
+                    id=message.id,
+                    received_at=message.received_at,
+                    from_address=message.from_address,
+                    from_name=message.from_name,
+                    to_address=message.to_address,
+                    subject=message.subject,
+                    attachments=files[message.id],
+                    attachments_dropped=message.attachments_dropped,
+                ),
+                client_id=draft.client_id,
+                client_file_number=draft.client_file_number,
+                product_id=draft.product_id,
+                tier=rules.Tier(draft.tier),
+                property_street=draft.property_street,
+                property_city=draft.property_city,
+                property_state=draft.property_state,
+                property_zip=draft.property_zip,
+                county_id=draft.county_id,
+                buyers=list(draft.buyers),
+                sellers=list(draft.sellers),
+                evidence={key: str(value) for key, value in draft.evidence.items()},
+                missing=rules.missing(facts(draft)) if draft.status in OPEN else [],
+                corrected=list(draft.corrected),
+                duplicate_of_order_id=draft.duplicate_of_order_id,
+                duplicate_of_order_number=numbers.get(draft.duplicate_of_order_id)
+                if draft.duplicate_of_order_id
+                else None,
+                order_id=draft.order_id,
+                order_number=numbers.get(draft.order_id) if draft.order_id else None,
+                decided_by_id=draft.decided_by_id,
+                decided_at=draft.decided_at,
+                dismiss_reason=draft.dismiss_reason,
+                created_at=draft.created_at,
+                text_body=message.text_body,
+            )
+        )
+    return shown
+
+
+def summary(detail: DraftDetail) -> DraftOut:
+    return DraftOut.model_validate(detail.model_dump(exclude={"text_body"}))
+
+
+async def present_one(ctx: RequestContext, draft: IntakeDraft) -> DraftDetail:
+    await ctx.db.flush()
+    return (await present(ctx, [draft]))[0]
+
+
+def address_out(ctx: RequestContext, found: IntakeAddress | None) -> AddressOut:
+    return AddressOut(
+        address=f"{found.local_part}@{settings().intake_domain}" if found else None,
+        created_at=found.created_at if found else None,
+        can_rotate=covers(ctx, "intake.manage", own=False),
+    )

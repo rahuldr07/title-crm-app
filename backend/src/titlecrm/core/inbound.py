@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
@@ -17,6 +19,26 @@ log = logging.getLogger("titlecrm.inbound")
 
 UNHANDLED_AFTER = timedelta(minutes=10)
 COUNT = text("SELECT count_unhandled_events(:before)")
+TOLERANCE = timedelta(minutes=5)
+SCHEME = "v1="
+TIMESTAMP_DIGITS = 11
+
+
+def sign(secret: bytes, timestamp: str, body: bytes) -> str:
+    return SCHEME + hmac.new(secret, timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+
+
+def signed(
+    secret: bytes, timestamp: str | None, signature: str | None, body: bytes, now: datetime
+) -> bool:
+    if timestamp is None or signature is None or not timestamp.isascii():
+        return False
+    if not timestamp.isdigit() or len(timestamp) > TIMESTAMP_DIGITS:
+        return False
+    sent = datetime.fromtimestamp(int(timestamp), UTC)
+    fresh = abs(now - sent) <= TOLERANCE
+    matches = hmac.compare_digest(sign(secret, timestamp, body).encode(), signature.encode())
+    return matches and fresh
 
 
 async def receive(

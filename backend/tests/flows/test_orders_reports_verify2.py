@@ -347,9 +347,7 @@ async def test_a_custom_pipeline_department_with_everyone_away_today_is_flagged(
             update(Department).where(Department.id == UUID(made["id"])).values(pipeline_position=6)
         )
     tom = desk.crew["tom"]
-    held = ok(admin.get(f"/api/staff/{tom.member}"))["department_ids"]
-    change = {"department_ids": [*held, made["id"]]}
-    ok(admin.post(f"/api/staff/{tom.member}/change", json=change))
+    ok(admin.post(f"/api/staff/{tom.member}/change", json={"department_ids": [made["id"]]}))
     assert "thin_departments" not in {a["kind"] for a in ok(lead.get("/api/alerts"))}
     await off_roster(desk.engine, desk.tenant, desk.admin, tom)
     found = {a["kind"]: a for a in ok(lead.get("/api/alerts"))}["thin_departments"]
@@ -364,21 +362,16 @@ async def test_two_department_changes_before_the_job_runs_queue_one_job_that_mov
     made = [add(admin, desk.ids) for _ in range(4)]
     sam = desk.crew["sam"]
     typed = next(o for o in made if desk.holder(o, "search") != sam)
-    by_hand = {"staff_member_id": str(sam.member)}
-    ok(desk.as_(desk.lead).post(stage_path(typed, "typing", "reassign"), json=by_hand))
-    made = [fetch(admin, o) for o in made]
-    mine = {
-        stage: [o for o in made if desk.holder(o, stage) == sam] for stage in ("search", "typing")
-    }
+    mine = {"search": [o for o in made if desk.holder(o, "search") == sam], "typing": [typed]}
     assert mine["search"]
-    assert mine["typing"]
     departments = {d["code"]: d["id"] for d in ok(admin.get("/api/departments"))}
     change = f"/api/staff/{sam.member}/change"
     refused(desk.as_(sam).post(change, json={"department_ids": []}), *DENIED)
-    grown = [departments["search"], departments["typing"], departments["rts"]]
-    ok(admin.post(change, json={"department_ids": grown}))
+    ok(admin.post(change, json={"department_ids": [departments["search"]]}))
     assert pending(owner, desk.tenant) == 0
-    ok(admin.post(change, json={"department_ids": [departments["typing"], departments["rts"]]}))
+    ok(admin.post(change, json={"department_ids": [departments["typing"]]}))
+    by_hand = {"staff_member_id": str(sam.member)}
+    ok(desk.as_(desk.lead).post(stage_path(typed, "typing", "reassign"), json=by_hand))
     ok(admin.post(change, json={"department_ids": [departments["rts"]]}))
     assert pending(owner, desk.tenant) == 1
     await run_jobs(desk.engine)

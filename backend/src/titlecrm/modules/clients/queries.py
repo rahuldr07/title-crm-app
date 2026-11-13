@@ -66,6 +66,28 @@ async def clients_named(ctx: RequestContext, word: str) -> list[NamedClient]:
     return [NamedClient(row.id, row.code, row.name, row.active) for row in rows]
 
 
+@dataclass(frozen=True, slots=True)
+class ClientContact:
+    id: UUID
+    code: str
+    name: str
+    billing_email: str | None
+
+
+async def client_contacts(ctx: RequestContext) -> list[ClientContact]:
+    rows = await ctx.db.scalars(
+        select(Client).where(Client.active).order_by(Client.code, Client.id)
+    )
+    return [ClientContact(row.id, row.code, row.name, row.billing_email) for row in rows]
+
+
+async def active_products(ctx: RequestContext) -> list[ProductLabel]:
+    rows = await ctx.db.scalars(
+        select(Product).where(Product.active).order_by(Product.code, Product.id)
+    )
+    return [ProductLabel(row.id, row.code, row.name) for row in rows]
+
+
 async def billing_clients(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, BillingClient]:
     rows = await ctx.db.scalars(select(Client).where(Client.id.in_(ids)))
     return {

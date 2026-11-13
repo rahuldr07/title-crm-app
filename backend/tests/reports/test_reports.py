@@ -340,6 +340,7 @@ def test_each_badge_follows_its_own_visibility(served: Served, tenant: UUID) -> 
         "broken_links": None,
         "unbilled": None,
         "exceptions": None,
+        "intake": None,
     }
     orders = admin(served, tenant, "badges.view", "orders.view", "orders.view.all")
     assert orders.get("/api/badges").json()["past_due"] == 0
@@ -458,6 +459,7 @@ def test_another_company_sees_none_of_it(
         "broken_links": 0,
         "unbilled": 0,
         "exceptions": None,
+        "intake": None,
     }
     assert {a["kind"] for a in other.get("/api/alerts").json()} == {"thin_departments"}
 

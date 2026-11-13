@@ -1,0 +1,110 @@
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import BaseModel, Field, StrictBool, StringConstraints
+
+from titlecrm.core.schemas import Instant, Page, Text
+from titlecrm.modules.intake.models import DraftStatus
+from titlecrm.modules.intake.rules import Tier
+
+Line = Annotated[Text, Field(min_length=1, max_length=200)]
+Name = Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Names = Annotated[list[Name], Field(max_length=20)]
+Reason = Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class AddressOut(BaseModel):
+    address: str | None
+    created_at: Instant | None
+    can_rotate: bool
+
+
+class AttachmentOut(BaseModel):
+    id: UUID
+    filename: str
+    content_type: str
+    size: int
+
+
+class MessageOut(BaseModel):
+    id: UUID
+    received_at: Instant
+    from_address: str
+    from_name: str | None
+    to_address: str
+    subject: str
+    attachments: list[AttachmentOut]
+    attachments_dropped: int
+
+
+class DraftOut(BaseModel):
+    id: UUID
+    status: DraftStatus
+    message: MessageOut
+    client_id: UUID | None
+    client_file_number: str | None
+    product_id: UUID | None
+    tier: Tier
+    property_street: str | None
+    property_city: str | None
+    property_state: str | None
+    property_zip: str | None
+    county_id: UUID | None
+    buyers: list[str]
+    sellers: list[str]
+    evidence: dict[str, str]
+    missing: list[str]
+    corrected: list[str]
+    duplicate_of_order_id: UUID | None
+    duplicate_of_order_number: str | None
+    order_id: UUID | None
+    order_number: str | None
+    decided_by_id: UUID | None
+    decided_at: Instant | None
+    dismiss_reason: str | None
+    created_at: Instant
+
+
+class DraftDetail(DraftOut):
+    text_body: str
+
+
+class DraftFilter(Page):
+    status: DraftStatus | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 50
+
+
+class DraftChange(BaseModel):
+    client_id: UUID | None = None
+    client_file_number: Annotated[Text, Field(min_length=1, max_length=60)] | None = None
+    product_id: UUID | None = None
+    tier: Tier | None = None
+    property_street: Line | None = None
+    property_city: Line | None = None
+    property_state: Annotated[Text, Field(pattern=r"^[A-Z]{2}$")] | None = None
+    property_zip: Annotated[Text, Field(pattern=r"^[0-9]{5}(-[0-9]{4})?$")] | None = None
+    county_id: UUID | None = None
+    buyers: Names | None = None
+    sellers: Names | None = None
+
+
+class DraftConfirm(BaseModel):
+    confirm_duplicate: StrictBool = False
+
+
+class DraftDismiss(BaseModel):
+    reason: Reason
+
+
+class DraftCount(BaseModel):
+    count: int
+
+
+class InboundMail(BaseModel):
+    event_id: Annotated[Text, Field(min_length=1, max_length=200)]
+    recipient: Annotated[Text, Field(min_length=3, max_length=320)]
+    raw_mime: Annotated[Text, Field(min_length=1)]
+
+
+class InboundReceipt(BaseModel):
+    received: bool

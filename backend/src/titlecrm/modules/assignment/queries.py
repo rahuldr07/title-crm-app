@@ -62,16 +62,7 @@ KEPT_WHEN_NONE = {"name", "enabled", "person_ids"}
 
 def _drafted(held: list[CustomRuleOut], draft: RuleDraft) -> list[CustomRuleOut]:
     if draft.rule is not None:
-        made = draft.rule
-        last = max((r.position for r in held), default=0)
-        return [
-            *held,
-            CustomRuleOut(
-                id=UUID(int=0),
-                position=last + 1,
-                **made.model_dump(),
-            ),
-        ]
+        return [*held, CustomRuleOut(id=UUID(int=0), **draft.rule.model_dump())]
     found = next((r for r in held if r.id == draft.rule_id), None)
     if found is None or draft.change is None:
         raise NotFound("assignment.rule_not_found", "There is no such rule.")
@@ -84,10 +75,7 @@ def _drafted(held: list[CustomRuleOut], draft: RuleDraft) -> list[CustomRuleOut]
     changed = CustomRuleOut(**values)
     if changed.kind is not rules.RuleKind.BLOCK and not changed.person_ids:
         raise Invalid("assignment.rule_no_people", "Name at least one person for this rule.")
-    scoped = any(
-        (changed.stage, changed.client_id, changed.product_id, changed.county_id, changed.state)
-    )
-    if changed.kind is not rules.RuleKind.PREFER and not scoped:
+    if not any((changed.stage, changed.client_id, changed.product_id)):
         raise Invalid(
             "assignment.rule_unscoped",
             "No condition set, so this would apply to every order at every stage.",
@@ -110,11 +98,9 @@ async def draft_world(ctx: RequestContext, draft: RuleDraft, days: Collection[da
             r.stage,
             r.client_id,
             r.product_id,
-            r.county_id,
-            r.state,
             frozenset(r.person_ids),
         )
-        for r in sorted(_drafted(await rule_rows(ctx), draft), key=lambda r: (r.position, r.id))
+        for r in _drafted(await rule_rows(ctx), draft)
         if r.enabled
     )
     return replace(world, custom=custom)

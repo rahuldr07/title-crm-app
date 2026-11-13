@@ -104,11 +104,15 @@ async def base(company_engine: AsyncEngine, tenant: UUID) -> tuple[Someone, UUID
 async def crew(company_engine: AsyncEngine, tenant: UUID, base: tuple[Someone, UUID]) -> Crew:
     admin, day = base
     each = {
-        "sam": ("search", "typing"),
-        "sue": ("search", "typing"),
-        "quin": ("search_qc", "typing_qc"),
-        "quill": ("search_qc", "typing_qc"),
-        "tom": ("typing", "rts"),
+        "sam": ("search",),
+        "sue": ("search",),
+        "quin": ("search_qc",),
+        "quill": ("search_qc",),
+        "tess": ("typing",),
+        "tara": ("typing",),
+        "tina": ("typing_qc",),
+        "tad": ("typing_qc",),
+        "tom": ("rts",),
         "rita": ("rts",),
     }
     people = {
@@ -136,6 +140,17 @@ def acts(
     found = Identity(tenant, UserActor(who or PEOPLE[tenant]), frozenset(capabilities or BOSS))
     app.dependency_overrides[identity] = lambda: found
     return http
+
+
+async def transfer(
+    served: tuple[FastAPI, TestClient], engine: AsyncEngine, tenant: UUID, who: Someone, stage: str
+) -> None:
+    editor = acts(served, tenant, *BOSS, "people.manage", "people.view")
+    department = (await codes(engine, tenant))[stage]
+    moved = editor.post(
+        f"/api/staff/{who.member}/change", json={"department_ids": [str(department)]}
+    )
+    assert moved.status_code == 200, moved.text
 
 
 def order_with_stages(http: TestClient, ids: dict[str, str], **extra: object) -> dict[str, object]:

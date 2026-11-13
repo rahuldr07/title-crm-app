@@ -17,6 +17,7 @@ from tests.assignment.conftest import (
     by_stage,
     seed,
     staffer,
+    transfer,
 )
 from tests.attendance.conftest import IST, MONDAY, Someone, acting, holiday, moment
 from tests.orders.test_orders import ORDERS, create, move, waive_ratings
@@ -162,13 +163,13 @@ async def test_self_review_is_refused_in_both_directions_even_with_a_reason(
     served: Served, tenant: UUID, crew: Crew, company_engine: AsyncEngine, base: Any
 ) -> None:
     admin, day = base
-    dual = await staffer(
-        Hiring(company_engine, tenant, admin, day), "Dual", "search", "search_qc", target=50
-    )
+    dual = await staffer(Hiring(company_engine, tenant, admin, day), "Dual", "search", target=50)
     http = acts(served, tenant)
     made = create(http, seed(http))
     done = swap(http, made, "search", dual)
     assert done.status_code == 200, done.text
+    await transfer(served, company_engine, tenant, dual, "search_qc")
+    http = acts(served, tenant)
     forward = swap(http, made, "search_qc", dual)
     assert (forward.status_code, forward.json()["code"]) == (403, "permissions.hard_block")
     assert "Self-review" in forward.json()["detail"]
@@ -271,7 +272,7 @@ def test_placing_needs_assign_manage_and_reading_needs_assign_view(
     assert (
         lead.post(
             "/api/assignment/rules/add",
-            json={"name": "x", "kind": "block", "state": "NY"},
+            json={"name": "x", "kind": "block", "stage": "rts"},
         ).status_code
         == 403
     )

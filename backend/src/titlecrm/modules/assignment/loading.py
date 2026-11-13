@@ -13,7 +13,6 @@ from titlecrm.core.models import Schedule
 from titlecrm.modules.assignment import rules
 from titlecrm.modules.assignment.models import (
     AssignmentLevel,
-    AssignmentLevelCounty,
     AssignmentLevelMember,
     AssignmentLevelProduct,
     AssignmentRule,
@@ -30,7 +29,6 @@ from titlecrm.modules.assignment.schemas import (
 )
 from titlecrm.modules.clients import require_references
 from titlecrm.modules.company import staff_zone
-from titlecrm.modules.counties import require_county
 from titlecrm.modules.leave import available_on
 from titlecrm.modules.staff import existing_members, placement_roster
 
@@ -47,7 +45,6 @@ async def settings_row(ctx: RequestContext) -> AssignmentSettings:
         tenant_id=ctx.tenant_id,
         enforce_availability=True,
         enforce_target=True,
-        enforce_place=True,
         enforce_product=True,
         auto_place=True,
         on_change=rules.OnChange.NEW,
@@ -83,26 +80,12 @@ async def coverage_by_member(ctx: RequestContext) -> dict[UUID, rules.Coverage]:
         select(AssignmentLevelProduct.level_id, AssignmentLevelProduct.product_id)
     ):
         products[level_id].add(product_id)
-    counties: dict[UUID, dict[str, set[UUID]]] = defaultdict(lambda: defaultdict(set))
-    for level_id, state, county_id in await ctx.db.execute(
-        select(
-            AssignmentLevelCounty.level_id,
-            AssignmentLevelCounty.state,
-            AssignmentLevelCounty.county_id,
-        )
-    ):
-        counties[level_id][state].add(county_id)
     found: dict[UUID, rules.Coverage] = {}
     for member_id, level_id in await ctx.db.execute(
         select(AssignmentLevelMember.staff_member_id, AssignmentLevelMember.level_id)
     ):
-        level = levels[level_id]
         found[member_id] = rules.Coverage(
-            level.all_states,
-            frozenset(level.states),
-            {state: frozenset(ids) for state, ids in counties[level_id].items()},
-            level.all_products,
-            frozenset(products[level_id]),
+            levels[level_id].all_products, frozenset(products[level_id])
         )
     return found
 
@@ -116,7 +99,7 @@ async def custom_rules(ctx: RequestContext) -> tuple[rules.CustomRule, ...]:
     held = await ctx.db.scalars(
         select(AssignmentRule)
         .where(AssignmentRule.enabled.is_(True))
-        .order_by(AssignmentRule.position, AssignmentRule.id)
+        .order_by(AssignmentRule.created_at, AssignmentRule.id)
     )
     return tuple(
         rules.CustomRule(
@@ -126,8 +109,6 @@ async def custom_rules(ctx: RequestContext) -> tuple[rules.CustomRule, ...]:
             r.stage,
             r.client_id,
             r.product_id,
-            r.county_id,
-            r.state,
             frozenset(people[r.id]),
         )
         for r in held
@@ -171,10 +152,7 @@ async def load_world(ctx: RequestContext, days: Collection[date] = ()) -> rules.
         people=people,
         custom=await custom_rules(ctx),
         enforce=rules.Enforce(
-            settings.enforce_availability,
-            settings.enforce_target,
-            settings.enforce_place,
-            settings.enforce_product,
+            settings.enforce_availability, settings.enforce_target, settings.enforce_product
         ),
         availability=rules.Availability(frozenset(open_days)),
         pairs=roster.pairs,
@@ -191,7 +169,6 @@ def settings_out(row: AssignmentSettings) -> SettingsOut:
     return SettingsOut(
         enforce_availability=row.enforce_availability,
         enforce_target=row.enforce_target,
-        enforce_place=row.enforce_place,
         enforce_product=row.enforce_product,
         auto_place=row.auto_place,
         on_change=row.on_change,
@@ -216,6 +193,12 @@ def builtin(row: AssignmentSettings) -> list[BuiltinRuleOut]:
             "Only a member of the stage's department may take it",
         ),
         one(
+            rules.Builtin.PRODUCT,
+            "Product coverage",
+            "Search only to someone whose level lists the product",
+            row.enforce_product,
+        ),
+        one(
             rules.Builtin.AVAILABILITY,
             "Availability",
             "Skip anyone who is not at work on the planned day",
@@ -233,18 +216,6 @@ def builtin(row: AssignmentSettings) -> list[BuiltinRuleOut]:
             "Never the person who did, or checks, the paired stage",
         ),
         one(
-            rules.Builtin.PLACE,
-            "State and county coverage",
-            "Search stages only to someone whose level covers the state and county",
-            row.enforce_place,
-        ),
-        one(
-            rules.Builtin.PRODUCT,
-            "Product coverage",
-            "Search stages only to someone whose level covers the product",
-            row.enforce_product,
-        ),
-        one(
             rules.Builtin.EMPTIEST,
             "Fill the emptiest first",
             "Pick whoever is furthest below their target, then by roster order",
@@ -260,7 +231,7 @@ async def rule_rows(ctx: RequestContext, only: UUID | None = None) -> list[Custo
         )
     ):
         people[rule_id].append(member)
-    query = select(AssignmentRule).order_by(AssignmentRule.position, AssignmentRule.id)
+    query = select(AssignmentRule).order_by(AssignmentRule.created_at, AssignmentRule.id)
     if only is not None:
         query = query.where(AssignmentRule.id == only)
     return [
@@ -269,12 +240,9 @@ async def rule_rows(ctx: RequestContext, only: UUID | None = None) -> list[Custo
             name=r.name,
             kind=r.kind,
             enabled=r.enabled,
-            position=r.position,
             stage=r.stage,
             client_id=r.client_id,
             product_id=r.product_id,
-            county_id=r.county_id,
-            state=r.state,
             person_ids=people[r.id],
         )
         for r in await ctx.db.scalars(query)
@@ -287,11 +255,6 @@ async def level_rows(ctx: RequestContext, only: UUID | None = None) -> list[Leve
         select(AssignmentLevelProduct.level_id, AssignmentLevelProduct.product_id)
     ):
         products[level].append(product)
-    counties: dict[UUID, list[UUID]] = defaultdict(list)
-    for level, county in await ctx.db.execute(
-        select(AssignmentLevelCounty.level_id, AssignmentLevelCounty.county_id)
-    ):
-        counties[level].append(county)
     members: dict[UUID, list[UUID]] = defaultdict(list)
     for level, member in await ctx.db.execute(
         select(AssignmentLevelMember.level_id, AssignmentLevelMember.staff_member_id).order_by(
@@ -307,11 +270,8 @@ async def level_rows(ctx: RequestContext, only: UUID | None = None) -> list[Leve
             id=row.id,
             name=row.name,
             note=row.note,
-            all_states=row.all_states,
-            states=sorted(row.states),
             all_products=row.all_products,
             product_ids=sorted(products[row.id]),
-            county_ids=sorted(counties[row.id]),
             member_ids=members[row.id],
         )
         for row in await ctx.db.scalars(query)
@@ -327,5 +287,3 @@ async def check_people(ctx: RequestContext, ids: list[UUID]) -> list[UUID]:
 
 async def check_references(ctx: RequestContext, body: RuleCreate | RuleUpdate) -> None:
     await require_references(ctx, body.client_id, body.product_id)
-    if body.county_id is not None:
-        await require_county(ctx, body.county_id)

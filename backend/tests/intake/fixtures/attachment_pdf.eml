@@ -1,0 +1,45 @@
+From: Harbor Title Orders <harbortitle@gmail.com>
+To: keystone-test-abc234defg56@intake.titlecrm.localhost
+Subject: Update needed - Kline
+Date: Thu, 12 Nov 2026 13:40:00 -0500
+Message-ID: <harbor-99812@mail.gmail.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============4408587714771142900=="
+
+--===============4408587714771142900==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Hello,
+
+Please run an Update on the attached order form.
+
+Order No: HT-99812
+Address: 9 Pine Ct
+City: Dayton
+State: OH
+Zip: 45402
+Montgomery County
+Seller: Estate of Ruth Kline
+
+Regards,
+Harbor Title
+
+--===============4408587714771142900==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="../../etc/Order Form.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=
+
+--===============4408587714771142900==
+Content-Type: application/x-msdownload
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="C:\\Users\\pat\\viewer.exe"
+MIME-Version: 1.0
+
+TVqQACBub3QgcmVhbGx5IGEgcHJvZ3JhbQ==
+
+--===============4408587714771142900==--

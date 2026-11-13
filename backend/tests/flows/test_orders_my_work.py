@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from tests.assignment.conftest import base, crew, served
+from tests.assignment.test_placement import off_roster
 from tests.flows.production import (
     DENIED,
     WORK,
@@ -23,6 +24,7 @@ __all__ = ["base", "crew", "desk", "served"]
 async def test_my_work_lists_todays_stages_by_checkpoint_and_follows_each_order(
     desk: Desk,
 ) -> None:
+    await off_roster(desk.engine, desk.tenant, desk.admin, desk.crew["rita"])
     admin = desk.as_(desk.admin)
     standard = add(admin, desk.ids)
     rush = add(admin, desk.ids, tier="rush")

@@ -19,7 +19,7 @@ from titlecrm.core.catalogue import (
 OWN, DEPARTMENT, COMPANY = PermissionScope
 LEVELS = {
     "orders": {
-        Level.VIEW: {"orders.view"},
+        Level.VIEW: {"orders.view", "intake.view"},
         Level.WORK: {"orders.work", "orders.move"},
         Level.MANAGE: {
             "orders.edit",
@@ -27,6 +27,7 @@ LEVELS = {
             "orders.reopen",
             "orders.create",
             "orders.backdate",
+            "intake.manage",
         },
         Level.SWITCH: {"orders.fees", "orders.override", "orders.export"},
     },
@@ -125,11 +126,11 @@ STEP_UP = PASSKEY | {"orders.override", "pay.edit", "people.reveal_ids"}
 COMPANY_ONLY_DEPARTMENT_FREE = {"petty.view", "petty.record"}
 
 
-def test_the_catalogue_holds_the_71_permissions_of_the_plan_by_area_and_level() -> None:
+def test_the_catalogue_holds_the_73_permissions_by_area_and_level() -> None:
     found: dict[str, dict[Level, set[str]]] = {}
     for key, permission in PERMISSIONS.items():
         found.setdefault(permission.area, {}).setdefault(permission.level, set()).add(key)
-    assert len(PERMISSIONS) == 71
+    assert len(PERMISSIONS) == 73
     assert found == LEVELS
     assert list(AREAS) == list(LEVELS)
 

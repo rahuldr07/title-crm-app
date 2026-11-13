@@ -6,7 +6,6 @@ import { exportPayroll } from './goldens/payroll'
 import { exportPeople } from './goldens/people'
 import { exportOrders } from './goldens/orders'
 import { exportLeave } from './goldens/leave'
-import { exportAssignment } from './goldens/assignment'
 
 if (process.env.TZ !== 'UTC') throw new Error('run with TZ=UTC so the prototype reads dates in UTC')
 
@@ -18,6 +17,5 @@ exportPayroll()
 exportPeople()
 exportOrders()
 exportLeave()
-exportAssignment()
 
 console.log(`${summary().length} golden files`)

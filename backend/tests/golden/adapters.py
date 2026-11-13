@@ -465,16 +465,7 @@ def narrow_pool(fixture: Json, case: Json) -> Json:
     stage = STAGE_CODES[found["stage"]]
     people: list[assignment.Person] = []
     for entry in fixture["people"]:
-        states = entry["states"]
-        named = {
-            state: frozenset(ident("county", state, name) for name in names)
-            for state, names in entry["counties"].items()
-            if names
-        }
         coverage = assignment.Coverage(
-            states == "all",
-            frozenset() if states == "all" else frozenset(states),
-            named,
             entry["products"] == "all",
             frozenset()
             if entry["products"] == "all"
@@ -501,20 +492,19 @@ def narrow_pool(fixture: Json, case: Json) -> Json:
         for e in fixture["people"]
         if e["available"] and e["id"] not in away
     )
+    kinds = {"route": assignment.RuleKind.COVER, "block": assignment.RuleKind.BLOCK}
     custom = tuple(
         assignment.CustomRule(
             ident("rule", r["id"]),
             r["name"],
-            assignment.RuleKind.COVER,
+            kinds[r["kind"]],
             STAGE_CODES[r["cond"]["stage"]] if r["cond"].get("stage") else None,
-            None,
+            ident("client", r["cond"]["client"]) if r["cond"].get("client") else None,
             ident("product", r["cond"]["product"]) if r["cond"].get("product") else None,
-            None,
-            None,
-            frozenset(ident("member", p) for p in r["pool"]),
+            frozenset(ident("member", p) for p in r["pool"] or ()),
         )
         for r in fixture["rules"]
-        if r["kind"] == "route" and r["on"]
+        if r["kind"] in kinds and r["on"] and r["cond"]
     )
     pairs = {STAGE_CODES[k]: STAGE_CODES[v] for k, v in fixture["pairs"].items()}
     loads = {(ident("account", pid), day): n for pid, n in found["loads"].items()}
@@ -530,13 +520,8 @@ def narrow_pool(fixture: Json, case: Json) -> Json:
         loads,
         day,
     )
-    county = (
-        None
-        if found["county"] in ("", "\u2014")
-        else ident("county", found["state"], found["county"])
-    )
     subject = assignment.Subject(
-        stage, ident("client"), ident("product", found["product"]), found["state"], county
+        stage, ident("client", found["client"]), ident("product", found["product"])
     )
     result = assignment.choose(situation, subject)
     if isinstance(result, assignment.Pick):

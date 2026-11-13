@@ -73,8 +73,6 @@ def facts_of(order: Order, stages: Iterable[OrderStage]) -> Facts:
     return Facts(
         client_id=order.client_id,
         product_id=order.product_id,
-        state=order.property_state,
-        county_id=order.county_id,
         stages=tuple(
             StageFact(
                 s.stage.value,

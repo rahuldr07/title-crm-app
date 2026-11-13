@@ -10,7 +10,7 @@ from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from sqlalchemy.exc import SQLAlchemyError
 
 from titlecrm.core import crypto
-from titlecrm.core.config import settings, unsendable
+from titlecrm.core.config import settings, unsendable, unstorable
 from titlecrm.core.database import (
     SCHEMA_REVISION,
     create_engine,
@@ -37,6 +37,8 @@ from titlecrm.modules.clients.router import clients_router, products_router, rat
 from titlecrm.modules.company.router import router as company_router
 from titlecrm.modules.company.router import statuses_router
 from titlecrm.modules.counties.router import router as counties_router
+from titlecrm.modules.intake.router import hooks_router as intake_hooks_router
+from titlecrm.modules.intake.router import router as intake_router
 from titlecrm.modules.invoices.router import router as invoices_router
 from titlecrm.modules.leads.router import leads_router
 from titlecrm.modules.leave.router import router as leave_router
@@ -87,6 +89,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if not base.startswith("https://") or base.endswith("/"):
             missing.append("TITLECRM_APP_BASE_URL")
         missing += unsendable(configured)
+        missing += unstorable(configured)
         if missing:
             detail = (
                 "must be set outside development, secrets at least 32 characters long,"
@@ -145,6 +148,8 @@ ROUTERS = (
     loans_router,
     petty_cash_router,
     recruitment_router,
+    intake_router,
+    intake_hooks_router,
 )
 
 

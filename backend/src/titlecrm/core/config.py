@@ -1,4 +1,5 @@
 from functools import cache
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field, SecretStr
@@ -33,6 +34,13 @@ class Settings(BaseSettings):
     altcha_after_failures: Annotated[int, Field(ge=0, le=1000)] = 3
     altcha_cost: Annotated[int, Field(ge=1, le=1_000_000)] = 5000
     altcha_ttl_seconds: Annotated[int, Field(ge=10, le=3600)] = 300
+    storage_driver: Literal["local"] = "local"
+    storage_dir: Path = Path("var/storage")
+    storage_allow_local: bool = False
+    inbound_signing_secret: SecretStr | None = None
+    intake_domain: Annotated[str, Field(pattern=r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")] = (
+        "intake.titlecrm.localhost"
+    )
 
 
 class MigrationSettings(BaseSettings):
@@ -57,3 +65,8 @@ def unsendable(found: Settings) -> list[str]:
         )
         if value is None
     ]
+
+
+def unstorable(found: Settings) -> list[str]:
+    local = found.storage_driver == "local" and not found.storage_allow_local
+    return ["TITLECRM_STORAGE_ALLOW_LOCAL"] if local else []

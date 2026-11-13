@@ -5,7 +5,19 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import Select, String, cast, func, literal, literal_column, or_, select, tuple_
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    String,
+    cast,
+    exists,
+    func,
+    literal,
+    literal_column,
+    or_,
+    select,
+    tuple_,
+)
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
@@ -155,7 +167,7 @@ def _delivered(
     if delivered_before is not None:
         query = query.where(Order.delivered_at < delivered_before)
     if excluding is not None:
-        query = query.where(Order.id.not_in(excluding))
+        query = query.where(~exists(excluding.where(excluding.selected_columns[0] == Order.id)))
     return query
 
 
@@ -206,6 +218,59 @@ async def order_count(ctx: RequestContext, *, client_id: UUID | None = None) -> 
     if client_id is not None:
         query = query.where(Order.client_id == client_id)
     return await ctx.db.scalar(query) or 0
+
+
+@dataclass(frozen=True, slots=True)
+class OrderRef:
+    id: UUID
+    number: str
+
+
+@dataclass(frozen=True, slots=True)
+class OrderLikeness:
+    client_id: UUID
+    file_number: str | None
+    street: str | None
+    city: str | None
+    state: str | None
+
+
+async def open_order_like(ctx: RequestContext, wanted: OrderLikeness) -> OrderRef | None:
+    file_number, street, city, state = (
+        wanted.file_number,
+        wanted.street,
+        wanted.city,
+        wanted.state,
+    )
+    same: list[ColumnElement[bool]] = []
+    if file_number:
+        same.append(func.lower(Order.client_file_number) == file_number.lower())
+    if street and city and state:
+        same.append(
+            (func.lower(Order.property_street) == street.lower())
+            & (func.lower(Order.property_city) == city.lower())
+            & (Order.property_state == state)
+        )
+    if not same:
+        return None
+    row = (
+        await ctx.db.execute(
+            select(Order.id, Order.number)
+            .where(
+                Order.client_id == wanted.client_id,
+                Order.status_code.not_in([SENT, CANCELED]),
+                or_(*same),
+            )
+            .order_by(Order.received_at.desc(), Order.id.desc())
+            .limit(1)
+        )
+    ).first()
+    return None if row is None else OrderRef(row.id, row.number)
+
+
+async def order_numbers(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, str]:
+    rows = await ctx.db.execute(select(Order.id, Order.number).where(Order.id.in_(ids)))
+    return {row.id: row.number for row in rows}
 
 
 def visible_order_ids(ctx: RequestContext) -> Select[tuple[UUID]]:

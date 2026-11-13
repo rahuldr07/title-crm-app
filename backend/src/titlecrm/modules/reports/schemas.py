@@ -101,6 +101,7 @@ class BadgesOut(BaseModel):
     broken_links: int | None
     unbilled: int | None
     exceptions: int | None
+    intake: int | None
 
 
 class ColumnKind(StrEnum):

@@ -163,7 +163,7 @@ class StaffDepartment(CompanyRecord):
     __table_args__ = company_table_args(
         to_member(),
         to_department(),
-        UniqueConstraint("tenant_id", "staff_member_id", "department_id"),
+        UniqueConstraint("tenant_id", "staff_member_id"),
         Index("ix_staff_departments_department_id", "department_id"),
     )
 

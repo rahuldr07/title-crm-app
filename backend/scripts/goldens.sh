@@ -11,3 +11,7 @@ if [ ! -e "$src/web/node_modules" ]; then
 fi
 cd "$here/.."
 TZ=UTC "$src/web/node_modules/.bin/tsx" --tsconfig "$src/web/tsconfig.app.json" scripts/export_goldens.ts
+if [ ! -e "$repo/web/node_modules" ]; then
+  (cd "$repo/web" && npm ci --ignore-scripts)
+fi
+(cd "$repo/web" && TZ=UTC node "$here/export_assignment_golden.mjs")

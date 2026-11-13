@@ -54,6 +54,7 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                     "|leads$|invoices(/unbilled|/matrix|/summary)?$|rate-cards$|quality/entries$|staff$"
                     "|staff/[^/]+/history$|privacy/requests$|company/exports$"
                     "|platform/(tenants|events)$"
+                    "|intake/drafts$|intake/drafts/[^/]+/(change|dismiss)$"
                     "|leads/(add$|import$|settings/change$|[^/]+/(change$|contacts/add$|contacts/[^/]+/change$)))"
                 ),
                 "checks": {

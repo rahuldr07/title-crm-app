@@ -12,6 +12,7 @@ from titlecrm.core.schemas import Page
 from titlecrm.core.security import record
 from titlecrm.modules.assignment import departments_without_cover
 from titlecrm.modules.counties import failing_link_count, link_health
+from titlecrm.modules.intake import open_draft_count
 from titlecrm.modules.invoices import billing_glance, unbilled_total
 from titlecrm.modules.leads import follow_up_total
 from titlecrm.modules.orders import SENT, SOON_HOURS, past_due_count, waiting_count
@@ -268,6 +269,7 @@ async def badges(ctx: RequestContext) -> BadgesOut:
         if "invoices.view" in held and "pricing" in held
         else None,
         exceptions=await waiting_count(ctx) if "assign.view" in held else None,
+        intake=await open_draft_count(ctx) if "intake.view" in held else None,
     )
 
 

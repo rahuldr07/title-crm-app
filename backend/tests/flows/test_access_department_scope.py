@@ -15,10 +15,13 @@ OTHER = (403, "leave.other_department")
 
 
 def weekday(offset: int) -> date:
-    found = datetime.now(IST).date() + timedelta(days=offset)
+    found = datetime.now(IST).date()
     step = 1 if offset >= 0 else -1
-    while found.weekday() >= 5:
+    left = abs(offset)
+    while left or found.weekday() >= 5:
         found += timedelta(days=step)
+        if found.weekday() < 5 and left:
+            left -= 1
     return found
 
 
@@ -97,7 +100,7 @@ async def test_department_approvers_decide_their_departments_and_company_scope_d
         company.post(
             "owner",
             f"/api/staff/{company.members['lata']}/change",
-            {"department_ids": [search, typing]},
+            {"department_ids": [typing]},
         )
     )
     later = file(company, "cara", kinds["paid"], weekday(24))

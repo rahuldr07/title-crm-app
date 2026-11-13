@@ -9,7 +9,7 @@ from titlecrm.core.floors import hard_block
 from titlecrm.core.refusal import Refusal
 
 STAGES = ("search", "search_qc", "typing", "typing_qc", "rts")
-COVERED_STAGES = frozenset({"search", "search_qc"})
+COVERED_STAGES = frozenset({"search"})
 PLAN_HORIZON_DAYS = 14
 DEPARTMENT_RULE = "Department membership"
 SELF_REVIEW_RULE = "Self-review"
@@ -28,7 +28,6 @@ class Cause(StrEnum):
 
 class RuleKind(StrEnum):
     BLOCK = "block"
-    PREFER = "prefer"
     COVER = "cover"
 
 
@@ -45,7 +44,6 @@ class Source(StrEnum):
 
 class Soft(StrEnum):
     RULE = "assignment.rule_blocked"
-    PLACE = "assignment.outside_place"
     PRODUCT = "assignment.outside_product"
     UNAVAILABLE = "assignment.unavailable"
     OVER_TARGET = "assignment.over_target"
@@ -56,7 +54,6 @@ class Builtin(StrEnum):
     AVAILABILITY = "availability"
     TARGET = "target"
     SELF_REVIEW = "self_review"
-    PLACE = "place"
     PRODUCT = "product"
     EMPTIEST = "emptiest"
 
@@ -81,8 +78,8 @@ ADVICE: dict[Cause, tuple[str, str]] = {
         "Change the rule that excludes them, or place the stage by hand with a reason.",
     ),
     Cause.COVERAGE: (
-        "Nobody covers that place or product",
-        "Widen somebody's level, or add a person who already covers it.",
+        "Nobody works that product",
+        "Add the product to somebody's level, or add a person who already works it.",
     ),
     Cause.UNAVAILABLE: (
         "Nobody available",
@@ -101,23 +98,11 @@ ADVICE: dict[Cause, tuple[str, str]] = {
 
 @dataclass(frozen=True, slots=True)
 class Coverage:
-    all_states: bool
-    states: frozenset[str]
-    counties: Mapping[str, frozenset[UUID]]
     all_products: bool
     products: frozenset[UUID]
 
 
-NO_LIMIT = Coverage(True, frozenset(), {}, True, frozenset())
-
-
-def covers_place(coverage: Coverage, state: str, county_id: UUID | None) -> bool:
-    if not coverage.all_states and state not in coverage.states:
-        return False
-    named = coverage.counties.get(state)
-    if not named:
-        return True
-    return county_id is None or county_id in named
+NO_LIMIT = Coverage(True, frozenset())
 
 
 def covers_product(coverage: Coverage, product_id: UUID) -> bool:
@@ -143,8 +128,6 @@ class CustomRule:
     stage: str | None
     client_id: UUID | None
     product_id: UUID | None
-    county_id: UUID | None
-    state: str | None
     people: frozenset[UUID]
 
 
@@ -152,7 +135,6 @@ class CustomRule:
 class Enforce:
     availability: bool = True
     target: bool = True
-    place: bool = True
     product: bool = True
 
 
@@ -169,8 +151,6 @@ class Subject:
     stage: str
     client_id: UUID
     product_id: UUID
-    state: str
-    county_id: UUID | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -272,8 +252,6 @@ def matches(rule: CustomRule, subject: Subject) -> bool:
         (rule.stage, subject.stage),
         (rule.client_id, subject.client_id),
         (rule.product_id, subject.product_id),
-        (rule.county_id, subject.county_id),
-        (rule.state, subject.state),
     )
     return all(asked is None or asked == actual for asked, actual in wanted)
 
@@ -343,21 +321,7 @@ def filters(situation: Situation, subject: Subject) -> list[Filter]:
             always=True,
         )
     ]
-    found += [
-        _custom(r) for r in situation.rules if r.kind is not RuleKind.PREFER and matches(r, subject)
-    ]
-    if stage in COVERED_STAGES and situation.enforce.place:
-        found.append(
-            Filter(
-                Builtin.PLACE,
-                "State and county coverage",
-                False,
-                Cause.COVERAGE,
-                Soft.PLACE,
-                lambda p: covers_place(p.coverage, subject.state, subject.county_id),
-                lambda p: f"{p.name} does not cover {subject.state}",
-            )
-        )
+    found += [_custom(r) for r in situation.rules if matches(r, subject)]
     if stage in COVERED_STAGES and situation.enforce.product:
         found.append(
             Filter(
@@ -439,19 +403,10 @@ def _stop_detail(situation: Situation, subject: Subject, rule: Filter) -> str:
     return details[rule.cause]
 
 
-def _rank(
-    situation: Situation, subject: Subject
-) -> Callable[[Person], tuple[tuple[bool, ...], bool, Fraction, int]]:
-    preferring = [r for r in situation.rules if r.kind is RuleKind.PREFER and matches(r, subject)]
-
-    def key(person: Person) -> tuple[tuple[bool, ...], bool, Fraction, int]:
+def _rank(situation: Situation) -> Callable[[Person], tuple[bool, Fraction, int]]:
+    def key(person: Person) -> tuple[bool, Fraction, int]:
         load = load_of(situation, person.account_id)
-        return (
-            tuple(person.member_id not in r.people for r in preferring),
-            person.target <= 0,
-            Fraction(load, max(person.target, 1)),
-            person.position,
-        )
+        return (person.target <= 0, Fraction(load, max(person.target, 1)), person.position)
 
     return key
 
@@ -468,13 +423,7 @@ def choose(situation: Situation, subject: Subject) -> Pick | Stop:
             )
         if not pool:
             return Stop(rule.cause, rule.key, _stop_detail(situation, subject, rule), tuple(trace))
-    ranked = sorted(pool, key=_rank(situation, subject))
-    chosen = ranked[0]
-    for preference in (
-        r for r in situation.rules if r.kind is RuleKind.PREFER and matches(r, subject)
-    ):
-        if chosen.member_id in preference.people:
-            trace.append(TraceStep(f"prefer:{preference.name}", len(ranked), preference.name))
+    chosen = min(pool, key=_rank(situation))
     load = load_of(situation, chosen.account_id)
     reason = f"emptiest - {chosen.name} at {load} of {chosen.target}"
     trace.append(TraceStep(Builtin.EMPTIEST, 1, reason))

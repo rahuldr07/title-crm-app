@@ -19,12 +19,11 @@ from titlecrm.modules.assignment.rules import (
     Situation,
     Stop,
     Subject,
-    covers_place,
     covers_product,
 )
 
 DAY = date(2026, 10, 5)
-CLIENT, PRODUCT, COUNTY = uuid7(), uuid7(), uuid7()
+CLIENT, PRODUCT = uuid7(), uuid7()
 PAIRS = {"search_qc": "search", "typing_qc": "typing"}
 NAMES = {"search": "Search", "search_qc": "Search QC", "typing": "Typing", "typing_qc": "Typing QC"}
 
@@ -67,8 +66,8 @@ def world(people: list[Person], kit: Kit | None = None, **options: Any) -> Situa
     )
 
 
-def subject(stage: str = "search", state: str = "NY", county: UUID | None = COUNTY) -> Subject:
-    return Subject(stage, CLIENT, PRODUCT, state, county)
+def subject(stage: str = "search", product: UUID = PRODUCT, client: UUID = CLIENT) -> Subject:
+    return Subject(stage, client, product)
 
 
 def picked(found: Pick | Stop) -> Person:
@@ -134,25 +133,34 @@ def test_everyone_at_target_stops_with_at_target() -> None:
     assert stopped.cause is Cause.AT_TARGET
 
 
-def test_coverage_filters_search_but_not_typing() -> None:
-    georgia = Coverage(False, frozenset({"GA"}), {}, True, frozenset())
-    searcher = person("S", "search", "typing", cover=georgia)
-    stopped = rules.choose(world([searcher]), subject("search", "NY"))
+def test_a_product_list_limits_search_and_no_other_stage() -> None:
+    other = Coverage(False, frozenset({uuid7()}))
+    stopped = rules.choose(world([person("S", "search", cover=other)]), subject("search"))
     assert isinstance(stopped, Stop)
-    assert stopped.cause is Cause.COVERAGE
-    assert picked(rules.choose(world([searcher]), subject("typing", "NY"))) is searcher
+    assert (stopped.cause, stopped.rule) == (Cause.COVERAGE, "product")
+    for stage in ("search_qc", "typing", "typing_qc", "rts"):
+        worker = person("W", stage, cover=other)
+        assert picked(rules.choose(world([worker]), subject(stage))) is worker
 
 
-def test_named_counties_narrow_a_state_and_an_unknown_county_passes() -> None:
-    named = Coverage(False, frozenset({"PA"}), {"PA": frozenset({COUNTY})}, True, frozenset())
-    assert covers_place(named, "PA", COUNTY)
-    assert not covers_place(named, "PA", uuid7())
-    assert covers_place(named, "PA", None)
-    assert not covers_place(named, "NY", COUNTY)
+def test_the_product_list_is_the_only_coverage_and_its_switch_lifts_it() -> None:
+    other = Coverage(False, frozenset({uuid7()}))
+    searcher = person("S", "search", cover=other)
+    verdict = rules.evaluate(world([searcher]), subject(), searcher)
+    assert rules.soft_codes(verdict) == [rules.Soft.PRODUCT]
+    assert [f.key for f in rules.filters(world([searcher]), subject())] == [
+        "department",
+        "product",
+        "availability",
+        "target",
+        "self_review",
+    ]
+    loose = world([searcher], enforce=Enforce(product=False))
+    assert picked(rules.choose(loose, subject())) is searcher
 
 
 def test_product_coverage_is_a_list_or_everything() -> None:
-    some = Coverage(True, frozenset(), {}, False, frozenset({PRODUCT}))
+    some = Coverage(False, frozenset({PRODUCT}))
     assert covers_product(some, PRODUCT)
     assert not covers_product(some, uuid7())
     assert covers_product(NO_LIMIT, uuid7())
@@ -211,24 +219,28 @@ def custom(
     people: frozenset[UUID],
     stage: str | None = None,
     product_id: UUID | None = None,
-    state: str | None = None,
+    client_id: UUID | None = None,
 ) -> CustomRule:
-    return CustomRule(
-        uuid7(), f"{kind.value} rule", kind, stage, None, product_id, None, state, people
-    )
+    return CustomRule(uuid7(), f"{kind.value} rule", kind, stage, client_id, product_id, people)
 
 
 def test_a_block_rule_removes_the_named_people_for_matching_orders_only() -> None:
     a, b = person("A", "search", position=0), person("B", "search", position=1)
-    block = custom(RuleKind.BLOCK, frozenset({a.member_id}), state="NY")
-    assert picked(rules.choose(world([a, b], custom=(block,)), subject(state="NY"))) is b
-    assert picked(rules.choose(world([a, b], custom=(block,)), subject(state="PA"))) is a
+    named = frozenset({a.member_id})
+    for block in (
+        custom(RuleKind.BLOCK, named, stage="search"),
+        custom(RuleKind.BLOCK, named, product_id=PRODUCT),
+        custom(RuleKind.BLOCK, named, client_id=CLIENT),
+    ):
+        assert picked(rules.choose(world([a, b], custom=(block,)), subject())) is b
+    elsewhere = custom(RuleKind.BLOCK, named, stage="search", client_id=uuid7())
+    assert picked(rules.choose(world([a, b], custom=(elsewhere,)), subject())) is a
 
 
 def test_a_block_rule_naming_nobody_blocks_every_match() -> None:
     a = person("A", "search")
-    block = custom(RuleKind.BLOCK, frozenset(), state="NY")
-    stopped = rules.choose(world([a], custom=(block,)), subject(state="NY"))
+    block = custom(RuleKind.BLOCK, frozenset(), stage="search")
+    stopped = rules.choose(world([a], custom=(block,)), subject())
     assert isinstance(stopped, Stop)
     assert stopped.cause is Cause.ALL_BLOCKED
 
@@ -247,12 +259,28 @@ def test_a_cover_rule_whose_people_are_all_unavailable_is_all_blocked() -> None:
     assert stopped.cause is Cause.ALL_BLOCKED
 
 
-def test_a_prefer_rule_decides_the_tie_but_never_overrides_a_hard_or_target_filter() -> None:
+def test_custom_rules_are_only_and_never_and_condition_on_stage_product_and_client() -> None:
+    assert {kind.value for kind in RuleKind} == {"block", "cover"}
+    assert set(CustomRule.__slots__) == {
+        "id",
+        "name",
+        "kind",
+        "stage",
+        "client_id",
+        "product_id",
+        "people",
+    }
+    assert set(Subject.__slots__) == {"stage", "client_id", "product_id"}
+
+
+def test_ranking_is_most_room_first_whatever_the_custom_rules_say() -> None:
     a, b = person("A", "search", position=0), person("B", "search", position=1)
-    prefer = custom(RuleKind.PREFER, frozenset({b.member_id}))
-    assert picked(rules.choose(world([a, b], custom=(prefer,)), subject())) is b
-    full = {(b.account_id, DAY): 10}
-    assert picked(rules.choose(world([a, b], custom=(prefer,), loads=full), subject())) is a
+    both = custom(RuleKind.COVER, frozenset({a.member_id, b.member_id}), stage="search")
+    loads = {(a.account_id, DAY): 3, (b.account_id, DAY): 1}
+    found = rules.choose(world([a, b], custom=(both,), loads=loads), subject())
+    assert picked(found) is b
+    assert isinstance(found, Pick)
+    assert [step.rule for step in found.trace] == ["department", "rule:cover rule", "emptiest"]
 
 
 def test_the_trace_explains_each_narrowing_and_ends_with_the_pick() -> None:

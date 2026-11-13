@@ -67,6 +67,7 @@ Run everything from `backend/` with uv 0.12.18 or newer (`uv self update`).
 | `uv run alembic upgrade head` | migrates the database `TITLECRM_OWNER_DATABASE_URL` names; the release step |
 | `uv run alembic revision --rev-id 0002 -m "add x"` | a new revision, written by hand |
 | `uv run python -m scripts.seed --company keystone --scale small` | seeds a demo company through the services; `--scale design` for the full figures; never production, passwords only in development and test |
+| `uv run python -m scripts.intake_send --company keystone file.eml` | feeds a raw message through email intake for one company and prints the draft; development and test only |
 
 The gate, which CI (`.github/workflows/backend.yml`) runs on every change under `backend/`, then builds the image:
 
@@ -82,7 +83,7 @@ BE-11 binds the host's key service. `TITLECRM_APP_BASE_URL` (the front end's `ht
 trailing `/`) is where invite, reset, email-change and recovery links point; `TITLECRM_EMAIL_FROM`
 and `TITLECRM_RESEND_API_KEY` (a secret) send auth mail through Resend. Without the last two, only
 development and test send, to an in-memory console backend; staging and production refuse to start
-the API or the worker without them. `TITLECRM_SENTRY_DSN` is optional and turns on Sentry and tracing; `FORWARDED_ALLOW_IPS` (read by uvicorn, and by `core/config.py`) names the load balancer, and staging and production refuse to start with it unset or containing `*`.
+the API or the worker without them. `TITLECRM_STORAGE_DIR` (default `var/storage`) is where the local-disk file storage keeps files; staging and production refuse to start on local disk unless `TITLECRM_STORAGE_ALLOW_LOCAL` is true. `TITLECRM_INTAKE_DOMAIN` (default `intake.titlecrm.localhost`) is the domain of the companies' intake addresses, and `TITLECRM_INBOUND_SIGNING_SECRET` (a secret) turns on `POST /hooks/v1/inbound/generic`, which answers 404 without it. `TITLECRM_SENTRY_DSN` is optional and turns on Sentry and tracing; `FORWARDED_ALLOW_IPS` (read by uvicorn, and by `core/config.py`) names the load balancer, and staging and production refuse to start with it unset or containing `*`.
 
 The database tests start PostgreSQL 16 in Docker through testcontainers, so Docker must be running.
 

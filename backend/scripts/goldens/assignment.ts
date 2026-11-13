@@ -19,8 +19,6 @@ export function exportAssignment(): void {
       open: s.open,
       available: s.avail === 'ok' && s.active !== false,
       position,
-      states: c.states,
-      counties: c.counties ?? {},
       products: c.products,
     }
   })
@@ -48,8 +46,7 @@ export function exportAssignment(): void {
                 day: day(o.recv),
                 stage,
                 product: o.pr,
-                state: o.st,
-                county: o.co,
+                client: o.cl,
                 loads: Object.fromEntries(Object.entries(before).filter(([, v]) => v > 0)),
                 holders: { ...taken },
               },

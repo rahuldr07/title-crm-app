@@ -77,7 +77,7 @@ def test_department_codes_are_unique_slugs() -> None:
 def test_an_import_reports_every_row_with_its_line() -> None:
     body = (
         "name,email,phone,departments,joined_on,born_on,employee_code\n"
-        "Uma Sankar,uma@k.example,+919876543210,Search|Typing,2024-12-11,1995-03-08,E1\n"
+        "Uma Sankar,uma@k.example,+919876543210,Search,2024-12-11,1995-03-08,E1\n"
         ",bad,123,Nowhere,2999-01-01,2999-01-01,E1\n"
         "Uma Again,UMA@k.example,,,2024-01-01,,E2\n"
         "\n"
@@ -89,11 +89,23 @@ def test_an_import_reports_every_row_with_its_line() -> None:
         (4, True),
     ]
     assert parsed.rows[0].row is not None
-    assert parsed.rows[0].row.departments == ("Search", "Typing")
+    assert parsed.rows[0].row.departments == ("Search",)
     messages = " ".join(parsed.rows[1].errors)
     for word in ("name", "email", "phone", "joined_on", "born_on", "departments"):
         assert word in messages
     assert "repeats line 2" in parsed.rows[2].errors[0]
+
+
+def test_an_import_refuses_a_person_in_two_departments() -> None:
+    body = (
+        "name,email,departments,joined_on\n"
+        "Uma Sankar,uma@k.example,Search|Typing,2024-12-11\n"
+        "Rajesh M,rajesh@k.example,Search|search,2021-02-10\n"
+    )
+    first, second = rules.parse_import(body, DEPARTMENTS, TODAY).rows
+    assert first.errors == ("departments: A person works in one department.",)
+    assert first.row is None
+    assert second.errors == ()
 
 
 def test_an_import_refuses_a_bad_header_or_an_empty_file() -> None:

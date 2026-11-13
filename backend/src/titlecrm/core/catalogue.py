@@ -69,6 +69,8 @@ ROWS: tuple[tuple[str, str, str, tuple[PermissionScope, ...], Level, str], ...] 
     ("orders.reopen", "orders", "Reopen sent orders", DC, M, ""),
     ("orders.create", "orders", "Take in new orders", CO, M, ""),
     ("orders.backdate", "orders", "Create an order received over a week ago", CO, M, ""),
+    ("intake.view", "orders", "See the order intake inbox, its drafts and attachments", CO, V, ""),
+    ("intake.manage", "orders", "Correct, dismiss and confirm intake drafts", CO, M, ""),
     ("orders.fees", "orders", "See order fees and price build-ups, and add costs", DC, SW, "S"),
     ("orders.override", "orders", "Lift a soft block on an order, with a reason", CO, SW, "S!"),
     ("orders.export", "orders", "Download the orders list", ODC, SW, "S"),
@@ -145,7 +147,12 @@ AREA_VIEW = {
     area: next((key for key, of, _, _, level, _ in ROWS if of == area and level is V), None)
     for area in AREAS
 }
-IMPLIES = {"quality.rate": "orders.view", "roles.manage": "roles.view"}
+IMPLIES = {
+    "quality.rate": "orders.view",
+    "roles.manage": "roles.view",
+    "intake.manage": "intake.view",
+}
+ADDED = {"intake.view": date(2026, 11, 12), "intake.manage": date(2026, 11, 12)}
 
 
 def _implied(key: str, area: str, level: Level) -> str | None:
@@ -166,6 +173,7 @@ PERMISSIONS = {
         step_up="!" in flags,
         passkey="P" in flags,
         implies=_implied(key, area, level),
+        added_in=ADDED.get(key, date(2026, 11, 4)),
     )
     for key, area, label, scopes, level, flags in ROWS
 }
@@ -181,6 +189,8 @@ LEGACY: dict[str, tuple[tuple[str, PermissionScope], ...]] = {
     "orders.reopen": (("orders.reopen", COMP),),
     "orders.create": (("orders.create", COMP),),
     "orders.backdate": (("orders.backdate", COMP),),
+    "intake.view": (("intake.view", COMP),),
+    "intake.manage": (("intake.manage", COMP),),
     "quality.view": (("quality.view", COMP),),
     "quality.rate.own": (("quality.rate", OWN),),
     "quality.rate": (("quality.rate", COMP),),

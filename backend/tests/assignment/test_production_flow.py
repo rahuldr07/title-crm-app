@@ -5,7 +5,17 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.assignment.conftest import BOSS, LEAD, Crew, Hiring, acts, by_stage, seed, staffer
+from tests.assignment.conftest import (
+    BOSS,
+    LEAD,
+    Crew,
+    Hiring,
+    acts,
+    by_stage,
+    seed,
+    staffer,
+    transfer,
+)
 from tests.orders.test_orders import ORDERS, create, move
 
 Served = tuple[FastAPI, TestClient]
@@ -58,9 +68,7 @@ async def test_whoever_did_the_search_cannot_check_it_after_a_lead_moved_it_on(
     served: Served, tenant: UUID, crew: Crew, company_engine: AsyncEngine, base: Any
 ) -> None:
     admin, day = base
-    dual = await staffer(
-        Hiring(company_engine, tenant, admin, day), "Dual", "search", "search_qc", target=50
-    )
+    dual = await staffer(Hiring(company_engine, tenant, admin, day), "Dual", "search", target=50)
     boss = acts(served, tenant, *RATER)
     made = create(boss, seed(boss))
     placed = boss.post(
@@ -70,11 +78,14 @@ async def test_whoever_did_the_search_cannot_check_it_after_a_lead_moved_it_on(
     assert placed.status_code == 200, placed.text
     order = step(boss, step(boss, {**made, **placed.json()}, "wip"), "search_qc")
     assert by_stage(order)["search"]["finished_by_id"] == str(dual.account)
+    await transfer(served, company_engine, tenant, dual, "search_qc")
+    boss = acts(served, tenant, *RATER)
     checking = boss.post(
         REASSIGN.format(id=made["id"], stage="search_qc"),
         json={"staff_member_id": str(dual.member)},
     )
     assert (checking.status_code, checking.json()["code"]) == (403, "permissions.hard_block")
+    assert "Self-review" in checking.json()["detail"]
 
 
 def test_the_holder_moves_their_own_stage_on_and_is_its_finisher(

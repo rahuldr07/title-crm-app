@@ -23,15 +23,13 @@ class StageFacts:
 class OrderFacts:
     client_id: UUID
     product_id: UUID
-    state: str
-    county_id: UUID | None
     stages: tuple[StageFacts, ...]
 
     def of(self, stage: str) -> StageFacts:
         return next(s for s in self.stages if s.stage == stage)
 
     def subject(self, stage: str) -> rules.Subject:
-        return rules.Subject(stage, self.client_id, self.product_id, self.state, self.county_id)
+        return rules.Subject(stage, self.client_id, self.product_id)
 
     def holders(self, apart: str | None = None) -> dict[str, UUID]:
         held: dict[str, UUID] = {}

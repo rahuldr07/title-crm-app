@@ -13,7 +13,6 @@ from titlecrm.modules.assignment.schemas import (
     LevelRemoved,
     LevelUpdate,
     RuleCreate,
-    RuleOrder,
     RulesOut,
     RuleUpdate,
     SettingsOut,
@@ -41,11 +40,6 @@ async def list_rules(ctx: Query) -> RulesOut:
 @assignment_settings_router.post("/rules/add", status_code=201)
 async def create_rule(body: RuleCreate, ctx: Command) -> CustomRuleOut:
     return await service.create_rule(ctx, body)
-
-
-@assignment_settings_router.post("/rules/order")
-async def reorder_rules(body: RuleOrder, ctx: Command) -> list[CustomRuleOut]:
-    return await service.reorder_rules(ctx, body)
 
 
 @assignment_settings_router.post("/rules/{rule_id:uuid}/change")

@@ -109,8 +109,6 @@ async def plan_order(ctx: RequestContext, body: OrderCreate) -> OrderPlan:
     facts = OrderFacts(
         client_id=body.client_id,
         product_id=body.product_id,
-        state=body.property_state,
-        county_id=body.county_id,
         stages=tuple(StageFacts(stage.value, False, None, None, None, ()) for stage in rules.Stage),
     )
     placed, unplaced = place_order(

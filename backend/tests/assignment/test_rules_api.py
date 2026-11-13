@@ -44,10 +44,11 @@ def test_a_block_rule_keeps_named_people_off_matching_orders_and_a_cover_rule_li
     sam, sue = crew["sam"], crew["sue"]
     made = add_rule(
         http,
-        name="Sam stays off New York searches",
+        name="Sam stays off this client's searches",
         kind="block",
         stage="search",
-        state="NY",
+        client_id=ids["client_id"],
+        product_id=ids["product_id"],
         person_ids=[str(sam.member)],
     )
     assert made.status_code == 201, made.text
@@ -55,7 +56,7 @@ def test_a_block_rule_keeps_named_people_off_matching_orders_and_a_cover_rule_li
         row = by_stage(create(http, ids))["search"]
         assert row["assignee_id"] == str(sue.account)
         steps = [t["rule"] for t in row["placement_trace"]]
-        assert "rule:Sam stays off New York searches" in steps
+        assert "rule:Sam stays off this client's searches" in steps
     cover = add_rule(
         http,
         name="Only Sam for searches",
@@ -70,19 +71,42 @@ def test_a_block_rule_keeps_named_people_off_matching_orders_and_a_cover_rule_li
     assert [g["cause"] for g in listing["groups"]] == ["all_blocked"]
 
 
-def test_a_prefer_rule_only_decides_who_goes_first(
+def test_there_is_no_prefer_rule_and_no_place_condition_or_rule_order(
     served: Served, tenant: UUID, crew: Crew
 ) -> None:
     http = acts(served, tenant)
-    ids = seed(http)
-    sue = crew["sue"]
-    done = add_rule(
-        http, name="Prefer Sue", kind="prefer", stage="search", person_ids=[str(sue.member)]
+    sue = [str(crew["sue"].member)]
+    assert (
+        add_rule(http, name="P", kind="prefer", stage="search", person_ids=sue).status_code == 422
     )
-    assert done.status_code == 201, done.text
-    first = by_stage(create(http, ids))["search"]
-    assert first["assignee_id"] == str(sue.account)
-    assert any(t["rule"] == "prefer:Prefer Sue" for t in first["placement_trace"])
+    made = add_rule(http, name="Only Sue", kind="cover", stage="search", state="NY", person_ids=sue)
+    assert made.status_code == 201, made.text
+    assert set(made.json()) == {
+        "id",
+        "name",
+        "kind",
+        "enabled",
+        "stage",
+        "client_id",
+        "product_id",
+        "person_ids",
+    }
+    assert add_rule(http, name="Placed", kind="block", state="NY").status_code == 422
+    assert (
+        add_rule(http, name="County", kind="block", county_id=made.json()["id"]).status_code == 422
+    )
+    change = http.post(f"{BASE}/rules/{made.json()['id']}/change", json={"clear": ["state"]})
+    assert change.status_code == 422
+    assert http.post(f"{BASE}/rules/order", json={"ids": [made.json()["id"]]}).status_code == 404
+    keys = [r["key"] for r in http.get(f"{BASE}/rules").json()["builtin"]]
+    assert keys == ["department", "product", "availability", "target", "self_review", "emptiest"]
+    assert set(http.get(f"{BASE}/settings").json()) == {
+        "enforce_availability",
+        "enforce_target",
+        "enforce_product",
+        "auto_place",
+        "on_change",
+    }
 
 
 def test_rules_are_checked_for_a_condition_a_name_and_real_people(
@@ -91,14 +115,14 @@ def test_rules_are_checked_for_a_condition_a_name_and_real_people(
     http = acts(served, tenant)
     assert add_rule(http, name="Nothing", kind="block").status_code == 422
     assert add_rule(http, name="No people", kind="cover", stage="search").status_code == 422
-    assert add_rule(http, name="", kind="block", state="NY").status_code == 422
-    assert add_rule(http, name="  ", kind="block", state="NY").status_code == 422
+    assert add_rule(http, name="", kind="block", stage="rts").status_code == 422
+    assert add_rule(http, name="  ", kind="block", stage="rts").status_code == 422
     assert http.post(f"{BASE}/levels/add", json={"name": " "}).status_code == 422
-    separator = add_rule(http, name="\x1f", kind="block", state="NJ")
+    separator = add_rule(http, name="\x1f", kind="block", stage="rts")
     assert (separator.status_code, separator.json()["name"]) == (201, "\x1f")
-    level = http.post(f"{BASE}/levels/add", json={"name": "\x1f", "all_states": True})
+    level = http.post(f"{BASE}/levels/add", json={"name": "\x1f", "all_products": True})
     assert (level.status_code, level.json()["name"]) == (201, "\x1f")
-    padded = add_rule(http, name="  Padded  ", kind="block", state="CT")
+    padded = add_rule(http, name="  Padded  ", kind="block", stage="rts")
     assert padded.json()["name"] == "Padded"
     ghost = add_rule(
         http,
@@ -108,26 +132,22 @@ def test_rules_are_checked_for_a_condition_a_name_and_real_people(
         person_ids=["01a13aa9-3e68-73ac-9eba-1e9994983b13"],
     )
     assert ghost.status_code == 404
-    one = add_rule(http, name="Same Name", kind="block", state="NY")
+    one = add_rule(http, name="Same Name", kind="block", stage="rts")
     assert one.status_code == 201
-    dupe = add_rule(http, name="same name", kind="block", state="PA")
+    dupe = add_rule(http, name="same name", kind="block", stage="typing")
     assert (dupe.status_code, dupe.json()["code"]) == (409, "assignment.rule_name_taken")
 
 
-def test_rules_can_be_changed_switched_off_ordered_and_removed(
+def test_rules_can_be_changed_switched_off_and_removed_and_list_oldest_first(
     served: Served, tenant: UUID, crew: Crew
 ) -> None:
     http = acts(served, tenant)
-    a = add_rule(http, name="A", kind="block", state="NY").json()
-    b = add_rule(http, name="B", kind="block", state="PA").json()
-    assert (a["position"], b["position"]) == (1, 2)
+    a = add_rule(http, name="A", kind="block", stage="rts").json()
+    add_rule(http, name="B", kind="block", stage="typing")
     off = http.post(f"{BASE}/rules/{a['id']}/change", json={"enabled": False})
     assert off.json()["enabled"] is False
-    order = http.post(f"{BASE}/rules/order", json={"ids": [b["id"], a["id"]]})
-    assert [r["name"] for r in order.json()] == ["B", "A"]
-    short = http.post(f"{BASE}/rules/order", json={"ids": [b["id"]]})
-    assert short.status_code == 422
-    unscoped = http.post(f"{BASE}/rules/{a['id']}/change", json={"clear": ["state"]})
+    assert [r["name"] for r in http.get(f"{BASE}/rules").json()["custom"]] == ["A", "B"]
+    unscoped = http.post(f"{BASE}/rules/{a['id']}/change", json={"clear": ["stage"]})
     assert unscoped.status_code == 422
     assert http.post(f"{BASE}/rules/{a['id']}/remove").status_code == 204
     assert http.post(f"{BASE}/rules/{a['id']}/remove").status_code == 404
@@ -135,34 +155,39 @@ def test_rules_can_be_changed_switched_off_ordered_and_removed(
     assert len(http.get(f"{BASE}/rules").json()["custom"]) == 1
 
 
-def test_a_level_limits_search_to_the_states_its_people_cover(
+def test_a_level_is_a_product_list_that_limits_search_and_not_search_qc(
     served: Served, tenant: UUID, crew: Crew
 ) -> None:
     http = acts(served, tenant)
     ids = seed(http)
-    level = http.post(
-        f"{BASE}/levels/add", json={"name": "Georgia only", "states": ["GA"], "all_products": True}
-    )
-    assert level.status_code == 201, level.text
-    for who in (crew["sam"], crew["sue"]):
+    made = http.post(f"{BASE}/levels/add", json={"name": "No products", "states": ["GA"]})
+    assert made.status_code == 201, made.text
+    level = made.json()
+    assert set(level) == {"id", "name", "note", "all_products", "product_ids", "member_ids"}
+    for name in ("sam", "sue", "quin", "quill"):
         moved = http.post(
             f"{BASE}/levels/move",
-            json={"staff_member_id": str(who.member), "level_id": level.json()["id"]},
+            json={"staff_member_id": str(crew[name].member), "level_id": level["id"]},
         )
         assert moved.status_code == 200
-    ny = by_stage(create(http, ids, property_state="NY"))["search"]
-    assert ny["assignee_id"] is None
+    held = by_stage(create(http, ids, property_state="NY"))
+    assert held["search"]["assignee_id"] is None
+    assert held["search_qc"]["assignee_id"] in {str(crew[n].account) for n in ("quin", "quill")}
     groups = http.get(f"{BASE}/exceptions").json()["groups"]
-    assert groups[0]["cause"] == "coverage"
-    ga = by_stage(create(http, ids, property_state="GA"))["search"]
-    assert ga["assignee_id"] in {str(crew["sam"].account), str(crew["sue"].account)}
+    assert [g["cause"] for g in groups] == ["coverage"]
+    listed = http.post(
+        f"{BASE}/levels/{level['id']}/change", json={"product_ids": [ids["product_id"]]}
+    )
+    assert listed.json()["product_ids"] == [ids["product_id"]]
+    placed = by_stage(create(http, ids, property_state="NY"))["search"]
+    assert placed["assignee_id"] in {str(crew["sam"].account), str(crew["sue"].account)}
 
 
 def test_a_level_in_use_cannot_be_removed_and_an_empty_one_can(
     served: Served, tenant: UUID, crew: Crew
 ) -> None:
     http = acts(served, tenant)
-    level = http.post(f"{BASE}/levels/add", json={"name": "L1", "all_states": True}).json()
+    level = http.post(f"{BASE}/levels/add", json={"name": "L1", "all_products": True}).json()
     http.post(
         f"{BASE}/levels/move",
         json={"staff_member_id": str(crew["sam"].member), "level_id": level["id"]},
@@ -211,8 +236,7 @@ def test_each_assignment_endpoint_needs_its_capability(
     rid = "01a13aa9-3e68-73ac-9eba-1e9994983b13"
     writing: list[tuple[str, str, dict[str, Any] | None]] = [
         ("post", f"{BASE}/settings/change", {}),
-        ("post", f"{BASE}/rules/add", {"name": "x", "kind": "block", "state": "NY"}),
-        ("post", f"{BASE}/rules/order", {"ids": []}),
+        ("post", f"{BASE}/rules/add", {"name": "x", "kind": "block", "stage": "rts"}),
         ("post", f"{BASE}/rules/{rid}/change", {}),
         ("post", f"{BASE}/rules/{rid}/remove", None),
         ("post", f"{BASE}/levels/add", {"name": "x"}),
@@ -280,11 +304,10 @@ def test_every_settings_command_takes_the_assignment_lock(
 
     monkeypatch.setattr(service, "lock_assignment", counted)
     http = acts(served, tenant)
-    rule = add_rule(http, name="A", kind="block", state="NY").json()
-    level = http.post(f"{BASE}/levels/add", json={"name": "L1", "all_states": True}).json()
+    rule = add_rule(http, name="A", kind="block", stage="rts", person_ids=[]).json()
+    level = http.post(f"{BASE}/levels/add", json={"name": "L1", "all_products": True}).json()
     calls = [
         http.post(f"{BASE}/rules/{rule['id']}/change", json={"enabled": False}),
-        http.post(f"{BASE}/rules/order", json={"ids": [rule["id"]]}),
         http.post(f"{BASE}/levels/{level['id']}/change", json={"name": "L2"}),
         http.post(
             f"{BASE}/levels/move",
@@ -294,7 +317,7 @@ def test_every_settings_command_takes_the_assignment_lock(
         http.post(f"{BASE}/rules/{rule['id']}/remove"),
     ]
     assert all(call.status_code < 400 for call in calls), [c.text for c in calls]
-    assert len(taken) == 8
+    assert len(taken) == 7
 
 
 def test_moving_a_person_to_a_level_that_vanished_is_a_conflict(
@@ -327,10 +350,9 @@ def test_a_rule_preview_shows_what_replace_will_do_once_the_rule_is_saved(
     http.post(f"/api/orders/{made[0]['id']}/stages/rts/unassign")
     sam = crew["sam"]
     draft = {
-        "name": "Sam stays off New York searches",
+        "name": "Sam stays off searches",
         "kind": "block",
         "stage": "search",
-        "state": "NY",
         "person_ids": [str(sam.member)],
     }
     rules_before = http.get(f"{BASE}/rules").json()
@@ -391,6 +413,6 @@ def test_a_rule_change_can_be_previewed_and_the_preview_needs_rule_rights(
     assert http.post(f"{BASE}/rules/preview", json={}).status_code == 422
     lead = acts(served, tenant, *LEAD)
     denied = lead.post(
-        f"{BASE}/rules/preview", json={"rule": {"name": "x", "kind": "block", "state": "NY"}}
+        f"{BASE}/rules/preview", json={"rule": {"name": "x", "kind": "block", "stage": "rts"}}
     )
     assert (denied.status_code, denied.json()["code"]) == (403, "permissions.missing")

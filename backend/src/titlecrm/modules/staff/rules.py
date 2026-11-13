@@ -33,6 +33,7 @@ IMPORT_COLUMNS = (
 )
 REQUIRED_COLUMNS = ("name", "email", "joined_on")
 NEW_FOR_DAYS = 90
+ONE_DEPARTMENT = "A person works in one department."
 
 
 class EmploymentStatus(StrEnum):
@@ -286,6 +287,7 @@ def _row(
         for part in listed
         if part.casefold() not in departments
     ]
+    errors += [f"departments: {ONE_DEPARTMENT}"] * (len({p.casefold() for p in listed}) > 1)
     row = None
     if not errors and email is not None and joined is not None:
         row = ImportRow(index, name, email, phone, listed, joined, born, code)

@@ -183,7 +183,7 @@ def test_an_override_of_one_custom_rule_does_not_cover_a_later_one(
     ids = seed(http)
     sam = crew["sam"]
     rule = {"kind": "block", "stage": "search", "person_ids": [str(sam.member)]}
-    http.post("/api/assignment/rules/add", json={"name": "No NY for Sam", "state": "NY", **rule})
+    http.post("/api/assignment/rules/add", json={"name": "No searches for Sam", **rule})
     made = create(http, ids)
     forced = http.post(
         f"{ORDERS}/{made['id']}/stages/search/reassign",

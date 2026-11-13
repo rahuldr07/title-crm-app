@@ -23,7 +23,7 @@ async def test_personal_details_follow_people_personal_by_scope_and_department(
     await company.hire("tara", departments=(typing,))
     await company.hire("uma", departments=(rts,))
     await company.hire("lata", BuiltinRole.LEAD, departments=(search,))
-    hema = await company.hire("hema", departments=(search, typing))
+    hema = await company.hire("hema", departments=(search,))
     hr = await company.hire("harini", departments=(rts,))
     for name, number in PHONES.items():
         ok(company.post("owner", f"{STAFF}/{company.members[name]}/change", {"phone_e164": number}))
@@ -52,10 +52,8 @@ async def test_personal_details_follow_people_personal_by_scope_and_department(
             {"role_id": staff, "second_role_id": floor["id"], "reason": "Floor HR"},
         )
     )
-    assert (phone(company, "hema", "ravi"), phone(company, "hema", "tara")) == (
-        PHONES["ravi"],
-        PHONES["tara"],
-    )
+    assert phone(company, "hema", "ravi") == PHONES["ravi"]
+    assert phone(company, "hema", "tara") is None
     assert phone(company, "hema", "uma") is None
 
     people = ok(

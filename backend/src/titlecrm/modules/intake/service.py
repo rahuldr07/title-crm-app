@@ -1,0 +1,212 @@
+import re
+import secrets
+from uuid import UUID
+
+from pydantic import ValidationError
+from sqlalchemy import func, select
+
+from titlecrm.core.context import RequestContext
+from titlecrm.core.errors import Conflict, Invalid, NotFound
+from titlecrm.modules.clients import require_references
+from titlecrm.modules.counties import county_names
+from titlecrm.modules.intake.loading import (
+    address_out,
+    find_draft,
+    present_one,
+    recheck,
+    require_open,
+)
+from titlecrm.modules.intake.models import (
+    DraftStatus,
+    IntakeAddress,
+    IntakeDraft,
+    IntakeMessage,
+    MessageStatus,
+)
+from titlecrm.modules.intake.schemas import (
+    AddressOut,
+    DraftChange,
+    DraftConfirm,
+    DraftDetail,
+    DraftDismiss,
+)
+from titlecrm.modules.orders import (
+    OrderCreate,
+    OrderDetail,
+    OrderLikeness,
+    create_order,
+    open_order_like,
+)
+from titlecrm.modules.permissions import covers
+from titlecrm.modules.tenants import current_workspace
+
+ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+SUFFIX_LENGTH = 12
+SLUG_LENGTH = 40
+INCOMPLETE = "The draft is not complete enough to become an order; each field names what it needs."
+DUPLICATE = (
+    "Order {number} is open for this client with the same file number or address. Confirm to"
+    " create another."
+)
+
+
+async def _active(ctx: RequestContext, *, lock: bool = False) -> IntakeAddress | None:
+    query = select(IntakeAddress).where(IntakeAddress.active)
+    return await ctx.db.scalar(query.with_for_update() if lock else query)
+
+
+async def _issue(ctx: RequestContext) -> IntakeAddress:
+    slug = (await current_workspace(ctx)).slug.lower()
+    stem = re.sub(r"[^a-z0-9]+", "-", slug).strip("-")[:SLUG_LENGTH].strip("-") or "company"
+    suffix = "".join(secrets.choice(ALPHABET) for _ in range(SUFFIX_LENGTH))
+    made = IntakeAddress(tenant_id=ctx.tenant_id, local_part=f"{stem}-{suffix}", active=True)
+    ctx.db.add(made)
+    await ctx.db.flush()
+    return made
+
+
+async def _hold_addresses(ctx: RequestContext) -> None:
+    key = func.hashtextextended(f"intake-address:{ctx.tenant_id}", 0)
+    await ctx.db.execute(select(func.pg_advisory_xact_lock(key)))
+
+
+async def _ensure_address(ctx: RequestContext) -> IntakeAddress:
+    await _hold_addresses(ctx)
+    return await _active(ctx) or await _issue(ctx)
+
+
+async def address(ctx: RequestContext) -> AddressOut:
+    ctx.require("intake.view")
+    found = await _active(ctx)
+    if found is None and covers(ctx, "intake.manage", own=False):
+        await ctx.set_command("intake.issue_address")
+        found = await _ensure_address(ctx)
+    return address_out(ctx, found)
+
+
+async def rotate_address(ctx: RequestContext) -> AddressOut:
+    ctx.require("intake.manage")
+    await ctx.set_command("intake.rotate_address")
+    await _hold_addresses(ctx)
+    held = await _active(ctx, lock=True)
+    if held is not None:
+        held.active = False
+        held.rotated_at = ctx.now
+        await ctx.db.flush()
+    return address_out(ctx, await _issue(ctx))
+
+
+async def _message(ctx: RequestContext, draft: IntakeDraft) -> IntakeMessage:
+    return await ctx.db.get_one(IntakeMessage, draft.message_id)
+
+
+async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -> DraftDetail:
+    ctx.require("intake.manage")
+    await ctx.set_command("intake.change_draft")
+    draft = await find_draft(ctx, draft_id, lock=True)
+    require_open(draft)
+    sent = {name: getattr(body, name) for name in body.model_fields_set}
+    if "tier" in sent and sent["tier"] is None:
+        raise Invalid(
+            "intake.tier_needed", "A draft always has a tier.", fields={"tier": "Needed."}
+        )
+    await require_references(ctx, sent.get("client_id"), sent.get("product_id"))
+    county = sent.get("county_id")
+    if county is not None and county not in {c.id for c in await county_names(ctx)}:
+        raise NotFound("counties.not_found", "There is no such county.")
+    changed: set[str] = set()
+    for name, value in sent.items():
+        stored = value.value if name == "tier" else value
+        if name in {"buyers", "sellers"}:
+            stored = list(value or [])
+        if getattr(draft, name) != stored:
+            setattr(draft, name, stored)
+            changed.add(name)
+    draft.corrected = sorted(set(draft.corrected) | changed)
+    await recheck(ctx, draft)
+    return await present_one(ctx, draft)
+
+
+def _order(draft: IntakeDraft, message: IntakeMessage) -> OrderCreate:
+    try:
+        return OrderCreate.model_validate(
+            {
+                "client_id": draft.client_id,
+                "product_id": draft.product_id,
+                "tier": draft.tier,
+                "county_id": draft.county_id,
+                "client_file_number": draft.client_file_number,
+                "property_street": draft.property_street,
+                "property_city": draft.property_city,
+                "property_state": draft.property_state,
+                "property_zip": draft.property_zip,
+                "received_at": message.received_at,
+                "buyers": list(draft.buyers),
+                "sellers": list(draft.sellers),
+            }
+        )
+    except ValidationError as error:
+        fields = {".".join(map(str, e["loc"])): e["msg"] for e in error.errors()}
+        raise Invalid("intake.draft_incomplete", INCOMPLETE, fields=fields) from None
+
+
+async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm) -> OrderDetail:
+    ctx.require("intake.manage")
+    draft = await find_draft(ctx, draft_id)
+    require_open(draft)
+    wanted = _order(draft, await _message(ctx, draft))
+    like = await open_order_like(
+        ctx,
+        OrderLikeness(
+            wanted.client_id,
+            wanted.client_file_number,
+            wanted.property_street,
+            wanted.property_city,
+            wanted.property_state,
+        ),
+    )
+    if like is not None and not body.confirm_duplicate:
+        raise Conflict(
+            "intake.duplicate_order",
+            DUPLICATE.format(number=like.number),
+            confirm=["confirm_duplicate"],
+        )
+    made = await create_order(ctx, wanted)
+    held = await find_draft(ctx, draft_id, lock=True)
+    require_open(held)
+    await ctx.set_command("intake.confirm_draft")
+    held.status = DraftStatus.CREATED
+    held.order_id = made.id
+    held.duplicate_of_order_id = like.id if like else None
+    held.decided_by_id = ctx.user_id
+    held.decided_at = ctx.now
+    await ctx.db.flush()
+    return made
+
+
+async def dismiss_draft(ctx: RequestContext, draft_id: UUID, body: DraftDismiss) -> DraftDetail:
+    ctx.require("intake.manage")
+    await ctx.set_command("intake.dismiss_draft", body.reason)
+    draft = await find_draft(ctx, draft_id, lock=True)
+    require_open(draft)
+    draft.status = DraftStatus.DISMISSED
+    draft.dismiss_reason = body.reason
+    draft.decided_by_id = ctx.user_id
+    draft.decided_at = ctx.now
+    (await _message(ctx, draft)).status = MessageStatus.DISMISSED
+    return await present_one(ctx, draft)
+
+
+async def reopen_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
+    ctx.require("intake.manage")
+    await ctx.set_command("intake.reopen_draft")
+    draft = await find_draft(ctx, draft_id, lock=True)
+    if draft.status is not DraftStatus.DISMISSED:
+        raise Conflict("intake.draft_not_dismissed", "Only a dismissed draft can be reopened.")
+    draft.status = DraftStatus.NEEDS_REVIEW
+    draft.dismiss_reason = None
+    draft.decided_by_id = None
+    draft.decided_at = None
+    await recheck(ctx, draft)
+    (await _message(ctx, draft)).status = MessageStatus.DRAFTED
+    return await present_one(ctx, draft)

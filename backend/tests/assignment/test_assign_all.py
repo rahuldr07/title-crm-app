@@ -7,7 +7,17 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.assignment.conftest import BOSS, LEAD, Crew, Hiring, acts, by_stage, seed, staffer
+from tests.assignment.conftest import (
+    BOSS,
+    LEAD,
+    Crew,
+    Hiring,
+    acts,
+    by_stage,
+    seed,
+    staffer,
+    transfer,
+)
 from tests.assignment.test_placement import off_roster
 from tests.orders.test_orders import ADDRESS, ORDERS, create, move, waive_ratings
 
@@ -40,19 +50,6 @@ def put(http: TestClient, order: dict[str, Any], stage: str, who: Any) -> dict[s
     return done.json()
 
 
-def cover(http: TestClient, name: str, stage: str, *who: Any) -> None:
-    made = http.post(
-        "/api/assignment/rules/add",
-        json={
-            "name": name,
-            "kind": "cover",
-            "stage": stage,
-            "person_ids": [str(p.member) for p in who],
-        },
-    )
-    assert made.status_code == 201, made.text
-
-
 def target(served: Served, tenant: UUID, who: Any, value: int) -> None:
     editor = acts(served, tenant, *PEOPLE_RIGHTS)
     done = editor.post(f"/api/staff/{who.member}/change", json={"daily_target_count": value})
@@ -67,7 +64,7 @@ def test_assign_all_places_every_open_stage_and_leaves_finished_and_held_ones(
     by_hand_only(http)
     order = create(http, seed(http))
     put(http, order, "search", crew["sue"])
-    order = put(http, order, "typing", crew["tom"])
+    order = put(http, order, "typing", crew["tess"])
     for to in ("wip", "search_qc"):
         order = move(http, order, to).json()
     held = by_stage(order)
@@ -82,7 +79,7 @@ def test_assign_all_places_every_open_stage_and_leaves_finished_and_held_ones(
     assert done.status_code == 200, done.text
     rows = by_stage(done.json()["order"])
     assert rows["search"]["finished_by_id"] == str(crew["sue"].account)
-    assert rows["typing"]["assignee_id"] == str(crew["tom"].account)
+    assert rows["typing"]["assignee_id"] == str(crew["tess"].account)
     assert rows["typing"]["placement_source"] == "manual"
     for stage in ("search_qc", "typing_qc", "rts"):
         assert rows[stage]["assignee_id"] is not None
@@ -97,23 +94,22 @@ def test_assign_all_places_every_open_stage_and_leaves_finished_and_held_ones(
     assert (again.status_code, again.json()["picks"]) == (200, [])
 
 
-async def test_department_and_self_review_hold_between_the_picks_of_one_plan(
+async def test_department_and_self_review_hold_across_the_plan(
     served: Served, tenant: UUID, crew: Crew, company_engine: AsyncEngine, base: Any
 ) -> None:
     admin, day = base
-    dual = await staffer(
-        Hiring(company_engine, tenant, admin, day), "Dual", "typing", "typing_qc", target=50
-    )
-    for name in ("quin", "quill"):
+    mover = await staffer(Hiring(company_engine, tenant, admin, day), "Mover", "typing", target=50)
+    for name in ("quin", "quill", "tina", "tad"):
         await off_roster(company_engine, tenant, admin, crew[name])
     http = acts(served, tenant)
     by_hand_only(http)
-    cover(http, "Only Dual types", "typing", dual)
     order = create(http, seed(http))
+    put(http, order, "typing", mover)
+    await transfer(served, company_engine, tenant, mover, "typing_qc")
+    http = acts(served, tenant)
     planned = preview(http, order).json()
     picks = {p["stage"]: p for p in planned["picks"]}
     left = {p["stage"]: p for p in planned["left"]}
-    assert picks["typing"]["name"] == "Dual"
     assert set(left) == {"search_qc", "typing_qc"}
     assert left["typing_qc"]["cause"] == "self_review"
     assert left["search_qc"]["cause"] == "unavailable"
@@ -135,7 +131,7 @@ async def test_coverage_and_availability_still_filter(
     ids = seed(http)
     level = http.post(
         "/api/assignment/levels/add",
-        json={"name": "Georgia only", "states": ["GA"], "all_products": True},
+        json={"name": "No products"},
     ).json()
     for name in ("sam", "sue"):
         http.post(
@@ -190,28 +186,6 @@ def test_going_past_a_target_needs_confirm_and_a_reason_and_stores_both(
     assert placed["rts"]["reason"] == "Closing the month"
     assert placed["rts"]["data"]["overridden"] == [OVER]
     assert placed["search"]["reason"] is None
-
-
-async def test_an_earlier_pick_of_the_same_plan_counts_against_the_target(
-    served: Served, tenant: UUID, crew: Crew, company_engine: AsyncEngine, base: Any
-) -> None:
-    admin, day = base
-    duo = await staffer(
-        Hiring(company_engine, tenant, admin, day), "Duo", "typing", "rts", target=1
-    )
-    http = acts(served, tenant)
-    by_hand_only(http)
-    cover(http, "Only Duo types", "typing", duo)
-    cover(http, "Only Duo sends", "rts", duo)
-    order = create(http, seed(http))
-    picks = {p["stage"]: p for p in preview(http, order).json()["picks"]}
-    assert (picks["typing"]["name"], picks["typing"]["load"]) == ("Duo", 0)
-    assert picks["typing"]["over_target"] is False
-    assert (picks["rts"]["name"], picks["rts"]["load"], picks["rts"]["over_target"]) == (
-        "Duo",
-        1,
-        True,
-    )
 
 
 def test_the_preview_is_what_the_command_does(served: Served, tenant: UUID, crew: Crew) -> None:

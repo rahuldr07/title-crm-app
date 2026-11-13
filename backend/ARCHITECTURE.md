@@ -87,15 +87,15 @@ Plumbing every module uses. It holds no business rule and imports no module.
 | `config.py` | `Settings` (pydantic-settings), read once at startup; secrets come from the secret store through the environment |
 | `database.py` | `create_engine()` (UTC sessions, `lock_timeout` 5 s, `statement_timeout` 30 s), `transaction(engine, ctx, read_only=)` which opens a `CompanySession` whose `after_begin` listener sets the scope, `lock_assignment()`, `refuse_privileged_role()`, `outside_transaction(system)`; every connection's `search_path` is `public, procrastinate` |
 | `context.py` | `RequestContext`: scope, tenant, actor (`UserActor` or `SystemActor`), capabilities, `now`, request id, `db`, `require()`, `require_member()` (a signed-in member of the company), `require_step_up()` (5 minutes), `await set_command()` |
-| `catalogue.py` | the permission catalogue of `plans/rbac.md` (71 permissions with area, level, scopes, sensitive, step-up, passkey, implied view, `added_in`; the 16 areas), `LEGACY` (each `capabilities` key to the permissions and scopes it stands for) and `grants_of()`; standard library only; in `core` because `auth` and `permissions` both read it and foundation modules cannot import each other |
+| `catalogue.py` | the permission catalogue of `plans/rbac.md` (73 permissions with area, level, scopes, sensitive, step-up, passkey, implied view, `added_in`; the 16 areas), `LEGACY` (each `capabilities` key to the permissions and scopes it stands for) and `grants_of()`; standard library only; in `core` because `auth` and `permissions` both read it and foundation modules cannot import each other |
 | `dependencies.py` | `identity` (BE-08 fills it from the session through `app.state.identify`, and BE-09's `app.state.resolve` replaces its capabilities with the resolved set), and the `Command` and `Query` request dependencies, which open the write and the read-only transaction with `scope="function"` |
-| `middleware.py` | pure-ASGI middleware: the request id and the security headers, the body limit (1 MiB, 413) and the flood limit (600 a minute per client, 429); the cross-site check on unsafe `/api/` requests (`Sec-Fetch-Site` and the `Origin` allowlist) |
+| `middleware.py` | pure-ASGI middleware: the request id and the security headers, the body limit (1 MiB, and 14 MiB under `/hooks/v1/` for a raw message in base64; 413) and the flood limit (600 a minute per client, 429); the cross-site check on unsafe `/api/` requests (`Sec-Fetch-Site` and the `Origin` allowlist) |
 | `observability.py` | `configure_logging(json=)` (structlog over the standard library, with redaction), `configure_sentry(dsn, environment)`, `scrub()` |
 | `errors.py` | `Problem` and its five kinds `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`; `refused()`, which turns a rule's `Refusal` into the matching one; the problem+json handlers, which send a problem's own headers (`Retry-After`); mapping of PostgreSQL error codes |
 | `refusal.py` | `Refusal(kind, code, detail)` and `RefusalKind`: what a rule returns instead of raising; standard library only, so rules can import it |
 | `jobs.py` | the Procrastinate `app`; `task(name, queue=, attempts=)`, which registers a job function taking a `Work` (its company context and `read()`/`write()` transactions) and typed facts checked by Pydantic; `defer(ctx, name, queueing_lock=, **facts)`; the stalled-job retry |
 | `schedules.py` | `dispatch_due(engine, now)` and the one-minute periodic task that runs it |
-| `inbound.py` | `receive()`, `handled()` and the check for events unhandled after 10 minutes |
+| `inbound.py` | `receive()`, `handled()` and the check for events unhandled after 10 minutes; `sign()` and `signed()`, the HMAC-SHA256 check of a generic signed webhook (timestamp and body, 5 minutes of tolerance, compared in constant time) |
 | `money.py` | the named rounding rules (`Rounding`, `USD_CENTS`, `INR_RUPEE`, `INR_UP`, `INR_TEN`); standard library only, because rules import it |
 | `schemas.py` | the shared wire types: `Money` (a fixed-point string), `Instant` (UTC with `Z`), `Day`, `MonthKey`, and `Text`, which every request text field uses (it refuses a NUL, which PostgreSQL cannot store); `core`'s only Pydantic file, which rules may not import |
 | `dates.py` | `ZoneInfo` handling, date-only helpers, month keys, business-day arithmetic used by more than one module |
@@ -116,7 +116,7 @@ One thin client per outside system. Each refuses to run while a database transac
 | `http_client.py` | any HTTP API, through httpx2 with stamina retries and timeouts. The county link checker fetches addresses a company typed, so it follows redirects itself and, before every hop, resolves the host and refuses anything but `http`/`https` to globally routable addresses (no loopback, private, link-local, site-local, carrier-grade NAT or metadata ranges, and no IPv6 form that embeds a non-global IPv4 address: mapped, compatible, NAT64, 6to4 or Teredo). Each address gets 30 seconds in all, across redirects and retries, and the lookup 5; a body is read raw and decompressed only up to 64 KiB, so a compressed bomb is cut off; one address that cannot be fetched is recorded as broken and never stops the others; the per-host limit is taken before the global one, so one slow host cannot starve the rest; and the nightly job writes its results 200 at a time. The connection itself goes through a network backend that resolves and vets the host again and dials only the vetted address, keeping the real name for the `Host` header and for TLS SNI and certificate checks, so a DNS answer that changes after the first check (rebinding) never reaches a private address; the checker therefore ignores `HTTP(S)_PROXY`, and an egress proxy from BE-11 stays a second layer |
 | `email.py` | Resend (send) through its REST endpoint with httpx2 and the idempotency key; in development and test only, a console backend that keeps the message in memory |
 | `pwned.py` | Have I Been Pwned's padded range API (the only client a request calls directly: section 10) |
-| `storage.py` | the S3-compatible bucket; pre-signed upload and download URLs |
+| `storage.py` | file storage behind one small interface: `put(key, data, content_type)`, `get(key)`, `delete(key)`, with keys from `key_for(tenant_id, *parts)`, so every key starts with its company's id. One driver so far, local disk under `TITLECRM_STORAGE_DIR` (written to a temporary name and renamed; a key is plain segments, never `..`, a leading dot, a backslash or an absolute path, and the resolved path must stay under the root; 25 MiB a file). The owner chooses the provider later: an S3, R2 or GCS driver is another class behind `driver()`, chosen by `TITLECRM_STORAGE_DRIVER`, and no caller changes. Staging and production refuse to start, and to store, on local disk unless `TITLECRM_STORAGE_ALLOW_LOCAL` is set |
 | `ai.py` | Claude through the anthropic SDK: structured outputs, US inference, cached prompt |
 | `pdf.py` | WeasyPrint in a child process with time and memory limits; pikepdf encryption |
 
@@ -165,7 +165,7 @@ through the owner's `__init__.py`.
 | `sla` | business | SLA rules, client promise rules, stage budgets, clock settings and pause statuses; due dates and checkpoints | BE-14, BE-16 |
 | `assignment` | business | assignment rules, levels, coverage and qualification; the placement engine | BE-17 |
 | `orders` | business | orders, stages (assignee, `planned_on`, `checkpoint_at`), order events, notes, costs, documents, QC ratings and QC rules, commitment reports | BE-15, BE-18, BE-19 |
-| `intake` | business | inbound addresses, raw messages, extraction runs, drafts, accuracy figures | BE-24 |
+| `intake` | business | forwarding addresses (`intake_addresses`), received messages and their attachments (`intake_messages`, `intake_attachments`; the bytes are in file storage), drafts (`intake_drafts`, with the evidence line of every field and the fields a person corrected) | BE-24 |
 | `leads` | business | leads, contacts, notes | BE-23 |
 | `invoices` | business | issued invoices and their lines (frozen), payments, credit notes | BE-22 |
 | `privacy` | business | retention settings and the nightly clean-up's run records, data requests (access, correction, erasure) | BE-36 |
@@ -509,7 +509,8 @@ trigger included, pins the same path), are not executable by `PUBLIC`, return
 only what their caller needs, and are listed in `tests/architecture/`. A test reads every
 `SECURITY DEFINER` function from `pg_proc` and fails on one that is not on the list. The expected
 members: account lookup by email for sign-in, token lookup for invites and resets, tenant lookup by
-inbound address for intake, tenant lookup by endpoint secret for webhooks, the usage aggregates
+inbound address for intake (`intake_tenant_by_address()`, anonymous scope only: the active address's
+company and id, and nothing for a retired address or a suspended company), tenant lookup by endpoint secret for webhooks, the usage aggregates
 and the suspend and plan changes for the owner console (`platform_tenants()`, `platform_change_plan()`, `platform_set_status()`, `platform_usage()`), provisioning a new company, and the
 four that let the platform-scope jobs cross companies: `claim_due_schedules()`,
 `advance_schedule()`, `count_unhandled_events()` and `extend_audit_partitions()`. Each refuses to
@@ -723,8 +724,8 @@ never in a comment inside its SQL. Each migration sets `lock_timeout` to 5 secon
 meaning the default), `retention_runs` (append-only: what each nightly run removed) and
 `data_requests`. Minimums live in `privacy.rules.POLICIES`: security events and audit log 397 days
 (13 months, P7, also a table check), auth mail 30, login challenges 1, account links 7, notifications
-30, inbound raw email 30. Notifications and inbound email are listed with `enforced: false` until
-BE-24 and BE-31 add the tables.
+30, inbound raw email 30. Notifications and inbound email are listed with `enforced: false`: BE-24
+added the intake tables and their files, and the clean-up for them is still to be written.
 
 `privacy.run_retention` runs per company from the `schedules` table at 02:30 Asia/Kolkata (every
 company gets the row from `install_privacy_defaults`, called by `provision_tenant`). It deletes
@@ -841,9 +842,20 @@ request never waits behind the nightly re-placement for longer than that.
   roster (`staff.placement_roster`) and `leave.available_on` for the plan day, and returns a frozen
   `World`. `orders.placement` reads the stages and the per-person per-day load and calls the pure
   `assignment.rules`. `assignment` never reads `orders`, and does not use `sla`.
+- Assignment is simple by the owner's decision of 12 Nov 2026 (migration 0058). A person works in
+  one department: `staff_departments` is unique on the company and the person, and the staff edit,
+  the hire and the import refuse a second one with 422 `staff.one_department`. The filters run in a
+  fixed order: department, custom rules (oldest first), the product list for Search, availability,
+  daily target, self-review; the pick is whoever has most room. A level is a name, a note, a
+  product list (or every product) and its members, and it limits the Search stage only. There is no
+  state or county coverage. A custom rule is `cover` (only these people may take it) or `block`
+  (these people never take it; one that names nobody stops every match), conditioned on stage,
+  client and product, and it needs at least one of the three. Custom rules have no order of their
+  own, because every matching rule narrows the pool and the outcome does not depend on which runs
+  first.
 - Hard blocks (department membership, self-review in both directions) go through
   `core.floors.hard_block` and have no override path. Soft blocks (availability, daily target,
-  state, county and product coverage, custom block and cover rules) answer 409 `assignment.soft_block` with
+  product coverage, custom block and cover rules) answer 409 `assignment.soft_block` with
   the codes in `confirm`; the resend carries the codes and a reason, stored on the stage and in the event.
   The stage's `overridden` keys a custom rule as `assignment.rule_blocked:<rule name>`, so the replace job
   still re-places a stage that breaks a custom rule added later; an older bare code covers every custom rule.
@@ -858,7 +870,9 @@ request never waits behind the nightly re-placement for longer than that.
   Canceled order refuses every placement change, unassign included, with 409 `orders.locked`.
 - Load is one definition: stages placed on a person for a staff-zone day on orders that are not
   cancelled, finished or not. The pick is the lowest load over target as an exact fraction, then roster
-  order (`staff_members.created_at, id`), so it is deterministic. A target of 0 never takes work.
+  order (`staff_members.created_at, id`), so it is deterministic. A target of 0 never takes work
+  from the engine; when the target filter is off or lifted (a hand placement, Assign all) it ranks
+  last.
 - `visible_orders` shows holders of `orders.view.all` every order and everyone else only the orders where
   they hold or finished a stage.
 - One "waiting on a person" rule: every unfinished stage with no assignee on an order that is not Sent or
@@ -883,7 +897,7 @@ request never waits behind the nightly re-placement for longer than that.
 - The replace job and the rule dry run (`POST /api/assignment/rules/preview`) share one planner,
   `placement.plan_replace`, over in-memory stage facts. The dry run builds the world with the draft rule
   in place (`assignment.draft_world`) and reports, strict and without writing, what a rerun would
-  place, move, keep or clear. It checks the draft's client, product, county and people as saving the
+  place, move, keep or clear. It checks the draft's client, product and people as saving the
   rule does (`assignment.loading.check_references`, `check_people`), so it refuses what the save
   refuses. The route sits on `orders`' assignment router because `assignment` never reads `orders`.
 - A person off work on a day is away for one reason, in this order: a staff holiday, approved
@@ -1014,16 +1028,104 @@ across companies, through `count_unhandled_events()`, and logs an error when the
 
 ### Email intake
 
-1. The Resend inbound webhook stores the raw MIME in object storage and a message row unique on
-   (company, Message-ID), which also catches the same email forwarded to two addresses.
-2. `intake.parse_message` reads the message, parses MIME and attachments in an isolated child
-   process with time and memory limits, and calls Claude with structured outputs. Evidence quotes
-   in the extraction are checked against the source text on the server.
-3. The draft is unique per message, so a retried job after a crash cannot create a second one. A
-   repeated Claude call after a crash is an accepted cost.
-4. Duplicate detection against existing orders uses the client order number and a content hash.
-5. A person confirms the draft; confirmation calls `orders.create_order` and records every field the
-   person corrected, which feeds the accuracy figures.
+Decided on 12 Nov 2026: mail arrives through one forwarding address per company (connecting a Gmail
+or Outlook mailbox comes later), the file storage provider is chosen later (section 2,
+`infrastructure/storage.py`), and a person always confirms: a message becomes a draft, never an
+order by itself.
+
+**The address.** `intake_addresses` holds one active row per company (a partial unique index). The
+local part is the company's slug, a hyphen and 12 random characters from a 31-letter alphabet
+without look-alikes; the domain is `TITLECRM_INTAKE_DOMAIN`. Rotating retires the row
+(`active = false`, `rotated_at`) and issues a new one, so the old address stops resolving at once.
+The table's unique key is `(tenant_id, local_part)`, as every company table's must be; an address
+is unique across companies by construction (a unique slug and about 59 random bits), and the lookup takes
+the oldest active match.
+
+**Receiving.** `intake.jobs.receive_message(engine, Envelope(recipient, raw, provider, event_id))`
+is the one way in, whatever delivers the mail:
+
+1. In the anonymous scope, `intake_tenant_by_address()` finds the company. An unknown, retired or
+   suspended recipient writes a company-less `intake.rejected` security event (provider, event id,
+   a hash of the recipient, the size) and ends there; the caller cannot tell it from success.
+2. The raw MIME is parsed in a thread with the standard library's `email` package under the default
+   policy with defects tolerated (`intake/parsing.py`): at most 10 MiB a message, 200 parts, 20
+   attachments of 8 MiB each (the rest are dropped and counted), 200,000 characters of text.
+   `text/plain` is preferred; HTML is reduced to text by a tag stripper that drops `script`,
+   `style` and `head` and fetches nothing. An attachment's name loses its path, control characters
+   and anything outside a short safe set, and is never part of a storage key.
+3. With no transaction open, the raw message goes to `<tenant>/intake/<message id>/raw.eml` and each
+   attachment to `.../attachment-<n>`.
+4. In the company's scope, one transaction: `core/inbound.receive()` (a retried event id stops
+   here), then the message row. A message whose Message-ID or SHA-256 already belongs to a live
+   message is stored as `duplicate` with `duplicate_of_id`, no files and no draft; a partial unique
+   index on `(tenant_id, rfc_message_id) WHERE status <> 'duplicate'` settles a race. A message over
+   the size limit is stored as `failed` with its headers only. Files written for a message that
+   was not accepted are deleted after the transaction; a crash between the write and the row leaves
+   an unreferenced file, never a row without one.
+5. `intake.extract(event)` builds the draft and marks the event handled in one transaction. The
+   draft is unique per message, and the job does nothing for a message that is no longer `new`.
+
+**Extraction** (`intake/rules.py`) is deterministic in this cut: no model is called. Each rule
+reads the subject and the body up to the first quoted reply, line by line, and every value keeps the
+exact line it was read from in `evidence`:
+
+| Field | Rule |
+| --- | --- |
+| client | the sender's address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, the sender's domain equal to the domain of exactly one client's |
+| file number | a labelled value (`File`, `Order`, `Loan`, `Escrow`, `Ref`, `Case`, with `No`, `Number` or `#`) holding a digit |
+| product | an active product's name anywhere, or its code as an exact upper-case word, never inside the address; a `Product:` or `Search type:` line first, then the subject, then the body |
+| tier | `rush` wins over `priority`, `expedite`, `urgent` and `ASAP`; `no rush` is not a rush |
+| address | a house number, capitalised words and a street suffix, with `City, ST 12345` on the same or the next line, or `City:`, `State:` and `Zip:` lines; a labelled property line wins over an earlier address |
+| county | `<Name> County` or `County: <Name>` matched to the company's counties within the property's state; never guessed when the state is unknown and two states share the name |
+| buyers, sellers | `Borrower`, `Buyer` or `Purchaser`, and `Seller` or `Owner` lines, split on `and`, `&` and `;` |
+
+A draft is `ready` when it has a client, a product, a street, a city and a state and matches no
+open order, and `needs_review` otherwise, with whatever was found. `duplicate_of_order_id` is set
+when the client has an open order (not sent, not cancelled) with the same file number or the same
+street, city and state, and is worked out again after every correction. The golden cases are the
+`.eml` files in `tests/intake/fixtures/` with `expected.json`.
+
+**Deciding.** `POST /api/intake/drafts/{id}/change` corrects fields and records their names in
+`corrected` (the base of the accuracy figures). `.../create-order` builds an `OrderCreate` (received
+at the moment the mail arrived) and calls `orders.create_order` in the same transaction, so it
+needs `orders.create` beside `intake.manage`; an incomplete draft is 422
+`intake.draft_incomplete` naming the fields, and a matching open order is 409
+`intake.duplicate_order` until the request sends `confirm_duplicate`. `create_order` takes the
+assignment lock, which must be a transaction's first lock, so the draft row is locked after it and
+checked again; a second confirmation waits on that lock, finds the draft `created` and rolls back
+its order. The draft keeps `order_id`, and the stored files stay under the message: the documents
+module (BE-19) finds an order's intake files through `intake_drafts.order_id` and
+`intake_attachments.message_id`. `.../dismiss` needs a reason; `.../reopen` returns a dismissed
+draft to review.
+
+**Permissions.** `intake.view` and `intake.manage` (migration 0059) sit in the orders area at
+company scope: the admin and ops templates hold both, sales and accounts hold `intake.view`, and
+every existing role that held `orders.view` for the whole company got `intake.view`, and every one
+that held `orders.create` got `intake.manage`.
+
+**The webhook.** `POST /hooks/v1/inbound/{provider}` takes
+`{"event_id", "recipient", "raw_mime"}` (the message in base64) and no session. The one provider
+so far is `generic`: `X-Titlecrm-Timestamp` (Unix seconds) and `X-Titlecrm-Signature`
+(`v1=` and the hex HMAC-SHA256 of `<timestamp>.<body>` under `TITLECRM_INBOUND_SIGNING_SECRET`),
+refused with 401 when missing, wrong or more than 5 minutes off. Without the secret, or for
+another provider, the route answers 404. It answers `{"received": true}` for a known and an
+unknown recipient alike, logs the provider, the outcome and the message id, never the body, and
+sits behind the flood limit like every route. A provider with its own scheme (Standard Webhooks
+for Resend) is one more entry beside `generic` with its own verifier.
+`uv run python -m scripts.intake_send --company <slug> file.eml` feeds a file through the same
+`receive_message` in development and test only.
+
+**An attachment** is read through `GET /api/intake/attachments/{id}` with `intake.view`: always
+`Content-Disposition: attachment`, the stored type only when it is on a short list (PDF, common
+images, text, CSV, Office files, zip) and `application/octet-stream` otherwise, with `nosniff`.
+The file is read from storage after the request's transaction has closed.
+
+**Not built yet:** extraction by Claude with server-checked evidence quotes (the `evidence` column
+is already its shape); parsing in a child process with time and memory limits; the Resend
+verifier; mailbox connections; the confirmation mail to the client; the accuracy report over
+`corrected`; retention of inbound mail (`privacy` lists it with `enforced: false`, and its files
+are not yet removed with the rows or at offboarding); message text and files are stored as
+received, not sealed.
 
 Onboarding note for companies on Microsoft 365: external auto-forwarding is blocked by default and
 has to be allowed for the intake address.
@@ -1928,7 +2030,10 @@ list of `{input, output}` cases. The seed-wide checks become per-record cases: a
 person and month, a pool for every order and stage. Pytest parametrises over the files.
 
 `scripts/goldens.sh` runs the exporter against a worktree of `d941705^` and commits the output,
-so pytest never needs node. `tests/golden/test_golden.py` calls the Python port through
+so pytest never needs node. The assignment goldens are the exception: the seed engine was changed
+with the backend (one department, product list for Search only), so
+`scripts/export_assignment_golden.mjs` loads `scripts/goldens/assignment.ts` through Vite against
+the repository's own `web/`. `tests/golden/test_golden.py` calls the Python port through
 `tests/golden/adapters.py` for every file; a file with no adapter fails the suite unless it is listed
 as pending with its reason.
 
@@ -1960,7 +2065,7 @@ fixes) beside `output`, so every divergence is written down where it is tested.
 - New ids are "highest + 1" or list length, which collide under concurrent writes; ids are UUIDv7
   and numbers come from counters.
 - User-defined "block", "prefer" and "cover" assignment rules are stored and never executed;
-  BE-17's specification decides what they do.
+  BE-17 runs block and cover, and prefer was dropped (section 6, the assignment engine).
 
 ## 14. Tests
 

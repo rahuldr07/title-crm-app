@@ -23,6 +23,14 @@ from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 EXCLUDED = {
+    "0060": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
+    "0058": (
+        "ban-drop-column",
+        "ban-drop-table",
+        "constraint-missing-not-valid",
+        "disallowed-unique-constraint",
+        "require-concurrent-index-deletion",
+    ),
     "0056": ("constraint-missing-not-valid",),
     "0055": ("constraint-missing-not-valid", "adding-foreign-key-constraint"),
     "0054": ("constraint-missing-not-valid",),
@@ -256,3 +264,98 @@ def test_0046_names_its_checks_as_the_models_do(
         "ck_order_notes_visibility",
         "ck_order_costs_amount",
     }
+
+
+def test_0058_keeps_the_first_pipeline_department_and_drops_rules_that_named_a_place(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0057")
+    tenant, who, member, typing, search, sales = (uuid7() for _ in range(6))
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("DELETE FROM departments WHERE tenant_id = :t"), {"t": tenant})
+        db.execute(
+            text(
+                "INSERT INTO accounts (id, tenant_id, email, name, status)"
+                " VALUES (:id, :t, 'asha@acme.example', 'Asha', 'active')"
+            ),
+            {"id": who, "t": tenant},
+        )
+        for department, code, position in ((typing, "typing", 3), (search, "search", 1)):
+            db.execute(
+                text(
+                    "INSERT INTO departments (id, tenant_id, code, name, pipeline_position)"
+                    " VALUES (:id, :t, :code, :code, :position)"
+                ),
+                {"id": department, "t": tenant, "code": code, "position": position},
+            )
+        db.execute(
+            text(
+                "INSERT INTO departments (id, tenant_id, code, name)"
+                " VALUES (:id, :t, 'sales', 'Sales')"
+            ),
+            {"id": sales, "t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO staff_members (id, tenant_id, account_id, full_name, origin,"
+                " joined_on) VALUES (:id, :t, :who, 'Asha', 'added', '2024-01-01')"
+            ),
+            {"id": member, "t": tenant, "who": who},
+        )
+        for department in (sales, typing, search):
+            db.execute(
+                text(
+                    "INSERT INTO staff_departments (id, tenant_id, staff_member_id, department_id)"
+                    " VALUES (:id, :t, :member, :department)"
+                ),
+                {"id": uuid7(), "t": tenant, "member": member, "department": department},
+            )
+            db.execute(
+                text(
+                    "INSERT INTO department_members (id, tenant_id, account_id, department_id)"
+                    " VALUES (:id, :t, :who, :department)"
+                ),
+                {"id": uuid7(), "t": tenant, "who": who, "department": department},
+            )
+        for position, (name, kind, stage, state) in enumerate(
+            (
+                ("Prefer", "prefer", "search", None),
+                ("Place only", "block", None, "NY"),
+                ("Place and stage", "block", "search", "NY"),
+                ("Stage", "cover", "search", None),
+            ),
+            start=1,
+        ):
+            db.execute(
+                text(
+                    "INSERT INTO assignment_rules (id, tenant_id, name, kind, position, stage,"
+                    " state) VALUES (:id, :t, :name, :kind, :position, :stage, :state)"
+                ),
+                {
+                    "id": uuid7(),
+                    "t": tenant,
+                    "name": name,
+                    "kind": kind,
+                    "position": position,
+                    "stage": stage,
+                    "state": state,
+                },
+            )
+    alembic_runner.migrate_up_one()
+    with alembic_engine.connect() as db:
+        scoped(db, tenant)
+        held = db.execute(text("SELECT department_id FROM staff_departments")).scalars().all()
+        mirrored = db.execute(text("SELECT department_id FROM department_members")).scalars().all()
+        rules = db.execute(text("SELECT name, enabled FROM assignment_rules ORDER BY name")).all()
+    assert (held, mirrored) == ([search], [search])
+    assert [tuple(r) for r in rules] == [("Place and stage", False), ("Stage", True)]
+    alembic_runner.migrate_down_one()
+    with alembic_engine.connect() as db:
+        scoped(db, tenant)
+        again = db.execute(text("SELECT name, position FROM assignment_rules ORDER BY name")).all()
+    assert [tuple(r) for r in again] == [("Place and stage", 1), ("Stage", 2)]

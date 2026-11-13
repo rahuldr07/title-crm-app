@@ -109,6 +109,17 @@ async def test_staff_validation_and_duplicates(
         },
     )
     assert problem(missing) == (404, "staff.department_not_found")
+    two = [department(http, "search"), department(http, "typing")]
+    crowded = http.post(
+        f"{STAFF}/add", json={"full_name": "Z", "joined_on": "2024-01-01", "department_ids": two}
+    )
+    assert problem(crowded) == (422, "staff.one_department")
+    assert crowded.json()["detail"] == "A person works in one department."
+    moved = http.post(f"{STAFF}/{first['id']}/change", json={"department_ids": two})
+    assert problem(moved) == (422, "staff.one_department")
+    same = http.post(f"{STAFF}/{first['id']}/change", json={"department_ids": [two[1], two[1]]})
+    assert same.json()["department_ids"] == [two[1]]
+    assert http.get(STAFF, params={"department_id": two[0]}).json() == []
     assert http.get(f"{STAFF}/{first['id']}").status_code == 200
     assert problem(http.get(f"{STAFF}/00000000-0000-7000-8000-000000000000")) == (
         404,
@@ -317,9 +328,13 @@ async def test_import_validates_then_creates_without_accounts_or_seats(
     await sign_in_admin(app, company_engine, tenant)
     good = (
         "name,email,phone,departments,joined_on\n"
-        "Uma Sankar,uma@k.example,+919876543210,Search|Typing,2024-12-11\n"
+        "Uma Sankar,uma@k.example,+919876543210,Typing,2024-12-11\n"
         "Rajesh M,rajesh@k.example,,Search,2021-02-10\n"
     )
+    both = "name,email,departments,joined_on\nUma Sankar,uma@k.example,Search|Typing,2024-12-11\n"
+    refused = http.post(f"{STAFF}/import", json={"csv": both}).json()
+    assert (refused["created"], refused["errors"]) == (0, 1)
+    assert refused["rows"][0]["errors"] == ["departments: A person works in one department."]
     dry = http.post(f"{STAFF}/import", json={"csv": good, "dry_run": True}).json()
     assert (dry["created"], dry["errors"], dry["staff_ids"]) == (0, 0, [])
     assert http.get(STAFF).json() == []
@@ -328,7 +343,7 @@ async def test_import_validates_then_creates_without_accounts_or_seats(
     people = http.get(STAFF).json()
     assert {p["origin"] for p in people} == {"imported"}
     assert {p["account_id"] for p in people} == {None}
-    assert sorted(len(p["department_ids"]) for p in people) == [1, 2]
+    assert [len(p["department_ids"]) for p in people] == [1, 1]
     with owner.connect() as db:
         accounts = db.execute(
             text("SELECT count(*) FROM accounts WHERE tenant_id = :t"), {"t": tenant}

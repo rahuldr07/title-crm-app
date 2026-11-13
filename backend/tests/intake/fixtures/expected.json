@@ -1,0 +1,218 @@
+{
+  "attachment_pdf": {
+    "client": "HAR",
+    "client_file_number": "HT-99812",
+    "product": "UPD",
+    "tier": "standard",
+    "property_street": "9 Pine Ct",
+    "property_city": "Dayton",
+    "property_state": "OH",
+    "property_zip": "45402",
+    "county": "OH/Montgomery",
+    "buyers": [],
+    "sellers": [
+      "Estate of Ruth Kline"
+    ],
+    "evidence": {
+      "client_id": "From: Harbor Title Orders <harbortitle@gmail.com>",
+      "client_file_number": "Order No: HT-99812",
+      "product_id": "Subject: Update needed - Kline",
+      "county_id": "Montgomery County",
+      "sellers": "Seller: Estate of Ruth Kline",
+      "property_street": "Address: 9 Pine Ct",
+      "property_city": "City: Dayton",
+      "property_state": "State: OH",
+      "property_zip": "Zip: 45402"
+    },
+    "missing": []
+  },
+  "bare": {
+    "client": null,
+    "client_file_number": null,
+    "product": null,
+    "tier": "standard",
+    "property_street": null,
+    "property_city": null,
+    "property_state": null,
+    "property_zip": null,
+    "county": null,
+    "buyers": [],
+    "sellers": [],
+    "evidence": {},
+    "missing": [
+      "client_id",
+      "product_id",
+      "property_street",
+      "property_city",
+      "property_state"
+    ]
+  },
+  "forwarded_gmail": {
+    "client": null,
+    "client_file_number": "2026/00417",
+    "product": "TO",
+    "tier": "standard",
+    "property_street": "27 Birch Rd",
+    "property_city": "Albany",
+    "property_state": "NY",
+    "property_zip": "12207",
+    "county": "NY/Albany",
+    "buyers": [
+      "Northway Holdings LLC"
+    ],
+    "sellers": [],
+    "evidence": {
+      "client_file_number": "Subject: FW: TO request - ref: 2026/00417",
+      "product_id": "Subject: FW: TO request - ref: 2026/00417",
+      "county_id": "Need a TO on 27 Birch Rd., Albany, NY 12207 please. Albany County.",
+      "buyers": "Purchaser: Northway Holdings LLC",
+      "property_street": "Need a TO on 27 Birch Rd., Albany, NY 12207 please. Albany County.",
+      "property_city": "Need a TO on 27 Birch Rd., Albany, NY 12207 please. Albany County.",
+      "property_state": "Need a TO on 27 Birch Rd., Albany, NY 12207 please. Albany County.",
+      "property_zip": "Need a TO on 27 Birch Rd., Albany, NY 12207 please. Albany County."
+    },
+    "missing": [
+      "client_id"
+    ]
+  },
+  "html_only": {
+    "client": "KEY",
+    "client_file_number": "A-778123",
+    "product": "FS",
+    "tier": "priority",
+    "property_street": "88 Oak Ln",
+    "property_city": "Cherry Hill",
+    "property_state": "NJ",
+    "property_zip": "08002",
+    "county": "NJ/Camden",
+    "buyers": [
+      "Dana Whitaker"
+    ],
+    "sellers": [],
+    "evidence": {
+      "client_id": "From: Karen Doyle <orders@keystonesettlement.example>",
+      "client_file_number": "File Number A-778123",
+      "product_id": "Search type: Full Search",
+      "tier": "Please place this as a Priority order.",
+      "county_id": "Camden County, New Jersey",
+      "buyers": "Buyer: Dana Whitaker",
+      "property_street": "Property: 88 Oak Ln, Cherry Hill, NJ 08002",
+      "property_city": "Property: 88 Oak Ln, Cherry Hill, NJ 08002",
+      "property_state": "Property: 88 Oak Ln, Cherry Hill, NJ 08002",
+      "property_zip": "Property: 88 Oak Ln, Cherry Hill, NJ 08002"
+    },
+    "missing": []
+  },
+  "latin1_qp": {
+    "client": "LIB",
+    "client_file_number": "7002-1190",
+    "product": "CO",
+    "tier": "priority",
+    "property_street": "2210 N. Broad St",
+    "property_city": "Lansdale",
+    "property_state": "PA",
+    "property_zip": "19446",
+    "county": "PA/Montgomery",
+    "buyers": [
+      "José Núñez",
+      "María Peña"
+    ],
+    "sellers": [],
+    "evidence": {
+      "client_id": "From: Lucía Ortíz <lortiz@libertyabstract.example>",
+      "client_file_number": "Subject: URGENT current owner - Loan #7002-1190",
+      "product_id": "Necesitamos una Current Owner Search lo antes posible.",
+      "tier": "Subject: URGENT current owner - Loan #7002-1190",
+      "county_id": "Montgomery County",
+      "buyers": "Borrower: José Núñez; María Peña",
+      "property_street": "Subject property: 2210 N. Broad St / Lansdale, PA 19446",
+      "property_city": "Subject property: 2210 N. Broad St / Lansdale, PA 19446",
+      "property_state": "Subject property: 2210 N. Broad St / Lansdale, PA 19446",
+      "property_zip": "Subject property: 2210 N. Broad St / Lansdale, PA 19446"
+    },
+    "missing": []
+  },
+  "no_rush_noise": {
+    "client": "KEY",
+    "client_file_number": "7781-B",
+    "product": null,
+    "tier": "standard",
+    "property_street": null,
+    "property_city": null,
+    "property_state": null,
+    "property_zip": null,
+    "county": null,
+    "buyers": [],
+    "sellers": [],
+    "evidence": {
+      "client_id": "From: Karen Doyle <orders@keystonesettlement.example>",
+      "client_file_number": "No rush on this one, but can you tell me where Escrow #: 7781-B stands?"
+    },
+    "missing": [
+      "product_id",
+      "property_street",
+      "property_city",
+      "property_state"
+    ]
+  },
+  "plain_full": {
+    "client": "KEY",
+    "client_file_number": "KS-2026-1184",
+    "product": "CO",
+    "tier": "standard",
+    "property_street": "412 Maple Ave",
+    "property_city": "Doylestown",
+    "property_state": "PA",
+    "property_zip": "18901",
+    "county": "PA/Bucks",
+    "buyers": [
+      "John A. Smith",
+      "Mary Smith"
+    ],
+    "sellers": [
+      "Estate of Harold Brenner"
+    ],
+    "evidence": {
+      "client_id": "From: Karen Doyle <orders@keystonesettlement.example>",
+      "client_file_number": "Subject: New Order - File # KS-2026-1184 - 412 Maple Ave, Doylestown, PA 18901",
+      "product_id": "Product: Current Owner Search",
+      "county_id": "County: Bucks",
+      "buyers": "Borrower: John A. Smith and Mary Smith",
+      "sellers": "Seller: Estate of Harold Brenner",
+      "property_street": "Subject: New Order - File # KS-2026-1184 - 412 Maple Ave, Doylestown, PA 18901",
+      "property_city": "Subject: New Order - File # KS-2026-1184 - 412 Maple Ave, Doylestown, PA 18901",
+      "property_state": "Subject: New Order - File # KS-2026-1184 - 412 Maple Ave, Doylestown, PA 18901",
+      "property_zip": "Subject: New Order - File # KS-2026-1184 - 412 Maple Ave, Doylestown, PA 18901"
+    },
+    "missing": []
+  },
+  "rush_two_line": {
+    "client": "LIB",
+    "client_file_number": "55-90817",
+    "product": "TO",
+    "tier": "rush",
+    "property_street": "1500 Market Street Unit 12B",
+    "property_city": "Philadelphia",
+    "property_state": "PA",
+    "property_zip": "19102",
+    "county": "PA/Philadelphia",
+    "buyers": [
+      "Angela Ruiz",
+      "Marcus Ruiz"
+    ],
+    "sellers": [],
+    "evidence": {
+      "client_id": "From: Tom Reilly <treilly@libertyabstract.example>",
+      "client_file_number": "Loan No. 55-90817",
+      "product_id": "Subject: RUSH - Two Owner Search needed",
+      "tier": "Subject: RUSH - Two Owner Search needed",
+      "county_id": "This one sits in Philadelphia County.",
+      "buyers": "Buyers: Angela Ruiz & Marcus Ruiz",
+      "property_street": "1500 Market Street Unit 12B / Philadelphia, PA 19102",
+      "property_city": "1500 Market Street Unit 12B / Philadelphia, PA 19102",
+      "property_state": "1500 Market Street Unit 12B / Philadelphia, PA 19102",
+      "property_zip": "1500 Market Street Unit 12B / Philadelphia, PA 19102"
+    },
+    "missing": []
+  }
+}

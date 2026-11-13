@@ -57,6 +57,8 @@ LEAD = STAFF | {
 }
 ADMIN = LEAD | {
     "assign.rules.manage",
+    "intake.view",
+    "intake.manage",
     "attendance.manage",
     "leave.manage",
     "privacy.requests.manage",

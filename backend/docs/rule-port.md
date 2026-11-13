@@ -12,7 +12,8 @@ it has none.
   Browser stores, hooks, setters and providers are redesign: their job moves to a server
   endpoint, a capability check or a database row.
 
-Regenerate the goldens with `scripts/goldens.sh` (it needs node; pytest does not). The generated
+Regenerate the goldens with `scripts/goldens.sh` (it needs node; pytest does not); the assignment
+goldens come from the current `web/`, the rest from `d941705^`. The generated
 files are committed under `tests/golden/<module>/<function>.json`, and
 `tests/golden/test_golden.py` parametrises over them through `tests/golden/adapters.py`.
 
@@ -85,7 +86,7 @@ Every case that differs carries its section 13 defect in its `why`. The classes 
 | --- | --- | --- |
 | `makeDay`, `computeBoard`, `board`, `runDay`, `previewAssign`, `arrivalById`, `staffRows`, `deptRows`, `arrivalAsOrder`, `dayLoadOf`, `dayLoadsOf`, `useDayLoad`, `useDayLoads`, `loadOf`, `teamLoad`, `liveWork`, `useLiveWork`, `resetBoard`, `pipelineLoad`, `pipelineToday`, `placementOf`, `receivedOn`, `receivedDays` | redesign | assignment engine and order pipeline (BE-15, BE-17); the seed day is synthetic |
 | `LEVEL_EDITOR`, `setCov`, `setCounty`, `addCounty`, `setPersonLevel`, `addLevel`, `removeLevel`, `useLevels`, `resetLevels`, `currentLevels`, `personLevelOf`, `currentCoverage` | redesign | levels and coverage tables (BE-17) |
-| `coversPlace`, `coversProduct`, `makeCoverage`, `covWord`, `levelMoves`, `stateName`, `EVERYSTATE` | port | `assignment.rules.covers_place`, `covers_product`; the narrow-pool golden exercises both |
+| `coversProduct`, `makeCoverage`, `covWord`, `levelMoves` | port | `assignment.rules.covers_product`; the narrow-pool golden exercises it. Place coverage (`coversPlace`, `stateName`, `EVERYSTATE`) was removed on both sides |
 | `ruleMatches`, `freeOn`, `defaultContext`, `EXCLUSION` | redesign | custom rules and availability (BE-17) |
 | `RULE_KIND`, `ruleWhen`, `ruleThen`, `ruleEffectParts`, `ruleEffect`, `canRemove`, `covOK`, `ruleProblem` | port | rule text; rewritten with the rules editor (BE-17) |
 | `currentRules`, `useRuleBook`, `insertAt`, `toggleRule`, `saveRule`, `removeRule`, `setEngine`, `resetRules`, `useRules`, `RulesProvider` | redesign | rules tables (BE-17) |

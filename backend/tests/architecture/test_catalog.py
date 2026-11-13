@@ -53,6 +53,7 @@ DEFINERS = {
     "start_impersonation",
     "end_impersonation",
     "expired_role_members",
+    "intake_tenant_by_address",
 }
 PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")

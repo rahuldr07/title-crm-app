@@ -1,0 +1,26 @@
+From: Karen Doyle <orders@keystonesettlement.example>
+To: keystone-test-abc234defg56@intake.titlecrm.localhost
+Subject: Title order
+Date: Thu, 12 Nov 2026 11:30:00 -0500
+Message-ID: <html-778123@keystonesettlement.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt-778123"
+
+--alt-778123
+Content-Type: text/html; charset="utf-8"
+
+<html><head><title>Order</title><style>td { color: #333; }</style>
+<script>fetch("https://tracker.example/open?id=778123")</script></head>
+<body>
+<p>Please place this as a <b>Priority</b> order.</p>
+<table>
+<tr><td>File Number</td><td>A-778123</td></tr>
+<tr><td>Search type:</td><td>Full Search</td></tr>
+<tr><td>Property:</td><td>88 Oak Ln, Cherry Hill, NJ 08002</td></tr>
+</table>
+<div>Camden County, New Jersey</div>
+<div><b>Buyer:</b> Dana Whitaker</div>
+<img src="https://tracker.example/pixel.gif" width="1" height="1">
+</body></html>
+
+--alt-778123--

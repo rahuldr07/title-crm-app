@@ -1,5 +1,4 @@
 from collections import defaultdict
-from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -100,11 +99,6 @@ async def link_checks(ctx: RequestContext) -> LinkChecksOut:
     )
 
 
-async def require_county(ctx: RequestContext, county_id: UUID) -> None:
-    if await ctx.db.get(County, county_id) is None:
-        raise NotFound("counties.not_found", "There is no such county.")
-
-
 @dataclass(frozen=True, slots=True)
 class Coverage:
     id: UUID
@@ -121,11 +115,6 @@ async def coverage_of(ctx: RequestContext, county_id: UUID) -> Coverage:
         select(CountyLink).where(CountyLink.county_id == county_id).order_by(CountyLink.kind)
     )
     return Coverage(found.id, found.state, found.name, list(links))
-
-
-async def county_states(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, str]:
-    rows = await ctx.db.execute(select(County.id, County.state).where(County.id.in_(list(ids))))
-    return dict(rows.tuples().all())
 
 
 def _failing() -> list[object]:
@@ -203,3 +192,15 @@ async def links_broken_since(ctx: RequestContext, since: datetime) -> list[Broke
         for link, county in rows
         if link.status_since_at is not None
     ]
+
+
+@dataclass(frozen=True, slots=True)
+class CountyName:
+    id: UUID
+    state: str
+    name: str
+
+
+async def county_names(ctx: RequestContext) -> list[CountyName]:
+    rows = await ctx.db.scalars(select(County).order_by(County.state, County.name, County.id))
+    return [CountyName(row.id, row.state, row.name) for row in rows]

@@ -291,7 +291,7 @@ STAFF = (
     Person(
         "sk",
         "Ashok S",
-        ("Typing", "Typing QC"),
+        ("Typing",),
         "lead",
         "ashok.s@keystoneabstract.com",
         "day",

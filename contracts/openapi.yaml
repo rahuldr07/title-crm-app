@@ -6287,6 +6287,27 @@ paths:
           passkey: false
           implies: orders.view
           added_in: '2026-11-04'
+        - key: intake.view
+          area: orders
+          label: See the order intake inbox, its drafts and attachments
+          scopes:
+          - company
+          level: view
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-12'
+        - key: intake.manage
+          area: orders
+          label: Correct, dismiss and confirm intake drafts
+          scopes:
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: intake.view
+          added_in: '2026-11-12'
         - key: orders.fees
           area: orders
           label: See order fees and price build-ups, and add costs
@@ -7135,6 +7156,14 @@ paths:
             scope: company
         - key: departments.view
           grants: []
+        - key: intake.manage
+          grants:
+          - permission: intake.manage
+            scope: company
+        - key: intake.view
+          grants:
+          - permission: intake.view
+            scope: company
         - key: invoices.manage
           grants:
           - permission: invoices.manage
@@ -13714,89 +13743,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CustomRuleOut'
-        '400':
-          description: Bad Request
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '401':
-          description: Unauthorized
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '403':
-          description: Forbidden
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '404':
-          description: Not Found
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '409':
-          description: Conflict
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '410':
-          description: Gone
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '413':
-          description: Content Too Large
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '422':
-          description: Unprocessable Content
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '429':
-          description: Too Many Requests
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-        '500':
-          description: Internal Server Error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemOut'
-  /api/assignment/rules/order:
-    post:
-      tags:
-      - assignment
-      - assignment
-      summary: Reorder Rules
-      operationId: assignment_reorder_rules
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RuleOrder'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: '#/components/schemas/CustomRuleOut'
-                type: array
-                title: Response Assignment Reorder Rules
         '400':
           description: Bad Request
           content:
@@ -34699,6 +34645,950 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/intake/address:
+    get:
+      tags:
+      - intake
+      summary: Get Address
+      operationId: intake_get_address
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/address/rotate:
+    post:
+      tags:
+      - intake
+      summary: Rotate Address
+      operationId: intake_rotate_address
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/drafts:
+    get:
+      tags:
+      - intake
+      summary: List Drafts
+      operationId: intake_list_drafts
+      parameters:
+      - name: before_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Before At
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/DraftStatus'
+          - type: 'null'
+          title: Status
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DraftOut'
+                title: Response Intake List Drafts
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/drafts/count:
+    get:
+      tags:
+      - intake
+      summary: Count Drafts
+      operationId: intake_count_drafts
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftCount'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/drafts/{draft_id}:
+    get:
+      tags:
+      - intake
+      summary: Get Draft
+      operationId: intake_get_draft
+      parameters:
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Draft Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/drafts/{draft_id}/change:
+    post:
+      tags:
+      - intake
+      summary: Change Draft
+      operationId: intake_change_draft
+      parameters:
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Draft Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftChange'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/drafts/{draft_id}/create-order:
+    post:
+      tags:
+      - intake
+      summary: Create Order
+      operationId: intake_create_order
+      parameters:
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Draft Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftConfirm'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/drafts/{draft_id}/dismiss:
+    post:
+      tags:
+      - intake
+      summary: Dismiss Draft
+      operationId: intake_dismiss_draft
+      parameters:
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Draft Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftDismiss'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/drafts/{draft_id}/reopen:
+    post:
+      tags:
+      - intake
+      summary: Reopen Draft
+      operationId: intake_reopen_draft
+      parameters:
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Draft Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/attachments/{attachment_id}:
+    get:
+      tags:
+      - intake
+      summary: Download Attachment
+      operationId: intake_download_attachment
+      parameters:
+      - name: attachment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Attachment Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /hooks/v1/inbound/{provider}:
+    post:
+      tags:
+      - hooks
+      summary: Receive Inbound
+      operationId: hooks_receive_inbound
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Provider
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundReceipt'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                event_id:
+                  maxLength: 200
+                  minLength: 1
+                  pattern: ^[^\x00]*$
+                  title: Event Id
+                  type: string
+                recipient:
+                  maxLength: 320
+                  minLength: 3
+                  pattern: ^[^\x00]*$
+                  title: Recipient
+                  type: string
+                raw_mime:
+                  minLength: 1
+                  pattern: ^[^\x00]*$
+                  title: Raw Mime
+                  type: string
+              required:
+              - event_id
+              - recipient
+              - raw_mime
+              title: InboundMail
+              type: object
   /health/live:
     get:
       tags:
@@ -35102,6 +35992,28 @@ components:
       - occurred_at
       - created_by_id
       title: ActivityOut
+    AddressOut:
+      properties:
+        address:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Address
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        can_rotate:
+          type: boolean
+          title: Can Rotate
+      type: object
+      required:
+      - address
+      - created_at
+      - can_rotate
+      title: AddressOut
     AgeingBuckets:
       properties:
         not_yet_due:
@@ -35436,6 +36348,28 @@ components:
       - left
       - over_target
       title: AssignAllPreview
+    AttachmentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        filename:
+          type: string
+          title: Filename
+        content_type:
+          type: string
+          title: Content Type
+        size:
+          type: integer
+          title: Size
+      type: object
+      required:
+      - id
+      - filename
+      - content_type
+      - size
+      title: AttachmentOut
     AuditEntryOut:
       properties:
         id:
@@ -35584,6 +36518,11 @@ components:
           - type: integer
           - type: 'null'
           title: Exceptions
+        intake:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Intake
       type: object
       required:
       - past_due
@@ -35591,6 +36530,7 @@ components:
       - broken_links
       - unbilled
       - exceptions
+      - intake
       title: BadgesOut
     BalanceOut:
       properties:
@@ -37602,9 +38542,6 @@ components:
         enabled:
           type: boolean
           title: Enabled
-        position:
-          type: integer
-          title: Position
         stage:
           anyOf:
           - type: string
@@ -37622,17 +38559,6 @@ components:
             format: uuid
           - type: 'null'
           title: Product Id
-        county_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: County Id
-        state:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: State
         person_ids:
           items:
             type: string
@@ -37645,12 +38571,9 @@ components:
       - name
       - kind
       - enabled
-      - position
       - stage
       - client_id
       - product_id
-      - county_id
-      - state
       - person_ids
       title: CustomRuleOut
     DashboardBilling:
@@ -38160,6 +39083,107 @@ components:
       - in
       - out
       title: Direction
+    DraftChange:
+      properties:
+        client_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+        client_file_number:
+          anyOf:
+          - type: string
+            maxLength: 60
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Client File Number
+        product_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Product Id
+        tier:
+          anyOf:
+          - $ref: '#/components/schemas/Tier'
+          - type: 'null'
+        property_street:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Property Street
+        property_city:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Property City
+        property_state:
+          anyOf:
+          - type: string
+            pattern: ^[A-Z]{2}$
+          - type: 'null'
+          title: Property State
+        property_zip:
+          anyOf:
+          - type: string
+            pattern: ^[0-9]{5}(-[0-9]{4})?$
+          - type: 'null'
+          title: Property Zip
+        county_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: County Id
+        buyers:
+          anyOf:
+          - items:
+              type: string
+              maxLength: 200
+              minLength: 1
+              pattern: ^[^\x00]*$
+            type: array
+            maxItems: 20
+          - type: 'null'
+          title: Buyers
+        sellers:
+          anyOf:
+          - items:
+              type: string
+              maxLength: 200
+              minLength: 1
+              pattern: ^[^\x00]*$
+            type: array
+            maxItems: 20
+          - type: 'null'
+          title: Sellers
+      type: object
+      title: DraftChange
+    DraftConfirm:
+      properties:
+        confirm_duplicate:
+          type: boolean
+          title: Confirm Duplicate
+          default: false
+      type: object
+      title: DraftConfirm
+    DraftCount:
+      properties:
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - count
+      title: DraftCount
     DraftCreate:
       properties:
         client_id:
@@ -38182,6 +39206,332 @@ components:
       required:
       - client_id
       title: DraftCreate
+    DraftDetail:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        status:
+          $ref: '#/components/schemas/DraftStatus'
+        message:
+          $ref: '#/components/schemas/MessageOut'
+        client_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+        client_file_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client File Number
+        product_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Product Id
+        tier:
+          $ref: '#/components/schemas/Tier'
+        property_street:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Property Street
+        property_city:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Property City
+        property_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Property State
+        property_zip:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Property Zip
+        county_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: County Id
+        buyers:
+          items:
+            type: string
+          type: array
+          title: Buyers
+        sellers:
+          items:
+            type: string
+          type: array
+          title: Sellers
+        evidence:
+          additionalProperties:
+            type: string
+          type: object
+          title: Evidence
+        missing:
+          items:
+            type: string
+          type: array
+          title: Missing
+        corrected:
+          items:
+            type: string
+          type: array
+          title: Corrected
+        duplicate_of_order_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Duplicate Of Order Id
+        duplicate_of_order_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Duplicate Of Order Number
+        order_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Order Id
+        order_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Order Number
+        decided_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Decided By Id
+        decided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Decided At
+        dismiss_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dismiss Reason
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        text_body:
+          type: string
+          title: Text Body
+      type: object
+      required:
+      - id
+      - status
+      - message
+      - client_id
+      - client_file_number
+      - product_id
+      - tier
+      - property_street
+      - property_city
+      - property_state
+      - property_zip
+      - county_id
+      - buyers
+      - sellers
+      - evidence
+      - missing
+      - corrected
+      - duplicate_of_order_id
+      - duplicate_of_order_number
+      - order_id
+      - order_number
+      - decided_by_id
+      - decided_at
+      - dismiss_reason
+      - created_at
+      - text_body
+      title: DraftDetail
+    DraftDismiss:
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: DraftDismiss
+    DraftOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        status:
+          $ref: '#/components/schemas/DraftStatus'
+        message:
+          $ref: '#/components/schemas/MessageOut'
+        client_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+        client_file_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client File Number
+        product_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Product Id
+        tier:
+          $ref: '#/components/schemas/Tier'
+        property_street:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Property Street
+        property_city:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Property City
+        property_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Property State
+        property_zip:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Property Zip
+        county_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: County Id
+        buyers:
+          items:
+            type: string
+          type: array
+          title: Buyers
+        sellers:
+          items:
+            type: string
+          type: array
+          title: Sellers
+        evidence:
+          additionalProperties:
+            type: string
+          type: object
+          title: Evidence
+        missing:
+          items:
+            type: string
+          type: array
+          title: Missing
+        corrected:
+          items:
+            type: string
+          type: array
+          title: Corrected
+        duplicate_of_order_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Duplicate Of Order Id
+        duplicate_of_order_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Duplicate Of Order Number
+        order_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Order Id
+        order_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Order Number
+        decided_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Decided By Id
+        decided_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Decided At
+        dismiss_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dismiss Reason
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - status
+      - message
+      - client_id
+      - client_file_number
+      - product_id
+      - tier
+      - property_street
+      - property_city
+      - property_state
+      - property_zip
+      - county_id
+      - buyers
+      - sellers
+      - evidence
+      - missing
+      - corrected
+      - duplicate_of_order_id
+      - duplicate_of_order_number
+      - order_id
+      - order_number
+      - decided_by_id
+      - decided_at
+      - dismiss_reason
+      - created_at
+      title: DraftOut
+    DraftStatus:
+      type: string
+      enum:
+      - ready
+      - needs_review
+      - created
+      - dismissed
+      title: DraftStatus
     DuplicateClientOut:
       properties:
         id:
@@ -39186,6 +40536,15 @@ components:
       - company_name
       - errors
       title: ImportRowReport
+    InboundReceipt:
+      properties:
+        received:
+          type: boolean
+          title: Received
+      type: object
+      required:
+      - received
+      title: InboundReceipt
     InviteCreate:
       properties:
         email:
@@ -40360,18 +41719,6 @@ components:
             pattern: ^[^\x00]*$
           - type: 'null'
           title: Note
-        all_states:
-          type: boolean
-          title: All States
-          default: false
-        states:
-          items:
-            type: string
-            pattern: ^[A-Z]{2}$
-          type: array
-          maxItems: 60
-          title: States
-          default: []
         all_products:
           type: boolean
           title: All Products
@@ -40383,14 +41730,6 @@ components:
           type: array
           maxItems: 200
           title: Product Ids
-          default: []
-        county_ids:
-          items:
-            type: string
-            format: uuid
-          type: array
-          maxItems: 2000
-          title: County Ids
           default: []
       type: object
       required:
@@ -40443,14 +41782,6 @@ components:
           - type: string
           - type: 'null'
           title: Note
-        all_states:
-          type: boolean
-          title: All States
-        states:
-          items:
-            type: string
-          type: array
-          title: States
         all_products:
           type: boolean
           title: All Products
@@ -40460,12 +41791,6 @@ components:
             format: uuid
           type: array
           title: Product Ids
-        county_ids:
-          items:
-            type: string
-            format: uuid
-          type: array
-          title: County Ids
         member_ids:
           items:
             type: string
@@ -40477,11 +41802,8 @@ components:
       - id
       - name
       - note
-      - all_states
-      - states
       - all_products
       - product_ids
-      - county_ids
       - member_ids
       title: LevelOut
     LevelRemoved:
@@ -40515,20 +41837,6 @@ components:
             pattern: ^[^\x00]*$
           - type: 'null'
           title: Note
-        all_states:
-          anyOf:
-          - type: boolean
-          - type: 'null'
-          title: All States
-        states:
-          anyOf:
-          - items:
-              type: string
-              pattern: ^[A-Z]{2}$
-            type: array
-            maxItems: 60
-          - type: 'null'
-          title: States
         all_products:
           anyOf:
           - type: boolean
@@ -40543,15 +41851,6 @@ components:
             maxItems: 200
           - type: 'null'
           title: Product Ids
-        county_ids:
-          anyOf:
-          - items:
-              type: string
-              format: uuid
-            type: array
-            maxItems: 2000
-          - type: 'null'
-          title: County Ids
       type: object
       title: LevelUpdate
     LimitOut:
@@ -41060,6 +42359,49 @@ components:
       - primary
       - ends_at
       title: MembershipOut
+    MessageOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        received_at:
+          type: string
+          format: date-time
+          title: Received At
+        from_address:
+          type: string
+          title: From Address
+        from_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Name
+        to_address:
+          type: string
+          title: To Address
+        subject:
+          type: string
+          title: Subject
+        attachments:
+          items:
+            $ref: '#/components/schemas/AttachmentOut'
+          type: array
+          title: Attachments
+        attachments_dropped:
+          type: integer
+          title: Attachments Dropped
+      type: object
+      required:
+      - id
+      - received_at
+      - from_address
+      - from_name
+      - to_address
+      - subject
+      - attachments
+      - attachments_dropped
+      title: MessageOut
     MoneyEntry:
       properties:
         label:
@@ -45344,18 +46686,6 @@ components:
             format: uuid
           - type: 'null'
           title: Product Id
-        county_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: County Id
-        state:
-          anyOf:
-          - type: string
-            pattern: ^[A-Z]{2}$
-          - type: 'null'
-          title: State
         person_ids:
           items:
             type: string
@@ -45438,22 +46768,8 @@ components:
       type: string
       enum:
       - block
-      - prefer
       - cover
       title: RuleKind
-    RuleOrder:
-      properties:
-        ids:
-          items:
-            type: string
-            format: uuid
-          type: array
-          maxItems: 500
-          title: Ids
-      type: object
-      required:
-      - ids
-      title: RuleOrder
     RulePreview:
       properties:
         day:
@@ -45515,18 +46831,6 @@ components:
             format: uuid
           - type: 'null'
           title: Product Id
-        county_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: County Id
-        state:
-          anyOf:
-          - type: string
-            pattern: ^[A-Z]{2}$
-          - type: 'null'
-          title: State
         person_ids:
           anyOf:
           - items:
@@ -45539,9 +46843,9 @@ components:
         clear:
           items:
             type: string
-            pattern: ^(stage|client_id|product_id|county_id|state)$
+            pattern: ^(stage|client_id|product_id)$
           type: array
-          maxItems: 5
+          maxItems: 3
           title: Clear
           default: []
       type: object
@@ -48676,9 +49980,6 @@ components:
         enforce_target:
           type: boolean
           title: Enforce Target
-        enforce_place:
-          type: boolean
-          title: Enforce Place
         enforce_product:
           type: boolean
           title: Enforce Product
@@ -48691,7 +49992,6 @@ components:
       required:
       - enforce_availability
       - enforce_target
-      - enforce_place
       - enforce_product
       - auto_place
       - on_change
@@ -48708,11 +50008,6 @@ components:
           - type: boolean
           - type: 'null'
           title: Enforce Target
-        enforce_place:
-          anyOf:
-          - type: boolean
-          - type: 'null'
-          title: Enforce Place
         enforce_product:
           anyOf:
           - type: boolean

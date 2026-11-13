@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
@@ -19,7 +19,6 @@ from titlecrm.modules.assignment.loading import (
 )
 from titlecrm.modules.assignment.models import (
     AssignmentLevel,
-    AssignmentLevelCounty,
     AssignmentLevelMember,
     AssignmentLevelProduct,
     AssignmentRule,
@@ -34,13 +33,11 @@ from titlecrm.modules.assignment.schemas import (
     LevelRemoved,
     LevelUpdate,
     RuleCreate,
-    RuleOrder,
     RuleUpdate,
     SettingsOut,
     SettingsUpdate,
 )
 from titlecrm.modules.clients import require_references
-from titlecrm.modules.counties import county_states
 from titlecrm.modules.staff import existing_members
 
 JOB = "orders.replace_unavailable_staff"
@@ -111,18 +108,14 @@ async def create_rule(ctx: RequestContext, body: RuleCreate) -> CustomRuleOut:
     await lock_assignment(ctx)
     await check_references(ctx, body)
     people = await check_people(ctx, body.person_ids)
-    last = await ctx.db.scalar(select(func.max(AssignmentRule.position)))
     made = AssignmentRule(
         tenant_id=ctx.tenant_id,
         name=body.name,
         kind=body.kind,
         enabled=body.enabled,
-        position=(last or 0) + 1,
         stage=body.stage,
         client_id=body.client_id,
         product_id=body.product_id,
-        county_id=body.county_id,
-        state=body.state,
     )
     await _store(ctx, made)
     await _write_people(ctx, made.id, people)
@@ -154,8 +147,7 @@ async def change_rule(ctx: RequestContext, rule: UUID, body: RuleUpdate) -> Cust
     )
     if row.kind is not rules.RuleKind.BLOCK and not kept:
         raise Invalid("assignment.rule_no_people", "Name at least one person for this rule.")
-    scoped = any((row.stage, row.client_id, row.product_id, row.county_id, row.state))
-    if row.kind is not rules.RuleKind.PREFER and not scoped:
+    if not any((row.stage, row.client_id, row.product_id)):
         raise Invalid(
             "assignment.rule_unscoped",
             "No condition set, so this would apply to every order at every stage.",
@@ -176,52 +168,19 @@ async def remove_rule(ctx: RequestContext, rule: UUID) -> None:
     await _requeue(ctx)
 
 
-async def reorder_rules(ctx: RequestContext, body: RuleOrder) -> list[CustomRuleOut]:
-    ctx.require("assign.rules.manage")
-    await ctx.set_command("assignment.reorder_rules")
-    await lock_assignment(ctx)
-    held = set(await ctx.db.scalars(select(AssignmentRule.id)))
-    if set(body.ids) != held or len(body.ids) != len(held):
-        raise Invalid("assignment.rule_order", "Send every rule once, in the order you want.")
-    for position, rule in enumerate(body.ids, start=1):
-        await ctx.db.execute(
-            update(AssignmentRule).where(AssignmentRule.id == rule).values(position=position)
-        )
-    await _requeue(ctx)
-    return await rule_rows(ctx)
-
-
-async def _write_level(
-    ctx: RequestContext,
-    level: UUID,
-    products: list[UUID] | None,
-    counties: list[UUID] | None,
-) -> None:
-    if products is not None:
-        unique = list(dict.fromkeys(products))
-        for product in unique:
-            await require_references(ctx, None, product)
-        await ctx.db.execute(
-            delete(AssignmentLevelProduct).where(AssignmentLevelProduct.level_id == level)
-        )
-        ctx.db.add_all(
-            AssignmentLevelProduct(tenant_id=ctx.tenant_id, level_id=level, product_id=p)
-            for p in unique
-        )
-    if counties is not None:
-        unique = list(dict.fromkeys(counties))
-        states = await county_states(ctx, unique)
-        if set(states) != set(unique):
-            raise NotFound("counties.not_found", "A county in this level does not exist.")
-        await ctx.db.execute(
-            delete(AssignmentLevelCounty).where(AssignmentLevelCounty.level_id == level)
-        )
-        ctx.db.add_all(
-            AssignmentLevelCounty(
-                tenant_id=ctx.tenant_id, level_id=level, county_id=c, state=states[c]
-            )
-            for c in unique
-        )
+async def _write_level(ctx: RequestContext, level: UUID, products: list[UUID] | None) -> None:
+    if products is None:
+        return
+    unique = list(dict.fromkeys(products))
+    for product in unique:
+        await require_references(ctx, None, product)
+    await ctx.db.execute(
+        delete(AssignmentLevelProduct).where(AssignmentLevelProduct.level_id == level)
+    )
+    ctx.db.add_all(
+        AssignmentLevelProduct(tenant_id=ctx.tenant_id, level_id=level, product_id=p)
+        for p in unique
+    )
 
 
 async def create_level(ctx: RequestContext, body: LevelCreate) -> LevelOut:
@@ -232,12 +191,10 @@ async def create_level(ctx: RequestContext, body: LevelCreate) -> LevelOut:
         tenant_id=ctx.tenant_id,
         name=body.name,
         note=body.note,
-        all_states=body.all_states,
-        states=sorted(set(body.states)),
         all_products=body.all_products,
     )
     await _store(ctx, made)
-    await _write_level(ctx, made.id, body.product_ids, body.county_ids)
+    await _write_level(ctx, made.id, body.product_ids)
     await ctx.db.flush()
     return (await level_rows(ctx, made.id))[0]
 
@@ -251,13 +208,13 @@ async def change_level(ctx: RequestContext, level: UUID, body: LevelUpdate) -> L
     )
     if row is None:
         raise NotFound("assignment.level_not_found", "There is no such level.")
-    changes = body.model_dump(exclude_unset=True, exclude={"product_ids", "county_ids"})
+    changes = body.model_dump(exclude_unset=True, exclude={"product_ids"})
     for name, value in changes.items():
         if value is None and name != "note":
             continue
-        setattr(row, name, sorted(set(value)) if name == "states" else value)
+        setattr(row, name, value)
     await _store(ctx)
-    await _write_level(ctx, level, body.product_ids, body.county_ids)
+    await _write_level(ctx, level, body.product_ids)
     await ctx.db.flush()
     await _requeue(ctx)
     return (await level_rows(ctx, level))[0]

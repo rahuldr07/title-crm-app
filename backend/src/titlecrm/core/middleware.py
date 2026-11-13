@@ -74,20 +74,23 @@ def request_id(request: Request) -> str | None:
     return getattr(request.state, "request_id", None)
 
 
+HOOKS = "/hooks/v1/"
+
+
 class BodyLimitMiddleware:
-    def __init__(self, app: ASGIApp, limit: int = 1 << 20) -> None:
+    def __init__(self, app: ASGIApp, limit: int = 1 << 20, hooks: int = 14 << 20) -> None:
         self.app = app
         self.limit = limit
+        self.hooks = hooks
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        limit = self.hooks if scope["path"].startswith(HOOKS) else self.limit
         declared = Headers(scope=scope).get("content-length")
-        if declared is not None and declared.isdigit() and int(declared) > self.limit:
-            refusal = TooLarge(
-                "content_too_large", f"A request body may be at most {self.limit} bytes."
-            )
+        if declared is not None and declared.isdigit() and int(declared) > limit:
+            refusal = TooLarge("content_too_large", f"A request body may be at most {limit} bytes.")
             await problem_response(Request(scope), refusal.status, refusal)(scope, receive, send)
             return
         seen = 0
@@ -96,8 +99,8 @@ class BodyLimitMiddleware:
             nonlocal seen
             message = await receive()
             seen += len(message.get("body", b""))
-            if seen > self.limit:
-                raise HTTPException(413, f"A request body may be at most {self.limit} bytes.")
+            if seen > limit:
+                raise HTTPException(413, f"A request body may be at most {limit} bytes.")
             return message
 
         await self.app(scope, counted, send)

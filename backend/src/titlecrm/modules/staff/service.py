@@ -140,6 +140,12 @@ async def _event(
 
 async def _live_departments(ctx: RequestContext, wanted: list[UUID]) -> list[UUID]:
     unique = list(dict.fromkeys(wanted))
+    if len(unique) > 1:
+        raise Invalid(
+            "staff.one_department",
+            rules.ONE_DEPARTMENT,
+            fields={"department_ids": "Choose one department."},
+        )
     found = set(
         await ctx.db.scalars(
             select(Department.id).where(Department.id.in_(unique), Department.retired_at.is_(None))

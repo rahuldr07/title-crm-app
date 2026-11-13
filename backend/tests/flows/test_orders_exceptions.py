@@ -1,6 +1,6 @@
 from typing import Any
 
-from tests.assignment.conftest import base, by_stage, crew, served
+from tests.assignment.conftest import acts, base, by_stage, crew, served
 from tests.flows.production import (
     DENIED,
     EXCEPTIONS,
@@ -11,10 +11,10 @@ from tests.flows.production import (
     ok,
     refused,
 )
-from tests.orders.test_orders import ORDERS
+from tests.orders.test_orders import ORDERS, seed
 
 __all__ = ["base", "crew", "desk", "served"]
-OUTSIDE = "assignment.outside_place"
+OUTSIDE = "assignment.outside_product"
 
 
 def test_a_lead_clears_exceptions_by_hand_by_assign_all_and_by_fixing_coverage(
@@ -24,7 +24,7 @@ def test_a_lead_clears_exceptions_by_hand_by_assign_all_and_by_fixing_coverage(
     level = ok(
         admin.post(
             "/api/assignment/levels/add",
-            json={"name": "New York only", "states": ["NY"], "all_products": True},
+            json={"name": "One product", "product_ids": [desk.ids["product_id"]]},
         ),
         201,
     )
@@ -35,8 +35,11 @@ def test_a_lead_clears_exceptions_by_hand_by_assign_all_and_by_fixing_coverage(
                 json={"staff_member_id": str(desk.crew[name].member), "level_id": level["id"]},
             )
         )
-    georgia = add(admin, desk.ids, property_state="GA")
-    assert by_stage(georgia)["search"]["assignee_id"] is None
+    boss = desk.admin
+    other = seed(acts(desk.served, desk.tenant, *boss.capabilities, who=boss.account), "ALT")
+    unlisted = add(admin, other)
+    assert by_stage(unlisted)["search"]["assignee_id"] is None
+    assert by_stage(unlisted)["search_qc"]["assignee_id"] is not None
     york = add(admin, desk.ids)
     lead = desk.as_(desk.lead)
     ok(lead.post(f"{ORDERS}/{york['id']}/stages/typing/unassign"))
@@ -46,18 +49,18 @@ def test_a_lead_clears_exceptions_by_hand_by_assign_all_and_by_fixing_coverage(
     assert (listing["total"], listing["ready"]) == (2, 1)
     assert [g["cause"] for g in listing["groups"]] == ["coverage", "unplaced"]
     coverage, unplaced = listing["groups"]
-    assert coverage["title"] == "Nobody covers that place or product"
+    assert coverage["title"] == "Nobody works that product"
     assert (coverage["stages"][0]["number"], coverage["stages"][0]["stage"]) == (
-        georgia["number"],
+        unlisted["number"],
         "search",
     )
     assert coverage["stages"][0]["detail"] == (
-        "Nobody in Search is covered for this order (state and county coverage)"
+        "Nobody in Search is covered for this order (product coverage)"
     )
     assert unplaced["stages"][0]["detail"].startswith("Nobody has it yet; the rules would give")
 
     sam = desk.crew["sam"]
-    path = f"{ORDERS}/{georgia['id']}/stages/search/assign"
+    path = f"{ORDERS}/{unlisted['id']}/stages/search/assign"
     pick = {"staff_member_id": str(sam.member)}
     soft = refused(lead.post(path, json=pick), 409, "assignment.soft_block")
     assert soft["confirm"] == [OUTSIDE]
@@ -68,14 +71,14 @@ def test_a_lead_clears_exceptions_by_hand_by_assign_all_and_by_fixing_coverage(
     placed = ok(
         lead.post(
             path,
-            json={**pick, "confirm": [OUTSIDE], "override_reason": "Sam has worked Georgia before"},
+            json={**pick, "confirm": [OUTSIDE], "override_reason": "Sam has worked this product"},
         )
     )
     row = by_stage(placed)["search"]
     assert (row["assignee_id"], row["overridden"], row["override_reason"]) == (
         str(sam.account),
         [OUTSIDE],
-        "Sam has worked Georgia before",
+        "Sam has worked this product",
     )
     quin = desk.crew["quin"]
     hard = refused(
@@ -99,13 +102,15 @@ def test_a_lead_clears_exceptions_by_hand_by_assign_all_and_by_fixing_coverage(
     assert by_stage(done["order"])["typing"]["assignee_id"] == rest["picks"][0]["account_id"]
     assert ok(lead.get(EXCEPTIONS))["total"] == 0
 
-    fix_coverage_after_a_dry_run(desk, level["id"], york)
+    fix_coverage_after_a_dry_run(desk, level["id"], york, other)
 
 
-def fix_coverage_after_a_dry_run(desk: Desk, level: str, york: dict[str, Any]) -> None:
+def fix_coverage_after_a_dry_run(
+    desk: Desk, level: str, york: dict[str, Any], other: dict[str, str]
+) -> None:
     admin = desk.as_(desk.admin)
     lead = desk.as_(desk.lead)
-    later = add(admin, desk.ids, property_state="GA")
+    later = add(admin, other)
     assert [g["cause"] for g in ok(lead.get(EXCEPTIONS))["groups"]] == ["coverage"]
     sue = str(desk.crew["sue"].member)
     draft = {
@@ -123,7 +128,7 @@ def fix_coverage_after_a_dry_run(desk: Desk, level: str, york: dict[str, Any]) -
     assert fetch(admin, york)["stages"] == before
     assert all(e["outcome"] in {"replaced", "kept", "placed"} for e in effect["effects"])
     refused(lead.post("/api/assignment/levels/add", json={"name": "Lead level"}), *DENIED)
-    ok(admin.post(f"/api/assignment/levels/{level}/change", json={"states": ["NY", "GA"]}))
+    ok(admin.post(f"/api/assignment/levels/{level}/change", json={"all_products": True}))
     replaced = ok(desk.as_(desk.lead).post("/api/assignment/replace"))
     assert replaced["placed"] == 1
     assert by_stage(fetch(admin, later))["search"]["assignee_id"] is not None
