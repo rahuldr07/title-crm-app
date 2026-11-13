@@ -19,11 +19,124 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Initial JS is at 244.2 of 260 KB and CSS at 24.0 of 24 KB (23.97 KB; the budget rose from 22 KB for the
-  shared table); a new stylesheet rule must pay for itself by removing one.
+- Initial JS is at 245.8 of 260 KB and CSS at 24.0 of 40 KB (the owner lifted the CSS cap on 11 Nov).
 
 ## Recent work (local commits, not pushed)
 
+- 12 Nov: full audit (code review of the day's changes, backend performance on the dev database,
+  TanStack and render cost) and fixes, not committed. Full backend suite before the fixes: 6,416
+  passed, 1 failed (an expected-permissions list without the intake permissions, fixed).
+  Backend: an email nested too deep to parse is recorded as failed with its headers instead of
+  crashing the webhook (`parsing.parse`, `unreadable`); the first intake address is issued under
+  a per-company transaction lock (two first reads gave a 500); unbilled orders use `NOT EXISTS`
+  instead of `NOT IN`, which turns quadratic once invoice lines outgrow `work_mem`; migration
+  `0060` adds `ix_orders_open` and `ix_order_stages_finished_by` (a staff member's orders read
+  every stage in the company before). Web: the order Assignment tab locks without
+  `assign.manage`; intake Create needs `intake.manage`; intake reads drafts per status and the
+  server's waiting count (it stopped at the newest 200); order edits send the status and version
+  of one read; note and cost writes refresh only that order, order, assignment and intake writes
+  refresh the badges; report and security query keys carry the account and company;
+  `allOrders()` and `openExceptions()` are cached on their inputs, and the Orders page memoises
+  its rows and defers the search (first keystroke 305 → 198 ms, then about 60 ms, dev mode).
+  Found and left for the owner: every request opens three transactions (identify, resolve, work)
+  with a pre-ping each; the dashboard poll loads all-time billing every minute; order search is a
+  sequential scan (needs `pg_trgm`); about 53 GETs at an admin's sign-in, about 12 only one screen
+  needs; a failed group read never retries without a reload; `/products` is fetched twice.
+- 12 Nov: custom roles checked on the backend (`keystone-test`; test roles Billing clerk and
+  Role manager left there, held by Vikki Sankar and Gowthami K). Creating or changing a role
+  and changing someone's access all need a step-up confirmation and a reason; an unknown
+  permission or scope is a 422; a built-in role cannot be removed; nobody changes their own
+  roles; a holder of only `roles.manage` was refused every attempt to grant what they do not
+  hold (new role, admin template, copy of the owner role, widening a role, giving admin to
+  another). Faults found, not fixed: a role with `invoices.view` but no pricing cannot read
+  invoices (it gets less than defined); the web shows screens by eight old capabilities, so a
+  custom role's screens may not appear in the menu (Clients for the billing clerk); the role
+  editor with permissions is seed-only, so on the server a role's permissions cannot be set
+  from the screen.
+- 12 Nov: role access checked on the backend as admin, lead and staff of `keystone-test`
+  (88 read endpoints each; not committed). The server refused everything outside each role's
+  permissions (lead 38 refusals, staff 52) and staff got only their own orders, with no fee.
+  Two web faults fixed: `people` was derived from `company.view`, which every role holds, so
+  every server account was labelled Company admin and could open Company (now
+  `permissions.manage` or `people.manage`); Order intake showed the seed screen to a server
+  account without `intake.view` (now a refusal). Still open: export permissions and
+  `orders.override` are in the catalogue but no endpoint checks them; department scope is not
+  enforced (decision 61); a server staff account can open a colleague's `/staff/:id` page, which
+  shows seed data; the lead template has no `intake.view` though the nav shows Order intake.
+- 12 Nov: email intake, first cut, both sides (not committed). Backend: migration `0059`,
+  `modules/intake` (a forwarding address per company, receive and dedupe, stdlib MIME parsing,
+  rule-based extraction with the line each field was read from, drafts, create order through
+  `orders.create_order`, dismiss and reopen, attachment download), storage behind one interface
+  with a local-disk driver (`infrastructure/storage.py`), a signed generic webhook at
+  `/hooks/v1/inbound/generic`, permissions `intake.view` and `intake.manage` (73 in the
+  catalogue), `scripts/intake_send.py` to feed a `.eml` in development. Web: `domain/intake`,
+  `ServerIntake`, `DraftForm`; Order intake shows the server's drafts when the account holds
+  `intake.view`, and the seed screen otherwise. Tried on `keystone-test`: eight sample emails
+  became drafts, one was fixed (client and county), created as ORD-00019, one dismissed and
+  brought back. Left out: a provider's own webhook verifier (Resend), Gmail and Outlook
+  mailboxes, client confirmation mail, LLM extraction, a cloud storage driver, retention of
+  inbound mail. Seen while testing and not fixed: a page reload on an idle-locked server
+  session shows the seed shell ("Nothing is seeded") instead of the lock screen.
+- 12 Nov: backend assignment rebuilt to the simple rules (not committed). Migration `0058`
+  (applied to the local dev database): one department per person (422 `staff.one_department`,
+  unique on tenant and staff member; anyone in several keeps the earliest pipeline step), place
+  coverage and level states and counties removed, product list for Search only, rule kinds
+  `block` and `cover` only (prefer gone, which answers the prefer half of decision 7), rule
+  conditions stage, client and product, the reorder endpoint removed, contract regenerated.
+  Verified here: ruff, pyrefly, import contracts, 2,991 assignment, staff and golden tests;
+  the agent's full run without the contract fuzz was 6,257 passed before four small last edits.
+  Not run: the contract fuzz and oasdiff (it will flag the breaking change). The web's server
+  order tabs were then tried against it on a second seeded company (`keystone-test`, the seed
+  default password; the seed refuses to overwrite `keystone`): a note added and removed, a cost
+  added and removed, RTS given to a person, and Assign all with its preview on an order with
+  three stages free all worked, with no failed order or assignment request.
+- 12 Nov: order page on the server, first part (not committed). A server order's Notes, Costs and Assignment tabs now call the backend
+  (`ServerNotesTab`, `ServerCostsTab`, `ServerAssignmentTab`; `useOrderPage.ts`; assign-all and
+  its preview in `assignment.api.ts`; reassign sends `expected_assignee_id`). A Search details
+  card on the Details tab edits file number, address, parcel, effective date, buyers, sellers
+  and instructions through `/orders/{id}/change` (`ServerOrderEdit`), and a stage owner can be
+  taken off. All tried against the backend on `keystone-test`. Left: Documents (needs storage).
+- 12 Nov: full audit and the order of work to finish the product are in
+  `plans/product-completion.md`. The owner chose a forwarding address first for mail intake
+  (Gmail and Outlook after), storage behind one interface with the provider picked later, and
+  the plan's order. `scripts/pricing.mjs` follows the role editor page again and passes.
+- 12 Nov: assignment made simple, on the owner's word (not committed; seed engine only). One
+  department per person (`saveStaff()` refuses a second; Ashok S is Typing only). The only skill
+  limit is a product list for Search (the old levels, now Learner, Standard and All products):
+  no state or county limit, and Search QC is not limited. Custom rules are two kinds, "Only these
+  people" and "These people never take it", both applied, with a client condition in place of
+  state. The rule list is in the order the engine checks, with plain names, and can no longer be
+  reordered. `flows-orders.mjs` assigns Search by hand because a Fulton order is now placed.
+  Open: the backend engine still has place coverage and its own rule kinds, so the two differ
+  until it is changed; tab names (Live, Exceptions, Capacity, Levels) wait on the owner's yes to
+  Today, Unassigned, Workload, Search products; `docs/redesign/11-production-workflow.md` §1.4
+  describes the old rules. `npm run check:pricing` fails at its role step: the script still
+  expects the role dialog that the 11 Nov role editor replaced.
+- 11 Nov: order page readability (not committed). The header is now the number, stage and address
+  with the actions beside it; due (ET and IST), client, product, fee and time in stage sit as
+  labelled facts in one card with the progress track. The Details tab is three cards (Order,
+  Property and parties, Search findings) and stage checkpoints are a table (checkpoint, share,
+  budget, status; cards on phones). The history time column no longer collides with its rail, the
+  tab focus ring is no longer clipped, placeholders are all in the body font, and board columns
+  are 16rem wide so a card's due time fits one line. The owner lifted the CSS cap: `budget.mjs`
+  now allows 40 KB (CSS is at 24.0 KB).
+- 12 Nov: readability pass over Business, HRMS, Reference, Reports and Configure at 1440 and
+  390 px (not committed). Fixed: the Payslips tiles touched the search bar and the One person
+  table; the loan progress line and the staff workload label were sentences in the monospace
+  font (the label also wrapped). `npm run smoke` no longer reports a bounce to sign-in as
+  rendered: the check looked for a heading the sign-in page no longer has, and now reads the
+  URL. Smoke needs `SMOKE_DEMO=true` (as CI runs it) unless the API can sign the demo owner in.
+  Left alone: leave calendar chips cut long names at 1440 px (the day panel shows them in full).
+- 12 Nov: darker, heavier text (not committed). Light-mode ink is `#0b1524` (was `#142236`), the
+  weight steps are 500 / 600 / 650 for regular / medium / semibold (were 400 / 500 / 600) and
+  Tailwind's `font-normal`, `font-medium` and `font-semibold` follow them; thin `antialiased`
+  smoothing now applies in dark mode only. Table sub-lines and the due-status line ("6h overdue")
+  are 13 px (were 12); chips, zone tags and avatar initials stay 12 px. The Invoicing period
+  picker no longer collapses to an empty box on phones (`inBar` in `shared/ui/style.ts`).
+- 12 Nov: table headers (not committed). Every table header is a light blue band (13% of
+  `--primary` on the card colour) with semibold labels and a blue rule under it. In tables that
+  scroll inside their box (Orders) the band continues across the scrollbar gutter. On page-scrolling tables the stuck header sits 8 px below the top bar
+  with rounded top corners and a soft shadow instead of merging into the bar.
 - 11 Nov: UI audit across 46 screens at 1440 and 390 px. Fixed: petty cash, loans, clients, payslips
   and departments show cards on phones; a card's action drops below its facts when space is tight;
   the phone top bar hides the breadcrumb where the page has a back link, and names a new loan and a
