@@ -6,7 +6,6 @@ import { placementOf } from '@/domain/orders/orders'
 import { useSession } from '@/domain/auth/SessionProvider'
 import {
   insertAt,
-  moveRule,
   removeRule,
   saveRule,
   setEngine as setEngineIn,
@@ -22,7 +21,6 @@ interface RulesValue {
   toggle: (id: string) => string | null
   save: (draft: RuleDraft, id: string | null) => string | null
   remove: (id: string) => string | null
-  move: (id: string, by: -1 | 1) => string | null
   setEngine: <K extends keyof EngineConfig>(k: K, v: EngineConfig[K]) => string | null
   rerun: () => void
   dryRun: (draft?: RuleDraft) => { placed: number; unplaced: number }
@@ -43,7 +41,6 @@ export function RulesProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback((id: string) => toggleRule(me, id), [me])
   const save = useCallback((draft: RuleDraft, id: string | null) => saveRule(me, draft, id), [me])
   const remove = useCallback((id: string) => removeRule(me, id), [me])
-  const move = useCallback((id: string, by: -1 | 1) => moveRule(me, id, by), [me])
   const setEngine = useCallback(
     <K extends keyof EngineConfig>(k: K, v: EngineConfig[K]) => setEngineIn(me, k, v),
     [me],
@@ -80,12 +77,11 @@ export function RulesProvider({ children }: { children: ReactNode }) {
       toggle,
       save,
       remove,
-      move,
       setEngine,
       rerun,
       dryRun,
     }),
-    [rules, engine, runs, toggle, save, remove, move, setEngine, rerun, dryRun],
+    [rules, engine, runs, toggle, save, remove, setEngine, rerun, dryRun],
   )
 
   return <RulesContext value={value}>{children}</RulesContext>

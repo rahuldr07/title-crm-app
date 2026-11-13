@@ -1,7 +1,7 @@
 import { wallNow } from '@/shared/lib/clock'
 import { feeCell } from '@/domain/orders/orderFee'
-import { useStageName } from '@/domain/company/naming'
-import { useEffect, useState } from 'react'
+import { useNaming, useStageName } from '@/domain/company/naming'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { OrderPeek } from './OrderPeek'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
@@ -48,6 +48,7 @@ export default function Orders() {
   const roster = useStaff()
   const statuses = useStatuses()
   const stageName = useStageName()
+  const naming = useNaming()
   const st = (k: string) => statusName(k, statuses)
   const { me, can } = useSession()
   const { toast } = useUi()
@@ -92,10 +93,17 @@ export default function Orders() {
   const orders = useOrders()
   const book = useOrderBook()
   const mayCreate = can('all') && (!book.server || book.caps.create)
-  const scope = ordersFor(me, orders)
+  const scope = useMemo(() => ordersFor(me, orders), [me, orders])
+  const searchFor = useDeferredValue(query)
 
-  const filter: OrdersFilter = { stages, clients, products, dept, staff, due: dueDate, county, window: dueWindow, owner, pill, query }
-  const base = scope.filter((o) => facetOk(o, filter) && matchesQuery(o, query))
+  const filter: OrdersFilter = { stages, clients, products, dept, staff, due: dueDate, county, window: dueWindow, owner, pill, query: searchFor }
+  const filterKey = JSON.stringify({ ...filter, query: '' })
+  const base = useMemo(
+    () => scope.filter((o) => facetOk(o, filter) && matchesQuery(o, searchFor)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `filter` is rebuilt each render; `filterKey` is its value
+    [scope, filterKey, searchFor],
+  )
+  const keysOf = useMemo(() => new Map(base.map((o) => [o.id, pillKeys(o)])), [base])
   const counts = stageCounts(scope, (o) => facetOk(o, filter, 'stage') && viewOk(o, filter))
   const countOf = (skip: Skip, v: string) =>
     String(
@@ -105,12 +113,14 @@ export default function Orders() {
   const peeked = view.peek ? scope.find((o) => o.id === view.peek) : undefined
   const open = (id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } })
 
-  const rows: DataRow[] = byDue(base).map((o) => {
+  const peek = (id: string) => navigate({ to: '/orders', search: (prev: OrdersView) => ({ ...prev, peek: id }), replace: true })
+
+  const rows: DataRow[] = useMemo(() => byDue(base).map((o) => {
     const plan = o.srv ? null : orderPlan(o)
     const gaps = waitingOn(o).length
     return {
       id: o.id,
-      k: pillKeys(o),
+      k: keysOf.get(o.id) ?? pillKeys(o),
       onClick: () => open(o.id),
       label: `Open order ${o.id}`,
       search: searchText(o),
@@ -167,7 +177,7 @@ export default function Orders() {
         },
         {
           raw: (
-            <IconButton size="icon" label={`Quick look at order ${o.id}`} onClick={() => setView({ peek: o.id })}>
+            <IconButton size="icon" label={`Quick look at order ${o.id}`} onClick={() => peek(o.id)}>
               <Glyph>
                 <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
                 <circle cx="8" cy="8" r="2" />
@@ -177,7 +187,8 @@ export default function Orders() {
         },
       ],
     }
-  })
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `stageName`, `st`, `open` and `peek` are rebuilt each render from `naming`, `statuses` and `navigate`
+  }), [base, keysOf, roster, naming, statuses, navigate])
 
   const parts = [
     ...(stages.length ? [`in ${or(stages.map((c) => st(c)))}`] : []),
@@ -223,7 +234,7 @@ export default function Orders() {
     toast({ title: 'Orders exported', rec: out.name, text: `${out.rows.length - 1} rows.` })
   }
 
-  const pills = ORDER_PILLS.map(([key, label]) => ({ key, label, count: key === 'all' ? base.length : base.filter((o) => pillKeys(o).includes(key)).length, urgent: key === 'late' }))
+  const pills = ORDER_PILLS.map(([key, label]) => ({ key, label, count: key === 'all' ? base.length : base.filter((o) => keysOf.get(o.id)?.includes(key)).length, urgent: key === 'late' }))
   const boardPills = pills.filter((p) => ['open', 'late', 'soon', 'paused'].includes(p.key))
   const boardPill = boardPills.some((p) => p.key === pill) ? pill : DEFAULT_PILL
   const boardOrders = board ? byDue(base.filter((o) => pillKeys(o).includes(boardPill))) : []

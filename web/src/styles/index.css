@@ -10,6 +10,9 @@
 @custom-variant dark (&:where(body.dark, body.dark *));
 
 @theme inline {
+  --font-weight-normal: var(--weight-regular);
+  --font-weight-medium: var(--weight-medium);
+  --font-weight-semibold: var(--weight-semibold);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -294,7 +297,10 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
   line-height: var(--leading-normal);
+}
+body.dark {
   -webkit-font-smoothing: antialiased;
 }
 button {
@@ -780,10 +786,10 @@ body {
     --card: #fff;
     --popover: #fff;
     --muted: #fff;
-    --foreground: #142236;
-    --card-foreground: #142236;
-    --popover-foreground: #142236;
-    --muted-foreground: #142236;
+    --foreground: #0b1524;
+    --card-foreground: #0b1524;
+    --popover-foreground: #0b1524;
+    --muted-foreground: #0b1524;
     --border: #e0e6ef;
     --primary: #1f4e8c;
     --primary-hover: #1b4579;

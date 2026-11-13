@@ -226,8 +226,8 @@ the like appear as identifiers and props, not as classes). If one of those is
 ever wanted as a class, take it off that list. The preflight is not imported;
 the reset in `index.css` keeps the parts the app relies on (box sizing, margins,
 borders, headings, lists, replaced elements, form controls, `[hidden]`). The CSS
-budget in `scripts/budget.mjs` is 24 KB gzip (raised from 22 for the shared
-table); a new rule still pays for itself by removing one where it can.
+budget in `scripts/budget.mjs` is 40 KB gzip (the owner lifted it from 24 on
+11 Nov 2026 so readability work is not traded against size).
 
 A state class is `is-*` (`is-now`, `is-done`, `is-lit` for the focus flash,
 `is-entering` for the page's short fade on arrival, `is-flagged` for a table row on
@@ -369,7 +369,7 @@ read `clients.view`, `counties.manage` and the rest), and the screens' own needs
 | `qc` (QC ratings) | `quality.rate` or `quality.rate.own` |
 | `pricing` (Billing, Leads, Payroll, Payslips, Petty cash) | `pricing` itself, never derived |
 | `config` (Integrations, workflow editors) | `settings.workflow.manage` or `company.manage` |
-| `people` (Company, Hiring, Company log) | `permissions.manage` or `company.view` |
+| `people` (Company, Hiring, Company log) | `permissions.manage` or `people.manage` (never `company.view`, which every role holds) |
 | `export` | `company.manage` |
 
 The role chip is Company admin with `people`, Lead with `all`, otherwise Staff. `/auth/me` also carries `grants` (each new permission with its scope, own, department or company, derived on the server from the old keys) for the role model of `plans/rbac.md`; nothing reads it yet. The permission registry, `src/domain/auth/registry.ts`, is generated from the contract's `x-catalogue` (`GET /api/permissions/catalogue`) by `npm run registry` and carries the `AUTO-GENERATED` header; `tests/repo/registry.test.ts` fails when it is stale and on a `.includes('…')` server key in `src/`, or a key in `serverCaps.ts` or `capWords.ts`, that is neither a catalogue permission nor an old key the catalogue maps. The company switcher lists

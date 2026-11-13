@@ -20,6 +20,9 @@ import { fmtDT } from '@/shared/lib/format'
 import { Zone } from '@/shared/ui/Zone'
 import type { MailItem } from '@/data/types'
 import { Inline } from '@/shared/ui/Layout'
+import { useIntakeCaps } from '@/domain/intake/useIntakeServer'
+import { ServerIntake } from './ServerIntake'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
 
 const mailboxAddress = (tenantName: string) =>
   `orders@${tenantName.toLowerCase().replace(/[^a-z]/g, '')}.titlecrm.com`
@@ -171,9 +174,10 @@ function Intake() {
 }
 
 export default function IntakeRoute() {
+  const onServer = useIntakeCaps().view
   return (
     <RequireCap cap="all">
-      <Intake />
+      <ServerScreen title="Order intake" needs={['intake.view']} connected={onServer} server={<ServerIntake />} seed={<Intake />} />
     </RequireCap>
   )
 }

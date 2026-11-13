@@ -631,7 +631,7 @@ export interface Site {
 export interface RuleCondition {
   stage?: string
   product?: string
-  state?: string
+  client?: string
 }
 
 export interface Rule {

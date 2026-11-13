@@ -168,7 +168,7 @@ function LoanDetail() {
             <Card padded className="min-[1081px]:col-span-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <b className="text-base">{progress.pct}% repaid</b>
-                <span className="font-mono tabular-nums text-13">
+                <span className="tabular-nums text-sm">
                   {inr(loan.paid)} of {inr(loan.amt)} · {inr(progress.left)} left
                   {progress.instalments ? ` · ${progress.instalments} instalment${progress.instalments === 1 ? '' : 's'} to go` : ''}
                 </span>

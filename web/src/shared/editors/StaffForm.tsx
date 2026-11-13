@@ -1,7 +1,6 @@
 import { useStageName } from '@/domain/company/naming'
 import { usePayCfg } from '@/domain/company/company'
 import { useController, useWatch } from 'react-hook-form'
-import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
@@ -93,7 +92,7 @@ export function StaffForm({
       emg: { n: emgN, rel: emgRel, mob: emgMob },
       ctc: ctc ? Number(ctc) : undefined,
       bank: bankFor(name, acct, ifsc, rec?.bank),
-      conflict: v.dep.includes('Typing') && v.dep.includes('Typing QC'),
+      conflict: false,
     }
     const saved = save ? save(next) : saveStaff(me, next, id)
     if (saved.id === null) return alert.fail(saved.refused)
@@ -146,7 +145,7 @@ export function StaffForm({
       </Fields>
 
       <div className="mt-4.5">
-        <Label>Departments</Label>
+        <Label>Department</Label>
       </div>
       <List>
         {STAGES.map((x) => (
@@ -157,7 +156,7 @@ export function StaffForm({
                 <Checkbox
                   field
                   checked={dep.value.includes(x)}
-                  onChange={(e) => dep.onChange(e.target.checked ? [...dep.value, x] : dep.value.filter((y) => y !== x))}
+                  onChange={(e) => dep.onChange(e.target.checked ? [x] : [])}
                 />
               </Field>
             }
@@ -165,17 +164,7 @@ export function StaffForm({
         ))}
       </List>
 
-      <Banner
-        tone="info"
-       
-        title={<span className="text-13">Pairing a stage with its own QC is allowed</span>}
-        margin="16px 0 0"
-      >
-        <span className="text-13">
-          Someone in both Typing and {stageName('Typing QC')} will simply be filtered out of QC on any order they
-          typed.
-        </span>
-      </Banner>
+      <Note top={12}>One department per person. To move someone, tick their new department.</Note>
 
       <div className="mt-4.5">
         <Label>Contact</Label>

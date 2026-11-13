@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Controls'
@@ -16,8 +17,9 @@ export function SecurityLog({ onError }: { onError: (error: unknown) => void }) 
   const [who, setWho] = useState('')
   const [pages, setPages] = useState<(Cursor | undefined)[]>([undefined])
   const at = pages[pages.length - 1]
+  const { account } = useSession()
   const log = useQuery({
-    queryKey: ['auth', 'log', kind, at?.before_id ?? 'first'],
+    queryKey: ['auth', 'log', account?.account_id, account?.tenant_id, kind, at?.before_id ?? 'first'],
     queryFn: () => fetchSecurityLog(kind ? { kind } : {}, at).catch((error: unknown) => {
       onError(error)
       throw error

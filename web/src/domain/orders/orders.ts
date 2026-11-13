@@ -1,7 +1,8 @@
 import { ORDERS } from '@/data/production'
 import { SEED_DOCS, type OrderDoc } from '@/data/documents'
 import { countyName } from '@/domain/counties/counties'
-import { priceFor } from '@/domain/clients/clientPrices'
+import { currentPrices, priceFor } from '@/domain/clients/clientPrices'
+import { companyStore } from '@/domain/company/companyStore'
 import { DOC_REQ, arrivalHours, curIdx, slaHours } from '@/domain/assignment/sla'
 import { isOpen } from './orderState'
 import { arrivalById, board, previewAssign, type Exception, type RunResult } from '@/domain/assignment/engine'
@@ -179,9 +180,20 @@ const SEEDED = new Set(ORDERS.map((o) => o.id))
 
 export const cameThroughIntake = (o: Pick<Order, 'id'>): boolean => !SEEDED.has(o.id)
 
+const sameInputs = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((x, i) => x === b[i])
+
+let ordersMemo: { inputs: unknown[]; orders: EditedOrder[] } | null = null
+
 export function allOrders(): EditedOrder[] {
   const held = currentOrderBook()
-  if (held.server) return (held.orders ?? []).map((o) => orderAsEdited(o))
+  const inputs = held.server ? [held] : [held, created.get(), store.get(), board(), companyStore.get(), currentPrices()]
+  if (ordersMemo && sameInputs(ordersMemo.inputs, inputs)) return ordersMemo.orders
+  const orders = held.server ? (held.orders ?? []).map((o) => orderAsEdited(o)) : seedOrders()
+  ordersMemo = { inputs, orders }
+  return orders
+}
+
+function seedOrders(): EditedOrder[] {
   const seeded = new Set(ORDERS.map((o) => o.id))
   const run = board()
     .run.orders.filter((a) => !seeded.has(a.id))
@@ -207,9 +219,20 @@ const stillOpen = (e: Exception): boolean => !assigneeOn(e.o.id, e.stage)
 export const waitingOn = (o: EditedOrder): string[] =>
   isOpen(o) && !o.srv ? [...(o.stt === 'docreq' ? [DOC_REQ] : []), ...ASSIGN_STAGES.slice(Math.max(0, curIdx(o)))].filter((s) => !o.a[s]) : []
 
+let exceptionsMemo: { inputs: unknown[]; exc: Exception[] } | null = null
+
 export function openExceptions(): Exception[] {
+  const orders = allOrders()
+  const inputs = [orders, intakeHeld.get(), board()]
+  if (exceptionsMemo && sameInputs(exceptionsMemo.inputs, inputs)) return exceptionsMemo.exc
+  const exc = exceptionsFrom(orders)
+  exceptionsMemo = { inputs, exc }
+  return exc
+}
+
+function exceptionsFrom(orders: readonly EditedOrder[]): Exception[] {
   const known = new Map([...intakeHeld.get(), ...board().run.exc].map((e) => [`${e.o.id} ${e.stage}`, e]))
-  return allOrders().flatMap((o) =>
+  return orders.flatMap((o) =>
     waitingOn(o).map((stage): Exception => {
       const a = asArrival(o)
       return known.get(`${o.id} ${stage}`) ?? { o: a, stage, dk: a.dk, today: a.today, why: 'unplaced', t: 'Nobody has been given this stage yet.', trace: [] }

@@ -1,11 +1,11 @@
 import { useStageName } from '@/domain/company/naming'
 import { Banner } from '@/shared/ui/Banner'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardHead, Label } from '@/shared/ui/Card'
+import { DataTable } from '@/shared/ui/DataTable'
 import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { LinkButton } from '@/shared/ui/Button'
-import { List, ListItem } from '@/shared/ui/List'
 import type { Go } from '@/shared/hooks/useGo'
 import { useBook, useProducts } from '@/domain/clients/clientBook'
 import type { EditedOrder, OrderEdits, OrderParties } from '@/domain/orders/orders'
@@ -15,8 +15,6 @@ import { fmtDT, isDate, parseUsDate, TZ, usDate } from '@/shared/lib/format'
 import { isStatus } from './orderDetail'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { Note } from '@/shared/ui/Layout'
-import { Zone } from '@/shared/ui/Zone'
-import { cx } from '@/shared/ui/style'
 
 const STAGE_STATE = { unplaced: 'Unplaced', assigned: 'Assigned', in_progress: 'In progress', finished: 'Done' } as const
 
@@ -96,24 +94,61 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
               </ReadOnly>
             </Field>
           ) : null}
-          {srv ? (
-            <>
-              <Field label="Borrower" as="text"><ReadOnly>{absent}</ReadOnly></Field>
-              <Field label="Effective date" as="text"><ReadOnly>{absent}</ReadOnly></Field>
-              <Field label="Prior effective date" as="text"><ReadOnly>{absent}</ReadOnly></Field>
-              <Field label="Parcel ID" as="text"><ReadOnly>{absent}</ReadOnly></Field>
-            </>
-          ) : (
-            <>
-          <Field label="Borrower">
-              <Input
-                field
-                placeholder="Not captured yet"
-                value={parties.borrower}
-                disabled={!!locks.header}
-                onChange={(e) => field('bw', e.target.value)}
-              />
+          <Field label="Received" as="text">
+            <ReadOnly>
+              <span className="font-mono tabular-nums">
+                {fmtDT(o.recv)} {TZ}
+              </span>
+            </ReadOnly>
+          </Field>
+          <Field label="SLA applied" as="text">
+            <ReadOnly>
+              {srv
+                ? `${srv.promiseHours}h promise${srv.tier === 'standard' ? '' : `, ${srv.tier} turnaround ${srv.turnaroundHours}h`}`
+                : `${sla.cl} × ${sla.pr} — ${sla.h}h`}
+            </ReadOnly>
+          </Field>
+        </Fields>
+      </Card>
+
+      <Card padded top={16}>
+        <Label>Property and parties</Label>
+        {srv ? (
+          <Fields>
+            <Field label="Property address" wide as="text"><ReadOnly>{parties.address}</ReadOnly></Field>
+            <Field label="Borrower" as="text"><ReadOnly>{absent}</ReadOnly></Field>
+            <Field label="Parcel ID" as="text"><ReadOnly>{absent}</ReadOnly></Field>
+          </Fields>
+        ) : (
+          <Fields>
+            <Field label="Property address" wide>
+              <Input field id="o-ad" value={parties.address} disabled={!!locks.header} onChange={(e) => field('ad', e.target.value)} />
             </Field>
+            <Field label="Borrower">
+              <Input field placeholder="Not captured yet" value={parties.borrower} disabled={!!locks.header} onChange={(e) => field('bw', e.target.value)} />
+            </Field>
+            <Field label="Parcel ID">
+              <Input field mono placeholder="Not captured yet" value={parties.parcel} disabled={!!locks.findings} onChange={(e) => field('pi', e.target.value)} />
+            </Field>
+            {pricing ? (
+              <Field label="Loan amount">
+                <Input field mono placeholder="Not captured yet" value={parties.loanAmount} disabled={!!locks.header} onChange={(e) => field('la', e.target.value)} />
+              </Field>
+            ) : null}
+          </Fields>
+        )}
+      </Card>
+
+      <Card padded top={16}>
+        <Label>Search findings</Label>
+        {srv ? (
+          <Fields>
+            <Field label="Effective date" as="text"><ReadOnly>{absent}</ReadOnly></Field>
+            <Field label="Prior effective date" as="text"><ReadOnly>{absent}</ReadOnly></Field>
+            <Field label="Names run" as="text"><ReadOnly>{absent}</ReadOnly></Field>
+          </Fields>
+        ) : (
+          <Fields>
             <Field label="Effective date">
               <DatePicker
                 field
@@ -138,68 +173,11 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
                 }}
               />
             </Field>
-            <Field label="Parcel ID">
-              <Input
-                field
-                mono
-                placeholder="Not captured yet"
-                value={parties.parcel}
-                disabled={!!locks.findings}
-                onChange={(e) => field('pi', e.target.value)}
-              />
-            </Field>
-            </>
-          )}
-          {pricing && !srv ? (
-            <Field label="Loan amount">
-              <Input
-                field
-                mono
-                placeholder="Not captured yet"
-                value={parties.loanAmount}
-                disabled={!!locks.header}
-              onChange={(e) => field('la', e.target.value)}
-              />
-            </Field>
-          ) : null}
-          {srv ? (
-            <>
-              <Field label="Property address" wide as="text"><ReadOnly>{parties.address}</ReadOnly></Field>
-              <Field label="Names run" as="text"><ReadOnly>{absent}</ReadOnly></Field>
-            </>
-          ) : (
-            <>
-          <Field label="Property address" wide>
-              <Input field id="o-ad" value={parties.address} disabled={!!locks.header}
-                onChange={(e) => field('ad', e.target.value)} />
-            </Field>
             <Field label="Names run">
-              <Input
-                field
-                id="o-nr"
-                placeholder="Not captured yet"
-                value={parties.namesRun}
-                disabled={!!locks.findings}
-                onChange={(e) => field('nr', e.target.value)}
-              />
+              <Input field id="o-nr" placeholder="Not captured yet" value={parties.namesRun} disabled={!!locks.findings} onChange={(e) => field('nr', e.target.value)} />
             </Field>
-            </>
-          )}
-          <Field label="Received" as="text">
-            <ReadOnly>
-              <span className="font-mono tabular-nums">
-                {fmtDT(o.recv)} {TZ}
-              </span>
-            </ReadOnly>
-          </Field>
-          <Field label="SLA applied" as="text">
-            <ReadOnly>
-              {srv
-                ? `${srv.promiseHours}h promise${srv.tier === 'standard' ? '' : `, ${srv.tier} turnaround ${srv.turnaroundHours}h`}`
-                : `${sla.cl} × ${sla.pr} — ${sla.h}h`}
-            </ReadOnly>
-          </Field>
-        </Fields>
+          </Fields>
+        )}
       </Card>
 
       {o.flag ? (
@@ -208,89 +186,82 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
         </Banner>
       ) : null}
 
-      {srv ? (
-        <Card padded top={16}>
-          <Label>Stage checkpoints</Label>
-          <List>
-            {srv.stages.map((r) => (
-              <ListItem
-                key={r.stage}
-                wrap
-                icon={<span className={cx(r.status === 'finished' && 'text-success-strong', 'text-base')}>{r.status === 'finished' ? '✓' : '○'}</span>}
-                title={stageName(r.name)}
-                right={
-                  <span className="font-mono tabular-nums text-13">
-                    {r.status === 'finished' ? null : r.checkpoint ? <>by {fmtDT(r.checkpoint)} <Zone z="ET" /> · </> : 'no checkpoint · '}
-                    {STAGE_STATE[r.status]}
-                  </span>
-                }
-              />
-            ))}
-          </List>
-        </Card>
-      ) : (
-      <Card padded top={16}>
-        <Label>{`Stage checkpoints · ${plan.slaH}h promise`}</Label>
-
-        {o.done ? null : plan.doomed ? (
-          <Banner
-            tone="warning"
-           
-            title="Cannot be delivered on time"
-            margin="0 0 14px"
-          >
+      <Card top={16}>
+        <CardHead title={srv ? 'Stage checkpoints' : `Stage checkpoints · ${plan.slaH}h promise`} />
+        {srv || o.done ? null : plan.doomed ? (
+          <Banner tone="warning" title="Cannot be delivered on time" margin="14px">
             Needs <b>{hh(plan.needs)}</b>, {plan.remaining > 0 ? <><b>{hh(plan.remaining)}</b> left</> : 'deadline passed'}, short by <b>{hh(plan.short)}</b>. Tell the client, or move it to someone faster.
           </Banner>
         ) : plan.behind ? (
-          <Banner
-            tone="warning"
-           
-            title="Behind its checkpoint"
-            margin="0 0 14px"
-          >
+          <Banner tone="warning" title="Behind its checkpoint" margin="14px">
             Still deliverable: {hh(plan.remaining)} left for {hh(plan.needs)} of work.
           </Banner>
         ) : null}
-
-        <List>
-          {plan.rows.map((r) => (
-            <ListItem
-              key={r.stage}
-              wrap
-              icon={
-                <span role="img" aria-label={r.done ? 'Done' : r.behind ? 'Overdue' : r.current ? 'In progress' : 'To come'} className={cx(r.done ? 'text-success-strong' : r.behind ? 'text-destructive-strong' : r.current ? 'text-warning-strong' : '', 'text-base')}>
-                  {r.done ? '✓' : r.behind ? '⚑' : r.current ? '◷' : '○'}
-                </span>
-              }
-              title={stageName(r.stage)}
-              right={
-                <span className={cx('font-mono tabular-nums text-13', r.behind && 'text-destructive-strong')}>
-                  {r.done ? 'done' : <>by {fmtDT(r.at)} <Zone z="ET" /></>} · {r.pct}% · {hh(r.hours)}
-                </span>
-              }
-            />
-          ))}
-          {o.done ? null : <ListItem
-            wrap
-            icon={<span className="text-base">◔</span>}
-            title="Buffer"
-            right={
-              plan.doomed || plan.remaining <= 0 ? (
-                <span className="font-mono text-13 text-destructive-strong">used up · {plan.buffer}%</span>
-              ) : (
-                <span className="font-mono tabular-nums text-13">{hh((plan.slaH * plan.buffer) / 100)} slack · {plan.buffer}%</span>
-              )
-            }
-          />}
-        </List>
-
-        {mayOpenCompany ? (
-          <Note top={12}>
+        {srv ? (
+          <DataTable
+            frame={false}
+            noun="stage checkpoints"
+            mobile="cards"
+            emptyText="No stage checkpoints."
+            min={420}
+            cols={[{ l: 'Stage', f: 1, sort: false, card: 'primary' }, { l: `Checkpoint (${TZ})`, w: 200, sort: false, card: 'secondary' }, { l: 'Status', w: 130, sort: false, card: 'secondary' }]}
+            rows={srv.stages.map((r) => ({
+              id: r.stage,
+              c: [
+                { v: stageName(r.name) },
+                { v: r.checkpoint ? fmtDT(r.checkpoint) : '—', mono: true },
+                { v: STAGE_STATE[r.status], chip: r.status === 'finished' ? 'v' : r.status === 'in_progress' ? 'b' : 'n' },
+              ],
+            }))}
+          />
+        ) : (
+          <DataTable
+            frame={false}
+            noun="stage checkpoints"
+            mobile="cards"
+            emptyText="No stage checkpoints."
+            min={520}
+            cols={[
+              { l: 'Stage', f: 1, sort: false, card: 'primary' },
+              { l: `Checkpoint (${TZ})`, w: 200, sort: false, card: 'secondary' },
+              { l: 'Share', w: 80, num: true, sort: false },
+              { l: 'Budget', w: 110, num: true, sort: false },
+              { l: 'Status', w: 130, sort: false, card: 'secondary' },
+            ]}
+            rows={[
+              ...plan.rows.map((r) => ({
+                id: r.stage,
+                c: [
+                  { v: stageName(r.stage) },
+                  { v: fmtDT(r.at), mono: true },
+                  { v: `${r.pct}%`, mono: true },
+                  { v: hh(r.hours), mono: true },
+                  { v: r.done ? 'Done' : r.behind ? 'Overdue' : r.current ? 'In progress' : 'To come', chip: r.done ? 'v' : r.behind ? 'd' : r.current ? 'b' : 'n' } as const,
+                ],
+              })),
+              ...(o.done
+                ? []
+                : [
+                    {
+                      id: 'buffer',
+                      c: [
+                        { v: 'Buffer', s: 'Slack kept back for the unexpected' },
+                        { v: '—' },
+                        { v: `${plan.buffer}%`, mono: true },
+                        { v: hh((plan.slaH * plan.buffer) / 100), mono: true },
+                        plan.doomed || plan.remaining <= 0 ? ({ v: 'Used up', chip: 'd' } as const) : ({ v: 'Available', chip: 'n' } as const),
+                      ],
+                    },
+                  ]),
+            ]}
+          />
+        )}
+        {mayOpenCompany && !srv ? (
+          <Note margin="12px 16px">
             <LinkButton onClick={() => navigate({ to: '/company', search: { tab: 'Turnaround & SLA', sub: 'Stage budgets' } })}>Stage budgets</LinkButton>
           </Note>
         ) : null}
       </Card>
-      )}
     </>
   )
 }

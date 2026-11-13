@@ -103,7 +103,7 @@ export function ThisMonthTab({
         </Card>
       ) : (
         <>
-          <Kpis>
+          <Kpis style={{ marginBottom: 16 }}>
             <Kpi
               title="Payslips out"
               value={totals.list.length}

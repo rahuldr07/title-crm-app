@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
-import { assignStage, fetchCapacity, fetchExceptions, reassignStage, replaceNow, unassignStage, type PlaceBody, type WireStageCode } from './assignment.api'
+import { assignAll, assignStage, fetchCapacity, fetchExceptions, previewAssignAll, reassignStage, replaceNow, unassignStage, type PlaceBody, type WireStageCode } from './assignment.api'
 
 const KEY = ['assignment']
 
@@ -53,6 +53,8 @@ export function useAssignmentWrites() {
       } finally {
         await queryClient.invalidateQueries({ queryKey: KEY })
         await queryClient.invalidateQueries({ queryKey: ['orders'] })
+        await queryClient.invalidateQueries({ queryKey: ['order'] })
+        void queryClient.invalidateQueries({ queryKey: ['reports'] })
       }
     })
   return {
@@ -60,5 +62,7 @@ export function useAssignmentWrites() {
     reassign: (orderId: string, stage: WireStageCode, body: PlaceBody) => attempt(() => reassignStage(orderId, stage, body)),
     unassign: (orderId: string, stage: WireStageCode) => attempt(() => unassignStage(orderId, stage)),
     replace: () => attempt(() => replaceNow()),
+    previewAll: (orderId: string) => attempt(() => previewAssignAll(orderId)),
+    assignAll: (orderId: string, body: { confirm?: string[]; override_reason?: string }) => attempt(() => assignAll(orderId, body)),
   }
 }

@@ -8,12 +8,14 @@ import { fetchReport, type ReportKind, type ReportWindow } from '@/domain/report
 import { fmtDate, parseIso } from '@/shared/lib/format'
 import { serverColumns } from '@/features/insight/reports/reportSeries'
 import { useStageName } from '@/domain/company/naming'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { cellText, groupText, windowed } from './reportTabs'
 
 export function ServerReport({ kind, title, window }: { kind: ReportKind; title: string; window: ReportWindow }) {
   const stageName = useStageName()
+  const { account } = useSession()
   const q = useQuery({
-    queryKey: ['reports', 'run', kind, window.since ?? '', window.until ?? ''],
+    queryKey: ['reports', 'run', account?.account_id, account?.tenant_id, kind, window.since ?? '', window.until ?? ''],
     queryFn: () => fetchReport(kind, window),
     retry: false,
     staleTime: 30_000,

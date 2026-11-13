@@ -44,7 +44,9 @@ export async function waitForOrder(number: string): Promise<boolean> {
   return whenOrderHeld(number, 4000)
 }
 
-const queue = createWriteQueue()
+export const orderQueue = createWriteQueue()
+
+const queue = orderQueue
 
 export const useOrderWritesPending = queue.usePending
 
@@ -169,6 +171,7 @@ export function useOrderWrites() {
     await queryClient.invalidateQueries({ queryKey: KEY })
     await queryClient.invalidateQueries({ queryKey: ['order'] })
     await queryClient.invalidateQueries({ queryKey: ['order-by-number'] })
+    void queryClient.invalidateQueries({ queryKey: ['reports'] })
   }
 
   const attempt = (order: string, work: () => Promise<Partial<Outcome>>): Promise<Outcome> =>

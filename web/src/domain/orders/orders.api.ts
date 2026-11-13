@@ -57,7 +57,36 @@ const Order = z.object({
   stages: z.array(Stage),
 })
 
-const OrderDetail = z.extend(Order, { events: z.array(Event) })
+const Note = z.object({
+  id: z.string(),
+  body: z.string(),
+  visibility: z.optional(z.enum(['internal', 'client_visible'])),
+  author_id: z.string(),
+  created_at: z.string(),
+})
+
+const Cost = z.object({
+  id: z.string(),
+  description: z.string(),
+  amount: z.string(),
+  billable: z.optional(z.boolean()),
+  created_at: z.string(),
+})
+
+const OrderDetail = z.extend(Order, {
+  events: z.array(Event),
+  notes: z.array(Note),
+  costs: z.nullable(z.array(Cost)),
+  parcel_number: z.nullable(z.string()),
+  effective_on: z.nullable(z.string()),
+  instructions: z.nullable(z.string()),
+  buyers: z.array(z.string()),
+  sellers: z.array(z.string()),
+})
+
+export type WireNote = z.infer<typeof Note>
+export type WireCost = z.infer<typeof Cost>
+export type WireOrderDetail = z.infer<typeof OrderDetail>
 
 export type WireStage = z.infer<typeof Stage>
 export type WireEvent = z.infer<typeof Event>
@@ -114,3 +143,27 @@ export const cancelOrder = (id: string, body: Seen & { reason: string; note?: st
 
 export const reopenOrder = (id: string, body: Seen & { reason: string; to?: string; note?: string }) =>
   http.post(`/orders/${id}/reopen`, body, { schema: Order })
+
+export const addNote = (id: string, body: string) => http.post(`/orders/${id}/notes/add`, { body }, { schema: Note })
+
+export const removeNote = (id: string, noteId: string) => http.post(`/orders/${id}/notes/${noteId}/remove`)
+
+export const addCost = (id: string, body: { description: string; amount: string; billable: boolean }) =>
+  http.post(`/orders/${id}/costs/add`, body, { schema: Cost })
+
+export const removeCost = (id: string, costId: string) => http.post(`/orders/${id}/costs/${costId}/remove`)
+
+export interface OrderEdit {
+  client_file_number?: string
+  property_street?: string
+  property_city?: string
+  property_state?: string
+  property_zip?: string
+  parcel_number?: string
+  effective_on?: string
+  instructions?: string
+  buyers?: string[]
+  sellers?: string[]
+}
+
+export const changeOrder = (id: string, body: Seen & OrderEdit) => http.post(`/orders/${id}/change`, body, { schema: OrderDetail })

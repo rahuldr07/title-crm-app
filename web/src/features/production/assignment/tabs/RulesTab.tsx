@@ -13,7 +13,6 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { placementOf } from '@/domain/orders/orders'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
-import { moveProblem } from '@/domain/assignment/rules'
 import { Switch } from '@/shared/ui/Controls'
 import { RULE_KIND, heldOnly, removeProblem, ruleEffectParts, ruleProblem, ruleThen, ruleWhen, toggleProblem, type RuleDraft } from '@/domain/assignment/ruleText'
 import type { Rule } from '@/data/types'
@@ -32,7 +31,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
   const { modal, openModal, closeModal, toast } = useUi()
   const [fault, refuse] = useRefusal()
   const ask = useConfirm()
-  const { rules, engine, setEngine, toggle, save, remove, move, dryRun } = useRules()
+  const { rules, engine, setEngine, toggle, save, remove, dryRun } = useRules()
   const { run } = board
 
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
@@ -140,7 +139,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
       <Fault text={fault} />
       <Banner
         tone="info"
-        title="Applied top to bottom, each narrowing what is left"
+        title="Checked top to bottom, in this order. Each one takes people off the list"
       >
         {Object.entries(RULE_KIND).map(([k, v], i) => (
           <span key={k}>
@@ -210,10 +209,8 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                     name={r.n}
                     actions={[
                       r.k === 'cover'
-                        ? { label: 'Edit levels', onSelect: () => onTab('Levels') }
+                        ? { label: 'Edit product lists', onSelect: () => onTab('Levels') }
                         : { label: 'Edit', onSelect: () => startEdit(r) },
-                      { label: 'Move up', refused: moveProblem(rules, r.id, -1), onSelect: () => refuse(move(r.id, -1)) },
-                      { label: 'Move down', refused: moveProblem(rules, r.id, 1), onSelect: () => refuse(move(r.id, 1)) },
                       {
                         label: 'Remove',
                         danger: true,
@@ -242,7 +239,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
         </List>
         <CardBody>
           <Note margin={0}>
-            Locked: <b>Department membership</b> and <b>self-review</b> guard against wrong work; <b>Fill the emptiest first</b> breaks ties.
+            Locked: the department and own-work rules guard against wrong work; <b>Most room goes first</b> picks between the people left.
           </Note>
         </CardBody>
       </Card>

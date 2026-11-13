@@ -10,7 +10,7 @@ export function CostForm({
   onSubmit,
 }: {
   onCancel: () => void
-  onSubmit: (what: string, amount: number) => string | null
+  onSubmit: (what: string, amount: number) => string | null | Promise<string | null>
 }) {
   const form = useZodForm(costSchema, { what: '', amount: '' })
   const alert = useFormAlert()
@@ -19,8 +19,7 @@ export function CostForm({
     <Form
       form={form}
       onSubmit={({ what, amount }) => {
-        const refused = onSubmit(what, amount)
-        if (refused) alert.fail(refused)
+        void Promise.resolve(onSubmit(what, amount)).then((refused) => refused && alert.fail(refused))
       }}
     >
       <FormAlert alert={alert} bottom={12} />

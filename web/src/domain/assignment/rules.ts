@@ -82,27 +82,3 @@ export function setEngine<K extends keyof EngineConfig>(actor: Actor, k: K, v: E
   store.update((s) => ({ ...s, engine: { ...s.engine, [k]: v } }))
   return null
 }
-
-export function moveProblem(rules: readonly Rule[], id: string, by: -1 | 1): string | null {
-  const i = rules.findIndex((x) => x.id === id)
-  const r = rules[i]
-  if (!r) return 'That rule is no longer in the list.'
-  if (r.lock) return `${r.n} is locked, so it keeps its place.`
-  const other = rules[i + by]
-  if (!other) return `${r.n} is already ${by < 0 ? 'first' : 'last'}.`
-  if (other.lock) return `${other.n} is locked, so ${r.n} cannot move past it.`
-  return null
-}
-
-export function moveRule(actor: Actor, id: string, by: -1 | 1): string | null {
-  const refused = refusedFor(actor) ?? moveProblem(currentRules(), id, by)
-  if (refused) return refused
-  store.update((s) => {
-    const rules = [...s.rules]
-    const i = rules.findIndex((x) => x.id === id)
-    const [r] = rules.splice(i, 1)
-    if (r) rules.splice(i + by, 0, r)
-    return { ...s, rules }
-  })
-  return null
-}

@@ -215,13 +215,8 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
                                 placeholder="Choose someone"
                                 onChange={(who) => assign(x, who)}
                                 onOverTarget={(p) => assign(x, p.id)}
-                                note={(p) => (outsideCoverage(x, p) ? 'Outside their coverage' : undefined)}
+                                note={(p) => (outsideCoverage(x, p) ? 'Product not on their list' : undefined)}
                               />
-                              {x.why === 'coverage' && x.near?.length ? (
-                                <div className="tf-muted col-start-2 text-13">
-                                  Closest: {x.near.slice(0, 2).map(whoName).join(', ')} — {x.o.st} but not {x.o.co}
-                                </div>
-                              ) : null}
                             </div>
                           ))}
                         </div>

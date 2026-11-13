@@ -98,7 +98,7 @@ export function OnePersonTab({
         </Card>
       ) : (
         <>
-          <Kpis>
+          <Kpis style={{ marginBottom: 16 }}>
             <Kpi
               title="Gross so far"
               value={inr(sum.gross)}

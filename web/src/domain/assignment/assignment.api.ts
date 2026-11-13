@@ -49,6 +49,7 @@ export type WireCapacity = z.infer<typeof Capacity>
 
 export interface PlaceBody {
   staff_member_id: string
+  expected_assignee_id?: string
   planned_on?: string
   confirm?: string[]
   override_reason?: string
@@ -64,6 +65,16 @@ const stagePath = (orderId: string, stage: WireStageCode, verb: 'assign' | 'reas
 export const assignStage = (orderId: string, stage: WireStageCode, body: PlaceBody) => http.post(stagePath(orderId, stage, 'assign'), body)
 export const reassignStage = (orderId: string, stage: WireStageCode, body: PlaceBody) => http.post(stagePath(orderId, stage, 'reassign'), body)
 export const unassignStage = (orderId: string, stage: WireStageCode) => http.post(stagePath(orderId, stage, 'unassign'))
+
+const AllPick = z.object({ stage: Stage, staff_member_id: z.string(), name: z.string(), load: z.number(), target: z.number(), over_target: z.boolean() })
+const AllLeft = z.object({ stage: Stage, cause: z.string(), detail: z.string() })
+const AllPreview = z.object({ day: z.string(), picks: z.array(AllPick), left: z.array(AllLeft), over_target: z.boolean() })
+
+export type WireAllPreview = z.infer<typeof AllPreview>
+
+export const previewAssignAll = (orderId: string) => http.post(`/orders/${orderId}/stages/assign-all/preview`, undefined, { schema: AllPreview })
+export const assignAll = (orderId: string, body: { confirm?: string[]; override_reason?: string }) =>
+  http.post(`/orders/${orderId}/stages/assign-all`, body, { schema: AllPreview })
 
 export const STAGE_LABEL: Record<WireStageCode, string> = {
   search: 'Search',

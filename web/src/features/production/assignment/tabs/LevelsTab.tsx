@@ -6,11 +6,11 @@ import { Chip } from '@/shared/ui/Chip'
 import { List, ListItem } from '@/shared/ui/List'
 import { useLevels } from '@/domain/assignment/levels'
 import { useUi } from '@/shared/ui/UiProvider'
-import { EVERYSTATE, levelMoves, type Gap } from '@/domain/assignment/qualification'
+import { levelMoves } from '@/domain/assignment/qualification'
 import { COVSTAGES, PRIOR_COVERAGE } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
 import { openExceptions } from '@/domain/orders/orders'
-import { useStaff, findPerson } from '@/domain/people/roster'
+import { useStaff } from '@/domain/people/roster'
 import { LevelCoverage } from '@/features/production/assignment/LevelCoverage'
 import { LevelPeople } from '@/features/production/assignment/LevelPeople'
 import { gapWhere, gapsSentence, levelsNoticeTitle } from '@/features/production/assignment/levelsText'
@@ -25,7 +25,7 @@ export function LevelsTab() {
   const { me } = useSession()
   const lv = useLevels(me)
   const { openModal, closeModal, toast } = useUi()
-  const { levels, selected, select, onLevel, allStates, coverageGaps, personLevel } = lv
+  const { levels, selected, select, onLevel, coverageGaps, personLevel } = lv
 
   const level = levels.find((l) => l.id === selected) ?? levels[0]
   const gaps = coverageGaps()
@@ -41,7 +41,7 @@ export function LevelsTab() {
 
   const newLevel = () =>
     openModal({
-      title: 'New level',
+      title: 'New product list',
       body: (
         <NewLevelForm
           onCancel={closeModal}
@@ -73,7 +73,7 @@ export function LevelsTab() {
             ))}
           </List>
           <Note top={14}>
-            Each person was put on the level nearest their old coverage, which is rarely an exact fit.
+            Each person was put on the list nearest what they did before, which is rarely an exact fit.
             Anyone who now covers <b>less</b> than they did may start seeing work hold as an exception;
             anyone who covers <b>more</b> may be given something they have not done before. Both are
             worth a minute.
@@ -83,69 +83,30 @@ export function LevelsTab() {
       footer: <Btn onClick={closeModal}>Close</Btn>,
     })
 
-  const showGaps = (kind: Gap['kind']) => {
-    const list = gaps.filter((g) => g.kind === kind)
-    const noun = kind === 'place' ? 'county' : 'product'
-    if (!list.length)
-      return openModal({
-        title: `Every ${noun} is covered`,
-        body: (
-          <>
-            <List>
-              {COVSTAGES.map((s) => (
-                <ListItem
-                  key={s}
-                  icon={<span className="text-success-strong">✓</span>}
-                  title={stageName(s)}
-                  detail={
-                    kind === 'place'
-                      ? `all ${lv.counties.length} counties have somebody`
-                      : `all ${PRODUCTS.length} products have somebody`
-                  }
-                />
-              ))}
-            </List>
-            <Note top={14}>
-              Nothing will hold for want of somebody qualified. This is the number to watch when you narrow
-              someone — it is the first thing that moves.
-            </Note>
-          </>
-        ),
-      })
-
+  const showGaps = () =>
     openModal({
-      title: `${list.length} ${kind === 'place' ? 'counties' : 'products'} nobody covers`,
+      title: `${gaps.length} ${gaps.length === 1 ? 'product' : 'products'} no searcher works`,
       body: (
         <>
           <List>
-            {list.map((g, i) => (
+            {gaps.map((g, i) => (
               <ListItem
                 key={i}
                 icon={<span className="text-destructive-strong">⚑</span>}
                 title={`${stageName(g.stage)} · ${gapWhere(g)}`}
-                detail={
-                  g.kind === 'place'
-                    ? g.near.length
-                      ? `${g.near.length} cover ${g.st} elsewhere — ${g.near
-                          .slice(0, 3)
-                          .map((id) => findPerson(staff, id)?.n)
-                          .join(', ')}`
-                      : `nobody covers ${g.st} at all`
-                    : 'nobody in this stage works it'
-                }
+                detail="nobody in this stage has it on their list"
                 right={<Chip kind="d">gap</Chip>}
               />
             ))}
           </List>
           <Note top={14}>
-            Each of these becomes an exception the moment an order arrives for it. Closing the gap is widening
-            somebody's coverage, or hiring for it.
+            An order for one of these stays unassigned the moment it arrives. Add the product to a list, or
+            move a searcher onto a list that has it.
           </Note>
         </>
       ),
       footer: <Btn onClick={closeModal}>Close</Btn>,
     })
-  }
 
   if (!levels.length || !level)
     return (
@@ -154,19 +115,16 @@ export function LevelsTab() {
           icon="◈"
           action={
             <Btn size="sm" onClick={newLevel}>
-              ＋ Create the first level
+              ＋ Create the first list
             </Btn>
           }
         >
-          No levels yet. A level is one coverage — the products, states and counties everyone on it can be given.
+          No product lists yet. A list names the products the searchers on it can be given.
         </Empty>
       </Card>
     )
 
   const prodsOn = level.products === 'all' ? PRODUCTS.length : level.products.length
-  const chosenStates = level.states === 'all' ? EVERYSTATE() : level.states
-  const rest = EVERYSTATE().filter((x) => !chosenStates.includes(x))
-  const shownStates = level.states === 'all' ? allStates() : level.states
   const held = onLevel(level.id)
 
   return (
@@ -179,7 +137,7 @@ export function LevelsTab() {
         ))}
         <>
           <Btn size="sm" onClick={newLevel}>
-            ＋ New level
+            ＋ New list
           </Btn>
         </>
       </>} />
@@ -190,14 +148,9 @@ export function LevelsTab() {
           title={levelsNoticeTitle(covExc.length, gaps.length, moves.length)}
           action={
             <>
-              {gaps.some((g) => g.kind === 'place') ? (
-                <Btn variant="outline" size="sm" onClick={() => showGaps('place')}>
-                  {gaps.some((g) => g.kind !== 'place') ? 'County gaps' : 'The gaps'}
-                </Btn>
-              ) : null}
-              {gaps.some((g) => g.kind !== 'place') ? (
-                <Btn variant="outline" size="sm" onClick={() => showGaps('product')}>
-                  {gaps.some((g) => g.kind === 'place') ? 'Product gaps' : 'The gaps'}
+              {gaps.length ? (
+                <Btn variant="outline" size="sm" onClick={showGaps}>
+                  The gaps
                 </Btn>
               ) : null}
               {moves.length ? (
@@ -209,7 +162,7 @@ export function LevelsTab() {
           }
         >
           {gapsSentence(gaps)}
-          {covExc.length ? ' Held work is on the Exceptions tab.' : ''}
+          {covExc.length ? ' The orders waiting are on the Unassigned tab.' : ''}
         </Banner>
       ) : null}
 
@@ -217,9 +170,6 @@ export function LevelsTab() {
         lv={lv}
         level={level}
         prodsOn={prodsOn}
-        chosenStates={chosenStates}
-        rest={rest}
-        shownStates={shownStates}
         held={held}
       />
 

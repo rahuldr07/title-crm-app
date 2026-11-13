@@ -27,6 +27,10 @@ import { statusChoices } from '@/domain/orders/statusMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
 import { useOrderByNumber, useOrderDetail, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
+import { ServerNotesTab } from './ServerNotesTab'
+import { ServerOrderEdit } from './ServerOrderEdit'
+import { ServerAssignmentTab } from './ServerAssignmentTab'
+import { ServerCostsTab } from './ServerCostsTab'
 import { countyName, useCoverage } from '@/domain/counties/counties'
 import { DOC_REQ, curStageOf, isHeld, orderPlan } from '@/domain/assignment/sla'
 import { statusName, useStatuses } from '@/domain/company/statuses'
@@ -34,7 +38,6 @@ import { useStageName } from '@/domain/company/naming'
 import { useStaff, whoName } from '@/domain/people/roster'
 import type { Order } from '@/data/types'
 import { lastOrdersView } from '@/features/production/orders/ordersView'
-import { OrderFacts } from './OrderAside'
 import { TabPicker } from './TabPicker'
 import { nobodyOn } from '@/features/production/orders/orderBoard'
 import { OrderAssignmentTab } from './OrderAssignmentTab'
@@ -45,7 +48,7 @@ import { OrderDocumentsTab } from './OrderDocumentsTab'
 import { OrderHistoryTab } from './OrderHistoryTab'
 import { OrderNotesTab } from './OrderNotesTab'
 import { OrderQualityTab } from './OrderQualityTab'
-import { OrderTrack, StepLine } from './OrderTrack'
+import { OrderSummary, StepLine } from './OrderTrack'
 import { NotYourOrder } from './OrderUnavailable'
 import { ServerQualityTab } from './ServerQualityTab'
 import { costTotalOf, historyRows, isStatus, withScore } from './orderDetail'
@@ -163,13 +166,10 @@ function OrderView({ base }: { base: Order }) {
       <PageHead
         title={o.id}
         sub={
-          <>
-            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Status code={o.stt} />
-              <OrderFacts o={o} pricing={can('pricing')} />
-            </span>
-            <span className="block">{`${o.prop ? `${o.prop} · ` : ''}${o.cl} · ${o.pr} · ${o.co ? `${countyName(o.co, o.st)}, ` : ''}${o.st}`}</span>
-          </>
+          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Status code={o.stt} />
+            {[o.prop, o.co ? `${countyName(o.co, o.st)}, ${o.st}` : o.st].filter(Boolean).join(' · ')}
+          </span>
         }
         actions={
           <>
@@ -203,14 +203,15 @@ function OrderView({ base }: { base: Order }) {
         }
       />
 
-      <OrderTrack o={o} statuses={statuses} />
       <StepLine o={o} statuses={statuses} />
+      <OrderSummary o={o} statuses={statuses} pricing={can('pricing')} />
 
         <div className="min-w-0">
           <TabPicker tabs={shownTabs} value={tab} onChange={setTab} />
           <div className="max-[639px]:[&>div>[role=tablist]]:hidden">
           <Tabs tabs={shownTabs.map((t): Tab | [Tab, number | null] => (t === 'Notes' && w.notes.length ? [t, w.notes.length] : t === 'Assignment' && gaps ? [t, gaps] : t))} value={tab} onChange={setTab}>
             {tab === 'Details' || tab === 'Assignment' ? <Fault text={fault} /> : null}
+            {tab === 'Details' && srv ? <ServerOrderEdit srv={srv} order={o.id} /> : null}
             {tab === 'Details' ? (
               <OrderDetailsTab
                 o={o}
@@ -227,7 +228,7 @@ function OrderView({ base }: { base: Order }) {
               />
             ) : null}
 
-            {tab === 'Assignment' && srv ? notOnServer('Stage assignments') : null}
+            {tab === 'Assignment' && srv ? <ServerAssignmentTab srv={srv} order={o.id} mayAssign={refusal(me, 'assign', 'Assigning work')} /> : null}
             {tab === 'Assignment' && !srv ? (
               <OrderAssignmentTab
                 assign={assign}
@@ -263,7 +264,7 @@ function OrderView({ base }: { base: Order }) {
             {tab === 'Documents' && srv ? notOnServer('Documents') : null}
             {tab === 'Documents' && !srv ? <OrderDocumentsTab orderId={o.id} docs={docsOf(o.id)} notBuilt={notBuilt} locked={stageWorkRefusal(me, o.id, DOC_WORK)} /> : null}
 
-            {tab === 'Costs' && srv ? notOnServer('Pass-through costs') : null}
+            {tab === 'Costs' && srv ? <ServerCostsTab uuid={srv.uuid} order={o.id} fee={srv.feeText} /> : null}
             {tab === 'Costs' && !srv ? <OrderCostsTab costs={w.costs} fee={o.fee} costTotal={costTotal} onAdd={flows.openCost} /> : null}
 
             {tab === 'History' ? (
@@ -274,7 +275,7 @@ function OrderView({ base }: { base: Order }) {
               />
             ) : null}
 
-            {tab === 'Notes' && srv ? notOnServer('Notes') : null}
+            {tab === 'Notes' && srv ? <ServerNotesTab uuid={srv.uuid} order={o.id} /> : null}
             {tab === 'Notes' && !srv ? (
               <>
                 <Fault text={noteFault} />

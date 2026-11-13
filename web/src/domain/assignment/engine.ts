@@ -24,7 +24,6 @@ export interface Exception {
   today: boolean
   why: ExclusionReason | 'unplaced'
   t: string
-  near?: string[]
   trace: TraceStep[]
 }
 
@@ -57,26 +56,14 @@ export interface RunResult {
 function refusal(
   o: Candidate,
   stage: string,
-  cx: RunContext,
   { why, rule }: NarrowStop,
   paired?: string,
-): { t: string; near?: string[] } {
-  const inDept = (covers: (id: string) => boolean) =>
-    cx.staff.filter((x) => x.dep.includes(stage) && x.active !== false && covers(x.id)).map((x) => x.id)
-
+): { t: string } {
   switch (why) {
     case 'no-dept':
-      return { t: rule === 'r1' ? `Nobody belongs to ${stageName(stage)}` : `A routing rule left nobody eligible` }
+      return { t: rule === 'r1' ? `Nobody belongs to ${stageName(stage)}` : `A custom rule left nobody eligible` }
     case 'coverage':
-      return rule === 'r6'
-        ? {
-            t: `Nobody in ${stageName(stage)} covers ${o.co ?? 'that county'}, ${o.st}`,
-            near: inDept((id) => cx.coversPlace(id, o.st, null)),
-          }
-        : {
-            t: `Nobody in ${stageName(stage)} who covers ${o.st} works ${o.pr}`,
-            near: inDept((id) => cx.coversPlace(id, o.st, o.co ?? null)),
-          }
+      return { t: `Nobody in ${stageName(stage)} works ${o.pr}` }
     case 'unavailable':
       return { t: `Everyone eligible for ${stageName(stage)} is on leave or off shift` }
     case 'capacity':
@@ -148,7 +135,7 @@ function runDay(days: DayBucket[], overrides: Partial<RunContext> = {}): RunResu
           const p = nar.pick ?? (o.today ? undefined : byHand(cx, stage, onOrder, load))
           if (!p) {
             if (nar.stop) {
-              const { t, near } = refusal(o, stage, cx, nar.stop, nar.paired)
+              const { t } = refusal(o, stage, nar.stop, nar.paired)
               exc.push({
                 o,
                 stage,
@@ -156,7 +143,6 @@ function runDay(days: DayBucket[], overrides: Partial<RunContext> = {}): RunResu
                 today: o.today,
                 why: nar.stop.why,
                 t,
-                ...(near ? { near } : {}),
                 trace: trace.slice(from),
               })
             }
@@ -221,7 +207,7 @@ export function previewAssign(
   for (const stage of cx.assignStages) {
     const nar = narrowPool(o, stage, { ctx: cx, load: at, taken: onOrder })
     if (nar.stop) {
-      out[stage] = { err: previewErr(o, nar.stop), why: nar.stop.why, t: refusal(o, stage, cx, nar.stop, nar.paired).t, trace: nar.trace }
+      out[stage] = { err: previewErr(o, nar.stop), why: nar.stop.why, t: refusal(o, stage, nar.stop, nar.paired).t, trace: nar.trace }
       continue
     }
     const p = nar.pick

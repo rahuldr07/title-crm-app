@@ -1,6 +1,6 @@
 import { ASSIGN_STAGES, COVSTAGES, PAIRS, STAGES } from '@/data/org'
 import { now } from '@/shared/lib/clock'
-import { coversPlace, coversProduct } from './levels'
+import { coversProduct } from './levels'
 import type { Person, Rule, RuleCondition } from '@/data/types'
 import { onLeaveOn } from '@/domain/leave/leave'
 import { currentRules } from './rules'
@@ -15,7 +15,6 @@ export interface RunContext {
   stages: string[]
   pairs: Record<string, string>
   covStages: string[]
-  coversPlace: (id: string, state: string, county: string | null) => boolean
   coversProduct: (id: string, product: string) => boolean
   onLeave: (id: string, d: Date) => boolean
 }
@@ -27,7 +26,6 @@ export const defaultContext = (): RunContext => ({
   stages: STAGES,
   pairs: PAIRS,
   covStages: COVSTAGES,
-  coversPlace,
   coversProduct,
   onLeave: onLeaveOn,
 })
@@ -44,7 +42,7 @@ export function ruleMatches(r: Rule, o: Candidate, stage: string): boolean {
   const c: RuleCondition = r.cond ?? {}
   if (c.stage && c.stage !== stage) return false
   if (c.product && c.product !== o.pr) return false
-  if (c.state && c.state !== o.st) return false
+  if (c.client && c.client !== o.cl) return false
   return true
 }
 
@@ -113,21 +111,14 @@ export function narrowPool(o: Candidate, stage: string, opts: NarrowOptions = {}
   if (!pool.length) return stop('no-dept', 'r1')
 
   let emptiedBy: string | undefined
-  for (const r of cx.rules.filter((x) => x.k === 'route' && x.on && x.cond)) {
+  for (const r of cx.rules.filter((x) => (x.k === 'route' || x.k === 'block') && x.on && x.cond)) {
     if (!ruleMatches(r, o, stage)) continue
     const before = pool.length
-    pool = pool.filter((s) => r.pool?.includes(s.id))
+    pool = pool.filter((s) => (r.pool?.includes(s.id) ?? false) === (r.k === 'route'))
     step(r.id, before, pool.length, `${r.n} — ${before} → ${pool.length}`, true)
     if (!pool.length && !emptiedBy) emptiedBy = r.id
   }
   if (!pool.length) return stop('no-dept', emptiedBy ?? 'r1')
-
-  if (ruleOn('r6', cx.rules) && cx.covStages.includes(stage)) {
-    const before = pool.length
-    pool = pool.filter((x) => cx.coversPlace(x.id, o.st, o.co ?? null))
-    step('r6', before, pool.length, `${stageName(stage)} — covers ${o.co}, ${o.st} — ${before} → ${pool.length}`)
-    if (!pool.length) return stop('coverage', 'r6')
-  }
 
   if (ruleOn('r7', cx.rules) && cx.covStages.includes(stage)) {
     const before = pool.length

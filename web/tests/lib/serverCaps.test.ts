@@ -76,4 +76,13 @@ describe('visitable', () => {
     expect(visitable(has, 'dash')).toBe(false)
     expect(visitable(has, 'orders')).toBe(true)
   })
+  it('does not make a company admin of someone who can only read the company', () => {
+    const staff = capabilitiesFor(['orders.view', 'orders.move.own', 'company.view', 'departments.view'])
+    expect(staff).not.toContain('people')
+    expect(roleLabelFor(staff)).toBe('Staff')
+    const lead = capabilitiesFor(['orders.view', 'orders.view.all', 'assign.view', 'company.view', 'people.view'])
+    expect(lead).not.toContain('people')
+    expect(roleLabelFor(lead)).toBe('Lead')
+    expect(capabilitiesFor(['people.manage'])).toContain('people')
+  })
 })

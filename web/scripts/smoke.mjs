@@ -116,7 +116,7 @@ for (const route of routes) {
     const text = (await page.locator('main').innerText().catch(() => '')).trim()
     const heading = text.split('\n').filter(Boolean)[0] ?? '(empty)'
 
-    const bounced = /^email$/i.test(heading) && /password/i.test(text)
+    const bounced = route !== '/signin' && new URL(page.url()).pathname === '/signin'
 
     if (bounced) problems.push(`${route} bounced to the sign-in form`)
     else if (text) rendered++

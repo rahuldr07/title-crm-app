@@ -6,7 +6,7 @@ const DERIVED: Readonly<Record<string, readonly string[]>> = {
   'attendance.approve': ['attendance.approve_corrections', 'attendance.approve_overtime', 'attendance.approve_swaps'],
   qc: ['quality.rate', 'quality.rate.own'],
   config: ['settings.workflow.manage', 'company.manage'],
-  people: ['permissions.manage', 'company.view'],
+  people: ['permissions.manage', 'people.manage'],
   export: ['company.manage'],
 }
 

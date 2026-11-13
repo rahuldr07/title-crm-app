@@ -98,6 +98,21 @@ const newOrder = async (page, { county, address, client }) => {
   return new URL(page.url()).pathname.split('/').pop()
 }
 const openOrder = (page, id) => go(page, `/orders/${id}`)
+const assignRest = async (page, why) => {
+  await main(page).getByRole('tab', { name: /^Assignment/ }).click()
+  await pick(page, 'Assign Search', /Uma Sankar/)
+  if (await dialog(page).count()) {
+    await dialog(page).getByRole('textbox').fill(why)
+    await dialog(page).getByRole('button', { name: /^Give it/ }).click()
+    await sleep(300)
+  }
+  await main(page).getByRole('button', { name: 'Assign all' }).first().click()
+  await dialog(page).waitFor()
+  await sleep(300)
+  const reason = dialog(page).getByRole('textbox')
+  if (await reason.count()) await reason.fill(why)
+  await dialog(page).getByRole('button', { name: /^Assign/ }).last().click()
+}
 const finish = async (page, id, stage) => {
   await openOrder(page, id)
   await main(page).getByRole('button', { name: `Finish ${stage}`, exact: true }).first().click()
@@ -173,9 +188,7 @@ const id = await newOrder(desk, { county: 'Fulton', address: '12 Oak St, Atlanta
 await expect('the order is taken with its due date', async () => (await toasts(desk)).includes('Order taken'))
 await expect('stages nobody could take wait in Exceptions', async () => (await exceptions(desk)) > before)
 await openOrder(desk, id)
-await main(desk).getByRole('button', { name: 'Assign all' }).first().click()
-await dialog(desk).getByRole('textbox').fill('Due today, nobody else covers Fulton')
-await dialog(desk).getByRole('button', { name: /^Assign/ }).last().click()
+await assignRest(desk, 'Due today, everyone else is full')
 await expect('Assign all places every stage', async () => (await toasts(desk)).includes('stages assigned'))
 await expect('and the exception count falls back', async () => (await exceptions(desk)) <= before + 4)
 await go(desk, '/dash')
@@ -243,9 +256,7 @@ await expect('Uma sees the comment on How I’m doing', async () => (await text(
 console.log('Doc Req and cancel')
 await as(desk, ADMIN)
 const other = await newOrder(desk, { county: 'Fulton', address: '9 Pine St, Atlanta' })
-await main(desk).getByRole('button', { name: 'Assign all' }).first().click()
-await dialog(desk).getByRole('textbox').fill('Due today')
-await dialog(desk).getByRole('button', { name: /^Assign/ }).last().click()
+await assignRest(desk, 'Due today')
 await sleep(300)
 await main(desk).getByRole('tab', { name: /^Assignment/ }).click()
 await pick(desk, 'Assign Doc Req', /Vikki Sankar/)

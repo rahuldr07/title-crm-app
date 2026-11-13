@@ -38,10 +38,10 @@ const ended = (error: unknown) => (error instanceof AppError ? error.message : '
 function Devices() {
   const queryClient = useQueryClient()
   const navigate = useGo()
-  const { signOut } = useSession()
+  const { signOut, account } = useSession()
   const { toast } = useUi()
   const ask = useConfirm()
-  const sessions = useQuery({ queryKey: ['auth', 'sessions'], queryFn: fetchSessions })
+  const sessions = useQuery({ queryKey: ['auth', 'sessions', account?.account_id, account?.tenant_id], queryFn: fetchSessions })
   const [busy, setBusy] = useState<string | null>(null)
 
   const run = async (key: string, work: () => Promise<unknown>, done: string) => {
@@ -140,7 +140,8 @@ function Devices() {
 function History() {
   const [pages, setPages] = useState<(Cursor | undefined)[]>([undefined])
   const at = pages[pages.length - 1]
-  const history = useQuery({ queryKey: ['auth', 'history', at?.before_id ?? 'first'], queryFn: () => fetchHistory(at) })
+  const { account } = useSession()
+  const history = useQuery({ queryKey: ['auth', 'history', account?.account_id, account?.tenant_id, at?.before_id ?? 'first'], queryFn: () => fetchHistory(at) })
   const next = history.data ? cursorOf(history.data) : null
 
   const rows: DataRow[] = (history.data?.events ?? []).map((e) => ({

@@ -193,12 +193,12 @@ export function PersonOverview({
               const st = work.stages[d] ?? { done: 0, pend: 0 }
               const dept = dwork[d]
               return (
-                <BarGrid key={d} cols="130px 1fr 120px" gap={12} padding="7px 0">
+                <BarGrid key={d} cols="130px 1fr 150px" gap={12} padding="7px 0">
                   <span>
                     <b>{stageName(d)}</b>
                   </span>
                   <Meter value={st.done + st.pend} max={Math.max(1, work.given)} />
-                  <span className="font-mono tabular-nums text-right">
+                  <span className="tabular-nums text-right">
                     {st.done + st.pend} today
                     {dept?.staff ? ` · team of ${dept.staff.length}` : ''}
                   </span>

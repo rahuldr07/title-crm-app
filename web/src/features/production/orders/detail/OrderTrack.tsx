@@ -4,16 +4,21 @@ import { Track } from '@/shared/ui/Track'
 import { whoName } from '@/domain/people/roster'
 import { orderState } from '@/domain/orders/orderState'
 import type { EditedOrder } from '@/domain/orders/orders'
+import { OrderFacts } from './OrderAside'
 import { trackSteps } from './trackSteps'
 
 const stepsOf = (o: EditedOrder, statuses: readonly StatusRow[]) => trackSteps(o.stt, !!o.done, orderState(o), statuses, o.a, whoName, o.was)
 
-export function OrderTrack({ o, statuses }: { o: EditedOrder; statuses: readonly StatusRow[] }) {
+export function OrderSummary({ o, statuses, pricing }: { o: EditedOrder; statuses: readonly StatusRow[]; pricing: boolean }) {
   const list = stepsOf(o, statuses)
-  if (!list.length) return null
   return (
-    <Card padded className="mb-4 max-[639px]:hidden">
-      <Track label="Order progress" steps={list} />
+    <Card padded className="mb-4">
+      <OrderFacts o={o} pricing={pricing} />
+      {list.length ? (
+        <div className="mt-4 border-t border-border pt-3 max-[639px]:hidden">
+          <Track label="Order progress" steps={list} />
+        </div>
+      ) : null}
     </Card>
   )
 }

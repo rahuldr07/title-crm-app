@@ -28,7 +28,7 @@ export function NewLevelForm({ onAdd, onCancel }: { onAdd: (name: string) => str
         <Btn variant="outline" onClick={onCancel}>
           Cancel
         </Btn>
-        <Btn submit>Add level</Btn>
+        <Btn submit>Add list</Btn>
       </FormActions>
     </Form>
   )

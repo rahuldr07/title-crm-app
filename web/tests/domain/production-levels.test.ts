@@ -18,7 +18,7 @@ describe('a new level', () => {
 
 describe('the levels notice', () => {
   it('reports changed coverage as history, in plain words', () => {
-    expect(levelsNoticeTitle(0, 0, 8)).toBe('8 people’s coverage changed when levels were added')
-    expect(levelsNoticeTitle(0, 0, 1)).toBe('1 person’s coverage changed when levels were added')
+    expect(levelsNoticeTitle(0, 0, 8)).toBe('8 people’s product list changed when lists were added')
+    expect(levelsNoticeTitle(0, 0, 1)).toBe('1 person’s product list changed when lists were added')
   })
 })

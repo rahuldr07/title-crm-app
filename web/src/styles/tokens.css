@@ -3,13 +3,13 @@ body {
   color-scheme: light;
 
   --background: #f7f9fc;
-  --foreground: #142236;
+  --foreground: #0b1524;
   --card: #ffffff;
-  --card-foreground: #142236;
+  --card-foreground: #0b1524;
   --popover: #ffffff;
-  --popover-foreground: #142236;
+  --popover-foreground: #0b1524;
   --muted: #eff3f8;
-  --muted-foreground: #142236;
+  --muted-foreground: #0b1524;
   --placeholder: #5c6b80;
   --overlay: rgb(10 22 44 / 0.36);
 
@@ -89,9 +89,9 @@ body {
   --leading-normal: 1.5;
   --leading-relaxed: 1.625;
 
-  --weight-regular: 400;
-  --weight-medium: 500;
-  --weight-semibold: 600;
+  --weight-regular: 500;
+  --weight-medium: 600;
+  --weight-semibold: 650;
   --weight-bold: 700;
   --weight-extrabold: 800;
 

@@ -58,7 +58,7 @@ export function LevelPeople({
                     .filter((x) => personLevel(x.id) !== level.id)
                     .map((x) => {
                       const cur = personLevel(x.id)
-                      return [x.id, `${x.n} — ${cur ? (levels.find((l) => l.id === cur)?.n ?? '') : 'no level'}`] as const
+                      return [x.id, `${x.n} — ${cur ? (levels.find((l) => l.id === cur)?.n ?? '') : 'no list'}`] as const
                     }),
                 ]}
               />
@@ -84,7 +84,7 @@ export function LevelPeople({
                   size="sm"
                   className="py-0.5 px-2"
                   aria-label={`Take ${x.n} off ${level.n}`}
-                  onClick={() => place(x.id, '', `${x.n} has no level — takes anything`)}
+                  onClick={() => place(x.id, '', `${x.n} is on no list, so takes any product`)}
                 >
                   ×
                 </Btn>
@@ -96,14 +96,14 @@ export function LevelPeople({
         </Inline>
         {ungraded.length ? (
           <Note top={14}>
-            <b>{ungraded.length} not on any level:</b> {ungraded.map((x) => x.n).join(', ')} — they are unrestricted
+            <b>{ungraded.length} on no list:</b> {ungraded.map((x) => x.n).join(', ')} — they are unrestricted
             until you put them on one.
           </Note>
         ) : null}
       </Card>
 
       <Card padded top={16}>
-        <div className="tf-heading mb-2">The whole ladder</div>
+        <div className="tf-heading mb-2">All product lists</div>
         <List>
           {levels.map((l) => (
             <ListItem
@@ -116,7 +116,7 @@ export function LevelPeople({
           ))}
         </List>
         <Note top={12}>
-          Levels apply to <b>{COVSTAGES.map(stageName).join(' and ')}</b> only.
+          Product lists apply to <b>{COVSTAGES.map(stageName).join(' and ')}</b> only.
         </Note>
       </Card>
     </>

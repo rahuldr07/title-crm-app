@@ -33,7 +33,7 @@ export const MODULES: readonly Module[] = [
     key: 'production',
     label: 'Production',
     rows: [
-      row('orders', 'Orders', { view: ['orders.view'], create: ['orders.create'], edit: ['orders.work', 'orders.move'], export: ['orders.export'] }, ['orders.edit', 'orders.cancel', 'orders.reopen', 'orders.backdate', 'orders.override']),
+      row('orders', 'Orders', { view: ['orders.view'], create: ['orders.create'], edit: ['orders.work', 'orders.move'], export: ['orders.export'] }, ['orders.edit', 'orders.cancel', 'orders.reopen', 'orders.backdate', 'orders.override', 'intake.view', 'intake.manage']),
       row('assignment', 'Assignment', { view: ['assign.view'], edit: ['assign.manage'], configure: ['assign.settings'] }),
       row('quality', 'Quality', { view: ['quality.view'], approve: ['quality.rate'], configure: ['quality.settings'] }),
       row('reports', 'Reports', { view: ['reports.view'], export: ['reports.export'] }),

@@ -17,6 +17,8 @@ const store = persistedStore<Price[]>('clientPrices', [])
 
 export const useClientPrices = (): Price[] => useStore(store)
 
+export const currentPrices = (): Price[] => store.get()
+
 export const standardPrice = (pr: string): number => PRODUCTS.find((p) => p.id === pr)?.fee ?? 0
 
 export const priceFor = (cl: string, pr: string, prices: readonly Price[] = store.get(), at?: Date): number =>

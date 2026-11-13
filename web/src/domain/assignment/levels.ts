@@ -2,12 +2,10 @@ import { LEVELS } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
 import { useStore } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
-import { isDuplicateName } from '@/shared/lib/forms'
 import { currentStaff, useStaff, findPerson } from '@/domain/people/roster'
-import { currentCounties, currentLinkTypes, saveCounty, useCoverage as useCountyBook } from '@/domain/counties/counties'
 import { makeCoverage } from './qualification'
 import { refusal, type Actor, type Saved } from '@/domain/auth/permissions'
-import type { County, Level, Person } from '@/data/types'
+import type { Level, Person } from '@/data/types'
 
 type Counted = Level & { counties: Record<string, string[]> }
 
@@ -17,7 +15,7 @@ interface LevelBook {
   selected: string | null
 }
 
-export type CovKey = 'state' | 'allstates' | 'addstate' | 'nostates' | 'allproducts' | 'noproducts' | 'product'
+export type CovKey = 'allproducts' | 'noproducts' | 'product'
 
 export type Coverage = ReturnType<typeof makeCoverage>
 
@@ -37,20 +35,16 @@ const levelIdIn =
 
 const personLevelOf = (id: string): string | null => levelIdIn(store.get(), currentStaff())(id)
 
-let memo: { book: LevelBook; counties: County[]; staff: Person[]; cov: Coverage } | null = null
+let memo: { book: LevelBook; staff: Person[]; cov: Coverage } | null = null
 
 export function currentCoverage(): Coverage {
   const book = store.get()
-  const counties = currentCounties()
   const staff = currentStaff()
-  if (!memo || memo.book !== book || memo.counties !== counties || memo.staff !== staff) {
-    memo = { book, counties, staff, cov: makeCoverage(book.levels, levelIdIn(book, staff), counties, staff) }
+  if (!memo || memo.book !== book || memo.staff !== staff) {
+    memo = { book, staff, cov: makeCoverage(book.levels, levelIdIn(book, staff), staff) }
   }
   return memo.cov
 }
-
-export const coversPlace = (id: string, st: string, co: string | null): boolean =>
-  currentCoverage().coversPlace(id, st, co)
 
 export const coversProduct = (id: string, pr: string): boolean => currentCoverage().coversProduct(id, pr)
 
@@ -69,36 +63,10 @@ const edit = (lid: string, fn: (l: Counted) => void) =>
     }),
   }))
 
-const allStateCodes = () => [...new Set(currentCounties().map((c) => c.st))].sort()
-
-const countyNamesIn = (st: string) =>
-  currentCounties()
-    .filter((c) => c.st === st)
-    .map((c) => c.n)
-    .sort()
-
 function setCov(actor: Actor, lid: string, k: CovKey, v?: string): string | null {
   const refused = levelRefusal(actor)
   if (refused) return refused
   edit(lid, (l) => {
-    if (k === 'state' && v) {
-      if (l.states === 'all') l.states = allStateCodes()
-      const has = l.states.includes(v)
-      l.states = has ? l.states.filter((x) => x !== v) : [...l.states, v]
-      if (has) delete l.counties[v]
-    }
-    if (k === 'allstates') {
-      l.states = 'all'
-      l.counties = {}
-    }
-    if (k === 'addstate' && v) {
-      if (l.states === 'all') return
-      if (!l.states.includes(v)) l.states = [...l.states, v]
-    }
-    if (k === 'nostates') {
-      l.states = []
-      l.counties = {}
-    }
     if (k === 'allproducts') l.products = 'all'
     if (k === 'noproducts') l.products = []
     if (k === 'product' && v) {
@@ -108,32 +76,6 @@ function setCov(actor: Actor, lid: string, k: CovKey, v?: string): string | null
     }
   })
   return null
-}
-
-function setCounty(actor: Actor, lid: string, st: string, co: string): string | null {
-  const refused = levelRefusal(actor)
-  if (refused) return refused
-  edit(lid, (l) => {
-    if (l.states === 'all') l.states = allStateCodes()
-    if (!l.states.includes(st)) l.states = [...l.states, st]
-    const all = countyNamesIn(st)
-    const named = l.counties[st]
-    const cur = named?.length ? named : all
-    const next = cur.includes(co) ? cur.filter((x) => x !== co) : [...cur, co]
-    if (!next.length || next.length === all.length) delete l.counties[st]
-    else l.counties[st] = next
-  })
-  return null
-}
-
-function addCounty(actor: Actor, st: string, name: string): { ok: true } | { ok: false; error: string } {
-  const n = name.trim()
-  if (!n) return { ok: false, error: 'A county name is required.' }
-  if (isDuplicateName(currentCounties().filter((c) => c.st === st), n, (c) => c.n))
-    return { ok: false, error: `${n}, ${st} is already on file.` }
-  const links = Object.fromEntries(currentLinkTypes().map((t) => [t.k, { u: '', s: 'none' as const }]))
-  const refused = saveCounty(actor, { n, st, idx: null, links })
-  return refused ? { ok: false, error: refused } : { ok: true }
 }
 
 function setPersonLevel(actor: Actor, id: string, lid: string): string | null {
@@ -161,7 +103,7 @@ export function addLevel(actor: Actor, name: string): Saved {
   const id = `lv${i}`
   store.update((b) => ({
     ...b,
-    levels: [...b.levels, { id, n, note: '', states: [], counties: {}, products: [] }],
+    levels: [...b.levels, { id, n, note: '', states: 'all', counties: {}, products: [] }],
     selected: id,
   }))
   return { id, refused: null }
@@ -199,19 +141,15 @@ function removeLevel(
 
 export function useLevels(me: Actor) {
   const book = useStore(store)
-  const { counties } = useCountyBook()
   useStaff()
   return {
     ...currentCoverage(),
     levels: book.levels,
-    counties,
     selected: book.selected,
     personLevel: personLevelOf,
     select: selectLevel,
     readOnly: levelRefusal(me),
     setCov: (lid: string, k: CovKey, v?: string) => setCov(me, lid, k, v),
-    setCounty: (lid: string, st: string, co: string) => setCounty(me, lid, st, co),
-    addCounty: (st: string, name: string) => addCounty(me, st, name),
     setPersonLevel: (id: string, lid: string) => setPersonLevel(me, id, lid),
     addLevel: (name: string) => addLevel(me, name),
     rename: (lid: string, v: string) => renameLevel(me, lid, v),

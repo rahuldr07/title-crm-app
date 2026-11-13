@@ -19,6 +19,7 @@ function recordProblem(person: Person, id: string | undefined): string | null {
   const staff = currentStaff()
   const rec = findPerson(staff, id)
   const { n, e, bank, pan, uan, aadhaar } = person
+  if (person.dep.length > 1) return 'A person works in one department. Untick the others, or change their department.'
   return staffProblem({ name: n.trim(), mail: e.trim().toLowerCase(), acct: bank.acct, ifsc: bank.ifsc, pan, uan, aadhaar }, staff, id, rec)
 }
 
