@@ -270,7 +270,6 @@ function OrderView({ base }: { base: Order }) {
             {tab === 'History' ? (
               <OrderHistoryTab
                 rows={srv ? (detail.history ?? []) : historyRows(base, w.events)}
-                server={!!srv}
                 problem={srv && detail.failed ? 'The history could not be read from the server. Reload to try again.' : null}
               />
             ) : null}

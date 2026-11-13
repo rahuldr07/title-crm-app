@@ -23,6 +23,16 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 13 Nov: the whole product flow walked once on the backend (`keystone-test`), each step as the
+  person who does it: an order email became a draft (file number, product, address, county and
+  borrowers read; client chosen by hand, since no client has that sender on file), the admin
+  created ORD-00020, the engine gave all five stages to one person each, Uma, JP (rating the
+  search), Ashok, Damodaran (rating the typing) and Gowthami moved it to Sent, the admin drafted,
+  issued and was paid INV-2026-0005, and the order history holds every step. Fixed: My work told
+  a server staff member "No department · target 0" (now the server's target), and the history
+  tab still said assignments, notes and ratings were not on the server. Seen, not fixed: My work
+  mixes the seed's day (08/03/2026) with the real one; MGR, invoiced once a month, now has two
+  invoices for 2026-11 (the second for an order delivered after the first was issued).
 - 12 Nov: full audit (code review of the day's changes, backend performance on the dev database,
   TanStack and render cost) and fixes, not committed. Full backend suite before the fixes: 6,416
   passed, 1 failed (an expected-permissions list without the intake permissions, fixed).

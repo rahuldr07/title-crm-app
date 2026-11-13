@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
-import { assignAll, assignStage, fetchCapacity, fetchExceptions, previewAssignAll, reassignStage, replaceNow, unassignStage, type PlaceBody, type WireStageCode } from './assignment.api'
+import { assignAll, assignStage, fetchCapacity, fetchExceptions, fetchMyWork, previewAssignAll, reassignStage, replaceNow, unassignStage, type PlaceBody, type WireStageCode } from './assignment.api'
 
 const KEY = ['assignment']
 
@@ -30,6 +30,17 @@ function useScoped<T>(name: string, load: () => Promise<T>) {
 export const useServerExceptions = () => useScoped('exceptions', fetchExceptions)
 
 export const useServerCapacity = () => useScoped('capacity', fetchCapacity)
+
+export function useServerMyWork() {
+  const { account, authState } = useSession()
+  return useQuery({
+    queryKey: [...KEY, 'my-work', account?.account_id, account?.tenant_id],
+    queryFn: fetchMyWork,
+    enabled: account !== null && authState === 'authenticated' && account.capabilities.includes('assign.own'),
+    retry: false,
+    staleTime: 30_000,
+  })
+}
 
 export interface Outcome<T = undefined> {
   error: string | null

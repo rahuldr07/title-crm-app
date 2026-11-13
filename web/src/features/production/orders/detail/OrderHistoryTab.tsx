@@ -6,7 +6,7 @@ import { Zone } from '@/shared/ui/Zone'
 import type { HistoryRow } from './orderDetail'
 import { Note } from '@/shared/ui/Layout'
 
-export function OrderHistoryTab({ rows, server = false, problem = null }: { rows: readonly HistoryRow[]; server?: boolean; problem?: string | null }) {
+export function OrderHistoryTab({ rows, problem = null }: { rows: readonly HistoryRow[]; problem?: string | null }) {
   return (
     <>
       <Card>
@@ -27,7 +27,6 @@ export function OrderHistoryTab({ rows, server = false, problem = null }: { rows
           />
         </CardBody>
       </Card>
-      {server ? <Note top={12}>Assignments, notes and ratings are not on the server yet.</Note> : null}
     </>
   )
 }

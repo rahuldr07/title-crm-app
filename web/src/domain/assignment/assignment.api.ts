@@ -57,6 +57,7 @@ export interface PlaceBody {
 
 export const fetchExceptions = () => http.get('/assignment/exceptions', { schema: Exceptions })
 export const fetchCapacity = () => http.get('/assignment/capacity', { schema: Capacity })
+export const fetchMyWork = () => http.get('/assignment/my-work', { schema: z.object({ target: z.nullable(z.number()), load: z.number() }) })
 export const replaceNow = () => http.post('/assignment/replace', undefined, { schema: Replace })
 
 const stagePath = (orderId: string, stage: WireStageCode, verb: 'assign' | 'reassign' | 'unassign') =>
