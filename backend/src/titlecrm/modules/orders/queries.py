@@ -36,7 +36,13 @@ from titlecrm.modules.assignment import (
 )
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders import rules
-from titlecrm.modules.orders.loading import present_detail, shape, visible_orders
+from titlecrm.modules.orders.loading import (
+    followed_orders,
+    labels_for,
+    present_detail,
+    shape,
+    visible_orders,
+)
 from titlecrm.modules.orders.models import Order, OrderRating, OrderStage
 from titlecrm.modules.orders.placement import (
     CARRIED,
@@ -128,7 +134,8 @@ async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
     ):
         held[stage.order_id].append(stage)
     calendar = await load_calendar(ctx)
-    return [shape(ctx, row, held[row.id], calendar) for row in rows]
+    labels = await labels_for(ctx, rows)
+    return [shape(ctx, row, held[row.id], calendar, labels) for row in rows]
 
 
 async def order(ctx: RequestContext, order_id: UUID) -> OrderDetail:
@@ -278,7 +285,7 @@ def visible_order_ids(ctx: RequestContext) -> Select[tuple[UUID]]:
 
 
 async def past_due_count(ctx: RequestContext) -> int:
-    late = visible_orders(ctx).where(
+    late = followed_orders(ctx).where(
         Order.status_code.not_in([literal_column(f"'{SENT}'"), literal_column(f"'{CANCELED}'")]),
         Order.paused_at.is_(None),
         Order.due_at < ctx.now,

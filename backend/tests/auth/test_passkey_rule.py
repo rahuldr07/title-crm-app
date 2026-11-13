@@ -285,7 +285,7 @@ async def test_the_session_carries_scoped_grants_beside_the_old_keys(
     assert "orders.view" in found["capabilities"]
     assert found["grants"] == {
         "orders.move": "own",
-        "orders.view": "own",
+        "orders.view": "company",
         "orders.work": "own",
         "quality.rate": "own",
     }

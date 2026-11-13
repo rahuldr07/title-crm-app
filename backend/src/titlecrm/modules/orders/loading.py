@@ -4,8 +4,10 @@ from uuid import UUID
 
 from sqlalchemy import Select, delete, or_, select
 
+from titlecrm.core.catalogue import PermissionScope
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import NotFound
+from titlecrm.core.errors import Forbidden, NotFound
+from titlecrm.modules.clients import ProductLabel, client_labels, product_labels
 from titlecrm.modules.company import WorkflowStatus, workflow_statuses
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.models import (
@@ -25,18 +27,36 @@ from titlecrm.modules.orders.schemas import (
     OrderOut,
     StageOut,
 )
+from titlecrm.modules.permissions import covers
 from titlecrm.modules.sla import Moments, SlaCalendar, load_calendar
 
 STAGE_ORDER = list(Stage)
+
+type Labels = tuple[dict[UUID, ProductLabel], dict[UUID, ProductLabel]]
+
+
+def _worked(ctx: RequestContext) -> Select[tuple[UUID]]:
+    return select(OrderStage.order_id).where(
+        or_(OrderStage.assignee_id == ctx.user_id, OrderStage.finished_by_id == ctx.user_id)
+    )
 
 
 def visible_orders(ctx: RequestContext) -> Select[tuple[Order]]:
     if "orders.view.all" in ctx.capabilities:
         return select(Order)
-    mine = select(OrderStage.order_id).where(
-        or_(OrderStage.assignee_id == ctx.user_id, OrderStage.finished_by_id == ctx.user_id)
-    )
-    return select(Order).where(Order.id.in_(mine))
+    return select(Order).where(Order.id.in_(_worked(ctx)))
+
+
+def followed_orders(ctx: RequestContext) -> Select[tuple[Order]]:
+    if ctx.scope_of("orders.move") is PermissionScope.OWN:
+        return select(Order).where(Order.id.in_(_worked(ctx)))
+    return visible_orders(ctx)
+
+
+async def check_work(ctx: RequestContext, order: Order) -> None:
+    mine = await ctx.db.scalar(_worked(ctx).where(OrderStage.order_id == order.id).limit(1))
+    if not covers(ctx, "orders.work", own=mine is not None):
+        raise Forbidden("orders.not_your_order", "Only someone working this order can do that.")
 
 
 async def lock_order(ctx: RequestContext, order_id: UUID) -> Order:
@@ -89,15 +109,24 @@ def state_of(order: Order) -> rules.OrderState:
 
 
 def shape(
-    ctx: RequestContext, order: Order, stages: list[OrderStage], calendar: SlaCalendar
+    ctx: RequestContext,
+    order: Order,
+    stages: list[OrderStage],
+    calendar: SlaCalendar,
+    labels: Labels,
 ) -> OrderOut:
     priced = "pricing" in ctx.capabilities
     ordered = sorted(stages, key=lambda s: STAGE_ORDER.index(s.stage))
+    client, product = labels[0][order.client_id], labels[1][order.product_id]
     return OrderOut(
         id=order.id,
         number=order.number,
         client_id=order.client_id,
+        client_code=client.code,
+        client_name=client.name,
         product_id=order.product_id,
+        product_code=product.code,
+        product_name=product.name,
         client_file_number=order.client_file_number,
         tier=order.tier,
         status=order.status_code,
@@ -150,7 +179,16 @@ async def present(
     ctx: RequestContext, order: Order, calendar: SlaCalendar | None = None
 ) -> OrderOut:
     stages = list(await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order.id)))
-    return shape(ctx, order, stages, calendar or await load_calendar(ctx))
+    return shape(
+        ctx, order, stages, calendar or await load_calendar(ctx), await labels_for(ctx, [order])
+    )
+
+
+async def labels_for(ctx: RequestContext, orders: list[Order]) -> Labels:
+    return (
+        await client_labels(ctx, {o.client_id for o in orders}),
+        await product_labels(ctx, {o.product_id for o in orders}),
+    )
 
 
 async def present_detail(

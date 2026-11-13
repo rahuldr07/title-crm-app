@@ -385,12 +385,16 @@ TEMPLATES = {
         ),
     ),
     "processor": Template(
-        "Processor", "Works the orders assigned to them", build("orders:W:O quality:W:O")
+        "Processor",
+        "Works the orders assigned to them",
+        build("orders:W:O quality:W:O", "orders.view:C"),
+        version=2,
     ),
     "qc": Template(
         "QC",
         "Checks and rates stages",
-        build("orders:W:O quality:W:O", "quality.view:D"),
+        build("orders:W:O quality:W:O", "orders.view:C quality.view:D"),
+        version=2,
     ),
     "sales": Template(
         "Sales",

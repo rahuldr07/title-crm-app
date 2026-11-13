@@ -1,9 +1,10 @@
 import io
+import json
 import subprocess
 import sys
 from importlib import import_module
 from pathlib import Path
-from uuid import uuid7
+from uuid import UUID, uuid7
 
 import procrastinate
 from alembic import command
@@ -15,7 +16,7 @@ from pytest_alembic.tests import (
     test_up_down_consistency,
     test_upgrade,
 )
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, text
 
 from tests.architecture.test_catalog import scoped
 from tests.conftest import migration_config
@@ -359,3 +360,77 @@ def test_0058_keeps_the_first_pipeline_department_and_drops_rules_that_named_a_p
         scoped(db, tenant)
         again = db.execute(text("SELECT name, position FROM assignment_rules ORDER BY name")).all()
     assert [tuple(r) for r in again] == [("Place and stage", 1), ("Stage", 2)]
+
+
+OLD_TEMPLATES: dict[str, dict[str, str]] = {"processor": {}, "qc": {"quality.view": "department"}}
+
+
+def _views(db: Connection, tenant: UUID) -> dict[str, tuple[str, int]]:
+    rows = db.execute(
+        text(
+            "SELECT r.name, g.scope, r.template_version FROM roles r JOIN role_grants g"
+            " ON g.role_id = r.id WHERE r.tenant_id = :t AND g.permission = 'orders.view'"
+        ),
+        {"t": tenant},
+    )
+    return {name: (scope, version) for name, scope, version in rows.tuples()}
+
+
+def test_0061_lets_staff_follow_every_order_and_leaves_customised_roles_alone(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0060")
+    tenant = uuid7()
+    roles: dict[str, tuple[str, dict[str, str]]] = {
+        "Checkers": ("qc", {"quality.view": "department"}),
+        "Wider": ("processor", {"clients.view": "company"}),
+    }
+    work = {"orders.view": "own", "orders.work": "own", "orders.move": "own", "quality.rate": "own"}
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        for key, extra in OLD_TEMPLATES.items():
+            db.execute(
+                text("UPDATE role_templates SET version = 1, grants = :g WHERE key = :k"),
+                {"g": json.dumps({**work, **extra}), "k": key},
+            )
+        db.execute(text("SELECT install_default_roles(:t)"), {"t": tenant})
+        for name, (template, extra) in roles.items():
+            role = uuid7()
+            db.execute(
+                text(
+                    "INSERT INTO roles (id, tenant_id, name, template_key, template_version)"
+                    " VALUES (:id, :t, :name, :template, 1)"
+                ),
+                {"id": role, "t": tenant, "name": name, "template": template},
+            )
+            for permission, scope in {**work, **extra}.items():
+                db.execute(
+                    text(
+                        "INSERT INTO role_grants (id, tenant_id, role_id, permission, scope)"
+                        " VALUES (gen_random_uuid(), :t, :r, :p, :s)"
+                    ),
+                    {"t": tenant, "r": role, "p": permission, "s": scope},
+                )
+        before = _views(db, tenant)
+    alembic_runner.migrate_up_to("0061")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        after = _views(db, tenant)
+        found = db.execute(
+            text("SELECT key, version FROM role_templates WHERE key IN ('processor', 'qc')")
+        )
+        templates = {str(row.key): int(row.version) for row in found}
+    alembic_runner.migrate_down_to("0060")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        undone = _views(db, tenant)
+    assert before["Staff"] == before["Checkers"] == before["Wider"] == ("own", 1)
+    assert after["Staff"] == after["Checkers"] == ("company", 2)
+    assert after["Wider"] == ("own", 1)
+    assert after["Lead"] == before["Lead"]
+    assert templates == {"processor": 2, "qc": 2}
+    assert undone == before

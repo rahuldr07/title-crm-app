@@ -43127,10 +43127,22 @@ components:
           type: string
           format: uuid
           title: Client Id
+        client_code:
+          type: string
+          title: Client Code
+        client_name:
+          type: string
+          title: Client Name
         product_id:
           type: string
           format: uuid
           title: Product Id
+        product_code:
+          type: string
+          title: Product Code
+        product_name:
+          type: string
+          title: Product Name
         client_file_number:
           anyOf:
           - type: string
@@ -43323,7 +43335,11 @@ components:
       - id
       - number
       - client_id
+      - client_code
+      - client_name
       - product_id
+      - product_code
+      - product_name
       - client_file_number
       - tier
       - status
@@ -43424,10 +43440,22 @@ components:
           type: string
           format: uuid
           title: Client Id
+        client_code:
+          type: string
+          title: Client Code
+        client_name:
+          type: string
+          title: Client Name
         product_id:
           type: string
           format: uuid
           title: Product Id
+        product_code:
+          type: string
+          title: Product Code
+        product_name:
+          type: string
+          title: Product Name
         client_file_number:
           anyOf:
           - type: string
@@ -43593,7 +43621,11 @@ components:
       - id
       - number
       - client_id
+      - client_code
+      - client_name
       - product_id
+      - product_code
+      - product_name
       - client_file_number
       - tier
       - status

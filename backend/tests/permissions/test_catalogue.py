@@ -264,6 +264,7 @@ def test_the_built_in_templates_keep_what_lead_and_staff_hold_but_the_approved_s
     }
     staff = capabilities_from(TEMPLATES["processor"].grants)
     assert staff - STAFF == {
+        "orders.view.all",
         "company.view",
         "counties.view",
         "departments.view",
@@ -288,7 +289,7 @@ def test_an_area_row_leaves_out_what_its_scope_cannot_offer() -> None:
     assert TEMPLATES["lead"].grants["orders.edit"] is DEPARTMENT
     assert TEMPLATES["processor"].grants == {
         "orders.move": OWN,
-        "orders.view": OWN,
+        "orders.view": COMPANY,
         "orders.work": OWN,
         "quality.rate": OWN,
     }

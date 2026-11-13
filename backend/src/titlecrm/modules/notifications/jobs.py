@@ -74,9 +74,9 @@ async def announce_breaches(work: Work) -> None:
         if not late:
             return
         day = local_date(ctx.now, zone(await staff_zone(ctx)))
-        everything = await accounts_holding(ctx, "orders.view.all")
+        managers = await accounts_reaching_all(ctx, "orders.move")
         viewers = await accounts_holding(ctx, "orders.view")
-        for audience, mine in _breach_audiences(late, everything, viewers):
+        for audience, mine in _breach_audiences(late, managers, viewers):
             numbers = ", ".join(order.number for order in mine[: rules.SHOWN * 2])
             fingerprint = hashlib.sha256(
                 ",".join(str(order.id) for order in mine).encode()

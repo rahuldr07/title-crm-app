@@ -874,7 +874,12 @@ request never waits behind the nightly re-placement for longer than that.
   from the engine; when the target filter is off or lifted (a hand placement, Assign all) it ranks
   last.
 - `visible_orders` shows holders of `orders.view.all` every order and everyone else only the orders where
-  they hold or finished a stage.
+  they hold or finished a stage. Since migration 0061 (the owner's decision of 13 Nov 2026) the
+  Processor and QC templates, and so the built-in Staff role, hold `orders.view` at company scope:
+  staff follow every order read-only, with no fee, price build-up or costs, and still move, rate and
+  note only their own stages. Seeing an order therefore grants no write on it: every write checks
+  its own permission and reach. The past-due badge (`orders.past_due_count`) counts, for someone
+  who moves only their own stages (`orders.move` at own scope), only the orders they work.
 - One "waiting on a person" rule: every unfinished stage with no assignee on an order that is not Sent or
   Canceled is waiting, held orders included. The exceptions list shows each under the engine's cause,
   or under `unplaced` (naming the engine's pick) when someone could take it now, after an unassign, a
@@ -1140,6 +1145,10 @@ has to be allowed for the intake address.
   repeated job notifies once. `notify(ctx, recipients, kind, Notice)` writes the in-app row and the
   email row for each recipient according to that person's saved preference (per kind: in app,
   email), falling back to the kind's default, in the caller's transaction.
+- Late orders (`notifications.announce_breaches`) go in full to the people who run production,
+  `permissions.accounts_reaching_all(ctx, 'orders.move')` (a department or company grant), and to
+  every other holder of `orders.view` only for the late orders where they hold or finished a stage,
+  so staff who see every order are not told about every breach.
 - An email is a frozen row in `outgoing_emails` (recipient, subject, rendered body) written by
   `notify` and queued as `notifications.send_email` in the same transaction. The job reads the row,
   sends outside any transaction under the key `notification-email/<row id>`, then stamps
@@ -1579,7 +1588,7 @@ Permissions:
 - Default roles follow decision 38: the Owner holds everything; Lead holds the Team lead template
   (department scope: it approves leave, overtime, corrections and swaps for its departments, moves,
   edits, cancels and reopens orders, rates and places work) and Staff the Processor template (own
-  scope: orders.view, work, move and rate). Against the old keys Lead loses `reports.export` and
+  scope: work, move and rate; `orders.view` at company scope since migration 0061). Against the old keys Lead loses `reports.export` and
   gains `orders.cancel`, `orders.reopen`, `quality.view` and `recruitment.view`, and every member
   gains the member reads (`company.view`, `counties.view`, `departments.view`,
   `settings.workflow.view`); tests pin both differences. `orders.move.own` and `quality.rate.own`
@@ -1915,8 +1924,9 @@ changes the file number, the property address, parcel, effective date, instructi
 buyers and sellers (`order_parties`, a name and a role each) under the same stale-status and
 version check as a move, and refuses Sent and Canceled; client, product, tier, county and the
 received time stay fixed because price, due date and placement are worked out from them. Each edit
-adds a `changed` event naming the fields. Anyone who sees an order adds notes (`order_notes`);
-only the author removes one. Costs (`order_costs`) need `pricing` to add, remove or see, and do not
+adds a `changed` event naming the fields. A note (`order_notes`) needs `orders.work` reaching the
+order: at own scope only on an order where the person holds or finished a stage, wider on any order
+they see (403 `orders.not_your_order` otherwise); only the author removes one. Costs (`order_costs`) need `pricing` to add, remove or see, and do not
 reach invoices yet. A move to Sent records `delivery_method` (email by default, or Qualia or
 Titleflow); reopening clears it.
 

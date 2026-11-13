@@ -9,6 +9,7 @@ from tests.orders.test_orders import (
     ADDRESS,
     ALL,
     ORDERS,
+    PEOPLE,
     admin,
     create,
     move,
@@ -17,6 +18,7 @@ from tests.orders.test_orders import (
     staff,
     waive_ratings,
 )
+from titlecrm.core.catalogue import PermissionScope, grants_of
 from titlecrm.core.context import UserActor
 from titlecrm.core.dependencies import Identity, identity
 
@@ -98,11 +100,26 @@ def note(http: TestClient, order: dict[str, Any], body: str) -> Any:
     return http.post(f"{ORDERS}/{order['id']}/notes/add", json={"body": body})
 
 
-def test_anyone_who_sees_the_order_adds_a_note_and_only_its_author_removes_it(
+def working(served: Served, tenant: UUID, scope: PermissionScope | None) -> TestClient:
+    app, http = served
+    held = frozenset(ALL)
+    extra = {} if scope is None else {"orders.work": scope}
+    found = Identity(tenant, UserActor(PEOPLE[tenant]), held, granted={**grants_of(held), **extra})
+    app.dependency_overrides[identity] = lambda: found
+    return http
+
+
+def test_a_note_needs_orders_work_reaching_the_order_and_only_its_author_removes_it(
     served: Served, tenant: UUID
 ) -> None:
     http = admin(served, tenant)
     made = create(http, seed(http))
+    for scope in (None, PermissionScope.OWN):
+        assert problem(note(working(served, tenant, scope), made, "x")) == (
+            403,
+            "orders.not_your_order",
+        )
+    http = working(served, tenant, PermissionScope.DEPARTMENT)
     added = note(http, made, "Called the county")
     assert added.status_code == 201, added.text
     gone = f"{ORDERS}/{made['id']}/notes/{added.json()['id']}/remove"
@@ -112,7 +129,7 @@ def test_anyone_who_sees_the_order_adds_a_note_and_only_its_author_removes_it(
     other = Identity(tenant, UserActor(uuid7()), frozenset(ALL))
     app.dependency_overrides[identity] = lambda: other
     assert problem(http.post(gone)) == (403, "orders.not_your_note")
-    http = admin(served, tenant)
+    http = working(served, tenant, PermissionScope.COMPANY)
     assert http.post(gone).status_code == 204
     assert http.get(f"{ORDERS}/{made['id']}").json()["notes"] == []
     assert problem(http.post(gone)) == (404, "orders.note_not_found")

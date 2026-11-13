@@ -141,7 +141,11 @@ class OrderOut(BaseModel):
     id: UUID
     number: str
     client_id: UUID
+    client_code: str
+    client_name: str
     product_id: UUID
+    product_code: str
+    product_name: str
     client_file_number: str | None
     tier: Tier
     status: str

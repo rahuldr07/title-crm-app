@@ -48,6 +48,11 @@ async def product_labels(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUI
     return {row.id: ProductLabel(row.id, row.code, row.name) for row in rows}
 
 
+async def client_labels(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, ProductLabel]:
+    rows = await ctx.db.scalars(select(Client).where(Client.id.in_(ids)))
+    return {row.id: ProductLabel(row.id, row.code, row.name) for row in rows}
+
+
 @dataclass(frozen=True, slots=True)
 class NamedClient:
     id: UUID

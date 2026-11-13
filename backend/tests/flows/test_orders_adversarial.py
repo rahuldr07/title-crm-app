@@ -191,8 +191,8 @@ def test_the_wrong_role_or_department_is_refused_with_the_right_error(desk: Desk
         desk.holder(order, stage) for stage in ("search", "search_qc", "typing", "typing_qc", "rts")
     }
     idle = next(p for p in desk.crew.people.values() if p not in holders)
-    refused(desk.as_(idle).get(f"{ORDERS}/{order['id']}"), *GONE)
-    refused(go(desk.as_(idle), order, "wip"), *GONE)
+    assert fetch(desk.as_(idle), order)["id"] == order["id"]
+    refused(go(desk.as_(idle), order, "wip"), 403, "orders.not_your_stage")
     mine = desk.as_(searcher)
     refusals: tuple[tuple[str, dict[str, Any] | None], ...] = (
         (f"{ORDERS}/{order['id']}/cancel", {**seen(order), "reason": "Mine to drop"}),
@@ -524,10 +524,11 @@ def test_a_role_from_the_new_catalogue_works_through_the_legacy_capabilities(des
     order = add(desk.as_(desk.admin), desk.ids)
     searcher, checker = desk.holder(order, "search"), desk.holder(order, "search_qc")
     processor = capabilities_from(TEMPLATES["processor"].grants)
-    assert {"orders.view", "orders.move.own", "quality.rate.own", "assign.own"} <= processor
-    assert not {"orders.view.all", "orders.move", "assign.view", "pricing"} & processor
+    assert {"orders.view", "orders.view.all", "orders.move.own", "quality.rate.own"} <= processor
+    assert not {"orders.move", "assign.view", "pricing"} & processor
     worker = Acting(desk.served, desk.tenant, Someone(searcher.account, searcher.member, processor))
-    assert [o["id"] for o in ok(worker.get(ORDERS))] == [order["id"]]
+    other = add(desk.as_(desk.admin), desk.ids)
+    assert {o["id"] for o in ok(worker.get(ORDERS))} == {order["id"], other["id"]}
     assert (order["number"], "search") in [
         (i["number"], i["stage"]) for i in ok(worker.get(WORK))["items"]
     ]
@@ -547,7 +548,6 @@ def test_a_role_from_the_new_catalogue_works_through_the_legacy_capabilities(des
         "assign.view",
     } <= lead
     boss = Acting(desk.served, desk.tenant, Someone(desk.lead.account, desk.lead.member, lead))
-    other = add(desk.as_(desk.admin), desk.ids)
     assert {o["id"] for o in ok(boss.get(ORDERS))} == {order["id"], other["id"]}
     ok(boss.post(stage_path(other, "rts", "unassign")))
     assert ok(boss.get(EXCEPTIONS))["total"] == 1

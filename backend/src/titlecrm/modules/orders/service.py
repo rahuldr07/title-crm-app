@@ -24,6 +24,7 @@ from titlecrm.modules.assignment import (
 )
 from titlecrm.modules.orders import placement, rules
 from titlecrm.modules.orders.loading import (
+    check_work,
     load_statuses,
     lock_order,
     present,
@@ -193,6 +194,7 @@ async def add_note(ctx: RequestContext, order_id: UUID, body: NoteCreate) -> Not
     ctx.require("orders.view")
     await ctx.set_command("orders.add_note")
     order = await lock_order(ctx, order_id)
+    await check_work(ctx, order)
     made = OrderNote(
         tenant_id=ctx.tenant_id,
         order_id=order.id,

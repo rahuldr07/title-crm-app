@@ -23,7 +23,7 @@ def test_each_stage_is_worked_by_its_holder_through_to_sent(desk: Desk) -> None:
     idle = next(p for p in desk.crew.people.values() if p not in holders.values())
     assert (order["number"], "search") in queue(desk, holders["search"])
     assert queue(desk, idle) == []
-    refused(desk.as_(idle).get(f"/api/orders/{order['id']}"), 404, "orders.not_found")
+    assert ok(desk.as_(idle).get(f"/api/orders/{order['id']}"))["fee"] is None
     assert [o["id"] for o in ok(desk.as_(holders["rts"]).get("/api/orders"))] == [order["id"]]
 
     refused(go(desk.as_(holders["search_qc"]), order, "wip"), 403, "orders.not_your_stage")

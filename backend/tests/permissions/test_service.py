@@ -508,7 +508,7 @@ async def test_a_manager_gives_or_takes_only_what_they_hold(
     before = written(owner, tenant)
     for request in (
         body(edit("role", lead_role, "payroll.approve", "allow")),
-        body(edit("role", staff_role, "orders.view.all", "allow")),
+        body(edit("role", staff_role, "pricing", "allow")),
         body(memberships=(member(first, "role", admin_role, joined=False),)),
     ):
         with pytest.raises(Forbidden) as refused:
