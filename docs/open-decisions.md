@@ -222,3 +222,14 @@ Each keeps today's behaviour until answered.
 75. **Whose time a team quality viewer sees.** Time on orders follows the quality rule: anyone with
     `quality.view`, even at department scope, can read anyone's time. Narrow it to their department?
     Today: as the quality figures.
+
+## Found in the 17 Nov 2026 backend review
+
+76. **What a person's data export covers.** The access export holds the account, activity,
+    quality, staff and attendance records. It leaves out loans (with their notes and recoveries),
+    leave requests (with reasons and decision notes) and payslips, and an erasure's "kept" list is
+    silent about them. Add them to the export, or list them as kept with the legal reason? Today:
+    left out.
+77. **One weekday rule for leave and attendance.** Leave counts days off from the company's weekly
+    off mask; attendance uses each person's roster. Someone rostered Tuesday to Saturday is charged
+    leave for Saturday. Should leave follow the person's roster? Today: the company mask.
