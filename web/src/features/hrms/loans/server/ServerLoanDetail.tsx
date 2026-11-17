@@ -1,5 +1,5 @@
 import { useParams } from '@tanstack/react-router'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable } from '@/shared/ui/DataTable'
 import { KeyValues } from '@/shared/ui/DetailList'
@@ -75,28 +75,32 @@ export function ServerLoanDetail() {
           ]}
         />
       </Card>
-      <Card padded top={16}>
+      <Card top={16}>
         <CardHead title="Schedule" />
-        <DataTable
-          noun="instalments"
-          min={560}
-          cols={[{ l: '#', w: 50, f: 0 }, { l: 'Period', w: 110, f: 0 }, { l: 'Instalment', w: 120, f: 0, num: true }, { l: 'Opening', w: 120, f: 0, num: true }, { l: 'Perquisite', w: 110, f: 0, num: true }, { l: 'Paid', w: 80, f: 0 }]}
-          rows={d.schedule.map((r) => ({
-            id: String(r.seq),
-            c: [{ v: r.seq, mono: true }, { v: r.period, mono: true }, { v: inr2(money(r.amount)), mono: true }, { v: inr2(money(r.opening_balance)), mono: true }, { v: inr2(money(r.perquisite)), mono: true }, { v: r.paid ? 'Paid' : 'Due' }],
-          }))}
-          emptyText="No schedule yet."
-        />
+        <CardBody>
+          <DataTable
+            noun="instalments"
+            min={560}
+            cols={[{ l: '#', w: 50, f: 0 }, { l: 'Period', w: 110, f: 0 }, { l: 'Instalment', w: 120, f: 0, num: true }, { l: 'Opening', w: 120, f: 0, num: true }, { l: 'Perquisite', w: 110, f: 0, num: true }, { l: 'Paid', w: 80, f: 0 }]}
+            rows={d.schedule.map((r) => ({
+              id: String(r.seq),
+              c: [{ v: r.seq, mono: true }, { v: r.period, mono: true }, { v: inr2(money(r.amount)), mono: true }, { v: inr2(money(r.opening_balance)), mono: true }, { v: inr2(money(r.perquisite)), mono: true }, { v: r.paid ? 'Paid' : 'Due' }],
+            }))}
+            emptyText="No schedule yet."
+          />
+        </CardBody>
       </Card>
-      <Card padded top={16}>
+      <Card top={16}>
         <CardHead title="Activity" />
-        <DataTable
-          noun="events"
-          min={480}
-          cols={[{ l: 'When', w: 200, f: 0 }, { l: 'What', w: 120, f: 0 }, { l: 'Note' }]}
-          rows={d.events.map((e, i) => ({ id: String(i), c: [{ v: istStamp(e.at), mono: true }, { v: eventLabel(e.action) }, { v: e.note ?? '—' }] }))}
-          emptyText="Nothing has happened yet."
-        />
+        <CardBody>
+          <DataTable
+            noun="events"
+            min={480}
+            cols={[{ l: 'When', w: 200, f: 0 }, { l: 'What', w: 120, f: 0 }, { l: 'Note' }]}
+            rows={d.events.map((e, i) => ({ id: String(i), c: [{ v: istStamp(e.at), mono: true }, { v: eventLabel(e.action) }, { v: e.note ?? '—' }] }))}
+            emptyText="Nothing has happened yet."
+          />
+        </CardBody>
       </Card>
     </>
   )
