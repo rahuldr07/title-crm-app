@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.assignment import RuleDraft, assignment_settings_router
-from titlecrm.modules.orders import queries, service
+from titlecrm.modules.orders import queries, service, work
 from titlecrm.modules.orders.planning import preview_assign_all, preview_order
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
@@ -202,6 +202,16 @@ async def assign_stage(order_id: UUID, stage: Stage, body: StageAssign, ctx: Com
 @router.post("/{order_id:uuid}/stages/{stage}/reassign")
 async def reassign_stage(order_id: UUID, stage: Stage, body: StageAssign, ctx: Command) -> OrderOut:
     return await service.reassign_stage(ctx, order_id, stage, body)
+
+
+@router.post("/{order_id:uuid}/stages/{stage}/start")
+async def start_work(order_id: UUID, stage: Stage, ctx: Command) -> OrderOut:
+    return await work.start_work(ctx, order_id, stage)
+
+
+@router.post("/{order_id:uuid}/stages/{stage}/pause")
+async def pause_work(order_id: UUID, stage: Stage, ctx: Command) -> OrderOut:
+    return await work.pause_work(ctx, order_id, stage)
 
 
 @router.post("/{order_id:uuid}/stages/assign-all/preview")

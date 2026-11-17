@@ -47,6 +47,21 @@ class EventKind(StrEnum):
     RATED = "rated"
     PLACED = "placed"
     CHANGED = "changed"
+    WORK_STARTED = "work_started"
+    WORK_STOPPED = "work_stopped"
+
+
+class StopReason(StrEnum):
+    PAUSED = "paused"
+    SWITCHED = "switched"
+    FINISHED = "finished"
+    HELD = "held"
+    MOVED = "moved"
+    REASSIGNED = "reassigned"
+    UNASSIGNED = "unassigned"
+    CANCELLED = "cancelled"
+    CHECKED_OUT = "checked_out"
+    SHIFT_ENDED = "shift_ended"
 
 
 MAIN = "main"
@@ -682,3 +697,25 @@ def summarize(count: int, accuracy: int, completeness: int, format: int, defects
         defects,
         (Decimal(defects) * PERCENT / count).quantize(CENT, rounding=ROUND_HALF_UP),
     )
+
+
+def not_holder(holder: UUID | None, me: UUID | None) -> Refusal | None:
+    if holder is None or holder != me:
+        return _forbidden(
+            "orders.not_your_stage", "Only the person who holds this stage can start or pause it."
+        )
+    return None
+
+
+def work_refusal(
+    holder: UUID | None, me: UUID | None, stage: Stage, status: str, paused: bool
+) -> Refusal | None:
+    refusal = not_holder(holder, me)
+    if refusal is not None:
+        return refusal
+    if paused or STAGE_OF_STATUS.get(status) is not stage:
+        return _conflict(
+            "orders.stage_not_current",
+            "This order is not on that stage now; start it when it reaches you.",
+        )
+    return None

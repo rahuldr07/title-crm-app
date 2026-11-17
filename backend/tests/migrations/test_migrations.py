@@ -24,6 +24,12 @@ from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 EXCLUDED = {
+    "0062": (
+        "ban-drop-column",
+        "constraint-missing-not-valid",
+        "require-concurrent-index-creation",
+        "require-concurrent-index-deletion",
+    ),
     "0060": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
     "0058": (
         "ban-drop-column",
@@ -434,3 +440,31 @@ def test_0061_lets_staff_follow_every_order_and_leaves_customised_roles_alone(
     assert after["Lead"] == before["Lead"]
     assert templates == {"processor": 2, "qc": 2}
     assert undone == before
+
+
+def test_0062_adds_work_marks_and_their_event_kinds(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0062")
+    with alembic_engine.begin() as db:
+        assert db.scalar(
+            text(
+                "SELECT count(*) FROM information_schema.columns"
+                " WHERE table_name = 'order_stages' AND column_name = 'working_since'"
+            )
+        )
+        assert db.scalar(text("SELECT to_regclass('uq_order_stages_working')")) is not None
+        kinds = db.scalar(
+            text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = :n"),
+            {"n": "ck_order_events_kind"},
+        )
+        assert "work_started" in kinds
+        assert "work_stopped" in kinds
+    alembic_runner.migrate_down_to("0061")
+    with alembic_engine.begin() as db:
+        assert db.scalar(text("SELECT to_regclass('uq_order_stages_working')")) is None
+        kinds = db.scalar(
+            text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = :n"),
+            {"n": "ck_order_events_kind"},
+        )
+        assert "work_started" not in kinds

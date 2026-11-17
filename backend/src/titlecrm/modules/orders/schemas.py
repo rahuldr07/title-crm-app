@@ -111,6 +111,7 @@ class StageOut(BaseModel):
     stage: Stage
     status: StageStatus
     started_at: Instant | None
+    working_since: Instant | None
     finished_at: Instant | None
     finished_by_id: UUID | None
     checkpoint_at: Instant | None

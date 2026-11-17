@@ -169,12 +169,24 @@ class OrderStage(CompanyRecord):
         CheckConstraint(
             "(status = 'finished') = (finished_at IS NOT NULL)", name="finished_has_time"
         ),
+        CheckConstraint(
+            "working_since IS NULL OR (assignee_id IS NOT NULL AND status <> 'finished')",
+            name="working_needs_holder",
+        ),
+        Index(
+            "uq_order_stages_working",
+            "tenant_id",
+            "assignee_id",
+            unique=True,
+            postgresql_where=text("working_since IS NOT NULL"),
+        ),
     )
 
     order_id: Mapped[UUID]
     stage: Mapped[Stage] = mapped_column(Choice(Stage))
     status: Mapped[StageStatus] = mapped_column(Choice(StageStatus))
     started_at: Mapped[datetime | None]
+    working_since: Mapped[datetime | None]
     finished_at: Mapped[datetime | None]
     finished_by_id: Mapped[UUID | None]
     checkpoint_at: Mapped[datetime | None]
